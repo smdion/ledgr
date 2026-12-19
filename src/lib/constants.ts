@@ -155,8 +155,8 @@ export const DEFAULT_ENDOWMENT_ROLLING_YEARS = 10;
 export const SIMULATION_RETURN_CLAMP_MIN = -0.5;
 export const SIMULATION_RETURN_CLAMP_MAX = 1.0;
 
-/** A trial is stable if every retirement year reads at or above this fraction of its baseline:
- *  the strategy's own target ("vs strategy"), the Retirement budget ("vs budget"). */
+/** A trial is stable if every retirement year spends at or above this fraction of its
+ *  Retirement budget ("vs budget"). */
 export const SIMULATION_SPENDING_STABILITY_THRESHOLD = 0.75;
 
 /** The Simulation's default inflation spread around the plan's own rates, for every glide

@@ -177,7 +177,6 @@ export async function computeStrategyComparison(
 
         // Run lightweight MC (200 trials) for success rate + spending stability
         let successRate: number | null = null;
-        let spendingStabilityRate: number | null = null;
         let budgetStabilityRate: number | null = null;
         if (hasMcData) {
           const mcResult = await compareSimulation(
@@ -186,7 +185,6 @@ export async function computeStrategyComparison(
             ctx.signal,
           );
           successRate = mcResult.successRate;
-          spendingStabilityRate = mcResult.spendingStabilityRate;
           budgetStabilityRate = mcResult.budgetStabilityRate;
         }
 
@@ -222,7 +220,6 @@ export async function computeStrategyComparison(
                   .retirementBalance
               : 0,
           successRate,
-          spendingStabilityRate,
           budgetStabilityRate,
           yearByYear: decumulationYears.map((y) => ({
             age: y.age,

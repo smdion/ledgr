@@ -40,7 +40,6 @@ export function runTrials(
     engineInput,
   );
   const numDecumulationYears = phases.spending.length;
-  const stratRatiosByDecumulationYear = perYear(numDecumulationYears);
   const budgetRatiosByDecumulationYear = perYear(numDecumulationYears);
 
   const terminalBalances: number[] = [];
@@ -61,7 +60,6 @@ export function runTrials(
   };
   const sustainableWithdrawals: number[] = [];
   const sustainableWithdrawalsPV: number[] = [];
-  let spendingStableCount = 0;
   let budgetStableCount = 0;
 
   // Each trial's draws and price level by year, for the assumptions on the bands.
@@ -181,29 +179,23 @@ export function runTrials(
     if (result.strategyAnchorRate !== null)
       gkAnchorRates.push(result.strategyAnchorRate);
     // Spending stability: each year that spends, as a rate a year (stabilityReading, shared with
-    // the chart). Strategy: the draw against the strategy's own target for the year.
+    // the chart).
     const readings = stabilityReading(result.projectionByYear);
     if (readings.length > 0) {
-      // Each year's ratio (yearRatio) feeds both the trial's verdict and the chart's bands.
-      // Budget: delivered spending against the year's real budget (budgetOnlyExpenses, never
-      // changed by a strategy's guardrails); a year that went short reads what it delivered.
-      const stratRatios = readings.map((entry) =>
-        yearRatio(entry.draw, entry.target, entry.unfunded),
-      );
+      // Each year's ratio (yearRatio) feeds both the trial's verdict and the chart's bands:
+      // delivered spending against the year's real budget (budgetOnlyExpenses, never changed
+      // by a strategy's guardrails). A year that went short reads what it delivered.
       const budgetRatios = readings.map((entry) =>
-        yearRatio(entry.spending, entry.budget, false),
+        yearRatio(entry.spending, entry.budget),
       );
       const holds = (r: number) => r >= SIMULATION_SPENDING_STABILITY_THRESHOLD;
-      if (stratRatios.every(holds)) spendingStableCount++;
       if (budgetRatios.every(holds)) budgetStableCount++;
       deepestCuts.push(deepestCut(readings));
-      stratRatios.slice(0, numDecumulationYears).forEach((ratio, di) => {
-        stratRatiosByDecumulationYear[di]!.push(ratio);
-        budgetRatiosByDecumulationYear[di]!.push(budgetRatios[di]!);
+      budgetRatios.slice(0, numDecumulationYears).forEach((ratio, di) => {
+        budgetRatiosByDecumulationYear[di]!.push(ratio);
       });
     } else {
-      spendingStableCount++; // no decumulation = vacuously stable
-      budgetStableCount++;
+      budgetStableCount++; // no decumulation = vacuously stable
     }
 
     // Sustainable withdrawal (nominal and present value)
@@ -221,7 +213,6 @@ export function runTrials(
     balancesByYear,
     balancesTodayByYear,
     numDecumulationYears,
-    stratRatiosByDecumulationYear,
     budgetRatiosByDecumulationYear,
     terminalBalances,
     terminalBalancesToday,
@@ -232,7 +223,6 @@ export function runTrials(
     failureReasonCounts,
     sustainableWithdrawals,
     sustainableWithdrawalsPV,
-    spendingStableCount,
     budgetStableCount,
     deepestCuts,
     gkAnchorRates,

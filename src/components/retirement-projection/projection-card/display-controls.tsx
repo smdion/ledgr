@@ -29,7 +29,7 @@ export function DisplayControls({
               maxWidth={380}
               lines={[
                 "Balance ($): your projected account balances over time, the main chart.",
-                'Yearly Stability (%): a completely different chart, showing each year\'s spending or withdrawal as a % of a baseline instead of a dollar balance. Pick which baseline with "Compare vs" once selected.',
+                "Yearly Stability (%): a completely different chart, showing the spending each year delivered as a % of your Retirement budget, which grows by your Spending raise, else inflation. It measures whether your real-world needs are met.",
               ]}
             />
           }
@@ -44,10 +44,8 @@ export function DisplayControls({
           <PillBtn
             size="lg"
             tone="display"
-            active={chartView !== "balance"}
-            onClick={() => {
-              if (chartView === "balance") setChartView("strategy");
-            }}
+            active={chartView === "stability"}
+            onClick={() => setChartView("stability")}
             label="Yearly Stability"
           />
         </LabeledPillGroup>

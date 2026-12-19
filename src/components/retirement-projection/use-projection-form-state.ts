@@ -137,7 +137,7 @@ export function useProjectionFormState() {
   const [contributionView, setContributionView] = useState<
     "account" | "taxType"
   >("account");
-  const [chartView, setChartView] = useState<"balance" | "strategy" | "budget">(
+  const [chartView, setChartView] = useState<"balance" | "stability">(
     "balance",
   );
   const [projectionView, setProjectionView] =

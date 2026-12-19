@@ -35,8 +35,8 @@ export function ChartArea({
     <div className={reportMode === "advisor" ? "print:hidden" : undefined}>
       {engineQuery.isLoading ? (
         <ProjectionChartSkeleton phase="engine" />
-      ) : chartView === "strategy" || chartView === "budget" ? (
-        <SpendingStabilityChart state={state} view={chartView} />
+      ) : chartView === "stability" ? (
+        <SpendingStabilityChart state={state} />
       ) : mcChartPending ? (
         <ProjectionChartSkeleton phase="simulation" />
       ) : (

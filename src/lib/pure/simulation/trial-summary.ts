@@ -157,18 +157,10 @@ export function stabilityBands(records: TrialRecords) {
         },
       ];
     });
-  const stratRatioBands = bandsOf(records.stratRatiosByDecumulationYear);
-  const budgetRatioBands = bandsOf(records.budgetRatiosByDecumulationYear);
-
-  const spendingStabilityBands =
-    stratRatioBands.length > 0
-      ? {
-          stratRatio: stratRatioBands,
-          budgetRatio: budgetRatioBands.length > 0 ? budgetRatioBands : null,
-        }
-      : null;
-
-  return { spendingStabilityBands };
+  const budgetRatio = bandsOf(records.budgetRatiosByDecumulationYear);
+  return {
+    spendingStabilityBands: budgetRatio.length > 0 ? { budgetRatio } : null,
+  };
 }
 
 export function trialOutcomes(records: TrialRecords, numTrials: number) {
@@ -177,7 +169,6 @@ export function trialOutcomes(records: TrialRecords, numTrials: number) {
     failureAges,
     failureReasonCounts,
     terminalBalancesToday,
-    spendingStableCount,
     budgetStableCount,
   } = records;
   // Median total shortfall (today's dollars) among only the trials that hit one: how much
@@ -190,9 +181,7 @@ export function trialOutcomes(records: TrialRecords, numTrials: number) {
       ? percentile(shortfallAmountsAmongAffected, 50)
       : 0;
 
-  // "vs strategy": the share of trials whose every year drew ≥75% of the strategy's own target
-  const spendingStabilityRate = safeDivide(spendingStableCount, numTrials, 0);
-  // "vs budget": the share whose every year delivered ≥75% of the Retirement budget
+  // "vs budget": the share of trials whose every year delivered ≥75% of the Retirement budget
   const budgetStabilityRate = safeDivide(budgetStableCount, numTrials, 0);
 
   // Terminal balance stats
@@ -221,7 +210,6 @@ export function trialOutcomes(records: TrialRecords, numTrials: number) {
 
   return {
     medianPenaltyAvoidedShortfallPV,
-    spendingStabilityRate,
     budgetStabilityRate,
     medianEndBalance,
     meanEndBalance,

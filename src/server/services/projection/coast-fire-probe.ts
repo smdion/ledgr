@@ -38,7 +38,6 @@ type CoastFireProbeResult = {
   probeAge: number;
   successRate: number;
   passes: boolean;
-  spendingStabilityRate: number;
   penaltyAvoidedShortfallRate: number;
   medianPenaltyAvoidedShortfallPV: number;
   confidenceThreshold: number;
@@ -154,7 +153,6 @@ export async function computeCoastFireProbe(
     probeAge: input.probeAge,
     successRate: mcResult.successRate,
     passes: simulatedCoastFirePasses(mcResult, SIMULATION_CONFIDENCE_THRESHOLD),
-    spendingStabilityRate: mcResult.spendingStabilityRate,
     penaltyAvoidedShortfallRate: mcResult.penaltyAvoidedShortfallRate,
     medianPenaltyAvoidedShortfallPV: mcResult.medianPenaltyAvoidedShortfallPV,
     confidenceThreshold: SIMULATION_CONFIDENCE_THRESHOLD,

@@ -270,7 +270,7 @@ describe("answer key: the plan judge and today's dollars", () => {
         ...flatSimulation(h, 0.06),
         engineInput: withStrategy(h, strategy),
       });
-      return { success: r.successRate, vsStrategy: r.spendingStabilityRate };
+      return { success: r.successRate, vsBudget: r.budgetStabilityRate };
     };
 
     it("sim/K17 [SIM-10] the plan judge says depleted at 65, as the Fixed-return plan does", () => {
@@ -321,13 +321,13 @@ describe("answer key: the plan judge and today's dollars", () => {
     });
 
     // Every trial is the same path (no volatility), and every one fails at 65, so Portfolio
-    // Survival is 0 of 5. A failed trial reads unstable "vs strategy": 0 of 5.
-    it("sim/K17:simulation [SIM-10] a balance-sized strategy's Simulation: Portfolio Survival 0, vs strategy 0", () => {
+    // Survival is 0 of 5. Social Security is $0, so nothing is delivered: "vs budget" 0 of 5.
+    it("sim/K17:simulation [SIM-10] a balance-sized strategy's Simulation: Portfolio Survival 0, vs budget 0", () => {
       expect(
         Object.fromEntries(BALANCE_SIZED.map((s) => [s, simulate(NONE, s)])),
       ).toEqual(
         Object.fromEntries(
-          BALANCE_SIZED.map((s) => [s, { success: 0, vsStrategy: 0 }]),
+          BALANCE_SIZED.map((s) => [s, { success: 0, vsBudget: 0 }]),
         ),
       );
     });
@@ -415,32 +415,12 @@ describe('answer key: "vs budget" compares delivered spending', () => {
       }).toEqual({ vsBudget: 0, year3: 0.5, year4: 0 });
     });
 
-    // "vs strategy" compares each year's draw with the strategy's own
-    // target for that year, for every strategy. Invented household:
-    // Spending Decline (its default 2% real decline), Roth 10,000,000,
-    // Retirement budget 40,000, 0% return, no volatility, 0% inflation, 30
-    // years. Its spending falls 2% a year on schedule and the balance never
-    // runs short, so every year draws its own target: "vs strategy" 100%,
-    // year 20's ratio 1.
-    it("sim/T10 [SIM-11] Spending Decline drawing its own schedule reads 100% vs strategy", () => {
-      const sim = flatSimulation(
-        { start: 10_000_000, spend: 40_000, years: 30, inflation: 0 },
-        0,
-      );
-      sim.engineInput.decumulationDefaults.withdrawalStrategy =
-        "spending_decline";
-      const r = calculateMonteCarlo(sim);
-      expect({
-        vsStrategy: r.spendingStabilityRate,
-        year20: r.spendingStabilityBands?.stratRatio[19]?.p50,
-      }).toEqual({ vsStrategy: 1, year20: 1 });
-    });
-
-    // The same household as sim/T10 against its budget, which stays 40,000
-    // (0% inflation, no raise set). Year n spends 40,000 × 0.98^(n − 1):
-    // year 15 is 0.98^14 = 75.36% of it, over the 75% bar; year 16 is
-    // 0.98^15 = 73.86%, under it. So "vs budget" is 100% for 15 years of
-    // retirement and 0% for 16, with "vs strategy" 100% in both.
+    // Invented household: Spending Decline (its default 2% real decline),
+    // Roth 10,000,000, 0% return, no volatility. The balance never runs
+    // short. Its Retirement budget stays 40,000 (0% inflation, no raise
+    // set). Year n spends 40,000 × 0.98^(n − 1): year 15 is 0.98^14 =
+    // 75.36% of it, over the 75% bar; year 16 is 0.98^15 = 73.86%, under
+    // it. So "vs budget" is 100% for 15 years of retirement and 0% for 16.
     it.each([
       { years: 15, vsBudget: 1 },
       { years: 16, vsBudget: 0 },
@@ -455,10 +435,9 @@ describe('answer key: "vs budget" compares delivered spending', () => {
           "spending_decline";
         const r = calculateMonteCarlo(sim);
         expect({
-          years: r.spendingStabilityBands?.budgetRatio?.length,
+          years: r.spendingStabilityBands?.budgetRatio.length,
           vsBudget: r.budgetStabilityRate,
-          vsStrategy: r.spendingStabilityRate,
-        }).toEqual({ years, vsBudget, vsStrategy: 1 });
+        }).toEqual({ years, vsBudget });
       },
     );
 
@@ -475,7 +454,7 @@ describe('answer key: "vs budget" compares delivered spending', () => {
         ...sim,
         engineInput: { ...sim.engineInput, retirementYear: 2020 },
       });
-      const bands = r.spendingStabilityBands?.stratRatio ?? [];
+      const bands = r.spendingStabilityBands?.budgetRatio ?? [];
       expect({
         year: bands[0]?.year,
         age: bands[0]?.age,
@@ -497,8 +476,8 @@ describe('answer key: "vs budget" compares delivered spending', () => {
     //   2028: 41,616 − 41,375.10 = 240.90
     //   2029: 42,448.32 − 42,616.35 < 0, so the target and the draw are 0
     // and Social Security stays above the budget (1.03 > 1.02). The
-    // balance stays near 998,000: nothing runs out and no year draws less
-    // than its target, so every trial is stable: "vs strategy" 100%.
+    // balance stays near 998,000: nothing runs out and every year delivers
+    // its budget, so every trial is stable: "vs budget" 100%.
     it("sim/SS [SIM-11] every trial is stable and succeeds", () => {
       const h = {
         start: 1_000_000,
@@ -524,20 +503,20 @@ describe('answer key: "vs budget" compares delivered spending', () => {
       });
       expect({
         success: r.successRate,
-        vsStrategy: r.spendingStabilityRate,
-      }).toEqual({ success: 1, vsStrategy: 1 });
+        vsBudget: r.budgetStabilityRate,
+      }).toEqual({ success: 1, vsBudget: 1 });
     });
   });
 
   // Invented household: Fixed strategy, Roth 2,000,000, Retirement budget
   // 40,000, 0% return and inflation, 10 years from 65. Social Security of
   // 50,000 starts at 70 and covers the budget, so from 70 the strategy asks
-  // nothing of the portfolio: its baseline (`targetWithdrawal`) is 0 and it
-  // draws 0. Years 65-69 draw 40,000 of a 40,000 baseline: ratio 1. Years
-  // 70-74 asked nothing and got it, with no unmet need: ratio 1, no breach.
-  // So 10 bands, every median 1, 0 breached years, and every trial is
-  // stable: "vs strategy" 5 of 5 = 100%.
-  it("sim/T6 [SIM-11] a year with no strategy baseline and no unmet need reads 100% and breaches nothing", () => {
+  // nothing of the portfolio and draws 0. Years 65-69 draw and spend 40,000
+  // of a 40,000 budget: ratio 1. Years 70-74 spend the same 40,000 out of
+  // Social Security, with no unmet need: ratio 1, no breach. So 10 bands,
+  // every median 1, 0 breached years, and every trial is stable:
+  // "vs budget" 5 of 5 = 100%.
+  it("sim/T6 [SIM-11] a year Social Security covers, with no draw, reads 100% and breaches nothing", () => {
     const sim = flatSimulation(
       { start: 2_000_000, spend: 40_000, years: 10, inflation: 0 },
       0,
@@ -551,30 +530,30 @@ describe('answer key: "vs budget" compares delivered spending', () => {
         ).map((e) => ({ ...e, annualAmount: 50_000 })),
       },
     });
-    const bands = r.spendingStabilityBands?.stratRatio ?? [];
+    const bands = r.spendingStabilityBands?.budgetRatio ?? [];
     expect({
       bands: bands.map((b) => b.age),
       breachedYears: bands.filter((b) => (b.breachRate ?? 0) > 0).length,
       p50: bands.map((b) => b.p50),
-      vsStrategy: r.spendingStabilityRate,
+      vsBudget: r.budgetStabilityRate,
     }).toEqual({
       bands: [65, 66, 67, 68, 69, 70, 71, 72, 73, 74],
       breachedYears: 0,
       p50: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-      vsStrategy: 1,
+      vsBudget: 1,
     });
   });
 
   // Invented household: Fixed strategy, Roth 100,000, Retirement budget
   // 40,000, 0% return and inflation, 6 years from 65, Social Security of
   // 50,000 from 65. The budget is 10,000 a month (120,000 a year) from 2028.
-  // 2026-27: Social Security covers the budget, so the strategy draws 0 of a
-  // 0 baseline (ratio 1), and the 10,000 left over each year is saved
-  // (120,000 by 2028). 2028 draws 70,000 of 70,000 (ratio 1), 2029 the last
-  // 50,000 of a 70,000 need: 20,000 goes unmet, so it reads 0 (sim/T9). 2030
-  // asks 70,000, the money is gone and the need goes unmet: ratio 0. So
-  // every trial breaches 75% from 2029: "vs strategy" 0 of 5 = 0%. A year 1
-  // that draws nothing doesn't make the trial stable.
+  // 2026-27: Social Security covers the budget (ratio 1), and the 10,000 left
+  // over each year is saved (120,000 by 2028). 2028 draws 70,000 and spends
+  // all 120,000 (ratio 1). 2029 draws the last 50,000 and spends 100,000 of
+  // 120,000: 0.8333. In 2030-31 the money is gone and Social Security alone
+  // spends 50,000 of 120,000: 0.4167. So every trial breaches 75% from 2030:
+  // "vs budget" 0 of 5 = 0%. A year 1 that draws nothing doesn't make the
+  // trial stable.
   it("sim/T7 [SIM-11] a first year Social Security covers doesn't make a trial stable when a later year's need goes unmet", () => {
     const sim = flatSimulation(
       { start: 100_000, spend: 40_000, years: 6, inflation: 0 },
@@ -590,13 +569,13 @@ describe('answer key: "vs budget" compares delivered spending', () => {
         budgetOverrides: [{ year: 2028, value: 10_000 }],
       },
     });
-    const bands = r.spendingStabilityBands?.stratRatio ?? [];
+    const bands = r.spendingStabilityBands?.budgetRatio ?? [];
     expect({
-      p50: bands.map((b) => b.p50),
-      vsStrategy: r.spendingStabilityRate,
+      p50: bands.map((b) => Math.round(b.p50 * 1e4) / 1e4),
+      vsBudget: r.budgetStabilityRate,
     }).toEqual({
-      p50: [1, 1, 1, 0, 0, 0],
-      vsStrategy: 0,
+      p50: [1, 1, 1, 0.8333, 0.4167, 0.4167],
+      vsBudget: 0,
     });
   });
 
@@ -608,11 +587,10 @@ describe('answer key: "vs budget" compares delivered spending', () => {
   //         draw 0; 1,000,000 × 2 = 2,000,000.
   //   2027: amount 100,000, draw 50,000; 1,950,000 × 0.6 = 1,170,000.
   //   2028: amount 58,500 (floor 45,000), draw 8,500.
-  // Every year is measured against the strategy's own target for it. 2026
-  // drew nothing and asked nothing: ratio 1. 2027 drew its 50,000: 1. 2028
-  // drew its 8,500: 1. "vs strategy" 5 of 5 = 100%, as a balance-sized
-  // strategy reads unless its money runs short.
-  it("sim/T8 [SIM-11] a balance-sized strategy is measured against its own amount each year", () => {
+  // Each year spends its amount, against a budget that stays 40,000: 50,000
+  // is 1.25, 100,000 is 2.5 and 58,500 is 1.4625. No year is under 75%:
+  // "vs budget" 5 of 5 = 100%.
+  it("sim/T8 [SIM-11] a balance-sized strategy's amount is measured against the budget, Social Security included", () => {
     const sim = flatSimulation(
       { start: 1_000_000, spend: 40_000, years: 3, inflation: 0 },
       0,
@@ -647,15 +625,15 @@ describe('answer key: "vs budget" compares delivered spending', () => {
         },
       },
     });
-    const bands = r.spendingStabilityBands?.stratRatio ?? [];
+    const bands = r.spendingStabilityBands?.budgetRatio ?? [];
     expect({
       p50: bands.map((b) => Math.round(b.p50 * 1e4) / 1e4),
       success: r.successRate,
-      vsStrategy: r.spendingStabilityRate,
+      vsBudget: r.budgetStabilityRate,
     }).toEqual({
-      p50: [1, 1, 1],
+      p50: [1.25, 2.5, 1.4625],
       success: 1,
-      vsStrategy: 1,
+      vsBudget: 1,
     });
   });
 
@@ -663,27 +641,25 @@ describe('answer key: "vs budget" compares delivered spending', () => {
   // budget 40,000, 0% return and inflation, 3 years from 65. Start-of-year
   // draws: 2026 40,000 (60,000 left), 2027 40,000 (20,000 left), 2028 the
   // last 20,000. 2028's need is 40,000, so 20,000 goes unmet (over the
-  // floor) and the plan judge fails every trial: success 0. Its target is
-  // capped at the balance, so its draw (20,000) is all of its baseline
-  // (20,000): read as a ratio, 1. A year whose need went materially unmet
-  // reads 0 whatever its baseline: medians [1, 1, 0] and "vs strategy" 0 of
-  // 5 = 0%, agreeing with the plan judge.
-  it("sim/T9 [SIM-11] a year whose need goes unmet reads 0 even when its capped target was met", () => {
+  // floor) and the plan judge fails every trial: success 0. The year reads
+  // what it delivered, 20,000 of a 40,000 budget: medians [1, 1, 0.5] and
+  // "vs budget" 0 of 5 = 0%, agreeing with the plan judge.
+  it("sim/T9 [SIM-11] a last year whose need goes unmet fails the trial against the budget", () => {
     const r = calculateMonteCarlo(
       flatSimulation(
         { start: 100_000, spend: 40_000, years: 3, inflation: 0 },
         0,
       ),
     );
-    const bands = r.spendingStabilityBands?.stratRatio ?? [];
+    const bands = r.spendingStabilityBands?.budgetRatio ?? [];
     expect({
       p50: bands.map((b) => b.p50),
       success: r.successRate,
-      vsStrategy: r.spendingStabilityRate,
+      vsBudget: r.budgetStabilityRate,
     }).toEqual({
-      p50: [1, 1, 0],
+      p50: [1, 1, 0.5],
       success: 0,
-      vsStrategy: 0,
+      vsBudget: 0,
     });
   });
 });

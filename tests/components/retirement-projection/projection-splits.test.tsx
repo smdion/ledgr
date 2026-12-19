@@ -280,7 +280,6 @@ describe("ProjectionHeroKpis", () => {
     nestEgg(true);
     const run = {
       successRate: 0.9,
-      spendingStabilityRate: 0.9,
       budgetStabilityRate: 0.9,
       percentileBands: [],
       distributions: { failureAge: null, terminalBalance: { median: 0 } },
@@ -431,7 +430,6 @@ describe("ProjectionHeroKpis", () => {
     const mcData = {
       result: {
         successRate: 0.6,
-        spendingStabilityRate: 0.8,
         budgetStabilityRate: 0.95,
         percentileBands: [],
         distributions: { failureAge: null, terminalBalance: { median: 0 } },
@@ -450,8 +448,11 @@ describe("ProjectionHeroKpis", () => {
     render(<ProjectionHeroKpis state={s} />);
     // Below 0.75 is red, from 0.75 amber, from 0.90 green (simulationRateTone).
     expect(screen.getByText("60%")).toHaveClass("text-red-500");
-    expect(screen.getByText("80%")).toHaveClass("text-yellow-500");
     expect(screen.getByText("95%")).toHaveClass("text-green-500");
+    // One stability ring, against the budget.
+    expect(screen.getAllByText(/^vs /).map((e) => e.textContent)).toEqual([
+      "vs budget",
+    ]);
   });
 
   // The default view's baseline is the main projection; the Coast FIRE views show their own

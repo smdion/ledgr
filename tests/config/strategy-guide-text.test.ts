@@ -61,7 +61,7 @@ describe("strategyGuideText", () => {
   it.each<[WithdrawalStrategyType, string]>([
     ["forgo_inflation_after_loss", "can fall below 75% of it"],
     ["rmd_spending", "A year below 75% of the budget"],
-    ["guyton_klinger", "a year below 75% of your Retirement budget"],
+    ["guyton_klinger", "a year below 75% of it"],
     ["spending_decline", "falls below 75% of your Retirement budget"],
     ["constant_percentage", "A year below 75% of the budget"],
     ["vanguard_dynamic", "a year below 75% of the budget"],

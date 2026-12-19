@@ -43,7 +43,6 @@ type CoastFireSimulationResult = CoastFireAnswer & {
   /** Full Simulation result for stopping at the current age, for the "Today" Stop saving
    *  choice. Null when coastAge is already the current age (`mcResult` covers it). */
   stopNowMcResult: MonteCarloResult | null;
-  spendingStabilityRate: number;
   confidenceThreshold: number;
   retired: boolean;
   probesRun: number;
@@ -157,7 +156,6 @@ export async function computeCoastFireSimulation(
         fullResult.penaltyAvoidedShortfallRate,
       stopNowMedianPenaltyAvoidedShortfallPV:
         fullResult.medianPenaltyAvoidedShortfallPV,
-      spendingStabilityRate: fullResult.spendingStabilityRate,
       ...verdict,
       probesRun: probes.count(),
       mcResult: fullResult,
@@ -181,7 +179,6 @@ export async function computeCoastFireSimulation(
         stopNowResult.penaltyAvoidedShortfallRate,
       stopNowMedianPenaltyAvoidedShortfallPV:
         stopNowResult.medianPenaltyAvoidedShortfallPV,
-      spendingStabilityRate: stopNowResult.spendingStabilityRate,
       ...verdict,
       probesRun: probes.count(),
       mcResult: stopNowResult,
@@ -204,7 +201,6 @@ export async function computeCoastFireSimulation(
         stopNowResult.penaltyAvoidedShortfallRate,
       stopNowMedianPenaltyAvoidedShortfallPV:
         stopNowResult.medianPenaltyAvoidedShortfallPV,
-      spendingStabilityRate: stopLateResult.spendingStabilityRate,
       ...verdict,
       probesRun: probes.count(),
       mcResult: stopLateResult,
@@ -226,8 +222,8 @@ export async function computeCoastFireSimulation(
     }
   }
 
-  // `lo` passed in the search, or is stopLate's age: its run gives the spending
-  // stability rate and the full data the chart and hero card read.
+  // `lo` passed in the search, or is stopLate's age: its run gives the full data the chart
+  // and hero card read.
   const finalResult = await probeSimulation(lo);
 
   const result: CoastFireSimulationResult = {
@@ -239,7 +235,6 @@ export async function computeCoastFireSimulation(
       stopNowResult.penaltyAvoidedShortfallRate,
     stopNowMedianPenaltyAvoidedShortfallPV:
       stopNowResult.medianPenaltyAvoidedShortfallPV,
-    spendingStabilityRate: finalResult.spendingStabilityRate,
     ...verdict,
     probesRun: probes.count(),
     mcResult: finalResult,

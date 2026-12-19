@@ -141,9 +141,6 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
       : verdict && "successRate" in verdict.simulated
         ? verdict.simulated
         : null;
-    const stabilityRing = (rate: number) => (
-      <CompactRing rate={rate} tone={simulationRateTone(rate)} size={56} />
-    );
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <PortfolioSurvivalCard
@@ -159,18 +156,13 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           label="Lifetime Stability"
           tooltip={[...LIFETIME_STABILITY_TIPS]}
         >
-          <div className="flex flex-1 items-center justify-center gap-4">
-            <div className="flex flex-col items-center gap-1">
-              {stabilityRing(simulation.spendingStabilityRate)}
-              <div className="text-micro text-faint text-center leading-tight">
-                vs strategy <br />
-                tracks survival
-              </div>
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              {stabilityRing(simulation.budgetStabilityRate)}
-              <div className="text-micro text-faint">vs budget</div>
-            </div>
+          <div className="flex flex-1 flex-col items-center justify-center gap-1">
+            <CompactRing
+              rate={simulation.budgetStabilityRate}
+              tone={simulationRateTone(simulation.budgetStabilityRate)}
+              size={56}
+            />
+            <div className="text-micro text-faint">vs budget</div>
           </div>
         </KpiCard>
 

@@ -68,7 +68,7 @@ type StrategyGuide = {
   weaknesses: readonly string[];
   /** Who this strategy is best for. */
   bestFor: string;
-  /** What moves this strategy's Lifetime Stability rings ("vs strategy", "vs budget"). */
+  /** What moves this strategy's Lifetime Stability ring ("vs budget"). */
   stabilityNote: string;
 };
 
@@ -304,7 +304,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who prioritize portfolio survival and accept variable income for safety.",
       stabilityNote:
-        'The target includes every guardrail cut and skipped raise, so a cut doesn\'t lower "vs strategy". Enough cuts can take a year below {stabilityFloor} of your Retirement budget, which counts against "vs budget".',
+        'Guardrail cuts and skipped raises can take spending below your Retirement budget. Enough of them can take a year below {stabilityFloor} of it, which counts against "vs budget".',
     },
   },
 
@@ -345,7 +345,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who want higher early spending and expect to naturally slow down.",
       stabilityNote:
-        'The target includes the yearly decline, so it doesn\'t lower "vs strategy". With the default {annualDeclineRate} decline, a Spending raise that follows inflation and no budget changes, year 16 falls below {stabilityFloor} of your Retirement budget. A Projection that reaches that year reads 0% "vs budget", by design.',
+        'With the default {annualDeclineRate} decline, a Spending raise that follows inflation and no budget changes, year 16 falls below {stabilityFloor} of your Retirement budget. A Projection that reaches that year reads 0% "vs budget", by design.',
     },
   },
 

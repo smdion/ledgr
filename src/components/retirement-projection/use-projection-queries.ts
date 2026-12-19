@@ -561,14 +561,8 @@ export function useProjectionQueries(
   }, [chartRun, dollarMode]);
 
   const simulationStabilityBands = useMemo(() => {
-    const bands = chartRun?.spendingStabilityBands;
-    if (!bands) return null;
-    return {
-      stratRatio: new Map(bands.stratRatio.map((b) => [b.age, b])),
-      budgetRatio: bands.budgetRatio
-        ? new Map(bands.budgetRatio.map((b) => [b.age, b]))
-        : null,
-    };
+    const bands = chartRun?.spendingStabilityBands?.budgetRatio;
+    return bands ? new Map(bands.map((b) => [b.age, b])) : null;
   }, [chartRun]);
 
   const mcChartPending =

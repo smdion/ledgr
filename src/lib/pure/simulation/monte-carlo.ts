@@ -132,7 +132,6 @@ export function summarizeMonteCarlo(
 
   const {
     medianPenaltyAvoidedShortfallPV,
-    spendingStabilityRate,
     budgetStabilityRate,
     medianEndBalance,
     meanEndBalance,
@@ -147,7 +146,6 @@ export function summarizeMonteCarlo(
 
   return {
     successRate,
-    spendingStabilityRate,
     budgetStabilityRate,
     penaltyAvoidedShortfallRate,
     medianPenaltyAvoidedShortfallPV,

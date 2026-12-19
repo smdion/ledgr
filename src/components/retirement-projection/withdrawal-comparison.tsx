@@ -110,10 +110,7 @@ export function WithdrawalComparisonCard({
                   </span>
                 </th>
                 <th className="px-2 py-1.5 text-right font-medium">
-                  <span title={STABILITY_TIP.strategy}>Stab. (Strat)</span>
-                </th>
-                <th className="px-2 py-1.5 text-right font-medium">
-                  <span title={STABILITY_TIP.budget}>Stab. (Budget)</span>
+                  <span title={STABILITY_TIP}>Stab. (Budget)</span>
                 </th>
                 <th className="px-2 py-1.5 text-right font-medium">
                   <span title="What you spend in the first retirement year, Social Security included">
@@ -192,20 +189,6 @@ export function WithdrawalComparisonCard({
                           }
                         >
                           {formatSuccessPercent(s.successRate)}
-                        </span>
-                      ) : (
-                        <span className="text-faint">—</span>
-                      )}
-                    </td>
-                    <td className="px-2 py-1.5 text-right tabular-nums">
-                      {s.spendingStabilityRate !== null ? (
-                        <span
-                          className={
-                            simulationToneClass(s.spendingStabilityRate)
-                              .tableText
-                          }
-                        >
-                          {formatSuccessPercent(s.spendingStabilityRate)}
                         </span>
                       ) : (
                         <span className="text-faint">—</span>

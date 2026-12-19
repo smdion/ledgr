@@ -1,4 +1,4 @@
-/** The toolbar's lenses: compare basis, fixed-return bars, income and confidence band. */
+/** The toolbar's lenses: fixed-return bars, income and confidence band. */
 import { HelpTip } from "@/components/ui/help-tip";
 import { CHART_LENSES } from "@/lib/config/display-labels/retirement-projection";
 import {
@@ -17,7 +17,6 @@ import { NO_ACCOUNTS_NOTE } from "../no-rows-note";
 export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
   const {
     chartView,
-    setChartView,
     showBars,
     setShowBars,
     showStabilityBars,
@@ -45,32 +44,6 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
     : undefined;
   return (
     <ZoneSecondaryRow>
-      {!balance && (
-        <LabeledPillGroup
-          label="Compare vs"
-          helpTip={
-            <HelpTip
-              maxWidth={380}
-              lines={[
-                "Strategy: each year's portfolio withdrawal as a % of what your withdrawal strategy targets that year (its real, guardrail/raise-adjusted number — not just year 1 grown by inflation). It dips only when the money falls short, so it tracks Portfolio Survival.",
-                "Budget: the spending each year delivered, as a % of your Retirement budget, which grows by your Spending raise, else inflation. Measures whether your real-world needs are met.",
-                "For budget-based strategies (Fixed, Forgo, Guyton-Klinger) these two often look similar, since year-1 spending IS the budget for those — the gap opens up for portfolio-linked strategies (Constant %, Vanguard Dynamic) or once guardrails start adjusting spending away from the original budget.",
-              ]}
-            />
-          }
-        >
-          <PillBtn
-            active={chartView === "strategy"}
-            onClick={() => setChartView("strategy")}
-            label="Strategy"
-          />
-          <PillBtn
-            active={chartView === "budget"}
-            onClick={() => setChartView("budget")}
-            label="Budget"
-          />
-        </LabeledPillGroup>
-      )}
       <LabeledPillGroup label={CHART_LENSES.fixedReturn}>
         <OnOffPills
           on={balance ? showBars : showStabilityBars}

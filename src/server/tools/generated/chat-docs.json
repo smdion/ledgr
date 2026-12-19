@@ -1864,11 +1864,11 @@
       {
         "id": "SIM-11",
         "section": "Simulation",
-        "computes": "Spending and budget stability",
-        "authority": "Ledgr's own rule",
+        "computes": "Spending stability against the Retirement budget",
+        "authority": "Ledgr's own rule (75% is Ledgr's choice; \"vs budget\" reads the spending each year delivered, its need less its material shortfall net of a gross-up-off year's by-design tax, so a trial that runs dry reads 0% after; a year with no budget reads 100%)",
         "status": "Ledgr's own rule",
-        "tests": "8 test cases worked out by hand pass.",
-        "gaps": "A strategy's target in a year the money runs short prices the need at the tax rate of what was drawn, so it understates the tax on the part not drawn. Once nothing is left, the baseline is the after-tax need with no tax. Stability reads retirement years only. So a trial that fails in a pre-retirement gap year and then funds every retirement year reads stable \"vs strategy\", and \"vs strategy\" can read above Portfolio Survival"
+        "tests": "7 test cases worked out by hand pass.",
+        "gaps": "Stability reads retirement years only. So a trial that fails in a pre-retirement gap year and then funds every retirement year reads stable"
       },
       {
         "id": "SIM-12",
@@ -3368,7 +3368,7 @@
       "text": [
         "- 158 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
-        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 394 pass and 12 are known to fail today."
+        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 393 pass and 12 are known to fail today."
       ]
     },
     {

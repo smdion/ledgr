@@ -254,20 +254,16 @@ describe("chart summaries", () => {
 
   it("yearly stability, with the Simulation lines", () => {
     expect(
-      stabilitySummary(
-        [
-          { year: 2040, ratio: 100 },
-          { year: 2070, ratio: 92.5, mc_p50: 98.1, mc_breach: 4.2 },
-        ],
-        "Budget",
-      ).text,
+      stabilitySummary([
+        { year: 2040, ratio: 100 },
+        { year: 2070, ratio: 92.5, mc_p50: 98.1, mc_breach: 4.2 },
+      ]).text,
     ).toBe(
       "Yearly stability vs Budget, 2040 to 2070. 2070: vs Budget 92.5%; Sim. median 98.1%; Breached floor 4.2% of sims.",
     );
     expect(
-      stabilitySummary([{ year: 2040, ratio: 100, mc_breach: 0 }], "Strategy")
-        .text,
-    ).toBe("Yearly stability vs Strategy, 2040. 2040: vs Strategy 100.0%.");
+      stabilitySummary([{ year: 2040, ratio: 100, mc_breach: 0 }]).text,
+    ).toBe("Yearly stability vs Budget, 2040. 2040: vs Budget 100.0%.");
   });
 
   it("withdrawal strategy comparison, by metric", () => {

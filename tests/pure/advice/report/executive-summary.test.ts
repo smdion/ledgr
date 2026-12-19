@@ -55,7 +55,6 @@ function depletedAt(age: number, year: number): Partial<ProjectionResult> {
 function mcResult(overrides: Partial<MonteCarloResult> = {}): MonteCarloResult {
   return {
     successRate: 0.9,
-    spendingStabilityRate: 0.9,
     budgetStabilityRate: 0.9,
     penaltyAvoidedShortfallRate: 0,
     medianPenaltyAvoidedShortfallPV: 0,

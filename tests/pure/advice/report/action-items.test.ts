@@ -44,7 +44,6 @@ function distribution(median: number) {
 function mcResult(overrides: Partial<MonteCarloResult> = {}): MonteCarloResult {
   return {
     successRate: 0.9,
-    spendingStabilityRate: 0.95,
     budgetStabilityRate: 0.95,
     penaltyAvoidedShortfallRate: 0,
     medianPenaltyAvoidedShortfallPV: 0,

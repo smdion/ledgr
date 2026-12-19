@@ -791,7 +791,7 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     expect(end.middle).toBeGreaterThanOrEqual(endBand.p25);
     expect(end.middle).toBeLessThanOrEqual(endBand.p75);
     expect(
-      r.spendingStabilityBands?.stratRatio[0]?.exampleRuns,
+      r.spendingStabilityBands?.budgetRatio[0]?.exampleRuns,
     ).toBeUndefined();
   });
 

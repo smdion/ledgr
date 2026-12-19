@@ -55,7 +55,6 @@ const strategies: Comparison["strategies"] = [
     endRetirementBalance: 500000,
     legacyAmount: 500000,
     successRate: 0.95,
-    spendingStabilityRate: 0.9,
     budgetStabilityRate: 0.85,
     yearByYear: [
       {
@@ -94,7 +93,6 @@ const strategies: Comparison["strategies"] = [
     endRetirementBalance: 0,
     legacyAmount: 0,
     successRate: 0.6,
-    spendingStabilityRate: null,
     budgetStabilityRate: null,
     yearByYear: [
       {
@@ -177,10 +175,13 @@ describe("WithdrawalComparisonCard", () => {
     );
   });
 
-  it("renders an em dash for null stability rates", () => {
+  it("shows one stability column, against the budget, with an em dash for a null rate", () => {
     render(<WithdrawalComparisonCard {...baseProps()} />);
-    // Guardrails row has null spendingStabilityRate/budgetStabilityRate.
-    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/^Stab\./).map((h) => h.textContent)).toEqual([
+      "Stab. (Budget)",
+    ]);
+    // Guardrails row has a null budgetStabilityRate.
+    expect(screen.getAllByText("—")).toHaveLength(1);
   });
 
   it("toggles the chart metric between Portfolio Balance and Annual Withdrawal", () => {
