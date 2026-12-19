@@ -222,7 +222,7 @@ export function yearEndPerformance(
     perfByAccountByYear.set(year, accounts);
   }
 
-  // Each year's display categories: finalized annual rows, else account rows summed.
+  // Each year's display categories, each its finalized annual row, else its account rows summed.
   const perfByCategoryByYear = new Map<
     number,
     Record<string, CategoryPerformance>
@@ -242,14 +242,15 @@ export function yearEndPerformance(
     perfByCategoryByYear.set(row.year, yearMap);
   }
 
-  // 2. For years without finalized annual rows, compute from account_performance
+  // 2. Sum account_performance for each category with no finalized annual row
   for (const year of Array.from(allPerfAccountYears)) {
-    if (perfByCategoryByYear.has(year)) continue;
+    const finalized = perfByCategoryByYear.get(year) ?? {};
     const yearAccounts = accountPerfRows.filter((a) => a.year === year);
-    const yearMap: Record<string, CategoryPerformance> = {};
+    const yearMap = { ...finalized };
     for (const account of yearAccounts) {
       const master = resolveHistoryMaster(account);
       const category = accountTypeToPerformanceCategory(master.accountType);
+      if (finalized[category]) continue;
       const existing = yearMap[category] ?? {
         endingBalance: 0,
         contributions: 0,
@@ -338,8 +339,7 @@ export function yearEndPerformanceSummary(
 
   // 2. For years with account_performance data but no finalized Portfolio annual row,
   // compute summary from account data (mirrors performance page getSummary logic)
-  const allAccountYears = new Set(accountPerfRows.map((a) => a.year));
-  for (const year of Array.from(allAccountYears)) {
+  for (const year of Array.from(allPerfAccountYears)) {
     if (perfSummaryByYear.has(year)) continue; // already have finalized data
     const yearAccounts = accountPerfRows.filter((a) => a.year === year);
     if (yearAccounts.length === 0) continue;

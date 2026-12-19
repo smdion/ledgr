@@ -2255,7 +2255,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "a year's stored property tax wins over its year-end figure, in the year-end rows and in the House page's list; The current year's gross income is counted as finalizing records it: each person's recorded salary for the year, else their one current job's pay. So a person holding two jobs at once counts one of them, here and when the year is finalized. The live row's YTD ratio is weighted over that same one job per person. With no portfolio snapshot there is no live row, so today's figures are absent; an earlier year's row is never read as today's"
+        "gaps": "a year's stored property tax wins over its year-end figure, in the year-end rows and in the House page's list; The current year's gross income is counted as finalizing records it: each person's recorded salary for the year, else their one current job's pay. So a person holding two jobs at once counts one of them, here and when the year is finalized. The live row's YTD ratio is weighted over that same one job per person. With no portfolio snapshot there is no live row, so today's figures are absent; an earlier year's row is never read as today's. A year's finalized category reads its annual row; each other category adds its account rows"
       },
       {
         "id": "HH-22",
