@@ -13,8 +13,8 @@ export const YEAR_ADJUSTMENT_GAPS = [
 ] as const;
 export type YearAdjustmentGap = (typeof YEAR_ADJUSTMENT_GAPS)[number];
 
-/** Why the FI projection leaves a purchase year's net cash out of its balances, spelled as the
- *  engine's reason for an uncharged one-time expense. */
+/** Why the FI projection leaves a purchase year's net cash out of its balances: Relocation sends
+ *  the engine none dated in a retirement year, or past the projection. */
 export type LargePurchaseLeftOut = "retirementYear" | "outsideProjection";
 
 export type RelocationReason =
