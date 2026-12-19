@@ -88,10 +88,10 @@ export type Case = {
   glidePaths: string[];
   /** After the tag: Custom rows copied, per profile id. */
   copied: Record<number, number>;
-  /** After the tag: the app_settings keys left. */
-  keysLeft: string[];
-  /** The merge value after the tag, or null for none. */
-  merge: { setAside: unknown[]; notes: unknown[] } | null;
+  /** The mixes the startup log names as not carried over; none when absent. */
+  notCarried?: string[];
+  /** Why the startup log says the saved preset fell back to Balanced. */
+  fellBack?: string;
 };
 
 const TWO = [profile(1), profile(2)];
@@ -116,8 +116,6 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: [],
-    merge: null,
   },
   {
     kind: "K1 Default saved",
@@ -126,8 +124,6 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: [],
-    merge: null,
   },
   {
     kind: "K2 Aggressive",
@@ -136,8 +132,6 @@ export const CASES: Case[] = [
     profiles: TWO,
     glidePaths: ["aggressive", "aggressive"],
     copied: {},
-    keysLeft: [],
-    merge: null,
   },
   {
     kind: "K3 Conservative",
@@ -146,8 +140,6 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["conservative"],
     copied: {},
-    keysLeft: [],
-    merge: null,
   },
   {
     kind: "K4 Custom with rows, two profiles",
@@ -156,8 +148,6 @@ export const CASES: Case[] = [
     profiles: TWO,
     glidePaths: ["custom", "custom"],
     copied: { 1: 4, 2: 4 },
-    keysLeft: [],
-    merge: null,
   },
   {
     kind: "K5 Benchmarks mix that differs from the Simulation's",
@@ -169,17 +159,7 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["aggressive"],
     copied: {},
-    keysLeft: ["growth_model_merge"],
-    merge: {
-      setAside: [
-        {
-          source: "benchmarks",
-          readable: true,
-          rows: mix([30, 0.6], [65, 0.4]),
-        },
-      ],
-      notes: [],
-    },
+    notCarried: ["Benchmarks target"],
   },
   {
     kind: "K5 Benchmarks mix equal to the Simulation's (within 0.1 point)",
@@ -191,8 +171,6 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: [],
-    merge: null,
   },
   {
     kind: "K5 Benchmarks mix that cannot be read",
@@ -201,18 +179,7 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: ["growth_model_merge"],
-    merge: {
-      setAside: [
-        {
-          source: "benchmarks",
-          readable: false,
-          rows: null,
-          stored: [{ age: "x" }],
-        },
-      ],
-      notes: [],
-    },
+    notCarried: ["unreadable Benchmarks target"],
   },
   {
     kind: "K6 saved Preset's centre",
@@ -221,8 +188,6 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: ["growth_model_merge"],
-    merge: { setAside: [], notes: [{ kind: "centrePreset" }] },
   },
   {
     kind: "K7 an empty rate table on an install with a profile stays empty (the rule)",
@@ -232,8 +197,6 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: [],
-    merge: null,
   },
   {
     kind: "K7 a table equal to the seeded line becomes the rule",
@@ -244,8 +207,6 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: [],
-    merge: null,
   },
   {
     kind: "K7 the seeded line with one rate typed over stays a table",
@@ -257,8 +218,6 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: [],
-    merge: null,
   },
   {
     kind: "K7 the seeded line with a row added stays a table",
@@ -268,8 +227,6 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: [],
-    merge: null,
   },
   {
     kind: "K7 a typed rate table is left alone",
@@ -279,8 +236,6 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: [],
-    merge: null,
   },
   {
     kind: "K7 an empty rate table and no profile (a fresh install)",
@@ -290,27 +245,15 @@ export const CASES: Case[] = [
     profiles: [],
     glidePaths: [],
     copied: {},
-    keysLeft: [],
-    merge: null,
   },
   {
-    kind: "K8 Custom rows under a named preset are set aside",
+    kind: "K8 Custom rows under a named preset are not carried over",
     settings: [setting(1, "simulation_preset", "conservative")],
     allocations: CUSTOM,
     profiles: TWO,
     glidePaths: ["conservative", "conservative"],
     copied: {},
-    keysLeft: ["growth_model_merge"],
-    merge: {
-      setAside: [
-        {
-          source: "custom",
-          readable: true,
-          rows: mix([30, 0.8], [65, 0.4]),
-        },
-      ],
-      notes: [],
-    },
+    notCarried: ["Custom rows"],
   },
   {
     kind: "K9 Custom with no rows",
@@ -319,8 +262,7 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: ["growth_model_merge"],
-    merge: { setAside: [], notes: [{ kind: "customNoMix" }] },
+    fellBack: "has no rows",
   },
   {
     kind: "K9 a preset this version does not know",
@@ -329,41 +271,24 @@ export const CASES: Case[] = [
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: ["growth_model_merge"],
-    merge: {
-      setAside: [],
-      notes: [{ kind: "unknownPreset", value: "balanced" }],
-    },
+    fellBack: "not known",
   },
   {
-    kind: "no Retirement profile: the preset and the Custom rows are set aside",
+    kind: "no Retirement profile: neither the preset nor the Custom rows are carried over",
     settings: [setting(1, "simulation_preset", "aggressive")],
     allocations: CUSTOM,
     profiles: [],
     glidePaths: [],
     copied: {},
-    keysLeft: ["growth_model_merge"],
-    merge: {
-      setAside: [
-        { source: "custom", readable: true, rows: mix([30, 0.8], [65, 0.4]) },
-        { source: "preset", readable: true, rows: null, preset: "aggressive" },
-      ],
-      notes: [],
-    },
+    notCarried: ["Custom rows", "Simulation preset"],
   },
   {
-    kind: "no Retirement profile, Custom with rows: only the rows are set aside",
+    kind: "no Retirement profile, Custom with rows: the rows are not carried over",
     settings: [setting(1, "simulation_preset", "custom")],
     allocations: CUSTOM,
     profiles: [],
     glidePaths: [],
     copied: {},
-    keysLeft: ["growth_model_merge"],
-    merge: {
-      setAside: [
-        { source: "custom", readable: true, rows: mix([30, 0.8], [65, 0.4]) },
-      ],
-      notes: [],
-    },
+    notCarried: ["Custom rows"],
   },
 ];

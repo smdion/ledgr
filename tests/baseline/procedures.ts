@@ -453,8 +453,6 @@ export const SKIPPED: Record<string, string> = {
     "taxBuckets.computeBreakdown and projection.computeProjection, both pinned, composed on the server; routers/tax-buckets-at-retirement.test.ts pins it equal to that composition for every household",
   "growthModel.get":
     "new after the baseline was recorded (recording it would move every baseline file); routers/growth-model-edit.test.ts covers it",
-  "growthModel.getSetAside":
-    "new after the baseline was recorded (recording it would move every baseline file); routers/growth-merge-edit.test.ts covers it",
   "systemGlidePaths.list":
     "new after the baseline was recorded (recording it would move every baseline file); routers/system-growth-edit.test.ts covers it",
   "growthRates.get":

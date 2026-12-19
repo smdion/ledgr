@@ -1,7 +1,7 @@
 /**
  * The growth-model tag through the real SQLite migrator: an install at the tag before it, saved
  * with the Custom preset, Custom rows and a differing Benchmarks mix, gives each profile its own
- * Custom rows and sets the Benchmarks mix aside; as a pending migration and in either squash
+ * Custom rows and drops the Benchmarks mix; as a pending migration and in either squash
  * replay, twice over, and a later start writes nothing.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -10,7 +10,6 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
-import { parsedJson } from "@/lib/db/migrate/converter-rows";
 import { installSqliteBefore } from "./install-before";
 import { customRows, mix, TAG } from "./growth-model-cases";
 
@@ -74,7 +73,7 @@ describe("the growth-model tag through the real migrator (SQLite)", () => {
     db.close();
   }
 
-  /** What the tag leaves: each profile's key and rows, the settings and the merge value. */
+  /** What the tag leaves: each profile's key and rows, and the settings. */
   function stored() {
     const db = open();
     const profiles = db
@@ -88,11 +87,6 @@ describe("the growth-model tag through the real migrator (SQLite)", () => {
     const allocations = db
       .prepare("SELECT count(*) AS n FROM glide_path_allocations")
       .get();
-    const merge = db
-      .prepare(
-        "SELECT value FROM app_settings WHERE key = 'growth_model_merge'",
-      )
-      .get() as { value: string };
     const rates = db
       .prepare(
         "SELECT age, rate_of_return FROM return_rate_table WHERE age IN (0, 65) ORDER BY age",
@@ -111,7 +105,6 @@ describe("the growth-model tag through the real migrator (SQLite)", () => {
       profiles,
       own,
       allocations,
-      merge: parsedJson(merge.value),
       retired,
       rates,
       rateCount,
@@ -131,10 +124,6 @@ describe("the growth-model tag through the real migrator (SQLite)", () => {
     // The empty table stays empty: the profiles grow at the shipped rule.
     rates: [],
     rateCount: { n: 0 },
-    merge: {
-      setAside: [{ source: "benchmarks", readable: true, rows: BENCHMARKS }],
-      notes: [{ kind: "centrePreset" }],
-    },
     retired: [],
   };
 

@@ -10,7 +10,6 @@ import {
   NEW_MORE_STOCKS_AGES,
   OLD_MORE_STOCKS_MIX,
 } from "@/lib/db/migrate/v0113-more-stocks-mix";
-import { GROWTH_MODEL_MERGE_KEY } from "@/lib/db/migrate/v0113-growth-model";
 import {
   MIGRATION_CONVERTERS,
   tagConverters,
@@ -172,12 +171,6 @@ describe("the More stocks mix tag", () => {
       expect(rows(tables, "retirement_profiles")[0]!["glide_path"]).toBe(
         "aggressive",
       );
-      // The saved Benchmarks mix equalled More stocks when the growth-model tag compared them.
-      expect(
-        rows(tables, "app_settings").some(
-          (s) => s["key"] === GROWTH_MODEL_MERGE_KEY,
-        ),
-      ).toBe(false);
     },
   );
 });

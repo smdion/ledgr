@@ -1,6 +1,6 @@
 /** The growth-model tag, live and on restore: the household's saved Simulation preset, its
- *  Benchmarks mix and its Custom glide path rows become each Retirement Profile's glide path
- *  key and Custom rows. A typed mix no profile takes is set aside in `growth_model_merge`. */
+ *  Benchmarks mix and its Custom rows become each Retirement Profile's glide path key and Custom
+ *  rows. A typed mix no profile takes is not carried over, and the startup log counts it. */
 // No import from migration-converters.ts, which registers this one.
 import { isRow, parsedJson, type Row } from "./converter-rows";
 import type { RowDelete, RowInsert, RowUpdate } from "./converter-writes";
@@ -8,9 +8,6 @@ import { rowsOf } from "./v0112-retirement-one-source";
 
 /** The growth-model tag. */
 export const GROWTH_MODEL_TAG = "0035_v0113_growth_model";
-
-/** The app setting that holds what the household is told, and the mixes set aside. */
-export const GROWTH_MODEL_MERGE_KEY = "growth_model_merge";
 
 /** The app settings the tag retires: deleted once converted, and refused by a setting write. */
 export const GROWTH_MODEL_RETIRED_KEYS = [
@@ -20,7 +17,6 @@ export const GROWTH_MODEL_RETIRED_KEYS = [
 ] as const;
 
 const PRESET_KEY = "simulation_preset";
-const CENTRE_KEY = "simulation_return_centre";
 const BENCHMARKS_KEY = "current_glide_path";
 const ALLOCATIONS = "glide_path_allocations";
 const PROFILE_ROWS = "retirement_profile_glide_paths";
@@ -30,17 +26,9 @@ const NAMED_PRESETS = ["aggressive", "default", "conservative"] as const;
 const SAME_MIX_TOLERANCE = 0.001;
 /** A mix's ages must each add up to 100% within this (as the Benchmarks save checked). */
 const SUM_TOLERANCE = 0.005;
-/** The longest preset text a note names. */
-const NAMED_VALUE_LENGTH = 40;
 
 /** A glide path by age: asset class id → share. */
 type Mix = { age: number; allocations: Record<string, number> }[];
-
-/** A note for the household: `value` names an unknown stored preset. */
-type GrowthModelNote =
-  | { kind: "customNoMix" }
-  | { kind: "unknownPreset"; value: string }
-  | { kind: "centrePreset" };
 
 /** The shipped rule's line at retirement age 65, as Ledgr itself wrote it into an empty return
  *  rate table: 10% from age 0, then 0.1 point lower each year from 21 to 5.5% at 65. A table
@@ -66,17 +54,6 @@ function isSeededTable(rows: readonly Row[]): boolean {
     })
   );
 }
-
-/** A typed mix no profile took. `rows` is null when the stored value could not be read, which
- *  `stored` then holds as it was. */
-type SetAside = {
-  source: "benchmarks" | "custom" | "preset";
-  readable: boolean;
-  rows: Mix | null;
-  stored?: unknown;
-  /** The named non-default preset a household with no profile had saved. */
-  preset?: string;
-};
 
 /** A stored setting's value: JSON text on SQLite, the value on PostgreSQL and in a backup. Only
  *  text that opens like JSON is parsed, so a plain string stays as it is. */
@@ -178,40 +155,31 @@ function presetMix(tables: Tables, key: string): Mix | null {
 type Tables = Readonly<Record<string, readonly unknown[] | undefined>>;
 
 /** The preset the Simulation ran, as the page read it: a saved key from the closed set, else
- *  Default. `unknown` names a value this version does not have. */
+ *  Default. `isKnown` is false for a saved value this version does not have. */
 function savedPreset(setting: Row | undefined) {
-  if (!setting) return { key: "default", unknown: null };
+  if (!setting) return { key: "default", isKnown: true };
   const value = settingValue(setting);
-  const known = NAMED_PRESETS.find((k) => k === value);
-  if (known) return { key: known, unknown: null };
-  if (value === "custom") return { key: "custom", unknown: null };
-  const named =
-    typeof value === "string"
-      ? value.slice(0, NAMED_VALUE_LENGTH)
-      : `a ${value === null ? "null" : typeof value} value`;
-  return { key: "default", unknown: named };
+  const known = [...NAMED_PRESETS, "custom"].find((k) => k === value);
+  return { key: known ?? "default", isKnown: known !== undefined };
 }
 
-/** The glide path key a profile takes, and what to tell the household. */
+/** The glide path key a profile takes, and a log line when it isn't the saved preset. The log
+ *  says what happened and never quotes a stored value. */
 function profileChoice(
   preset: ReturnType<typeof savedPreset>,
   customRows: Mix | null,
-): { glidePath: string; copyRows: boolean; note: GrowthModelNote | null } {
-  if (preset.unknown !== null)
-    return {
-      glidePath: "default",
-      copyRows: false,
-      note: { kind: "unknownPreset", value: preset.unknown },
-    };
+): { glidePath: string; copyRows: boolean; fellBack: string[] } {
+  const fallBack = (why: string) => ({
+    glidePath: "default",
+    copyRows: false,
+    fellBack: [`Saved Simulation preset ${why}: Balanced is used`],
+  });
+  if (!preset.isKnown) return fallBack("not known");
   if (preset.key === "custom")
     return customRows
-      ? { glidePath: "custom", copyRows: true, note: null }
-      : {
-          glidePath: "default",
-          copyRows: false,
-          note: { kind: "customNoMix" },
-        };
-  return { glidePath: preset.key, copyRows: false, note: null };
+      ? { glidePath: "custom", copyRows: true, fellBack: [] }
+      : fallBack("has no rows");
+  return { glidePath: preset.key, copyRows: false, fellBack: [] };
 }
 
 /** What the profile's own mix is after the conversion, for comparing the Benchmarks mix. */
@@ -221,14 +189,6 @@ function takenMix(
   customRows: Mix | null,
 ): Mix | null {
   return choice.copyRows ? customRows : presetMix(tables, choice.glidePath);
-}
-
-/** An existing merge setting's lists, kept when a second conversion adds to them. */
-function priorMerge(setting: Row | undefined) {
-  const value = settingValue(setting);
-  const held = isRow(value) ? value : {};
-  const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-  return { setAside: list(held["setAside"]), notes: list(held["notes"]) };
 }
 
 // Gated on structure: a retired setting, a glide_path_allocations row or a table equal to the
@@ -244,7 +204,7 @@ export const GROWTH_MODEL_CONVERTER = {
   ],
   runs: "afterSql",
   rowCounts: {
-    grows: [PROFILE_ROWS, "app_settings"],
+    grows: [PROFILE_ROWS],
     shrinks: ["app_settings", ALLOCATIONS, "return_rate_table"],
   },
   convert: (tables: Tables) => {
@@ -254,9 +214,6 @@ export const GROWTH_MODEL_CONVERTER = {
       retired.includes(String(s["key"])),
     );
     const allocationRows = rowsOf(tables, ALLOCATIONS);
-    const held = priorMerge(
-      settings.find((s) => s["key"] === GROWTH_MODEL_MERGE_KEY),
-    );
     const rateRows = rowsOf(tables, "return_rate_table");
     const seeded = isSeededTable(rateRows) ? rateRows : [];
     if (
@@ -275,43 +232,20 @@ export const GROWTH_MODEL_CONVERTER = {
     );
     const anyProfile = profiles.length > 0;
 
-    const setAside: SetAside[] = [];
-    const notes: GrowthModelNote[] = [];
-    if (choice.note) notes.push(choice.note);
-    if (settingValue(byKey(CENTRE_KEY)) === "preset")
-      notes.push({ kind: "centrePreset" });
-
-    // Typed Custom rows no profile takes.
+    /** What no profile takes, named for the log. */
+    const notCarried: string[] = [];
     if (customRows && (!choice.copyRows || !anyProfile))
-      setAside.push({ source: "custom", readable: true, rows: customRows });
-    // A household with no profile keeps its named non-default preset for the first one.
-    if (
-      !anyProfile &&
-      preset.key !== "default" &&
-      preset.key !== "custom" &&
-      preset.unknown === null
-    )
-      setAside.push({
-        source: "preset",
-        readable: true,
-        rows: null,
-        preset: preset.key,
-      });
-
+      notCarried.push("Custom rows");
+    // With no profile, nothing holds a named non-default preset.
+    if (!anyProfile && preset.key !== "default" && preset.key !== "custom")
+      notCarried.push("Simulation preset");
     const benchmarks = byKey(BENCHMARKS_KEY);
     if (benchmarks) {
-      const stored = settingValue(benchmarks);
-      const mix = readMix(stored);
+      const mix = readMix(settingValue(benchmarks));
       const taken = takenMix(tables, choice, customRows);
-      if (!mix)
-        setAside.push({
-          source: "benchmarks",
-          readable: false,
-          rows: null,
-          stored,
-        });
+      if (!mix) notCarried.push("unreadable Benchmarks target");
       else if (!taken || !sameMix(mix, taken))
-        setAside.push({ source: "benchmarks", readable: true, rows: mix });
+        notCarried.push("Benchmarks target");
     }
 
     const updates: RowUpdate[] = [];
@@ -351,32 +285,15 @@ export const GROWTH_MODEL_CONVERTER = {
       })),
     ];
 
-    if (setAside.length > 0 || notes.length > 0) {
-      const merge = settings.find((s) => s["key"] === GROWTH_MODEL_MERGE_KEY);
-      const value = {
-        setAside: [...held.setAside, ...setAside],
-        notes: [...held.notes, ...notes],
-      };
-      if (merge)
-        updates.push({
-          table: "app_settings",
-          id: Number(merge["id"]),
-          set: { value },
-        });
-      else
-        inserts.push({
-          table: "app_settings",
-          row: { key: GROWTH_MODEL_MERGE_KEY, value },
-        });
-    }
-
+    const named = notCarried.length > 0 ? ` (${notCarried.join(", ")})` : "";
     return {
       updates,
       inserts,
       deletes,
       notes: [
-        `Retirement profiles given a glide path: ${choice.glidePath === "default" ? 0 : profiles.length}; Custom rows copied: ${inserts.filter((i) => i.table === PROFILE_ROWS).length}`,
-        `mixes set aside: ${setAside.length}, household notes: ${notes.length}, retired settings deleted: ${retiredRows.length}, glide_path_allocations rows moved: ${allocationRows.length}, seeded growth rate rows cleared: ${seeded.length}`,
+        `Retirement profiles given a glide path: ${choice.glidePath === "default" ? 0 : profiles.length}; Custom rows copied: ${inserts.length}`,
+        `mixes not carried over: ${notCarried.length}${named}; retired settings deleted: ${retiredRows.length}, glide_path_allocations rows removed: ${allocationRows.length}, seeded growth rate rows cleared: ${seeded.length}`,
+        ...choice.fellBack,
       ],
     };
   },

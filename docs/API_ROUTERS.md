@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**434 procedures across 33 routers.**
+**430 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -143,15 +143,11 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `growthModel`
 
-| Procedure                         | Kind     | Auth                 | Source            | Description                                                                             |
-| --------------------------------- | -------- | -------------------- | ----------------- | --------------------------------------------------------------------------------------- |
-| `growthModel.discardSetAside`     | mutation | `adminProcedure`     | `growth-model.ts` | Drops one set-aside mix; a stale revision is a CONFLICT.                                |
-| `growthModel.dismissNote`         | mutation | `adminProcedure`     | `growth-model.ts` | Clears one note; a stale revision is a CONFLICT.                                        |
-| `growthModel.get`                 | query    | `protectedProcedure` | `growth-model.ts` | A profile's glide path pick, mix in effect, Custom rows, stock share and rates.         |
-| `growthModel.getSetAside`         | query    | `protectedProcedure` | `growth-model.ts` | The mixes the move to one glide path set aside, and its notes to the household.         |
-| `growthModel.saveCustomGlidePath` | mutation | `scenarioProcedure`  | `growth-model.ts` | Replaces the profile's Custom rows and picks Custom; a stale revision is a CONFLICT.    |
-| `growthModel.setGlidePath`        | mutation | `scenarioProcedure`  | `growth-model.ts` | Picks a system glide path or Custom; refused when the pick can't run today.             |
-| `growthModel.useSetAside`         | mutation | `adminProcedure`     | `growth-model.ts` | Makes a set-aside mix a profile's Custom glide path; its old Custom rows are set aside. |
+| Procedure                         | Kind     | Auth                 | Source            | Description                                                                          |
+| --------------------------------- | -------- | -------------------- | ----------------- | ------------------------------------------------------------------------------------ |
+| `growthModel.get`                 | query    | `protectedProcedure` | `growth-model.ts` | A profile's glide path pick, mix in effect, Custom rows, stock share and rates.      |
+| `growthModel.saveCustomGlidePath` | mutation | `scenarioProcedure`  | `growth-model.ts` | Replaces the profile's Custom rows and picks Custom; a stale revision is a CONFLICT. |
+| `growthModel.setGlidePath`        | mutation | `scenarioProcedure`  | `growth-model.ts` | Picks a system glide path or Custom; refused when the pick can't run today.          |
 
 ## `growthRates`
 

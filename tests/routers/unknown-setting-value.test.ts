@@ -41,7 +41,7 @@ function storedPreset(db: Ctx["db"]): unknown {
 }
 
 describe("a retired preset setting with a value this version doesn't know", () => {
-  it("a restore converts it: the setting goes, and the household is told the value", async () => {
+  it("a restore converts it: the setting goes", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       storePreset(db, NEWER_PRESET);
@@ -49,15 +49,6 @@ describe("a retired preset setting with a value this version doesn't know", () =
       storePreset(db, "conservative");
       await caller.version.restore({ id: version.id });
       expect(storedPreset(db)).toBeUndefined();
-      const merge = db
-        .select({ value: schema.appSettings.value })
-        .from(schema.appSettings)
-        .where(eq(schema.appSettings.key, "growth_model_merge"))
-        .get()?.value;
-      expect(merge).toEqual({
-        setAside: [],
-        notes: [{ kind: "unknownPreset", value: NEWER_PRESET }],
-      });
     } finally {
       cleanup();
     }

@@ -1,7 +1,7 @@
 /**
  * The growth-model tag through the real migrator on PostgreSQL (db-migrate.ts's runPostgres, run
  * as the image runs it): each kind of install (K1 to K9, growth-model-cases.ts) gets the glide
- * path keys, Custom rows and merge value the restore step gives it; a later start writes
+ * path keys and Custom rows the restore step gives it; a later start writes
  * nothing, and a squash replay twice over keeps every profile as converted. Only when
  * TEST_DATABASE_URL names a throwaway database (CI's PostgreSQL job): it drops the database's
  * schemas.
@@ -21,15 +21,10 @@ import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { CASES, SYSTEM, TAG, type Case } from "./growth-model-cases";
 import { installSchemaBefore } from "./install-before";
+import { GROWTH_MODEL_RETIRED_KEYS } from "@/lib/db/migrate/v0113-growth-model";
 
 const REPO = process.cwd();
 const TSX = path.join(REPO, "node_modules", ".bin", "tsx");
-const RETIRED_AND_MERGE = [
-  "current_glide_path",
-  "growth_model_merge",
-  "simulation_preset",
-  "simulation_return_centre",
-];
 
 type Row = Record<string, unknown>;
 
@@ -121,11 +116,10 @@ describe.skipIf(skipWithoutPostgres)(
       const own = await client.query<{ profile_id: number; n: string }>(
         "SELECT profile_id, count(*) AS n FROM retirement_profile_glide_paths GROUP BY profile_id",
       );
-      const settings = await client.query<{ key: string; value: unknown }>(
-        "SELECT key, value FROM app_settings WHERE key = ANY($1) ORDER BY key",
-        [RETIRED_AND_MERGE],
+      const retired = await client.query<{ key: string }>(
+        "SELECT key FROM app_settings WHERE key = ANY($1) ORDER BY key",
+        [[...GROWTH_MODEL_RETIRED_KEYS]],
       );
-      const merge = settings.rows.find((s) => s.key === "growth_model_merge");
       const rates = await client.query<{ n: string }>(
         "SELECT count(*) AS n FROM return_rate_table",
       );
@@ -135,8 +129,7 @@ describe.skipIf(skipWithoutPostgres)(
         copied: Object.fromEntries(
           own.rows.map((r) => [r.profile_id, Number(r.n)]),
         ),
-        keysLeft: settings.rows.map((s) => s.key),
-        merge: merge ? merge.value : null,
+        retired: retired.rows,
       };
     }
 
@@ -144,8 +137,7 @@ describe.skipIf(skipWithoutPostgres)(
       rates: c.ratesLeft ?? c.rates?.length ?? 1,
       glidePaths: c.glidePaths,
       copied: c.copied,
-      keysLeft: c.keysLeft,
-      merge: c.merge,
+      retired: [],
     });
 
     it("converts every kind as the restore step does, and a later start writes nothing", async () => {

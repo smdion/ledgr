@@ -20,10 +20,12 @@ v0.11.3 fixes a critical Node.js security flaw, so update soon. It adds an optio
 
 **Before you upgrade:** back up the database itself. On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it. Ledgr also writes a backup on start, before it changes anything. On PostgreSQL that one is a JSON file, not a database dump, and the Docker image has no tool to restore it while Ledgr is stopped. Don't rely on it to go back. Tags 0037, 0038, 0043 and 0044 remove stored columns or tables, so v0.11.2 can't run on an upgraded database. To go back, stop Ledgr, restore that dump or copy, then start v0.11.2 (see Rollback in `docs/OPS.md`). On SQLite, first remove any `-wal` or `-shm` file the upgraded database left. Going back to the v0.11.2 image also brings back the Node.js flaw above.
 
+**Also note down two mixes, if you want to keep them:** your target on Benchmarks, and your Custom glide path if your Simulation runs another preset. The upgrade doesn't carry them over (tag 0035). To see Custom, pick it on the Retirement page, then pick your own preset again. If you leave Custom picked, every profile starts on it.
+
 **After you upgrade, check these:**
 
 1. **Taxes:** your filing status, if it says "from the W-4 at the upgrade, unconfirmed" (tag 0040).
-2. **Profiles → Retirement:** each person's Social Security amount (tag 0037), then the mix and any notes under it (tag 0035).
+2. **Profiles → Retirement:** each person's Social Security amount (tag 0037), then the mix (tag 0035).
 3. **Settings → People → Tax return:** who files, or who the spouses are, if it asks. This applies to households of two or more people.
 4. **The first SimpleFIN sync,** if you use SimpleFIN (see "SimpleFIN dates" below).
 5. **Your emergency fund's category in YNAB,** if the two are linked. Pushes to some categories now stop (see "YNAB and the emergency fund" below).
@@ -34,7 +36,8 @@ v0.11.3 fixes a critical Node.js security flaw, so update soon. It adds an optio
 - **Tag 0037: each person's retirement age, end age, Social Security amount and claiming age live only on their own row** in the Retirement Profile. The household copies are removed. A missing claiming age takes the household's. A missing Social Security amount takes that person's own older setting, never someone else's. With none, it shows "Not set", and the projection warns that it counts no benefit for them.
   - **Check copied amounts.** v0.11.2's own upgrade, or restoring a v0.7 backup, could copy the primary person's Social Security amount to another person. Ledgr can't tell a copy from an amount you typed, so it keeps it. Edit any amount that isn't that person's.
 - **Tag 0035: every Retirement Profile gets its own glide path** (its investment mix by age). Each starts on your saved Simulation preset under its new name: More stocks (was Aggressive), Balanced (was Default), Fewer stocks (was Conservative) or Custom. Custom's rows are copied to each profile.
-  - **Nothing you typed is lost.** A Benchmarks target that differs from the Simulation's mix is set aside, and so are Custom rows you weren't running. Profiles → Retirement shows them, and an admin can use or discard each.
+  - **Two mixes are not carried over:** a Benchmarks target that differs from the Simulation's mix, and Custom rows, if your saved preset isn't Custom. To keep one, note it down before you upgrade, then type it into Custom in Profiles → Retirement. That profile's Simulation then runs on it too. The startup log says how many were left out.
+  - **Profiles start on Balanced** if Ledgr doesn't know your saved preset, or if it is Custom with no rows. With no Retirement Profile yet, neither your saved preset nor your Custom rows are kept.
   - **An empty growth rate table now means the Money Guy rule,** from the Money Guy Show's Wealth Multiplier. It gives 10% a year to age 20, sliding evenly to 5.5% at the profile's retirement age, and 5.5% after. Before, projections stopped until you typed a rate. A table you typed is kept, unless it exactly equals the rule for retiring at 65.
 - **Tag 0043: glide paths lose their own market adjustments.** In v0.11.2, Aggressive and Conservative each changed the Simulation's returns, swings or inflation. The tag removes those stored adjustments, and Simulation figures move (see Changed figures).
 - **Tag 0042: each asset class records where its figures come from.** If US stocks still hold Ledgr's old default (10% return, 16% volatility), they move to 11.85% and 19.40%. Figures you edited stay as they are. Simulation figures move (see Changed figures).

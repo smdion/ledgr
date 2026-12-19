@@ -1,15 +1,11 @@
 /**
  * The growth-model tag (v0113-growth-model.ts) as the restore step runs it: each saved Simulation
  * preset, Benchmarks mix and Custom glide path becomes the profiles' glide path key and Custom
- * rows, a mix no profile takes is set aside, the retired inputs go, and a replay writes nothing.
+ * rows, the log counts each mix no profile takes, the retired inputs go, and a replay writes nothing.
  * Invented households only (growth-model-cases.ts).
  */
 import { describe, it, expect } from "vitest";
-import {
-  GROWTH_MODEL_CONVERTER,
-  GROWTH_MODEL_MERGE_KEY,
-} from "@/lib/db/migrate/v0113-growth-model";
-import { parsedJson } from "@/lib/db/migrate/converter-rows";
+import { GROWTH_MODEL_CONVERTER } from "@/lib/db/migrate/v0113-growth-model";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
 import pgJournal from "../../drizzle/meta/_journal.json";
@@ -37,9 +33,25 @@ const backup = (c: Case, text: boolean): Record<string, unknown[]> => ({
 const rows = (t: Record<string, unknown[]>, name: string) =>
   (t[name] ?? []) as Row[];
 
-/** A setting's value as the app reads it back, whether stored as text or not. */
-const read = (value: unknown): unknown =>
-  typeof value === "string" ? parsedJson(value) : value;
+/** The startup log's lines on what the tag left out, in the case list's terms. */
+function logged(t: Record<string, unknown[]>) {
+  const { notes } = GROWTH_MODEL_CONVERTER.convert(t);
+  const line = (start: string) => notes.find((n) => n.startsWith(start));
+  return {
+    notCarried: line("mixes not carried over: ")?.split(";")[0],
+    fellBack: line("Saved Simulation preset "),
+  };
+}
+
+const expectedLog = (c: Case) => {
+  const left = c.notCarried ?? [];
+  const named = left.length > 0 ? ` (${left.join(", ")})` : "";
+  return {
+    notCarried: `mixes not carried over: ${left.length}${named}`,
+    fellBack:
+      c.fellBack && `Saved Simulation preset ${c.fellBack}: Balanced is used`,
+  };
+};
 
 function expectConverted(t: Record<string, unknown[]>, c: Case) {
   expect(
@@ -51,12 +63,7 @@ function expectConverted(t: Record<string, unknown[]>, c: Case) {
     copied[Number(r["profile_id"])] =
       (copied[Number(r["profile_id"])] ?? 0) + 1;
   expect(copied).toEqual(c.copied);
-  const keys = rows(t, "app_settings").map((s) => s["key"]);
-  expect(keys).toEqual(c.keysLeft);
-  const merge = rows(t, "app_settings").find(
-    (s) => s["key"] === GROWTH_MODEL_MERGE_KEY,
-  );
-  expect(merge ? read(merge["value"]) : null).toEqual(c.merge);
+  expect(rows(t, "app_settings")).toEqual([]);
   // Every profile stays on the return table.
   for (const p of rows(t, "retirement_profiles"))
     expect(p["growth"] ?? "table").toBe("table");
@@ -75,7 +82,7 @@ describe("the growth-model tag", () => {
     expect(tagConverters(TAG)).toEqual([GROWTH_MODEL_CONVERTER]);
     expect(GROWTH_MODEL_CONVERTER.runs).toBe("afterSql");
     expect(GROWTH_MODEL_CONVERTER.rowCounts).toEqual({
-      grows: ["retirement_profile_glide_paths", "app_settings"],
+      grows: ["retirement_profile_glide_paths"],
       shrinks: ["app_settings", "glide_path_allocations", "return_rate_table"],
     });
   });
@@ -94,6 +101,14 @@ describe("the growth-model tag", () => {
         expectConverted(tables, c);
       },
     );
+
+    it.each(
+      CASES.filter((c) => c.settings.length + c.allocations.length > 0).map(
+        (c) => [c.kind, c] as const,
+      ),
+    )("%s: the log names what was left out", (_kind, c) => {
+      expect(logged(backup(c, text))).toEqual(expectedLog(c));
+    });
   });
 
   it("copies each Custom row unchanged onto every profile", () => {
@@ -120,22 +135,13 @@ describe("the growth-model tag", () => {
     expect(own(2)).toEqual(own(1));
   });
 
-  it("adds to a merge setting already held, and leaves the old entries", () => {
-    const c = CASES.find((x) => x.kind.startsWith("K6"))!;
+  it("leaves a setting it doesn't know as stored", () => {
+    const c = CASES.find((x) => x.kind.startsWith("K8"))!;
     const t = backup(c, false);
-    t["app_settings"]!.push({
-      id: 9,
-      key: GROWTH_MODEL_MERGE_KEY,
-      value: { setAside: [{ source: "custom" }], notes: [] },
-    });
+    const other = { id: 9, key: "growth_model_merge", value: { notes: [] } };
+    t["app_settings"]!.push(other);
     const done = expectRestoreReplaySafe(GROWTH_MODEL_CONVERTER, t);
-    const merge = rows(done, "app_settings").find(
-      (s) => s["key"] === GROWTH_MODEL_MERGE_KEY,
-    );
-    expect(merge?.["value"]).toEqual({
-      setAside: [{ source: "custom" }],
-      notes: [{ kind: "centrePreset" }],
-    });
+    expect(rows(done, "app_settings")).toEqual([other]);
   });
 
   it("writes nothing for an install with no retired input", () => {
@@ -158,13 +164,11 @@ describe("the growth-model tag", () => {
     ).toBe("conservative");
     const number = backup(base, false);
     number["app_settings"] = [{ id: 1, key: "simulation_preset", value: 7 }];
+    expect(logged(number).fellBack).toBe(
+      "Saved Simulation preset not known: Balanced is used",
+    );
     const done = expectRestoreReplaySafe(GROWTH_MODEL_CONVERTER, number);
-    const merge = rows(done, "app_settings")[0]!["value"] as {
-      notes: unknown[];
-    };
-    expect(merge.notes).toEqual([
-      { kind: "unknownPreset", value: "a number value" },
-    ]);
+    expect(rows(done, "app_settings")).toEqual([]);
   });
 
   // Backups from before the tag: each converts, and a profile has the new columns after.

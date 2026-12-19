@@ -20,10 +20,7 @@ import { FILING_STATUS_UPGRADE_VALUES } from "@/lib/config/filing-status";
 import { KNOWN_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import { BUDGET_CHANGES_COPIED_KEY } from "@/lib/db/migrate/v0112-budget-changes";
 import { RETIREMENT_BUDGET_KEYS } from "@/lib/db/migrate/v0112-retirement-budget";
-import {
-  GROWTH_MODEL_MERGE_KEY,
-  GROWTH_MODEL_RETIRED_KEYS,
-} from "@/lib/db/migrate/v0113-growth-model";
+import { GROWTH_MODEL_RETIRED_KEYS } from "@/lib/db/migrate/v0113-growth-model";
 import { BONUS_DESTINATIONS_KEY } from "@/lib/db/migrate/v0810-profile-sets";
 import { FILING_STATUS_UPGRADE_KEY } from "@/lib/db/migrate/v0113-filing-status";
 import {
@@ -76,7 +73,6 @@ const REFUSED_SETTING_KEYS: ReadonlyMap<string, string> = new Map([
   ...RETIREMENT_BUDGET_KEYS.map((key) => [key, MOVED] as const),
   [BUDGET_CHANGES_COPIED_KEY, MOVED],
   [BONUS_DESTINATIONS_KEY, MOVED],
-  [GROWTH_MODEL_MERGE_KEY, MOVED],
   ...GROWTH_MODEL_RETIRED_KEYS.map((key) => [key, MOVED] as const),
   [FILING_STATUS_UPGRADE_KEY, MOVED],
   // The chat's model choice: only the chat router writes it.
