@@ -125,14 +125,23 @@ describe("benchmark month-end prices", () => {
   it("a distribution posted after its day was stored reaches the stored day", async () => {
     store("EXLATE", [
       ["2025-12-31", "100"],
+      ["2026-01-06", "98"],
       ["2026-01-10", "98"],
     ]);
-    const answer = [
-      tiingoPrice({ date: "2025-12-31T00:00:00.000Z", close: 100 }),
-      tiingoPrice({ date: "2026-01-10T00:00:00.000Z", close: 98, divCash: 2 }),
-      tiingoPrice({ date: "2026-01-14T00:00:00.000Z", close: 98 }),
-    ];
-    mockFetch.mockResolvedValueOnce(new Response(JSON.stringify(answer)));
+    // Only the days asked for come back, Jan 6's $2 payout now with them.
+    mockFetch.mockImplementationOnce((url: string) => {
+      const asked = /startDate=([\d-]+)/.exec(url)![1]!;
+      const answer = ["2026-01-06", "2026-01-10", LATEST]
+        .filter((day) => day >= asked)
+        .map((day) =>
+          tiingoPrice({
+            date: `${day}T00:00:00.000Z`,
+            close: 98,
+            divCash: day === "2026-01-06" ? 2 : 0,
+          }),
+        );
+      return Promise.resolve(new Response(JSON.stringify(answer)));
+    });
     await getDailyMarketCloses(ctx.rawDb, "EXLATE", "2025-12-31", LATEST);
     const prices = (
       await readBenchmarkMonthlyPrices(ctx.rawDb, ["EXLATE"], 2026)
