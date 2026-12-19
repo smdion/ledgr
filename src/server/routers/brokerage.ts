@@ -1,4 +1,5 @@
 /** Brokerage router for managing taxable investment goals and API-linked account balances. */
+import { TRPCError } from "@trpc/server";
 import { eq, asc, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
@@ -8,6 +9,7 @@ import {
 } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
+import { calendarYear } from "@/lib/utils/date";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   getApiAccountBalanceMap,
@@ -36,13 +38,19 @@ export const brokerageRouter = createTRPCRouter({
         .object({
           name: z.string().min(1),
           targetAmount: zPositiveDecimal,
-          targetYear: zYear.min(new Date().getFullYear()),
+          targetYear: zYear,
           priority: zInt4.default(0),
           notes: z.string().nullable().optional(),
         })
         .superRefine(goalBounds),
     )
     .mutation(async ({ ctx, input }) => {
+      const thisYear = calendarYear(ctx.scope.today);
+      if (input.targetYear < thisYear)
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `The target year can't be before ${thisYear}.`,
+        });
       const [row] = await ctx.db
         .insert(schema.brokerageGoals)
         .values({

@@ -19,12 +19,22 @@ let secInterval: ReturnType<typeof setInterval> | undefined;
 let taxDataInterval: ReturnType<typeof setInterval> | undefined;
 let marketCloseInterval: ReturnType<typeof setInterval> | undefined;
 
-export function registerNodeHandlers() {
-  // Server date math runs in the household's zone from the first request.
-  void Promise.all([
-    import("@/lib/db"),
-    import("@/server/data/household-timezone"),
-  ]).then(([{ db }, tz]) => tz.loadHouseholdTimeZone(db));
+/** Settles once server date math runs in the household's zone: Next serves no request before.
+ *  A zone that can't be loaded is logged, and the server starts in the container's. */
+export async function registerNodeHandlers(): Promise<void> {
+  startBackgroundWork();
+  try {
+    const [{ db }, tz] = await Promise.all([
+      import("@/lib/db"),
+      import("@/server/data/household-timezone"),
+    ]);
+    await tz.loadHouseholdTimeZone(db);
+  } catch (err) {
+    log("warn", "household_timezone_load_failed", { error: String(err) });
+  }
+}
+
+function startBackgroundWork() {
   startEventLoopLagLog();
 
   process.on("unhandledRejection", (reason) => {

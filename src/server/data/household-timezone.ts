@@ -9,8 +9,13 @@ import { SK_HOUSEHOLD_TIMEZONE } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
 import { isValidTimeZone } from "@/lib/utils/time-zone";
 
-/** The container's own zone, before any household setting applied. */
-const containerTimeZone = process.env.TZ;
+// Next loads the server's start and its routes as separate module instances. The container's
+// own zone sits on globalThis, read by whichever loads first, before a household zone applies.
+declare global {
+  var ledgrContainerTimeZone: { zone: string | undefined } | undefined;
+}
+globalThis.ledgrContainerTimeZone ??= { zone: process.env.TZ };
+const containerTimeZone = globalThis.ledgrContainerTimeZone.zone;
 
 /** Run server date math in `tz`; null/invalid falls back to the container's zone. */
 export function applyHouseholdTimeZone(tz: unknown): void {

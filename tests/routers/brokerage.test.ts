@@ -5,7 +5,15 @@
  * using an isolated SQLite database per test suite.
  */
 import "./setup-mocks";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  afterEach,
+  vi,
+} from "vitest";
 import {
   createTestCallerFor,
   seedBudgetProfile,
@@ -58,6 +66,38 @@ describe("brokerage router", () => {
         priority: 2,
       });
       expect(goal).toBeDefined();
+    });
+
+    describe("takes the household's year or later as the target", () => {
+      const savedTz = process.env.TZ;
+      afterEach(() => {
+        vi.useRealTimers();
+        process.env.TZ = savedTz;
+      });
+      const createAt = (tz: string, instant: string, targetYear: number) => {
+        process.env.TZ = tz;
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date(instant) });
+        return caller.brokerage.createGoal({
+          name: "Example Goal",
+          targetAmount: "1000",
+          targetYear,
+        });
+      };
+
+      it("from 00:30 on Jan 1, last year is refused (UTC+13)", async () => {
+        const newYear = "2026-12-31T11:30:00Z";
+        await expect(
+          createAt("Pacific/Auckland", newYear, 2026),
+        ).rejects.toThrow("The target year can't be before 2027.");
+        const goal = await createAt("Pacific/Auckland", newYear, 2027);
+        await caller.brokerage.deleteGoal({ id: goal!.id });
+      });
+
+      it("until 23:30 on Dec 31, this year is taken (UTC-10)", async () => {
+        const newYearsEve = "2027-01-01T09:30:00Z";
+        const goal = await createAt("Pacific/Honolulu", newYearsEve, 2026);
+        await caller.brokerage.deleteGoal({ id: goal!.id });
+      });
     });
   });
 

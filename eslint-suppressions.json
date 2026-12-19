@@ -4595,9 +4595,6 @@
   "src/server/routers/brokerage.ts": {
     "ratchet/no-abbreviation": {
       "count": 5
-    },
-    "ratchet/no-clock-read": {
-      "count": 1
     }
   },
   "src/server/routers/budget/api-links.ts": {
