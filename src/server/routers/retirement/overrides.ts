@@ -11,6 +11,7 @@ import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { zDecimal, zId, zYear } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
+import { writtenRow } from "@/server/data/written-row";
 import { accountCategoryEnum } from "@/lib/config/account-types";
 import { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
 import { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
@@ -150,7 +151,7 @@ export const overrideProcedures = {
           .set({ ...data, updatedBy: getSessionUserLabel(ctx.session) })
           .where(eq(schema.retirementSalaryOverrides.id, id))
           .returning()
-          .then(firstRow);
+          .then(writtenRow("Salary change"));
       }),
     delete: adminProcedure
       .input(z.object({ id: zId }))
@@ -210,7 +211,7 @@ export const overrideProcedures = {
           .set({ ...data, updatedBy: getSessionUserLabel(ctx.session) })
           .where(eq(schema.retirementBudgetChanges.id, id))
           .returning()
-          .then(firstRow),
+          .then(writtenRow("Retirement budget change")),
       ),
     delete: adminProcedure
       .input(z.object({ id: zId }))

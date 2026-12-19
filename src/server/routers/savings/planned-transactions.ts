@@ -20,6 +20,7 @@ import {
 import { getActiveBudgetApi, cacheGet } from "@/lib/budget-api";
 import type { DbOrTx } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
+import { writtenRow } from "@/server/data/written-row";
 
 /** A transfer's two legs must settle/unsettle together — otherwise money
  *  silently vanishes from (or reappears in) the combined projection. */
@@ -130,10 +131,10 @@ export const plannedTransactionProcedures = {
               ),
             )
             .returning()
-            .then(firstRow);
+            .then(writtenRow("Planned transaction"));
           // A transfer's two legs move together: the other leg takes the
           // saved date, description and recurrence, and the mirrored amount.
-          if (updated && row?.transferPairId) {
+          if (row?.transferPairId) {
             const [other] = await tx
               .select({
                 id: schema.savingsPlannedTransactions.id,

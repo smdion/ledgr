@@ -6,7 +6,6 @@
 import { filingStatusLabel } from "@/lib/config/display-labels";
 import type { W4FilingStatus } from "@/lib/config/filing-status";
 import { formatCurrency } from "@/lib/utils/format";
-import { firstRow } from "@/lib/utils/first-row";
 
 type WithholdingRow = {
   threshold: number;
@@ -30,13 +29,10 @@ export function withholdingContinuityBreaks(
 }
 
 /** A save's written row with `warning` (continuityWarning) for the table
- *  that save sent: `.then(withContinuityWarning(input))` on its returning rows. */
+ *  that save sent: `.then(withContinuityWarning(input))` on that row. */
 export const withContinuityWarning =
   (table: Parameters<typeof continuityWarning>[0]) =>
-  <R extends object>(rows: readonly R[]) => {
-    const row = firstRow(rows);
-    return row && { ...row, warning: continuityWarning(table) };
-  };
+  <R extends object>(row: R) => ({ ...row, warning: continuityWarning(table) });
 
 /** The warning naming a saved table's first row that doesn't continue, or
  *  null when every row does. */
