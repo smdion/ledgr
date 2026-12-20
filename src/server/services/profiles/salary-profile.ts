@@ -5,6 +5,7 @@ import {
   resolveCompensation,
   thisYearBonusGross,
 } from "@/lib/pure/household/compensation";
+import { findActiveJob, projectionJobs } from "@/lib/pure/household/profiles";
 import { getAllPeople } from "@/server/data/people";
 import { fetchSalaryProfile } from "@/server/data/salaries";
 import { unreadableSalaryNotes } from "@/lib/db/stored-salary-entries";
@@ -100,15 +101,14 @@ export async function loadSalaryProfileDetail(
       .filter((j) => j.personId === person.id)
       .sort((a, b) => b.startDate.localeCompare(a.startDate) || b.id - a.id);
     const jobOptions = personJobs.map(jobDetail);
-    // Target the job that already has an entry in this profile, else the person's
-    // current active job; speculative jobs (endDate null too) are never the default.
-    const withEntry = jobOptions.find(
-      (jo, i) => !personJobs[i]!.isSpeculative && jo.hasEntry,
-    );
-    const activeOption = jobOptions.find(
-      (jo, i) => !personJobs[i]!.isSpeculative && jo.endDate === null,
-    );
-    const selected = withEntry ?? activeOption ?? null;
+    // The current job, as Paycheck reads it; with none, a job this profile prices, else
+    // the next to start. A speculative job is never the default.
+    const { asOf } = ctx.scope;
+    const target =
+      findActiveJob(personJobs, person.id, asOf) ??
+      personJobs.find((j) => !j.isSpeculative && salaries[String(j.id)]) ??
+      projectionJobs(personJobs, asOf)[0];
+    const selected = jobOptions.find((jo) => jo.id === target?.id) ?? null;
     return {
       personId: person.id,
       personName: person.name,

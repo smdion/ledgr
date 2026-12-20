@@ -33,10 +33,12 @@ import {
 } from "@/lib/pure/household/compensation";
 import { fetchSalaryProfile } from "@/server/data/salaries";
 import { canDeleteSalaryProfile } from "@/lib/pure/household/profiles";
+import { paycheckRouter } from "@/server/routers/paycheck";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { settingsRouter } from "@/server/routers/settings";
 
 const createTestCaller = createTestCallerFor({
+  paycheck: paycheckRouter,
   salaryProfile: salaryProfileRouter,
   settings: settingsRouter,
 });
@@ -203,6 +205,109 @@ describe("salaryProfile router", () => {
         // `salary` is the blank entry an editor starts from; the job's pay is missing.
         expect(sd.salary).toBe(0);
         expect(sd.effectiveSalary).toBeNull();
+      } finally {
+        cleanup();
+      }
+    });
+
+    // The clock is held at 2026-03-07.
+    it.each<{
+      label: string;
+      jobs: { employerName: string; startDate: string; endDate?: string }[];
+      /** The jobs the profile has pay for. */
+      priced: string[];
+      opensOn: string;
+    }>([
+      {
+        label: "two current jobs: the one started first",
+        jobs: [
+          { employerName: "First Co", startDate: "2020-01-01" },
+          { employerName: "Second Co", startDate: "2024-01-01" },
+        ],
+        priced: ["First Co", "Second Co"],
+        opensOn: "First Co",
+      },
+      {
+        label: "a job that hasn't started: the current one",
+        jobs: [
+          { employerName: "Now Co", startDate: "2020-01-01" },
+          { employerName: "Later Co", startDate: "2026-10-01" },
+        ],
+        priced: ["Now Co", "Later Co"],
+        opensOn: "Now Co",
+      },
+      {
+        label: "a current job with an end date: that job",
+        jobs: [
+          {
+            employerName: "Ending Co",
+            startDate: "2020-01-01",
+            endDate: "2026-09-30",
+          },
+          { employerName: "Later Co", startDate: "2026-10-01" },
+        ],
+        priced: [],
+        opensOn: "Ending Co",
+      },
+      {
+        label: "only another job priced: the current one, with no pay recorded",
+        jobs: [
+          { employerName: "Now Co", startDate: "2020-01-01" },
+          { employerName: "Later Co", startDate: "2026-10-01" },
+        ],
+        priced: ["Later Co"],
+        opensOn: "Now Co",
+      },
+    ])(
+      "opens on the job Paycheck shows: $label",
+      async ({ jobs, priced, opensOn }) => {
+        const { caller, db, cleanup } = await createTestCaller(adminSession);
+        try {
+          const personId = await seedPerson(db, "Alex");
+          const salaries = Object.fromEntries(
+            jobs.flatMap((job, i) => {
+              const id = seedJob(db, personId, job);
+              return priced.includes(job.employerName)
+                ? [[String(id), entry({ salary: 50_000 * (i + 1) })]]
+                : [];
+            }),
+          );
+          const profileId = seedSalaryProfile(db, { name: "Pay", salaries });
+          await caller.salaryProfile.setActive({ id: profileId });
+
+          const view = await caller.salaryProfile.getById({ id: profileId });
+          const paycheck = await caller.paycheck.computeSummary();
+          const row = view!.salaryDetails[0]!;
+          expect(row.employerName).toBe(opensOn);
+          expect(paycheck.people[0]!.job!.id).toBe(row.jobId);
+          expect(view!.combinedIncome).toBe(paycheck.people[0]!.salary);
+        } finally {
+          cleanup();
+        }
+      },
+    );
+
+    it("with no current job, opens on a job this profile prices, else the next to start", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const personId = await seedPerson(db, "Alex");
+        const ended = seedJob(db, personId, {
+          startDate: "2020-01-01",
+          endDate: "2025-12-31",
+        });
+        const next = seedJob(db, personId, { startDate: "2026-10-01" });
+        const opensOn = async (
+          name: string,
+          salaries: Record<string, SalaryEntry>,
+        ) => {
+          const id = seedSalaryProfile(db, { name, salaries });
+          const view = await caller.salaryProfile.getById({ id });
+          return view!.salaryDetails[0]!.jobId;
+        };
+        expect(await opensOn("Priced", { [String(ended)]: entry() })).toBe(
+          ended,
+        );
+        expect(await opensOn("Empty", {})).toBe(next);
       } finally {
         cleanup();
       }
