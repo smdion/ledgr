@@ -14,7 +14,15 @@ import {
 import { resolveSyncTarget } from "@/lib/pure/budget/sync-target";
 import { storedInteger } from "@/lib/utils/stored-integer";
 import { lockedRow } from "./lock-row";
-import { mergeSettingAtomically } from "./settings";
+import { listAppSettings, mergeSettingAtomically } from "./settings";
+
+/** The saved active budget column, the first when unset or unreadable: the column every page
+ *  shows today's budget at. Not held inside a profile's columns (`clampBudgetColumn` does). */
+export async function getActiveBudgetColumn(db: DbOrTx): Promise<number> {
+  const settings = await listAppSettings(db);
+  const saved = settings.find((s) => s.key === SK_BUDGET_ACTIVE_COLUMN);
+  return storedInteger(saved?.value, 0);
+}
 
 /** After column `removed` leaves a profile, moves each stored column setting
  *  that belongs to it, so it names the column it did. A setting belongs to the

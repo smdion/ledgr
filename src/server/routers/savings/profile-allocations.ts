@@ -28,6 +28,7 @@ import {
   listActiveFundIds,
   loadSavingsFunds,
 } from "@/server/data/savings-funds";
+import { getActiveBudgetColumn } from "@/server/data/column-settings";
 import { requireBudgetProfile } from "@/server/services/budget/budget-client";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
@@ -38,16 +39,14 @@ import {
 } from "@/lib/pure/household/profile-selection.schema";
 
 /**
- * Live savings-capacity pool ((take-home - budgeted) across earners) from the paycheck and
- * budget summaries, for the only two mutations that move a percentage goal's amounts.
- * `profileId` targets a budget profile (default: active). Not computeSavingsSummary's pool.
+ * Live savings pool (take-home - budgeted, at the active budget column, as the Savings page
+ * shows) for the only two mutations that move a percentage goal's amounts. `profileId` targets
+ * a budget profile (default: active). Not computeSavingsSummary's pool.
  */
 async function computeLiveMaxMonthlyFunding(
   ctx: { db: Db; scope: RequestScope },
   profileId?: number,
-  /** The page's Contribution/Salary Profile ids for the paycheck side, and
-   *  its budget summary's selection for the budget side, so the pool
-   *  matches its preview. */
+  /** The page's profile ids (paycheck) and selection (budget): the pool matches its preview. */
   income?: {
     contributionProfileId?: number;
     salaryProfileId?: number;
@@ -62,12 +61,14 @@ async function computeLiveMaxMonthlyFunding(
       ? { salaryProfileId: income.salaryProfileId }
       : {}),
   };
+  const selectedColumn = await getActiveBudgetColumn(ctx.db);
   const [paycheckData, budgetSummary] = await Promise.all([
     computePaycheckSummary(
       ctx,
       Object.keys(paycheckInput).length > 0 ? paycheckInput : undefined,
     ),
     computeBudgetActiveSummary(ctx, {
+      selectedColumn,
       ...(profileId ? { profileId } : {}),
       ...(income?.selection ? { selection: income.selection } : {}),
     }),
@@ -99,7 +100,6 @@ async function fillLivePool(
     requireBudgetProfile(ctx.db, input?.profileId),
   ]);
   const profileId = targetProfile.id;
-  // Percentage vs flat-dollar is decided per profile.
   const resolvedByGoal = await getResolvedGoalAllocations(
     ctx.db,
     goals,

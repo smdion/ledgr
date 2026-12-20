@@ -401,7 +401,7 @@
     "src/server/routers/utility-bills.ts": 563,
     "src/server/services/budget/account-balances.ts": 147,
     "src/server/services/budget/active-summary.ts": 295,
-    "src/server/services/budget/annual-expenses.ts": 52,
+    "src/server/services/budget/annual-expenses.ts": 49,
     "src/server/services/budget/linked-items.ts": 169,
     "src/server/services/contributions/account-edits.ts": 187,
     "src/server/services/contributions/caps.ts": 299,

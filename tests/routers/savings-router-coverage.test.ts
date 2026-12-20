@@ -28,14 +28,24 @@ import {
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
+import {
+  SK_ACTIVE_SALARY_PROFILE_ID,
+  SK_BUDGET_ACTIVE_COLUMN,
+} from "@/lib/constants/settings-keys";
+import {
+  computeMaxMonthlyFunding,
+  deriveBudgetMonthlyTotal,
+  type CapacityPerson,
+} from "@/lib/pure/savings/savings-capacity";
 import { goalClient } from "../helpers/goal-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
+import { budgetRouter } from "@/server/routers/budget";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { savingsRouter } from "@/server/routers/savings";
 import { paycheckRouter } from "@/server/routers/paycheck";
 
 const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
   paycheck: paycheckRouter,
   salaryProfile: salaryProfileRouter,
   savings: savingsRouter,
@@ -519,6 +529,69 @@ function getOverrideRow(
     )
     .all()[0];
 }
+
+describe("Pull In New Pay and Update % use the page's amount left", () => {
+  /** Two budget columns, $2,000 and $3,000 a month, with the second active; a $500 dollar
+   *  goal and a 50% goal holding $400. `left` is the amount left the Savings page works out. */
+  async function twoColumns(columnMonths: number[] | null) {
+    const ctx = await createTestCaller();
+    const { profileId } = seedStandardDataset(ctx.db);
+    ctx.db.delete(sqliteSchemaTables.budgetItems).run();
+    ctx.db
+      .update(sqliteSchemaTables.budgetProfiles)
+      .set({ columnLabels: ["Lean", "Usual"], columnMonths })
+      .where(eq(sqliteSchemaTables.budgetProfiles.id, profileId))
+      .run();
+    seedBudgetItem(ctx.db, profileId, { amounts: [2000, 3000] });
+    seedAppSetting(ctx.db, SK_BUDGET_ACTIVE_COLUMN, 1);
+    const goalId = seedSavingsGoal(ctx.db, { name: "Percent Goal" });
+    seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+      monthlyContribution: "400",
+      allocationPercent: "50",
+    });
+    const budget = await ctx.caller.budget.computeActiveSummary({
+      selectedColumn: 1,
+    });
+    const pay = await ctx.caller.paycheck.computeSummary();
+    const left = computeMaxMonthlyFunding(
+      pay.people as CapacityPerson[],
+      deriveBudgetMonthlyTotal(budget)!,
+    )!;
+    return { ctx, goalId, profileId, left };
+  }
+
+  it.each([
+    ["no month weights", null],
+    ["month weights", [4, 8]],
+  ])("with the second column active and %s", async (_, columnMonths) => {
+    const { ctx, goalId, profileId, left } = await twoColumns(columnMonths);
+    try {
+      expect(left).toBeGreaterThan(500);
+      await ctx.caller.savings.lockInAllocationPercent({ goalId });
+      const updated = getOverrideRow(ctx.db, goalId, profileId)!;
+      expect(Number(updated.allocationPercent)).toBeCloseTo(
+        (400 / (left - 500)) * 100,
+        1,
+      );
+
+      ctx.db
+        .update(sqliteSchemaTables.savingsGoalProfileAllocations)
+        .set({ allocationPercent: "50" })
+        .where(
+          eq(sqliteSchemaTables.savingsGoalProfileAllocations.goalId, goalId),
+        )
+        .run();
+      await ctx.caller.savings.recalculateAllocation({ goalId });
+      const pulled = getOverrideRow(ctx.db, goalId, profileId)!;
+      expect(Number(pulled.monthlyContribution)).toBeCloseTo(
+        (left - 500) / 2,
+        1,
+      );
+    } finally {
+      ctx.cleanup();
+    }
+  });
+});
 
 describe("savings.recalculateAllocation", () => {
   it("recomputes a percentage-based goal's monthlyContribution from the live pool and persists it as a profile override", async () => {

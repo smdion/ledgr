@@ -1,13 +1,12 @@
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
+import { getActiveBudgetColumn } from "@/server/data/column-settings";
 import { resolveProfileSelection } from "@/server/services/profile-selection";
 import type { Db } from "@/lib/db";
 import { resolveLinkedBudgetItemAmounts } from "./linked-items";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { resolveBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
-import { listAppSettings } from "@/server/data/settings";
 
 /**
  * Which budget profile and column to read, in place of the active profile and
@@ -23,8 +22,6 @@ export async function getAnnualExpensesFromBudget(
   asOf: Date,
   targeting?: BudgetTargeting,
 ): Promise<number> {
-  const settings = await listAppSettings(db);
-  const settingsMap = new Map(settings.map((s) => [s.key, s.value]));
   const profile = await resolveTargetBudgetProfile(
     db,
     targeting?.budgetProfileId,
@@ -33,7 +30,7 @@ export async function getAnnualExpensesFromBudget(
   // The targeted column, else the shared budget_active_column setting, inside the profile's columns.
   const column = resolveBudgetColumn(
     profile,
-    targeting?.budgetColumn ?? settingsMap.get(SK_BUDGET_ACTIVE_COLUMN),
+    targeting?.budgetColumn ?? (await getActiveBudgetColumn(db)),
   );
   const items = await db
     .select()
