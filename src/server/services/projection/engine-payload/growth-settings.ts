@@ -1,0 +1,32 @@
+/** The engine payload's yearly rises held in the app settings. */
+import { SK_IRS_LIMIT_GROWTH_RATE } from "@/lib/constants/settings-keys";
+import { log } from "@/lib/logger";
+import { readIrsLimitGrowthRate } from "@/lib/pure/tax/stored-tax-year";
+import { toNumber } from "@/lib/utils/numbers";
+import type { RetirementData } from "./load";
+
+/** How fast brokerage saving and the IRS limits rise each year. */
+export function growthSettings(
+  settingsMap: ReadonlyMap<
+    string,
+    RetirementData["allAppSettings"][number]["value"]
+  >,
+) {
+  const rampRaw = settingsMap.get("brokerage_contribution_increase");
+  const brokerageContributionRamp =
+    rampRaw != null && rampRaw !== "null" && rampRaw !== '"0"'
+      ? toNumber(String(rampRaw).replace(/"/g, ""))
+      : 0;
+  // Settable in Settings → Reference Data → Return Rates, else the constant.
+  const { rate: irsLimitGrowthRate, clampedFrom } = readIrsLimitGrowthRate(
+    settingsMap.get(SK_IRS_LIMIT_GROWTH_RATE),
+  );
+  // A stored value outside [0, MAX] is used clamped: logged, so it is findable.
+  if (clampedFrom !== undefined)
+    log("warn", "irs_limit_growth_rate_clamped", {
+      stored: clampedFrom,
+      used: irsLimitGrowthRate,
+    });
+
+  return { brokerageContributionRamp, irsLimitGrowthRate };
+}

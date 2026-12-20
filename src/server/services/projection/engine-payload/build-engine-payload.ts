@@ -26,8 +26,6 @@ import {
   returnFilerSetting,
 } from "@/lib/pure/tax/filing-status";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
-import { NO_YEAR_PAY, thisYearJobPay } from "@/lib/pure/household/compensation";
-import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { buildProfileContribData } from "@/lib/pure/contributions/profile-contrib-data";
 import { unlinkedSpecsNote } from "@/lib/pure/contributions/unlinked-specs";
 import { contributionProfileNotes } from "@/server/services/contributions/active-field-notes";
@@ -48,8 +46,6 @@ import {
 } from "@/lib/config/account-types";
 import type { SimpleTaxModeParts } from "@/lib/pure/tax/simple-tax-mode";
 import { sumBy, safeDivide } from "@/lib/utils/math";
-import { readIrsLimitGrowthRate } from "@/lib/pure/tax/stored-tax-year";
-import { log } from "@/lib/logger";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
 import { resolvePhaseExpenses, typedBudgets } from "./budget-expenses";
@@ -65,10 +61,9 @@ import { startingAccounts } from "./accounts";
 import { capContributions } from "@/lib/pure/contributions/cap-contributions";
 import { projectionJobs } from "@/lib/pure/household/profiles";
 import { payloadJobYears } from "./job-years";
-import {
-  SK_BUDGET_ACTIVE_COLUMN,
-  SK_IRS_LIMIT_GROWTH_RATE,
-} from "@/lib/constants/settings-keys";
+import { payByJob, salariesByPerson } from "./pay";
+import { growthSettings } from "./growth-settings";
+import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
 import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
 
@@ -214,21 +209,11 @@ export async function buildEnginePayload(
     salaryProfileActiveMap,
     { ...data, paycheckData },
   );
-  // A job with no pay recorded counts as $0, and payloadJobYears names it.
-  const thisYearPay = (j: { id: number }) =>
-    thisYearJobPay(j, salaryProfileActiveMap, undefined, currentYear) ??
-    NO_YEAR_PAY;
-  const jobSalaries = activeJobs.map((j) => ({
-    job: j,
-    // An account takes from the bonus only when set to (fromBonus).
-    ...projectedJobPay(salaryProfileActiveMap, j.id, currentYear),
-    // This year's, the set bonus when there is one: for this year's contribution lines
-    // (display specs), never for growth.
-    bonusGrossThisYear: thisYearPay(j).bonusGross,
-  }));
-  // Base salaries plus the formula bonus: the engine's compounding baseline. Percent-of-pay
-  // contributions and the match read base pay (projectedJobPay's `salary`).
-  const totalCompensation = sumBy(jobSalaries, (js) => js.totalComp);
+  const { jobSalaries, totalCompensation } = payByJob(
+    activeJobs,
+    salaryProfileActiveMap,
+    currentYear,
+  );
 
   const {
     portfolioByTaxType,
@@ -253,21 +238,8 @@ export async function buildEnginePayload(
     allAppSettings.map((s) => [s.key, s.value] as const),
   );
   const returnFilerId = returnFilerSetting(allAppSettings);
-  const rampRaw = settingsMap.get("brokerage_contribution_increase");
-  const brokerageContributionRamp =
-    rampRaw != null && rampRaw !== "null" && rampRaw !== '"0"'
-      ? toNumber(String(rampRaw).replace(/"/g, ""))
-      : 0;
-  // Settable in Settings → Reference Data → Return Rates, else the constant.
-  const { rate: irsLimitGrowthRate, clampedFrom } = readIrsLimitGrowthRate(
-    settingsMap.get(SK_IRS_LIMIT_GROWTH_RATE),
-  );
-  // A stored value outside [0, MAX] is used clamped: logged, so it is findable.
-  if (clampedFrom !== undefined)
-    log("warn", "irs_limit_growth_rate_clamped", {
-      stored: clampedFrom,
-      used: irsLimitGrowthRate,
-    });
+  const { brokerageContributionRamp, irsLimitGrowthRate } =
+    growthSettings(settingsMap);
 
   const {
     irsLimitPeople,
@@ -290,40 +262,14 @@ export async function buildEnginePayload(
     jobSalaries,
   );
 
-  // Each person's one followed job's pay (`projectionJobs`): the engine's compounding
-  // baseline, with the formula bonus (the pinned one is this year's lines only).
-  const salaryByPerson: Record<number, number> = Object.fromEntries(
-    jobSalaries.map((js) => [js.job.personId, js.totalComp]),
-  );
-  const hasMultiplePeople = Object.keys(salaryByPerson).length > 1;
-  // One earner: the household salary is theirs (maybe not the primary's).
-  const earnerIds = Object.keys(salaryByPerson).map(Number);
-  const soleEarnerId =
-    earnerIds.length === 1 ? earnerIds[0]! : primaryPerson.id;
-
-  // A salary override row that names a Contribution or Salary Profile is a profile switch.
-  const plainSalaryOverrides = salaryOverrideRows.filter(
-    (o) => !o.contributionProfileId && !o.salaryProfileId,
-  );
-  const profileSwitchOverrides = salaryOverrideRows.filter(
-    (o) => !!o.contributionProfileId || !!o.salaryProfileId,
-  );
-
-  // Salary overrides from DB — household-level fallback (only when single person)
-  const dbSalaryOverrides = plainSalaryOverrides
-    .filter((o) => !hasMultiplePeople && o.personId === soleEarnerId)
-    .map((o) => ({
-      year: o.projectionYear,
-      value: toNumber(o.overrideSalary),
-      notes: o.notes ?? undefined,
-    }));
-
-  // Per-person salary overrides (all people) — excludes profile-switch rows
-  const perPersonSalaryOverrides = plainSalaryOverrides.map((o) => ({
-    personId: o.personId,
-    year: o.projectionYear,
-    value: toNumber(o.overrideSalary),
-  }));
+  const {
+    salaryByPerson,
+    hasMultiplePeople,
+    soleEarnerId,
+    profileSwitchOverrides,
+    dbSalaryOverrides,
+    perPersonSalaryOverrides,
+  } = salariesByPerson(jobSalaries, primaryPerson, salaryOverrideRows);
 
   const { switchProfileMap, switchSalaryProfileMap, switchWarnings } =
     await loadSwitchProfiles(db, profileSwitchOverrides, data.allJobs);
