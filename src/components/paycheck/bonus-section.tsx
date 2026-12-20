@@ -8,6 +8,7 @@ import {
   HEADER_BONUS_LABEL,
 } from "@/lib/config/display-labels";
 import { safeDivide } from "@/lib/utils/math";
+import { useToday } from "@/lib/hooks/use-today";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -62,10 +63,9 @@ export function showsAllBonusTerms(terms: {
   return terms.bonusPercent > 0 || terms.bonusOverride !== null;
 }
 
-/** The bonus pay date (month/day, every year) as a date-input value: this
- *  year's, or the next year that has it (Feb 29). */
-function bonusDateValue(month: number, day: number): string {
-  let year = new Date().getFullYear();
+/** The bonus pay date (month/day, every year) as a date-input value: `year`'s,
+ *  or the next year that has it (Feb 29). */
+function bonusDateValue(year: number, month: number, day: number): string {
   while (new Date(year, month - 1, day).getMonth() !== month - 1) year++;
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
@@ -102,6 +102,7 @@ export function BonusTerms({
   /** A line under the pay date (e.g. which pay period it lands in). */
   paidOnHint?: string;
 }) {
+  const year = useToday().getFullYear();
   return (
     <>
       <FieldRow label="Bonus %">
@@ -141,7 +142,7 @@ export function BonusTerms({
           <FieldRow
             label={
               <>
-                {new Date().getFullYear()} actual
+                {year} actual
                 <HelpTip text="Lock in this year's actual bonus once it's paid out, instead of the calculated salary x percent x multiplier. Only affects this calendar year — next year's projections still use the full formula." />
               </>
             }
@@ -165,7 +166,7 @@ export function BonusTerms({
               className="font-medium"
               isEditable={editable}
               hideEditIcon
-              ariaLabel={`${new Date().getFullYear()} actual bonus`}
+              ariaLabel={`${year} actual bonus`}
             />
           </FieldRow>
           <FieldRow
@@ -181,7 +182,7 @@ export function BonusTerms({
               ariaLabel="Bonus paid on"
               value={
                 bonusMonth != null
-                  ? bonusDateValue(bonusMonth, bonusDayOfMonth ?? 1)
+                  ? bonusDateValue(year, bonusMonth, bonusDayOfMonth ?? 1)
                   : ""
               }
               // One write for both parts of the date ("MM-DD", or "" to

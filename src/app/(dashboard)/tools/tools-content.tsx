@@ -1,13 +1,13 @@
 "use client";
 
-/** Financial tools page (Relocation calculator): owns queries, mutations and
- *  state; sub-sections live in `src/components/tools/relocation/`. */
+/** The Relocation calculator's page: owns queries, mutations and state; sections are in `components/tools/relocation/`. */
 
 import { useState, useMemo, useCallback } from "react";
 import { skipToken } from "@tanstack/react-query";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { useToday } from "@/lib/hooks/use-today";
 import { calendarYear } from "@/lib/utils/date";
 import { planYear } from "@/lib/utils/plan-year";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
@@ -47,6 +47,7 @@ import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-pr
 
 export function ToolsContent() {
   const user = useUser();
+  const currentYear = useToday().getFullYear();
   const [relocCurrentProfileId, setRelocCurrentProfileId] = useState<
     number | null
   >(null);
@@ -68,7 +69,7 @@ export function ToolsContent() {
     "manual",
   );
   const [relocAdjForm, setRelocAdjForm] = useState<RelocAdjFormState>({
-    year: String(new Date().getFullYear() + 2),
+    year: String(currentYear + 2),
     monthlyExpenses: "",
     profileId: "",
     budgetColumn: "0",
@@ -80,7 +81,7 @@ export function ToolsContent() {
   const [purchaseForm, setPurchaseForm] = useState<PurchaseFormState>({
     name: "",
     purchasePrice: "",
-    purchaseYear: String(new Date().getFullYear() + 1),
+    purchaseYear: String(currentYear + 1),
     financed: false,
     downPaymentPercent: String(DEFAULT_LOAN_DOWN_PAYMENT_PERCENT),
     loanRate: String(DEFAULT_LOAN_RATE),
@@ -89,7 +90,6 @@ export function ToolsContent() {
     saleProceeds: "",
   });
 
-  // Contribution profile selectors (null until picked: the first profile is pre-selected below)
   const [
     relocCurrentContributionProfileId,
     setRelocCurrentContributionProfileId,
@@ -408,7 +408,7 @@ export function ToolsContent() {
                     : "—"
                 }
                 value={relocMoveYearInput}
-                min={new Date().getFullYear()}
+                min={currentYear}
                 max={2100}
                 onChange={(e) => {
                   const raw = e.target.value;

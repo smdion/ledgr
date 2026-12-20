@@ -5,10 +5,10 @@
  * and, for the Retirement budget and FI rate, `retirementProfiles.update`. Edits are admin-only, but
  * the growth card's, which follow the growth model's procedures; the profile tabs' padlock locks all.
  */
-
 import { useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import { toast } from "@/lib/hooks/use-toast";
+import { useToday } from "@/lib/hooks/use-today";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
@@ -59,7 +59,7 @@ export function RetirementProfileTab({
   /** The profile tabs' shared padlock; locked shows every section read-only. */
   locked: boolean;
 }) {
-  const currentYear = new Date().getFullYear();
+  const currentYear = useToday().getFullYear();
   const user = useUser();
   const editable = isAdmin(user) && !locked;
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();

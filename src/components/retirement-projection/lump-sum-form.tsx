@@ -5,6 +5,7 @@
  * Supports injection (positive) and withdrawal (negative) with individual account targeting.
  */
 import { useState } from "react";
+import { useToday } from "@/lib/hooks/use-today";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { goldilocksPlan } from "@/lib/pure/advice/goldilocks";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -40,8 +41,9 @@ export function LumpSumForm({
   investedAtStartOf,
 }: LumpSumFormProps) {
   const choices = pickerChoices(accounts);
+  const today = useToday();
   const [form, setForm] = useState({
-    year: defaultYear ?? String(new Date().getFullYear() + 1),
+    year: defaultYear ?? String(today.getFullYear() + 1),
     direction: "in" as "in" | "out",
     amount: "",
     targetAccountName: choices[0]?.picked.targetAccountName ?? "",
@@ -55,8 +57,7 @@ export function LumpSumForm({
     const amount = parseFloat(form.amount);
     if (isNaN(amount) || amount <= 0) return;
 
-    const finalAmount =
-      form.direction === "out" ? String(-amount) : String(amount);
+    const finalAmount = String(form.direction === "out" ? -amount : amount);
 
     onAdd({
       id: crypto.randomUUID(),

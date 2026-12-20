@@ -20,6 +20,13 @@ import { NetWorthCompare } from "@/components/net-worth/net-worth-compare";
 import { PortfolioChart } from "@/components/portfolio/portfolio-chart";
 import { DebtsCard } from "@/components/debts/debts-card";
 import { FundOverridesSummary } from "@/components/savings/fund-overrides-summary";
+import { useFirstReached } from "@/app/(dashboard)/milestones/use-first-reached";
+import { BonusTerms } from "@/components/paycheck/bonus-section";
+import { PaystubCheck } from "@/components/paycheck/paystub-check";
+import { ProfileBarFigures } from "@/components/profiles/contribution/profile-manager-parts";
+import { LumpSumForm } from "@/components/retirement-projection/lump-sum-form";
+import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
+import { PERSON_A_PAYCHECK_INPUT } from "../pure/fixtures";
 import { HouseholdZoneProvider } from "@/lib/context/household-day";
 import { useToday } from "@/lib/hooks/use-today";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
@@ -131,5 +138,63 @@ describe.each(CASES)("$name", ({ instant, browser, household, today }) => {
     );
     const current = year === 2027 ? 0 : 1;
     expect(screen.getByText(`Month changes (${current})`)).toBeTruthy();
+  });
+
+  it("the Bonus panel names the household's year, and dates the bonus in it", () => {
+    open(
+      <BonusTerms
+        terms={{ bonusPercent: 0.1, bonusMultiplier: 1, bonusOverride: null }}
+        bonusMonth={3}
+        bonusDayOfMonth={15}
+        bonusDestination="budget"
+        onUpdateJob={() => {}}
+        editable
+        showAll
+      />,
+    );
+    expect(screen.getByText(`${year} actual`)).toBeTruthy();
+    expect(screen.getByDisplayValue(`${year}-03-15`)).toBeTruthy();
+  });
+
+  it("a pay stub dated the household's today is this year's", () => {
+    open(
+      <PaystubCheck
+        paycheck={calculatePaycheck(PERSON_A_PAYCHECK_INPUT)}
+        rates={{
+          socialSecurity: 0.062,
+          medicare: 0.0145,
+          socialSecurityWageBase: 180_000,
+          medicareWithholdingThreshold: 200_000,
+          additionalMedicare: 0.009,
+        }}
+        payPeriod="biweekly"
+        anchor={`${year}-01-02`}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /pay stub/i }));
+    fireEvent.change(screen.getByLabelText("Stub pay date"), {
+      target: { value: today },
+    });
+    expect(screen.queryByText("Not this year")).toBeNull();
+  });
+
+  it("another Contribution Profile's figures are at the household's year", () => {
+    type Summary = React.ComponentProps<typeof ProfileBarFigures>["summary"];
+    const summary = { annualContributions: 0, annualEmployerMatch: 0 };
+    open(<ProfileBarFigures summary={summary as Summary} isViewingNonActive />);
+    expect(screen.getByText(`at ${year}'s IRS limits and ages`)).toBeTruthy();
+  });
+
+  it("a new lump sum starts in the household's next year", () => {
+    open(<LumpSumForm accounts={[]} onAdd={() => {}} />);
+    expect(screen.getByDisplayValue(String(year + 1))).toBeTruthy();
+  });
+
+  it("a milestone reached on the household's today is new", () => {
+    const reached = { efund: today };
+    setQuery("milestones.getFirstReached", { since: "2026-01-01", reached });
+    at();
+    const { result } = renderHook(() => useFirstReached([]), { wrapper });
+    expect(result.current("efund")).toEqual({ date: today, isNew: true });
   });
 });

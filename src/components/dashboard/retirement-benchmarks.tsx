@@ -11,6 +11,7 @@ import {
   formatNumber,
   formatPercent,
 } from "@/lib/utils/format";
+import { useToday } from "@/lib/hooks/use-today";
 import { safeDivide } from "@/lib/utils/math";
 import {
   CHECKPOINT_SOURCES,
@@ -68,7 +69,7 @@ function Readiness({
   const { source, now } = checkpoint;
   const table =
     source === "moneyGuy" ? MONEY_GUY_CHECKPOINTS : FIDELITY_CHECKPOINTS;
-  const currentYear = new Date().getFullYear();
+  const currentYear = useToday().getFullYear();
   const viewAge = projectedAge ?? currentAge;
   const projecting = projectedAge !== null && projectedAge > currentAge;
   const yearData = projecting
@@ -217,6 +218,7 @@ function Growth({
   currentAge: number;
 }) {
   const [amount, setAmount] = useState("");
+  const currentYear = useToday().getFullYear();
   const retirementAge = data.settings.retirementAge;
   const years = Math.max(0, retirementAge - currentAge);
   const avgReturn = data.returnRateSummary.avgAccumulation;
@@ -239,7 +241,7 @@ function Growth({
           ${formatNumber(factor(years), 2)}
         </span>
         <span className="text-muted text-xs" data-privacy-visible>
-          per $1 in {new Date().getFullYear() + years} · {years} yrs at{" "}
+          per $1 in {currentYear + years} · {years} yrs at{" "}
           {formatPercent(avgReturn, 1)}
         </span>
       </div>
