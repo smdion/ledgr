@@ -106,7 +106,7 @@ export function capContributions<
   const {
     contribByCategory,
     employerMatchByCategory,
-    retirementOnly: retirementContrib,
+    retirementOnly: retirementContributionTotals,
   } = aggregateContributionsByCategory(
     activeContribs,
     activeJobs,
@@ -123,6 +123,6 @@ export function capContributions<
     irsGroupLimits,
     contribByCategory,
     employerMatchByCategory,
-    retirementContrib,
+    retirementContributionTotals,
   };
 }

@@ -249,7 +249,7 @@ export async function buildEnginePayload(
     irsGroupLimits,
     contribByCategory,
     employerMatchByCategory,
-    retirementContrib,
+    retirementContributionTotals,
   } = capContributions(
     irsLimitYears,
     irsLimitGrowthRate,
@@ -354,13 +354,13 @@ export async function buildEnginePayload(
     personId: j.personId,
     payPeriod: j.payPeriod,
   }));
-  const defaultContribData = buildProfileContribData(
+  const contributionData = buildProfileContribData(
     activeContribs.map(toContribDataRow),
     contribDataJobs,
     jobSalaries,
     profileContribCtx,
   );
-  const contributionSpecs = defaultContribData.contributionSpecs;
+  const contributionSpecs = contributionData.contributionSpecs;
 
   const lastAccumulationYear = timeline.retirementYear - 1;
   const { profileSwitches, perPersonSalaryAdds, householdSalaryAdds } =
@@ -468,8 +468,8 @@ export async function buildEnginePayload(
         { ...emptyTaxBucketMap(), afterTaxBasis: 0 },
       ),
     defaults: {
-      ...defaultContribData.retirementOnly,
-      ...splitsOf(retirementContrib.contribByCategory),
+      ...contributionData.retirementOnly,
+      ...splitsOf(retirementContributionTotals.contribByCategory),
     },
   };
 
@@ -534,11 +534,11 @@ export async function buildEnginePayload(
       accounts: irsLimitAccounts,
     },
     limitGrowthRate: irsLimitGrowthRate,
-    employerMatchRateByCategory: defaultContribData.employerMatchRateByCategory,
+    employerMatchRateByCategory: contributionData.employerMatchRateByCategory,
     contributionSpecs,
-    baseYearContributions: defaultContribData.baseYearContributions,
-    baseYearEmployerMatch: defaultContribData.baseYearEmployerMatch,
-    employerMatchByParentCat: defaultContribData.employerMatchByParentCat,
+    baseYearContributions: contributionData.baseYearContributions,
+    baseYearEmployerMatch: contributionData.baseYearEmployerMatch,
+    employerMatchByParentCat: contributionData.employerMatchByParentCat,
     profileSwitches: profileSwitches.length > 0 ? profileSwitches : undefined,
     brokerageContributionRamp,
     brokerageGoals: brokerageGoalRows.map((g) => ({
@@ -622,8 +622,8 @@ export async function buildEnginePayload(
     personNameById,
     contribByCategory,
     employerMatchByCategory,
-    employerMatchByParentCat: defaultContribData.employerMatchByParentCat,
-    employerMatchRateByCategory: defaultContribData.employerMatchRateByCategory,
+    employerMatchByParentCat: contributionData.employerMatchByParentCat,
+    employerMatchRateByCategory: contributionData.employerMatchRateByCategory,
     salaryByPerson,
     hasMultiplePeople,
     salaryOverrideRows,
