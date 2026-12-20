@@ -5137,7 +5137,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 23
+      "count": 22
     }
   },
   "src/lib/pure/contributions/cap-contributions.ts": {
@@ -5179,7 +5179,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 7
+      "count": 4
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1

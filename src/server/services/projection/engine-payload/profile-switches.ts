@@ -11,6 +11,7 @@ import {
   unreadableSalaryNotes,
 } from "@/lib/db/stored-salary-entries";
 import { getTotalCompensation } from "@/lib/pure/household/compensation";
+import { hasJobEnded } from "@/lib/pure/household/profiles";
 import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { resolveProfile } from "@/server/services/contributions/profile";
 import type { buildProfileContribData } from "@/lib/pure/contributions/profile-contrib-data";
@@ -83,7 +84,7 @@ export function buildProfileSwitches<
   profileSwitchOverrides,
   switchProfileMap,
   switchSalaryProfileMap,
-  allContribsRaw,
+  data,
   activeJobs,
   salaryProfileActiveMap,
   perPersonSettings,
@@ -100,7 +101,7 @@ export function buildProfileSwitches<
   switchSalaryProfileMap: Awaited<
     ReturnType<typeof loadSwitchProfiles>
   >["switchSalaryProfileMap"];
-  allContribsRaw: RetirementData["allContribsRaw"];
+  data: Pick<RetirementData, "allContribsRaw" | "allJobs">;
   activeJobs: TJob[];
   salaryProfileActiveMap: SalaryProfileActiveMap;
   perPersonSettings: readonly {
@@ -127,26 +128,6 @@ export function buildProfileSwitches<
     value: number;
     notes: string | undefined;
   }[] = [];
-  // Live data refs for resolveProfile, with no contributionMethod/Value:
-  // resolveProfile adds those from the switched profile's active fields,
-  // excluding accounts it has no value for.
-  const liveContribRows = allContribsRaw.map((c) => ({
-    ...c,
-    parentCategory: c.parentCategory,
-    taxTreatment: c.taxTreatment,
-    employerMatchType: c.employerMatchType,
-    employerMatchValue: c.employerMatchValue
-      ? String(c.employerMatchValue)
-      : null,
-    employerMaxMatchPct: c.employerMaxMatchPct
-      ? String(c.employerMaxMatchPct)
-      : null,
-    id: c.id,
-    personId: c.personId,
-    jobId: c.jobId,
-    subType: c.subType,
-    label: c.label ?? null,
-  }));
   // The active Salary Profile's salaries (the only live source): the baseline
   // a switch's stored salary override is grown from below.
   const jobSalariesOn = (salaries: SalaryProfileActiveMap) =>
@@ -288,10 +269,16 @@ export function buildProfileSwitches<
     // when this row also sets one.
     const resolved = resolveProfile(
       contribProfile,
-      liveContribRows,
+      data.allContribsRaw,
       activeJobs,
       switchJobSalaries,
       switchedSalaryProfileActiveMap,
+    );
+    // A job that ended before the switch year began contributes nothing after the switch.
+    const yearStart = new Date(override.projectionYear, 0, 1);
+    const endedJobs = data.allJobs.filter((j) => hasJobEnded(j, yearStart));
+    const counted = resolved.activeContribs.filter(
+      (c) => !endedJobs.some((j) => j.id === c.jobId),
     );
 
     // The switch runs until the next Contribution Profile switch (whoever
@@ -308,7 +295,7 @@ export function buildProfileSwitches<
         .map((o) => o.projectionYear),
     );
     const steps = capAgeSteps(
-      resolved.activeContribs.map((c) => ({
+      counted.map((c) => ({
         ...c,
         accountType: c.accountType as AccountCategory,
       })),
@@ -320,16 +307,21 @@ export function buildProfileSwitches<
       Math.max(override.projectionYear, currentYear),
       Math.min(nextSwitchYear - 1, lastAccumulationYear),
     );
-    steps.forEach((step, i) =>
-      profileSwitches.push(
-        profileSwitchFrom(
-          i === 0 ? override.projectionYear : step.year,
-          step.capped,
-          resolved,
-          profileContribCtx,
-        ),
-      ),
-    );
+    steps.forEach((step, i) => {
+      const next = profileSwitchFrom(
+        i === 0 ? override.projectionYear : step.year,
+        step.capped,
+        resolved,
+        profileContribCtx,
+      );
+      // With every row left out nothing is saved: the rate for missing pay doesn't apply.
+      if (
+        counted.length < resolved.activeContribs.length &&
+        next.contributionSpecs.length === 0
+      )
+        next.contributionRate = 0;
+      profileSwitches.push(next);
+    });
   }
 
   // Sort profile switches by year

@@ -1301,7 +1301,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "A switch leaves out the contributions of a job that ended before the switch year. After a switch, the monthly and yearly amounts of a job that ends or starts later count for whole years. Those of a job the projection doesn't follow also count in years it isn't held. So such a plan can read too high. The \"Retirement target\" still counts the pay of a followed job that has ended, so after a switch it can read too low"
       },
       {
         "id": "ENG-17",
