@@ -1555,9 +1555,6 @@
   "src/components/performance/year-row.tsx": {
     "max-lines-per-function": {
       "count": 2
-    },
-    "ratchet/no-jsx-iife": {
-      "count": 1
     }
   },
   "src/components/plans/compare-plans.tsx": {
@@ -1690,13 +1687,10 @@
       "count": 4
     },
     "max-lines-per-function": {
-      "count": 3
+      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 8
-    },
-    "ratchet/no-jsx-iife": {
-      "count": 2
     },
     "ratchet/no-raw-button": {
       "count": 6

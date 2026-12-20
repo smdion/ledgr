@@ -374,6 +374,14 @@ export function YearRow({
               text={`${formatCurrency(cashBasisGainLoss)} ${CASH_BASIS_HELP}`}
             />
           ) : undefined;
+          const costTracked = tracksCostBasis(a.accountType ?? "");
+          const master = masterAccounts.find(
+            (m) => m.id === a.performanceAccountId,
+          );
+          const basis = Number(master?.costBasis ?? 0);
+          const unrealized = a.endingBalance - basis;
+          // Roth basis is per person: shown per person with a basis row (BasisCell).
+          const rothTracked = hasRothBasis(a);
 
           return (
             <React.Fragment key={a.id}>
@@ -609,119 +617,92 @@ export function YearRow({
                     )}
                   </>
                 )}
-                {(() => {
-                  const costTracked = tracksCostBasis(a.accountType ?? "");
-                  const master = masterAccounts.find(
-                    (m) => m.id === a.performanceAccountId,
-                  );
-                  const basis = Number(master?.costBasis ?? 0);
-                  const unrealized = a.endingBalance - basis;
-                  // Roth basis is per person: shown per person with a basis row (BasisCell).
-                  const rothTracked = hasRothBasis(a);
-                  return (
-                    <>
-                      {showBasis && (
-                        <>
-                          {!costTracked ? (
-                            <td className="text-faint px-4 py-2 text-right">
-                              —
-                            </td>
-                          ) : accountEditable && master ? (
-                            <EditableCell
-                              label={`Cost Basis, ${accountLabel}`}
-                              value={basis}
-                              formatter={formatCurrency}
-                              isEditing={
-                                editingCell?.type === "master" &&
-                                editingCell.id === master.id &&
-                                editingCell.field === "costBasis"
-                              }
-                              editValue={editValue}
-                              onStartEdit={() =>
-                                onStartEdit(
-                                  "master",
-                                  master.id,
-                                  "costBasis",
-                                  basis,
-                                )
-                              }
-                              onEditValueChange={onEditValueChange}
-                              onSaveEdit={onSaveEdit}
-                              onKeyDown={onKeyDown}
-                              className="text-muted"
-                            />
-                          ) : (
-                            <td className="text-muted px-4 py-2 text-right">
-                              {formatCurrency(basis)}
-                            </td>
-                          )}
-                          {!rothTracked ? (
-                            <td className="text-faint px-4 py-2 text-right">
-                              —
-                            </td>
-                          ) : (
-                            <BasisCell
-                              row={a}
-                              field="contributionBasis"
-                              editable={!!accountEditable}
-                              editingField={
-                                editingCell?.type === "basis" &&
-                                editingCell.id === a.id
-                                  ? editingCell.field
-                                  : null
-                              }
-                              editValue={editValue}
-                              onStartEdit={(editField, current) =>
-                                onStartEdit("basis", a.id, editField, current)
-                              }
-                              onEditValueChange={onEditValueChange}
-                              onSaveEdit={onSaveEdit}
-                              onKeyDown={onKeyDown}
-                            />
-                          )}
-                          {!rothTracked ? (
-                            <td className="text-faint px-4 py-2 text-right">
-                              —
-                            </td>
-                          ) : (
-                            <BasisCell
-                              row={a}
-                              field="conversionBasis"
-                              editable={!!accountEditable}
-                              editingField={
-                                editingCell?.type === "basis" &&
-                                editingCell.id === a.id
-                                  ? editingCell.field
-                                  : null
-                              }
-                              editValue={editValue}
-                              onStartEdit={(editField, current) =>
-                                onStartEdit("basis", a.id, editField, current)
-                              }
-                              onEditValueChange={onEditValueChange}
-                              onSaveEdit={onSaveEdit}
-                              onKeyDown={onKeyDown}
-                            />
-                          )}
-                        </>
-                      )}
-                      {showUnrealized &&
-                        (!costTracked ? (
-                          <td className="text-faint px-4 py-2 text-right">—</td>
-                        ) : (
-                          <td
-                            className={`px-4 py-2 text-right font-medium ${
-                              unrealized >= 0
-                                ? "text-green-600"
-                                : "text-red-600"
-                            }`}
-                          >
-                            {formatCurrency(unrealized)}
-                          </td>
-                        ))}
-                    </>
-                  );
-                })()}
+                {showBasis && (
+                  <>
+                    {!costTracked ? (
+                      <td className="text-faint px-4 py-2 text-right">—</td>
+                    ) : accountEditable && master ? (
+                      <EditableCell
+                        label={`Cost Basis, ${accountLabel}`}
+                        value={basis}
+                        formatter={formatCurrency}
+                        isEditing={
+                          editingCell?.type === "master" &&
+                          editingCell.id === master.id &&
+                          editingCell.field === "costBasis"
+                        }
+                        editValue={editValue}
+                        onStartEdit={() =>
+                          onStartEdit("master", master.id, "costBasis", basis)
+                        }
+                        onEditValueChange={onEditValueChange}
+                        onSaveEdit={onSaveEdit}
+                        onKeyDown={onKeyDown}
+                        className="text-muted"
+                      />
+                    ) : (
+                      <td className="text-muted px-4 py-2 text-right">
+                        {formatCurrency(basis)}
+                      </td>
+                    )}
+                    {!rothTracked ? (
+                      <td className="text-faint px-4 py-2 text-right">—</td>
+                    ) : (
+                      <BasisCell
+                        row={a}
+                        field="contributionBasis"
+                        editable={!!accountEditable}
+                        editingField={
+                          editingCell?.type === "basis" &&
+                          editingCell.id === a.id
+                            ? editingCell.field
+                            : null
+                        }
+                        editValue={editValue}
+                        onStartEdit={(editField, current) =>
+                          onStartEdit("basis", a.id, editField, current)
+                        }
+                        onEditValueChange={onEditValueChange}
+                        onSaveEdit={onSaveEdit}
+                        onKeyDown={onKeyDown}
+                      />
+                    )}
+                    {!rothTracked ? (
+                      <td className="text-faint px-4 py-2 text-right">—</td>
+                    ) : (
+                      <BasisCell
+                        row={a}
+                        field="conversionBasis"
+                        editable={!!accountEditable}
+                        editingField={
+                          editingCell?.type === "basis" &&
+                          editingCell.id === a.id
+                            ? editingCell.field
+                            : null
+                        }
+                        editValue={editValue}
+                        onStartEdit={(editField, current) =>
+                          onStartEdit("basis", a.id, editField, current)
+                        }
+                        onEditValueChange={onEditValueChange}
+                        onSaveEdit={onSaveEdit}
+                        onKeyDown={onKeyDown}
+                      />
+                    )}
+                  </>
+                )}
+                {showUnrealized &&
+                  (!costTracked ? (
+                    <td className="text-faint px-4 py-2 text-right">—</td>
+                  ) : (
+                    <td
+                      className={`px-4 py-2 text-right font-medium ${
+                        unrealized >= 0 ? "text-green-600" : "text-red-600"
+                      }`}
+                    >
+                      {formatCurrency(unrealized)}
+                    </td>
+                  ))}
                 <td
                   className={`px-4 py-2 text-right font-medium ${a.annualReturnPct !== null ? (a.annualReturnPct >= 0 ? "text-green-600" : "text-red-600") : "text-muted"}`}
                 >

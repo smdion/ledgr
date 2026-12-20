@@ -19,6 +19,7 @@ import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
+import { SimplefinFillNote } from "@/components/portfolio/simplefin-fill-note";
 import {
   clearDraft,
   readDraft,
@@ -338,6 +339,19 @@ export function NewSnapshotForm({
     );
   }
 
+  const allGroups = groupFormRows(
+    currentRows,
+    perfAccounts ?? [],
+    people ?? [],
+  );
+  // Bucket by institution (order preserved from groupFormRows sort)
+  const byInstitution = new Map<string, typeof allGroups>();
+  for (const g of allGroups) {
+    const arr = byInstitution.get(g.institution) ?? [];
+    arr.push(g);
+    byInstitution.set(g.institution, arr);
+  }
+
   return (
     <div className="space-y-4">
       {pendingDraft && (
@@ -451,186 +465,150 @@ export function NewSnapshotForm({
 
       {/* Account rows — grouped by performance account */}
       <div>
-        {(() => {
-          const allGroups = groupFormRows(
-            currentRows,
-            perfAccounts ?? [],
-            people ?? [],
-          );
-          // Bucket by institution (order preserved from groupFormRows sort)
-          const byInstitution = new Map<string, typeof allGroups>();
-          for (const g of allGroups) {
-            const arr = byInstitution.get(g.institution) ?? [];
-            arr.push(g);
-            byInstitution.set(g.institution, arr);
-          }
-          return Array.from(byInstitution.entries()).map(
-            ([institution, instGroups]) => {
-              const instTotal = instGroups.reduce(
-                (s, g) =>
-                  s +
-                  g.rows.reduce((rs, r) => rs + (parseFloat(r.amount) || 0), 0),
-                0,
-              );
-              const instPrev = instGroups.reduce(
-                (s, g) =>
-                  s + g.rows.reduce((rs, r) => rs + r.previousAmount, 0),
-                0,
-              );
-              const instDelta = instTotal - instPrev;
-              return (
-                <div key={institution} className="mb-4 last:mb-0">
-                  {/* Institution header */}
-                  <div className="border-strong flex items-center gap-3 border-b-2 py-1.5">
-                    <span className="text-primary flex-1 text-sm font-bold">
-                      {institution}
+        {Array.from(byInstitution.entries()).map(
+          ([institution, instGroups]) => {
+            const instTotal = instGroups.reduce(
+              (s, g) =>
+                s +
+                g.rows.reduce((rs, r) => rs + (parseFloat(r.amount) || 0), 0),
+              0,
+            );
+            const instPrev = instGroups.reduce(
+              (s, g) => s + g.rows.reduce((rs, r) => rs + r.previousAmount, 0),
+              0,
+            );
+            const instDelta = instTotal - instPrev;
+            return (
+              <div key={institution} className="mb-4 last:mb-0">
+                {/* Institution header */}
+                <div className="border-strong flex items-center gap-3 border-b-2 py-1.5">
+                  <span className="text-primary flex-1 text-sm font-bold">
+                    {institution}
+                  </span>
+                  <span className="text-primary text-sm font-bold tabular-nums">
+                    {formatCurrency(instTotal)}
+                  </span>
+                  {instPrev > 0 && instDelta !== 0 && (
+                    <span
+                      className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${
+                        instDelta > 0 ? "text-green-600" : "text-red-600"
+                      }`}
+                    >
+                      {instDelta > 0 ? (
+                        <TrendingUp className="h-3 w-3 flex-shrink-0" />
+                      ) : (
+                        <TrendingDown className="h-3 w-3 flex-shrink-0" />
+                      )}
+                      {formatCurrency(Math.abs(instDelta))}
                     </span>
-                    <span className="text-primary text-sm font-bold tabular-nums">
-                      {formatCurrency(instTotal)}
-                    </span>
-                    {instPrev > 0 && instDelta !== 0 && (
-                      <span
-                        className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${
-                          instDelta > 0 ? "text-green-600" : "text-red-600"
-                        }`}
-                      >
-                        {instDelta > 0 ? (
-                          <TrendingUp className="h-3 w-3 flex-shrink-0" />
-                        ) : (
-                          <TrendingDown className="h-3 w-3 flex-shrink-0" />
-                        )}
-                        {formatCurrency(Math.abs(instDelta))}
-                      </span>
-                    )}
-                  </div>
-                  {instGroups.map((group) => {
-                    const groupTotal = group.rows.reduce(
-                      (s, r) => s + (parseFloat(r.amount) || 0),
-                      0,
-                    );
-                    const groupPrev = group.rows.reduce(
-                      (s, r) => s + r.previousAmount,
-                      0,
-                    );
-                    const groupDelta = groupTotal - groupPrev;
-                    return (
-                      <div key={group.key} className="mb-2 last:mb-0">
-                        {/* Account sub-header */}
-                        <div className="border-strong flex items-center gap-3 border-b py-1 pl-3">
-                          <span className="text-primary flex-1 text-xs font-semibold">
-                            {group.perfName}
-                          </span>
-                          <span className="text-primary text-xs font-semibold tabular-nums">
-                            {formatCurrency(groupTotal)}
-                          </span>
-                          {groupPrev > 0 && groupDelta !== 0 && (
-                            <span
-                              className={`text-caption inline-flex items-center gap-0.5 font-medium tabular-nums ${
-                                groupDelta > 0
-                                  ? "text-green-600"
-                                  : "text-red-600"
-                              }`}
-                            >
-                              {groupDelta > 0 ? (
-                                <TrendingUp className="h-3 w-3 flex-shrink-0" />
-                              ) : (
-                                <TrendingDown className="h-3 w-3 flex-shrink-0" />
-                              )}
-                              {formatCurrency(Math.abs(groupDelta))}
-                            </span>
-                          )}
-                        </div>
-                        {(() => {
-                          const id = group.rows[0]?.performanceAccountId;
-                          const note =
-                            id != null ? accountNotes.get(id) : undefined;
-                          if (!note || !group.rows.some((r) => r.filled))
-                            return null;
-                          const asOf = note.balanceDate
-                            ? ` as of ${formatDate(note.balanceDate, "medium")}`
-                            : "";
-                          return (
-                            <p
-                              className={`text-caption py-1 pl-6 ${note.split ? "text-amber-700 dark:text-amber-400" : "text-faint"}`}
-                            >
-                              {note.split
-                                ? `SimpleFIN reports one balance for this account (${formatCurrency(note.total)}${asOf}), so it's divided across these parts: ${
-                                    note.newMoney
-                                      ? `${formatCurrency(note.newMoney)} of new contributions placed by your paycheck setup${note.newMoneyEstimated ? " (estimated — this account sends only a balance)" : ""}, then `
-                                      : ""
-                                  }the rest divided by each part's size${suggestions?.snapshotTooOld ? " (your last snapshot is too old to place new contributions from the paycheck setup)" : ""}. Check against your statement.`
-                                : `From SimpleFIN${asOf}.`}
-                            </p>
-                          );
-                        })()}
-                        {/* Sub-rows */}
-                        {group.rows.map((row) => {
-                          const amt = parseFloat(row.amount) || 0;
-                          const delta = amt - row.previousAmount;
-                          const changed =
-                            row.previousAmount > 0 && Math.abs(delta) > 0.005;
-                          return (
-                            <div
-                              key={row.key}
-                              className="border-subtle flex items-center gap-3 border-b py-1.5 pl-6"
-                            >
-                              <span className="text-muted flex-1 text-xs">
-                                {row.subLabel}
-                                {row.isClosedAccount && (
-                                  <span className="text-micro bg-surface-strong text-muted ml-1.5 rounded px-1 py-0.5 font-semibold">
-                                    CLOSED
-                                  </span>
-                                )}
-                              </span>
-                              <div className="flex flex-col items-end gap-0.5">
-                                <div
-                                  className={`border-default flex items-center rounded border focus-within:ring-1 focus-within:ring-blue-500 ${row.isClosedAccount ? "opacity-50" : ""}`}
-                                  title={
-                                    row.isClosedAccount
-                                      ? "This account is closed — its balance is always recorded as $0"
-                                      : undefined
-                                  }
-                                >
-                                  <span className="text-muted pl-1.5 text-xs select-none">
-                                    $
-                                  </span>
-                                  <input
-                                    type="number"
-                                    step="0.01"
-                                    value={row.amount}
-                                    disabled={row.isClosedAccount}
-                                    onChange={(e) =>
-                                      updateRow(
-                                        row.key,
-                                        "amount",
-                                        e.target.value,
-                                      )
-                                    }
-                                    className="text-primary focus-visible:ring-offset-surface-primary w-28 rounded bg-transparent px-1 py-0.5 text-right text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-1 disabled:cursor-not-allowed"
-                                  />
-                                </div>
-                                {row.isClosedAccount ? null : row.previousAmount ===
-                                  0 ? (
-                                  <span className="text-caption bg-surface-sunken text-faint rounded px-1 py-0.5 font-medium">
-                                    new
-                                  </span>
-                                ) : changed ? (
-                                  <span className="text-caption text-faint tabular-nums">
-                                    was {formatCurrency(row.previousAmount)}
-                                  </span>
-                                ) : null}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })}
+                  )}
                 </div>
-              );
-            },
-          );
-        })()}
+                {instGroups.map((group) => {
+                  const groupTotal = group.rows.reduce(
+                    (s, r) => s + (parseFloat(r.amount) || 0),
+                    0,
+                  );
+                  const groupPrev = group.rows.reduce(
+                    (s, r) => s + r.previousAmount,
+                    0,
+                  );
+                  const groupDelta = groupTotal - groupPrev;
+                  const id = group.rows[0]?.performanceAccountId;
+                  const note = id != null ? accountNotes.get(id) : undefined;
+                  return (
+                    <div key={group.key} className="mb-2 last:mb-0">
+                      {/* Account sub-header */}
+                      <div className="border-strong flex items-center gap-3 border-b py-1 pl-3">
+                        <span className="text-primary flex-1 text-xs font-semibold">
+                          {group.perfName}
+                        </span>
+                        <span className="text-primary text-xs font-semibold tabular-nums">
+                          {formatCurrency(groupTotal)}
+                        </span>
+                        {groupPrev > 0 && groupDelta !== 0 && (
+                          <span
+                            className={`text-caption inline-flex items-center gap-0.5 font-medium tabular-nums ${
+                              groupDelta > 0 ? "text-green-600" : "text-red-600"
+                            }`}
+                          >
+                            {groupDelta > 0 ? (
+                              <TrendingUp className="h-3 w-3 flex-shrink-0" />
+                            ) : (
+                              <TrendingDown className="h-3 w-3 flex-shrink-0" />
+                            )}
+                            {formatCurrency(Math.abs(groupDelta))}
+                          </span>
+                        )}
+                      </div>
+                      {note && group.rows.some((r) => r.filled) && (
+                        <SimplefinFillNote
+                          note={note}
+                          snapshotTooOld={suggestions?.snapshotTooOld}
+                        />
+                      )}
+                      {/* Sub-rows */}
+                      {group.rows.map((row) => {
+                        const amt = parseFloat(row.amount) || 0;
+                        const delta = amt - row.previousAmount;
+                        const changed =
+                          row.previousAmount > 0 && Math.abs(delta) > 0.005;
+                        return (
+                          <div
+                            key={row.key}
+                            className="border-subtle flex items-center gap-3 border-b py-1.5 pl-6"
+                          >
+                            <span className="text-muted flex-1 text-xs">
+                              {row.subLabel}
+                              {row.isClosedAccount && (
+                                <span className="text-micro bg-surface-strong text-muted ml-1.5 rounded px-1 py-0.5 font-semibold">
+                                  CLOSED
+                                </span>
+                              )}
+                            </span>
+                            <div className="flex flex-col items-end gap-0.5">
+                              <div
+                                className={`border-default flex items-center rounded border focus-within:ring-1 focus-within:ring-blue-500 ${row.isClosedAccount ? "opacity-50" : ""}`}
+                                title={
+                                  row.isClosedAccount
+                                    ? "This account is closed — its balance is always recorded as $0"
+                                    : undefined
+                                }
+                              >
+                                <span className="text-muted pl-1.5 text-xs select-none">
+                                  $
+                                </span>
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  value={row.amount}
+                                  disabled={row.isClosedAccount}
+                                  onChange={(e) =>
+                                    updateRow(row.key, "amount", e.target.value)
+                                  }
+                                  className="text-primary focus-visible:ring-offset-surface-primary w-28 rounded bg-transparent px-1 py-0.5 text-right text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-1 disabled:cursor-not-allowed"
+                                />
+                              </div>
+                              {row.isClosedAccount ? null : row.previousAmount ===
+                                0 ? (
+                                <span className="text-caption bg-surface-sunken text-faint rounded px-1 py-0.5 font-medium">
+                                  new
+                                </span>
+                              ) : changed ? (
+                                <span className="text-caption text-faint tabular-nums">
+                                  was {formatCurrency(row.previousAmount)}
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          },
+        )}
         {/* Total */}
         <div className="border-strong mt-2 flex items-center gap-3 border-t-2 py-2">
           <span className="flex-1 text-sm font-semibold">Total</span>
