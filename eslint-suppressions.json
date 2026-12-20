@@ -256,24 +256,32 @@
       "count": 1
     }
   },
-  "src/app/(dashboard)/house/house-content.tsx": {
+  "src/app/(dashboard)/house/home-improvements-card.tsx": {
     "jsx-a11y/click-events-have-key-events": {
       "count": 1
     },
     "jsx-a11y/no-static-element-interactions": {
       "count": 1
     },
+    "ratchet/no-raw-button": {
+      "count": 3
+    },
+    "ratchet/no-raw-input": {
+      "count": 5
+    },
+    "ratchet/no-unlabeled-control": {
+      "count": 2
+    }
+  },
+  "src/app/(dashboard)/house/house-content.tsx": {
     "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 7
+      "count": 4
     },
     "ratchet/no-raw-input": {
-      "count": 12
-    },
-    "ratchet/no-unlabeled-control": {
-      "count": 2
+      "count": 7
     }
   },
   "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
