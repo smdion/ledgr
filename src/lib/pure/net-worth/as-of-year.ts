@@ -26,19 +26,6 @@ export function balancesAsOf<T extends { yearEndDate: string }>(
     : null;
 }
 
-/** The past years with Performance accounts that aren't closed: no year-end row, and not finalized
- *  in Performance. Latest first. */
-export function openPastYears(
-  performanceYears: Iterable<number>,
-  closed: readonly { year: number }[],
-  currentYear: number,
-): number[] {
-  const closedYears = new Set(closed.map((row) => row.year));
-  return [...new Set(performanceYears)]
-    .filter((year) => year < currentYear && !closedYears.has(year))
-    .sort((a, b) => b - a);
-}
-
 /** The live row, else the as-of year's row (a finalized as-of year); null
  *  when neither exists (no portfolio snapshot yet: an earlier year's row is
  *  never read as today's). */

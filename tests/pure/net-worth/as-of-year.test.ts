@@ -1,22 +1,6 @@
 /** The year-end row read as today's (lib/pure/net-worth/as-of-year.ts), on invented rows. */
 import { describe, expect, it } from "vitest";
-import {
-  asOfYearRow,
-  balancesAsOf,
-  openPastYears,
-} from "@/lib/pure/net-worth/as-of-year";
-
-describe("openPastYears", () => {
-  it("lists past years with Performance accounts and no year-end row, latest first", () => {
-    expect(
-      openPastYears([2023, 2024, 2025, 2025, 2026], [{ year: 2023 }], 2026),
-    ).toEqual([2025, 2024]);
-  });
-
-  it("is empty once each past year has its row", () => {
-    expect(openPastYears([2025, 2026], [{ year: 2025 }], 2026)).toEqual([]);
-  });
-});
+import { asOfYearRow, balancesAsOf } from "@/lib/pure/net-worth/as-of-year";
 
 describe("balancesAsOf", () => {
   const first = { yearEndDate: "2023-12-31" };

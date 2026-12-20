@@ -27,7 +27,6 @@ import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
 import type { BudgetTargeting } from "@/server/services/budget/annual-expenses";
 import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
-import { openPastYears } from "@/lib/pure/net-worth/as-of-year";
 import { fiFigures } from "@/lib/pure/net-worth/fi-basis";
 import { netWorthOf } from "@/lib/pure/net-worth/net-worth";
 import {
@@ -458,7 +457,6 @@ async function computeYearEndHistory(
 
   yearEndWealthMetrics(history, settings, people, mortgageLoans, fiBasis);
   applyRecordedFiTargets(history, nwRows, asOfDate.getFullYear());
-  const closed = [...history, ...annualPerfRows.filter((r) => r.isFinalized)];
   return {
     rows: history,
     fi: fiFigures(fiBasis),
@@ -466,6 +464,5 @@ async function computeYearEndHistory(
     notes: leftOutMortgageNotes(mortgageLoans),
     /** Each job whose pay the live row's gross income leaves out. */
     payNotes,
-    openYears: openPastYears(allPerfAccountYears, closed, currentYear),
   };
 }

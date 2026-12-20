@@ -44,11 +44,7 @@ import {
   changeColor,
 } from "@/components/historical/cells";
 import type { HIItem, OAItem } from "@/components/historical/cells";
-import {
-  OpenYearPay,
-  PayCells,
-  type PayEditing,
-} from "@/components/historical/pay-cells";
+import { PayCells, type PayEditing } from "@/components/historical/pay-cells";
 import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
@@ -141,14 +137,10 @@ export function HistoricalContent() {
       upsertNoteMutation.isPending ||
       upsertSalaryMutation.isPending,
   };
-  const openYearPay = (
-    <OpenYearPay years={data?.openYears ?? []} {...payEditing} />
-  );
   if (!data || data.history.length === 0) {
     return (
       <div>
         <PageHeader title="Historical" />
-        {openYearPay}
         <EmptyState
           message="No historical data available yet."
           hint="Add portfolio snapshots and finalize year-end performance to build history."
@@ -232,7 +224,6 @@ export function HistoricalContent() {
         </Card>
       </div>
 
-      {openYearPay}
       {/* Historical data table */}
       <Card
         title="Year-End History"

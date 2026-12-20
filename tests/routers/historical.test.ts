@@ -10,7 +10,6 @@ import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import {
   createTestCallerFor,
-  seedPerformanceAccount,
   seedPerson,
   seedJob,
   seedSnapshot,
@@ -449,62 +448,6 @@ describe("historical router — recorded salary history", () => {
     expect(row2020?.salaryDetails["History Person"]?.bonus).toBe(5000);
     expect(row2021?.salaryDetails["History Person"]?.base).toBe(100000);
     expect(row2021?.salaryDetails["History Person"]?.bonus).toBe(8000);
-  });
-
-  it("lists a past year with Performance accounts and no row, with the pay recorded for it, until it is closed", async () => {
-    const openYears = async () => {
-      clearSharedBuilds();
-      return (await caller.historical.computeSummary()).openYears;
-    };
-    const accountId = seedPerformanceAccount(db);
-    const performanceRow = (year: number) =>
-      db
-        .insert(schema.accountPerformance)
-        .values({
-          year,
-          performanceAccountId: accountId,
-          institution: "Fidelity",
-          accountLabel: "401k",
-          beginningBalance: "0",
-          totalContributions: "0",
-          yearlyGainLoss: "0",
-          endingBalance: "0",
-          employerContributions: "0",
-          fees: "0",
-          distributions: "0",
-          isActive: true,
-          parentCategory: "Retirement",
-        })
-        .run();
-    const thisYear = new Date().getFullYear();
-    for (const year of [2021, 2022, 2023, thisYear]) performanceRow(year);
-    db.insert(schema.annualPerformance)
-      .values({
-        year: 2022,
-        category: "Portfolio",
-        beginningBalance: "0",
-        totalContributions: "0",
-        yearlyGainLoss: "0",
-        endingBalance: "0",
-        lifetimeGains: "0",
-        lifetimeContributions: "0",
-        lifetimeMatch: "0",
-        isFinalized: true,
-      })
-      .run();
-    // 2021 has a row, 2022 is finalized in Performance, and this year is still running.
-    expect(await openYears()).toEqual([{ year: 2023, salaryDetails: {} }]);
-
-    await caller.historical.upsertSalary({ personId, year: 2023, salary: 0 });
-    expect(await openYears()).toEqual([
-      {
-        year: 2023,
-        salaryDetails: { "History Person": { base: 0, bonus: 0, total: 0 } },
-      },
-    ]);
-
-    seedYearEndRow(db, 2023);
-    expect(await openYears()).toEqual([]);
   });
 
   it("upsertSalary updates in place without touching other years", async () => {

@@ -13,7 +13,7 @@
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 831,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 788,
-    "src/app/(dashboard)/historical/historical-content.tsx": 881,
+    "src/app/(dashboard)/historical/historical-content.tsx": 872,
     "src/app/(dashboard)/house/house-content.tsx": 707,
     "src/app/(dashboard)/networth/networth-content.tsx": 297,
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
@@ -415,8 +415,8 @@
     "src/server/services/investments/sec-facts.ts": 576,
     "src/server/services/net-worth/other-assets.ts": 88,
     "src/server/services/net-worth/snapshot-write.ts": 262,
-    "src/server/services/net-worth/year-assets.ts": 204,
-    "src/server/services/net-worth/year-end-history.ts": 471,
+    "src/server/services/net-worth/year-assets.ts": 203,
+    "src/server/services/net-worth/year-end-history.ts": 468,
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 246,
     "src/server/services/paycheck/summary.ts": 305,
@@ -481,7 +481,7 @@
       "ExpensesContent": 566
     },
     "src/app/(dashboard)/historical/historical-content.tsx": {
-      "HistoricalContent": 182,
+      "HistoricalContent": 177,
       "HistoricalTable": 540,
       "HistoricalTable.map()": 314
     },
@@ -994,7 +994,7 @@
       "createPortfolioSnapshot": 240
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 367
+      "computeYearEndHistory": 365
     },
     "src/server/services/paycheck/job-net-pay.ts": {
       "computeJobNetPayPerCheck": 187

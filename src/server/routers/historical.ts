@@ -31,17 +31,13 @@ export const historicalRouter = createTRPCRouter({
   computeSummary: protectedProcedure
     .input(zYearEndTargeting)
     .query(async ({ ctx, input }) => {
-      const [
-        { years, openYears, notes, warnings },
-        people,
-        jobs,
-        historicalSalaryRows,
-      ] = await Promise.all([
-        loadYearAssets(ctx.db, ctx.scope.asOf, input),
-        getAllPeople(ctx.db),
-        ctx.db.select().from(schema.jobs).orderBy(asc(schema.jobs.startDate)),
-        ctx.db.select().from(schema.historicalSalaries),
-      ]);
+      const [{ years, notes, warnings }, people, jobs, historicalSalaryRows] =
+        await Promise.all([
+          loadYearAssets(ctx.db, ctx.scope.asOf, input),
+          getAllPeople(ctx.db),
+          ctx.db.select().from(schema.jobs).orderBy(asc(schema.jobs.startDate)),
+          ctx.db.select().from(schema.historicalSalaries),
+        ]);
 
       const currentYear = ctx.scope.asOf.getFullYear();
       // A person's recorded row for the year stands in for their job's pay, so it needs no note.
@@ -101,23 +97,18 @@ export const historicalRouter = createTRPCRouter({
           setSalary(currentYear, person.name, income.salary, income.bonus);
 
       // Merge all data into year-end rows
-      const detailsOf = (year: number) =>
-        Object.fromEntries(salaryDetailsByYear.get(year) ?? []);
       const history = years.map(({ row, assets }) => ({
         ...row,
         homeImprovementItems: assets.homeImprovementItems,
         otherAssets: assets.otherAssets,
         otherAssetItems: assets.otherAssetItems,
-        salaryDetails: detailsOf(row.year),
+        salaryDetails: Object.fromEntries(
+          salaryDetailsByYear.get(row.year) ?? [],
+        ),
       }));
 
       return {
         history,
-        /** Past years nobody has finalized, so with no row above, and the pay recorded for them. */
-        openYears: openYears.map((year) => ({
-          year,
-          salaryDetails: detailsOf(year),
-        })),
         personIdByName,
         notes,
         payNotes,

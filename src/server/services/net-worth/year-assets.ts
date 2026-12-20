@@ -50,7 +50,6 @@ export async function loadYearAssets(
 
   return {
     warnings: yearEnd.notes,
-    openYears: yearEnd.openYears,
     years: yearEnd.rows.map((row) => ({
       row,
       assets: resolveYearAssets(row, homeImprovements, otherAssets),
