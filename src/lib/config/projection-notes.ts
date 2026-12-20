@@ -79,6 +79,19 @@ export type ProjectionReason =
       cap: number;
       remaining: number;
     }
+  /** Drawn past the bracket target, because the other accounts couldn't cover the year. */
+  | { kind: "past-bracket-target"; amount: number }
+  /** Percentage splits a year can't read as they stand: below 0%, all 0%, or off 100%. */
+  | { kind: "withdrawal-splits-below-zero"; of: AccountCategory[] }
+  | { kind: "withdrawal-splits-all-zero" }
+  | { kind: "withdrawal-splits-off-100"; sum: number }
+  /** A draw no account could give (no side: the account type has one). */
+  | {
+      kind: "draw-unallocated";
+      amount: number;
+      category: AccountCategory;
+      side: "traditional" | "roth" | undefined;
+    }
   /** An RMD the household's Retirement accounts can't pay, with its excise tax estimate. */
   | {
       kind: "rmd-short";

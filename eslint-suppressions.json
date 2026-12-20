@@ -3868,7 +3868,7 @@
   },
   "src/lib/pure/engine/individual-accounts/withdrawals.ts": {
     "ratchet/no-abbreviation": {
-      "count": 18
+      "count": 17
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1

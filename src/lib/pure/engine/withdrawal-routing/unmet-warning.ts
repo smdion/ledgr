@@ -7,7 +7,5 @@ import type { RouteResult } from "./types";
 export function withoutUnmetWarning(
   warnings: RouteResult["warnings"],
 ): RouteResult["warnings"] {
-  return warnings.filter(
-    (w) => typeof w === "string" || w.kind !== "traditional-cap-unmet",
-  );
+  return warnings.filter((w) => w.kind !== "traditional-cap-unmet");
 }

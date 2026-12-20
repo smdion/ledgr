@@ -7,9 +7,8 @@ import { bracketRoomFor } from "./bracket-room";
 
 /** The year went past the bracket target: the target is a preference, so
  *  spending was funded, and this says what it cost the plan. */
-export function pastTargetWarning(amount: number): string {
-  return `$${Math.round(amount).toLocaleString()} went past your bracket target, because the other accounts couldn't cover the year's spending.`;
-}
+export const pastTargetWarning = (amount: number) =>
+  ({ kind: "past-bracket-target", amount }) as const;
 
 /** The household's own caps, less what an earlier pass already drew: a
  *  yearly cap covers the year, not each pass. */

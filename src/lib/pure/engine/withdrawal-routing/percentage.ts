@@ -6,6 +6,7 @@ import type { AccountCategory } from "../../../config/account-types";
 import { roundToCents } from "../../../utils/math";
 import { placeWhole } from "../../accounts/place-whole";
 import { splitShares } from "./split-shares";
+import type { RouteResult } from "./types";
 import {
   getAllCategories,
   getAccountTypeConfig,
@@ -16,17 +17,15 @@ import {
   getTotalBalance,
 } from "../../accounts/account-balance";
 
-/**
- * Route withdrawals by percentage split across accounts: each account's
- * share of the need is its split's part of the year's splits (`splitShares`).
- * If an account has insufficient funds, its shortfall redistributes proportionally.
- */
+/** Route withdrawals by percentage split across accounts: each account's share of the need is its
+ *  split's part of the year's splits (`splitShares`). If an account has insufficient funds, its
+ *  shortfall redistributes proportionally. */
 export function routeWithdrawalsPercentage(
   targetWithdrawal: number,
   config: ResolvedDecumulationConfig,
   balances: AccountBalances,
-): { slots: DecumulationSlot[]; warnings: string[]; unmetNeed?: number } {
-  const warnings: string[] = [];
+): Pick<RouteResult, "slots" | "warnings" | "unmetNeed"> {
+  const warnings: RouteResult["warnings"] = [];
   const shares = splitShares(config.withdrawalSplits, warnings);
 
   const available: Record<AccountCategory, number> = Object.fromEntries(

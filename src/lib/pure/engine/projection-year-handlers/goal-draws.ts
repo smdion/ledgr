@@ -7,7 +7,7 @@ import {
 import type { BrokerageDraw } from "../types/year-overrides";
 import { roundToCents } from "../../../utils/math";
 import { DEFAULT_TAX_RATE_BROKERAGE } from "../../../constants";
-import type { ProjectionNote } from "../../../config/projection-notes";
+import type { ProjectionReason } from "../../../config/projection-notes";
 import {
   distributeGoalWithdrawal,
   goalFundingAccounts,
@@ -23,7 +23,7 @@ export function yearGapDraw(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   gapNeed: GapYearNeed | null,
-  routeWarnings: ProjectionNote[],
+  routeWarnings: ProjectionReason[],
 ) {
   const gapRun = gapNeed ? runGapYearDraw(ctx, state, gapNeed) : null;
   if (gapRun) routeWarnings.push(...gapRun.warnings);
@@ -72,7 +72,7 @@ export function brokerageGoalDraws(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   year: number,
-  routeWarnings: ProjectionNote[],
+  routeWarnings: ProjectionReason[],
 ) {
   const brokerageWithdrawals = (ctx.input.brokerageWithdrawals ?? [])
     .filter((w) => w.year === year)

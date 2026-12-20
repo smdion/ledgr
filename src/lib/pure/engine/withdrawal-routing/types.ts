@@ -3,7 +3,7 @@ import type { DecumulationSlot } from "../types/routing";
 import type { BracketRoom } from "./bracket-room";
 import type { WithholdingBracket } from "../tax-estimation";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
-import type { ProjectionNote } from "@/lib/config/projection-notes";
+import type { ProjectionReason } from "@/lib/config/projection-notes";
 import type {
   deriveBasisRankingInputs,
   DrawSegment,
@@ -48,7 +48,7 @@ export interface RouteBracketInfo {
 
 export type RouteResult = {
   slots: DecumulationSlot[];
-  warnings: ProjectionNote[];
+  warnings: ProjectionReason[];
   bracketRoom?: BracketRoom;
   unmetNeed?: number;
   /** What the penalty-exposed money left out could cover of `unmetNeed`: `min(unmetNeed,

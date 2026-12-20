@@ -13,6 +13,9 @@ import { formatPercent } from "@/lib/utils/percent";
 
 const dollars = (amount: number) => `$${amount.toLocaleString()}`;
 const wholeDollars = (amount: number) => dollars(Math.round(amount));
+/** Whole percents as such; anything else to the hundredth. */
+const splitPercent = (share: number) =>
+  formatPercent(share, Number.isInteger(+(share * 100).toFixed(6)) ? 0 : 2);
 /** Whole dollars with no thousands separator. */
 const plain = (amount: number) => `$${amount.toFixed(0)}`;
 const accountLabel = (category: AccountCategory) =>
@@ -78,6 +81,18 @@ function projectionReasonText(reason: ProjectionReason): string {
       return `Traditional withdrawal cap hit — ${dollars(reason.unmet)} unmet from ${reason.category}`;
     case "withdrawal-capped":
       return `${reason.category} withdrawal capped at ${dollars(reason.cap)} — ${dollars(reason.remaining)} shifts to next account`;
+    case "past-bracket-target":
+      return `${wholeDollars(reason.amount)} went past your bracket target, because the other accounts couldn't cover the year's spending.`;
+    case "withdrawal-splits-below-zero":
+      return `Withdrawal split below 0% for ${reason.of.join(", ")} counts as 0%.`;
+    case "withdrawal-splits-all-zero":
+      return "Withdrawal splits sum to 0%: this year is drawn from every account in proportion to what each can give.";
+    case "withdrawal-splits-off-100":
+      return `Withdrawal splits sum to ${splitPercent(reason.sum)}, not 100%: each account gives its split's part of the total, so the year draws its need.`;
+    case "draw-unallocated": {
+      const side = { roth: " Roth", traditional: " traditional" };
+      return `Individual-account shortfall: $${reason.amount.toFixed(2)} of ${reason.category}${reason.side ? side[reason.side] : ""} withdrawal could not be allocated to any tracked account`;
+    }
     case "rmd-short":
       return `RMD SHORTFALL: ${plain(reason.required)} of Traditional distribution still required this year but only ${plain(reason.met)} available. ${rmdShortfallRest(reason, "The rest of the balance")}`;
     case "person-rmd-short":
