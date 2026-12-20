@@ -258,6 +258,11 @@
       "count": 1
     }
   },
+  "src/app/(dashboard)/house/delete-row-button.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 1
+    }
+  },
   "src/app/(dashboard)/house/home-improvements-card.tsx": {
     "jsx-a11y/click-events-have-key-events": {
       "count": 1
@@ -266,7 +271,7 @@
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 3
+      "count": 2
     },
     "ratchet/no-raw-input": {
       "count": 5
@@ -282,7 +287,7 @@
   },
   "src/app/(dashboard)/house/property-taxes-card.tsx": {
     "ratchet/no-raw-button": {
-      "count": 4
+      "count": 3
     },
     "ratchet/no-raw-input": {
       "count": 7
