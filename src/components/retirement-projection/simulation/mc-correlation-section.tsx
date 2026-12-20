@@ -13,7 +13,7 @@ export function CorrelationSection({ inputs }: CorrelationSectionProps) {
     <div>
       <div className="text-label text-muted mb-1 font-medium">
         Asset Class Correlations
-        <HelpTip text="Pairwise correlations used to generate correlated random returns across asset classes each simulation year. Values range from -1 (perfectly inverse) to +1 (perfectly correlated)." />
+        <HelpTip text="How two classes move together in a year: 1 always together, 0 unrelated, -1 always opposite." />
       </div>
       {correlationMatrix(inputs)}
       <CorrelationSourcesAbout sources={inputs.correlationSources} />

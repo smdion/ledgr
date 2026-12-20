@@ -81,7 +81,7 @@ function baseInputs(
     classFigures: { published: CLASS_FORECAST_SOURCE, own: [] },
     whyResultsDiffer: null,
     correlations: [],
-    correlationSources: { history: true, estimate: false, own: [] },
+    correlationSources: { history: "1961 to 2026", estimate: false, own: [] },
     returnClampMin: -1,
     returnClampMax: 1,
     ...overrides,
@@ -293,20 +293,20 @@ describe("where the asset class table's figures come from", () => {
 });
 
 describe("where the correlation table's values come from", () => {
-  const HISTORY = /Worked out by Ledgr from market history, 1961 to 2026\./;
-  const ESTIMATE = /Ledgr's older estimates\./;
+  const HISTORY = /From market history, 1961 to 2026\. Sources: Methodology\./;
+  const ESTIMATE = /Ledgr's older estimates: yours don't fit the new ones\./;
   const OWN = "Your own numbers: US Stock with Cash.";
 
   it.each<[SimulationInputs["correlationSources"], boolean, boolean, boolean]>([
-    [{ history: true, estimate: false, own: [] }, true, false, false],
+    [{ history: "1961 to 2026", estimate: false, own: [] }, true, false, false],
     [
-      { history: true, estimate: false, own: [["US Stock", "Cash"]] },
+      { history: "1961 to 2026", estimate: false, own: [["US Stock", "Cash"]] },
       true,
       false,
       true,
     ],
     [
-      { history: false, estimate: true, own: [["US Stock", "Cash"]] },
+      { history: null, estimate: true, own: [["US Stock", "Cash"]] },
       false,
       true,
       true,

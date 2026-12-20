@@ -40,7 +40,7 @@ describe("where the correlations come from", () => {
         pair(1, 2, 0.14, CORRELATION_HISTORY_SOURCE),
         pair(3, 1, 0.02, CORRELATION_HISTORY_SOURCE),
       ),
-    ).toEqual({ history: true, estimate: false, own: [] });
+    ).toEqual({ history: "1961 to 2026", estimate: false, own: [] });
   });
 
   it("a value changed in the database, or with no known source, is the household's own", () => {
@@ -51,7 +51,7 @@ describe("where the correlations come from", () => {
         pair(2, 3, 0.26, CORRELATION_HISTORY_SOURCE),
       ),
     ).toEqual({
-      history: true,
+      history: "1961 to 2026",
       estimate: false,
       own: [
         ["US Equities", "US Bonds"],
@@ -66,7 +66,7 @@ describe("where the correlations come from", () => {
         pair(1, 2, -0.1, CORRELATION_ESTIMATE_SOURCE),
         pair(1, 9, 0.5, "Set on this install"),
       ),
-    ).toEqual({ history: false, estimate: true, own: [] });
+    ).toEqual({ history: null, estimate: true, own: [] });
   });
 });
 

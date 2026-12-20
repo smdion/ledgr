@@ -33,32 +33,28 @@ export const CLASS_CORRELATIONS: readonly (readonly [
   ["TIPS", "Cash", 0.18],
 ];
 
-/** Whose published data the correlations are worked out from, and for which classes. */
+/** Whose published data the correlations are worked out from (DESIGN § Simulation says which
+ *  series feeds which class). */
 export const CORRELATION_DATA: readonly {
   publisher: string;
-  data: string;
   url: string;
   /** Named where the publisher's terms ask for it. */
   licence?: { name: string; url: string };
 }[] = [
   {
     publisher: "Federal Reserve Board",
-    data: "US Treasury and TIPS yields (US bonds, TIPS)",
     url: "https://www.federalreserve.gov/data/nominal-yield-curve.htm",
   },
   {
     publisher: "Kenneth R. French",
-    data: "stock market and one-month Treasury bill returns (US stocks, international stocks, cash)",
     url: "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
   },
   {
     publisher: "Deutsche Bundesbank",
-    data: "German government bond yields (international bonds)",
     url: "https://www.bundesbank.de/en/statistics",
   },
   {
     publisher: "Ministry of Finance, Japan",
-    data: "Japanese government bond yields (international bonds)",
     url: "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/index.htm",
     licence: {
       name: "Public Data License 1.0",
@@ -67,7 +63,6 @@ export const CORRELATION_DATA: readonly {
   },
   {
     publisher: "US Bureau of Labor Statistics",
-    data: "consumer prices (TIPS)",
     url: "https://catalog.data.gov/dataset/consumer-price-index-cpi",
   },
 ];

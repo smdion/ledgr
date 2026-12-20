@@ -5,6 +5,7 @@ import {
   CLASS_CORRELATIONS,
   CORRELATION_ESTIMATE_SOURCE,
   CORRELATION_HISTORY_SOURCE,
+  CORRELATION_YEARS,
 } from "@/lib/config/class-correlations";
 import type { MixSource } from "@/lib/config/published-mix";
 import type { SourcedCorrelation } from "@/server/data/asset-class-correlations";
@@ -50,16 +51,17 @@ export function correlationSources(
   pairs: readonly SourcedCorrelation[],
   classes: readonly { id: number; name: string }[],
 ): {
-  history: boolean;
+  /** The years of market history the shipped pairs come from; null when no pair holds one. */
+  history: string | null;
   estimate: boolean;
   /** The pairs with the household's own value, each as its two class names. */
   own: [string, string][];
 } {
   const nameOf = new Map(classes.map((c) => [c.id, c.name]));
-  const found = {
-    history: false,
+  const found: ReturnType<typeof correlationSources> = {
+    history: null,
     estimate: false,
-    own: new Array<[string, string]>(),
+    own: [],
   };
   for (const { classAId, classBId, correlation, source } of pairs) {
     const a = nameOf.get(classAId);
@@ -69,7 +71,8 @@ export function correlationSources(
       ([x, y, value]) =>
         value === correlation && ((x === a && y === b) || (x === b && y === a)),
     );
-    if (source === CORRELATION_HISTORY_SOURCE && shipped) found.history = true;
+    if (source === CORRELATION_HISTORY_SOURCE && shipped)
+      found.history = CORRELATION_YEARS;
     else if (source === CORRELATION_ESTIMATE_SOURCE) found.estimate = true;
     else found.own.push([a, b]);
   }
