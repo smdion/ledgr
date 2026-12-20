@@ -474,19 +474,19 @@
   },
   "src/app/(dashboard)/versions/versions-content.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 9
+      "count": 2
     },
     "ratchet/no-raw-input": {
-      "count": 4
+      "count": 1
     },
     "ratchet/no-unlabeled-control": {
-      "count": 3
+      "count": 1
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1
@@ -2985,6 +2985,17 @@
       "count": 1
     }
   },
+  "src/components/versions/danger-zone-card.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 2
+    },
+    "ratchet/no-raw-input": {
+      "count": 1
+    },
+    "ratchet/no-unlabeled-control": {
+      "count": 1
+    }
+  },
   "src/components/versions/delete-version-dialog.tsx": {
     "ratchet/no-raw-button": {
       "count": 1
@@ -3004,6 +3015,33 @@
     },
     "ratchet/no-raw-input": {
       "count": 2
+    }
+  },
+  "src/components/versions/retention-card.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 3
+    },
+    "ratchet/no-raw-input": {
+      "count": 1
+    }
+  },
+  "src/components/versions/schedule-card.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "ratchet/no-raw-button": {
+      "count": 1
+    },
+    "ratchet/no-raw-input": {
+      "count": 1
+    },
+    "ratchet/no-unlabeled-control": {
+      "count": 1
+    }
+  },
+  "src/components/versions/upgrade-banner.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 1
     }
   },
   "src/components/versions/version-list.tsx": {
