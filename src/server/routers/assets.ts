@@ -1,5 +1,4 @@
 /** Asset management router covering home improvements, other assets, year-end history, and historical notes with API sync status. */
-import { calendarYear } from "@/lib/utils/date";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
@@ -9,6 +8,7 @@ import * as schema from "@/lib/db/schema";
 import { upsertHistoricalNote } from "@/server/data/historical-notes";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { dropMappingsTo } from "@/server/data/delete-references";
+import { getNetWorthRowOfYear } from "@/server/data/net-worth-rows";
 import { getPropertyTaxList } from "@/server/data/property-tax-list";
 import { writtenRow } from "@/server/data/written-row";
 import { computeAssetSummary } from "@/server/services/net-worth/year-assets";
@@ -34,8 +34,7 @@ export const assetsRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const { year, fields } = input;
 
-      const rows = await ctx.db.select().from(schema.netWorthAnnual);
-      const row = rows.find((r) => calendarYear(r.yearEndDate) === year);
+      const row = await getNetWorthRowOfYear(ctx.db, year);
       if (!row) {
         throw new TRPCError({
           code: "BAD_REQUEST",

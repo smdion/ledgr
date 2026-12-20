@@ -3,7 +3,7 @@
  * before the write, `syncYearRollups` after, same transaction. An open year is rebuilt from the
  * account rows; a finalized year (authoritative) moves only by the edit's change, lifetime onward.
  */
-import { and, eq, gt, lt, max } from "drizzle-orm";
+import { and, eq, gt, max } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { HALF_CENT } from "@/lib/constants";
 import {
@@ -31,6 +31,7 @@ import { listPerformanceAccounts } from "@/server/data/account-names";
 import { lockForTransaction } from "@/server/data/lock-row";
 import {
   getAccountRowsOfYear,
+  getAnnualRowsBefore,
   getAnnualRowsOfYear,
 } from "@/server/data/performance-rows";
 import {
@@ -124,10 +125,7 @@ async function applyYearRollups(
 ): Promise<void> {
   const { year } = before;
   const yearRows = await getAnnualRowsOfYear(tx, year);
-  const prevRows = await tx
-    .select()
-    .from(schema.annualPerformance)
-    .where(lt(schema.annualPerformance.year, year));
+  const prevRows = await getAnnualRowsBefore(tx, year);
   const finalized = yearRows.some((r) => r.isFinalized);
   if (finalized) {
     await carryEditIntoLockedYear(tx, year, before, after, yearRows, prevRows);

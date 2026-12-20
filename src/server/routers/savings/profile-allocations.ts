@@ -23,7 +23,11 @@ import {
   upsertGoalProfileAllocation,
   resetProfileAllocationsToZero,
 } from "@/server/services/savings/savings-allocation";
-import { loadSavingsFunds } from "@/server/data/savings-funds";
+import { listBudgetProfileIds } from "@/server/data/budget-rows";
+import {
+  listActiveFundIds,
+  loadSavingsFunds,
+} from "@/server/data/savings-funds";
 import { requireBudgetProfile } from "@/server/services/budget/budget-client";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
@@ -178,9 +182,7 @@ export const profileAllocationProcedures = {
           .select()
           .from(schema.savingsGoals)
           .where(eq(schema.savingsGoals.isActive, true)),
-        ctx.db
-          .select({ id: schema.budgetProfiles.id })
-          .from(schema.budgetProfiles),
+        listBudgetProfileIds(ctx.db),
       ]);
       return Promise.all(
         profiles.map(async (p) => {
@@ -226,10 +228,7 @@ export const profileAllocationProcedures = {
     resetAllToZero: savingsProcedure
       .input(z.object({ profileId: zId }))
       .mutation(async ({ ctx, input }) => {
-        const goals = await ctx.db
-          .select({ id: schema.savingsGoals.id })
-          .from(schema.savingsGoals)
-          .where(eq(schema.savingsGoals.isActive, true));
+        const goals = await listActiveFundIds(ctx.db);
         // All goals or none.
         await ctx.db.transaction((tx) =>
           resetProfileAllocationsToZero(

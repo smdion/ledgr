@@ -1,9 +1,9 @@
 /** What closing a year stores beside its accounts, from what Ledgr has now: the review shows these
  *  figures, and the save fills in whichever the review didn't send. */
-import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { toNumberOrNull } from "@/lib/utils/numbers";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
+import { getNetWorthRowOfYear } from "@/server/data/net-worth-rows";
 import { listAppSettings } from "@/server/data/settings";
 import {
   computeMortgageBalance,
@@ -13,7 +13,6 @@ import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import { workedInYear } from "@/lib/pure/household/profiles";
 import { closingIncome } from "@/lib/pure/investments/closing-figures";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { calendarYear } from "@/lib/utils/date";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
@@ -59,9 +58,7 @@ export async function loadYearCloseFigures(
     workedInYear(gross.jobs, person.id, year),
   );
   // An open year can hold a restored or imported row, whose income stands when pay gives none.
-  const stored = (await db.select().from(schema.netWorthAnnual)).find(
-    (r) => calendarYear(r.yearEndDate) === year,
-  );
+  const stored = await getNetWorthRowOfYear(db, year);
 
   return {
     cash: cash.cash,

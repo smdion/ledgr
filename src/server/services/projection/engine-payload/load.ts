@@ -7,12 +7,17 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { listRetirementProfiles } from "@/server/data/active-retirement-profile";
 import { listBudgetItems, listBudgetProfiles } from "@/server/data/budget-rows";
+import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import { getAllPeople, listJobs } from "@/server/data/people";
+import { listAccountBasis } from "@/server/data/performance-rows";
 import { listAppSettings } from "@/server/data/settings";
 import { getRunSnapshot } from "@/server/data/run-snapshot";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { readsOf, type Reads } from "@/server/data/request-scope";
-import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
+import {
+  getActiveContributionAccountsByType,
+  listJobAccountLinks,
+} from "@/server/data/contribution-accounts";
 import { applySalaryProfileRow } from "@/lib/pure/household/compensation";
 import { fetchEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import {
@@ -33,7 +38,7 @@ export async function fetchRetirementData(
   const reads = {
     people: shared.load(getAllPeople),
     allJobs: listJobs(db),
-    allEarnings: db.select().from(schema.paycheckEarnings),
+    allEarnings: listPaycheckEarnings(db),
     retSettings: db.select().from(schema.retirementSettings),
     retProfiles: listRetirementProfiles(db),
     retProfilePeople: db.select().from(schema.retirementProfilePeople),
@@ -68,14 +73,8 @@ export async function fetchRetirementData(
       opts.contributionProfileId,
     ),
     salaryProfileRow: fetchEffectiveSalaryProfile(db, opts.salaryProfileId),
-    // Job → account links, unfiltered: Rule of 55 needs a past employer's link.
-    jobLinkRows: db
-      .select({
-        performanceAccountId: schema.contributionAccounts.performanceAccountId,
-        jobId: schema.contributionAccounts.jobId,
-      })
-      .from(schema.contributionAccounts),
-    accountBasisRows: db.select().from(schema.accountBasis),
+    jobLinkRows: listJobAccountLinks(db),
+    accountBasisRows: listAccountBasis(db),
     classBucketRows: db.select().from(schema.assetClassBuckets),
   };
   const settled = await Promise.all(

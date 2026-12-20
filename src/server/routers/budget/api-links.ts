@@ -1,15 +1,14 @@
-import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, budgetProcedure } from "../../trpc";
-import * as schema from "@/lib/db/schema";
 import {
   loadBudgetItemLinks,
   setBudgetItemLink,
   deleteBudgetItemLink,
 } from "@/server/data/category-links";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
+import { listProfileBudgetItems } from "@/server/data/budget-rows";
 import { getSyncBudgetTarget } from "@/server/data/sync-target";
 import { budgetApiServiceSchema } from "@/lib/config/enum-values.schema";
 import { notLinkedRefusal } from "@/lib/config/display-labels";
@@ -182,10 +181,7 @@ export const apiLinkProcedures = {
           ...link,
         };
 
-      const actualsItemRows = await ctx.db
-        .select()
-        .from(schema.budgetItems)
-        .where(eq(schema.budgetItems.profileId, profile.id));
+      const actualsItemRows = await listProfileBudgetItems(ctx.db, profile.id);
       const actualsItemLinks = await loadBudgetItemLinks(
         ctx.db,
         actualsItemRows.map((i) => i.id),

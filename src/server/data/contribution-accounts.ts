@@ -9,6 +9,15 @@ export function listContributionAccounts(db: DbOrTx) {
   return db.select().from(schema.contributionAccounts);
 }
 
+/** Each contribution account's job and tracked account, inactive ones too: the Rule of 55
+ *  needs a past employer's link. */
+export function listJobAccountLinks(db: DbOrTx) {
+  const c = schema.contributionAccounts;
+  return db
+    .select({ performanceAccountId: c.performanceAccountId, jobId: c.jobId })
+    .from(c);
+}
+
 /** The active contribution accounts in id order, split by whether this
  *  version knows their stored type (`contributionsByType`). */
 export async function getActiveContributionAccountsByType(db: DbOrTx) {

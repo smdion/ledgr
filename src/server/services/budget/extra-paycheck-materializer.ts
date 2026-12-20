@@ -11,6 +11,8 @@ import { currentMonthKey } from "@/lib/utils/date-keys";
 import { projectedNetPay } from "@/lib/pure/paycheck/net-pay-growth";
 import { loadExtraPaycheckJobs } from "./extra-paycheck-months";
 import type { Db } from "@/lib/db";
+import { listPersonNames } from "@/server/data/people";
+import { listActiveFundIds } from "@/server/data/savings-funds";
 
 // Serializes concurrent materializer calls within the same Node.js process.
 // Prevents the delete→insert race when two mutations (e.g. two auto-upgrades)
@@ -39,10 +41,7 @@ async function _materialize(db: Db, now: Date): Promise<void> {
   const jobsWithRules = await loadExtraPaycheckJobs(db, now, "savings");
 
   // Load active goal ids
-  const activeGoals = await db
-    .select({ id: schema.savingsGoals.id })
-    .from(schema.savingsGoals)
-    .where(eq(schema.savingsGoals.isActive, true));
+  const activeGoals = await listActiveFundIds(db);
   const activeGoalIds = new Set<number>(
     (activeGoals as { id: number }[]).map((g) => g.id),
   );
@@ -57,9 +56,7 @@ async function _materialize(db: Db, now: Date): Promise<void> {
   const desired = new Map<string, TxRow>(); // key = "goalId:YYYY-MM-01"
 
   // Load person names for descriptions
-  const people = await db
-    .select({ id: schema.people.id, name: schema.people.name })
-    .from(schema.people);
+  const people = await listPersonNames(db);
   const personNameMap = new Map(
     (people as { id: number; name: string }[]).map((p) => [p.id, p.name]),
   );

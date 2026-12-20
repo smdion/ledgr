@@ -12,6 +12,7 @@ import {
   columnMonthsSchema,
 } from "@/lib/db/shapes/json-schemas";
 import { requireLockedBudgetProfile } from "@/server/services/budget/budget-client";
+import { listProfileBudgetItems } from "@/server/data/budget-rows";
 import { shiftStoredColumnSettings } from "@/server/data/column-settings";
 import type { Db, DbOrTx } from "@/lib/db";
 
@@ -37,10 +38,7 @@ async function rewriteItemAmounts(
   profileId: number,
   change: (amounts: number[]) => number[],
 ): Promise<void> {
-  const items = await tx
-    .select()
-    .from(schema.budgetItems)
-    .where(eq(schema.budgetItems.profileId, profileId));
+  const items = await listProfileBudgetItems(tx, profileId);
   for (const item of items) {
     const stored = storedAmountList(item.amounts);
     if (stored === null) continue;

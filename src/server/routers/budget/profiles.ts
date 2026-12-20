@@ -10,6 +10,7 @@ import * as schema from "@/lib/db/schema";
 import { columnLabelsSchema } from "@/lib/db/shapes/json-schemas";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockForTransaction, lockProfileChoices } from "@/server/data/lock-row";
+import { listActiveFundIds } from "@/server/data/savings-funds";
 import { writtenRow } from "@/server/data/written-row";
 
 export const profileProcedures = {
@@ -62,10 +63,7 @@ export const profileProcedures = {
         // Savings funding is per-profile with no shared default — every
         // existing active goal needs an explicit $0/no-percent row under this
         // new profile (see savings_goal_profile_allocations' table comment).
-        const goals = await tx
-          .select({ id: schema.savingsGoals.id })
-          .from(schema.savingsGoals)
-          .where(eq(schema.savingsGoals.isActive, true));
+        const goals = await listActiveFundIds(tx);
         if (goals.length > 0) {
           await tx.insert(schema.savingsGoalProfileAllocations).values(
             goals.map((g) => ({

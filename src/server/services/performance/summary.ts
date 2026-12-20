@@ -1,5 +1,4 @@
 import type { Db } from "@/lib/db";
-import * as schema from "@/lib/db/schema";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { listTrackedAccounts } from "@/server/data/account-names";
@@ -8,6 +7,7 @@ import { getAllPeople } from "@/server/data/people";
 import {
   getAccountPerformance,
   getAnnualPerformance,
+  listAccountBasis,
 } from "@/server/data/performance-rows";
 import { accountDisplayName } from "@/lib/utils/format";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
@@ -32,7 +32,7 @@ export async function computePerformanceSummary(db: Db, reads: Reads) {
     getAccountPerformance(db),
     listTrackedAccounts(reads),
     reads.load(getAllPeople),
-    db.select().from(schema.accountBasis),
+    listAccountBasis(db),
   ]);
   const peopleMap = new Map(people.map((p) => [p.id, p.name]));
   const { accounts, notes } = readablePerformanceRows(

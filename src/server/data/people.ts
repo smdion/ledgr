@@ -10,6 +10,13 @@ export function getAllPeople(db: DbOrTx) {
   return db.select().from(schema.people).orderBy(asc(schema.people.id));
 }
 
+/** Every person's id and name, in no set order: for a lookup by id. */
+export function listPersonNames(db: DbOrTx) {
+  return db
+    .select({ id: schema.people.id, name: schema.people.name })
+    .from(schema.people);
+}
+
 /** Every person's jobs, ended and speculative ones too, in no set order: a reader picks and sorts
  *  its own (filterActiveJobs, findActiveJob, projectionJobs). */
 export function listJobs(db: DbOrTx) {

@@ -1,12 +1,14 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { TRPCError } from "@trpc/server";
-import { asc, eq, gte, lt } from "drizzle-orm";
+import { asc, eq, gte } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { listPerformanceAccounts } from "@/server/data/account-names";
 import { getHomeImprovements } from "@/server/data/home-improvements";
+import { getNetWorthRowOfYear } from "@/server/data/net-worth-rows";
 import {
   getAccountRowsOfYear,
+  getAnnualRowsBefore,
   getAnnualRowsOfYear,
 } from "@/server/data/performance-rows";
 import { listAppSettings } from "@/server/data/settings";
@@ -30,7 +32,6 @@ import {
   getEffectiveCategory,
 } from "@/lib/pure/investments/annual-rollups";
 import { finalizeRothBasisForYear } from "@/server/services/accounts/roth-basis";
-import { calendarYear } from "@/lib/utils/date";
 import { loadYearCloseFigures } from "@/server/services/performance/year-close-figures";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { lockPerformanceYear } from "@/server/services/performance/performance-rollups";
@@ -82,10 +83,7 @@ export async function finalizePerformanceYear(
     }
 
     // 2. Every earlier year's annual rows: each category's latest lifetime
-    const prevAnnualRows = await tx
-      .select()
-      .from(schema.annualPerformance)
-      .where(lt(schema.annualPerformance.year, year));
+    const prevAnnualRows = await getAnnualRowsBefore(tx, year);
     const latestPrev = latestByCategory(prevAnnualRows);
 
     const allPerfAccounts = await listPerformanceAccounts(tx);
@@ -232,10 +230,7 @@ export async function finalizePerformanceYear(
     // At most one row: the table is unique by year.
     const propertyTaxes = toNumber(propTaxRows[0]?.taxAmount);
 
-    const existingNW = await tx.select().from(schema.netWorthAnnual);
-    const existingRow = existingNW.find(
-      (r) => calendarYear(r.yearEndDate) === year,
-    );
+    const existingRow = await getNetWorthRowOfYear(tx, year);
 
     const nwValues = assembleNetWorthValues({
       yearEndDate,

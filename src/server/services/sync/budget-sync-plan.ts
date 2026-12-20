@@ -1,9 +1,9 @@
 import type { Db, DbOrTx } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { lockedRow } from "@/server/data/lock-row";
-import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
+import { listProfileBudgetItems } from "@/server/data/budget-rows";
 import { loadBudgetItemLinks } from "@/server/data/category-links";
 import { cacheGet, type BudgetApiService } from "@/lib/budget-api";
 import { currentMonthKey } from "@/lib/utils/date-keys";
@@ -70,10 +70,7 @@ async function linkedItems(
   profileId: number,
   service: BudgetApiService,
 ) {
-  const rows = await db
-    .select()
-    .from(schema.budgetItems)
-    .where(eq(schema.budgetItems.profileId, profileId));
+  const rows = await listProfileBudgetItems(db, profileId);
   const links = await loadBudgetItemLinks(
     db,
     rows.map((i) => i.id),

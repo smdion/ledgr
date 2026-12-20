@@ -5,6 +5,7 @@ import type { Db } from "@/lib/db";
 import { SK_IRS_LIMIT_GROWTH_RATE } from "@/lib/constants/settings-keys";
 import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import { resolveTaxParams } from "@/lib/pure/tax/resolve-tax-params";
+import { listContributionLimits } from "@/server/data/tax-tables";
 import {
   readIrsLimitGrowthRate,
   yearIrsLimits,
@@ -20,7 +21,7 @@ export async function loadYearIrsLimits(
   year: number,
 ): Promise<Record<string, number>> {
   const [rows, growthSetting] = await Promise.all([
-    db.select().from(schema.contributionLimits),
+    listContributionLimits(db),
     db
       .select()
       .from(schema.appSettings)

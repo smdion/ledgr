@@ -12,6 +12,7 @@ import {
   zInt4,
 } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
+import { getMortgageLoans } from "@/server/data/mortgages";
 import { writtenRow } from "@/server/data/written-row";
 import { firstRow } from "@/lib/utils/first-row";
 import { computeMortgageActiveSummary } from "@/server/services/debts/mortgage-active-summary";
@@ -69,12 +70,7 @@ export const mortgageRouter = createTRPCRouter({
 
   mortgageLoans: createTRPCRouter({
     /** Every mortgage loan, by id. */
-    list: protectedProcedure.query(({ ctx }) =>
-      ctx.db
-        .select()
-        .from(schema.mortgageLoans)
-        .orderBy(asc(schema.mortgageLoans.id)),
-    ),
+    list: protectedProcedure.query(({ ctx }) => getMortgageLoans(ctx.db)),
     create: adminProcedure
       .input(mortgageLoanInput.superRefine(loanBounds))
       .mutation(({ ctx, input }) =>

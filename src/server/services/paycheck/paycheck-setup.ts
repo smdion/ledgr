@@ -24,7 +24,9 @@ import {
   buildSandboxContribRow,
   loadAndApplyContribProfile,
 } from "@/server/services/contributions/profile";
+import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import { getAllPeople, listJobs } from "@/server/data/people";
+import { loadPaycheckTaxRows } from "@/server/data/tax-tables";
 import { countedJobs } from "@/lib/pure/household/profiles";
 import {
   applySandboxSalaryEntries,
@@ -94,32 +96,18 @@ export async function loadPaycheckData(
     allJobs,
     allDeductions,
     contributionAccounts,
-    allLimitRows,
-    allBracketRows,
-    allTaxParams,
+    taxRows,
     allEarnings,
   ] = await Promise.all([
     ctx.scope.load(getAllPeople),
     listJobs(ctx.db),
     ctx.db.select().from(schema.paycheckDeductions),
     loadPageContributionAccounts(ctx.db),
-    ctx.db.select().from(schema.contributionLimits),
-    ctx.db.select().from(schema.taxBrackets),
-    ctx.db.select().from(schema.taxParams),
-    ctx.db.select().from(schema.paycheckEarnings),
+    loadPaycheckTaxRows(ctx.db),
+    listPaycheckEarnings(ctx.db),
   ]);
   const allContributions = contributionAccounts.known;
 
-  // Same resolver as the engine: the picked year's limits, else the as-of year's. A year with
-  // no withholding tables yet reads the newest earlier year's, named in a note.
-  const taxRows = {
-    vintage: allTaxParams,
-    contributionLimits: allLimitRows,
-    withholdingBrackets: allBracketRows,
-    ltcgBrackets: [],
-    irmaaBrackets: [],
-    fpl: [],
-  };
   // The request's local day on the pay calendar: its year and every check count below.
   const asOfDate = payCalendarDay(ctx.scope.asOf);
   const asOfYear = asOfDate.getFullYear();
@@ -127,6 +115,8 @@ export async function loadPaycheckData(
   // The tables' year: a picked year (empty with none stored), else as of or a stand-in. The
   // year being priced, which ages and the law's dates read, is never a stand-in.
   const defaultTax = resolvePaycheckTaxParams(taxRows, asOfYear);
+  // Same resolver as the engine: the picked year's limits, else the as-of year's. A year with
+  // no withholding tables yet reads the newest earlier year's, named in a note.
   const resolvedTax =
     pickedYear == null
       ? defaultTax
@@ -136,7 +126,7 @@ export async function loadPaycheckData(
   const pricedYear = pickedYear ?? asOfYear;
   const withholdingYear = resolvedTax?.sectionYears.withholding;
   const { tables: allBrackets, rateNotesOf } = readWithholdingTables(
-    allBracketRows.filter((b) => b.taxYear === withholdingYear),
+    taxRows.withholdingBrackets.filter((b) => b.taxYear === withholdingYear),
   );
   // The notes for the tables a paycheck read: an earlier year's, a negative rate.
   const tableNotesOf = (used: ReadonlySet<(typeof allBrackets)[number]>) => [

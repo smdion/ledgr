@@ -12,6 +12,7 @@ import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { Db } from "@/lib/db";
+import { listPersonNames } from "@/server/data/people";
 import { getLatestSnapshotHead } from "@/server/data/snapshots";
 
 /** "Alex — Roth", "Employer Match (Traditional)" — one rule for every part label. */
@@ -68,9 +69,7 @@ export async function loadLatestSubAccounts(db: Db): Promise<SubAccount[]> {
         ),
       )
       .orderBy(asc(schema.portfolioAccounts.id)),
-    db
-      .select({ id: schema.people.id, name: schema.people.name })
-      .from(schema.people),
+    listPersonNames(db),
   ]);
   const names = new Map(people.map((p) => [p.id, p.name]));
   const byKey = new Map<string, SubAccount>();
@@ -133,9 +132,7 @@ export async function loadAccountPartHistory(
       )
       .where(inArray(pa.performanceAccountId, [...performanceAccountIds]))
       .orderBy(asc(schema.portfolioSnapshots.snapshotDate), asc(pa.id)),
-    db
-      .select({ id: schema.people.id, name: schema.people.name })
-      .from(schema.people),
+    listPersonNames(db),
   ]);
   const names = new Map(people.map((p) => [p.id, p.name]));
   for (const r of rows) {

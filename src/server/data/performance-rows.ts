@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, lt } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 
@@ -21,6 +21,17 @@ export async function getAnnualPerformance(db: DbOrTx) {
 export function getAnnualRowsOfYear(db: DbOrTx, year: number) {
   const a = schema.annualPerformance;
   return db.select().from(a).where(eq(a.year, year));
+}
+
+/** Every earlier year's annual_performance rows, in no set order. */
+export function getAnnualRowsBefore(db: DbOrTx, year: number) {
+  const a = schema.annualPerformance;
+  return db.select().from(a).where(lt(a.year, year));
+}
+
+/** Every stored Roth basis row (account_basis), in no set order. */
+export function listAccountBasis(db: DbOrTx) {
+  return db.select().from(schema.accountBasis);
 }
 
 /** One year's account_performance rows, in no set order. */

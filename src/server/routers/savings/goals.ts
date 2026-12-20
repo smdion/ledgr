@@ -15,6 +15,7 @@ import {
   loadSavingsGoalLinks,
   copySavingsGoalLinks,
 } from "@/server/data/category-links";
+import { listBudgetProfileIds } from "@/server/data/budget-rows";
 import { loadSavingsFunds } from "@/server/data/savings-funds";
 import {
   clearEmergencyFund,
@@ -125,9 +126,7 @@ export const goalProcedures = {
         // Funding is per-profile with no shared default — seed every existing
         // budget profile with the converted amount (closest match to the old
         // shared-default behavior; the user can customize per-profile after).
-        const profiles = await tx
-          .select({ id: schema.budgetProfiles.id })
-          .from(schema.budgetProfiles);
+        const profiles = await listBudgetProfileIds(tx);
         if (goal && profiles.length > 0) {
           await tx.insert(schema.savingsGoalProfileAllocations).values(
             profiles.map((p) => ({
@@ -299,9 +298,7 @@ export const goalProcedures = {
           // Funding is per-profile with no shared default — every existing
           // budget profile needs an explicit $0/no-percent row for this new
           // goal (see savings_goal_profile_allocations' table comment).
-          const profiles = await db
-            .select({ id: schema.budgetProfiles.id })
-            .from(schema.budgetProfiles);
+          const profiles = await listBudgetProfileIds(db);
           if (profiles.length > 0) {
             await db.insert(schema.savingsGoalProfileAllocations).values(
               profiles.map((p) => ({

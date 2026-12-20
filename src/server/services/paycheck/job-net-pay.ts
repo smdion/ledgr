@@ -1,6 +1,8 @@
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
+import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import { getAllPeople, listJobs } from "@/server/data/people";
+import { loadPaycheckTaxRows } from "@/server/data/tax-tables";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import { jobContributionsByType } from "@/server/services/contributions/unknown-type-notes";
 import { jobReadNotes } from "@/server/services/contributions/active-field-notes";
@@ -73,17 +75,15 @@ export async function computeJobNetPayPerCheck(
     });
 
   const [
-    allBracketRows,
+    taxRows,
     rawJobDeductions,
     rawJobContribs,
     rawPersonalContribs,
-    allLimitRows,
-    allTaxParams,
     [jobPerson],
     allJobs,
     householdAccounts,
   ] = await Promise.all([
-    db.select().from(schema.taxBrackets),
+    loadPaycheckTaxRows(db),
     db
       .select()
       .from(schema.paycheckDeductions)
@@ -107,8 +107,6 @@ export async function computeJobNetPayPerCheck(
           eq(schema.contributionAccounts.isActive, true),
         ),
       ),
-    db.select().from(schema.contributionLimits),
-    db.select().from(schema.taxParams),
     db
       .select({ dateOfBirth: schema.people.dateOfBirth })
       .from(schema.people)
@@ -118,19 +116,9 @@ export async function computeJobNetPayPerCheck(
   ]);
 
   // The Paycheck page's default year: the as-of year's tables.
-  const resolvedTax = resolvePaycheckTaxParams(
-    {
-      vintage: allTaxParams,
-      contributionLimits: allLimitRows,
-      withholdingBrackets: allBracketRows,
-      ltcgBrackets: [],
-      irmaaBrackets: [],
-      fpl: [],
-    },
-    asOfDate.getFullYear(),
-  );
+  const resolvedTax = resolvePaycheckTaxParams(taxRows, asOfDate.getFullYear());
   const { tables: allBrackets } = readWithholdingTables(
-    allBracketRows.filter(
+    taxRows.withholdingBrackets.filter(
       (b) => b.taxYear === resolvedTax.sectionYears.withholding,
     ),
   );
@@ -193,7 +181,7 @@ export async function computeJobNetPayPerCheck(
     deductionLine(d, toNumber(String(d.amountPerPeriod))),
   );
   const earnings = jobEarningLines(
-    await db.select().from(schema.paycheckEarnings),
+    await listPaycheckEarnings(db),
     job.id,
     salaryEntry,
   );

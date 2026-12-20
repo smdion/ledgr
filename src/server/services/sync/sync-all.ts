@@ -20,6 +20,7 @@ import { readCachedMonthBalances } from "@/lib/budget-api/cached-month";
 import { transactionsCachedFrom } from "@/lib/budget-api/cache-shapes";
 import { applyPullMapping } from "@/server/services/sync/apply-pull-mapping";
 import { loadSavingsGoalLinks } from "@/server/data/category-links";
+import { listActiveFundIds } from "@/server/data/savings-funds";
 import { nothingChanged, userMessageFor } from "@/lib/budget-api/errors";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { writeStamp } from "@/lib/utils/clock";
@@ -96,10 +97,7 @@ export async function syncAll(
       const activeService = await getActiveBudgetApi(tx);
       if (service === activeService) {
         // Fetch all savings goals with a primary link for THIS service.
-        const activeGoalRows = await tx
-          .select({ id: schema.savingsGoals.id })
-          .from(schema.savingsGoals)
-          .where(eq(schema.savingsGoals.isActive, true));
+        const activeGoalRows = await listActiveFundIds(tx);
         const syncGoalLinks = await loadSavingsGoalLinks(
           tx,
           activeGoalRows.map((g) => g.id),

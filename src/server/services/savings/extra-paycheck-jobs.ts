@@ -3,6 +3,7 @@ import { asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { isCurrentJob } from "@/server/data/current-jobs";
+import { listPersonNames } from "@/server/data/people";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import {
   shownNetPay,
@@ -25,9 +26,7 @@ export async function listExtraPaycheckJobs(
     .from(schema.jobs)
     .where(isCurrentJob())
     .orderBy(asc(schema.jobs.personId), asc(schema.jobs.id));
-  const people = await db
-    .select({ id: schema.people.id, name: schema.people.name })
-    .from(schema.people);
+  const people = await listPersonNames(db);
   const personMap = new Map(people.map((p) => [p.id, p.name]));
   // Prefer the routing snapshot's frozen payPeriod/anchorPayDate so job corrections
   // don't change saved rules; without one, resolve live from the active Salary
