@@ -331,18 +331,26 @@
       "count": 1
     }
   },
+  "src/app/(dashboard)/performance/filtered-performance.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "ratchet/no-abbreviation": {
+      "count": 4
+    },
+    "ratchet/no-raw-button": {
+      "count": 1
+    }
+  },
   "src/app/(dashboard)/performance/performance-content.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 9
+      "count": 5
     },
     "max-lines-per-function": {
       "count": 1
     },
-    "ratchet/no-abbreviation": {
-      "count": 6
-    },
     "ratchet/no-raw-button": {
-      "count": 5
+      "count": 4
     }
   },
   "src/app/(dashboard)/performance/performance-warnings.tsx": {
