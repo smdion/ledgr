@@ -53,12 +53,12 @@ function configOf(key: string) {
     : null;
 }
 
-/** Calendar year of a payoff date. A date-only string's year is read as written (its first four
- *  digits), never via `new Date()`, which reads a Jan 1 date as the prior year west of UTC. */
+/** Calendar year of a payoff date, whatever the zone: a schedule date's UTC year (it is noon UTC
+ *  on its day), or a string's first four digits, as written. */
 function payoffYearOf(payoffDate: Date | string): number {
   return typeof payoffDate === "string"
     ? Number(payoffDate.slice(0, 4))
-    : payoffDate.getFullYear();
+    : payoffDate.getUTCFullYear();
 }
 
 // Input builders: pure mappings from what the app already computes.

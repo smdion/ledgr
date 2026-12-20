@@ -1642,6 +1642,24 @@ describe("input builders", () => {
         },
       }).mortgage?.payoffYear,
     ).toBe(2043);
+    // A schedule date is noon UTC on its day: east of UTC+12 that is already Jan 1.
+    const savedTz = process.env.TZ;
+    process.env.TZ = "Pacific/Auckland";
+    try {
+      const payoffDate = new Date("2043-12-31T12:00:00Z");
+      expect(
+        buildMilestoneInput({
+          ...base,
+          highIncomeThreshold: 200_000,
+          mortgage: {
+            ...base.mortgage!,
+            activeLoanResult: { remainingMonths: 200, payoffDate },
+          },
+        }).mortgage?.payoffYear,
+      ).toBe(2043);
+    } finally {
+      process.env.TZ = savedTz;
+    }
     // A reached Paid Off Date reads as ended: the loan is not active, so the
     // home reads paid off in the year its balance ends, not on schedule.
     const paidOff = buildMilestoneInput({
