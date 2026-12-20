@@ -69,6 +69,7 @@ const engineData = {
     retirementAge: 65,
     endAge: 90,
     annualInflation: "0.03",
+    planStart: { year: 2026, yearShareLeft: 1 },
     withdrawalStrategy: "fixed",
   },
   irsGroupLimits: {},

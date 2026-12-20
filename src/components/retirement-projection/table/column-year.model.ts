@@ -42,8 +42,8 @@ export function columnYear({
 }
 
 /** A balance column's year: its change, the money in, growth and money out
- *  that make it, and where it began. With no year before, the start is the
- *  balance less this year's flows. */
+ *  that make it, and where it began, each by its own date. With no year
+ *  before, the start is today's balance: the close less this year's flows. */
 export function computeColumnChange({
   deflate,
   balance,
@@ -53,25 +53,18 @@ export function computeColumnChange({
   splitGrowth,
   splitWithdrawal,
 }: ColumnChangeInput) {
-  const deflatedBalance = deflate(balance, year);
-  const deflatedPrev = prev ? deflate(prev.balance, prev.year) : 0;
-  const displayContribution = deflate(splitContribution, year);
-  const displayGrowth = deflate(splitGrowth, year);
-  const displayWithdrawal = deflate(splitWithdrawal, year);
-  const displayChange = prev
-    ? deflatedBalance - deflatedPrev
-    : displayContribution + displayGrowth - displayWithdrawal;
+  const boyBalance = prev
+    ? deflate(prev.balance, prev.year, "end")
+    : deflate(
+        balance - splitContribution - splitGrowth + splitWithdrawal,
+        year,
+      );
   return {
-    displayChange,
-    displayContribution,
-    displayGrowth,
-    displayWithdrawal,
-    boyBalance: prev
-      ? deflatedPrev
-      : deflate(
-          balance - splitContribution - splitGrowth + splitWithdrawal,
-          year,
-        ),
+    displayChange: deflate(balance, year, "end") - boyBalance,
+    displayContribution: deflate(splitContribution, year),
+    displayGrowth: deflate(splitGrowth, year),
+    displayWithdrawal: deflate(splitWithdrawal, year),
+    boyBalance,
   };
 }
 

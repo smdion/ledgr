@@ -2,7 +2,7 @@
 
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import { strategySummary } from "@/lib/pure/retirement/strategy-summary";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { viewDeflator } from "@/lib/pure/simulation/dollars";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -41,7 +41,7 @@ type Props = {
   dollarMode: DollarBasis;
   people: readonly PlanPerson[];
   onDollarModeChange: (mode: DollarBasis) => void;
-  inflationRate: number;
+  annualInflation: number;
   analyzerInput?: AnalyzerInput;
 };
 
@@ -50,7 +50,7 @@ export function WithdrawalComparisonCard({
   dollarMode,
   people,
   onDollarModeChange,
-  inflationRate,
+  annualInflation,
   analyzerInput,
 }: Props) {
   const { strategies, activeStrategy, presetLabel, notConfigured, notes } =
@@ -65,9 +65,7 @@ export function WithdrawalComparisonCard({
 
   if (strategies.length === 0) return null;
 
-  const deflator = flatDeflator(comparison.asOfYear, inflationRate);
-  const deflate = (value: number, year: number) =>
-    dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
+  const deflate = viewDeflator(dollarMode, { ...comparison, annualInflation });
 
   const chartData = strategyChartRows(strategies, chartMetric, deflate);
 

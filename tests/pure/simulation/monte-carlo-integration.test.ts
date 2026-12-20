@@ -8,6 +8,7 @@
 import { describe, it, expect } from "vitest";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { calculateProjection } from "@/lib/pure/engine";
+import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 import {
   WITHDRAWAL_STRATEGY_VALUES,
   type WithdrawalStrategyType,
@@ -897,25 +898,23 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     expect(r.today.percentileBands[0]!.assumptions).toEqual(first!.assumptions);
   });
 
-  // Pins today's convention (answer key sim/K11, SIM-13): a year-end
-  // balance divided by its row's start-of-year index, one step early.
-  // Changes with v0.11 Simulation "Decided: deflate each balance by its own
-  // date" (decision F3, with D2). Runs at zero spread, so it can't tell
-  // per-trial deflation from the plan-rate method (K9).
-  it("today's dollars are each trial deflated by the inflation it ran with", () => {
+  // Runs at zero spread, so it can't tell per-trial deflation from the
+  // plan-rate method (K9).
+  it("today's dollars are each trial deflated by the inflation it ran with, at the date each year closes", () => {
     const input = makeInput({ inflationRate: 0.03 });
     const r = calculateMonteCarlo(mc(input, { stdDev: 0 }));
-    // No spread: every trial ran at 3%, so today's = nominal / 1.03^index.
+    // No spread: every trial ran at 3%, so today's = nominal / 1.03^(years to the close).
+    const left = planMonthsLeft(input.asOfDate) / 12;
     r.percentileBands.forEach((b, i) => {
       expect(r.today.percentileBands[i]!.p50).toBeCloseTo(
-        b.p50 / Math.pow(1.03, i),
-        -1,
+        b.p50 / Math.pow(1.03, i + left),
+        1,
       );
     });
     const last = r.percentileBands.length - 1;
     expect(r.today.medianEndBalance).toBeCloseTo(
-      r.medianEndBalance / Math.pow(1.03, last),
-      -1,
+      r.medianEndBalance / Math.pow(1.03, last + left),
+      1,
     );
   });
 });

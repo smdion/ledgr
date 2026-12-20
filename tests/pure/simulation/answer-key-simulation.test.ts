@@ -16,7 +16,6 @@
  * end name what unblocks them).
  */
 import { describe, expect, it } from "vitest";
-import { xfail } from "../../fixtures/answer-key";
 import {
   ALL_IN_ONE,
   NO_CLAMP,
@@ -68,9 +67,6 @@ function flatSimulation(h: Retiree, rate: number): MonteCarloInput {
     ...NO_CLAMP,
   };
 }
-
-const DEFLATE_BY_DATE =
-  'v0.11 Simulation "Decided: deflate each balance by its own date" (decision F3, with D2)';
 
 // ---------------------------------------------------------------------------
 // The sampler's parts (random.ts)
@@ -356,27 +352,16 @@ describe("answer key: the plan judge and today's dollars", () => {
     // January 1 2026. 2026 row: (1,000,000 − 40,000) × 1.05 = 1,008,000
     // nominal, a balance measured on December 31, one year from the as-of
     // date. In today's dollars by its own date (decision F3):
-    // 1,008,000 / 1.03 = 978,640.78. Today Ledgr divides by the row's
-    // start-of-year index (1.03⁰ = 1) and shows 1,008,000 (key's Today on
-    // 24bae33b). As of January 1 year 0 is a whole year either way (D2
-    // decides other as-of dates).
-    xfail({
-      id: "sim/K11 [SIM-13]",
-      todo: DEFLATE_BY_DATE,
-      run: () => {
-        const r = calculateMonteCarlo(
-          flatSimulation(
-            { start: 1_000_000, spend: 40_000, years: 30, inflation: 0.03 },
-            0.05,
-          ),
-        );
-        return {
-          nominal: r.percentileBands[0]!.p50,
-          today: r.today.percentileBands[0]!.p50,
-        };
-      },
-      expected: { nominal: 1_008_000, today: 978_640.78 },
-      today: { nominal: 1_008_000, today: 1_008_000 },
+    // 1,008,000 / 1.03 = 978,640.78.
+    it("sim/K11 [SIM-13] the 2026 close reads 978,640.78 in today's dollars", () => {
+      const r = calculateMonteCarlo(
+        flatSimulation(
+          { start: 1_000_000, spend: 40_000, years: 30, inflation: 0.03 },
+          0.05,
+        ),
+      );
+      expect(r.percentileBands[0]!.p50).toBe(1_008_000);
+      expect(r.today.percentileBands[0]!.p50).toBe(978_640.78);
     });
   });
 });

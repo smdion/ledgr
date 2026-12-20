@@ -168,8 +168,8 @@ describe("ToolsPage smoke", () => {
       recommendedPortfolioToRelocate: 900000,
       projectionRows: [],
       blended: null,
-      inflationRate: 0.035,
-      baseYear: 2026,
+      annualInflation: 0.035,
+      planStart: { year: 2026, yearShareLeft: 1 },
     });
     setQuery("projection.computeRelocationAnalysis", mockRelocData);
     // No write settles: the test reads that the save was sent.

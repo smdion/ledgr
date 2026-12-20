@@ -152,12 +152,12 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     if (balanceView === "taxType") {
       for (const key of TAX_KEYS) {
         const val = pt ? pt.byTaxType[key] : yearRow.balanceByTaxType[key];
-        datum[key] = Math.max(0, deflate(val, yearRow.year));
+        datum[key] = Math.max(0, deflate(val, yearRow.year, "end"));
       }
     } else {
       for (const seg of ACCOUNT_SEGMENTS) {
         const val = pt ? (pt.byAccount[seg.key] ?? 0) : seg.get(yearRow);
-        datum[seg.key] = Math.max(0, deflate(val, yearRow.year));
+        datum[seg.key] = Math.max(0, deflate(val, yearRow.year, "end"));
       }
     }
 

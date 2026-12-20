@@ -1,3 +1,4 @@
+import type { Deflate } from "@/lib/pure/simulation/dollars";
 import { safeDivide } from "@/lib/utils/math";
 
 /**
@@ -14,7 +15,7 @@ type StrategyYear = {
 
 export function strategySummary(
   years: readonly StrategyYear[],
-  toDisplay: (value: number, year: number) => number,
+  toDisplay: Deflate,
 ) {
   const spending = years.map((y) => toDisplay(y.yearlySpending, y.year));
   const withdrawals = years.map((y) => toDisplay(y.yearlyWithdrawal, y.year));
@@ -32,6 +33,6 @@ export function strategySummary(
     avgWithdrawal: average(withdrawals),
     minWithdrawal: withdrawals.length > 0 ? Math.min(...withdrawals) : 0,
     maxWithdrawal: withdrawals.length > 0 ? Math.max(...withdrawals) : 0,
-    legacy: last ? toDisplay(last.retirementBalance, last.year) : 0,
+    legacy: last ? toDisplay(last.retirementBalance, last.year, "end") : 0,
   };
 }

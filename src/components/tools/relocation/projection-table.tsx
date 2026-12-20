@@ -7,7 +7,7 @@ import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Toggle } from "@/components/ui/toggle";
 import { formatCurrency } from "@/lib/utils/format";
-import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { viewDeflator, type Deflate } from "@/lib/pure/simulation/dollars";
 import { FI_TARGET_RULE } from "@/lib/config/display-labels";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import type {
@@ -48,10 +48,7 @@ export function RelocationProjectionTable({
 }: Props) {
   const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
 
-  const inflationRate = engineResult?.inflationRate ?? 0;
-  const deflator = runDeflator(engineResult?.baseYear, inflationRate);
-  const deflate = (value: number, year: number) =>
-    dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
+  const deflate = viewDeflator(dollarMode, engineResult);
 
   return (
     <div className="border-t pt-3">
@@ -137,7 +134,7 @@ function ComparisonTable({
   displayAge: (year: number) => number | null;
   ageTooltip: (year: number) => string | undefined;
   engineResult?: RelocationEngineResult | null;
-  deflate: (value: number, year: number) => number;
+  deflate: Deflate;
   dollarMode: DollarBasis;
   moveYear?: number | null;
 }) {
@@ -295,19 +292,19 @@ function ComparisonTable({
                 {formatCurrency(deflate(row.currentContribution, row.year))}
               </td>
               <td className="py-1 pr-3 text-right font-mono">
-                {formatCurrency(deflate(row.currentBalance, row.year))}
+                {formatCurrency(deflate(row.currentBalance, row.year, "end"))}
               </td>
               <td className="py-1 pr-3 text-right font-mono">
                 {formatCurrency(deflate(moveContribution, row.year))}
               </td>
               <td className="py-1 pr-3 text-right font-mono">
-                {formatCurrency(deflate(moveBalance, row.year))}
+                {formatCurrency(deflate(moveBalance, row.year, "end"))}
               </td>
               <td
                 className={`py-1 pr-3 text-right font-mono ${gap < 0 ? "text-red-600" : gap > 0 ? "text-green-600" : "text-muted"}`}
               >
                 {gap > 0 ? "+" : gap === 0 ? "" : ""}
-                {formatCurrency(deflate(gap, row.year))}
+                {formatCurrency(deflate(gap, row.year, "end"))}
               </td>
               <td className="py-1 text-right font-mono">
                 {formatCurrency(moveExpenses / 12)}/mo

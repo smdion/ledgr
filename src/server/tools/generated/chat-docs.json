@@ -1883,10 +1883,10 @@
         "id": "SIM-13",
         "section": "Simulation",
         "computes": "Today's dollars, per trial",
-        "authority": "Arithmetic (deflate by the trial's own price index)",
+        "authority": "Arithmetic (deflate by the trial's own price index at the figure's date: a balance at its year's close, a flow at its year)",
         "status": "Arithmetic",
-        "tests": "2 test cases worked out by hand pass. 2 more are known to fail today.",
-        "gaps": "Known Gap: balances deflated at the row's start."
+        "tests": "4 test cases worked out by hand pass.",
+        "gaps": "None"
       },
       {
         "id": "SIM-14",
@@ -1972,11 +1972,11 @@
       {
         "id": "SIM-24",
         "section": "Simulation",
-        "computes": "A view's figure in today's dollars at the plan's flat rate; the plan's inflation rate held to the engine's bounds once, where it is read, and its Spending raise on every path",
+        "computes": "A view's figure in today's dollars at the plan's flat rate, by its own date: (1 + rate) ^ the years from the as-of date to it (a balance at its year's close, a flow at its year); the plan's inflation rate held to the engine's bounds once, where it is read, and its Spending raise on every path",
         "authority": "Arithmetic",
         "status": "Arithmetic",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "Each view's own base year; a flat rate, not the engine's path (a later release)"
+        "gaps": "Known Gap: the FI date compares a closing balance with a target at its year's prices"
       },
       {
         "id": "SIM-25",
@@ -3368,7 +3368,7 @@
       "text": [
         "- 158 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
-        "- 77 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 407 pass and 12 are known to fail today."
+        "- 77 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 409 pass and 10 are known to fail today."
       ]
     },
     {

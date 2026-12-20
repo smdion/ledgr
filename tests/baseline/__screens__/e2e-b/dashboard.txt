@@ -98,7 +98,7 @@ $12,000.00
 Total
 $40,000.00$50,100.00 w/ match
 Retirement
-$2,113,557.49
+$2,062,131.60
 Nest egg in 2046 (today's $, fixed-return plan)
 Run a simulation on the Retirement page to see the simulated range.
 Years to retirement20 yrs (2026 → 2046)

@@ -12,7 +12,7 @@ import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import {
   runDeflator,
   simulationDollars,
-  toTodaysDollars,
+  type PlanPrices,
 } from "@/lib/pure/simulation/dollars";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import type {
@@ -34,7 +34,7 @@ type Plan = Parameters<typeof yearReadingsOf>[0];
 export type YearDetailBaseline = { notes?: readonly string[] } & (
   | {
       result: Pick<ProjectionResult, "projectionByYear">;
-      settings: Plan["settings"];
+      settings: Plan["settings"] & PlanPrices;
       perPersonSettings: NonNullable<Plan["perPersonSettings"]> &
         readonly PlanPerson[];
     }
@@ -106,10 +106,6 @@ export function yearDetailReadingOf(
     planYearOf,
     years,
   });
-  const deflator = runDeflator(
-    first,
-    Number(baseline.settings.annualInflation),
-  );
   // Today's band comes from the Simulation's own per-trial deflation, as the page's chart.
   const todayBands = run && simulationDollars(run, "real").percentileBands;
   const bandIn = (bands: typeof todayBands) =>
@@ -127,12 +123,12 @@ export function yearDetailReadingOf(
       today: readingOf(row, {
         band: bandIn(todayBands),
         range: RETIREMENT_PAGE_BAND,
-        deflate: (value, at) => toTodaysDollars(value, at, deflator),
+        deflate: runDeflator(baseline.settings),
       }),
       nominal: readingOf(row, {
         band: bandIn(run && run.percentileBands),
         range: RETIREMENT_PAGE_BAND,
-        deflate: (value) => value,
+        deflate: runDeflator(null),
       }),
     },
     notes,

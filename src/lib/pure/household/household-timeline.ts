@@ -72,6 +72,18 @@ export function planMonthsLeft(asOf: Date) {
   return MONTHS_PER_YEAR - asOf.getMonth() - (asOf.getDate() > 15 ? 1 : 0);
 }
 
+/** Where a plan starts: its as-of year (year 0), and the share of that year still ahead, as the
+ *  engine prorates year 0. */
+export type PlanStart = {
+  readonly year: number;
+  readonly yearShareLeft: number;
+};
+
+export const planStartOf = (asOf: Date): PlanStart => ({
+  year: asOf.getFullYear(),
+  yearShareLeft: planMonthsLeft(asOf) / MONTHS_PER_YEAR,
+});
+
 /** The plan's first day and the ages it spans, which need no jobs. */
 export type PlanAges = {
   asOfDate: Date;

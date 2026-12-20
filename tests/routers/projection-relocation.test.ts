@@ -443,7 +443,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       expect(result!.projectionRows[0]!.year).not.toBe(
         new Date().getFullYear(),
       );
-      expect(result!.baseYear).toBe(result!.projectionRows[0]!.year);
+      expect(result!.planStart.year).toBe(result!.projectionRows[0]!.year);
     } finally {
       cleanup();
     }
@@ -1352,7 +1352,7 @@ describe("projection.relocation — move-year handoff", () => {
     // retires on its own amount. The relocation fails now; a move in year 0 is that run.
     async function query(
       moveYear: (plain: {
-        baseYear: number;
+        planStart: { year: number };
         earliestRelocateYear: number | null;
       }) => number | null,
     ) {
@@ -1439,9 +1439,9 @@ describe("projection.relocation — move-year handoff", () => {
     }
 
     it("not viable now: year 0 is not the earliest move, and a year-0 move falls short", async () => {
-      const { plain, moved } = await query((p) => p.baseYear);
+      const { plain, moved } = await query((p) => p.planStart.year);
       expect(plain.isViableNow).toBe(false);
-      expect(plain.earliestRelocateYear).not.toBe(plain.baseYear);
+      expect(plain.earliestRelocateYear).not.toBe(plain.planStart.year);
       // A balance is left at retirement, yet the plan fails: the verdict is the plan's.
       expect(moved!.blended!.balanceAtRetirement).toBeGreaterThan(0);
       expect(moved!.blended!.succeeds).toBe(false);
@@ -1450,7 +1450,7 @@ describe("projection.relocation — move-year handoff", () => {
     it("a move in the earliest move year holds", async () => {
       const { plain, moved } = await query((p) => p.earliestRelocateYear);
       // This household has one, after year 0 (2026 under the fixed clock).
-      expect(plain.earliestRelocateYear).toBeGreaterThan(plain.baseYear);
+      expect(plain.earliestRelocateYear).toBeGreaterThan(plain.planStart.year);
       expect(moved!.blended!.succeeds).toBe(true);
     });
 

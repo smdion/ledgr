@@ -2,7 +2,7 @@
   "files": {
     "src/app/(dashboard)/assets/assets-content.tsx": 429,
     "src/app/(dashboard)/brokerage/brokerage-content.tsx": 131,
-    "src/app/(dashboard)/brokerage/brokerage-figures.ts": 78,
+    "src/app/(dashboard)/brokerage/brokerage-figures.ts": 74,
     "src/app/(dashboard)/brokerage/brokerage-funding.tsx": 291,
     "src/app/(dashboard)/brokerage/brokerage-goal-status.tsx": 62,
     "src/app/(dashboard)/brokerage/brokerage-sections.tsx": 226,
@@ -35,7 +35,7 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": 97,
-    "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 136,
+    "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 131,
     "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 29,
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 321,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
@@ -161,7 +161,7 @@
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 680,
     "src/components/retirement-projection/projection-display.ts": 56,
-    "src/components/retirement-projection/projection-hero-kpis.tsx": 308,
+    "src/components/retirement-projection/projection-hero-kpis.tsx": 303,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 304,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 98,
@@ -187,16 +187,16 @@
     "src/components/retirement-projection/table/projection-columns.ts": 112,
     "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 181,
     "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 206,
-    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 689,
+    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 686,
     "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 222,
-    "src/components/retirement-projection/table/projection-table-decum-row.tsx": 711,
+    "src/components/retirement-projection/table/projection-table-decum-row.tsx": 704,
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 212,
     "src/components/retirement-projection/table/projection-table.tsx": 420,
     "src/components/retirement-projection/tooltip-renderer.tsx": 382,
-    "src/components/retirement-projection/use-projection-derived.ts": 537,
+    "src/components/retirement-projection/use-projection-derived.ts": 529,
     "src/components/retirement-projection/use-projection-queries.ts": 646,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
-    "src/components/retirement-projection/withdrawal-comparison.tsx": 267,
+    "src/components/retirement-projection/withdrawal-comparison.tsx": 265,
     "src/components/retirement/profile-settings-band.tsx": 231,
     "src/components/retirement/sections/taxes.tsx": 395,
     "src/components/savings/api-sync-section.tsx": 575,
@@ -224,7 +224,7 @@
     "src/components/settings/integrations/portfolio-mapping-lists.tsx": 334,
     "src/components/settings/integrations/portfolio-section.tsx": 333,
     "src/components/tools/relocation/large-purchase-fields.tsx": 214,
-    "src/components/tools/relocation/projection-table.tsx": 408,
+    "src/components/tools/relocation/projection-table.tsx": 405,
     "src/lib/budget-api/actual-client.ts": 537,
     "src/lib/budget-api/actual-mappers.ts": 162,
     "src/lib/budget-api/ynab-client.ts": 292,
@@ -740,7 +740,7 @@
       "ProjectionChart": 624
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 283
+      "ProjectionHeroKpis": 278
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 243
@@ -749,10 +749,10 @@
       "SpendingStabilityChart": 415
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
-      "AccumulationRow": 557
+      "AccumulationRow": 554
     },
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
-      "DecumulationRow": 576
+      "DecumulationRow": 569
     },
     "src/components/retirement-projection/table/projection-table.tsx": {
       "ProjectionTable": 382
@@ -761,7 +761,7 @@
       "renderTooltip": 308
     },
     "src/components/retirement-projection/use-projection-derived.ts": {
-      "useProjectionDerived": 492
+      "useProjectionDerived": 485
     },
     "src/components/retirement-projection/use-projection-form-state.ts": {
       "useProjectionFormState": 259
@@ -770,7 +770,7 @@
       "useProjectionQueries": 607
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
-      "WithdrawalComparisonCard": 220
+      "WithdrawalComparisonCard": 218
     },
     "src/components/retirement/sections/income.tsx": {
       "IncomeSection": 156
@@ -968,7 +968,7 @@
       "calculateRelocation": 309
     },
     "src/lib/pure/simulation/trial-run.ts": {
-      "runTrials": 218
+      "runTrials": 217
     },
     "src/lib/tax-data/validate.ts": {
       "validateTaxDataFile": 156
@@ -1025,11 +1025,11 @@
       "computeRelocationAnalysis": 263
     },
     "src/server/services/projection/relocation-projection.ts": {
-      "computeRelocationFiProjection": 310
+      "computeRelocationFiProjection": 309
     },
     "src/server/services/projection/strategy-analysis.ts": {
       "analyzeStrategy": 307,
-      "computeStrategyComparison": 196
+      "computeStrategyComparison": 195
     },
     "src/server/services/savings/summary.ts": {
       "computeSavingsSummary": 306

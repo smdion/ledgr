@@ -160,6 +160,7 @@ export function engineDataFor(
       endAge: 64,
       salaryAnnualIncrease: "0.02",
       annualInflation: "0",
+      planStart: { year: result.projectionByYear[0]!.year, yearShareLeft: 1 },
       rmdExcessHandling: "reinvest",
     },
     annualExpenses: 90000,

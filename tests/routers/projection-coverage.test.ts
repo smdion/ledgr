@@ -1524,8 +1524,8 @@ describe("projection router — computeStrategyComparison", () => {
         fixedOf(latest).endRetirementBalance,
       );
       // Today's dollars start at the as-of year, the snapshot's, not the clock's.
-      assert("asOfYear" in latest);
-      expect(latest.asOfYear).toBe(2025);
+      assert("planStart" in latest);
+      expect(latest.planStart.year).toBe(2025);
     } finally {
       cleanup();
     }

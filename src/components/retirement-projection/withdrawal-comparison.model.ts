@@ -1,3 +1,5 @@
+import type { Deflate } from "@/lib/pure/simulation/dollars";
+
 export type ChartMetric = "retirementBalance" | "withdrawal";
 
 /** One row per year: each strategy's balance or withdrawal, in the shown dollars. */
@@ -11,17 +13,16 @@ export function strategyChartRows(
     }[];
   }[],
   chartMetric: ChartMetric,
-  deflate: (value: number, year: number) => number,
+  deflate: Deflate,
 ) {
   const byYear = new Map<number, Record<string, number>>();
   for (const s of strategies) {
     for (const pt of s.yearByYear) {
       if (!byYear.has(pt.year)) byYear.set(pt.year, { year: pt.year });
-      const raw =
+      byYear.get(pt.year)![s.strategy] =
         chartMetric === "retirementBalance"
-          ? pt.retirementBalance
-          : pt.withdrawal;
-      byYear.get(pt.year)![s.strategy] = deflate(raw, pt.year);
+          ? deflate(pt.retirementBalance, pt.year, "end")
+          : deflate(pt.withdrawal, pt.year);
     }
   }
   return Array.from(byYear.values()).sort(

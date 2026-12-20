@@ -3,6 +3,7 @@ import type { RequestScope } from "@/server/data/request-scope";
 import { ageStepAt } from "@/server/services/projection/engine-payload/age-steps";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { calculateProjection, isWorkingYear } from "@/lib/pure/engine";
+import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { toNumber } from "@/lib/utils/numbers";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
@@ -336,9 +337,8 @@ export async function computeRelocationFiProjection(
     recommendedPortfolioToRelocate,
     projectionRows,
     blended: input.moveYear === null ? null : blend(input.moveYear),
-    inflationRate: toNumber(currentPayload.settings.annualInflation),
-    // Today's $ deflates from the engine's year 0, as on the Retirement page.
-    baseYear: engineBaseYear,
+    annualInflation: toNumber(currentPayload.settings.annualInflation),
+    planStart: planStartOf(relocPayload.baseEngineInput.asOfDate),
     // What building the two scenarios' inputs left out, each named once.
     notes: setupNotes([currentBase, relocBase], settingNotes),
     reasons: [...typed.reasons, ...resolved.reasons, ...leftOut],

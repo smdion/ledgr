@@ -1,5 +1,6 @@
 /** The Simulation's trials: each one's draws, its engine run and what it records. */
 import { planEndAge } from "@/lib/pure/household/household-timeline";
+import { closingPriceLevels } from "./run-prices";
 import { assessPlan, type PlanFailureReason } from "../retirement/plan-outcome";
 import { calculateProjection } from "../engine";
 import { runPhases, stabilityReading, yearRatio } from "./stability-reading";
@@ -109,10 +110,9 @@ export function runTrials(
         postRetirementRaise: engineInput.postRetirementRaise,
       },
     );
-    // Today's dollars: deflated by the inflation this trial ran with (the general
-    // rate each year), so a hot trial reads poorer than a cool one, same balance.
-    const todayDeflator = (yearIndex: number) =>
-      trialInflation.growth(yearIndex);
+    // Today's dollars by this trial's own inflation, so a hot trial reads poorer than a cool one.
+    const todayDeflator = trialInflation.growth;
+    const closingDeflator = closingPriceLevels(todayDeflator, engineInput);
     if (inflationShocks)
       for (let yearIndex = 0; yearIndex < numYears; yearIndex++) {
         priceLevelsByYear[yearIndex]!.push(todayDeflator(yearIndex));
@@ -141,7 +141,7 @@ export function runTrials(
       const balance = result.projectionByYear[yearIndex]!.retirementBalance;
       balancesByYear[yearIndex]!.push(roundToCents(balance));
       balancesTodayByYear[yearIndex]!.push(
-        roundToCents(balance / todayDeflator(yearIndex)),
+        roundToCents(balance / closingDeflator(yearIndex)),
       );
     }
 
@@ -150,7 +150,7 @@ export function runTrials(
     terminalBalances.push(roundToCents(lastYear?.retirementBalance ?? 0));
     terminalBalancesToday.push(
       roundToCents(
-        (lastYear?.retirementBalance ?? 0) / todayDeflator(lastIndex),
+        (lastYear?.retirementBalance ?? 0) / closingDeflator(lastIndex),
       ),
     );
 

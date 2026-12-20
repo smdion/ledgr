@@ -1,6 +1,7 @@
 /** The parts of a projection response that need no engine run: what the
  *  Retirement, tax and brokerage pages read beside the result. */
 import { calendarYear } from "@/lib/utils/date";
+import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { jobYearsNote } from "@/lib/pure/household/profiles";
 import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
 import { buildAccumulationOrder } from "@/lib/pure/contributions/accumulation-order";
@@ -66,6 +67,8 @@ export function projectionSettings(payload: Payload) {
     ownRetirementAge: householdPerson.retirementAge,
     ownEndAge: householdPerson.endAge,
     annualInflation: settings.annualInflation,
+    // With the rate, all a view's Today's $ needs (`runDeflator`).
+    planStart: planStartOf(baseEngineInput.asOfDate),
     inflationHeld: settings.inflationHeld,
     spendingRaise: settings.spendingRaise,
     // The household person's raise rate (a save sends it back for them).

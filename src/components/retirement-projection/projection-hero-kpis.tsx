@@ -64,22 +64,20 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   );
   const nestEgg =
     retYear && retPt
-      ? deflate(retPt.balance, retYear.year)
+      ? deflate(retPt.balance, retYear.year, "end")
       : household
-        ? deflate(household.nominal, household.year)
+        ? deflate(household.nominal, household.year, "end")
         : 0;
-  const peakYear = result.projectionByYear.reduce((best, yearRow) => {
-    const yearB = getPersonYearTotals(yearRow)?.balance ?? rowTotal(yearRow);
-    const bestB = getPersonYearTotals(best)?.balance ?? rowTotal(best);
-    return deflate(yearB, yearRow.year) > deflate(bestB, best.year)
-      ? yearRow
-      : best;
-  });
-  const peakPt = getPersonYearTotals(peakYear);
-  const peakBalance = deflate(
-    peakPt ? peakPt.balance : rowTotal(peakYear),
-    peakYear.year,
+  const closing = (yearRow: (typeof result.projectionByYear)[number]) =>
+    deflate(
+      getPersonYearTotals(yearRow)?.balance ?? rowTotal(yearRow),
+      yearRow.year,
+      "end",
+    );
+  const peakYear = result.projectionByYear.reduce((best, yearRow) =>
+    closing(yearRow) > closing(best) ? yearRow : best,
   );
+  const peakBalance = closing(peakYear);
   // The view's run (`viewSimulation`): Coast FIRE's views read only their own. Null while
   // it loads; the `!simulation && simulationLoading` skeleton covers that.
   const simulation = viewSimulation.run;
@@ -101,12 +99,9 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
       ? ` · ${glidePathName(simInputs.preset)}`
       : "";
   const lastYear = result.projectionByYear.at(-1);
-  const lastPt = lastYear ? getPersonYearTotals(lastYear) : null;
   const ownEnd = simulatedOrBaseline({
     bands: simulationBands,
-    baseline: lastYear
-      ? deflate(lastPt ? lastPt.balance : rowTotal(lastYear), lastYear.year)
-      : 0,
+    baseline: lastYear ? closing(lastYear) : 0,
     // The last projected year, the plan's end age: the baseline's own row.
     targetAge: lastYear?.age ?? 0,
     personFiltered: isPersonFiltered,

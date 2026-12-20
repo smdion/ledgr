@@ -9,6 +9,7 @@ import type {
   RelocationAnalysisResult,
   YearAdjustmentBudget,
 } from "@/lib/pure/retirement/relocation.types";
+import type { PlanStart } from "@/lib/pure/household/household-timeline";
 import type { RouterOutputs } from "@/lib/trpc";
 import type { RelocationReason } from "@/lib/config/relocation-reasons";
 
@@ -122,10 +123,9 @@ export type RelocationEngineResult = {
     /** Whether the plan holds on this path (assessPlan). */
     succeeds: boolean;
   } | null;
-  /** Annual inflation rate from settings — used for real-dollar deflation. */
-  inflationRate: number;
-  /** Calendar year of the projection start — deflation base year. */
-  baseYear: number;
+  /** With `annualInflation`, what the table's Today's $ deflates by and from. */
+  planStart: PlanStart;
+  annualInflation: number;
   /** What building the scenarios' inputs left out (the engine's input warnings). */
   notes: string[];
   /** Why the projection reads the comparison differently from what was typed; the banner words them. */

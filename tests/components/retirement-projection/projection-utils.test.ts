@@ -278,9 +278,9 @@ describe("computeColumnChange", () => {
     expect(result.boyBalance).toBe(11400);
   });
 
-  it("deflates a retirement year's change and start as the row did, to the cent", () => {
-    const deflate = (v: number, year: number) =>
-      v / Math.pow(1.03, year - 2026);
+  it("deflates a year's close by the date it closes, and with no year before, its start as the year's flows", () => {
+    const deflate = (v: number, year: number, at?: "end") =>
+      v / Math.pow(1.03, year - 2026 + (at === "end" ? 1 : 0));
     const [balance, growth, withdrawal, year] = [
       98765.43, 4321.09, 12345.67, 2041,
     ];
@@ -293,13 +293,9 @@ describe("computeColumnChange", () => {
       splitGrowth: growth,
       splitWithdrawal: withdrawal,
     });
-    expect(result.displayChange).toBeCloseTo(
-      deflate(growth - withdrawal, year),
-      9,
-    );
-    expect(result.boyBalance).toBe(
-      deflate(balance - growth + withdrawal, year),
-    );
+    const start = deflate(balance - growth + withdrawal, year);
+    expect(result.boyBalance).toBe(start);
+    expect(result.displayChange).toBe(deflate(balance, year, "end") - start);
   });
 });
 

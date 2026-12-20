@@ -34,6 +34,7 @@ const people = [
 const settings = {
   retirementYear: 2031,
   annualInflation: "0.03",
+  planStart: { year: 2026, yearShareLeft: 1 },
   spendingRaise: null,
   withdrawalStrategy: "guyton_klinger",
   filingStatus: "MFJ",

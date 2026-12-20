@@ -1,5 +1,5 @@
 import type { DollarBasis } from "@/lib/config/enum-values";
-import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { viewDeflator } from "@/lib/pure/simulation/dollars";
 import { calculateBrokerageGoals } from "@/lib/pure/savings/brokerage-goals";
 import { isPortfolioParent } from "@/lib/config/account-types";
 import { cardsIn } from "@/lib/pure/contributions/ended-job-money";
@@ -41,12 +41,8 @@ export function brokerageFigures(
   );
   const budgetLinks = brokerageData?.budgetLinks ?? [];
 
-  // Today's $ deflates from the as-of year, the engine's year 0.
   const firstYear = brokerageResult.projectionByYear[0];
-  const rate = Number(data.settings.annualInflation);
-  const deflator = runDeflator(firstYear?.year, rate);
-  const deflate = (value: number, year: number) =>
-    dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
+  const deflate = viewDeflator(dollarMode, data.settings);
 
   const totalDirectContribution = sumBy(
     portfolioAccounts,

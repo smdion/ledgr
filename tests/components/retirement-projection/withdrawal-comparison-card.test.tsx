@@ -122,7 +122,7 @@ function baseProps({
       notConfigured: null,
       retirementAge: 65,
       notes,
-      asOfYear: 2045,
+      planStart: { year: 2045, yearShareLeft: 1 },
     },
     dollarMode: "nominal" as const,
     people: [
@@ -130,7 +130,7 @@ function baseProps({
       { name: "Sam", birthYear: 1984 },
     ],
     onDollarModeChange: vi.fn(),
-    inflationRate: 0.03,
+    annualInflation: 0.03,
     ...overrides,
   } satisfies CardProps;
 }

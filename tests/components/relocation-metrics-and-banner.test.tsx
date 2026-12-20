@@ -50,8 +50,8 @@ const engineResult: NonNullable<Props["engineResult"]> = {
   recommendedPortfolioToRelocate: 900000,
   projectionRows: [],
   blended: null,
-  inflationRate: 0.03,
-  baseYear: 2026,
+  annualInflation: 0.03,
+  planStart: { year: 2026, yearShareLeft: 1 },
   notes: [],
   reasons: [],
 };

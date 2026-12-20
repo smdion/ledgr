@@ -132,9 +132,14 @@ beforeEach(() => {
   // The server's composition (routers/tax-buckets-at-retirement.test.ts).
   setQuery("projection.computeTaxBucketsAtRetirement", {
     projection: projectedAnswer(),
-    annualInflation: engineData.settings.annualInflation,
+    prices: PRICES,
   } as MockOutput<"projection.computeTaxBucketsAtRetirement">);
 });
+
+const PRICES = {
+  annualInflation: engineData.settings.annualInflation,
+  planStart: { year: 2026, yearShareLeft: 1 },
+};
 
 /** The At Retirement view of the same household at its transition year. */
 const projectedAnswer = () =>
@@ -185,21 +190,39 @@ describe("TaxBucketsContent smoke", () => {
     expect(document.body).toHaveTextContent(formatCurrency(700000));
   });
 
-  it("At Retirement's Today's $ starts at the projection's as-of year, not the clock's", () => {
-    // A snapshot from last year: the engine's year 0 is that year.
+  it("At Retirement's Today's $ dates the last working year's close from the projection's start, not the clock's", () => {
+    // A snapshot from last year's July: half of the engine's year 0 is left.
     const asOfYear = new Date().getFullYear() - 1;
     const projected = projectedAnswer();
     setQuery("projection.computeTaxBucketsAtRetirement", {
       projection: projected,
-      annualInflation: "0.03",
-      asOfYear,
+      prices: {
+        annualInflation: "0.03",
+        planStart: { year: asOfYear, yearShareLeft: 0.5 },
+      },
     } as MockOutput<"projection.computeTaxBucketsAtRetirement">);
     renderPage();
     fireEvent.click(screen.getByRole("tab", { name: "At Retirement" }));
     const nominal = sumBy(projected.entries, (e) => e.balance);
     const years = projected.transitionYear! - asOfYear;
     expect(document.body).toHaveTextContent(
-      formatCurrency(nominal / Math.pow(1.03, years)),
+      formatCurrency(nominal / Math.pow(1.03, years + 0.5)),
+    );
+  });
+
+  it("At Retirement shows today's balances as they are when retirement starts this year", () => {
+    const projected = { ...projectedAnswer(), retirementStartsThisYear: true };
+    setQuery("projection.computeTaxBucketsAtRetirement", {
+      projection: projected,
+      prices: {
+        annualInflation: "0.03",
+        planStart: { year: projected.transitionYear!, yearShareLeft: 1 },
+      },
+    } as MockOutput<"projection.computeTaxBucketsAtRetirement">);
+    renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: "At Retirement" }));
+    expect(document.body).toHaveTextContent(
+      formatCurrency(sumBy(projected.entries, (e) => e.balance)),
     );
   });
 
@@ -238,7 +261,7 @@ describe("TaxBucketsContent smoke", () => {
   it("At Retirement says so when retirement starts this year", () => {
     setQuery("projection.computeTaxBucketsAtRetirement", {
       projection: { ...projectedAnswer(), retirementStartsThisYear: true },
-      annualInflation: engineData.settings.annualInflation,
+      prices: PRICES,
     } as MockOutput<"projection.computeTaxBucketsAtRetirement">);
     renderPage();
     fireEvent.click(screen.getByRole("tab", { name: "At Retirement" }));

@@ -1,6 +1,6 @@
 /** The stress test: the projection re-run with the plan's growth rates moved down and up. */
-
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
+import { inputDeflator } from "./run-prices";
 import { fixedNestEggAtRetirement } from "@/lib/pure/retirement/nest-egg-reading";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
@@ -31,7 +31,7 @@ function runAtGrowthShift(
   const nestEgg = fixedNestEggAtRetirement(
     result.projectionByYear,
     planRetirementAge(engineInput),
-    engineInput.inflationRate,
+    inputDeflator(engineInput),
   );
   return {
     firstYearRate: yearOneRate(result.projectionByYear),

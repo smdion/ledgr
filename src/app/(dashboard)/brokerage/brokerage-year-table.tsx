@@ -4,6 +4,7 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { type BrokerageGoalYear } from "@/lib/pure/savings/brokerage-goals";
 import type { TooltipData } from "@/components/retirement-projection/types";
 import { renderTooltip } from "@/components/retirement-projection/tooltip-renderer";
+import type { Deflate } from "@/lib/pure/simulation/dollars";
 import { safeDivide } from "@/lib/utils/math";
 import { YearTableHead } from "./brokerage-year-table-head";
 
@@ -152,15 +153,14 @@ export function YearByYearTable({
   deflate,
 }: {
   years: BrokerageGoalYear[];
-  deflate: (value: number, year: number) => number;
+  deflate: Deflate;
 }) {
   if (years.length === 0) {
     return <p className="text-faint text-sm">No projection data.</p>;
   }
 
-  // Currency formatting with optional deflation
-  const fmt = (amount: number, year: number) =>
-    formatCurrency(deflate(amount, year));
+  const fmt = (...figure: Parameters<Deflate>) =>
+    formatCurrency(deflate(...figure));
 
   return (
     <div className="overflow-x-auto">
@@ -268,11 +268,11 @@ export function YearByYearTable({
                       side="top"
                     >
                       <span className="cursor-help border-b border-dotted border-current">
-                        {fmt(yearRow.endBalance, yearRow.year)}
+                        {fmt(yearRow.endBalance, yearRow.year, "end")}
                       </span>
                     </Tooltip>
                   ) : (
-                    fmt(yearRow.endBalance, yearRow.year)
+                    fmt(yearRow.endBalance, yearRow.year, "end")
                   )}
                 </td>
               </tr>

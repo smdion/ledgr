@@ -4,6 +4,7 @@ import { compareSimulation, type StrategyScope } from "./strategy-compare-run";
 import {
   planEndAge as planEndAgeOf,
   planRetirementAge as planRetirementAgeOf,
+  planStartOf,
 } from "@/lib/pure/household/household-timeline";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
@@ -102,12 +103,11 @@ export async function computeStrategyComparison(
     distributionTaxRates,
     settingNotes,
   );
-  // Outside the cached result: its key can't see a saved setting's dropped name or which of two
-  // picks on one mix and line it ran, and a cached row can predate asOfYear (the dollars' base).
+  // Outside the cache: its key can't see a dropped name or the pick run, and a row can predate planStart.
   const uncached = {
     presetLabel: preset.label,
     notes: setupNotes([baseEngineInput], settingNotes),
-    asOfYear: baseEngineInput.asOfDate.getFullYear(),
+    planStart: planStartOf(baseEngineInput.asOfDate),
   };
 
   // Every strategy's run draws on `COMPARISON_SEED` (common random numbers), so no seed is stored.

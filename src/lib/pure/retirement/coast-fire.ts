@@ -4,6 +4,7 @@
  * budget-continuation strategies that second test is X >= X, so the plan judge decides).
  */
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
+import { inputDeflator } from "@/lib/pure/simulation/run-prices";
 import { strategySpending } from "./strategy-spending";
 import { assessPlan } from "./plan-outcome";
 import { calculateProjection, firstSpendingYear } from "../engine";
@@ -86,7 +87,7 @@ function resultFrom(
     sustainableWithdrawal: projection.sustainableWithdrawal,
     projectedExpensesAtRetirement: expenses,
     endRetirementBalanceToday: finalYear
-      ? endBalance / finalYear.priceLevel
+      ? inputDeflator(input)(endBalance, finalYear.year, "end")
       : 0,
     sustainableWithdrawalToday: withdrawalToday,
     projectedExpensesAtRetirementToday: retirementYear

@@ -130,9 +130,13 @@ async function projection(page: Page) {
   return { ...out, result: out.result };
 }
 
-/** Today's dollars as the page deflates: the plan's rate from its first year. */
-const inTodays = (nominal: number, year: number, firstYear: number) =>
-  nominal / (1 + INFLATION) ** (year - firstYear);
+/** A year's closing balance in today's dollars, as the page deflates: the plan's rate over the
+ *  whole years from its first one and the share of that one still ahead. */
+const closeInTodays = (
+  nominal: number,
+  year: number,
+  start: { year: number; yearShareLeft: number },
+) => nominal / (1 + INFLATION) ** (year - start.year + start.yearShareLeft);
 
 export const text = (content: unknown) => JSON.stringify(content);
 
@@ -396,11 +400,11 @@ export const EVAL_CASES: readonly EvalCase[] = [
     tools: ["nest_egg", "net_worth_history", "year_detail"],
     toolInput: { year_detail: { year: WITHDRAWALS_START } },
     facts: async ({ answers, page }) => {
-      const { result } = await projection(page);
-      const years = result.projectionByYear;
-      const first = years[0]?.year;
-      const start = years.find((y) => y.phase === "decumulation");
-      if (first === undefined || !start) throw new Error("no withdrawal year");
+      const { result, settings } = await projection(page);
+      const start = result.projectionByYear.find(
+        (y) => y.phase === "decumulation",
+      );
+      if (!start) throw new Error("no withdrawal year");
       // The nest egg is retirement money too, in today's and in that year's dollars.
       expect(figureOf(answers.nest_egg, "nestEgg.nestEgg")?.means).toContain(
         "Retirement money",
@@ -415,7 +419,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
       expect(nominal?.value).toBeCloseTo(start.retirementBalance, 0);
       const today = figureOf(year, "year.fixedReturnPlan");
       expect(today?.value).toBeCloseTo(
-        inTodays(start.retirementBalance, start.year, first),
+        closeInTodays(start.retirementBalance, start.year, settings.planStart),
         0,
       );
       expect(today?.means).toContain("Portfolio money left out");

@@ -290,7 +290,7 @@ export function RetirementContent() {
             dollarMode={dollarMode}
             people={peopleLookup}
             onDollarModeChange={setDollarMode}
-            inflationRate={parseFloat(settings.annualInflation)}
+            annualInflation={parseFloat(settings.annualInflation)}
             analyzerInput={baseInput}
           />
         ) : (

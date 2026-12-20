@@ -11,7 +11,7 @@ import {
 } from "@/lib/config/stored-withdrawal-strategy";
 import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { runDeflator, type PlanPrices } from "@/lib/pure/simulation/dollars";
 import { clampPostRetirementRaise } from "@/lib/pure/simulation/inflation-rate";
 import type {
   ProjectionNotConfigured,
@@ -27,13 +27,13 @@ import { retirementBudgetUse, spendingGrowsByRaise } from "./strategy-spending";
 import { yearOneRate } from "./year-one-rate";
 import { yearlyRate } from "./yearly-rate";
 
-type Settings = Readonly<Record<string, unknown>> & {
-  retirementYear: number;
-  annualInflation: string | number;
-  spendingRaise: string | null;
-  withdrawalStrategy: string;
-  filingStatus: string | null;
-};
+type Settings = Readonly<Record<string, unknown>> &
+  PlanPrices & {
+    retirementYear: number;
+    spendingRaise: string | null;
+    withdrawalStrategy: string;
+    filingStatus: string | null;
+  };
 type Person = PlanPerson & {
   retirementAge: number;
   salaryAnnualIncrease: string | null;
@@ -189,7 +189,6 @@ export function planSettingsReadingOf(
   const params = buildStrategyParams(settings)[strategyKey] ?? {};
   const raise = toNumberOrNull(settings.spendingRaise);
   const need = result.firstDecumulationYearStatedNeed;
-  const deflator = flatDeflator(first.year, inflation);
   const budget =
     spends && need !== null
       ? {
@@ -253,7 +252,7 @@ export function planSettingsReadingOf(
         ? {
             ...budget,
             today: roundToCents(
-              toTodaysDollars(budget.nominal, budget.year, deflator),
+              runDeflator(settings)(budget.nominal, budget.year),
             ),
           }
         : null,

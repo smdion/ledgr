@@ -42,7 +42,9 @@ import { unmetNeedNotice } from "@/components/retirement-projection/table/year-n
 import { sliceTotalsOfRows } from "../../fixtures/year-slices";
 
 const YEAR = 2035;
-const deflate: ProjectionState["deflate"] = (v, year) => v / (year - 2025);
+// A flow of 2035 divides by 10; a balance closing 2035 by 11, as 2036's flows.
+const deflate: ProjectionState["deflate"] = (v, year, at) =>
+  v / (year - 2025 + (at === "end" ? 1 : 0));
 const renderTooltip = ((data: TooltipData) =>
   data) as unknown as ProjectionState["renderTooltip"];
 const moneyOf = (node: unknown) =>
@@ -168,19 +170,19 @@ describe("an account held in parts", () => {
     expect(balance.growth).toEqual({ amount: 400 });
   });
 
-  it("changes a column by both parts, last year's balance in last year's dollars", () => {
+  it("changes a column by both parts, each balance by the date it closes", () => {
     const year = yearOf(parts);
     const column = columnYear({
       yearRow: year,
       personFilter: 1,
       keep: () => true,
       deflate,
-      balance: 100000,
+      balance: 110000,
       prev: { balance: 99000, year: YEAR - 1 },
     });
-    // 100,000 / 10 less 99,000 / 9.
-    expect(column.displayChange).toBeCloseTo(-1000, 9);
-    expect(column.boyBalance).toBe(11000);
+    // 110,000 / 11 less 99,000 / 10: last year's close has this year's flows' prices.
+    expect(column.displayChange).toBeCloseTo(100, 9);
+    expect(column.boyBalance).toBe(9900);
     expect(column.displayGrowth).toBe(500);
     expect(column.displayWithdrawal).toBe(400);
   });
@@ -210,7 +212,7 @@ describe("a run with no account rows", () => {
         [],
         renderTooltip,
         5000,
-        100000,
+        110000,
       ),
     );
     expect(tooltip.items?.map((i) => [i.taxType, i.amount])).toEqual([

@@ -8,6 +8,7 @@ import {
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import type { PlanYear } from "@/lib/utils/plan-year";
 import { clampPostRetirementRaise } from "@/lib/pure/simulation/inflation-rate";
+import type { Deflate } from "@/lib/pure/simulation/dollars";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import { rowTotal } from "./row-total";
 import { spendingGrowsByRaise } from "./strategy-spending";
@@ -131,7 +132,7 @@ export function yearReadingsOf(plan: {
       personBalance?: number;
       band: MonteCarloPercentileBand | undefined;
       range: BandRange;
-      deflate: (value: number, year: number) => number;
+      deflate: Deflate;
     },
   ): YearReading => {
     const { band, range } = view;
@@ -165,7 +166,11 @@ export function yearReadingsOf(plan: {
     return {
       ...plan.planYearOf(year),
       retired,
-      fixedReturnPlan: shown(view.personBalance ?? rowTotal(yearRow)),
+      fixedReturnPlan: view.deflate(
+        view.personBalance ?? rowTotal(yearRow),
+        year,
+        "end",
+      ),
       simulated: band
         ? {
             median: band.p50,

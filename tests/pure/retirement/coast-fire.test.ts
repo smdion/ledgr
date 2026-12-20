@@ -406,6 +406,7 @@ describe("findCoastFireAge", () => {
     );
     expect(result.endRetirementBalance).toBe(lastYear.retirementBalance);
     expect(result.endRetirementBalanceToday).toBeCloseTo(
+      // As of December 20 nothing is left of year 0, so the plan closes whole years on.
       result.endRetirementBalance /
         1.025 ** (lastYear.year - AS_OF.getFullYear()),
       6,
