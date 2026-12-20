@@ -105,6 +105,7 @@ export const itemAmountProcedures = {
             input.amount,
             contributionProfileId,
             (db, check) => assertContributionSave(db, check, ctx.scope.asOf),
+            ctx.scope.asOf,
           );
         });
         return item;
@@ -283,6 +284,7 @@ export const itemAmountProcedures = {
           tx,
           contributionEdits,
           (db, check) => assertContributionSave(db, check, ctx.scope.asOf),
+          ctx.scope.asOf,
         );
 
         return { skipped, toApply };
