@@ -1,0 +1,136 @@
+/**
+ * Brokerage's year-by-year hovers show the dollars their cells show: a flow
+ * in its year's prices, a balance at its year's close. Inflation is 21% and
+ * half of 2026 is ahead, so a 2027 flow is worth 1 / 1.21 today, the 2026
+ * close 1 / 1.1 and the 2027 close 1 / 1.331.
+ */
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import type { BrokerageGoalYear } from "@/lib/pure/savings/brokerage-goals";
+import { viewDeflator } from "@/lib/pure/simulation/dollars";
+import type { DollarBasis } from "@/lib/config/enum-values";
+
+vi.mock("@/components/ui/tooltip", async (original) => ({
+  ...(await original<typeof import("@/components/ui/tooltip")>()),
+  Tooltip: ({
+    children,
+    content,
+  }: {
+    children: ReactNode;
+    content: ReactNode;
+  }) => (
+    <>
+      {children}
+      <div data-testid="hover">{content}</div>
+    </>
+  ),
+}));
+
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { YearByYearTable } from "@/app/(dashboard)/brokerage/brokerage-year-table";
+
+const year2026: BrokerageGoalYear = {
+  year: 2026,
+  contribution: 0,
+  employerMatch: 0,
+  overflow: 0,
+  ramp: 0,
+  growth: 0,
+  goalWithdrawals: [],
+  plannedWithdrawals: [],
+  totalWithdrawal: 0,
+  totalTaxCost: 0,
+  endBalance: 88_000,
+  endBasis: 60_000,
+  unrealizedGain: 28_000,
+  proRateFraction: null,
+  returnRate: 0.07,
+  individualAccounts: [],
+};
+const draw = {
+  name: "Roof",
+  amount: 6_050,
+  basisPortion: 3_630,
+  gainsPortion: 2_420,
+  taxCost: 605,
+};
+const year2027: BrokerageGoalYear = {
+  ...year2026,
+  year: 2027,
+  contribution: 12_100,
+  employerMatch: 2_420,
+  overflow: 3_630,
+  ramp: 1_210,
+  growth: 24_200,
+  plannedWithdrawals: [draw],
+  totalWithdrawal: 6_050,
+  totalTaxCost: 605,
+  endBalance: 133_100,
+  individualAccounts: [
+    {
+      name: "Alex Brokerage",
+      category: "brokerage",
+      balance: 133_100,
+      contribution: 14_520,
+      intentionalContribution: 10_890,
+      overflowContribution: 3_630,
+      employerMatch: 2_420,
+      growth: 24_200,
+    },
+  ],
+};
+
+/** The 2027 row's hovers, in column order. */
+function hovers(mode: DollarBasis) {
+  const deflate = viewDeflator(mode, {
+    planStart: { year: 2026, yearShareLeft: 0.5 },
+    annualInflation: 0.21,
+  });
+  render(
+    <TooltipProvider>
+      <YearByYearTable years={[year2026, year2027]} deflate={deflate} />
+    </TooltipProvider>,
+  );
+  return screen.getAllByTestId("hover").map((hover) => hover.textContent);
+}
+
+/** The dollar amounts a hover names, in order. */
+const amounts = (hover: string | null | undefined) =>
+  (hover ?? "").match(/\$[\d,]+(\.\d+)?/g);
+
+describe("YearByYearTable's hovers", () => {
+  it("show Today's $ amounts in the Today's $ view", () => {
+    const [contributions, overflow, growth, withdrawals, balance] =
+      hovers("real");
+    expect(new Set(amounts(contributions))).toEqual(
+      new Set(["$9,000.00", "$2,000.00", "$1,000.00", "$10,000.00"]),
+    );
+    expect(new Set(amounts(overflow))).toEqual(new Set(["$3,000.00"]));
+    expect(new Set(amounts(growth))).toEqual(new Set(["$20,000.00"]));
+    expect(new Set(amounts(withdrawals))).toEqual(
+      new Set(["$5,000.00", "$3,000.00", "$2,000.00", "$500.00"]),
+    );
+    // The close, its change from 2026's close ($80,000), and the year's flows.
+    expect(amounts(balance)).toEqual([
+      "$100,000.00",
+      "$100,000.00",
+      "$20,000.00",
+      "$13,000.00",
+      "$20,000.00",
+      "$5,000.00",
+    ]);
+  });
+
+  it("show each year's own amounts in the Future $ view", () => {
+    const balance = hovers("nominal").at(-1);
+    expect(amounts(balance)).toEqual([
+      "$133,100.00",
+      "$133,100.00",
+      "$45,100.00",
+      "$15,730.00",
+      "$24,200.00",
+      "$6,050.00",
+    ]);
+  });
+});

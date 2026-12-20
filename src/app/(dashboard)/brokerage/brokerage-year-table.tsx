@@ -6,6 +6,7 @@ import type { TooltipData } from "@/components/retirement-projection/types";
 import { renderTooltip } from "@/components/retirement-projection/tooltip-renderer";
 import type { Deflate } from "@/lib/pure/simulation/dollars";
 import { safeDivide } from "@/lib/utils/math";
+import { yearInDollars } from "./brokerage-year-dollars";
 import { YearTableHead } from "./brokerage-year-table-head";
 
 // --- Tooltip builders ---
@@ -159,17 +160,16 @@ export function YearByYearTable({
     return <p className="text-faint text-sm">No projection data.</p>;
   }
 
-  const fmt = (...figure: Parameters<Deflate>) =>
-    formatCurrency(deflate(...figure));
+  const shown = years.map((row) => yearInDollars(row, deflate));
 
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs">
         <YearTableHead />
         <tbody>
-          {years.map((yearRow, index) => {
+          {shown.map((yearRow, index) => {
             const hasWithdrawals = yearRow.totalWithdrawal > 0;
-            const prevBalance = index > 0 ? years[index - 1]!.endBalance : 0;
+            const prevBalance = index > 0 ? shown[index - 1]!.endBalance : 0;
             const hasAccounts = yearRow.individualAccounts.length > 0;
             return (
               <tr
@@ -194,11 +194,11 @@ export function YearByYearTable({
                         side="top"
                       >
                         <span className="cursor-help border-b border-dotted border-current">
-                          {fmt(yearRow.contribution, yearRow.year)}
+                          {formatCurrency(yearRow.contribution)}
                         </span>
                       </Tooltip>
                     ) : (
-                      fmt(yearRow.contribution, yearRow.year)
+                      formatCurrency(yearRow.contribution)
                     )
                   ) : (
                     "\u2014"
@@ -212,11 +212,11 @@ export function YearByYearTable({
                         side="top"
                       >
                         <span className="cursor-help border-b border-dotted border-current">
-                          {fmt(yearRow.overflow, yearRow.year)}
+                          {formatCurrency(yearRow.overflow)}
                         </span>
                       </Tooltip>
                     ) : (
-                      fmt(yearRow.overflow, yearRow.year)
+                      formatCurrency(yearRow.overflow)
                     )
                   ) : (
                     "\u2014"
@@ -230,11 +230,11 @@ export function YearByYearTable({
                         side="top"
                       >
                         <span className="cursor-help border-b border-dotted border-current">
-                          {fmt(yearRow.growth, yearRow.year)}
+                          {formatCurrency(yearRow.growth)}
                         </span>
                       </Tooltip>
                     ) : (
-                      fmt(yearRow.growth, yearRow.year)
+                      formatCurrency(yearRow.growth)
                     )
                   ) : (
                     "\u2014"
@@ -247,7 +247,7 @@ export function YearByYearTable({
                       side="top"
                     >
                       <span className="cursor-help border-b border-dotted border-current">
-                        -{fmt(yearRow.totalWithdrawal, yearRow.year)}
+                        -{formatCurrency(yearRow.totalWithdrawal)}
                       </span>
                     </Tooltip>
                   ) : (
@@ -256,7 +256,7 @@ export function YearByYearTable({
                 </td>
                 <td className="text-muted py-1.5 pr-3 text-right">
                   {yearRow.totalTaxCost > 0
-                    ? fmt(yearRow.totalTaxCost, yearRow.year)
+                    ? formatCurrency(yearRow.totalTaxCost)
                     : "\u2014"}
                 </td>
                 <td className="text-primary py-1.5 pr-3 text-right font-medium">
@@ -268,11 +268,11 @@ export function YearByYearTable({
                       side="top"
                     >
                       <span className="cursor-help border-b border-dotted border-current">
-                        {fmt(yearRow.endBalance, yearRow.year, "end")}
+                        {formatCurrency(yearRow.endBalance)}
                       </span>
                     </Tooltip>
                   ) : (
-                    fmt(yearRow.endBalance, yearRow.year, "end")
+                    formatCurrency(yearRow.endBalance)
                   )}
                 </td>
               </tr>
