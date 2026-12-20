@@ -1,6 +1,6 @@
 /** Paycheck router for gross-to-net pay calculations including federal tax withholding (no state tax), pre-tax deductions, and per-period contribution breakdowns. */
 import { createTRPCRouter, protectedProcedure } from "../trpc";
-import { computePaycheckSummary } from "@/server/services/paycheck/summary";
+import { sharedPaycheckSummary } from "@/server/services/paycheck/shared-summary";
 import { zPaycheckSummaryInput } from "@/server/services/paycheck/paycheck-setup";
 import { earningsProcedures } from "./paycheck/earnings";
 import { deductionsProcedures } from "./paycheck/deductions";
@@ -14,5 +14,5 @@ export const paycheckRouter = createTRPCRouter({
    */
   computeSummary: protectedProcedure
     .input(zPaycheckSummaryInput)
-    .query(({ ctx, input }) => computePaycheckSummary(ctx, input)),
+    .query(({ ctx, input }) => sharedPaycheckSummary(ctx, input)),
 });

@@ -30,7 +30,7 @@ import {
   resolveProfileSelection,
   summaryProfileIdsInput,
 } from "@/server/services/profile-selection";
-import { computePaycheckSummary } from "@/server/services/paycheck/summary";
+import { sharedPaycheckSummary } from "@/server/services/paycheck/shared-summary";
 
 export const zBudgetActiveSummaryInput = z
   .object({
@@ -248,7 +248,7 @@ export async function computeBudgetActiveSummary(
   // income matches Savings' Unspent.
   let netMonthlyIncome: number | null = null;
   try {
-    const incomePaycheckData = await computePaycheckSummary(ctx, {
+    const incomePaycheckData = await sharedPaycheckSummary(ctx, {
       ...summaryProfileIdsInput(profiles),
       ...(input?.sandboxSalaryEntries
         ? { sandboxSalaryEntries: input.sandboxSalaryEntries }
