@@ -31,6 +31,7 @@ import {
   FundBalanceHeadline,
   FundMonthlySaving,
   FundProgressAndTargetDate,
+  type GoalEdit,
 } from "./fund-card-progress";
 import {
   AddSubGoal,
@@ -317,6 +318,13 @@ export function FundCard({
       ? Math.min(efundResult.progress, 1)
       : Math.min(safeDivide(savingsGoal.current, savingsGoal.target, 0)!, 1);
   const progressPercent = (progress * 100).toFixed(0);
+  const goalEdit: GoalEdit = {
+    canEdit,
+    rawGoal,
+    projection,
+    onGoalUpdate,
+    onGoalUpdateMulti,
+  };
 
   const serviceLabel = budgetApiServiceLabel(apiServiceName);
 
@@ -385,32 +393,22 @@ export function FundCard({
           {/* ── Goal progress: the main story ── */}
           <div className="bg-surface-sunken border-subtle/50 mt-3 mb-3 rounded-lg border p-3">
             <FundBalanceHeadline
-              rawGoal={rawGoal}
+              goalEdit={goalEdit}
               efundResult={efundResult}
               savingsGoal={savingsGoal}
-              canEdit={canEdit}
-              onGoalUpdate={onGoalUpdate}
-              projection={projection}
               transactions={transactions}
             />
 
             <FundProgressAndTargetDate
+              goalEdit={goalEdit}
               savingsGoal={savingsGoal}
-              rawGoal={rawGoal}
               progress={progress}
               progressPercent={progressPercent}
               efundResult={efundResult}
-              canEdit={canEdit}
-              onGoalUpdate={onGoalUpdate}
-              projection={projection}
             />
             <FundMonthlySaving
-              canEdit={canEdit}
-              projection={projection}
+              goalEdit={goalEdit}
               pool={pool}
-              onGoalUpdateMulti={onGoalUpdateMulti}
-              onGoalUpdate={onGoalUpdate}
-              rawGoal={rawGoal}
               onLockInAllocationPercent={onLockInAllocationPercent}
               lockInAllocationPercentPending={lockInAllocationPercentPending}
               onRecalculateAllocation={onRecalculateAllocation}

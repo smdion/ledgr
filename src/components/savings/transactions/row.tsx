@@ -20,6 +20,19 @@ export interface EditForm {
   recurrenceMonths: number;
 }
 
+export type ActiveCellField =
+  "goalId" | "transactionDate" | "description" | "amount";
+
+/** One row's edit in place: whether it can be edited, the open cell, its form and the handlers that end it. */
+export type RowEdit = {
+  editable: boolean;
+  edit: (field: ActiveCellField) => (() => void) | undefined;
+  isCellActive: (txId: number, field: ActiveCellField) => boolean;
+  editForm: EditForm | null;
+  setEditForm: Dispatch<SetStateAction<EditForm | null>>;
+  handlers: { onBlur: () => void; onKeyDown: (e: KeyboardEvent) => void };
+};
+
 export function balanceAfterCell(
   isTransfer: boolean,
   getBalanceAfter: (goalId: number, dateStr: string) => number | undefined,
@@ -132,26 +145,18 @@ export function UpcomingActionsCell({
 }
 
 export function UpcomingAmountCells({
-  editable,
+  rowEdit,
   isTransfer,
   tx,
-  edit,
-  isCellActive,
-  editForm,
-  setEditForm,
-  handlers,
   getBalanceAfter,
 }: {
-  editable: boolean;
+  rowEdit: RowEdit;
   isTransfer: boolean;
   tx: PlannedTransaction;
-  edit: (field: "amount") => (() => void) | undefined;
-  isCellActive: (txId: number, field: "amount") => boolean;
-  editForm: EditForm | null;
-  setEditForm: Dispatch<SetStateAction<EditForm | null>>;
-  handlers: { onBlur: () => void; onKeyDown: (e: KeyboardEvent) => void };
   getBalanceAfter: (goalId: number, dateStr: string) => number | undefined;
 }) {
+  const { editable, edit, isCellActive, editForm, setEditForm, handlers } =
+    rowEdit;
   return (
     <>
       {/* Amount */}
@@ -205,29 +210,18 @@ export function UpcomingAmountCells({
 }
 
 export function UpcomingDateAndDescriptionCells({
-  editable,
-  edit,
-  isCellActive,
+  rowEdit,
   tx,
-  editForm,
-  setEditForm,
-  handlers,
   isTransfer,
   isRuleRow,
 }: {
-  editable: boolean;
-  edit: (field: "transactionDate" | "description") => (() => void) | undefined;
-  isCellActive: (
-    txId: number,
-    field: "transactionDate" | "description",
-  ) => boolean;
+  rowEdit: RowEdit;
   tx: PlannedTransaction;
-  editForm: EditForm | null;
-  setEditForm: Dispatch<SetStateAction<EditForm | null>>;
-  handlers: { onBlur: () => void; onKeyDown: (e: KeyboardEvent) => void };
   isTransfer: boolean;
   isRuleRow: boolean;
 }) {
+  const { editable, edit, isCellActive, editForm, setEditForm, handlers } =
+    rowEdit;
   return (
     <>
       {/* Date */}
@@ -300,14 +294,9 @@ export function UpcomingDateAndDescriptionCells({
 }
 
 export function UpcomingFundCell({
-  editable,
-  edit,
-  isCellActive,
+  rowEdit,
   tx,
-  editForm,
   fundColorMap,
-  setEditForm,
-  handlers,
   goalProjections,
   isTransfer,
   fundNameMap,
@@ -316,14 +305,9 @@ export function UpcomingFundCell({
   color,
   name,
 }: {
-  editable: boolean;
-  edit: (field: "goalId") => (() => void) | undefined;
-  isCellActive: (txId: number, field: "goalId") => boolean;
+  rowEdit: RowEdit;
   tx: PlannedTransaction;
-  editForm: EditForm | null;
   fundColorMap: Map<number, string | undefined>;
-  setEditForm: Dispatch<SetStateAction<EditForm | null>>;
-  handlers: { onBlur: () => void; onKeyDown: (e: KeyboardEvent) => void };
   goalProjections: GoalProjection[];
   isTransfer: boolean;
   fundNameMap: Map<number, string>;
@@ -332,6 +316,8 @@ export function UpcomingFundCell({
   color: string | undefined;
   name: string;
 }) {
+  const { editable, edit, isCellActive, editForm, setEditForm, handlers } =
+    rowEdit;
   return (
     <>
       {/* Fund */}

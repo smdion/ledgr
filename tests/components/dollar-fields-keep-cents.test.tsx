@@ -5,12 +5,12 @@
  */
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import type { ComponentProps } from "react";
 import { IncomeSection } from "@/components/retirement/sections/income";
 import { PerPhaseBudgetSection } from "@/components/retirement/sections/per-phase-budget";
 import {
   FundBalanceHeadline,
   FundMonthlySaving,
+  type GoalEdit,
 } from "@/components/savings/fund-card-progress";
 import { buildSavingsPool } from "@/lib/pure/savings/savings-capacity";
 import { toast } from "@/lib/hooks/use-toast";
@@ -26,15 +26,22 @@ beforeEach(() => vi.clearAllMocks());
 const saveSpy = () => vi.fn<(...sent: unknown[]) => void>();
 type Save = ReturnType<typeof saveSpy>;
 
-type SavingProps = ComponentProps<typeof FundMonthlySaving>;
-// The two fund fields read only these parts of a goal and its projection.
-const rawGoal = { id: 1, targetMode: "fixed" } as SavingProps["rawGoal"];
-const projection = (monthlyAllocation: number) =>
-  ({
+/** An editable fund. The two fund fields read only these parts of it and its projection. */
+const goalEdit = (
+  monthlyAllocation: number,
+  saves: Partial<GoalEdit>,
+): GoalEdit => ({
+  canEdit: true,
+  rawGoal: { id: 1, targetMode: "fixed" } as GoalEdit["rawGoal"],
+  projection: {
     goalId: 1,
     monthlyAllocation,
     balances: [] as number[],
-  }) as SavingProps["projection"];
+  } as GoalEdit["projection"],
+  onGoalUpdate: vi.fn(),
+  onGoalUpdateMulti: undefined,
+  ...saves,
+});
 
 /** Each field with `stored` dollars saved, and the amount its save sends. */
 const FIELDS: [
@@ -95,8 +102,7 @@ const FIELDS: [
     (stored, save) =>
       void render(
         <FundMonthlySaving
-          canEdit
-          projection={projection(stored)}
+          goalEdit={goalEdit(stored, { onGoalUpdateMulti: save })}
           pool={buildSavingsPool(
             [
               {
@@ -108,9 +114,6 @@ const FIELDS: [
             ],
             10_000,
           )}
-          onGoalUpdateMulti={save}
-          onGoalUpdate={vi.fn()}
-          rawGoal={rawGoal}
           onLockInAllocationPercent={undefined}
           lockInAllocationPercentPending={false}
           onRecalculateAllocation={undefined}
@@ -126,12 +129,9 @@ const FIELDS: [
     (stored, save) =>
       void render(
         <FundBalanceHeadline
-          rawGoal={rawGoal}
+          goalEdit={goalEdit(0, { onGoalUpdate: save })}
           efundResult={null}
           savingsGoal={{ current: 0, target: stored }}
-          canEdit
-          onGoalUpdate={save}
-          projection={projection(0)}
           transactions={[]}
         />,
       ),

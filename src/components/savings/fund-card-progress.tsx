@@ -26,31 +26,34 @@ function useUpcomingExpensesNote(rows: PlannedTransaction[], months: number) {
   );
 }
 
+/** One fund's edit in place: the fund, its projection, whether it can be edited and how it saves. */
+export type GoalEdit = {
+  canEdit: boolean | undefined;
+  rawGoal: RawGoal;
+  projection: GoalProjection;
+  onGoalUpdate: (goalId: number, field: string, value: string) => void;
+  onGoalUpdateMulti:
+    | ((goalId: number, fields: Record<string, string | null>) => void)
+    | undefined;
+};
+
 export function FundMonthlySaving({
-  canEdit,
-  projection,
+  goalEdit,
   pool,
-  onGoalUpdateMulti,
-  onGoalUpdate,
-  rawGoal,
   onLockInAllocationPercent,
   lockInAllocationPercentPending,
   onRecalculateAllocation,
   recalculateAllocationPending,
 }: {
-  canEdit: boolean | undefined;
-  projection: GoalProjection;
+  goalEdit: GoalEdit;
   pool: SavingsPool;
-  onGoalUpdateMulti:
-    | ((goalId: number, fields: Record<string, string | null>) => void)
-    | undefined;
-  onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  rawGoal: RawGoal;
   onLockInAllocationPercent: (() => void) | undefined;
   lockInAllocationPercentPending: boolean | undefined;
   onRecalculateAllocation: (() => void) | undefined;
   recalculateAllocationPending: boolean | undefined;
 }) {
+  const { canEdit, rawGoal, projection, onGoalUpdate, onGoalUpdateMulti } =
+    goalEdit;
   const share = poolShareText(pool, projection.goalId);
   return (
     <>
@@ -121,24 +124,19 @@ export function FundMonthlySaving({
 }
 
 export function FundProgressAndTargetDate({
+  goalEdit,
   savingsGoal,
-  rawGoal,
   progress,
   progressPercent,
   efundResult,
-  canEdit,
-  onGoalUpdate,
-  projection,
 }: {
+  goalEdit: GoalEdit;
   savingsGoal: { current: number; target: number };
-  rawGoal: RawGoal;
   progress: number;
   progressPercent: string;
   efundResult: EfundCardFigures | null | undefined;
-  canEdit: boolean | undefined;
-  onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  projection: GoalProjection;
 }) {
+  const { canEdit, rawGoal, projection, onGoalUpdate } = goalEdit;
   return (
     <>
       {/* Progress bar — fixed goals and e-fund only */}
@@ -204,22 +202,17 @@ export function FundProgressAndTargetDate({
 }
 
 export function FundBalanceHeadline({
-  rawGoal,
+  goalEdit,
   efundResult,
   savingsGoal,
-  canEdit,
-  onGoalUpdate,
-  projection,
   transactions,
 }: {
-  rawGoal: RawGoal;
+  goalEdit: GoalEdit;
   efundResult: EfundCardFigures | null | undefined;
   savingsGoal: { current: number; target: number };
-  canEdit: boolean | undefined;
-  onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  projection: GoalProjection;
   transactions: PlannedTransaction[];
 }) {
+  const { canEdit, rawGoal, projection, onGoalUpdate } = goalEdit;
   return (
     <>
       <div className="mb-2 flex items-baseline justify-between">
