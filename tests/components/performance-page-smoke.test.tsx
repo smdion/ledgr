@@ -66,11 +66,9 @@ describe("Performance page", () => {
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Close 2026" }));
-    const close = await within(await screen.findByRole("dialog")).findByRole(
-      "button",
-      { name: "Close 2026" },
-    );
-    fireEvent.click(close);
+    const step = within(await screen.findByRole("dialog"));
+    fireEvent.click(await step.findByRole("button", { name: "Continue" }));
+    fireEvent.click(await step.findByRole("button", { name: "Close 2026" }));
     expect(mutationCalls("performance.finalizeYear")).toHaveLength(1);
     expect(utilsCalledPaths()).toEqual([
       "assets.computeSummary.invalidate",

@@ -1,7 +1,54 @@
 /** What the "Close <year>" window says. `over` is whether the year's Dec 31 has come. */
+import { formatCurrency, formatDate } from "@/lib/utils/format";
 
 export const closeYearHelp = (year: number) =>
   `Records ${year}'s year-end figures and starts ${year + 1} from them. You can still correct a closed year in the Performance table.`;
+
+export const figuresIntro = (year: number, over: boolean) =>
+  `These are the figures Ledgr has now. Change any that ${over ? `were different on December 31, ${year}` : "are wrong"}. Your changes apply to ${year} only.`;
+
+export const cashSourceNote = (fetchedOn: string | null) =>
+  fetchedOn === null
+    ? "From the cash figure you entered."
+    : `From your budget app, last updated ${formatDate(fetchedOn, "long")}.`;
+
+export const FIGURE_NOTES = {
+  mortgage:
+    "Worked out from your loan. To change it, edit the loan on Liabilities.",
+  otherAssets: "From the Assets page.",
+  incomeBlank:
+    "Leave it blank if you don't know. Scores that need it will show a dash. Enter 0 if there was none.",
+};
+
+export const incomeLabel = (year: number) =>
+  `Household gross income for ${year} (optional)`;
+
+const andList = (items: readonly string[]) =>
+  new Intl.ListFormat("en-US", { type: "conjunction" }).format(items);
+
+/** Where the income box's figure is from, or whose pay it waits for; null with nothing known. */
+export function incomeNote(
+  income: {
+    estimate: number | null;
+    known: readonly { name: string; amount: number }[];
+    missing: readonly string[];
+  },
+  year: number,
+): string | null {
+  const { estimate, known, missing } = income;
+  if (estimate !== null)
+    return known.length > 0 && missing.length === 0
+      ? "Ledgr's estimate, from your Salary Profile or the pay on Historical. It counts a full year's pay for a current job. Change it if you know the real figure."
+      : `The income already recorded for ${year}.`;
+  const noPay = `no ${year} pay for ${andList(missing)}. Enter the total if you know it.`;
+  if (known.length > 0) {
+    const amounts = known.map(
+      (k) => `${formatCurrency(k.amount, 0)} for ${k.name}`,
+    );
+    return `Ledgr has ${andList(amounts)}, but ${noPay}`;
+  }
+  return missing.length > 0 ? `Ledgr has ${noPay}` : null;
+}
 
 /** Names how many linked accounts the budget app doesn't list, whose money the cash and other
  *  debts shown leave out. */

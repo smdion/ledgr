@@ -1,7 +1,9 @@
 "use client";
 
-/** The "Close <year>" window: the year's figures, read over, then the close. */
+/** The "Close <year>" window: the year's figures, which can be corrected, then the close, which
+ *  saves them in one go, as they were shown. */
 
+import { useState } from "react";
 import { X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Modal, ModalCancel } from "@/components/ui/modal";
@@ -13,6 +15,12 @@ import { useToday } from "@/lib/hooks/use-today";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { friendlyMutationError } from "@/lib/utils/mutation-error";
 import { missingLinkedWarnings } from "@/lib/config/close-year-words";
+import {
+  CloseYearFigures,
+  readFigures,
+  typedFrom,
+  type TypedFigures,
+} from "./close-year-figures";
 import { CloseYearReview } from "./close-year-review";
 import type { AccountRow, AnnualRow } from "./types";
 
@@ -33,10 +41,6 @@ export function CloseYearWindow({
     { year },
     { gcTime: 0 },
   );
-  const missing = missingLinkedWarnings(
-    found.data?.missing ?? { cashAccounts: 0, creditCards: 0 },
-    over,
-  );
   const refreshYear = useInvalidateYearEnd();
   const closeYear = trpc.performance.finalizeYear.useMutation({
     onSuccess: async () => {
@@ -45,6 +49,71 @@ export function CloseYearWindow({
       await refreshYear();
     },
   });
+  const [reviewing, setReviewing] = useState(false);
+  const [typed, setTyped] = useState<TypedFigures | null>(null);
+  const shown = typed ?? (found.data && typedFrom(found.data));
+
+  const body = () => {
+    if (!found.data || !shown)
+      return (
+        <QueryBoundary
+          query={found}
+          what="the year's figures"
+          fallback={<p className="text-muted text-sm">Loading figures...</p>}
+        />
+      );
+    if (!reviewing)
+      return (
+        <CloseYearFigures
+          year={year}
+          over={over}
+          found={found.data}
+          typed={shown}
+          onType={setTyped}
+          back={
+            <ModalCancel>
+              <Button variant="secondary">Cancel</Button>
+            </ModalCancel>
+          }
+          onContinue={() => setReviewing(true)}
+        />
+      );
+    const { figures } = readFigures(shown);
+    const { grossIncome } = figures;
+    const missing = missingLinkedWarnings(found.data.missing, over);
+    return (
+      <CloseYearReview
+        year={year}
+        over={over}
+        rows={annualRows}
+        accounts={accountRows.filter((a) => a.year === year)}
+        figures={{
+          otherAssets: found.data.otherAssets,
+          mortgageBalance: found.data.mortgageBalance,
+          cash: Number(figures.cash),
+          houseValue: Number(figures.houseValue),
+          otherLiabilities: Number(figures.otherLiabilities),
+          grossIncome: grossIncome === null ? null : Number(grossIncome),
+        }}
+        warnings={[...found.data.loanNotes, ...missing.cash, ...missing.debts]}
+        isPending={closeYear.isPending}
+        refusal={closeYear.error && friendlyMutationError(closeYear.error)}
+        back={
+          <Button
+            variant="secondary"
+            disabled={closeYear.isPending}
+            onClick={() => {
+              closeYear.reset();
+              setReviewing(false);
+            }}
+          >
+            Back
+          </Button>
+        }
+        onClose={() => closeYear.mutate({ year, figures })}
+      />
+    );
+  };
 
   return (
     <Modal
@@ -64,39 +133,7 @@ export function CloseYearWindow({
           </ModalCancel>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 pt-4 sm:px-6">
-        {!found.data ? (
-          <QueryBoundary
-            query={found}
-            what="the year's figures"
-            fallback={<p className="text-muted text-sm">Loading figures...</p>}
-          />
-        ) : (
-          <CloseYearReview
-            year={year}
-            over={over}
-            rows={annualRows}
-            accounts={accountRows.filter((a) => a.year === year)}
-            figures={{
-              ...found.data,
-              grossIncome: found.data.income.estimate,
-            }}
-            warnings={[
-              ...found.data.loanNotes,
-              ...missing.cash,
-              ...missing.debts,
-            ]}
-            isPending={closeYear.isPending}
-            refusal={closeYear.error && friendlyMutationError(closeYear.error)}
-            back={
-              <ModalCancel>
-                <Button variant="secondary">Cancel</Button>
-              </ModalCancel>
-            }
-            onClose={() => closeYear.mutate({ year })}
-          />
-        )}
-      </div>
+      <div className="flex-1 overflow-y-auto px-4 pt-4 sm:px-6">{body()}</div>
     </Modal>
   );
 }
