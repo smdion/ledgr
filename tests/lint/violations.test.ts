@@ -230,43 +230,76 @@ interface Violation {
   snippet: string;
 }
 
-function findCategoryEqualityViolations(): Violation[] {
+/**
+ * The one line scan: every line `hit` flags in the files under `dirs` (src/
+ * unless given), less the exempt ones. `// lint-violation-ok: <reason>`
+ * excuses its own line and the `okLinesBelow` lines under it.
+ */
+function scanLines(
+  rule: string,
+  hit: (line: string, trimmed: string) => boolean,
+  {
+    dirs = [SRC_DIR],
+    skip = () => false,
+    okLinesBelow = 0,
+  }: {
+    dirs?: string[];
+    skip?: (rel: string) => boolean;
+    okLinesBelow?: number;
+  } = {},
+): Violation[] {
   const violations: Violation[] = [];
-  const pattern = new RegExp(
-    `(?:!==|===)\\s*['"](?:${categoryAlternation()})['"]`,
-    "g",
-  );
-  for (const file of walkTsFiles(SRC_DIR)) {
+  for (const file of dirs.flatMap((dir) => [...walkTsFiles(dir)])) {
     const rel = relPath(file);
-    if (isExempt(rel)) continue;
+    if (isExempt(rel) || skip(rel)) continue;
     const lines = readFileLines(file);
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]!;
-      // Skip comments
+    lines.forEach((line, i) => {
       const trimmed = line.trim();
-      if (trimmed.startsWith("//") || trimmed.startsWith("*")) continue;
-      if (
-        line.includes("lint-violation-ok") ||
-        (i > 0 && lines[i - 1]!.includes("lint-violation-ok")) ||
-        (i > 1 && lines[i - 2]!.includes("lint-violation-ok")) ||
-        (i > 2 && lines[i - 3]!.includes("lint-violation-ok"))
-      ) {
-        continue;
-      }
-      // Inline escape hatch — author asserted this is intentional.
-      // Format: `... // lint-violation-ok: <reason>`
-      if (pattern.test(line)) {
-        violations.push({
-          file: rel,
-          line: i + 1,
-          rule: "no-category-string-equality",
-          snippet: trimmed.slice(0, 100),
-        });
-      }
-      pattern.lastIndex = 0; // reset for the next line
-    }
+      if (!hit(line, trimmed)) return;
+      const excusedBy = lines.slice(Math.max(0, i - okLinesBelow), i + 1);
+      if (excusedBy.some((l) => l.includes("lint-violation-ok"))) return;
+      violations.push({
+        file: rel,
+        line: i + 1,
+        rule,
+        snippet: trimmed.slice(0, 100),
+      });
+    });
   }
   return violations;
+}
+
+/** `pattern` on every line of code (a comment line is not one). Its escape
+ *  hatch reaches three lines down. */
+function findPatternViolations(
+  pattern: RegExp,
+  ruleName: string,
+  options: {
+    additionalExempt?: Set<string>;
+    filterExt?: ".ts" | ".tsx";
+  } = {},
+): Violation[] {
+  const { additionalExempt, filterExt } = options;
+  return scanLines(
+    ruleName,
+    (line, trimmed) =>
+      !trimmed.startsWith("//") &&
+      !trimmed.startsWith("*") &&
+      pattern.test(line),
+    {
+      skip: (rel) =>
+        (filterExt !== undefined && !rel.endsWith(filterExt)) ||
+        (additionalExempt?.has(rel) ?? false),
+      okLinesBelow: 3,
+    },
+  );
+}
+
+function findCategoryEqualityViolations(): Violation[] {
+  return findPatternViolations(
+    new RegExp(`(?:!==|===)\\s*['"](?:${categoryAlternation()})['"]`),
+    "no-category-string-equality",
+  );
 }
 
 // Every closed set the config derives its lists from. A hand-written array
@@ -445,73 +478,21 @@ function findHardcodedClosedSetArrayViolations(): Violation[] {
   return violations;
 }
 
+// Any ===/!== beside a parentCategory name, literal or variable (money compares go
+// through moneyParent / inMoneyParent); a compare with undefined or null is
+// a presence check.
 function findParentCategoryStringEqualityViolations(): Violation[] {
-  const violations: Violation[] = [];
-  // Any ===/!== beside a parentCategory name, literal or variable (money compares go
-  // through moneyParent / inMoneyParent); a compare with undefined or null is
-  // a presence check.
-  const pattern =
-    /parentCategory\s*(?:===|!==)\s*(?!\s|undefined\b|null\b)|(?:===|!==)\s*[\w.?]*parentCategory\b/;
-  for (const file of walkTsFiles(SRC_DIR)) {
-    const rel = relPath(file);
-    if (isExempt(rel)) continue;
-    const lines = readFileLines(file);
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]!;
-      const trimmed = line.trim();
-      if (trimmed.startsWith("//") || trimmed.startsWith("*")) continue;
-      if (
-        line.includes("lint-violation-ok") ||
-        (i > 0 && lines[i - 1]!.includes("lint-violation-ok")) ||
-        (i > 1 && lines[i - 2]!.includes("lint-violation-ok")) ||
-        (i > 2 && lines[i - 3]!.includes("lint-violation-ok"))
-      ) {
-        continue;
-      }
-      if (pattern.test(line)) {
-        violations.push({
-          file: rel,
-          line: i + 1,
-          rule: "no-parent-category-string-equality",
-          snippet: trimmed.slice(0, 100),
-        });
-      }
-    }
-  }
-  return violations;
+  return findPatternViolations(
+    /parentCategory\s*(?:===|!==)\s*(?!\s|undefined\b|null\b)|(?:===|!==)\s*[\w.?]*parentCategory\b/,
+    "no-parent-category-string-equality",
+  );
 }
 
 function findTaxTypeStringEqualityViolations(): Violation[] {
-  const violations: Violation[] = [];
-  const pattern =
-    /taxType\s*(?:===|!==)\s*["'](?:preTax|taxFree|hsa|afterTax|roth|traditional)["']/;
-  for (const file of walkTsFiles(SRC_DIR)) {
-    const rel = relPath(file);
-    if (isExempt(rel)) continue;
-    const lines = readFileLines(file);
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]!;
-      const trimmed = line.trim();
-      if (trimmed.startsWith("//") || trimmed.startsWith("*")) continue;
-      if (
-        line.includes("lint-violation-ok") ||
-        (i > 0 && lines[i - 1]!.includes("lint-violation-ok")) ||
-        (i > 1 && lines[i - 2]!.includes("lint-violation-ok")) ||
-        (i > 2 && lines[i - 3]!.includes("lint-violation-ok"))
-      ) {
-        continue;
-      }
-      if (pattern.test(line)) {
-        violations.push({
-          file: rel,
-          line: i + 1,
-          rule: "no-tax-type-string-equality",
-          snippet: trimmed.slice(0, 100),
-        });
-      }
-    }
-  }
-  return violations;
+  return findPatternViolations(
+    /taxType\s*(?:===|!==)\s*["'](?:preTax|taxFree|hsa|afterTax|roth|traditional)["']/,
+    "no-tax-type-string-equality",
+  );
 }
 
 // Rule 28: a strategy compared with a withdrawal-strategy key. What a
@@ -524,53 +505,6 @@ function findStrategyKeyEqualityViolations(): Violation[] {
     "i",
   );
   return findPatternViolations(pattern, "no-strategy-key-string-equality");
-}
-
-// Shared walker: runs `pattern` against every non-comment line of every
-// non-exempt .ts/.tsx file under src/, honors the `// lint-violation-ok`
-// escape hatch, and yields violations tagged with the given rule name.
-// Optional filter restricts to a specific extension.
-function findPatternViolations(
-  pattern: RegExp,
-  ruleName: string,
-  options: {
-    additionalExempt?: Set<string>;
-    filterExt?: ".ts" | ".tsx";
-  } = {},
-): Violation[] {
-  const violations: Violation[] = [];
-  const { additionalExempt, filterExt } = options;
-  for (const file of walkTsFiles(SRC_DIR)) {
-    if (filterExt && !file.endsWith(filterExt)) continue;
-    const rel = relPath(file);
-    if (isExempt(rel)) continue;
-    if (additionalExempt?.has(rel)) continue;
-    const lines = readFileLines(file);
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]!;
-      const trimmed = line.trim();
-      if (trimmed.startsWith("//") || trimmed.startsWith("*")) continue;
-      if (
-        line.includes("lint-violation-ok") ||
-        (i > 0 && lines[i - 1]!.includes("lint-violation-ok")) ||
-        (i > 1 && lines[i - 2]!.includes("lint-violation-ok")) ||
-        (i > 2 && lines[i - 3]!.includes("lint-violation-ok"))
-      ) {
-        continue;
-      }
-      // Reset global regex state per line
-      if (pattern.global) pattern.lastIndex = 0;
-      if (pattern.test(line)) {
-        violations.push({
-          file: rel,
-          line: i + 1,
-          rule: ruleName,
-          snippet: trimmed.slice(0, 100),
-        });
-      }
-    }
-  }
-  return violations;
 }
 
 // Rule 5: `displayName ?? accountLabel` inline fallback — use accountDisplayName().
@@ -788,53 +722,19 @@ function findLocalReturnTypeAliasViolations(): Violation[] {
 // found live, 2026-08-31, while scoping that feature: an enforcement hole
 // this rule's original .tsx-only scoping would have otherwise left open
 // in the one new place most of that feature's prose lives.
-// Does NOT use findPatternViolations directly: the shared walker's comment
-// filter only recognizes `//`- and `*`-prefixed lines (block-comment
-// continuation style), but this codebase also has single-line JSDoc like
-// `/** ...Monte Carlo... */` (projection-mc-results.tsx, projection-table.tsx,
-// projection-table-mc-cell.tsx, projection-loader.tsx) which starts with "/"
-// and would slip through. This walks the same way but additionally skips
-// lines whose trimmed content starts with "/*" or "/**".
+// Calls scanLines itself: findPatternViolations reads a one-line
+// `/** …Monte Carlo… */` comment as code, and this rule must not.
 const MONTE_CARLO_PATTERN = /\bMonte Carlo\b/;
 function isMonteCarloTerminologyScanned(rel: string): boolean {
   return rel.endsWith(".tsx") || rel.startsWith("src/lib/pure/advice/report/");
 }
 function findMonteCarloUserFacingTextViolations(): Violation[] {
-  const violations: Violation[] = [];
-  for (const file of walkTsFiles(SRC_DIR)) {
-    const rel = relPath(file);
-    if (!isMonteCarloTerminologyScanned(rel)) continue;
-    if (isExempt(rel)) continue;
-    const lines = readFileLines(file);
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]!;
-      const trimmed = line.trim();
-      if (
-        trimmed.startsWith("//") ||
-        trimmed.startsWith("*") ||
-        trimmed.startsWith("/*")
-      ) {
-        continue;
-      }
-      if (
-        line.includes("lint-violation-ok") ||
-        (i > 0 && lines[i - 1]!.includes("lint-violation-ok")) ||
-        (i > 1 && lines[i - 2]!.includes("lint-violation-ok")) ||
-        (i > 2 && lines[i - 3]!.includes("lint-violation-ok"))
-      ) {
-        continue;
-      }
-      if (MONTE_CARLO_PATTERN.test(line)) {
-        violations.push({
-          file: rel,
-          line: i + 1,
-          rule: "no-monte-carlo-user-facing-text",
-          snippet: trimmed.slice(0, 100),
-        });
-      }
-    }
-  }
-  return violations;
+  return scanLines(
+    "no-monte-carlo-user-facing-text",
+    (line, trimmed) =>
+      !/^(?:\/\/|\*|\/\*)/.test(trimmed) && MONTE_CARLO_PATTERN.test(line),
+    { skip: (rel) => !isMonteCarloTerminologyScanned(rel), okLinesBelow: 3 },
+  );
 }
 
 // Rule 21: `process.env.CRON_SECRET` read outside src/lib/auth/cron.ts.
@@ -994,34 +894,20 @@ function collectConfigExportNames(): Set<string> {
   return names;
 }
 function findRedeclaredConfigExportViolations(): Violation[] {
-  const violations: Violation[] = [];
   const reserved = collectConfigExportNames();
   // The config modules themselves are the canonical declaration site.
   const redeclarationExempt = new Set(walkConfigFiles());
   const declRe =
     /^\s*(?:export\s+)?(?:const|function|class|interface|enum)\s+([A-Za-z0-9_]+)\b/;
   const typeDeclRe = /^\s*(?:export\s+)?type\s+([A-Za-z0-9_]+)\s*=/;
-  for (const file of walkTsFiles(SRC_DIR)) {
-    const rel = relPath(file);
-    if (redeclarationExempt.has(rel)) continue;
-    if (isExempt(rel)) continue;
-    const lines = readFileLines(file);
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]!;
-      if (line.includes("lint-violation-ok")) continue;
+  return scanLines(
+    "no-redeclared-config-export",
+    (line) => {
       const m = declRe.exec(line) ?? typeDeclRe.exec(line);
-      if (!m) continue;
-      const name = m[1]!;
-      if (!reserved.has(name)) continue;
-      violations.push({
-        file: rel,
-        line: i + 1,
-        rule: "no-redeclared-config-export",
-        snippet: line.trim().slice(0, 100),
-      });
-    }
-  }
-  return violations;
+      return m !== null && reserved.has(m[1]!);
+    },
+    { skip: (rel) => redeclarationExempt.has(rel) },
+  );
 }
 
 // Rule 25 (R17): review-history citations in comments — docs/RULES.md's
@@ -1048,33 +934,29 @@ const withoutAnswerKeyIds = (comment: string) =>
   comment.replace(ANSWER_KEY_ID_REF, "");
 const REVIEW_CITATION_PATTERN =
   /\((?:H|M|L|T|C)[0-9]{1,3}\)|review-findings\.md|expert-review|CodeRabbit/;
+/** Lines under `dirs` whose comment `cites` flags. Only inside a comment: a
+ *  string literal or identifier that happens to contain e.g. "(C2)" is not
+ *  the citation rules' concern. */
+function scanComments(
+  rule: string,
+  cites: (comment: string) => boolean,
+  dirs: string[],
+): Violation[] {
+  return scanLines(
+    rule,
+    (line) => {
+      const start = Math.max(line.indexOf("//"), line.indexOf("*"));
+      return start !== -1 && cites(withoutAnswerKeyIds(line.slice(start)));
+    },
+    { dirs, skip: (rel) => CITATION_RULE_FILE_EXEMPT.has(rel) },
+  );
+}
 function findReviewCitationViolations(): Violation[] {
-  const violations: Violation[] = [];
-  for (const root of [SRC_DIR, TESTS_DIR, SCRIPTS_DIR]) {
-    for (const file of walkTsFiles(root)) {
-      const rel = relPath(file);
-      if (isExempt(rel) || CITATION_RULE_FILE_EXEMPT.has(rel)) continue;
-      const lines = readFileLines(file);
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i]!;
-        if (line.includes("lint-violation-ok")) continue;
-        // Only inside a comment — a string literal or identifier that happens
-        // to contain e.g. "(C2)" is not this rule's concern.
-        const commentStart = Math.max(line.indexOf("//"), line.indexOf("*"));
-        if (commentStart === -1) continue;
-        const commentText = withoutAnswerKeyIds(line.slice(commentStart));
-        const m = REVIEW_CITATION_PATTERN.exec(commentText);
-        if (!m) continue;
-        violations.push({
-          file: rel,
-          line: i + 1,
-          rule: "no-review-history-citation",
-          snippet: line.trim().slice(0, 100),
-        });
-      }
-    }
-  }
-  return violations;
+  return scanComments(
+    "no-review-history-citation",
+    (comment) => REVIEW_CITATION_PATTERN.test(comment),
+    [SRC_DIR, TESTS_DIR, SCRIPTS_DIR],
+  );
 }
 
 // Rule 26 (R17 broadened): the three shapes rule 25 deliberately left to
@@ -1117,38 +999,17 @@ const BROAD_CITATION_ATTRIBUTION_PATTERN = new RegExp(
 const BROAD_CITATION_DATE_PATTERN =
   /\b20[0-9]{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])\b/;
 function findBroadCitationViolations(): Violation[] {
-  const violations: Violation[] = [];
-  const roots = [
-    { dir: SRC_DIR, includeDatePattern: true },
-    { dir: TESTS_DIR, includeDatePattern: false },
-    { dir: SCRIPTS_DIR, includeDatePattern: false },
+  const rule = "no-broad-review-history-citation";
+  const attributed = (comment: string) =>
+    BROAD_CITATION_ATTRIBUTION_PATTERN.test(comment);
+  return [
+    ...scanComments(
+      rule,
+      (c) => attributed(c) || BROAD_CITATION_DATE_PATTERN.test(c),
+      [SRC_DIR],
+    ),
+    ...scanComments(rule, attributed, [TESTS_DIR, SCRIPTS_DIR]),
   ];
-  for (const { dir, includeDatePattern } of roots) {
-    for (const file of walkTsFiles(dir)) {
-      const rel = relPath(file);
-      if (isExempt(rel) || CITATION_RULE_FILE_EXEMPT.has(rel)) continue;
-      const lines = readFileLines(file);
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i]!;
-        if (line.includes("lint-violation-ok")) continue;
-        // Only inside a comment — same scoping as rule 25.
-        const commentStart = Math.max(line.indexOf("//"), line.indexOf("*"));
-        if (commentStart === -1) continue;
-        const commentText = withoutAnswerKeyIds(line.slice(commentStart));
-        const matched =
-          BROAD_CITATION_ATTRIBUTION_PATTERN.test(commentText) ||
-          (includeDatePattern && BROAD_CITATION_DATE_PATTERN.test(commentText));
-        if (!matched) continue;
-        violations.push({
-          file: rel,
-          line: i + 1,
-          rule: "no-broad-review-history-citation",
-          snippet: line.trim().slice(0, 100),
-        });
-      }
-    }
-  }
-  return violations;
 }
 
 // Rule 27: two timezone footguns (also enforced by the ESLint rule
@@ -1172,24 +1033,11 @@ const TZ_UNSAFE_DATE_EXEMPT = new Set<string>([
 const TZ_UNSAFE_DATE_PATTERN =
   /\.toISOString\(\)\s*\.\s*(?:slice|substring)\(\s*0\s*,\s*(?:10|7)\s*\)|\.toISOString\(\)\s*\.\s*split\(\s*["']T["']\s*\)\s*\[\s*0\s*\]|new Date\(\s*["']\d{4}-\d{2}-\d{2}["']\s*\)/;
 function findTzUnsafeDateViolations(): Violation[] {
-  const violations: Violation[] = [];
-  for (const file of walkTsFiles(SRC_DIR)) {
-    const rel = relPath(file);
-    if (isExempt(rel) || TZ_UNSAFE_DATE_EXEMPT.has(rel)) continue;
-    const lines = readFileLines(file);
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]!;
-      if (line.includes("lint-violation-ok")) continue;
-      if (!TZ_UNSAFE_DATE_PATTERN.test(line)) continue;
-      violations.push({
-        file: rel,
-        line: i + 1,
-        rule: "no-tz-unsafe-date-extraction",
-        snippet: line.trim().slice(0, 100),
-      });
-    }
-  }
-  return violations;
+  return scanLines(
+    "no-tz-unsafe-date-extraction",
+    (line) => TZ_UNSAFE_DATE_PATTERN.test(line),
+    { skip: (rel) => TZ_UNSAFE_DATE_EXEMPT.has(rel) },
+  );
 }
 
 // ── Tests ───────────────────────────────────────────────────────────
@@ -1797,6 +1645,25 @@ describe("RULES.md violations sweep — positive controls", () => {
         "src/a.ts": 'if (t === "401k") run(); // lint-violation-ok: fixture\n',
       }),
     ).toEqual([]);
+  });
+
+  it("the escape hatch reaches three lines down for a code pattern, its own line for the rest", () => {
+    const under = (blankLines: number, bad: string) => ({
+      "src/a.ts": `// lint-violation-ok: fixture\n${"\n".repeat(blankLines)}${bad}\n`,
+    });
+    const category = 'if (t === "401k") run();';
+    expect(
+      scanPlanted(findCategoryEqualityViolations, under(2, category)),
+    ).toEqual([]);
+    expect(
+      scanPlanted(findCategoryEqualityViolations, under(3, category)),
+    ).toEqual(["src/a.ts"]);
+    expect(
+      scanPlanted(
+        findTzUnsafeDateViolations,
+        under(0, "const d = new Date().toISOString().slice(0, 10);"),
+      ),
+    ).toEqual(["src/a.ts"]);
   });
 
   it("covers every finder in this file", () => {
