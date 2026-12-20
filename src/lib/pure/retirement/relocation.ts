@@ -175,7 +175,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
   const ssMonthly = steadyStateMonthly(purchaseData);
 
   // Left over after spending, as a share of salary (not a savings rate)
-  const currentSavingsRate =
+  const currentLeftOverRate =
     roundToCents(
       safeDivide(
         current.combinedSalary - currentAnnual,
@@ -183,7 +183,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
         0,
       ) * 100,
     ) / 100;
-  const relocationSavingsRate =
+  const relocationLeftOverRate =
     roundToCents(
       safeDivide(
         relocation.combinedSalary - relocationAnnual,
@@ -192,7 +192,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
       ) * 100,
     ) / 100;
   const savingsRateDrop =
-    roundToCents((currentSavingsRate - relocationSavingsRate) * 100) / 100;
+    roundToCents((currentLeftOverRate - relocationLeftOverRate) * 100) / 100;
 
   // Relocation's spending adds the steady-state purchase costs: permanent expenses.
   const fiTargets = relocationFiTargets(
@@ -415,14 +415,14 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
   return {
     current: {
       annualExpenses: currentAnnual,
-      savingsRate: currentSavingsRate,
+      savingsRate: currentLeftOverRate,
       fiTarget: currentFiTarget,
       fiAge: currentFiAge,
       fiYear: currentFiYear,
     },
     relocation: {
       annualExpenses: relocationAnnual,
-      savingsRate: relocationSavingsRate,
+      savingsRate: relocationLeftOverRate,
       fiTarget: relocationFiTarget,
       fiAge: relocationFiAge,
       fiYear: relocationFiYear,
