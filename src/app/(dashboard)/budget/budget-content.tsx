@@ -22,8 +22,6 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { BudgetRetirementNote } from "@/components/budget/budget-retirement-note";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
-import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
-import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_BUDGET_NAME_COL_WIDTH,
@@ -61,9 +59,9 @@ import {
   syncPreviewItems,
   useBudgetSyncPreview,
 } from "./use-budget-sync-preview";
+import { useViewedBudget } from "./use-viewed-budget";
 import { BudgetDetailPanel } from "./budget-detail-panel";
 import { WhatIfTab } from "../../../components/profiles/what-if/what-if-tab";
-import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { RetirementProfileTab } from "@/components/profiles/retirement/retirement-profile-tab";
 import { RetirementProfileManager } from "@/components/profiles/retirement/retirement-profile-manager";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
@@ -89,32 +87,16 @@ export function BudgetContent({
   );
 
   // ---- Queries ----
-  const { data: allProfiles } = useBudgetProfilesList();
-  const activeProfileId = allProfiles?.find((p) => p.isActive)?.id ?? null;
-  const [viewingProfileId, setViewingProfileId] = useState<number | null>(null);
-  // One resolution, shared by the Budget and Savings tabs.
-  const { profileId: displayProfileId } = useEffectiveProfileId("budget", {
-    validIds: allProfiles?.map((p) => p.id),
-    localSelection: viewingProfileId,
+  const {
+    allProfiles,
     activeProfileId,
-  });
-
-  const [activeContributionProfileId] = useActiveContributionProfile();
-  const [activeSalaryProfileIdSetting] = useActiveSalaryProfile();
-  // The active ids, sent explicitly (null while loading = none), shared by
-  // the summary query and the edit batch so they resolve alike.
-  const paySelection = useMemo(
-    () => ({
-      contribution: activeContributionProfileId,
-      salary: activeSalaryProfileIdSetting,
-    }),
-    [activeContributionProfileId, activeSalaryProfileIdSetting],
-  );
-  const summary = trpc.budget.computeActiveSummary.useQuery({
-    selectedColumn: activeColumn,
-    selection: paySelection,
-    ...(displayProfileId != null ? { profileId: displayProfileId } : {}),
-  });
+    setViewingProfileId,
+    displayProfileId,
+    activeContributionProfileId,
+    activeSalaryProfileIdSetting,
+    paySelection,
+    summary,
+  } = useViewedBudget(activeColumn);
   const { data: apiActualsData } = trpc.budget.listApiActuals.useQuery(
     displayProfileId != null ? { profileId: displayProfileId } : undefined,
   );
