@@ -761,6 +761,7 @@ Portfolio Snapshots + Performance Data + Settings
 - Retirement projection engine uses live data for forward projections
 - Contribution router uses live payroll data (not year-level)
 - Performance router is the source/editor — it writes to the tables that `buildYearEndHistory` reads
+- Historical alone adds the year that just ended while it isn't closed (`withYearJustEnded`). That row has the year's account rows and `loadYearCloseFigures`, as the close does. No other page reads it
 
 ### Shared State Sources
 

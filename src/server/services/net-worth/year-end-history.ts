@@ -58,6 +58,7 @@ import {
   yearEndPerformance,
   yearEndPerformanceSummary,
   type CategoryPerformance,
+  type PerfSummary,
   type YearEndRow,
 } from "@/lib/pure/net-worth/year-end-rows";
 import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
@@ -248,8 +249,7 @@ async function computeYearEndHistory(
     asOfDate,
   );
 
-  const { history } = storedYearEndRows({
-    nwRows,
+  const stored = {
     perfPortfolioByYear,
     perfSummaryByYear,
     mortgageBalanceByYear,
@@ -258,11 +258,11 @@ async function computeYearEndHistory(
     perfByAccountByYear,
     perfByCategoryByYear,
     perfByParentCategoryByYear,
-  });
+  };
+  const { history } = storedYearEndRows({ nwRows, ...stored });
 
   // Today's live row, when the year isn't finalized. With no snapshot it is absent, not $0.
-  const hasCurrentYear = history.some((h) => h.year === currentYear);
-  if (!hasCurrentYear && snapshotData) {
+  if (snapshotData && !history.some((h) => h.year === currentYear)) {
     const portfolioTotal = snapshotData.total;
     const portfolioByType: Record<string, number> = {};
     for (const a of snapshotData.accounts) {
@@ -277,13 +277,11 @@ async function computeYearEndHistory(
     const otherLiabilities = (
       await getEffectiveOtherLiabilities(db, { asOf: asOfDate })
     ).total;
-
     const mortgageBalance = computeMortgageBalance(
       mortgageLoans,
       extraPayments,
       asOfDate,
     );
-
     const houseValue = homeMarketValue(mortgageLoans);
 
     // Each person's one counted job (`findActiveJob`), as this year's gross counts it.
@@ -311,14 +309,7 @@ async function computeYearEndHistory(
     const currentPortfolioRow = annualPerfRows.find(
       (r) => r.year === currentYear && r.category === PERF_CATEGORY_ALL,
     );
-    let perfSummary: {
-      beginningBalance: number;
-      contributions: number;
-      employerMatch: number;
-      gainLoss: number;
-      endingBalance: number;
-      returnPct: number | null;
-    } | null = null;
+    let perfSummary: PerfSummary | null = null;
 
     if (currentYearAccountPerf.length > 0) {
       const sums = sumAccounts(currentYearAccountPerf);
@@ -464,5 +455,14 @@ async function computeYearEndHistory(
     notes: leftOutMortgageNotes(mortgageLoans),
     /** Each job whose pay the live row's gross income leaves out. */
     payNotes,
+    /** What the rows were built from, for the year that just ended (`withYearJustEnded`). */
+    inputs: {
+      stored,
+      annualRows: annualPerfRows,
+      settings,
+      people,
+      mortgageLoans,
+      fiBasis,
+    },
   };
 }

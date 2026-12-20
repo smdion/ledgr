@@ -11,6 +11,12 @@ export const CLOSE_YEAR_STEPS = [
 export const closeYearHelp = (year: number) =>
   `Records ${year}'s year-end figures and starts ${year + 1} from them. You can still correct a closed year in the Performance table.`;
 
+/** On Historical, under the badge of a year that is over but not closed. */
+export const notClosedLines = (year: number) => [
+  `${year} is over but not closed yet. Its cash, home value and other debts are what Ledgr has now.`,
+  `Closing ${year} on the Performance page records its figures.`,
+];
+
 /** Before Dec 31: what closing now would record. */
 export const notOverWarning = (year: number, started: boolean) =>
   started

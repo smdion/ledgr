@@ -36,6 +36,36 @@ describe("Historical page", () => {
     expect(screen.getAllByText("$881,603.86").length).toBeGreaterThan(0);
   });
 
+  it("marks the year that just ended as not closed yet, and lets nobody edit it", async () => {
+    const { db } = page.household();
+    const account = db.select().from(schema.performanceAccounts).get()!;
+    db.insert(schema.accountPerformance)
+      .values({
+        year: 2025,
+        performanceAccountId: account.id,
+        institution: "Example Funds",
+        accountLabel: "Example",
+        beginningBalance: "1000",
+        totalContributions: "500",
+        yearlyGainLoss: "100",
+        endingBalance: "1600",
+        employerContributions: "0",
+        fees: "0",
+        distributions: "0",
+        isActive: true,
+        parentCategory: "Retirement",
+      })
+      .run();
+    clearSharedBuilds();
+    page.fresh();
+    await page.mount();
+    const row = within(screen.getByText("2025").closest("tr")!);
+    expect(row.getByText("Not closed yet")).toBeTruthy();
+    expect(row.getAllByText("$1,600.00").length).toBeGreaterThan(0);
+    expect(row.queryAllByTitle(/Double-click to edit/)).toEqual([]);
+    expect(screen.getAllByText("Not closed yet")).toHaveLength(1);
+  });
+
   it("saves a past year's edited cell", async () => {
     // A finalized 2025 (the seeder writes only today's snapshot).
     page

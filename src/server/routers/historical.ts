@@ -9,6 +9,7 @@ import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { upsertHistoricalNote } from "@/server/data/historical-notes";
 import { loadYearAssets } from "@/server/services/net-worth/year-assets";
+import { withYearJustEnded } from "@/server/services/net-worth/year-just-ended";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import { resolvePersonYearIncome } from "@/lib/pure/household/compensation";
@@ -26,18 +27,20 @@ import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schem
 export const historicalRouter = createTRPCRouter({
   /**
    * Year-end history with each year's assets, notes and per-person salaries; the current year's
-   * salaries come from the active Salary Profile until they are recorded.
+   * salaries come from the active Salary Profile until they are recorded. The year that just
+   * ended is there too, marked `notClosed`, until it is closed.
    */
   computeSummary: protectedProcedure
     .input(zYearEndTargeting)
     .query(async ({ ctx, input }) => {
-      const [{ years, notes, warnings }, people, jobs, historicalSalaryRows] =
-        await Promise.all([
-          loadYearAssets(ctx.db, ctx.scope.asOf, input),
-          getAllPeople(ctx.db),
-          ctx.db.select().from(schema.jobs).orderBy(asc(schema.jobs.startDate)),
-          ctx.db.select().from(schema.historicalSalaries),
-        ]);
+      const [loaded, people, jobs, historicalSalaryRows] = await Promise.all([
+        loadYearAssets(ctx.db, ctx.scope.asOf, input),
+        getAllPeople(ctx.db),
+        ctx.db.select().from(schema.jobs).orderBy(asc(schema.jobs.startDate)),
+        ctx.db.select().from(schema.historicalSalaries),
+      ]);
+      const { notes, warnings } = loaded;
+      const years = await withYearJustEnded(ctx.db, ctx.scope.asOf, loaded);
 
       const currentYear = ctx.scope.asOf.getFullYear();
       // A person's recorded row for the year stands in for their job's pay, so it needs no note.

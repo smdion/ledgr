@@ -13,7 +13,7 @@
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 831,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 788,
-    "src/app/(dashboard)/historical/historical-content.tsx": 872,
+    "src/app/(dashboard)/historical/historical-content.tsx": 870,
     "src/app/(dashboard)/house/house-content.tsx": 707,
     "src/app/(dashboard)/networth/networth-content.tsx": 297,
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
@@ -482,8 +482,8 @@
     },
     "src/app/(dashboard)/historical/historical-content.tsx": {
       "HistoricalContent": 177,
-      "HistoricalTable": 540,
-      "HistoricalTable.map()": 314
+      "HistoricalTable": 536,
+      "HistoricalTable.map()": 310
     },
     "src/app/(dashboard)/house/house-content.tsx": {
       "HouseContent": 683
@@ -994,7 +994,7 @@
       "createPortfolioSnapshot": 240
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 365
+      "computeYearEndHistory": 364
     },
     "src/server/services/paycheck/job-net-pay.ts": {
       "computeJobNetPayPerCheck": 187

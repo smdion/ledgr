@@ -25,8 +25,7 @@ import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
 import { getActiveBudgetApi } from "@/lib/budget-api";
 
-/** Each year-end row with its line-item asset figures, the home
- *  improvement and other-asset rows, and the notes keyed `year:field`. */
+/** Each year-end row with its line-item assets, the items' rows and the notes by `year:field`. */
 export async function loadYearAssets(
   db: Db,
   asOf: Date,
@@ -49,6 +48,7 @@ export async function loadYearAssets(
   for (const n of noteRows) notes[`${n.year}:${n.field}`] = n.note;
 
   return {
+    yearEnd,
     warnings: yearEnd.notes,
     years: yearEnd.rows.map((row) => ({
       row,

@@ -6,7 +6,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
-import { Badge } from "@/components/ui/badge";
+import { YearBadge } from "@/components/historical/year-badge";
 import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
@@ -216,7 +216,7 @@ export function HistoricalContent() {
           title={
             <>
               Years Tracked{" "}
-              <HelpTip text="Number of year-end snapshots recorded, including the current year if in progress" />
+              <HelpTip text="Number of years in the table below, including the current year and a year not closed yet" />
             </>
           }
         >
@@ -267,6 +267,8 @@ export function HistoricalContent() {
 type HistoricalRow = {
   year: number;
   isCurrent: boolean;
+  /** The year that just ended, until it is closed. */
+  notClosed?: true;
   netWorth: number;
   portfolioTotal: number;
   portfolioByType: Record<string, number>;
@@ -296,7 +298,7 @@ type HistoricalRow = {
   mortgageBalance: number;
   otherLiabilities: number;
   grossIncome: number | null;
-  combinedAgi: number;
+  combinedAgi: number | null;
   ssaEarnings: number | null;
   effectiveTaxRate: number | null;
   taxesPaid: number | null;
@@ -552,8 +554,8 @@ function HistoricalTable({
         </thead>
         <tbody>
           {rows.map((row) => {
-            const dollarChange = row.change;
-            const percentChange = row.changePercent;
+            const { change: dollarChange, changePercent: percentChange } = row;
+            const readOnly = row.isCurrent || row.notClosed === true;
             return (
               <tr
                 key={row.year}
@@ -564,11 +566,7 @@ function HistoricalTable({
                 {/* Year — sticky left */}
                 <StickyLeftCell offset={0} borderRight>
                   <span className="font-medium">{row.year}</span>
-                  {row.isCurrent && (
-                    <Badge color="blue" size="sm" className="ml-1">
-                      YTD
-                    </Badge>
-                  )}
+                  <YearBadge {...row} />
                 </StickyLeftCell>
                 {/* Net Worth group — scrollable, toggleable */}
                 {showNW && (
@@ -579,7 +577,7 @@ function HistoricalTable({
                         field="netWorth"
                         notes={notes}
                         onUpsertNote={onUpsertNote}
-                        isCurrent={row.isCurrent}
+                        isCurrent={readOnly}
                       >
                         <Tooltip
                           side="bottom"
@@ -736,7 +734,7 @@ function HistoricalTable({
                       type="homeImprovement"
                       notes={notes}
                       onUpsertNote={onUpsertNote}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                     />
                     <ReadOnlyLineItemCell
                       value={row.otherAssets}
@@ -751,7 +749,7 @@ function HistoricalTable({
                       type="otherAsset"
                       notes={notes}
                       onUpsertNote={onUpsertNote}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                     />
                   </>
                 )}
@@ -763,7 +761,7 @@ function HistoricalTable({
                       value={row.otherLiabilities}
                       field="otherLiabilities"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       isSaving={isSaving}
                       red
@@ -779,7 +777,7 @@ function HistoricalTable({
                       value={row.grossIncome}
                       field="grossIncome"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       onClear={() => onSave(row.year, { grossIncome: null })}
                       isSaving={isSaving}
@@ -799,7 +797,7 @@ function HistoricalTable({
                       value={row.combinedAgi}
                       field="combinedAgi"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       isSaving={isSaving}
                       notes={notes}
@@ -810,7 +808,7 @@ function HistoricalTable({
                       value={row.ssaEarnings}
                       field="ssaEarnings"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       isSaving={isSaving}
                       notes={notes}
@@ -821,7 +819,7 @@ function HistoricalTable({
                       value={row.taxesPaid}
                       field="taxesPaid"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       isSaving={isSaving}
                       red
@@ -833,7 +831,7 @@ function HistoricalTable({
                       value={row.effectiveTaxRate}
                       field="effectiveTaxRate"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       isSaving={isSaving}
                       notes={notes}
@@ -843,7 +841,7 @@ function HistoricalTable({
                       value={row.propertyTaxes}
                       field="propertyTaxes"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       isSaving={isSaving}
                       red
@@ -857,7 +855,7 @@ function HistoricalTable({
                   <PayCells
                     names={peopleNames}
                     year={row.year}
-                    isCurrent={row.isCurrent}
+                    isCurrent={readOnly}
                     details={row.salaryDetails}
                     {...payEditing}
                   />

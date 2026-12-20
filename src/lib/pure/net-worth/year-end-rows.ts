@@ -273,6 +273,15 @@ export function yearEndPerformance(
   };
 }
 
+export type PerfSummary = {
+  beginningBalance: number;
+  contributions: number;
+  employerMatch: number;
+  gainLoss: number;
+  endingBalance: number;
+  returnPct: number | null;
+};
+
 export function yearEndPerformanceSummary(
   accountPerfRows: Parameters<typeof yearEndPerformance>[0],
   annualPerfRows: Parameters<typeof yearEndPerformance>[1],
@@ -311,16 +320,7 @@ export function yearEndPerformanceSummary(
   }
 
   // Each year's summary: the finalized Portfolio row, else the account rows'.
-  type PerfSummary = {
-    beginningBalance: number;
-    contributions: number;
-    employerMatch: number;
-    gainLoss: number;
-    endingBalance: number;
-    returnPct: number | null;
-  };
   const perfSummaryByYear = new Map<number, PerfSummary>();
-
   // 1. Finalized Portfolio annual rows (authoritative)
   for (const row of annualPerfRows) {
     if (!row.isFinalized || row.category !== PERF_CATEGORY_ALL) continue;
