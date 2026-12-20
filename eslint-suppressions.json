@@ -176,14 +176,16 @@
     }
   },
   "src/app/(dashboard)/contributions/contributions-content.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines-per-function": {
-      "count": 3
+      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 2
+    }
+  },
+  "src/app/(dashboard)/contributions/prior-year-row.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
     },
     "ratchet/no-raw-input": {
       "count": 1
