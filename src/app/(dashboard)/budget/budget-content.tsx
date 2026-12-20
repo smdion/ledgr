@@ -6,14 +6,10 @@
  */
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ComparePlans } from "@/components/plans/compare-plans";
-import {
-  PROFILE_TABS,
-  profilesHref,
-  type ProfileTabKey,
-} from "@/lib/config/profile-tabs";
+import { PROFILE_TABS, type ProfileTabKey } from "@/lib/config/profile-tabs";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
@@ -39,7 +35,6 @@ import { BudgetPullYnabModal } from "@/components/budget/budget-pull-ynab-modal"
 import { BudgetSummaryBar } from "@/components/budget/budget-summary-bar";
 import { ExtraPaycheckBudgetNote } from "@/components/budget/extra-paycheck-budget-note";
 import { EditLockToggle } from "@/components/ui/edit-lock-toggle";
-import { Tabs } from "@/components/ui/tabs";
 import { useBudgetProfileMutations } from "@/components/budget/use-budget-profile-mutations";
 import { useBudgetColumnMutations } from "@/components/budget/use-budget-column-mutations";
 import { useBudgetSyncMutations } from "@/components/budget/use-budget-sync-mutations";
@@ -61,6 +56,7 @@ import {
 } from "./use-budget-sync-preview";
 import { useViewedBudget } from "./use-viewed-budget";
 import { BudgetDetailPanel } from "./budget-detail-panel";
+import { ProfileTabBar } from "../profiles/profile-tab-bar";
 import { WhatIfTab } from "../../../components/profiles/what-if/what-if-tab";
 import { RetirementProfileTab } from "@/components/profiles/retirement/retirement-profile-tab";
 import { RetirementProfileManager } from "@/components/profiles/retirement/retirement-profile-manager";
@@ -147,13 +143,10 @@ export function BudgetContent({
   // ---- Local UI state ----
   // Profiles' tab follows the URL (?tab=), for links and Back. Budget has none.
   const searchParams = useSearchParams();
-  const router = useRouter();
   const urlTab = searchParams.get("tab");
   const profileTab: ProfileTabKey =
     PROFILE_TABS.find((t) => t.key === urlTab)?.key ?? "salary";
   const activeTab = section === "budget" ? "budget" : profileTab;
-  const setActiveTab = (tab: ProfileTabKey) =>
-    router.replace(profilesHref(tab), { scroll: false });
   const syncPreview = useBudgetSyncPreview();
   const previewPlan = syncPreview.open?.plan ?? null;
   const previewItems = previewPlan && syncPreviewItems(previewPlan);
@@ -364,32 +357,11 @@ export function BudgetContent({
               title="Profiles"
               subtitle="Each profile is its own world — the header picks which one is active, and a Plan saves a set of them. Pick a profile here to edit it; Make active switches it everywhere."
             />
-            {/* The dependency chain's order (docs/DESIGN.md "Lever Order"). */}
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 border-b">
-              <Tabs
-                look="underline-xs"
-                value={profileTab}
-                onChange={setActiveTab}
-                tabs={PROFILE_TABS.filter(
-                  (t) => t.key !== "savings" || hasPermission(user, "savings"),
-                ).map((t) => ({ value: t.key, label: t.label }))}
-              />
-              {/* One padlock locks every profile tab (EDIT_LOCK_KEYS.profileEditLocked). */}
-              {activeTab !== "whatif" && activeTab !== "plans" && (
-                <EditLockToggle
-                  className="ml-auto"
-                  locked={!editMode}
-                  onToggle={toggleEditMode}
-                  disabled={
-                    activeTab === "savings"
-                      ? !hasPermission(user, "savings")
-                      : activeTab === "retirement"
-                        ? !hasPermission(user, "scenario")
-                        : !hasPermission(user, "contributionProfile")
-                  }
-                />
-              )}
-            </div>
+            <ProfileTabBar
+              activeTab={profileTab}
+              locked={!editMode}
+              onToggleLock={toggleEditMode}
+            />
           </>
         )}
 
