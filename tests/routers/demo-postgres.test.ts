@@ -137,6 +137,34 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
     }
   });
 
+  // DEMO_ONLY refuses every write.
+  it.skipIf(process.env.DEMO_ONLY === "true")(
+    "with a demo active, saving its time zone leaves the server's alone",
+    async () => {
+      const before = process.env.TZ;
+      const key = "household_timezone";
+      const value = "Pacific/Auckland";
+      const zonesIn = async (schema: string) =>
+        (
+          await admin.query<{ value: unknown }>(
+            `SELECT value FROM "${schema}".app_settings WHERE key = $1`,
+            [key],
+          )
+        ).rows;
+      const { settings } = await callerFor(schemaName);
+      try {
+        await settings.appSettings.upsert({ key, value });
+        expect(await zonesIn(schemaName)).toEqual([{ value }]);
+        expect(await zonesIn("public")).toEqual([]);
+        expect(process.env.TZ).toBe(before);
+      } finally {
+        if (before === undefined) delete process.env.TZ;
+        else process.env.TZ = before;
+        await settings.appSettings.upsert({ key, value: null });
+      }
+    },
+  );
+
   it("reads the demo household, not the install's", async () => {
     const { rows } = await admin.query<{ n: number }>(
       "SELECT count(*)::int AS n FROM public.people",
