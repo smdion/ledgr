@@ -895,6 +895,14 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       expect(before.withPurchase.blended!.rows).toEqual(
         before.without.blended!.rows,
       );
+      // The response says so for the move year asked about.
+      expect(before.without.reasons).toEqual([]);
+      expect(before.withPurchase.reasons).toContainEqual({
+        kind: "large-purchase-before-move",
+        name: "House",
+        year: before.at,
+        moveYear: before.years[3]!,
+      });
       // Financed, with upkeep, and a move in retirement: none of its costs reach the run.
       const spy = vi.spyOn(engine, "calculateProjection");
       try {
@@ -932,6 +940,24 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       expect(
         blended(after.without) - blended(after.withPurchase),
       ).toBeGreaterThan(50000);
+    });
+
+    it("with no move year, an earliest move that skips a purchase says so", async () => {
+      const { withPurchase, at } = await runs((y) => ({
+        purchase: (year) => ({ ...cash(year), purchasePrice: 5_000_000 }),
+        at: y[2]!,
+      }));
+      expect(withPurchase.isViableNow).toBe(false);
+      const moveYear = withPurchase.earliestRelocateYear!;
+      expect(moveYear).toBeGreaterThan(at);
+      expect(withPurchase.reasons).toEqual([
+        {
+          kind: "large-purchase-before-move",
+          name: "House",
+          year: at,
+          moveYear,
+        },
+      ]);
     });
 
     it("a purchase dated in a retirement year can fail the move: the working years stay, the verdict reads it", async () => {

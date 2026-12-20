@@ -224,7 +224,7 @@
     "src/components/settings/integrations/portfolio-mapping-lists.tsx": 334,
     "src/components/settings/integrations/portfolio-section.tsx": 333,
     "src/components/tools/relocation/large-purchase-fields.tsx": 214,
-    "src/components/tools/relocation/projection-table.tsx": 405,
+    "src/components/tools/relocation/projection-table.tsx": 404,
     "src/lib/budget-api/actual-client.ts": 537,
     "src/lib/budget-api/actual-mappers.ts": 162,
     "src/lib/budget-api/ynab-client.ts": 292,
@@ -894,7 +894,7 @@
       "RelocationMetricsAndBanner": 157
     },
     "src/components/tools/relocation/projection-table.tsx": {
-      "ComparisonTable": 216
+      "ComparisonTable": 214
     },
     "src/components/tools/relocation/year-adjustments.tsx": {
       "RelocationYearAdjustments": 228

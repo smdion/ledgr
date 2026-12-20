@@ -23,6 +23,16 @@ const leftOut = (
   year: number,
   net: number,
 ): RelocationReason => ({ kind: "large-purchase-left-out", names, year, net });
+const beforeMove = (
+  name: string,
+  year: number,
+  moveYear: number,
+): RelocationReason => ({
+  kind: "large-purchase-before-move",
+  name,
+  year,
+  moveYear,
+});
 
 describe("relocationReasonText", () => {
   it.each([
@@ -58,6 +68,14 @@ describe("relocationReasonText", () => {
       leftOut(["House", "Cabin"], 2071, 25000),
       `Large purchase "House, Cabin": its $25,000.00 net sale gain in 2071 isn't in the FI projection's balances, because 2071 is past the projection's last year.`,
     ],
+    [
+      beforeMove("Lake house", 2029, 2030),
+      `Large purchase "Lake house" is dated before a move in 2030, so that move doesn't count it. To include it, date it 2030 or later.`,
+    ],
+    [
+      beforeMove(" ", 2029, 2030),
+      "The 2029 large purchase with no name is dated before a move in 2030, so that move doesn't count it. To include it, date it 2030 or later.",
+    ],
   ])("words %j", (reason, text) => {
     expect(relocationReasonText(reason)).toBe(text);
   });
@@ -84,6 +102,7 @@ describe("every relocation reason", () => {
     ...YEAR_ADJUSTMENT_GAPS.map((kind) => gap(2030, kind)),
     { kind: "fi-not-reached-by-retirement" },
     leftOut(["Car"], 2040, -1),
+    beforeMove("Car", 2029, 2030),
   ];
 
   it("has its own sentence, for each side, each gap, the FI target and a large purchase", () => {
@@ -99,6 +118,9 @@ describe("every relocation reason", () => {
       typedBelowZero("current", -2),
       leftOut(["Car", "Boat"], 2040, -1),
       leftOut(["Car, Boat"], 2040, -1),
+      beforeMove("Car", 2029, 2031),
+      beforeMove("Car", 2028, 2030),
+      beforeMove("Boat", 2029, 2030),
     ];
     expect(new Set(keyed.map(relocationReasonKey)).size).toBe(keyed.length);
     expect(relocationReasonKey(gap(2030, "no-column"))).toBe(

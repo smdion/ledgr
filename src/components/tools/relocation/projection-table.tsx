@@ -7,6 +7,7 @@ import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Toggle } from "@/components/ui/toggle";
 import { formatCurrency } from "@/lib/utils/format";
+import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases";
 import { viewDeflator, type Deflate } from "@/lib/pure/simulation/dollars";
 import { FI_TARGET_RULE } from "@/lib/config/display-labels";
 import type { DollarBasis } from "@/lib/config/enum-values";
@@ -176,9 +177,7 @@ function ComparisonTable({
     );
   }
 
-  const milestoneYears = new Set<number>();
-  milestoneYears.add(rows[0]!.year);
-  milestoneYears.add(rows[rows.length - 1]!.year);
+  const milestoneYears = new Set([rows[0]!.year, rows[rows.length - 1]!.year]);
   for (const row of rows) {
     if (row.age % 5 === 0) milestoneYears.add(row.year);
   }
@@ -194,9 +193,13 @@ function ComparisonTable({
     milestoneYears.add(engineResult.earliestRelocateYear);
   }
   for (const adj of relocYearAdjustments) milestoneYears.add(adj.year);
-  for (const p of relocLargePurchases) milestoneYears.add(p.purchaseYear);
-
-  const purchaseYears = new Set(relocLargePurchases.map((p) => p.purchaseYear));
+  // A purchase the move skips is never bought, so its year isn't marked.
+  const purchaseYears = new Set(
+    purchasesOfMove(relocLargePurchases, moveYear ?? 0, rows[0]!.year).map(
+      (p) => p.purchaseYear,
+    ),
+  );
+  for (const year of purchaseYears) milestoneYears.add(year);
   const lastProjectedYear = rows[rows.length - 1]?.year;
 
   const displayRows = showAllYears
@@ -236,19 +239,15 @@ function ComparisonTable({
           // Only show earliest-viable badge when no explicit move year is set;
           // when moveYear is set, that hint already appears below the banner.
           const isEarliestMoveYear =
-            moveYear == null &&
-            engineResult?.earliestRelocateYear != null &&
-            row.year === engineResult.earliestRelocateYear;
+            moveYear == null && row.year === engineResult?.earliestRelocateYear;
 
-          // With a move year, the move-path column reads the blended rows.
+          // With a move year, the move-path columns read the blended rows.
           const blended = moveYear != null ? blendedByYear.get(row.year) : null;
-          const moveContribution = blended
-            ? blended.contribution
-            : row.relocationContribution;
-          const moveBalance = blended ? blended.balance : row.relocationBalance;
-          const moveExpenses = blended
-            ? blended.expenses
-            : row.relocationExpenses;
+          const moveContribution =
+            blended?.contribution ?? row.relocationContribution;
+          const moveBalance = blended?.balance ?? row.relocationBalance;
+          const moveExpenses = blended?.expenses ?? row.relocationExpenses;
+          const { largePurchaseImpact } = blended ?? row;
           const gap = moveBalance - row.currentBalance;
 
           return (
@@ -311,10 +310,10 @@ function ComparisonTable({
                 {row.hasAdjustment && blended?.phase === "relocation" && (
                   <span className="ml-1 text-blue-500">*</span>
                 )}
-                {row.largePurchaseImpact !== 0 && (
+                {largePurchaseImpact !== 0 && (
                   <span
                     className="ml-1 text-orange-500"
-                    title={`Portfolio: ${row.largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(row.largePurchaseImpact)}`}
+                    title={`Portfolio: ${largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(largePurchaseImpact)}`}
                   >
                     $
                   </span>

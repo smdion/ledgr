@@ -240,7 +240,6 @@ export async function computeRelocationFiProjection(
     );
 
   const isViableNow = moveHolds(engineBaseYear);
-
   const currentAccRowsByYear = new Map(currentAccRows.map((r) => [r.year, r]));
   const adjustmentYears = new Set(resolved.adjustments.map((a) => a.year));
   const largePurchaseImpactByYear = purchaseImpactByYear(purchasePrecomp);
@@ -300,6 +299,7 @@ export async function computeRelocationFiProjection(
         currentPayload,
       ),
   );
+  const skipped = cash.skippedBy(input.moveYear, earliestRelocateYear);
 
   const blend = (moveYear: number) => {
     const run = moveRun(moveYear);
@@ -341,6 +341,6 @@ export async function computeRelocationFiProjection(
     planStart: planStartOf(relocPayload.baseEngineInput.asOfDate),
     // What building the two scenarios' inputs left out, each named once.
     notes: setupNotes([currentBase, relocBase], settingNotes),
-    reasons: [...typed.reasons, ...resolved.reasons, ...leftOut],
+    reasons: [...typed.reasons, ...resolved.reasons, ...leftOut, ...skipped],
   };
 }

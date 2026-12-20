@@ -58,6 +58,18 @@ function largePurchaseLeftOutNote({
   return `Large purchase "${names.join(", ")}": its ${formatCurrency(Math.abs(net))} ${cash} in ${year} isn't in the FI projection's balances, because ${year} is past the projection's last year.`;
 }
 
+/** The note on a purchase a move skips, so the move's verdict doesn't look better than it is. */
+function largePurchaseBeforeMoveNote({
+  name,
+  year,
+  moveYear,
+}: Extract<RelocationReason, { kind: "large-purchase-before-move" }>): string {
+  const purchase = name.trim()
+    ? `Large purchase "${name}"`
+    : `The ${year} large purchase with no name`;
+  return `${purchase} is dated before a move in ${moveYear}, so that move doesn't count it. To include it, date it ${moveYear} or later.`;
+}
+
 /** The note on a financed large purchase with no loan term, read as paid in full in its year. */
 export function largePurchaseNoTermNote(name: string, year: number): string {
   return `Large purchase "${name}" is financed with no ${LARGE_PURCHASE_FIELD.loanTermYears.label}, so it counts as paid in full in ${year}. To spread its cost, remove the purchase and add it again with a ${LARGE_PURCHASE_FIELD.loanTermYears.label}.`;
@@ -105,5 +117,7 @@ export function relocationReasonText(reason: RelocationReason): string {
       return "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.";
     case "large-purchase-left-out":
       return largePurchaseLeftOutNote(reason);
+    case "large-purchase-before-move":
+      return largePurchaseBeforeMoveNote(reason);
   }
 }

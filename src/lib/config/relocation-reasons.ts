@@ -27,6 +27,13 @@ export type RelocationReason =
       names: string[];
       year: number;
       net: number;
+    }
+  /** A purchase dated before a move: that move doesn't buy it. */
+  | {
+      kind: "large-purchase-before-move";
+      name: string;
+      year: number;
+      moveYear: number;
     };
 
 /** A reason's identity: the card and the FI projection can each send one fact. */
@@ -41,5 +48,7 @@ export function relocationReasonKey(reason: RelocationReason): string {
     // A purchase's name is typed text, so it is quoted whole.
     case "large-purchase-left-out":
       return `${reason.kind}:${JSON.stringify([reason.names, reason.year, reason.net])}`;
+    case "large-purchase-before-move":
+      return `${reason.kind}:${JSON.stringify([reason.name, reason.year, reason.moveYear])}`;
   }
 }

@@ -15,7 +15,10 @@ import {
   purchaseMonthlyForYear,
   purchasePortfolioImpactForYear,
 } from "@/lib/pure/retirement/relocation";
-import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases";
+import {
+  purchasesOfMove,
+  skippedPurchaseReasons,
+} from "@/lib/pure/retirement/relocation-move-purchases";
 import type { RelocationLargePurchase } from "@/lib/pure/retirement/relocation.types";
 import { flatDeflator } from "@/lib/pure/simulation/dollars";
 import { roundToCents } from "@/lib/utils/math";
@@ -104,7 +107,9 @@ export function purchaseCash(
         ),
       }))
       .filter((y) => y.net !== 0);
-  return { from, leftOut };
+  const skippedBy = (...moveYears: (number | null)[]) =>
+    skippedPurchaseReasons(purchases, moveYears, run.asOfDate.getFullYear());
+  return { from, leftOut, skippedBy };
 }
 
 /** A net gain as a lump sum into retirement money's overflow-target account. */
