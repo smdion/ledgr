@@ -60,8 +60,8 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 
 **Budget and savings**
 
-- **PENDING: Expenses' monthly take-home follows your Salary Profile's paycheck schedule, as Budget does.** It spread a year of checks over 12 months. Say you are paid $3,000 every two weeks: it showed $6,500 a month, and now shows $6,000. An extra paycheck that goes to savings isn't counted. One you keep in the budget counts in the month it lands.
-- **PENDING: "Pull In New Pay" and "Update %" on Savings use your active budget column, as the page does.** They used the first column. With $1,500 left a month, $500 going to one goal and a second goal set to 50%, "Pull In New Pay" saved $1,250 for the second, not $500. Saved amounts don't change by themselves. If you pressed one of the two with another column active, press that same button again. If you pressed both, type the percent or amount you want.
+- **Expenses' monthly take-home follows your Salary Profile's paycheck schedule, as Budget does.** It spread a year of checks over 12 months. Say you are paid $3,000 every two weeks: it showed $6,500 a month, and now shows $6,000. An extra paycheck that goes to savings isn't counted. One you keep in the budget counts in the month it lands. With no paycheck, the card shows a dash, not $0.00.
+- **"Pull In New Pay" and "Update %" on Savings use your active budget column, as the page does.** They used the first column. With $1,500 left a month, $500 going to one goal and a second goal set to 50%, "Pull In New Pay" saved $1,250 for the second, not $500. Saved amounts don't change by themselves. If you pressed one of the two with another column active, press that same button again. If you pressed both, type the percent or amount you want.
 
 ### Added
 
