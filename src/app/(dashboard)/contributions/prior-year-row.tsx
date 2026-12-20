@@ -3,7 +3,7 @@ import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 
-type PriorYearRowProps = {
+export type PriorYearRowProps = {
   a: AccountTypeSnapshot;
   priorYearWindow: RouterOutputs["contribution"]["computeSummary"]["priorYearWindow"];
   canEditPriorYear: boolean;

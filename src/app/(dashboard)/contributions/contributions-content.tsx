@@ -17,18 +17,14 @@ import {
   toContributionPeriod,
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
-import {
-  showsMatch,
-  shownPeople,
-} from "@/components/contributions/shown-people";
+import { shownPeople } from "@/components/contributions/shown-people";
+import { JointAccountsCard, PersonAccountsCard } from "./account-cards";
 import { ContributionsQueryBoundary } from "./contributions-query-boundary";
 import { EmployerMatchCard } from "./employer-match-card";
-import { PriorYearRow } from "./prior-year-row";
 import { ProfileComparisonCard } from "./profile-comparison-card";
 import { PersonSavingsRate, SavingsRateCard } from "./savings-rate-card";
 import { queryPending } from "@/components/ui/query-boundary";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
-import { categoryChartHex } from "@/lib/utils/colors";
+import { formatCurrency } from "@/lib/utils/format";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useScenario } from "@/lib/context/scenario-context";
 import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
@@ -40,7 +36,6 @@ import type {
   SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
-import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionsContent() {
   const { viewMode } = useScenario();
@@ -340,226 +335,34 @@ export function ContributionsContent() {
 
       {/* Per-person breakdown */}
       {activePeople.map((person) => (
-        <Card
+        <PersonAccountsCard
           key={person.person.id}
+          person={person}
           title={`${activePeople.length > 1 ? person.person.name : "Breakdown"}${
             person.salary ? ` — ${formatCurrency(person.salary)}/yr` : ""
           }`}
-          className="mb-6"
-        >
-          <table className="w-full text-sm">
-            <AccountsTableHead />
-            <tbody>
-              {person.accountTypes.map((a) => {
-                const { preTax, taxFree } = a.taxSides[viewMode];
-                const utilPercent = a.views[viewMode].fundingPct * 100;
-                const barColor =
-                  utilPercent >= 95
-                    ? "bg-emerald-500"
-                    : utilPercent >= 80
-                      ? "bg-yellow-500"
-                      : "bg-blue-500";
-
-                return (
-                  <React.Fragment key={a.groupKey}>
-                    <tr className="border-subtle border-b">
-                      <td className="py-2">
-                        <span className="flex items-center gap-2">
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{
-                              backgroundColor: categoryChartHex(
-                                a.categoryKey,
-                                false,
-                              ),
-                            }}
-                          />
-                          <span>{a.accountType}</span>
-                          {preTax > 0 && taxFree > 0 && (
-                            <span className="text-muted text-xs">
-                              T:
-                              {formatPercent(preTax / (preTax + taxFree), 0)}
-                              /R:
-                              {formatPercent(taxFree / (preTax + taxFree), 0)}
-                            </span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="py-2 text-right">
-                        {formatCurrency(
-                          toContributionPeriod(
-                            a.views[viewMode].employeeContrib,
-                            person.checksThisYear,
-                            period,
-                          ),
-                        )}
-                      </td>
-                      <td className="py-2 text-right">
-                        {showsMatch(a, viewMode) ? (
-                          <span className="text-emerald-600">
-                            {formatCurrency(
-                              toContributionPeriod(
-                                a.views[viewMode].employerMatch,
-                                person.checksThisYear,
-                                period,
-                              ),
-                            )}
-                          </span>
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </td>
-                      <td className="text-muted py-2 text-right">
-                        {a.limit > 0 ? formatCurrency(a.limit) : "—"}
-                      </td>
-                      <td className="py-2 pl-4">
-                        {a.limit > 0 ? (
-                          <div className="flex items-center gap-2">
-                            <div className="bg-surface-elevated h-2 flex-1 overflow-hidden rounded-full">
-                              <div
-                                className={`h-full rounded-full ${barColor}`}
-                                style={{
-                                  width: `${Math.min(100, utilPercent)}%`,
-                                }}
-                              />
-                            </div>
-                            <span className="text-muted w-10 text-right text-xs">
-                              {formatPercent(a.views[viewMode].fundingPct, 0)}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-muted text-xs">No limit</span>
-                        )}
-                      </td>
-                    </tr>
-                    <PriorYearRow
-                      a={a}
-                      priorYearWindow={priorYearWindow}
-                      canEditPriorYear={canEditPriorYear}
-                      setPriorYear={setPriorYear}
-                    />
-                  </React.Fragment>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr className="border-t-2">
-                <td className="py-2 font-medium">Total</td>
-                <td className="py-2 text-right font-medium">
-                  {formatCurrency(
-                    toContributionPeriod(
-                      person.totals.views[viewMode].totalWithoutMatch,
-                      person.checksThisYear,
-                      period,
-                    ),
-                  )}
-                </td>
-                <td className="py-2 text-right font-medium text-emerald-600">
-                  {formatCurrency(
-                    toContributionPeriod(
-                      person.totals.views[viewMode].totalWithMatch -
-                        person.totals.views[viewMode].totalWithoutMatch,
-                      person.checksThisYear,
-                      period,
-                    ),
-                  )}
-                </td>
-                <td colSpan={2} className="text-muted py-2 text-right text-sm">
-                  <PersonSavingsRate
-                    own={perPerson.find((p) => p.personId === person.person.id)}
-                    pay={person.totals.views[viewMode].compensation}
-                    excludeMatch={excludeMatch}
-                  />
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </Card>
+          savingsRate={
+            <PersonSavingsRate
+              own={perPerson.find((p) => p.personId === person.person.id)}
+              pay={person.totals.views[viewMode].compensation}
+              excludeMatch={excludeMatch}
+            />
+          }
+          priorYear={{ priorYearWindow, canEditPriorYear, setPriorYear }}
+          period={period}
+          viewMode={viewMode}
+        />
       ))}
 
       {/* Joint accounts */}
       {jointAccountTypes.length > 0 && (
-        <Card
-          title={`${JOINT_OWNER_LABEL} — ${formatCurrency(toContributionPeriod(jointTotals.totalWithMatch, avgPeriodsPerYear, period))}${pl}`}
-          className="mb-6"
-        >
-          <table className="w-full text-sm">
-            <AccountsTableHead />
-            <tbody>
-              {jointAccountTypes.map((a) => (
-                <tr key={a.groupKey} className="border-subtle border-b">
-                  <td className="py-2">
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{
-                          backgroundColor: categoryChartHex(
-                            a.categoryKey,
-                            false,
-                          ),
-                        }}
-                      />
-                      <span>{a.accountType}</span>
-                    </span>
-                  </td>
-                  <td className="py-2 text-right">
-                    {formatCurrency(
-                      toContributionPeriod(
-                        a.views[viewMode].employeeContrib,
-                        avgPeriodsPerYear,
-                        period,
-                      ),
-                    )}
-                  </td>
-                  <td className="py-2 text-right">
-                    {showsMatch(a, viewMode) ? (
-                      <span className="text-emerald-600">
-                        {formatCurrency(
-                          toContributionPeriod(
-                            a.views[viewMode].employerMatch,
-                            avgPeriodsPerYear,
-                            period,
-                          ),
-                        )}
-                      </span>
-                    ) : (
-                      <span className="text-muted">—</span>
-                    )}
-                  </td>
-                  <td className="text-muted py-2 text-right">—</td>
-                  <td className="py-2 pl-4">
-                    <span className="text-muted text-xs">No limit</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-t-2">
-                <td className="py-2 font-medium">Total</td>
-                <td className="py-2 text-right font-medium">
-                  {formatCurrency(
-                    toContributionPeriod(
-                      jointTotals.totalWithoutMatch,
-                      avgPeriodsPerYear,
-                      period,
-                    ),
-                  )}
-                </td>
-                <td className="py-2 text-right font-medium text-emerald-600">
-                  {formatCurrency(
-                    toContributionPeriod(
-                      jointTotals.totalWithMatch -
-                        jointTotals.totalWithoutMatch,
-                      avgPeriodsPerYear,
-                      period,
-                    ),
-                  )}
-                </td>
-                <td colSpan={2} />
-              </tr>
-            </tfoot>
-          </table>
-        </Card>
+        <JointAccountsCard
+          accounts={jointAccountTypes}
+          totals={jointTotals}
+          checks={avgPeriodsPerYear}
+          period={period}
+          viewMode={viewMode}
+        />
       )}
 
       {/* Profile comparison */}
@@ -572,20 +375,5 @@ export function ContributionsContent() {
         />
       )}
     </div>
-  );
-}
-
-/** The column heads of a person's account table and the joint one. */
-function AccountsTableHead() {
-  return (
-    <thead>
-      <tr className="text-muted border-b text-xs">
-        <th className="py-1 text-left font-normal">Account</th>
-        <th className="py-1 text-right font-normal">Employee</th>
-        <th className="py-1 text-right font-normal">Match</th>
-        <th className="py-1 text-right font-normal">Limit</th>
-        <th className="w-48 py-1 pl-4 text-left font-normal">Utilization</th>
-      </tr>
-    </thead>
   );
 }

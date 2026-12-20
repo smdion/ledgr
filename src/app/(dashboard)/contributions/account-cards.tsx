@@ -1,0 +1,222 @@
+/** The Contributions page's account tables: a card for each person, and one for joint accounts. */
+
+import React, { type ReactNode } from "react";
+import { Card } from "@/components/ui/card";
+import {
+  getPeriodSuffix,
+  toContributionPeriod,
+  type ContributionPeriod,
+} from "@/components/contributions/contrib-period-toggle";
+import { showsMatch } from "@/components/contributions/shown-people";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
+import type {
+  AccountTypeSnapshot,
+  PersonSnapshot,
+} from "@/lib/pure/contributions/summary.types";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import { categoryChartHex } from "@/lib/utils/colors";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { PriorYearRow, type PriorYearRowProps } from "./prior-year-row";
+
+/** What a table shows: the view, the period, and its owner's paychecks this year. */
+type View = { viewMode: ViewMode; period: ContributionPeriod; checks: number };
+type Totals = { totalWithoutMatch: number; totalWithMatch: number };
+
+/** An account table's card: its column heads, a row per account, and the totals. */
+function AccountsCard({
+  title,
+  totals,
+  totalNote,
+  view: { checks, period },
+  children,
+}: {
+  title: string;
+  totals: Totals;
+  totalNote?: ReactNode;
+  view: View;
+  children: ReactNode;
+}) {
+  const { totalWithoutMatch, totalWithMatch } = totals;
+  const money = (annual: number) =>
+    formatCurrency(toContributionPeriod(annual, checks, period));
+  return (
+    <Card title={title} className="mb-6">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-muted border-b text-xs">
+            <th className="py-1 text-left font-normal">Account</th>
+            <th className="py-1 text-right font-normal">Employee</th>
+            <th className="py-1 text-right font-normal">Match</th>
+            <th className="py-1 text-right font-normal">Limit</th>
+            <th className="w-48 py-1 pl-4 text-left font-normal">
+              Utilization
+            </th>
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+        <tfoot>
+          <tr className="border-t-2">
+            <td className="py-2 font-medium">Total</td>
+            <td className="py-2 text-right font-medium">
+              {money(totalWithoutMatch)}
+            </td>
+            <td className="py-2 text-right font-medium text-emerald-600">
+              {money(totalWithMatch - totalWithoutMatch)}
+            </td>
+            {totalNote ?? <td colSpan={2} />}
+          </tr>
+        </tfoot>
+      </table>
+    </Card>
+  );
+}
+
+/** An account's name, own money and match; its row adds the limit and how full it is. */
+function AccountCells({
+  a,
+  view: { viewMode, period, checks },
+  children,
+}: {
+  a: AccountTypeSnapshot;
+  view: View;
+  children?: ReactNode;
+}) {
+  const money = (annual: number) =>
+    formatCurrency(toContributionPeriod(annual, checks, period));
+  return (
+    <>
+      <td className="py-2">
+        <span className="flex items-center gap-2">
+          <span
+            className="h-2 w-2 shrink-0 rounded-full"
+            style={{ backgroundColor: categoryChartHex(a.categoryKey, false) }}
+          />
+          <span>{a.accountType}</span>
+          {children}
+        </span>
+      </td>
+      <td className="py-2 text-right">
+        {money(a.views[viewMode].employeeContrib)}
+      </td>
+      <td className="py-2 text-right">
+        {showsMatch(a, viewMode) ? (
+          <span className="text-emerald-600">
+            {money(a.views[viewMode].employerMatch)}
+          </span>
+        ) : (
+          <span className="text-muted">—</span>
+        )}
+      </td>
+    </>
+  );
+}
+
+function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
+  const { preTax, taxFree } = a.taxSides[view.viewMode];
+  const { fundingPct } = a.views[view.viewMode];
+  const utilPercent = fundingPct * 100;
+  const barColor =
+    utilPercent >= 95
+      ? "bg-emerald-500"
+      : utilPercent >= 80
+        ? "bg-yellow-500"
+        : "bg-blue-500";
+  return (
+    <tr className="border-subtle border-b">
+      <AccountCells a={a} view={view}>
+        {preTax > 0 && taxFree > 0 && (
+          <span className="text-muted text-xs">
+            T:
+            {formatPercent(preTax / (preTax + taxFree), 0)}
+            /R:
+            {formatPercent(taxFree / (preTax + taxFree), 0)}
+          </span>
+        )}
+      </AccountCells>
+      <td className="text-muted py-2 text-right">
+        {a.limit > 0 ? formatCurrency(a.limit) : "—"}
+      </td>
+      <td className="py-2 pl-4">
+        {a.limit > 0 ? (
+          <div className="flex items-center gap-2">
+            <div className="bg-surface-elevated h-2 flex-1 overflow-hidden rounded-full">
+              <div
+                className={`h-full rounded-full ${barColor}`}
+                style={{ width: `${Math.min(100, utilPercent)}%` }}
+              />
+            </div>
+            <span className="text-muted w-10 text-right text-xs">
+              {formatPercent(fundingPct, 0)}
+            </span>
+          </div>
+        ) : (
+          <span className="text-muted text-xs">No limit</span>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+export function PersonAccountsCard({
+  person,
+  title,
+  savingsRate,
+  priorYear,
+  ...shown
+}: Omit<View, "checks"> & {
+  person: Pick<PersonSnapshot, "accountTypes" | "checksThisYear" | "totals">;
+  title: string;
+  savingsRate: ReactNode;
+  priorYear: Omit<PriorYearRowProps, "a">;
+}) {
+  const view = { ...shown, checks: person.checksThisYear };
+  return (
+    <AccountsCard
+      title={title}
+      totals={person.totals.views[view.viewMode]}
+      totalNote={
+        <td colSpan={2} className="text-muted py-2 text-right text-sm">
+          {savingsRate}
+        </td>
+      }
+      view={view}
+    >
+      {person.accountTypes.map((a) => (
+        <React.Fragment key={a.groupKey}>
+          <PersonAccountRow a={a} view={view} />
+          <PriorYearRow a={a} {...priorYear} />
+        </React.Fragment>
+      ))}
+    </AccountsCard>
+  );
+}
+
+export function JointAccountsCard({
+  accounts,
+  totals,
+  ...view
+}: View & {
+  accounts: AccountTypeSnapshot[];
+  totals: Totals;
+}) {
+  const total = formatCurrency(
+    toContributionPeriod(totals.totalWithMatch, view.checks, view.period),
+  );
+  return (
+    <AccountsCard
+      title={`${JOINT_OWNER_LABEL} — ${total}${getPeriodSuffix(view.period)}`}
+      totals={totals}
+      view={view}
+    >
+      {accounts.map((a) => (
+        <tr key={a.groupKey} className="border-subtle border-b">
+          <AccountCells a={a} view={view} />
+          <td className="text-muted py-2 text-right">—</td>
+          <td className="py-2 pl-4">
+            <span className="text-muted text-xs">No limit</span>
+          </td>
+        </tr>
+      ))}
+    </AccountsCard>
+  );
+}
