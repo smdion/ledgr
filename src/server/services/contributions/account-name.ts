@@ -6,7 +6,7 @@ type LiveData = Awaited<ReturnType<typeof loadLiveContribData>>;
 /**
  * A contribution account's name before sibling disambiguation: its linked
  * performance account's label, else one built from its type, label and
- * institution (the owner's current employer stands in for an unlinked row).
+ * institution (for an unlinked row, its own job's employer, else its owner's current one).
  */
 export function contributionAccountName(
   row: LiveData["rawContribRows"][number],
@@ -14,7 +14,7 @@ export function contributionAccountName(
     performanceAccountsById: LiveData["perfAccountMap"];
     jobs: readonly Pick<
       LiveData["jobs"][number],
-      "personId" | "endDate" | "isSpeculative" | "employerName"
+      "id" | "personId" | "endDate" | "isSpeculative" | "employerName"
     >[];
   },
   nameMap: Map<number, string>,
@@ -25,6 +25,7 @@ export function contributionAccountName(
       : undefined;
   const institution =
     linked?.institution ??
+    live.jobs.find((j) => j.id === row.jobId)?.employerName ??
     live.jobs.find(
       (j) => j.personId === row.personId && !j.endDate && !j.isSpeculative,
     )?.employerName ??

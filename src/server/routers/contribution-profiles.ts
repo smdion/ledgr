@@ -145,7 +145,7 @@ export const contributionProfileRouter = createTRPCRouter({
       .from(schema.contributionProfiles)
       .orderBy(schema.contributionProfiles.createdAt);
 
-    const { rawContribRows, peopleMap, jobs, perfAccountMap } =
+    const { rawContribRows, peopleMap, namingJobs, perfAccountMap } =
       await loadLiveContribData(ctx.db, ctx.scope.asOf, ctx.scope);
     // contributionAccountName wants id → name; peopleMap is id → person row.
     const nameMap = new Map(
@@ -155,7 +155,7 @@ export const contributionProfileRouter = createTRPCRouter({
     const accounts = rawContribRows.map((row) => {
       const accountName = contributionAccountName(
         row,
-        { performanceAccountsById: perfAccountMap, jobs },
+        { performanceAccountsById: perfAccountMap, jobs: namingJobs },
         nameMap,
       );
       // Same-person/same-type siblings need disambiguating, same rule

@@ -23,6 +23,7 @@ export async function loadContributionProfileDetail(
   const {
     contribs,
     jobs,
+    namingJobs,
     jobSalaries,
     rawContribRows,
     peopleMap,
@@ -55,7 +56,7 @@ export async function loadContributionProfileDetail(
 
     const accountName = contributionAccountName(
       row,
-      { performanceAccountsById: perfAccountMap, jobs },
+      { performanceAccountsById: perfAccountMap, jobs: namingJobs },
       nameMap,
     );
 
@@ -83,8 +84,7 @@ export async function loadContributionProfileDetail(
       personId: row.personId,
       taxTreatment: row.taxTreatment,
       parentCategory: row.parentCategory,
-      // Live values: no method or value (only a profile's entry has
-      // them; see applyContribActiveFields).
+      // Live values: no method or value (only a profile's entry has them).
       liveMatchType: row.employerMatchType,
       liveMatchValue: row.employerMatchValue,
       liveMatchRate: row.employerMatchRate,

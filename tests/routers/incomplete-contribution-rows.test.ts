@@ -9,6 +9,7 @@ import {
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
+  seedPerformanceAccount,
   seedPerson,
 } from "./setup";
 import { contributionRouter } from "@/server/routers/contribution";
@@ -22,6 +23,8 @@ const createTestCaller = createTestCallerFor({
 const AS_OF = new Date("2026-03-07T12:00:00");
 const PER_CHECK =
   "is set per paycheck, but no single pay schedule applies to it.";
+const endedNote = (account: string) =>
+  `${account} belongs to a job that has ended, so Ledgr expects no more money in it. If you still pay into it, tie it to a current job on the Contributions page.`;
 
 afterEach(() => vi.useRealTimers());
 
@@ -180,6 +183,92 @@ describe("a contribution row with no pay to run on", () => {
         expect(views.projected.totalWithMatch).toBe(10);
         expect(views.blended.totalWithMatch).toBe(10);
         expect(contribution.unknownTypeNotes).toHaveLength(2);
+      } finally {
+        ctx.cleanup();
+      }
+    },
+  );
+
+  it.each(["percent_of_salary", "fixed_per_period", "fixed_monthly"])(
+    "says an ended job's account expects no more money, and nothing else of it (%s)",
+    async (contributionMethod) => {
+      vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
+      const ctx = await createTestCaller(adminSession);
+      try {
+        const sam = await seedPerson(ctx.db, "Sam");
+        const pay = { annualSalary: "90000", payPeriod: "biweekly" } as const;
+        const old = seedJob(ctx.db, sam, {
+          ...pay,
+          employerName: "Old Co",
+          endDate: "2026-02-13",
+        });
+        const current = seedJob(ctx.db, sam, {
+          ...pay,
+          employerName: "New Co",
+          startDate: "2026-02-16",
+        });
+        const onJob = (jobId: number) =>
+          seedContributionAccount(ctx.db, { personId: sam, jobId });
+        const set = { contributionMethod, contributionValue: "5" };
+        const { contribution, paycheck } = await summaries(ctx, {
+          [onJob(old)]: set,
+          [onJob(current)]: set,
+        });
+        // No tracked account: it is named by its own job's employer.
+        const note = endedNote("Sam 401k (Old Co)");
+        expect(contribution.unknownTypeNotes).toEqual([note]);
+        expect(paycheck.unknownTypeNotes).toEqual([note]);
+      } finally {
+        ctx.cleanup();
+      }
+    },
+  );
+
+  it.each([
+    { who: "nobody", stillPays: false },
+    { who: "Alex's current job", stillPays: true },
+  ])(
+    "says it once for a tracked account two ended rows paid into, when $who still pays into it",
+    async ({ stillPays }) => {
+      vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
+      const ctx = await createTestCaller(adminSession);
+      try {
+        const sam = await seedPerson(ctx.db, "Sam");
+        const alex = await seedPerson(ctx.db, "Alex");
+        const old = { annualSalary: "90000", endDate: "2026-02-13" };
+        const ended = { personId: sam, jobId: seedJob(ctx.db, sam, old) };
+        const working = {
+          personId: alex,
+          jobId: seedJob(ctx.db, alex, { annualSalary: "90000" }),
+        };
+        const performanceAccountId = seedPerformanceAccount(ctx.db, {
+          institution: "Example Bank",
+        });
+        const pays = (
+          row: typeof ended,
+          taxTreatment: "pre_tax" | "tax_free",
+        ) =>
+          seedContributionAccount(ctx.db, {
+            ...row,
+            taxTreatment,
+            performanceAccountId,
+          });
+        const ids = [
+          pays(ended, "pre_tax"),
+          pays(ended, "tax_free"),
+          ...(stillPays ? [pays(working, "pre_tax")] : []),
+        ];
+        const set = {
+          contributionMethod: "percent_of_salary",
+          contributionValue: "5",
+        };
+        const { contribution, paycheck } = await summaries(
+          ctx,
+          Object.fromEntries(ids.map((id) => [id, set])),
+        );
+        const notes = stillPays ? [] : [endedNote("Sam 401k (Example Bank)")];
+        expect(contribution.unknownTypeNotes).toEqual(notes);
+        expect(paycheck.unknownTypeNotes).toEqual(notes);
       } finally {
         ctx.cleanup();
       }

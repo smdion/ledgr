@@ -138,6 +138,11 @@ export function noSalaryNote(account: string): string {
   return `${account} is set as a percent of pay, but no current job's salary in the Salary Profile applies to it, so it counts as $0 this year. Tie it to a current job, give its job a salary in the Salary Profile, or set a dollar amount on the Contributions page.`;
 }
 
+/** The note on an account whose job has ended: it plans no more money. */
+export function endedJobAccountNote(account: string): string {
+  return `${account} belongs to a job that has ended, so Ledgr expects no more money in it. If you still pay into it, tie it to a current job on the Contributions page.`;
+}
+
 /** The note on a percent match whose cap is saved above 100% of pay: it reads as no cap, and
  *  the stored cap is kept. */
 export function matchCapAbovePayNote(

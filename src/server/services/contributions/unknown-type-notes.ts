@@ -15,6 +15,7 @@ import {
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import { contributionAccountName } from "@/server/services/contributions/account-name";
 import {
+  endedJobAccountNote,
   jointPayrollReadNote,
   jointPercentReadNote,
   noPayScheduleNote,
@@ -26,7 +27,7 @@ import {
   rowPaySchedule,
 } from "@/lib/pure/contributions/row-pay";
 import type { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
-import { filterActiveJobs } from "@/lib/pure/household/profiles";
+import { filterActiveJobs, hasJobEnded } from "@/lib/pure/household/profiles";
 
 type ContributionAccountRow = typeof schema.contributionAccounts.$inferSelect;
 
@@ -66,9 +67,24 @@ export async function loadPageContributionAccounts(db: DbOrTx) {
   return { known, notes };
 }
 
-/** The note for each active row, as a page reads it, that counts as $0 for want of pay on `asOf`
+/** The ended jobs' rows (`ended`) to note, one for each tracked account: none for an account another
+ *  row (`others`) still pays into, anyone's. A row with no tracked account is noted on its own. */
+function endedAccountRows<R extends { performanceAccountId: number | null }>(
+  ended: readonly R[],
+  others: readonly R[],
+): R[] {
+  const noted = new Set(others.map((r) => r.performanceAccountId));
+  return ended.filter((r) => {
+    if (r.performanceAccountId === null) return true;
+    if (noted.has(r.performanceAccountId)) return false;
+    noted.add(r.performanceAccountId);
+    return true;
+  });
+}
+
+/** The notes for the active rows, as a page reads them, with no pay to run on at `asOf`
  *  (noPayThisYear): a joint percent row, a per-check row with no single schedule, or a person's
- *  percent row with no job's pay (`noPay`). */
+ *  percent row with no job's pay (`noPay`). And one for each ended job's account. */
 export async function incompleteRowNotes(
   db: DbOrTx,
   rows: readonly (ContributionAccountRow & {
@@ -78,7 +94,13 @@ export async function incompleteRowNotes(
   asOf: Date,
 ): Promise<string[]> {
   const activeJobs = filterActiveJobs(jobs, asOf);
-  const active = rows.filter((r) => r.isActive);
+  const endedJobs = new Set(
+    jobs.filter((j) => hasJobEnded(j, asOf)).map((j) => j.id),
+  );
+  const isEnded = (r: (typeof rows)[number]) =>
+    r.jobId !== null && endedJobs.has(r.jobId);
+  const ended = rows.filter((r) => r.isActive && isEnded(r));
+  const active = rows.filter((r) => r.isActive && !isEnded(r));
   const scheduleOf = (r: (typeof active)[number]) =>
     rowPaySchedule(r, activeJobs);
   const joint = active.filter(isJointPercentRow);
@@ -90,6 +112,11 @@ export async function incompleteRowNotes(
     ...(await accountTexts(db, joint, jointPercentReadNote)),
     ...(await accountTexts(db, perCheck, noPayScheduleNote)),
     ...(await accountTexts(db, percent, noSalaryNote)),
+    ...(await accountTexts(
+      db,
+      endedAccountRows(ended, active),
+      endedJobAccountNote,
+    )),
   ];
 }
 

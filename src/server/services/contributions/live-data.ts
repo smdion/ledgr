@@ -35,13 +35,12 @@ export async function loadLiveContribData(db: Db, asOf: Date, reads: Reads) {
       db.select().from(schema.people),
       listTrackedAccounts(reads),
     ]);
-  const activeJobsRaw = filterActiveJobs(allJobs, asOf);
   const activeContributions = allContributions.filter((c) => c.isActive);
   const perfAccountMap = new Map(allPerfAccounts.map((pa) => [pa.id, pa]));
 
   const salaryProfileActiveMap = await loadEffectiveSalaryProfile(db, null);
   const activeJobs = mergeSalaryProfileJobFields(
-    activeJobsRaw,
+    filterActiveJobs(allJobs, asOf),
     salaryProfileActiveMap,
   );
 
@@ -64,6 +63,7 @@ export async function loadLiveContribData(db: Db, asOf: Date, reads: Reads) {
   return {
     contribs,
     jobs: activeJobs,
+    namingJobs: [...activeJobs, ...allJobs], // contributionAccountName's: ended ones too
     jobSalaries,
     rawContribRows: allContributions, // All accounts (active + inactive/stubbed) for profile editor
     peopleMap,
