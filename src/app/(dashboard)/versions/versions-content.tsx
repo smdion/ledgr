@@ -7,7 +7,6 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { CreateVersionDialog } from "@/components/versions/create-version-dialog";
 import { DeleteVersionDialog } from "@/components/versions/delete-version-dialog";
 import { RestoreDialog } from "@/components/versions/restore-dialog";
@@ -16,15 +15,9 @@ import {
   ValueNotes,
   useRestoreNotes,
 } from "@/components/versions/restore-notices";
+import { VersionList } from "@/components/versions/version-list";
+import { VersionPreview } from "@/components/versions/version-preview";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { formatDate } from "@/lib/utils/format";
-
-function formatBytes(bytes: number | null): string {
-  if (bytes === null || bytes === 0) return "—";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 /** Downloads the export as a JSON file. */
 async function handleExport() {
@@ -102,9 +95,7 @@ export function VersionsContent() {
   const [restoreConfirmText, setRestoreConfirmText] = useState("");
   const [restoreCreateBackup, setRestoreCreateBackup] = useState(true);
 
-  // Preview state
   const [previewVersionId, setPreviewVersionId] = useState<number | null>(null);
-  const [previewTable, setPreviewTable] = useState<string>("");
 
   // Retention editing
   const [editingRetention, setEditingRetention] = useState(false);
@@ -135,12 +126,6 @@ export function VersionsContent() {
     },
   });
 
-  // Preview data
-  const { data: previewData } = trpc.version.getPreview.useQuery(
-    { versionId: previewVersionId!, tableName: previewTable },
-    { enabled: !!previewVersionId && !!previewTable },
-  );
-
   const { data: restoreDataLoss } = trpc.version.listRestoreDataLoss.useQuery(
     { id: restoreTarget?.id ?? 0 },
     { enabled: !!restoreTarget },
@@ -148,11 +133,6 @@ export function VersionsContent() {
   const { data: importDataLoss } = trpc.version.listImportDataLoss.useQuery(
     { tableNames: importTableNames ?? [] },
     { enabled: showImportConfirm && importTableNames !== null },
-  );
-
-  const { data: versionDetail } = trpc.version.getById.useQuery(
-    { id: previewVersionId! },
-    { enabled: !!previewVersionId },
   );
 
   const handleCreate = () => {
@@ -493,214 +473,17 @@ export function VersionsContent() {
         </Card>
       </div>
 
-      {/* Version list */}
-      <Card title="All Versions">
-        {isLoading ? (
-          <div className="text-muted animate-pulse py-8 text-center text-sm">
-            Loading versions...
-          </div>
-        ) : !versions || versions.length === 0 ? (
-          <EmptyState
-            message="No versions yet"
-            hint="Create a manual version or wait for the next automatic version."
-          />
-        ) : (
-          <div className="-mx-3 overflow-x-auto sm:-mx-4">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left">
-                  <th className="text-muted px-3 py-2 font-medium">Name</th>
-                  <th className="text-muted px-3 py-2 font-medium">Type</th>
-                  <th className="text-muted px-3 py-2 text-right font-medium">
-                    Tables
-                  </th>
-                  <th className="text-muted px-3 py-2 text-right font-medium">
-                    Rows
-                  </th>
-                  <th className="text-muted px-3 py-2 text-right font-medium">
-                    Size
-                  </th>
-                  <th className="text-muted px-3 py-2 font-medium">Created</th>
-                  <th className="text-muted px-3 py-2 font-medium">By</th>
-                  <th className="text-muted px-3 py-2 text-right font-medium">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {versions.map((v) => (
-                  <tr
-                    key={v.id}
-                    className="border-subtle hover:bg-surface-sunken border-b"
-                  >
-                    <td className="text-primary px-3 py-2">
-                      <div className="font-medium">{v.name}</div>
-                      {v.description && (
-                        <div className="text-faint mt-0.5 max-w-[200px] truncate text-xs">
-                          {v.description}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-3 py-2">
-                      <span
-                        className={`text-caption inline-block rounded px-1.5 py-0.5 font-medium ${
-                          v.versionType === "auto"
-                            ? "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300"
-                            : "bg-purple-100 text-purple-700"
-                        }`}
-                      >
-                        {v.versionType}
-                      </span>
-                    </td>
-                    <td className="text-muted px-3 py-2 text-right font-mono">
-                      {v.tableCount}
-                    </td>
-                    <td className="text-muted px-3 py-2 text-right font-mono">
-                      {v.totalRows.toLocaleString()}
-                    </td>
-                    <td className="text-muted px-3 py-2 text-right font-mono">
-                      {formatBytes(v.sizeEstimateBytes)}
-                    </td>
-                    <td className="text-muted px-3 py-2 whitespace-nowrap">
-                      {formatDate(new Date(v.createdAt), "dateTime")}
-                    </td>
-                    <td className="text-muted px-3 py-2">{v.createdBy}</td>
-                    <td className="px-3 py-2 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          onClick={() => {
-                            setPreviewVersionId(
-                              previewVersionId === v.id ? null : v.id,
-                            );
-                            setPreviewTable("");
-                          }}
-                          className="rounded px-1.5 py-0.5 text-xs text-blue-600 hover:bg-blue-50 hover:text-blue-700"
-                        >
-                          {previewVersionId === v.id ? "Close" : "Preview"}
-                        </button>
-                        <button
-                          onClick={() =>
-                            setRestoreTarget({ id: v.id, name: v.name })
-                          }
-                          className="rounded px-1.5 py-0.5 text-xs text-amber-600 hover:bg-amber-50 hover:text-amber-700"
-                        >
-                          Restore
-                        </button>
-                        <button
-                          onClick={() => setDeleteTarget(v.id)}
-                          className="rounded px-1.5 py-0.5 text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      <VersionList
+        versions={versions}
+        isLoading={isLoading}
+        previewVersionId={previewVersionId}
+        setPreviewVersionId={setPreviewVersionId}
+        setRestoreTarget={setRestoreTarget}
+        setDeleteTarget={setDeleteTarget}
+      />
 
-      {/* Preview panel */}
-      {previewVersionId && versionDetail && (
-        <Card title={`Preview: ${versionDetail.name}`} className="mt-4">
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <label className="text-muted text-xs font-medium">Table:</label>
-              <select
-                aria-label="Table"
-                value={previewTable}
-                onChange={(e) => setPreviewTable(e.target.value)}
-                className="border-strong bg-surface-primary text-primary rounded border px-2 py-1 text-sm"
-              >
-                <option value="">Select a table...</option>
-                {versionDetail.tables.map((t) => (
-                  <option key={t.tableName} value={t.tableName}>
-                    {t.tableName} ({t.rowCount} rows)
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Per-table row count summary */}
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4">
-              {versionDetail.tables.map((t) => (
-                <div
-                  key={t.tableName}
-                  className={`cursor-pointer rounded px-2 py-1 text-xs transition-colors ${
-                    previewTable === t.tableName
-                      ? "bg-blue-100 text-blue-800"
-                      : "bg-surface-sunken text-muted hover:bg-surface-elevated"
-                  }`}
-                  onClick={() => setPreviewTable(t.tableName)}
-                >
-                  <span className="font-medium">{t.tableName}</span>
-                  <span className="ml-1 font-mono">({t.rowCount})</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Preview rows */}
-            {previewTable && previewData && (
-              <div className="overflow-x-auto">
-                <div className="text-faint mb-1 text-xs">
-                  Showing {Math.min(previewData.rows.length, 50)} of{" "}
-                  {previewData.rowCount} rows
-                </div>
-                {previewData.rows.length > 0 ? (
-                  <table className="w-full border text-xs">
-                    <thead>
-                      <tr className="bg-surface-sunken">
-                        {Object.keys(
-                          previewData.rows[0] as Record<string, unknown>,
-                        ).map((col) => (
-                          <th
-                            key={col}
-                            className="text-muted border-b px-2 py-1 text-left font-medium"
-                          >
-                            {col}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {previewData.rows.map((row, i) => (
-                        <tr
-                          key={String((row as Record<string, unknown>).id ?? i)}
-                          className="border-subtle hover:bg-surface-sunken border-b"
-                        >
-                          {Object.entries(row as Record<string, unknown>).map(
-                            ([col, val]) => (
-                              <td
-                                key={col}
-                                className="text-secondary max-w-[200px] truncate px-2 py-1 font-mono"
-                              >
-                                {val === null ? (
-                                  <span className="text-faint">null</span>
-                                ) : typeof val === "object" ? (
-                                  JSON.stringify(val).slice(0, 80)
-                                ) : (
-                                  String(val)
-                                )}
-                              </td>
-                            ),
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <div className="text-faint py-4 text-center text-xs">
-                    {"withheld" in previewData && previewData.withheld
-                      ? "Not shown — this table holds credentials. A restore still brings it back."
-                      : "Table is empty in this version."}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </Card>
+      {previewVersionId && (
+        <VersionPreview key={previewVersionId} versionId={previewVersionId} />
       )}
 
       {/* Restore confirmation modal */}
