@@ -21,6 +21,7 @@ import { resolveSyncTarget } from "@/lib/pure/budget/sync-target";
 import { profilesWithResolvedActive } from "@/lib/pure/budget/listed-profiles";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { listPerformanceAccounts } from "@/server/data/account-names";
+import { listBudgetProfiles } from "@/server/data/budget-rows";
 import { listAppSettings } from "@/server/data/settings";
 import {
   getLastSnapshotRow,
@@ -62,7 +63,7 @@ export async function computeSyncPreview(
     cacheGet(ctx.db, service, `months/${currentMonth}`),
     getApiConnection(ctx.db, service),
     listAppSettings(ctx.db),
-    ctx.db.select().from(schema.budgetProfiles),
+    listBudgetProfiles(ctx.db),
     loadSavingsFunds(ctx.db),
     getLastSnapshotRow(ctx.db),
     ctx.db.select().from(schema.otherAssetItems),
@@ -221,9 +222,8 @@ export async function computeSyncPreview(
     const peopleMap = new Map(allPeople.map((p) => [p.id, p.name]));
     const perfMap = new Map(perfAccounts.map((p) => [p.id, p]));
 
-    // Aggregate by (performanceAccountId, ownerPersonId): two people can share a
-    // performance account, and the label alone isn't a safe identity
-    // (portfolio-section.tsx keys its options on the pair).
+    // Aggregate by (performanceAccountId, ownerPersonId): two people can share an account, and
+    // the label alone isn't a safe identity (portfolio-section.tsx keys on the pair).
     const perfOwnerMap = new Map<
       string,
       {

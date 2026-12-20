@@ -5,6 +5,7 @@ import {
   resolveCompensation,
   thisYearBonusGross,
 } from "@/lib/pure/household/compensation";
+import { getAllPeople } from "@/server/data/people";
 import { fetchSalaryProfile } from "@/server/data/salaries";
 import { unreadableSalaryNotes } from "@/lib/db/stored-salary-entries";
 import { activeProfileId } from "@/server/data/active-profile";
@@ -39,10 +40,11 @@ export async function loadSalaryProfileDetail(
   const salaryProfileActiveMap = new Map(
     Object.entries(salaries).map(([jobId, entry]) => [Number(jobId), entry]),
   );
+  const earnings = schema.paycheckEarnings;
   const [people, allJobs, allEarnings] = await Promise.all([
-    ctx.db.select().from(schema.people),
+    getAllPeople(ctx.db),
     ctx.db.select().from(schema.jobs),
-    ctx.db.select().from(schema.paycheckEarnings),
+    ctx.db.select().from(earnings).orderBy(earnings.id),
   ]);
 
   /** An entry's salary fields over the blank entry, then where its
@@ -96,7 +98,7 @@ export async function loadSalaryProfileDetail(
   const salaryDetails = people.map((person) => {
     const personJobs = allJobs
       .filter((j) => j.personId === person.id)
-      .sort((a, b) => (a.startDate < b.startDate ? 1 : -1));
+      .sort((a, b) => b.startDate.localeCompare(a.startDate) || b.id - a.id);
     const jobOptions = personJobs.map(jobDetail);
     // Target the job that already has an entry in this profile, else the person's
     // current active job; speculative jobs (endDate null too) are never the default.
@@ -110,11 +112,9 @@ export async function loadSalaryProfileDetail(
     return {
       personId: person.id,
       personName: person.name,
-      /** The job this row targets — the real identity of an entry, not
-       *  personId. Null when this person has no jobs at all yet. */
+      /** The job this row targets: an entry's real identity. Null with no job picked. */
       jobId: selected?.id ?? null,
-      /** This person's full job history, with resolved values
-       *  precomputed for each — the row's job picker. */
+      /** Every job of theirs with its resolved values: the row's job picker. */
       jobOptions,
       employerName: selected?.employerName ?? null,
       hasEntry: selected?.hasEntry ?? false,

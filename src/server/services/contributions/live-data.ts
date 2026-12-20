@@ -23,15 +23,15 @@ type LiveContributionRow = Omit<
 };
 
 /**
- * Live contribution data for profile resolution: the base profiles layer onto, so it
- * never reflects a Plan's salary (see applyActiveSalary). Salaries come from the globally
- * active Salary Profile, never a caller-picked one.
+ * Live contribution data, the base profiles layer onto: salaries come from the globally active
+ * Salary Profile, never a Plan's or a caller's pick (see applyActiveSalary).
  */
 export async function loadLiveContribData(db: Db, asOf: Date, reads: Reads) {
+  const accounts = schema.contributionAccounts;
   const [allJobs, allContributions, allPeople, allPerfAccounts] =
     await Promise.all([
       db.select().from(schema.jobs),
-      db.select().from(schema.contributionAccounts),
+      db.select().from(accounts).orderBy(accounts.id),
       db.select().from(schema.people),
       listTrackedAccounts(reads),
     ]);

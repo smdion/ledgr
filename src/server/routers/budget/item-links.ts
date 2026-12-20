@@ -7,6 +7,7 @@ import { zId } from "@/lib/utils/zod-fields";
 import { protectedProcedure, budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
+import { listBudgetProfiles } from "@/server/data/budget-rows";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { listAppSettings } from "@/server/data/settings";
 import { writtenRow } from "@/server/data/written-row";
@@ -26,7 +27,7 @@ export const itemLinkProcedures = {
           getActiveBudgetProfile(ctx.db),
           listAppSettings(ctx.db),
           ctx.db.select().from(schema.mortgageLoans),
-          ctx.db.select().from(schema.budgetProfiles),
+          listBudgetProfiles(ctx.db),
           ctx.db
             .select()
             .from(schema.budgetItems)
@@ -148,7 +149,8 @@ export const itemLinkProcedures = {
         ctx.db
           .select()
           .from(schema.contributionAccounts)
-          .where(eq(schema.contributionAccounts.isActive, true)),
+          .where(eq(schema.contributionAccounts.isActive, true))
+          .orderBy(asc(schema.contributionAccounts.id)),
         ctx.db.select().from(schema.people),
         listTrackedAccounts(ctx.scope),
       ]);

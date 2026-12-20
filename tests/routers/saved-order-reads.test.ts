@@ -12,19 +12,40 @@ import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
   createTestCallerFor,
+  seedBudgetProfile,
+  seedContributionAccount,
+  seedContributionProfile,
+  seedJob,
   seedPerformanceAccount,
+  seedPerson,
+  seedSalaryProfile,
   seedSnapshot,
 } from "./setup";
 import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
 import { assetsRouter } from "@/server/routers/assets";
+import { budgetRouter } from "@/server/routers/budget";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
 import { investmentsRouter } from "@/server/routers/investments";
 import { netWorthRouter } from "@/server/routers/net-worth";
+import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+import { syncRouter } from "@/server/routers/sync";
 
 const createTestCaller = createTestCallerFor({
   assets: assetsRouter,
+  budget: budgetRouter,
+  contributionProfile: contributionProfileRouter,
   investments: investmentsRouter,
   netWorth: netWorthRouter,
+  salaryProfile: salaryProfileRouter,
+  sync: syncRouter,
 });
+
+/** A budget app cache holding only its accounts list. */
+vi.mock("@/lib/budget-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/budget-api")>()),
+  cacheGet: async (_db: unknown, _service: unknown, key: string) =>
+    key === "accounts" ? { data: [], fetchedAt: new Date() } : null,
+}));
 
 vi.mock("@/server/services/investments/market-prices", () => ({
   readLatestMarketCloses: vi.fn(async () => new Map()),
@@ -175,6 +196,126 @@ describe("reads in saved order on either database", () => {
       fromYear: 2024,
     });
     expect(years[0]?.end).toBe(0.1 + 0.2 + 0.3);
+  });
+});
+
+/** Two people, jobs, other-pay lines, accounts, deductions and budgets; the first of each is
+ *  updated twice. */
+async function seedPickLists() {
+  const people = [
+    await seedPerson(t.db, "Alex"),
+    await seedPerson(t.db, "Sam"),
+  ];
+  const jobs = ["First Employer", "Second Employer"].map((employerName) =>
+    seedJob(t.db, people[0]!, { employerName }),
+  );
+  const jobId = jobs[0]!;
+  const earnings = ["Stipend", "Allowance"].map(
+    (earningName) =>
+      t.db
+        .insert(schema.paycheckEarnings)
+        .values({ jobId, earningName })
+        .returning({ id: schema.paycheckEarnings.id })
+        .get().id,
+  );
+  const deductions = ["Dental", "Vision"].map(
+    (deductionName) =>
+      t.db
+        .insert(schema.paycheckDeductions)
+        .values({ jobId, deductionName, isPretax: true })
+        .returning({ id: schema.paycheckDeductions.id })
+        .get().id,
+  );
+  const accounts = ["ira", "brokerage"].map((accountType) =>
+    seedContributionAccount(t.db, {
+      accountType: accountType as "ira",
+      personId: people[0]!,
+    }),
+  );
+  const budgets = [
+    await seedBudgetProfile(t.db, "Today"),
+    await seedBudgetProfile(t.db, "Retired", false),
+  ];
+  t.db
+    .insert(schema.retirementProfiles)
+    .values({ name: "Invented", retirementBudgetProfileId: budgets[1]! })
+    .run();
+  const salaryProfileId = seedSalaryProfile(t.db, { name: "Invented" });
+  const contributionProfileId = seedContributionProfile(t.db);
+  for (const table of [
+    "people",
+    "jobs",
+    "paycheck_earnings",
+    "paycheck_deductions",
+    "contribution_accounts",
+    "budget_profiles",
+  ])
+    for (let pass = 0; pass < 2; pass++)
+      t.sqlite.exec(
+        `UPDATE ${table} SET id = id WHERE id = (SELECT min(id) FROM ${table})`,
+      );
+  unorderedReadsReversed();
+  return {
+    people,
+    jobs,
+    earnings,
+    deductions,
+    accounts,
+    budgets,
+    salaryProfileId,
+    contributionProfileId,
+  };
+}
+
+describe("the profile and link lists keep saved order after an edit", () => {
+  it("a Salary Profile lists its people, jobs and other-pay lines", async () => {
+    const seeded = await seedPickLists();
+    const detail = await t.caller.salaryProfile.getById({
+      id: seeded.salaryProfileId,
+    });
+    const rows = detail!.salaryDetails;
+    const options = rows.find(
+      (r) => r.personId === seeded.people[0],
+    )!.jobOptions;
+    const withLines = options.find((o) => o.id === seeded.jobs[0])!;
+    expect({
+      people: rows.map((r) => r.personId),
+      jobs: options.map((o) => o.id),
+      earnings: withLines.earningRows.map((e) => e.id),
+    }).toEqual({
+      people: seeded.people,
+      // Two jobs with one start date: the last one saved comes first.
+      jobs: seeded.jobs.toReversed(),
+      earnings: seeded.earnings,
+    });
+  });
+
+  it("a Contribution Profile lists its accounts and deductions", async () => {
+    const seeded = await seedPickLists();
+    const detail = await t.caller.contributionProfile.getById({
+      id: seeded.contributionProfileId,
+    });
+    expect({
+      accounts: detail!.accountDetails.map((a) => a.id),
+      deductions: detail!.deductionDetails.map((d) => d.id),
+    }).toEqual({ accounts: seeded.accounts, deductions: seeded.deductions });
+  });
+
+  it("the integrations preview and the link pickers list their choices", async () => {
+    const { accounts, budgets } = await seedPickLists();
+    t.sqlite.exec(
+      "INSERT INTO api_connections (service, config) VALUES ('ynab', '{}')",
+    );
+    const preview = await t.caller.sync.getPreview({ service: "ynab" });
+    if (!preview.synced) throw new Error("expected synced:true");
+    const { budget } = t.caller;
+    const payments = await budget.listMortgageItemChoices({ loanId: 1 });
+    const toLink = await budget.listContributionAccountsForLinking();
+    expect({
+      preview: preview.profile.availableProfiles.map((p) => p.id),
+      payments: payments.budgets.map((b) => b.budgetProfileId),
+      toLink: toLink.map((a) => a.id),
+    }).toEqual({ preview: budgets, payments: budgets, toLink: accounts });
   });
 });
 
