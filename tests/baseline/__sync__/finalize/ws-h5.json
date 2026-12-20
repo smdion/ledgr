@@ -170,6 +170,173 @@
   }
  },
  "2026": {
-  "$threw": "No salary data exists for 2026 yet. Record it on the Historical page (or complete the active Salary Profile's entries for the current year) before finalizing."
+  "annual_performance": {
+   "written": [
+    {
+     "id": 3,
+     "year": 2026,
+     "category": "Brokerage",
+     "beginningBalance": "1800000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "1800000",
+     "annualReturnPct": "0",
+     "employerContributions": "0",
+     "distributions": "0",
+     "fees": "0",
+     "rollovers": "0",
+     "lifetimeGains": "60000",
+     "lifetimeContributions": "120000",
+     "lifetimeMatch": "20000",
+     "isCurrentYear": false,
+     "isFinalized": true
+    },
+    {
+     "id": 4,
+     "year": 2026,
+     "category": "Portfolio",
+     "beginningBalance": "1800000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "1800000",
+     "annualReturnPct": "0",
+     "employerContributions": "0",
+     "distributions": "0",
+     "fees": "0",
+     "rollovers": "0",
+     "lifetimeGains": "60000",
+     "lifetimeContributions": "120000",
+     "lifetimeMatch": "20000",
+     "isCurrentYear": false,
+     "isFinalized": true
+    },
+    {
+     "id": 7,
+     "year": 2027,
+     "category": "Brokerage",
+     "beginningBalance": "1800000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "1800000",
+     "annualReturnPct": null,
+     "employerContributions": "0",
+     "distributions": "0",
+     "fees": "0",
+     "rollovers": "0",
+     "lifetimeGains": "60000",
+     "lifetimeContributions": "120000",
+     "lifetimeMatch": "20000",
+     "isCurrentYear": true,
+     "isFinalized": false
+    },
+    {
+     "id": 8,
+     "year": 2027,
+     "category": "Portfolio",
+     "beginningBalance": "1800000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "1800000",
+     "annualReturnPct": null,
+     "employerContributions": "0",
+     "distributions": "0",
+     "fees": "0",
+     "rollovers": "0",
+     "lifetimeGains": "60000",
+     "lifetimeContributions": "120000",
+     "lifetimeMatch": "20000",
+     "isCurrentYear": true,
+     "isFinalized": false
+    }
+   ],
+   "replacedOrRemoved": 2
+  },
+  "account_performance": {
+   "written": [
+    {
+     "id": 2,
+     "year": 2026,
+     "institution": "Vanguard",
+     "accountLabel": "Drew Brokerage (Vanguard)",
+     "ownerPersonId": 1,
+     "beginningBalance": "1800000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "1800000",
+     "annualReturnPct": null,
+     "employerContributions": "0",
+     "fees": "0",
+     "distributions": "0",
+     "rollovers": "0",
+     "parentCategory": "Retirement",
+     "isActive": true,
+     "isFinalized": true,
+     "performanceAccountId": 1,
+     "note": null,
+     "estimatedFields": [],
+     "acceptedChecks": {}
+    },
+    {
+     "id": 3,
+     "year": 2027,
+     "institution": "Vanguard",
+     "accountLabel": "Drew Brokerage (Vanguard)",
+     "ownerPersonId": 1,
+     "beginningBalance": "1800000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "1800000",
+     "annualReturnPct": null,
+     "employerContributions": "0",
+     "fees": "0",
+     "distributions": "0",
+     "rollovers": "0",
+     "parentCategory": "Retirement",
+     "isActive": true,
+     "isFinalized": false,
+     "performanceAccountId": 1,
+     "note": null,
+     "estimatedFields": [],
+     "acceptedChecks": {}
+    }
+   ],
+   "replacedOrRemoved": 1
+  },
+  "net_worth_annual": {
+   "written": [
+    {
+     "id": 2,
+     "yearEndDate": "2026-12-31",
+     "grossIncome": null,
+     "combinedAgi": "0",
+     "ssaEarnings": null,
+     "effectiveTaxRate": null,
+     "taxesPaid": null,
+     "cash": "0",
+     "houseValue": "0",
+     "retirementTotal": "0",
+     "hsa": "0",
+     "ltBrokerage": "0",
+     "espp": "0",
+     "rBrokerage": "0",
+     "otherAssets": "0",
+     "mortgageBalance": "0",
+     "otherLiabilities": "0",
+     "taxFreeTotal": "0",
+     "taxDeferredTotal": "0",
+     "portfolioTotal": "1800000",
+     "propertyTaxes": null,
+     "fiTarget": "2000001",
+     "fiSpending": "todays_budget",
+     "portfolioByTaxLocation": {
+      "retirement": {
+       "afterTax": 2000000
+      },
+      "portfolio": {}
+     }
+    }
+   ],
+   "replacedOrRemoved": 0
+  }
  }
 }

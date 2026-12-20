@@ -3,11 +3,11 @@ import { createTRPCRouter } from "../../trpc";
 import { summaryProcedures } from "./summary";
 import { yearRecordProcedures } from "./year-records";
 import { accountProcedures } from "./accounts";
-import { finalizeYearProcedures } from "./finalize-year";
+import { closeYearProcedures } from "./close-year";
 
 export const performanceRouter = createTRPCRouter({
   ...summaryProcedures,
   ...yearRecordProcedures,
   ...accountProcedures,
-  ...finalizeYearProcedures,
+  ...closeYearProcedures,
 });

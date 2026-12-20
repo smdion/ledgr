@@ -10,11 +10,12 @@ import {
   PERF_CATEGORY_RETIREMENT,
   type PerfCategory,
 } from "@/lib/config/display-labels";
+import { missingLinkedWarnings } from "@/lib/config/close-year-words";
 import { openChecks } from "@/lib/pure/investments/performance-checks";
 import type { AccountRow, AnnualRow, CategoryAnnualRow } from "./types";
 import { RowDifferences } from "./row-difference";
 import { UncountedNote } from "./uncounted-note";
-import { trpc } from "@/lib/trpc";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { WarningBox } from "@/components/ui/warning-lines";
 
 /** The rows finalizing takes: the year's account-type categories. */
@@ -99,20 +100,23 @@ function CannotFinalizeNote({
   );
 }
 
-/** Names each loan the year's net worth leaves out, before it is locked. */
-function LeftOutLoans({
-  history,
-}: {
-  history: { data?: { notes: string[] }; isError: boolean };
-}) {
+/** Names each loan and linked account the year's net worth leaves out. */
+function leftOutWarnings(figures: {
+  data?: RouterOutputs["performance"]["getYearCloseFigures"];
+  isError: boolean;
+}): string[] {
   // A failed refetch keeps the last good answer, so a loan already known stays named.
-  const warnings = [
-    ...(history.data?.notes ?? []),
-    ...(history.isError
+  return [
+    ...(figures.data
+      ? [
+          ...figures.data.loanNotes,
+          ...missingLinkedWarnings(figures.data.missing),
+        ]
+      : []),
+    ...(figures.isError
       ? ["Couldn't check for loans that net worth leaves out."]
       : []),
   ];
-  return <WarningBox warnings={warnings} className="mx-6 mt-4" />;
 }
 
 /** A category's figure, opened for editing on click. Text that isn't a number
@@ -158,8 +162,9 @@ export function FinalizeYearModal({
   refusal,
 }: FinalizeYearModalProps) {
   const toLookAt = figuresToLookAt(accounts);
-  const history = trpc.netWorth.listHistory.useQuery();
-  const anyway = toLookAt.length || history.data?.notes.length ? " anyway" : "";
+  const figures = trpc.performance.getYearCloseFigures.useQuery({ year });
+  const anyway =
+    toLookAt.length || figures.data?.loanNotes.length ? " anyway" : "";
   const [values, setValues] = useState<
     Record<string, Record<FieldKey, string>>
   >(() => {
@@ -224,7 +229,7 @@ export function FinalizeYearModal({
           Review and adjust values before locking
         </p>
       </div>
-      <LeftOutLoans history={history} />
+      <WarningBox warnings={leftOutWarnings(figures)} className="mx-6 mt-4" />
       <RowDifferences accounts={accounts} />
       {toLookAt.length > 0 && (
         <div className="mx-6 mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -290,7 +295,6 @@ export function FinalizeYearModal({
                   const val = values[cat]?.[key] ?? "0";
                   const isEditing =
                     editingCell?.cat === cat && editingCell.field === key;
-
                   return (
                     <td key={cat} className="px-3 py-1 text-right">
                       {isEditing ? (
@@ -335,7 +339,7 @@ export function FinalizeYearModal({
         </ModalCancel>
         <button
           onClick={handleConfirm}
-          disabled={isPending || history.isLoading || notNumbers.length > 0}
+          disabled={isPending || figures.isLoading || notNumbers.length > 0}
           className="rounded-md bg-amber-600 px-4 py-2 text-sm text-white transition-colors hover:bg-amber-700 disabled:opacity-50"
         >
           {isPending ? "Finalizing..." : `Finalize ${year}${anyway}`}

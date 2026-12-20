@@ -301,9 +301,9 @@ An edit to a finalized category row's own figures (`performance.updateAnnual`) t
 ### Finalization Flow
 
 1. Review all data
-2. Click "Finalize [year]"
+2. Click "Finalize [year]". The save takes the cash, home value, other debts and gross income its review showed, or what `loadYearCloseFigures` finds. Missing pay or a missing linked account never stops it. An income that isn't known is stored as null. The review counts the missing accounts.
 3. Set `is_finalized = true`, `is_current_year = false`
-4. Write point-in-time derived data to `net_worth_annual` (e.g., `portfolio_by_tax_location` from the snapshot's `portfolio_accounts` grouped by `parent_category` + `tax_type`)
+4. Write point-in-time derived data to `net_worth_annual`. `portfolio_by_tax_location` groups a snapshot's `portfolio_accounts` by `parent_category` + `tax_type`. That is the year's own last snapshot, else the one nearest Dec 31.
 5. Auto-create next year's rows with `beginning_balance = ending_balance`
 
 **Finalization captures point-in-time state.** `net_worth_annual` is the authoritative source for all historical year-level financial data. Portfolio snapshots and performance records are the raw inputs; `net_worth_annual` is the finalized output. Data that cannot be reconstructed from current state (e.g., tax location from a snapshot that may later be pruned) must be stored at finalization time.

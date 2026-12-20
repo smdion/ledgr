@@ -146,7 +146,6 @@ describe("yearGrossIncome", () => {
       ),
     ).toEqual({
       grossIncome: 155000,
-      anyIncomeRecorded: true,
       perPerson: [
         {
           person: people[0],
@@ -171,7 +170,7 @@ describe("yearGrossIncome", () => {
         new Map(),
         new Date(2026, 5, 1),
       ),
-    ).toMatchObject({ grossIncome: 0, anyIncomeRecorded: false });
+    ).toMatchObject({ perPerson: [{ income: { recorded: false } }] });
   });
 });
 

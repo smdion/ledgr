@@ -189,6 +189,24 @@ describe("assembleNetWorthValues", () => {
     expect(nw.propertyTaxes).toBe("8000.00");
   });
 
+  it("keeps an unknown gross income unknown, and $0 as $0", () => {
+    const figures = {
+      yearEndDate: "2024-12-31",
+      portfolioTotal: 0,
+      cash: 0,
+      houseValue: 0,
+      otherAssets: 0,
+      mortgageBalance: 0,
+      otherLiabilities: 0,
+      homeImprovements: 0,
+      propertyTaxes: 0,
+    };
+    const stored = (grossIncome: number | null) =>
+      assembleNetWorthValues({ ...figures, grossIncome }).grossIncome;
+    expect(stored(null)).toBeNull();
+    expect(stored(0)).toBe("0.00");
+  });
+
   it("returns null for zero property taxes", () => {
     const nw = assembleNetWorthValues({
       yearEndDate: "2024-12-31",

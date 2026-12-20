@@ -1,5 +1,4 @@
 /** The Salary Profile a page computes on, with the notes naming the pay it has none for. */
-import { TRPCError } from "@trpc/server";
 import type { DbOrTx } from "@/lib/db";
 import { applySalaryProfileRow } from "@/lib/pure/household/compensation";
 import {
@@ -10,20 +9,6 @@ import { noPayRecordedNote } from "@/lib/config/pay-refusals";
 import { fetchEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 
 type NamedJob = { id: number; employerName: string };
-
-/** loadEffectiveSalaryProfile's map for a save that records what it reads:
- *  refused, naming each, while an entry of a job in `jobs` can't be read. */
-export async function loadReadableSalaryProfile(
-  db: DbOrTx,
-  salaryProfileId: number | null | undefined,
-  jobs: readonly NamedJob[],
-) {
-  const profile = await fetchEffectiveSalaryProfile(db, salaryProfileId);
-  const notes = profile ? unreadableSalaryNotes(profile, jobs) : [];
-  if (notes.length > 0)
-    throw new TRPCError({ code: "BAD_REQUEST", message: notes.join(" ") });
-  return applySalaryProfileRow(profile);
-}
 
 /** A read profile's notes: each entry of a job in `jobs` the read left out, and each job in
  *  `counted`, whose pay the page counts, that has no entry. */

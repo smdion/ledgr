@@ -5,7 +5,6 @@
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
-import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
@@ -19,8 +18,6 @@ import { contributionProfileRouter } from "@/server/routers/contribution-profile
 import { historicalRouter } from "@/server/routers/historical";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
-import { loadYearGrossToRecord } from "@/server/services/net-worth/year-gross-income";
-import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -162,101 +159,17 @@ describe("a person's second current job with no pay recorded", () => {
     }, "50000"));
 });
 
-describe("recording a year's gross income", () => {
-  const record = ({ rawDb }: Ctx) => {
-    const asOf = new Date(thisYear, 5, 1);
-    return loadEffectiveSalaryProfile(rawDb, null).then((salaries) =>
-      loadYearGrossToRecord(rawDb, salaries, asOf),
-    );
-  };
-
-  it("is refused, naming the job, while one person's job has no pay recorded", () =>
-    household(async (ctx) => {
-      await expect(record(ctx)).rejects.toThrow(
-        /leave out pay that isn't recorded: Quiet Co\./,
-      );
-    }));
-
-  it("goes ahead once that person's salary for the year is recorded", () =>
-    household(async (ctx, { samId }) => {
-      await ctx.caller.historical.upsertSalary({
-        personId: samId,
-        year: thisYear,
-        salary: 60_000,
-      });
-      expect((await record(ctx)).grossIncome).toBe(160_000);
-    }));
-
-  it("goes ahead with an entered $0", () =>
-    household(async (ctx) => {
-      expect((await record(ctx)).grossIncome).toBe(100_000);
-    }, "0"));
-});
-
-describe("recording a past year's gross income", () => {
+describe("recording a past year's pay", () => {
   const lastYear = thisYear - 1;
-  const record = ({ rawDb }: Ctx) =>
-    loadYearGrossToRecord(
-      rawDb,
-      new Map(),
-      new Date(thisYear, 0, 15),
-      lastYear,
-    );
-  const entered = (
-    { caller }: Ctx,
-    personId: number,
-    pay: { salary?: number; bonus?: number },
-  ) => caller.historical.upsertSalary({ personId, year: lastYear, ...pay });
-  const alexId = ({ db }: Ctx) => db.select().from(schema.people).all()[0]!.id;
-
-  it("is refused, naming each person who held a job that year and has no salary for it", () =>
-    household(async (ctx) => {
-      await expect(record(ctx)).rejects.toThrow(
-        /leave out pay that isn't recorded: Alex, Sam\./,
-      );
-      await entered(ctx, alexId(ctx), { salary: 100_000 });
-      await expect(record(ctx)).rejects.toThrow(
-        `${lastYear}'s gross income would leave out pay that isn't recorded: Sam. Record the salary for ${lastYear} on the Historical page ($0 if there was none), then finalize.`,
-      );
-    }));
-
-  it("goes ahead with an entered $0", () =>
-    household(async (ctx, { samId }) => {
-      await entered(ctx, alexId(ctx), { salary: 100_000 });
-      await entered(ctx, samId, { salary: 0 });
-      expect((await record(ctx)).grossIncome).toBe(100_000);
-    }));
-
-  it.each([
-    ["ended before it", { endDate: `${lastYear - 1}-12-31` }],
-    ["started after it", { startDate: `${thisYear}-01-01` }],
-  ])("is not held up by a person whose only job %s, or a child", (_, dates) =>
-    household(async (ctx, { samId }) => {
-      ctx.db
-        .update(schema.jobs)
-        .set(dates)
-        .where(eq(schema.jobs.personId, samId))
-        .run();
-      await seedPerson(ctx.db, "Robin", "2018-05-05");
-      await entered(ctx, alexId(ctx), { salary: 100_000 });
-      expect((await record(ctx)).grossIncome).toBe(100_000);
-    }),
-  );
-
-  it("is refused for a job that ended during the year", () =>
-    household(async (ctx, { samId }) => {
-      ctx.db
-        .update(schema.jobs)
-        .set({ endDate: `${lastYear}-01-31` })
-        .where(eq(schema.jobs.personId, samId))
-        .run();
-      await entered(ctx, alexId(ctx), { salary: 100_000 });
-      await expect(record(ctx)).rejects.toThrow(/isn't recorded: Sam\./);
-    }));
-
   it("a bonus alone is refused, so no $0 salary is recorded", () =>
     household(async (ctx, { samId }) => {
-      await expect(entered(ctx, samId, { bonus: 5_000 })).rejects.toThrow(
+      await expect(
+        ctx.caller.historical.upsertSalary({
+          personId: samId,
+          year: lastYear,
+          bonus: 5_000,
+        }),
+      ).rejects.toThrow(
         `Sam has no salary recorded for ${lastYear}. Enter the salary first ($0 if there was none), then the bonus.`,
       );
       expect(ctx.db.select().from(schema.historicalSalaries).all()).toEqual([]);

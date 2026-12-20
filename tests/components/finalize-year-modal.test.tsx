@@ -194,8 +194,30 @@ describe("FinalizeYearModal", () => {
         />,
       );
 
+    const oldLoan = {
+      loanNotes: ["Old loan is inactive"],
+      missing: { cashAccounts: 0, creditCards: 0 },
+    };
+
+    it("doesn't hold the button for a linked account the budget app lacks, and counts it", () => {
+      setQuery("performance.getYearCloseFigures", {
+        loanNotes: [],
+        missing: { cashAccounts: 2, creditCards: 1 },
+      });
+      show();
+      expect(
+        screen.getByText(/^2 linked cash accounts aren't in your budget app's/),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(/^1 linked credit card isn't in your budget app's/),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "Finalize 2026" }),
+      ).toBeEnabled();
+    });
+
     it("is named before the year is locked in", () => {
-      setQuery("netWorth.listHistory", { notes: ["Old loan is inactive"] });
+      setQuery("performance.getYearCloseFigures", oldLoan);
       show();
       expect(screen.getByText("Old loan is inactive")).toBeTruthy();
       expect(
@@ -204,13 +226,13 @@ describe("FinalizeYearModal", () => {
     });
 
     it("holds the button until the check is done, and says when it failed", () => {
-      setQueryState("netWorth.listHistory", { isLoading: true });
+      setQueryState("performance.getYearCloseFigures", { isLoading: true });
       const { unmount } = show();
       expect(
         screen.getByRole("button", { name: "Finalize 2026" }),
       ).toBeDisabled();
       unmount();
-      setQueryState("netWorth.listHistory", {
+      setQueryState("performance.getYearCloseFigures", {
         isLoading: false,
         isError: true,
       });
@@ -224,8 +246,8 @@ describe("FinalizeYearModal", () => {
     });
 
     it("keeps naming a loan it knew when a later check fails", () => {
-      setQuery("netWorth.listHistory", { notes: ["Old loan is inactive"] });
-      setQueryState("netWorth.listHistory", {
+      setQuery("performance.getYearCloseFigures", oldLoan);
+      setQueryState("performance.getYearCloseFigures", {
         isLoading: false,
         isError: true,
       });

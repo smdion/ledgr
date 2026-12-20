@@ -22,20 +22,6 @@ export const bonusNeedsYearSalaryRefusal = (person: string, year: number) =>
 export const bonusNeedsSalaryRefusal = (employer: string) =>
   `The job at ${employer} has no salary recorded for this year. Enter the salary first, then the bonus.`;
 
-/** Finalizing a year whose gross income would leave out a job with no pay recorded. */
-export const grossIncomeMissingPayRefusal = (
-  employers: readonly string[],
-  year: number,
-) =>
-  `${year}'s gross income would leave out pay that isn't recorded: ${employers.join(", ")}. Add the salary in Profiles → Salary, or record it for ${year} on the Historical page, then finalize.`;
-
-/** Finalizing a past year while someone who held a job in it has no salary recorded for it. */
-export const pastYearMissingPayRefusal = (
-  people: readonly string[],
-  year: number,
-) =>
-  `${year}'s gross income would leave out pay that isn't recorded: ${people.join(", ")}. Record the salary for ${year} on the Historical page ($0 if there was none), then finalize.`;
-
 /** Savings allocations refused while the income pool (pay less the budget)
  *  can't be worked out: no budget, or no current job's paycheck. */
 export const NO_INCOME_POOL_REFUSAL =

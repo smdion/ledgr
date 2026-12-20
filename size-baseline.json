@@ -329,7 +329,7 @@
     "src/lib/pure/household/compensation.ts": 310,
     "src/lib/pure/household/retirement-profile.ts": 64,
     "src/lib/pure/investments/account-fees.ts": 31,
-    "src/lib/pure/investments/finalize-year.ts": 155,
+    "src/lib/pure/investments/finalize-year.ts": 154,
     "src/lib/pure/investments/holding-periods.ts": 408,
     "src/lib/pure/investments/performance-account-rows.ts": 198,
     "src/lib/pure/investments/performance-annual-rows.ts": 317,
@@ -420,7 +420,7 @@
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 246,
     "src/server/services/paycheck/summary.ts": 305,
-    "src/server/services/performance/finalize-year.ts": 368,
+    "src/server/services/performance/finalize-year.ts": 305,
     "src/server/services/performance/summary.ts": 147,
     "src/server/services/profiles/first-retirement-profile.ts": 76,
     "src/server/services/profiles/retirement-year.ts": 48,
@@ -1009,8 +1009,8 @@
       "computePaycheckSummary.results.map()": 200
     },
     "src/server/services/performance/finalize-year.ts": {
-      "finalizePerformanceYear": 318,
-      "finalizePerformanceYear.transaction()": 307
+      "finalizePerformanceYear": 260,
+      "finalizePerformanceYear.transaction()": 249
     },
     "src/server/services/projection/coast-fire.ts": {
       "computeCoastFireSimulation": 194

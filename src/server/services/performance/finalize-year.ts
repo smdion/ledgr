@@ -1,16 +1,10 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { TRPCError } from "@trpc/server";
-import { asc, desc, eq, gte, lt, lte } from "drizzle-orm";
+import { asc, eq, gte, lt } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { getHomeImprovements } from "@/server/data/home-improvements";
-import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
-import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
-import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
-import { getEffectiveCash } from "@/server/services/budget/account-balances";
-import { loadReadableSalaryProfile } from "@/server/services/profiles/salary-profile-notes";
-import { toNumber } from "@/lib/utils/numbers";
+import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import {
   latestByCategory,
@@ -30,21 +24,22 @@ import {
   getEffectiveCategory,
 } from "@/lib/pure/investments/annual-rollups";
 import { finalizeRothBasisForYear } from "@/server/services/accounts/roth-basis";
-import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
-import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
-import { refuseMissingMapped } from "@/server/services/performance/missing-mapped-refusal";
+import { calendarYear } from "@/lib/utils/date";
+import { loadYearCloseFigures } from "@/server/services/performance/year-close-figures";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { lockPerformanceYear } from "@/server/services/performance/performance-rollups";
 import { finalizePortfolio } from "@/server/services/performance/finalize-portfolio";
 import {
   finalizedAnnualFields,
-  nearestToYearEnd,
   nextYearAccountRow,
   nextYearAnnualRow,
 } from "@/lib/pure/investments/finalize-year";
-import { loadYearGrossToRecord } from "@/server/services/net-worth/year-gross-income";
+import { yearEndSnapshot } from "@/lib/pure/investments/closing-figures";
 import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
-import { getSnapshotRows } from "@/server/data/snapshot-rows";
+import {
+  getLastSnapshotRow,
+  getSnapshotRows,
+} from "@/server/data/snapshot-rows";
 import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
 import { fiRecordOf } from "@/lib/pure/net-worth/recorded-fi-target";
 
@@ -52,7 +47,7 @@ export async function finalizePerformanceYear(
   ctx: { db: Db; scope: RequestScope },
   input: z.infer<typeof finalizeYearInput>,
 ) {
-  const { year, overrides } = input;
+  const { year, overrides, figures } = input;
   const nextYear = year + 1;
   // Net Worth's live FI basis, read outside the transaction: its reads run in parallel.
   const settings = await ctx.db.select().from(schema.appSettings);
@@ -112,9 +107,9 @@ export async function finalizePerformanceYear(
         (a) => getEffectiveCategory(a, finalizeLookups) === category,
       );
       if (catAccounts.length === 0) continue;
-      const override = overrideMap.get(category);
       const prev = latestPrev.get(category);
       const own = existingAnnualRows.find((r) => r.category === category);
+      const override = overrideMap.get(category);
       const row = resolveCategoryValues(catAccounts, override, prev, own);
       finalizedCatValues.set(category, row);
 
@@ -232,17 +227,8 @@ export async function finalizePerformanceYear(
 
     const portfolioTotal = computePortfolioTotal(finalizedAccounts);
 
-    const [
-      allSettings,
-      mortgageLoans,
-      mortgageExtras,
-      homeImpItems,
-      propTaxRows,
-    ] = [
+    const [homeImpItems, propTaxRows] = [
       // One query at a time on the transaction's connection.
-      await tx.select().from(schema.appSettings),
-      await getMortgageLoans(tx),
-      await getExtraPayments(tx),
       await getHomeImprovements(tx),
       await tx
         .select()
@@ -251,56 +237,12 @@ export async function finalizePerformanceYear(
     ] as const;
 
     const yearEndDate = `${year}-12-31`;
-    const asOfDate = parseLocalDateOnly(yearEndDate);
-    const { cash, missingAccounts } = await getEffectiveCash(tx, allSettings);
-    const otherAssets = await getEffectiveOtherAssets(
-      tx,
-      allSettings,
-      asOfDate,
-    );
-    // Same addition as buildYearEndHistory's current-year branch, so the stored
-    // figure keeps the debts list and mapped credit cards. Debts count as of
-    // Dec 31 (local) of the finalized year.
-    const liabilities = await getEffectiveOtherLiabilities(tx, {
-      asOf: new Date(year, 11, 31),
-    });
-    const otherLiabilities = liabilities.total;
-    refuseMissingMapped(year, missingAccounts, liabilities.creditCardMissing);
-
+    const now = await loadYearCloseFigures(tx, ctx.scope.asOf, year);
+    const reviewed = { ...now, ...figures };
     const homeImprovements = computeHomeImpCumulative(homeImpItems, year);
 
     // At most one row: the table is unique by year.
     const propertyTaxes = toNumber(propTaxRows[0]?.taxAmount);
-
-    const mortgageBalance = computeMortgageBalance(
-      mortgageLoans,
-      mortgageExtras,
-      asOfDate,
-      ctx.scope.asOf,
-    );
-
-    const houseValue = homeMarketValue(mortgageLoans);
-
-    // Gross income for the year from Historical, falling back (current year only) to the
-    // active Salary Profile, so finalizing never writes a false $0.
-    const salaryProfileActiveMap =
-      year === ctx.scope.asOf.getFullYear()
-        ? await loadReadableSalaryProfile(
-            tx,
-            null,
-            await tx.select().from(schema.jobs),
-          )
-        : new Map();
-    const asOf = ctx.scope.asOf;
-    const { grossIncome, anyIncomeRecorded, people } =
-      await loadYearGrossToRecord(tx, salaryProfileActiveMap, asOf, year);
-
-    if (people.length > 0 && !anyIncomeRecorded) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: `No salary data exists for ${year} yet. Record it on the Historical page (or complete the active Salary Profile's entries for the current year) before finalizing.`,
-      });
-    }
 
     const existingNW = await tx.select().from(schema.netWorthAnnual);
     const existingRow = existingNW.find(
@@ -309,41 +251,34 @@ export async function finalizePerformanceYear(
 
     const nwValues = assembleNetWorthValues({
       yearEndDate,
-      grossIncome,
+      grossIncome: figures
+        ? toNumberOrNull(figures.grossIncome)
+        : now.income.estimate,
       portfolioTotal,
-      cash,
-      houseValue,
-      otherAssets,
-      mortgageBalance,
-      otherLiabilities,
+      cash: toNumber(reviewed.cash),
+      houseValue: toNumber(reviewed.houseValue),
+      otherAssets: now.otherAssets,
+      mortgageBalance: now.mortgageBalance,
+      otherLiabilities: toNumber(reviewed.otherLiabilities),
       homeImprovements,
       propertyTaxes,
     });
 
-    // portfolio_by_tax_location from the snapshot nearest Dec 31 (snapshots can be
-    // pruned later): the closest on each side, then the nearer, since the date
-    // arithmetic isn't portable across PostgreSQL and SQLite.
-    const [onOrBefore] = await tx
-      .select()
-      .from(schema.portfolioSnapshots)
-      .where(lte(schema.portfolioSnapshots.snapshotDate, yearEndDate))
-      .orderBy(desc(schema.portfolioSnapshots.snapshotDate))
-      .limit(1);
+    // portfolio_by_tax_location is stored now, because snapshots can be pruned later.
     const [onOrAfter] = await tx
       .select()
       .from(schema.portfolioSnapshots)
       .where(gte(schema.portfolioSnapshots.snapshotDate, yearEndDate))
       .orderBy(asc(schema.portfolioSnapshots.snapshotDate))
       .limit(1);
-    const nearestSnapshot = nearestToYearEnd(yearEndDate, [
-      onOrBefore,
+    const splitSnapshot = yearEndSnapshot(
+      yearEndDate,
+      await getLastSnapshotRow(tx, year),
       onOrAfter,
-    ]);
-
-    const snapAccounts =
-      nearestSnapshot.length > 0
-        ? await getSnapshotRows(tx, nearestSnapshot[0]!.id)
-        : [];
+    );
+    const snapAccounts = splitSnapshot
+      ? await getSnapshotRows(tx, splitSnapshot.id)
+      : [];
     const portfolioByTaxLocation = portfolioByTaxLocationFrom(snapAccounts);
 
     if (existingRow) {

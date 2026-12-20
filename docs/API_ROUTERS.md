@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**431 procedures across 33 routers.**
+**432 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -284,6 +284,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `performance.computeSummary`             | query    | `protectedProcedure`   | `performance/summary.ts`       | computeSummary — returns all performance data joined through the master performance_accounts table. Includes: annual rollups, account-level detail, master account list, and current-year status.                                                                  |
 | `performance.createAccount`              | mutation | `performanceProcedure` | `performance/year-records.ts`  | Add an account's row for a year, its label, owner and category copied from the performance account; stamps the performance date and returns the row.                                                                                                               |
 | `performance.finalizeYear`               | mutation | `performanceProcedure` | `performance/finalize-year.ts` | Finalize a year's account and annual performance rows, then create next year's rows for active accounts.                                                                                                                                                           |
+| `performance.getYearCloseFigures`        | query    | `protectedProcedure`   | `performance/close-year.ts`    | What closing a year would store beside its accounts: cash, home, debts and income, with what Ledgr can't count.                                                                                                                                                    |
 | `performance.performanceAccounts.create` | mutation | `performanceProcedure` | `performance/accounts.ts`      | Add a performance account, its label built from owner, type and institution; returns it.                                                                                                                                                                           |
 | `performance.performanceAccounts.delete` | mutation | `performanceProcedure` | `performance/accounts.ts`      | Refused while it has year rows or holding periods; linked contribution and snapshot accounts are unlinked, and its budget-API mappings dropped.                                                                                                                    |
 | `performance.performanceAccounts.list`   | query    | `protectedProcedure`   | `performance/accounts.ts`      | Every performance account, in display order, with its owner from its parts.                                                                                                                                                                                        |
