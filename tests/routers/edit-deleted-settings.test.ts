@@ -60,7 +60,7 @@ const EDITS: Record<
       overrideSalary: "90000",
     }),
   "a Retirement budget change by year": (c) =>
-    c.retirement.retirementBudgetOverrides.update({
+    c.retirement.retirementBudgetChanges.update({
       id,
       projectionYear: 2040,
       overrideMonthlyBudget: "4000",

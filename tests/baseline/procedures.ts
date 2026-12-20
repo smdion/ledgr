@@ -207,7 +207,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "retirement.retirementProfilePeople.list" },
   { path: "retirement.retirementSettings.list" },
   { path: "retirement.retirementSalaryOverrides.list" },
-  { path: "retirement.retirementBudgetOverrides.list" },
+  { path: "retirement.retirementBudgetChanges.list" },
   ...(["accumulation", "decumulation", "brokerage"] as const).map(
     (overrideType) => ({
       path: "retirement.projectionOverrides.get",

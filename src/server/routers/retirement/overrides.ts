@@ -162,7 +162,7 @@ export const overrideProcedures = {
       ),
   }),
 
-  retirementBudgetOverrides: createTRPCRouter({
+  retirementBudgetChanges: createTRPCRouter({
     /**
      * Every Retirement Profile's Retirement budget changes (a monthly amount
      * for a projection year), by profile, then year.

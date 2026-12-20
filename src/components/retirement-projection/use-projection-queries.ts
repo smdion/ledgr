@@ -195,11 +195,11 @@ export function useProjectionQueries(
       onSuccess: invalidateEngine,
     });
   const createBudgetOverride =
-    trpc.retirement.retirementBudgetOverrides.create.useMutation({
+    trpc.retirement.retirementBudgetChanges.create.useMutation({
       onSuccess: invalidateEngine,
     });
   const deleteBudgetOverride =
-    trpc.retirement.retirementBudgetOverrides.delete.useMutation({
+    trpc.retirement.retirementBudgetChanges.delete.useMutation({
       onSuccess: invalidateEngine,
     });
   const saveProjectionOverrides =

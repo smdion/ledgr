@@ -4,7 +4,7 @@
  * Tests CRUD operations for:
  *   - retirement.retirementSettings (list / upsert)
  *   - retirement.retirementSalaryOverrides (list / create / update / delete)
- *   - retirement.retirementBudgetOverrides (list / create / update / delete)
+ *   - retirement.retirementBudgetChanges (list / create / update / delete)
  *
  * Moved from routers/settings/retirement.ts to routers/retirement.ts
  * (page-ownership rule, DESIGN.md's "Settings Belong on Their Pages") —
@@ -640,7 +640,7 @@ describe("retirement.retirementSalaryOverrides", () => {
 // RETIREMENT BUDGET OVERRIDES
 // ---------------------------------------------------------------------------
 
-describe("retirement.retirementBudgetOverrides", () => {
+describe("retirement.retirementBudgetChanges", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
   let cleanup: () => void;
@@ -661,12 +661,12 @@ describe("retirement.retirementBudgetOverrides", () => {
     let overrideId: number;
 
     it("list is empty initially", async () => {
-      const rows = await caller.retirement.retirementBudgetOverrides.list();
+      const rows = await caller.retirement.retirementBudgetChanges.list();
       expect(rows).toHaveLength(0);
     });
 
     it("creates a budget change on the Retirement Profile", async () => {
-      const created = await caller.retirement.retirementBudgetOverrides.create({
+      const created = await caller.retirement.retirementBudgetChanges.create({
         profileId,
         projectionYear: 2032,
         overrideMonthlyBudget: "5000",
@@ -679,12 +679,12 @@ describe("retirement.retirementBudgetOverrides", () => {
     });
 
     it("list returns created overrides", async () => {
-      const rows = await caller.retirement.retirementBudgetOverrides.list();
+      const rows = await caller.retirement.retirementBudgetChanges.list();
       expect(rows.length).toBe(1);
     });
 
     it("updates a budget override", async () => {
-      const updated = await caller.retirement.retirementBudgetOverrides.update({
+      const updated = await caller.retirement.retirementBudgetChanges.update({
         id: overrideId,
         projectionYear: 2032,
         overrideMonthlyBudget: "4500",
@@ -695,10 +695,10 @@ describe("retirement.retirementBudgetOverrides", () => {
     });
 
     it("deletes a budget override", async () => {
-      await caller.retirement.retirementBudgetOverrides.delete({
+      await caller.retirement.retirementBudgetChanges.delete({
         id: overrideId,
       });
-      const rows = await caller.retirement.retirementBudgetOverrides.list();
+      const rows = await caller.retirement.retirementBudgetChanges.list();
       expect(rows).toHaveLength(0);
     });
   });
@@ -1017,7 +1017,7 @@ describe("retirement.retirementProfiles", () => {
   });
 
   it("a copy keeps the profile's budget changes, and deleting it deletes its own", async () => {
-    const change = await caller.retirement.retirementBudgetOverrides.create({
+    const change = await caller.retirement.retirementBudgetChanges.create({
       profileId: secondProfileId,
       projectionYear: 2040,
       overrideMonthlyBudget: "4000",
@@ -1028,14 +1028,14 @@ describe("retirement.retirementProfiles", () => {
       name: "Budget changes copy",
     });
     const byProfile = async (id: number) =>
-      (await caller.retirement.retirementBudgetOverrides.list())
+      (await caller.retirement.retirementBudgetChanges.list())
         .filter((c) => c.profileId === id)
         .map((c) => [c.projectionYear, c.overrideMonthlyBudget, c.notes]);
     expect(await byProfile(copy!.id)).toEqual([[2040, "4000", "Downsize"]]);
     await caller.retirement.retirementProfiles.delete({ id: copy!.id });
     expect(await byProfile(copy!.id)).toEqual([]);
     expect(await byProfile(secondProfileId)).toHaveLength(1);
-    await caller.retirement.retirementBudgetOverrides.delete({
+    await caller.retirement.retirementBudgetChanges.delete({
       id: change!.id,
     });
   });
