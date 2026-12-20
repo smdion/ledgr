@@ -22,11 +22,13 @@ import {
   shownPeople,
 } from "@/components/contributions/shown-people";
 import { ContributionsQueryBoundary } from "./contributions-query-boundary";
+import { EmployerMatchCard } from "./employer-match-card";
+import { ProfileComparisonCard } from "./profile-comparison-card";
 import { PersonSavingsRate, SavingsRateCard } from "./savings-rate-card";
 import { queryPending } from "@/components/ui/query-boundary";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
-import { categoryChartHex, gainLossTextColor } from "@/lib/utils/colors";
+import { categoryChartHex } from "@/lib/utils/colors";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useScenario } from "@/lib/context/scenario-context";
 import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
@@ -326,146 +328,14 @@ export function ContributionsContent() {
 
       {/* Employer match summary */}
       {totalEmployerMatch > 0 && (
-        <Card title="Employer Match" className="mb-6">
-          <div className="flex items-center gap-4 py-2">
-            <div className="text-2xl font-bold text-emerald-600">
-              {formatCurrency(
-                toContributionPeriod(
-                  totalEmployerMatch,
-                  avgPeriodsPerYear,
-                  period,
-                ),
-              )}
-              <span className="text-muted ml-1 text-sm font-normal">{pl}</span>
-            </div>
-            <span className="text-muted text-sm">
-              {formatCurrency(totalEmployerMatch)} annual employer match across
-              all accounts
-            </span>
-          </div>
-          <table className="mt-2 w-full text-sm">
-            <thead>
-              <tr className="text-muted border-b text-xs">
-                <th className="py-1 text-left font-normal">Account</th>
-                <th className="py-1 text-right font-normal">Employee</th>
-                <th className="py-1 text-right font-normal">Match</th>
-                <th className="py-1 text-right font-normal">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activePeople.flatMap((person) =>
-                person.accountTypes
-                  .filter((a) => showsMatch(a, viewMode))
-                  .map((a) => (
-                    <tr
-                      key={`${person.person.id}-${a.groupKey}`}
-                      className="border-subtle border-b"
-                    >
-                      <td className="py-1.5">
-                        <span className="flex items-center gap-2">
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{
-                              backgroundColor: categoryChartHex(
-                                a.categoryKey,
-                                false,
-                              ),
-                            }}
-                          />
-                          {a.accountType}
-                          {activePeople.length > 1 && (
-                            <span className="text-muted text-xs">
-                              ({person.person.name})
-                            </span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="py-1.5 text-right">
-                        {formatCurrency(
-                          toContributionPeriod(
-                            a.views[viewMode].employeeContrib,
-                            person.checksThisYear,
-                            period,
-                          ),
-                        )}
-                      </td>
-                      <td className="py-1.5 text-right text-emerald-600">
-                        {formatCurrency(
-                          toContributionPeriod(
-                            a.views[viewMode].employerMatch,
-                            person.checksThisYear,
-                            period,
-                          ),
-                        )}
-                      </td>
-                      <td className="py-1.5 text-right font-medium">
-                        {formatCurrency(
-                          toContributionPeriod(
-                            a.views[viewMode].totalContrib,
-                            person.checksThisYear,
-                            period,
-                          ),
-                        )}
-                      </td>
-                    </tr>
-                  )),
-              )}
-              {jointAccountTypes
-                .filter((a) => showsMatch(a, viewMode))
-                .map((a) => (
-                  <tr
-                    key={`joint-${a.groupKey}`}
-                    className="border-subtle border-b"
-                  >
-                    <td className="py-1.5">
-                      <span className="flex items-center gap-2">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{
-                            backgroundColor: categoryChartHex(
-                              a.categoryKey,
-                              false,
-                            ),
-                          }}
-                        />
-                        {a.accountType}
-                        <span className="text-muted text-xs">
-                          ({JOINT_OWNER_LABEL})
-                        </span>
-                      </span>
-                    </td>
-                    <td className="py-1.5 text-right">
-                      {formatCurrency(
-                        toContributionPeriod(
-                          a.views[viewMode].employeeContrib,
-                          avgPeriodsPerYear,
-                          period,
-                        ),
-                      )}
-                    </td>
-                    <td className="py-1.5 text-right text-emerald-600">
-                      {formatCurrency(
-                        toContributionPeriod(
-                          a.views[viewMode].employerMatch,
-                          avgPeriodsPerYear,
-                          period,
-                        ),
-                      )}
-                    </td>
-                    <td className="py-1.5 text-right font-medium">
-                      {formatCurrency(
-                        toContributionPeriod(
-                          a.views[viewMode].totalContrib,
-                          avgPeriodsPerYear,
-                          period,
-                        ),
-                      )}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </Card>
+        <EmployerMatchCard
+          totalEmployerMatch={totalEmployerMatch}
+          people={activePeople}
+          jointAccountTypes={jointAccountTypes}
+          avgPeriodsPerYear={avgPeriodsPerYear}
+          period={period}
+          viewMode={viewMode}
+        />
       )}
 
       {/* Per-person breakdown */}
@@ -756,54 +626,12 @@ export function ContributionsContent() {
 
       {/* Profile comparison */}
       {selectedProfileId && profileData && (
-        <Card title="Profile Comparison" className="mb-6">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-muted border-b text-xs">
-                <th className="py-1 text-left font-normal">Metric</th>
-                <th className="py-1 text-right font-normal">Current</th>
-                <th className="py-1 text-right font-normal">Profile</th>
-                <th className="py-1 text-right font-normal">Delta</th>
-              </tr>
-            </thead>
-            <tbody>
-              {profileRows.map((row) => {
-                const delta = row.profile - row.current;
-                return (
-                  <tr key={row.label} className="border-subtle border-b">
-                    <td className="py-1.5">{row.label}</td>
-                    <td className="py-1.5 text-right">
-                      {formatCurrency(
-                        toContributionPeriod(
-                          row.current,
-                          avgPeriodsPerYear,
-                          period,
-                        ),
-                      )}
-                    </td>
-                    <td className="py-1.5 text-right">
-                      {formatCurrency(
-                        toContributionPeriod(
-                          row.profile,
-                          avgPeriodsPerYear,
-                          period,
-                        ),
-                      )}
-                    </td>
-                    <td
-                      className={`py-1.5 text-right font-medium ${gainLossTextColor(delta)}`}
-                    >
-                      {delta > 0 ? "+" : ""}
-                      {formatCurrency(
-                        toContributionPeriod(delta, avgPeriodsPerYear, period),
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </Card>
+        <ProfileComparisonCard
+          rows={profileRows}
+          inPeriod={(annual) =>
+            toContributionPeriod(annual, avgPeriodsPerYear, period)
+          }
+        />
       )}
     </div>
   );
