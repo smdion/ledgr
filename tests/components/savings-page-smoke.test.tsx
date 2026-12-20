@@ -43,6 +43,42 @@ describe("Savings page", () => {
     expect(screen.getAllByText("New roof").length).toBeGreaterThan(0);
   });
 
+  it("switches the Goals tab between its table and chart, and between its edit tabs", async () => {
+    await page.mount();
+    const view = (name: string) => screen.getByRole("button", { name });
+    expect(view("Table").className).toContain("bg-surface-elevated");
+    fireEvent.click(view("Chart"));
+    expect(view("Chart").className).toContain("bg-surface-elevated");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Paychecks & Growth" }));
+    expect(screen.getByRole("heading", { name: "Pool Growth" })).toBeTruthy();
+
+    // The chosen view and edit tab are kept while Manage is open.
+    fireEvent.click(screen.getByRole("tab", { name: "Manage" }));
+    expect(screen.queryByRole("heading", { name: "Pool Growth" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Goals" }));
+    expect(screen.getByRole("heading", { name: "Pool Growth" })).toBeTruthy();
+    expect(view("Chart").className).toContain("bg-surface-elevated");
+  });
+
+  it("pulls in new pay for the percentage-based funds", async () => {
+    const { db } = page.household();
+    const { savingsGoalProfileAllocations } =
+      await import("@/lib/db/schema-sqlite");
+    const setPercent = (allocationPercent: string | null) => {
+      db.update(savingsGoalProfileAllocations).set({ allocationPercent }).run();
+      page.fresh();
+    };
+    setPercent("10");
+    await page.mount();
+    expect(
+      screen.getByRole("button", { name: "Update % (dollar unchanged)" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Pull In New Pay →" }));
+    expect(await screen.findByText("Pull in new pay")).toBeTruthy();
+    setPercent(null);
+  });
+
   it("creates a fund from the form", async () => {
     await page.mount();
     fireEvent.click(screen.getByRole("tab", { name: "Manage" }));

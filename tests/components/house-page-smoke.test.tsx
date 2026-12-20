@@ -77,6 +77,34 @@ describe("House page", () => {
     expect(screen.getByRole("cell", { name: "2018" })).toBeTruthy();
   });
 
+  it("edits and deletes a home improvement", async () => {
+    const { caller, db } = page.household();
+    const schema = await import("@/lib/db/schema-sqlite");
+    await caller.assets.addHomeImprovement({
+      year: 2021,
+      description: "Deck",
+      cost: 8000,
+    });
+    const { id } = db.select().from(schema.homeImprovementItems).get()!;
+    page.fresh();
+    await page.mount();
+    expect(screen.getByText("($8,000.00 total)")).toBeTruthy();
+    fireEvent.click(screen.getByText("Deck"));
+    fireEvent.change(screen.getByDisplayValue("8000"), {
+      target: { value: "8500" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(mutationCalls("assets.updateHomeImprovement")).toEqual([
+      { id, description: "Deck", cost: 8500 },
+    ]);
+    // Saving closed the row, so its delete button is back.
+    fireEvent.click(screen.getByTitle("Delete"));
+    expect(mutationCalls("assets.deleteHomeImprovement")).toEqual([{ id }]);
+    // The recorded delete, done for real: the later tests start without one.
+    await caller.assets.deleteHomeImprovement({ id });
+    page.fresh();
+  });
+
   it("shows a property tax note whole", async () => {
     const note = "2017 had 2 entries, now added together: $4,000.00, $200.00.";
     await page
