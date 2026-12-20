@@ -11,6 +11,7 @@ import {
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 import { arithmeticMean } from "@/lib/pure/simulation/random";
+import { CLASS_CORRELATIONS } from "@/lib/config/class-correlations";
 import { CLASS_FORECASTS } from "@/lib/config/class-forecasts";
 import { capsFromBaseLimits, withCapsAge } from "../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../helpers/tax-data";
@@ -369,19 +370,16 @@ export const HISTORICAL_CLASSES = [
   { id: 3, name: "US Bonds", meanReturn: 0.055, stdDev: 0.05 },
 ];
 
-/** Correlation data from seed-monte-carlo.ts. */
-export const CORRELATIONS = [
-  { classAId: 1, classBId: 2, correlation: 0.75 },
-  { classAId: 1, classBId: 3, correlation: -0.1 },
-  { classAId: 1, classBId: 4, correlation: 0.0 },
-  { classAId: 1, classBId: 5, correlation: 0.0 },
-  { classAId: 2, classBId: 3, correlation: -0.05 },
-  { classAId: 2, classBId: 4, correlation: 0.0 },
-  { classAId: 2, classBId: 5, correlation: 0.0 },
-  { classAId: 3, classBId: 4, correlation: 0.5 },
-  { classAId: 3, classBId: 5, correlation: 0.3 },
-  { classAId: 4, classBId: 5, correlation: 0.2 },
-];
+/** The shipped correlations (class-correlations.ts) between those classes. */
+export const CORRELATIONS = CLASS_CORRELATIONS.flatMap(
+  ([a, b, correlation]) => {
+    const classA = ASSET_CLASSES.find((c) => c.name === a);
+    const classB = ASSET_CLASSES.find((c) => c.name === b);
+    return classA && classB
+      ? [{ classAId: classA.id, classBId: classB.id, correlation }]
+      : [];
+  },
+);
 
 /** Hybrid glide path: Vanguard TDF accumulation + FIRE retirement (50% equity floor). Matches projection.ts Default preset. */
 export const CURRENT_GLIDE_PATH = [

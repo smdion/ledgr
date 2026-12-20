@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0006_v0114_property_tax_years`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0007_v0114_correlation_source`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                            | PostgreSQL | SQLite |
 | ---- | ------------------------------- | ---------- | ------ |
@@ -17,6 +17,7 @@
 | 0004 | v0114_drop_withdrawal_rate      | yes        | yes    |
 | 0005 | v0114_unknown_gross_income      | yes        | yes    |
 | 0006 | v0114_property_tax_years        | yes        | yes    |
+| 0007 | v0114_correlation_source        | yes        | yes    |
 
 ## Relations
 
@@ -104,6 +105,7 @@ erDiagram
     integer class_a_id FK
     integer class_b_id FK
     numeric_12_6 correlation
+    text source
   }
   asset_class_params {
     serial id PK
@@ -1115,6 +1117,7 @@ erDiagram
 | class_a_id  | integer        | yes      |         | FK → asset_class_params.id (on delete cascade) |
 | class_b_id  | integer        | yes      |         | FK → asset_class_params.id (on delete cascade) |
 | correlation | numeric(12, 6) | yes      |         |                                                |
+| source      | text           |          |         |                                                |
 
 - Unique: (class_a_id, class_b_id)
 

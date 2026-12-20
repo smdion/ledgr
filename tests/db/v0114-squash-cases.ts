@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { snapshotColumns, UpgradePathError } from "../../db-migrate";
 import type { SquashedLine } from "@/lib/db/migrate/squashed-lines";
 import { sampleJournalPoints } from "../helpers/journal-sample";
+import { CASES, CLASSES, reading } from "./correlation-source-cases";
 import { addInventedTag, withoutColumn } from "./invented-tag";
 import {
   centsByYear,
@@ -198,6 +199,27 @@ export function squashCases(db: SquashDatabase): void {
       await db.migrate();
       expect(await stored()).toEqual(MERGED);
     });
+
+    it.each(CASES)(
+      "a v0.11.3 install's correlations: %s",
+      async (_, pairs, after) => {
+        await install(lineHashes);
+        for (const c of CLASSES)
+          await db.exec(
+            `INSERT INTO "asset_class_params" ("id", "name", "mean_return", "std_dev") VALUES (${c.id}, '${c.name}', '${c.mean_return}', '${c.std_dev}')`,
+          );
+        for (const p of pairs)
+          await db.exec(
+            `INSERT INTO "asset_class_correlations" ("id", "class_a_id", "class_b_id", "correlation") VALUES (${p.id}, ${p.class_a_id}, ${p.class_b_id}, '${p.correlation}')`,
+          );
+        const stored = async () =>
+          reading(await db.rows(`SELECT * FROM "asset_class_correlations"`));
+        await db.migrate();
+        expect(await stored()).toEqual(after);
+        await db.migrate();
+        expect(await stored()).toEqual(after);
+      },
+    );
 
     it("a v0.11.3 install moves onto the journal, backed up, every row kept; a second start changes nothing", async () => {
       await install(lineHashes);

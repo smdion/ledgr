@@ -83,12 +83,12 @@ describe("Asset class assumptions — vs published data", () => {
       expect(usIntl!.correlation).toBeLessThan(1.0);
     });
 
-    it("equity-bond correlation is negative (-0.10)", () => {
+    it("equity-bond correlation is within the published history (-0.5 to 0.5)", () => {
       const usBonds = CORRELATIONS.find(
         (c) => c.classAId === 1 && c.classBId === 3,
       );
       expect(usBonds).toBeDefined();
-      expect(usBonds!.correlation).toBeLessThan(0);
+      expect(usBonds!.correlation).toBeLessThan(0.5);
       expect(usBonds!.correlation).toBeGreaterThan(-0.5);
     });
 

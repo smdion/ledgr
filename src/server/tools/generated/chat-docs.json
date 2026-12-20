@@ -1793,10 +1793,10 @@
         "id": "SIM-03",
         "section": "Simulation",
         "computes": "Correlation matrix and its Cholesky factor",
-        "authority": "Cholesky decomposition (standard)",
-        "status": "Verified",
+        "authority": "Cholesky decomposition (standard). The values are Ledgr's own calculation from public market history, 1961 to October 2026: Federal Reserve Board yield curves, Kenneth French's data library, yields from the Deutsche Bundesbank and Japan's Ministry of Finance, and US consumer prices. Stambaugh (1997) joins histories of different lengths.",
+        "status": "Verified (the values were worked out from the fetched sources, December 2026)",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "—"
+        "gaps": "History has long spells of both signs, so one standard error is 0.13 on US stocks with US bonds and up to 0.24 on stocks with TIPS. The bonds are government bonds, and company bonds follow stocks more, so success rates can read a little high. International stocks leave out emerging markets"
       },
       {
         "id": "SIM-04",
@@ -1821,9 +1821,9 @@
         "section": "Simulation",
         "computes": "Return and volatility of each asset class",
         "authority": "Set out in Ledgr's developer docs.",
-        "status": "Verified (returns and volatilities; the correlations are Ledgr's estimate, no source)",
+        "status": "Verified",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "Vanguard's forecasts assume 2.0% inflation. A plan keeps its own rate, so a plan above 2.0% gets a lower real return than Vanguard's forecast implies. The correlations between classes cite no source"
+        "gaps": "Vanguard's forecasts assume 2.0% inflation. A plan keeps its own rate, so a plan above 2.0% gets a lower real return than Vanguard's forecast implies"
       },
       {
         "id": "SIM-07",
@@ -3217,7 +3217,7 @@
       "section": "Technical Details",
       "heading": "Asset class parameters",
       "text": [
-        "These are Vanguard's 30-year forecasts, October 31, 2026. Half of Vanguard's simulated futures did better, half worse. They assume 2.0% inflation. Your plan keeps its own inflation rate, so a higher one lowers what these returns buy. How the classes move together is Ledgr's own estimate. Your values are in Simulation Assumptions on the Retirement page. Every glide path reads these same figures."
+        "These are Vanguard's 30-year forecasts, October 31, 2026. Half of Vanguard's simulated futures did better, half worse. They assume 2.0% inflation. Your plan keeps its own inflation rate, so a higher one lowers what these returns buy. Your values are in Simulation Assumptions on the Retirement page."
       ]
     },
     {

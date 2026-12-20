@@ -16,6 +16,14 @@ import {
   CLASS_FORECAST_SOURCE,
   CLASS_FORECASTS,
 } from "@/lib/config/class-forecasts";
+import {
+  CLASS_CORRELATIONS,
+  CORRELATION_YEARS,
+} from "@/lib/config/class-correlations";
+import {
+  buildCorrelationMatrix,
+  choleskyFactor,
+} from "@/lib/pure/simulation/random";
 import type { BuiltInMix } from "@/lib/config/published-mix";
 import { COMPOSITION_BUCKET_VALUES } from "@/lib/config/enum-values";
 
@@ -295,5 +303,35 @@ describe("the shipped presets match what the pages state", () => {
       expect(c.kind, c.name).toBe("compounded");
       expect(c.source, c.name).toContain(CLASS_FORECAST_SOURCE.date);
     }
+  });
+
+  it("correlations: the values the methodology page lists, from the years it names", () => {
+    const listed = (rows: readonly (readonly [string, string, number])[]) =>
+      rows.map(([a, b, value]) => [...[a, b].sort(), value].join("/")).sort();
+    expect(
+      listed(
+        file.asset_class_correlations.map(
+          (r) => [r.class_a, r.class_b, r.correlation] as const,
+        ),
+      ),
+    ).toEqual(listed(CLASS_CORRELATIONS));
+    for (const r of file.asset_class_correlations)
+      expect(r.source).toContain(CORRELATION_YEARS);
+  });
+
+  it("correlations: some set of returns can have them, with room to spare", () => {
+    const classes = file.asset_class_params.map((c, id) => ({ id, ...c }));
+    const id = (name: string) => classes.find((c) => c.name === name)!.id;
+    const matrix = buildCorrelationMatrix(
+      classes,
+      file.asset_class_correlations.map((r) => ({
+        classAId: id(r.class_a),
+        classBId: id(r.class_b),
+        correlation: r.correlation,
+      })),
+    );
+    const factor = choleskyFactor(matrix)!;
+    for (const [i, row] of factor.entries())
+      expect(row[i]).toBeGreaterThan(0.25);
   });
 });

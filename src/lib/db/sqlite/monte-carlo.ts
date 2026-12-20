@@ -67,6 +67,9 @@ export const assetClassCorrelations = sqliteTable(
       .notNull()
       .references(() => assetClassParams.id, { onDelete: "cascade" }),
     correlation: decimalText("correlation").notNull(),
+    /** Where the value comes from, or that it was set on this install. Null: no converter or
+     *  seed has marked the row. */
+    source: text("source"),
   },
   (table) => [
     uniqueIndex("asset_class_correlations_pair_idx").on(

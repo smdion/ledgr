@@ -82,6 +82,7 @@ import { FI_RATE_CONVERTER, FI_RATE_TAG } from "./v0113-fi-rate";
 import { PUBLISHED_MIXES_TAG_CONVERTERS } from "./v0113-published-mixes";
 import { VANGUARD_RETURNS_TAG_CONVERTERS } from "./v0113-vanguard-returns";
 import { PROPERTY_TAX_YEARS_TAG_CONVERTERS } from "./v0114-property-tax-years";
+import { CORRELATION_SOURCE_TAG_CONVERTERS } from "./v0114-correlation-source";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -90,8 +91,7 @@ export type { ConverterResult, Reference } from "./converter-writes";
 export type DataConverter = {
   /** The tables it reads; one that doesn't exist reads as absent. */
   readonly tables: readonly string[];
-  /** Before the tag's SQL (it drops what the converter reads) or after it
-   *  (it adds what the converter writes). */
+  /** Before the tag's SQL (it drops what the converter reads) or after (it adds what it writes). */
   readonly runs: "beforeSql" | "afterSql";
   /** The tables it may insert into (grows) or delete from (shrinks): the
    *  runners refuse any other, and scripts/test-migration.sh allows these.
@@ -112,8 +112,7 @@ export type DataConverter = {
   readonly refusals?: Readonly<Record<string, RefusalText>>;
 };
 
-/** A tag's converter, or several that run in order, each over a fresh read
- *  of its tables. */
+/** A tag's converter, or several that run in order, each over a fresh read of its tables. */
 export type TagConverters = DataConverter | readonly DataConverter[];
 
 /** Migration tag → its converters, in journal order: the restore step runs
@@ -154,6 +153,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   ...PUBLISHED_MIXES_TAG_CONVERTERS,
   ...VANGUARD_RETURNS_TAG_CONVERTERS,
   ...PROPERTY_TAX_YEARS_TAG_CONVERTERS,
+  ...CORRELATION_SOURCE_TAG_CONVERTERS,
 };
 
 type Phase = DataConverter["runs"];

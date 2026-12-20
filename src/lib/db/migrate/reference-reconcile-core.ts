@@ -291,12 +291,10 @@ export function sameReferenceValue(
   return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 }
 
-/** Where a reconcile's figures come from: the file shipped with this
- *  version, or a community update an admin approved. */
+/** A reconcile's figures: the file shipped with this version, or an admin-approved update. */
 export type RefMode = "seed" | "community";
 
-/** One figure the reconcile added or changed (notes-only changes aren't
- *  listed). `key` names the row, e.g. "2026|ira_limit". */
+/** A figure the reconcile added or changed, notes aside. `key`: the row, e.g. "2026|ira_limit". */
 export type RefChange = {
   table: string;
   key: string;
@@ -556,6 +554,7 @@ export type SimulationPresetsFile = {
     class_a: string;
     class_b: string;
     correlation: number;
+    source: string;
   }[];
   asset_class_buckets: { bucket: string; asset_class: string }[];
   mc_presets: {
@@ -655,6 +654,7 @@ function* presetSeedSteps(
       class_a_id: classId.get(r.class_a),
       class_b_id: classId.get(r.class_b),
       correlation: dec(r.correlation),
+      source: r.source,
     });
     inserted++;
   }

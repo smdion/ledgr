@@ -67,6 +67,9 @@ export const assetClassCorrelations = pgTable(
       .notNull()
       .references(() => assetClassParams.id, { onDelete: "cascade" }),
     correlation: decimal("correlation", { precision: 12, scale: 6 }).notNull(),
+    /** Where the value comes from, or that it was set on this install. Null: no converter or
+     *  seed has marked the row. */
+    source: text("source"),
   },
   (table) => [
     uniqueIndex("asset_class_correlations_pair_idx").on(

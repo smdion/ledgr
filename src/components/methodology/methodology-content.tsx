@@ -187,9 +187,8 @@ export function MethodologyContent() {
           {CLASS_FORECAST_SOURCE.date}. Half of Vanguard&apos;s simulated
           futures did better, half worse. They assume 2.0% inflation. Your plan
           keeps its own inflation rate, so a higher one lowers what these
-          returns buy. How the classes move together is Ledgr&apos;s own
-          estimate. Your values are in Simulation Assumptions on the Retirement
-          page. Every glide path reads these same figures.
+          returns buy. Your values are in Simulation Assumptions on the
+          Retirement page.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
