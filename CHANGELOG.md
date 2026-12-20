@@ -94,6 +94,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **Performance states a gain that differs from its row's other figures on a quiet line,** not as a warning. Update Performance keeps a difference you accepted.
 - **The plan report, Recommendations and the chat give the Spending raise and what your Retirement budget will buy** for every strategy, not only those that use the raise.
 - **For a household already retired, Retirement's balance card is named "Portfolio at Year End",** which is what it shows.
+- **A year's unmet need says "(before tax)" when it is counted before tax.** That happens when your strategy sizes the year's withdrawal from your balance: the unmet need is then the withdrawal Ledgr couldn't make. The chart's year box, the table's tips and notices and the chat say so. No amount changes.
 - **Under the Simulation's correlation table, a line says where the values come from:** market history, Ledgr's older estimates, or your own numbers. Methodology lists the sources.
 
 ### Fixed
@@ -131,6 +132,7 @@ This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists toda
 - Simulation, Coast FIRE and strategy comparison answers no longer have `spendingStabilityRate`.
 - `projection.computeSimulation`'s `simulationInputs` gains `correlationSources`: `history` (the years, or null), `estimate`, and `own` (pairs of class names).
 - `projectionByYear[].gapDraw.warnings` is gone from `projection.computeProjection` and from each Simulation or Coast FIRE run's `deterministicProjection`. Read the year's `warnings`, which held the same notes.
+- `projectionByYear[]` in the same answers gains `unmetNeedBasis`: `"before_tax"` or `"after_tax"`, set with `unmetNeed`.
 - The Authentik group names are saved with `settings.rbacGroups.save`. The general settings procedure refuses them.
 - A year's gross income, and a balance in `netWorth.computeComparison`, can be `null`.
 - A request to `/api/trpc` can hold up to 4 MB.
