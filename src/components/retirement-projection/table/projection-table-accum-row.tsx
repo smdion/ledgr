@@ -4,7 +4,7 @@ import { useScrollToFocus } from "@/components/ui/focus-target";
 import { Tooltip } from "@/components/ui/tooltip";
 import { BalanceCell } from "./balance-cell";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
-import { taxTypeLabel } from "@/lib/config/display-labels";
+import { taxTypeLabel, type Worded } from "@/lib/config/display-labels";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
@@ -67,7 +67,7 @@ import { inColumn, inTaxBucket, rowsShown } from "./parts-shown.model";
 type AccumulationRowProps = {
   /** A link landed on this year — scrolled to and ringed. */
   focused?: boolean;
-  yr: EngineAccumulationYear;
+  yr: Worded<EngineAccumulationYear>;
   state: ProjectionState;
   parentCategoryFilter?: string;
   /** Rate counts the employer match (the shared savings-rate switch). */

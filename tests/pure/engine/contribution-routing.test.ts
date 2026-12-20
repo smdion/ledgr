@@ -27,6 +27,7 @@ import {
   paysInto,
 } from "../fixtures/engine-fixtures";
 import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
+import { noteTexts } from "../../helpers/note-texts";
 
 /** The IRA's 7,000 limit and no catch-up, for the retirement report's year caps. */
 const IRA_CAPS = capsFromBaseLimits({ baseLimits: { ira: 7_000 } });
@@ -74,7 +75,9 @@ describe("routeWaterfall", () => {
       makeYearLimits(),
       makeEmployerMatch(),
     );
-    expect(warnings.some((w) => w.includes("No account order"))).toBe(true);
+    expect(
+      noteTexts(warnings).some((w) => w.includes("No account order")),
+    ).toBe(true);
   });
 
   it("respects artificial account caps", () => {
@@ -484,7 +487,7 @@ describe("routeFromSpecs — IRS caps per person", () => {
     expect(k.irsLimit).toBe(40000); // each person's limit, once
     expect(overflow).toEqual({ Retirement: 5000, Portfolio: 0 });
     expect(slotFor(slots, "brokerage")!.employeeContrib).toBe(5000);
-    expect(warnings.join(" ")).toContain("Avery");
+    expect(noteTexts(warnings).join(" ")).toContain("Avery");
   });
 
   it("carries each spec's overflow under its own parent", () => {
@@ -533,7 +536,7 @@ describe("routeFromSpecs — IRS caps per person", () => {
     );
     expect(slotFor(slots, "401k")!.employeeContrib).toBe(12000);
     expect(overflow).toEqual({ Retirement: 3000, Portfolio: 0 });
-    expect(warnings.join(" ")).toContain("account limit");
+    expect(noteTexts(warnings).join(" ")).toContain("account limit");
   });
 
   it("keeps Portfolio money first under the account cap: only what it holds over the cap overflows as Portfolio", () => {

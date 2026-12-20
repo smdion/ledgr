@@ -1,10 +1,7 @@
 /** Advisor report action items, from structured engine and simulation fields only, never
- *  by matching `warnings[]` text; the engine's warnings pass through verbatim as
+ *  by matching `warnings[]` text; the run's worded notes pass through verbatim as
  *  disclosures. */
-import type {
-  ProjectionResult,
-  EngineDecumulationYear,
-} from "@/lib/pure/engine/types/index";
+import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { formatPercent } from "@/lib/utils/format";
@@ -16,7 +13,7 @@ interface ActionItem {
 
 export interface ActionItemsSection {
   items: ActionItem[];
-  /** Engine-generated warning strings, passed through verbatim — NOT
+  /** The run's notes as worded, passed through verbatim — NOT
    *  parsed into recommendations above. Disclosure only. */
   disclosures: string[];
 }
@@ -24,7 +21,7 @@ export interface ActionItemsSection {
 const PENALTY_SHORTFALL_RATE_THRESHOLD = 0.05;
 
 export function buildActionItems(
-  projectionResult: ProjectionResult,
+  projectionResult: { warnings: readonly string[] },
   mcResult: MonteCarloResult,
   decumulationYears: EngineDecumulationYear[],
 ): ActionItemsSection {

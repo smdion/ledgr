@@ -49,6 +49,7 @@ import {
   type LedgerHousehold,
   type LedgerInputOptions,
 } from "../../fixtures/engine-ledgers/load";
+import { noteTexts } from "../../helpers/note-texts";
 
 /** Gross-up convergence, carried into the tax (see the header). */
 const GROSS_UP = 1;
@@ -516,7 +517,7 @@ describe("answer key: the plan's last year (verdict E7)", () => {
       (r) => r.phase === "decumulation",
     );
     expect(spending.map((r) => r.year)).toEqual([2040]);
-    expect(result.warnings.join()).not.toMatch(/never be reached/);
+    expect(noteTexts(result.warnings).join()).not.toMatch(/never be reached/);
   });
 });
 

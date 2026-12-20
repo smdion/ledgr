@@ -50,6 +50,7 @@ import {
   withAccountsAndSpecs,
   withRothConversions,
 } from "../fixtures/engine-arbitraries";
+import { noteTexts } from "../../helpers/note-texts";
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -511,8 +512,8 @@ describe("engine invariants", () => {
                 ) / 100;
               // If the engine flagged an RMD shortfall warning, the Traditional
               // balance was insufficient — skip this year (capacity issue, not a bug).
-              const hasShortfallWarning = year.warnings?.some(
-                (w: string) => w.includes("RMD") && w.includes("SHORTFALL"),
+              const hasShortfallWarning = noteTexts(year.warnings).some(
+                (w) => w.includes("RMD") && w.includes("SHORTFALL"),
               );
               if (hasShortfallWarning || diff > year.rmdAmount * 0.05) continue;
               const tolerance = Math.max(year.rmdAmount * 0.02, 10);
@@ -534,8 +535,8 @@ describe("engine invariants", () => {
             if (year.rmdAmount > 0) {
               // Skip years where the engine flagged an RMD shortfall warning
               // (Traditional balance was insufficient — capacity issue, not a bug)
-              const hasShortfallWarning = year.warnings?.some(
-                (w: string) => w.includes("RMD") && w.includes("SHORTFALL"),
+              const hasShortfallWarning = noteTexts(year.warnings).some(
+                (w) => w.includes("RMD") && w.includes("SHORTFALL"),
               );
               if (hasShortfallWarning) continue;
               const shortfall =
@@ -2514,7 +2515,7 @@ describe("engine invariants", () => {
               `${y.year} Portfolio basis`,
             ).toBeCloseTo(5500, 0);
           expect(
-            (y.warnings ?? []).filter((w) => w.includes("brokerage basis")),
+            noteTexts(y.warnings).filter((w) => w.includes("brokerage basis")),
             `${y.year}`,
           ).toEqual([]);
         }
@@ -2524,7 +2525,7 @@ describe("engine invariants", () => {
         const years = calculateProjection(input).projectionByYear;
         for (const y of years)
           expect(
-            (y.warnings ?? []).filter((w) => w.includes("brokerage basis")),
+            noteTexts(y.warnings).filter((w) => w.includes("brokerage basis")),
             `${y.year}`,
           ).toEqual([]);
         return years;

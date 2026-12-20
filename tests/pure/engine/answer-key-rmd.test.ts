@@ -90,6 +90,7 @@ import type {
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { acct, household } from "../fixtures/two-person-household";
 import { noPortfolioMoney } from "../fixtures/no-held-ledger";
+import { noteTexts } from "../../helpers/note-texts";
 
 // ---------------------------------------------------------------------------
 // Inputs: invented owners
@@ -501,7 +502,7 @@ describe("answer key: the RMD amount", () => {
     const r = ownerRmds([{ personId: 1, required: 10_000 }], [], 0);
     cents(r.rmdShortfallAmount, 10_000);
     expect(r.warnings).toHaveLength(1);
-    expect(r.warnings[0]).toContain("~$2500");
+    expect(noteTexts(r.warnings)[0]).toContain("~$2500");
   });
 
   it("ret/R31 [RET-07] shortfall 0: excise 0", () => {

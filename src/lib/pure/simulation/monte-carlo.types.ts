@@ -3,6 +3,7 @@
 import type { PlanFailureReason } from "../retirement/plan-outcome";
 import type { ProjectionInput, ProjectionResult } from "../engine/types/index";
 import type { ExampleRuns } from "./example-runs";
+import type { WordedRun } from "../../config/display-labels/projection-notes";
 
 /** A year's values across the trials: the median and the middle half. */
 export type MiddleHalf = { p25: number; p50: number; p75: number };
@@ -137,8 +138,8 @@ export type MonteCarloResult = {
   /** Percentile bands for fan chart (one entry per projection year). */
   percentileBands: MonteCarloPercentileBand[];
 
-  /** The deterministic projection (current engine output) for comparison. */
-  deterministicProjection: ProjectionResult;
+  /** The deterministic projection (current engine output, its notes worded) for comparison. */
+  deterministicProjection: WordedRun<ProjectionResult>;
 
   /** Distribution of key outcomes. */
   distributions: {

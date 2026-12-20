@@ -1,5 +1,6 @@
 /* eslint-disable no-restricted-syntax -- as unknown as casts required to build minimal ProjectionResult/MonteCarloResult/EngineDecumulationYear fixtures without satisfying every unrelated field of the full engine types */
 import { describe, it, expect } from "vitest";
+import type { Worded } from "@/lib/config/display-labels";
 import { buildActionItems } from "@/lib/pure/advice/report/action-items";
 import type {
   ProjectionResult,
@@ -8,8 +9,8 @@ import type {
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 
 function projectionResult(
-  overrides: Partial<ProjectionResult> = {},
-): ProjectionResult {
+  overrides: Partial<Worded<ProjectionResult>> = {},
+): Worded<ProjectionResult> {
   return {
     projectionByYear: [],
     firstOverflowYear: null,
@@ -22,7 +23,7 @@ function projectionResult(
     accountDepletions: [],
     warnings: [],
     ...overrides,
-  } as unknown as ProjectionResult;
+  } as unknown as Worded<ProjectionResult>;
 }
 
 function distribution(median: number) {

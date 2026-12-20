@@ -18,6 +18,7 @@ import {
   portfolioRoth,
   portfolioSavingSpecs,
 } from "../fixtures/gap-year-couple";
+import { noteTexts } from "../../helpers/note-texts";
 
 const rowOf = (input: ProjectionInput, y: number) =>
   calculateProjection(input).projectionByYear.find((r) => r.year === y)!;
@@ -109,7 +110,9 @@ describe("a gap year's one-time expense", () => {
     expect(saved(withExpense)).toBe(6000);
     expect(withExpense.totalEmployee).toBe(without.totalEmployee);
     expect(
-      withExpense.warnings.some((w) => w.includes("Portfolio saving")),
+      noteTexts(withExpense.warnings).some((w) =>
+        w.includes("Portfolio saving"),
+      ),
     ).toBe(false);
     expect(withExpense.gapDraw?.need).toBe(without.gapDraw?.need);
     expect(withExpense.gapDraw?.withdrawal).toBe(without.gapDraw?.withdrawal);

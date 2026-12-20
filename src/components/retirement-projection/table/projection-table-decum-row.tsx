@@ -4,7 +4,7 @@ import { useScrollToFocus } from "@/components/ui/focus-target";
 import { Tooltip } from "@/components/ui/tooltip";
 import { BalanceCell } from "./balance-cell";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
-import { taxTypeLabel } from "@/lib/config/display-labels";
+import { taxTypeLabel, type Worded } from "@/lib/config/display-labels";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -78,7 +78,7 @@ import {
 type DecumulationRowProps = {
   /** A link landed on this year — scrolled to and ringed. */
   focused?: boolean;
-  yearRow: EngineDecumulationYear;
+  yearRow: Worded<EngineDecumulationYear>;
   state: ProjectionState;
   parentCategoryFilter?: string;
   isPhaseTransition: boolean;

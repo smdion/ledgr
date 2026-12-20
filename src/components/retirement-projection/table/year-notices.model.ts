@@ -1,5 +1,6 @@
 /** A table row's notices: the year's unmet need and pay left out, worded from
  *  the year's own facts, then the engine's warnings. */
+import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import { gapUnmetNeedMaterial, moneyGone } from "@/lib/pure/engine";
 import { PAY_LEFT_OUT_NOTE } from "@/lib/config/display-labels/retirement-projection";
@@ -50,7 +51,7 @@ export function unmetNeedNotice(
 /** The row's notices: the year's unmet need first, then its pay left out, then the engine's
  *  warnings. */
 export function yearNotices(
-  year: EngineYearProjection,
+  year: Worded<EngineYearProjection>,
   deflate: ProjectionState["deflate"],
 ): string[] {
   const unmet = unmetNeedNotice(year, deflate);

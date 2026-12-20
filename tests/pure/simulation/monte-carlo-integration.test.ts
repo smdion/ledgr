@@ -19,6 +19,7 @@ import type {
   MonteCarloInput,
 } from "@/lib/pure/simulation/monte-carlo.types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
+import { noteTexts } from "../../helpers/note-texts";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
@@ -536,7 +537,7 @@ describe("monte carlo integration", () => {
 
     // No reconciliation/shortfall diagnostics fire in either phase.
     for (const y of years) {
-      const badWarnings = y.warnings.filter(
+      const badWarnings = noteTexts(y.warnings).filter(
         (w) =>
           w.includes("indBal/acctBal reconciliation") ||
           w.includes("Individual-account shortfall"),

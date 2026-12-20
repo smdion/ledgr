@@ -21,6 +21,11 @@ import {
   within,
 } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  wordedRun,
+  type Worded,
+  type WordedRun,
+} from "@/lib/config/display-labels/projection-notes";
 import { calculateProjection } from "@/lib/pure/engine";
 import type {
   EngineAccumulationYear,
@@ -91,7 +96,7 @@ const mcCellOpts = (state: ProjectionState): RenderSimulationCellOptions => ({
   renderTooltip: state.renderTooltip,
 });
 
-let projection: ProjectionResult;
+let projection: WordedRun<ProjectionResult>;
 let state: ProjectionState;
 
 function yearOf<P extends "accumulation" | "decumulation">(
@@ -101,8 +106,8 @@ function yearOf<P extends "accumulation" | "decumulation">(
   const yr = projection.projectionByYear.find((y) => y.year === year)!;
   expect(yr.phase).toBe(phase);
   return yr as P extends "accumulation"
-    ? EngineAccumulationYear
-    : EngineDecumulationYear;
+    ? Worded<EngineAccumulationYear>
+    : Worded<EngineDecumulationYear>;
 }
 
 function renderAccum(year: number) {
@@ -156,7 +161,7 @@ function tooltipOf(cell: HTMLElement): string {
 }
 
 beforeAll(() => {
-  projection = calculateProjection(annAndBo());
+  projection = wordedRun(calculateProjection(annAndBo()));
   state = stateFor(projection);
 });
 
@@ -183,14 +188,16 @@ describe("AccumulationRow smoke", () => {
   });
 
   it("a gap year that stops saving reads HOLD", () => {
-    projection = calculateProjection(annAndBo({ gapYearStopSaving: true }));
+    projection = wordedRun(
+      calculateProjection(annAndBo({ gapYearStopSaving: true })),
+    );
     state = stateFor(projection);
     try {
       const { yr, row } = renderAccum(2030);
       expect(yr.savingStopped).toBe(true);
       expect(within(row).getAllByRole("cell")[1]).toHaveTextContent("HOLD");
     } finally {
-      projection = calculateProjection(annAndBo());
+      projection = wordedRun(calculateProjection(annAndBo()));
       state = stateFor(projection);
     }
   });
@@ -207,7 +214,7 @@ describe("AccumulationRow tax-type contribution cells", () => {
   function contributionCells(personFilter: "all" | number, boShared = false) {
     const { input, contributionSpecs } = cappedEarners(boShared);
     const saved = { projection, state };
-    projection = calculateProjection(input);
+    projection = wordedRun(calculateProjection(input));
     state = {
       ...stateFor(projection, personFilter, contributionSpecs),
       contributionView: "taxType",
@@ -375,17 +382,19 @@ describe("DecumulationRow withdrawal cells under a person filter", () => {
 
   it("a person's tax-type withdrawal tooltip nets no household lump sum its cell leaves out", () => {
     const saved = projection;
-    projection = calculateProjection(
-      annAndBo({
-        decumulationOverrides: [
-          {
-            year: 2033,
-            lumpSums: [
-              { amount: 50000, targetAccount: "brokerage", label: "Gift" },
-            ],
-          },
-        ],
-      }),
+    projection = wordedRun(
+      calculateProjection(
+        annAndBo({
+          decumulationOverrides: [
+            {
+              year: 2033,
+              lumpSums: [
+                { amount: 50000, targetAccount: "brokerage", label: "Gift" },
+              ],
+            },
+          ],
+        }),
+      ),
     );
     try {
       const drawn = boDraw();

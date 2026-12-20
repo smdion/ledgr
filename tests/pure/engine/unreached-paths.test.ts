@@ -27,6 +27,7 @@ import {
 } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
 import { matchWithoutPool } from "../fixtures/match-without-pool";
+import { noteTexts } from "../../helpers/note-texts";
 
 const FILE = path.join(__dirname, "__pins__", "unreached-paths.json");
 const WRITE = process.env.LEDGR_BASELINE_WRITE === "1";
@@ -588,7 +589,9 @@ describe("an RMD paid whole from Portfolio money adds nothing to the draw (RX1)"
     expect(y.rmdShortfallAmount).toBe(0);
     expect(y.totalTraditionalWithdrawal).toBe(0);
     expect(y.niitAmount).toBeGreaterThan(0);
-    expect(y.warnings.some((w) => w.startsWith("RMD SHORTFALL"))).toBe(false);
+    expect(
+      noteTexts(y.warnings).some((w) => w.startsWith("RMD SHORTFALL")),
+    ).toBe(false);
   });
 
   it("D1: nothing was added, so routing wasn't overridden and nothing is RMD excess", () => {

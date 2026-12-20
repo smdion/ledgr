@@ -2121,9 +2121,6 @@
     }
   },
   "src/components/retirement-projection/table/projection-table.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     },

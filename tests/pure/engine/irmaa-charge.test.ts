@@ -12,6 +12,7 @@ import {
   settleIrmaaCharge,
   type IrmaaCharge,
 } from "@/lib/pure/engine/projection-year-handlers/irmaa-charge";
+import { noteTexts } from "../../helpers/note-texts";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { fundingShortfallForYear } from "@/lib/pure/engine/projection-year-handlers/funding-shortfall";
 
@@ -211,7 +212,7 @@ describe("settleIrmaaCharge: a surcharge read from a working year", () => {
     // 300,000 Single: the fourth tier, 6,355.20 (CMS 2026).
     const charge = settle(true, 300_000);
     expect(charge.cost).toBeCloseTo(6355.2, 2);
-    expect(charge.warnings).toEqual([
+    expect(noteTexts(charge.warnings)).toEqual([
       "IRMAA 2028: $6,355 surcharge from 2026 working-year income ($300,000 MAGI). Stopping work is a life-changing event: file Form SSA-44 and Social Security can use your lower income instead.",
     ]);
   });

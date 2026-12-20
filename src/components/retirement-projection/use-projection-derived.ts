@@ -444,7 +444,7 @@ export function useProjectionDerived(
 
   // --- Milestone filtering ---
   const getFilteredYears = useCallback(
-    (years: EngineYearProjection[]) => {
+    (years: NonNullable<typeof result>["projectionByYear"]) => {
       if (showAllYears) return years;
       if (years.length === 0) return [];
       const milestones = new Set<number>();

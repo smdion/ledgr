@@ -10,7 +10,6 @@ import { useSavingsRateOptions } from "@/lib/hooks/use-savings-rate-options";
 import { Toggle } from "@/components/ui/toggle";
 import { PillBtn, LabeledPillGroup } from "../pill-btn";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
-import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import {
   getAccountSegments,
   getAllCategories,
@@ -382,7 +381,7 @@ export function ProjectionTable({
                   return (
                     <DecumulationRow
                       key={yearRow.year}
-                      yearRow={yearRow as EngineDecumulationYear}
+                      yearRow={yearRow}
                       focused={focused}
                       state={state}
                       parentCategoryFilter={parentCategoryFilter}

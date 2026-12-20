@@ -25,6 +25,7 @@ import {
   settleConversion,
   withIrmaaCap,
 } from "../fixtures/conversion-parts";
+import { noteTexts } from "../../helpers/note-texts";
 
 /** No lump sums or other flows reach a slice the parts don't cover. */
 const NO_FLOWS = {
@@ -431,8 +432,8 @@ describe("checkIrmaa", () => {
     );
     expect(result.irmaaCost).toBeCloseTo(1148.4, 2);
     expect(result.warnings.length).toBeGreaterThan(0);
-    expect(result.warnings[0]).toContain("IRMAA");
-    expect(result.warnings[0]).toBe(
+    expect(noteTexts(result.warnings)[0]).toContain("IRMAA");
+    expect(noteTexts(result.warnings)[0]).toBe(
       "IRMAA: the 2026 Roth conversion of $20000 pushed 2026 MAGI over the $218,000 cliff — $1,148.4/yr surcharge a person",
     );
   });
@@ -608,8 +609,8 @@ describe("checkAca", () => {
     expect(result.acaStatus).toBe("lost");
     expect(result.acaMagiHeadroom).toBe(0);
     expect(result.warnings.length).toBeGreaterThan(0);
-    expect(result.warnings[0]).toContain("ACA");
-    expect(result.warnings[0]).toContain("cliff");
+    expect(noteTexts(result.warnings)[0]).toContain("ACA");
+    expect(noteTexts(result.warnings)[0]).toContain("cliff");
   });
 
   it("reads the ACA MAGI to the cent, whatever the term order (exactly at the cliff)", () => {
@@ -646,8 +647,8 @@ describe("checkAca", () => {
     const result = checkAca(
       makeAcaInput({ totalTraditionalWithdrawal: 80000 }),
     );
-    expect(result.warnings[0]).toContain("sourcing");
-    expect(result.warnings[0]).toContain("less from brokerage");
+    expect(noteTexts(result.warnings)[0]).toContain("sourcing");
+    expect(noteTexts(result.warnings)[0]).toContain("less from brokerage");
   });
 
   it("warning omits the brokerage attribution when brokerage gains can't cover the overage", () => {
@@ -659,7 +660,7 @@ describe("checkAca", () => {
       }),
     );
     expect(result.acaStatus).toBe("lost");
-    expect(result.warnings[0]).not.toContain("sourcing");
+    expect(noteTexts(result.warnings)[0]).not.toContain("sourcing");
   });
 
   it("includes Roth conversion in MAGI calculation", () => {

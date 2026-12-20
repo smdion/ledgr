@@ -23,6 +23,7 @@ import {
   returnRates,
   stoppedZeroRateCouple,
 } from "../fixtures/gap-year-couple";
+import { noteTexts } from "../../helpers/note-texts";
 
 const year = (i: ProjectionInput, y: number) => {
   const row = calculateProjection(i).projectionByYear.find(
@@ -440,7 +441,7 @@ describe("a gap year's Portfolio saving", () => {
     const saved = row.individualAccountBalances.find(
       (a) => a.name === "Bo Portfolio Roth",
     )?.contribution;
-    const skipWarning = row.warnings.find((w) =>
+    const skipWarning = noteTexts(row.warnings).find((w) =>
       w.includes("Portfolio saving"),
     );
     return { row, saved, skipWarning };
@@ -498,7 +499,7 @@ describe("a gap year's brokerage ramp", () => {
     const row = year(couple(ramp), 2031);
     expect(row.brokerageRampContribution).toBe(0);
     expect(row.gapDraw?.need).toBe(56590);
-    expect(row.warnings).toContain(skipped);
+    expect(noteTexts(row.warnings)).toContain(skipped);
   });
 
   it("Simple mode saves no ramp", () => {
@@ -521,9 +522,9 @@ describe("a gap year's brokerage ramp", () => {
     };
     const row = year(toSimpleTaxMode(couple(ramp), parts), 2031);
     expect(row.brokerageRampContribution).toBe(0);
-    expect(row.warnings.some((w) => w.includes("Portfolio saving"))).toBe(
-      false,
-    );
+    expect(
+      noteTexts(row.warnings).some((w) => w.includes("Portfolio saving")),
+    ).toBe(false);
   });
 
   it("landing in a Portfolio brokerage it is Portfolio saving: skipped and warned", () => {
@@ -540,6 +541,6 @@ describe("a gap year's brokerage ramp", () => {
     );
     expect(row.brokerageRampContribution).toBe(0);
     expect(row.gapDraw?.need).toBe(56590);
-    expect(row.warnings).toContain(skipped);
+    expect(noteTexts(row.warnings)).toContain(skipped);
   });
 });

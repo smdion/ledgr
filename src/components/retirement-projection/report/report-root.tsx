@@ -2,6 +2,7 @@
  *  narrative once (lib/pure/advice/report) and renders each section. Mounted
  *  only after `checkReportGate` passes, so `mcResult` is always real. */
 import { trpc } from "@/lib/trpc";
+import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import type { PerPersonSettings } from "@/components/retirement/sections/types";
@@ -33,7 +34,7 @@ export function ReportRoot({
   perPersonSettings,
   bracketOptimizerResult,
 }: {
-  projectionResult: ProjectionResult;
+  projectionResult: Worded<ProjectionResult>;
   mcResult: MonteCarloResult;
   deflate: (value: number, year: number) => number;
   coastFire: ReportCoastFire;

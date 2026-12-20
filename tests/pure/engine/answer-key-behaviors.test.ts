@@ -36,6 +36,7 @@ import { acct, household } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
 import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
+import { noteTexts } from "../../helpers/note-texts";
 import { capEffectiveContribs } from "@/lib/pure/contributions/cap-pass";
 import { withLeftThisYear } from "@/lib/pure/contributions/cap-request";
 
@@ -1054,9 +1055,11 @@ describe("answer key: retiring this year with no earner (EN3)", () => {
   // with no work months is left out of a retirement year, so that one is.
   it("engine/EN3-warning [ENG-04] only a projection retired from year 0 with none of it worked is warned it is all retirement", () => {
     const warned = (overrides: Parameters<typeof household>[1]) =>
-      calculateProjection(
-        household(IRA(), { retirementYear: 2026, ...overrides }),
-      ).warnings.some((w) => w.includes("entire projection"));
+      noteTexts(
+        calculateProjection(
+          household(IRA(), { retirementYear: 2026, ...overrides }),
+        ).warnings,
+      ).some((w) => w.includes("entire projection"));
     expect(warned({})).toBe(true);
     expect(warned({ currentSalary: 100_000 })).toBe(true);
     expect(

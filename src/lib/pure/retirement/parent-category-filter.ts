@@ -8,21 +8,25 @@ import {
   isTaxFreeBucket,
   isPreTaxType,
 } from "@/lib/config/account-types";
+import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import { accountBalancesOf } from "@/lib/pure/accounts/account-balances-of";
 import { taxBucketsOf } from "@/lib/pure/accounts/tax-buckets-of";
 import { roundToCents, safeDivide } from "@/lib/utils/math";
 import { ownSaving } from "./own-saving";
 import { inMoneyParent } from "@/lib/config/in-money-parent";
 
-// ---------------------------------------------------------------------------
-// Year-level parentCategory filter
-// ---------------------------------------------------------------------------
-
 type SliceTotal = EngineYearProjection["sliceTotals"][number];
 
-/** A year narrowed to one parent category: its rows, and totals rebuilt from
- *  its slices. retirementBalance / allAccountsBalance stay as reported (they
- *  describe the plan, not the view). */
+/** A year narrowed to one parent category: its rows, and totals rebuilt from its slices.
+ *  retirementBalance / allAccountsBalance stay as reported (they describe the plan, not the view). */
+export function filterYearByParentCategory(
+  yearRow: Worded<EngineYearProjection>,
+  parentCategory: string,
+): Worded<EngineYearProjection>;
+export function filterYearByParentCategory(
+  yearRow: EngineYearProjection,
+  parentCategory: string,
+): EngineYearProjection;
 export function filterYearByParentCategory(
   yearRow: EngineYearProjection,
   parentCategory: string,
@@ -154,12 +158,8 @@ export function filterYearByParentCategory(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-export function isAccumYear(
-  yearRow: EngineYearProjection,
-): yearRow is EngineAccumulationYear {
+export function isAccumYear<Year extends Pick<EngineYearProjection, "phase">>(
+  yearRow: Year,
+): yearRow is Extract<Year, Pick<EngineAccumulationYear, "phase">> {
   return yearRow.phase === "accumulation";
 }

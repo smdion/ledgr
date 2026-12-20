@@ -40,6 +40,7 @@ import {
   runningStrategyConfig,
 } from "../../config/stored-withdrawal-strategy";
 import { spendingGrowsByRaise } from "../retirement/strategy-spending";
+import { wordedRun } from "../../config/display-labels/projection-notes";
 
 /** How far a glide-path age's active-class weights may sum from 100%. */
 export const GLIDE_PATH_WEIGHT_TOLERANCE = 0.001;
@@ -81,11 +82,9 @@ export class SimulationNotConfiguredError extends Error {
   }
 }
 
-/**
- * Runs the Simulation: per trial, correlated log-normal returns (and optionally inflation around
- * the household's rates) through calculateProjection(), then percentile bands. `onProgress` runs
- * every ~2% of trials, in-process.
- */
+/** Runs the Simulation: per trial, correlated log-normal returns (and optionally inflation around
+ *  the household's rates) through calculateProjection(), then percentile bands. `onProgress` runs
+ *  every ~2% of trials, in-process. */
 export function calculateMonteCarlo(
   input: MonteCarloInput,
   onProgress?: (done: number, total: number) => void,
@@ -153,7 +152,7 @@ export function summarizeMonteCarlo(
     medianEndBalance,
     meanEndBalance,
     percentileBands,
-    deterministicProjection,
+    deterministicProjection: wordedRun(deterministicProjection),
     distributions: {
       terminalBalance: computeDistribution(terminalBalances),
       failureAge: failureAgeDist,

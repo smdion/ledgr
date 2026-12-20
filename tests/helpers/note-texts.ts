@@ -1,4 +1,2 @@
 /** The engine's notes as the sentences a person reads. */
-export function noteTexts(notes: readonly string[]): string[] {
-  return [...notes];
-}
+export { projectionNoteTexts as noteTexts } from "@/lib/config/display-labels/projection-notes";

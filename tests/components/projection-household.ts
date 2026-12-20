@@ -13,6 +13,7 @@ import type {
   ProjectionInput,
   ProjectionResult,
 } from "@/lib/pure/engine/types";
+import { wordedRun } from "@/lib/config/display-labels/projection-notes";
 import { acct, household } from "../pure/fixtures/two-person-household";
 import { twoEarners } from "../pure/fixtures/two-earners";
 import { paysInto } from "../pure/fixtures/engine-fixtures";
@@ -147,7 +148,7 @@ export function engineDataFor(
   contributionSpecs: object[] = [],
 ) {
   return {
-    result,
+    result: wordedRun(result),
     combinedSalary: 160000,
     people,
     realDefaults: {},
