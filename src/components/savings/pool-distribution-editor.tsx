@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback } from "react";
+import { splitPool } from "@/lib/pure/savings/split-pool";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
 import { roundToCents, sumBy, safeDivide } from "@/lib/utils/math";
@@ -61,31 +62,7 @@ export function PoolDistributionEditor({
 
   const distributeRemaining = useCallback(() => {
     if (Math.abs(remaining) < 0.01) return;
-    const totalCurrent = sumBy(funds, (f) => f.amount);
-    if (totalCurrent === 0) {
-      // Distribute equally
-      const perFund = roundToCents(pool / funds.length);
-      const updated = funds.map((f, i) => ({
-        ...f,
-        amount:
-          i === funds.length - 1
-            ? pool - perFund * (funds.length - 1)
-            : perFund,
-      }));
-      onChange(updated);
-    } else {
-      // Distribute proportionally
-      const updated = funds.map((f) => ({
-        ...f,
-        amount: roundToCents((f.amount / totalCurrent) * pool),
-      }));
-      // Fix rounding on last fund
-      const newTotal = sumBy(updated, (f) => f.amount);
-      if (updated.length > 0) {
-        updated[updated.length - 1]!.amount += roundToCents(pool - newTotal);
-      }
-      onChange(updated);
-    }
+    onChange(splitPool(funds, pool));
   }, [funds, pool, remaining, onChange]);
 
   const {

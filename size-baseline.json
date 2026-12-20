@@ -817,7 +817,7 @@
       "MonthOverrideModal": 333
     },
     "src/components/savings/pool-distribution-editor.tsx": {
-      "PoolDistributionEditor": 302
+      "PoolDistributionEditor": 278
     },
     "src/components/savings/savings-trajectory-chart.tsx": {
       "SavingsTrajectoryChart": 213

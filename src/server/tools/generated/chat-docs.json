@@ -2749,7 +2749,7 @@
         "computes": "Contribution rates on Net Worth's yearly comparison: a year's contributions ÷ its gross income, the current year scaled to a full year when the page says so",
         "authority": "Arithmetic",
         "status": "Arithmetic",
-        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "none known"
       }
     ],
@@ -3392,7 +3392,7 @@
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 122 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 123 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

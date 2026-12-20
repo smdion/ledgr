@@ -47,6 +47,19 @@ describe("PoolDistributionEditor", () => {
     ]);
   });
 
+  it("Distribute shares the whole pool in proportion to the funds", () => {
+    const onChange = vi.fn();
+    render(
+      <PoolDistributionEditor pool={1000} funds={funds} onChange={onChange} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Distribute" }));
+    // 300 and 200 are 60% and 40% of $1,000
+    expect(onChange).toHaveBeenCalledWith([
+      { ...funds[0], amount: 600 },
+      { ...funds[1], amount: 400 },
+    ]);
+  });
+
   it("commits an edited fund percent, converting to a rounded dollar amount", () => {
     const onChange = vi.fn();
     render(
