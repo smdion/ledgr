@@ -1326,7 +1326,7 @@ Live in production (self-hosted Docker). Procedures — deploy, release, rollbac
 
 ## Design System
 
-Shared UI primitives live in `src/components/ui/`. Import from the barrel (`@/components/ui`) or directly.
+Shared UI primitives live in `src/components/ui/`. Import each from its own file (`@/components/ui/button`); there is no barrel.
 
 ### Design Tokens
 
@@ -1375,8 +1375,7 @@ and the status rows on Milestones, Recommendations and Settings.
 
 Run `ls src/components/ui/` for the live list (<!-- AUTO-GEN:uiComponents -->44<!-- /AUTO-GEN --> components). Each
 component exports a `*Props` type with the full prop contract — read the file
-directly rather than maintaining a duplicate table here. Imports are barreled
-via `@/components/ui` or available per-file (`@/components/ui/button`, etc.).
+directly rather than maintaining a duplicate table here.
 
 Anchor primitives (covered above): `Button`, `Badge`, `AccountBadge`, `Card`,
 `Skeleton*`, `EmptyState`, `Tooltip`, `HelpTip`, `DataTable`, `PageHeader`,
