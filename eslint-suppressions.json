@@ -276,7 +276,9 @@
   "src/app/(dashboard)/house/house-content.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
+    }
+  },
+  "src/app/(dashboard)/house/property-taxes-card.tsx": {
     "ratchet/no-raw-button": {
       "count": 4
     },
