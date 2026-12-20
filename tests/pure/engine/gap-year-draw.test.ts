@@ -332,7 +332,7 @@ describe("gap-year figures (pins current behavior)", () => {
   const figures = (input: ProjectionInput, y = 2031) => {
     const d = year(input, y).gapDraw;
     assert(d);
-    const { slots, warnings, ...numbers } = d;
+    const { slots, ...numbers } = d;
     return {
       ...numbers,
       slots: slots
@@ -343,7 +343,6 @@ describe("gap-year figures (pins current behavior)", () => {
           s.rothWithdrawal,
           s.withdrawal,
         ]),
-      warnings,
     };
   };
 
@@ -360,7 +359,6 @@ describe("gap-year figures (pins current behavior)", () => {
       taxOnIncome: 16590,
       paycheckDeductions: 0,
       unmetNeed: 0,
-      warnings: [],
       withdrawal: 56590,
     });
   });
@@ -381,7 +379,6 @@ describe("gap-year figures (pins current behavior)", () => {
       taxOnIncome: 20670,
       paycheckDeductions: 0,
       unmetNeed: 0,
-      warnings: [],
       withdrawal: 36670,
     });
   });
@@ -414,7 +411,6 @@ describe("gap-year figures (pins current behavior)", () => {
       taxOnIncome: 16590,
       paycheckDeductions: 0,
       unmetNeed: 0,
-      warnings: [],
       withdrawal: 70737.5,
     });
   });

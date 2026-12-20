@@ -108,7 +108,6 @@ export function runGapYearDraw(
       spendingCut: need,
       ...figures,
       slots: [],
-      warnings: [],
     };
     const draw = gapYear ? noDraw : null;
     const income = besideWages(sized);
@@ -186,7 +185,6 @@ export function runGapYearDraw(
     spendingCut: drawsNeed ? 0 : short,
     ...figures,
     slots,
-    warnings: routeWarnings,
   };
   const rmd: WorkingYearRmd | null = rmds &&
     excess && {

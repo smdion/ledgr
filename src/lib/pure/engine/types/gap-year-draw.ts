@@ -23,5 +23,4 @@ export type GapYearDraw = {
   paycheckDeductions: number;
   spending: number;
   slots: DecumulationSlot[];
-  warnings: string[];
 };
