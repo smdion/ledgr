@@ -126,7 +126,8 @@ const VIEWED_BUDGET_READS: ManifestCall[] = [
   call("savings.goalProfileAllocations.list", ({ budgetProfile }) =>
     budgetProfile != null ? { profileId: budgetProfile } : null,
   ),
-  call("budget.computeProfileTotals"),
+  // The timed household saves no active column, so the page sends the first.
+  call("budget.computeProfileTotals", () => ({ selectedColumn: 0 })),
   call("savings.extraPaycheckRouting.list"),
   call("sync.getActiveBudgetApi"),
   call("paycheck.computeSummary", active),
