@@ -89,6 +89,8 @@ const SPECS = {
   qcdNominal: fixed(Y.qcd),
   unmetNeed: fixed(Y.unmetNeed, today),
   unmetNeedNominal: fixed(Y.unmetNeed),
+  unmetNeedBeforeTax: fixed(Y.unmetNeedBeforeTax, today),
+  unmetNeedBeforeTaxNominal: fixed(Y.unmetNeedBeforeTax),
   unmetNonRetirement: fixed(Y.unmetNonRetirement, today),
   unmetNonRetirementNominal: fixed(Y.unmetNonRetirement),
   unmetPenaltyAvoided: fixed(Y.unmetPenaltyAvoided, today),
@@ -187,7 +189,11 @@ function flowsOf(f: F, { today: t, nominal: n }: Views): FigureId[] {
     ),
     ...(unmet && nw.unmetNeed
       ? [
-          ...pair("unmetNeed", unmet.amount, nw.unmetNeed.amount),
+          ...pair(
+            unmet.basis === "before_tax" ? "unmetNeedBeforeTax" : "unmetNeed",
+            unmet.amount,
+            nw.unmetNeed.amount,
+          ),
           ...part("nonRetirement", "unmetNonRetirement"),
           ...part("penaltyAvoided", "unmetPenaltyAvoided"),
         ]

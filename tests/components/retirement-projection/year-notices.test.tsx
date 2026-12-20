@@ -53,6 +53,23 @@ describe("a year's unmet need in the table row's notices", () => {
     ).toBe("$41,200.00 of this year's spending can't be funded.");
   });
 
+  it("names an unmet need counted before tax, and words one after tax as before", () => {
+    const year = (unmetNeedBasis: "before_tax" | "after_tax") =>
+      unmetNeedNotice(
+        {
+          ...retirementYear({ unmetNeed: 12000, unmetNeedMaterial: true }),
+          unmetNeedBasis,
+        } as Worded<EngineYearProjection>,
+        asIs,
+      );
+    expect(year("before_tax")).toBe(
+      "$12,000.00 (before tax) of this year's spending can't be funded.",
+    );
+    expect(year("after_tax")).toBe(
+      "$12,000.00 of this year's spending can't be funded.",
+    );
+  });
+
   it("states what penalty-locked money could cover, of it", () => {
     expect(
       unmetNeedNotice(

@@ -4,7 +4,7 @@ import { useScrollToFocus } from "@/components/ui/focus-target";
 import { Tooltip } from "@/components/ui/tooltip";
 import { BalanceCell } from "./balance-cell";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
-import { taxTypeLabel } from "@/lib/config/display-labels";
+import { taxTypeLabel, unmetBasisNote } from "@/lib/config/display-labels";
 import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
@@ -633,7 +633,7 @@ export function DecumulationRow({
                 : []),
               ...(dyr.unmetNeed != null && dyr.unmetNeed > 0
                 ? [
-                    `UNMET NEED: ${formatCurrency(deflate(dyr.unmetNeed, yearRow.year))}`,
+                    `UNMET NEED${unmetBasisNote(dyr.unmetNeedBasis)}: ${formatCurrency(deflate(dyr.unmetNeed, yearRow.year))}`,
                   ]
                 : []),
               `Routing: ${dyr.config.withdrawalRoutingMode}`,

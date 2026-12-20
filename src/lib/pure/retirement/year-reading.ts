@@ -65,6 +65,7 @@ export type YearReading = PlanYear & {
      *  the engine gives none). */
     unmetNeed: {
       amount: number;
+      basis?: "before_tax" | "after_tax";
       nonRetirement: number | null;
       penaltyAvoided: number | null;
     } | null;
@@ -217,6 +218,7 @@ export function yearReadingsOf(plan: {
                 yearRow.unmetNeedMaterial && yearRow.unmetNeed !== undefined
                   ? {
                       amount: shown(yearRow.unmetNeed),
+                      basis: yearRow.unmetNeedBasis,
                       nonRetirement: shownPart(yearRow.nonRetirementShortfall),
                       penaltyAvoided: shownPart(
                         yearRow.penaltyAvoidedShortfall,

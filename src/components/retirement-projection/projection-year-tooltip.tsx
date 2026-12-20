@@ -7,7 +7,7 @@ import {
   RAISE_WORDS,
   YEAR_READING_LABELS as L,
 } from "@/lib/config/display-labels/retirement-projection";
-import { UNMET_PART_LINE } from "@/lib/config/display-labels";
+import { UNMET_PART_LINE, unmetBasisNote } from "@/lib/config/display-labels";
 import { SIMULATION_BAND_NAMES } from "@/lib/config/display-labels/simulation-runs";
 import { salaryRaisesLabel } from "@/lib/pure/household/raise-rates";
 import type { YearRate, YearReading } from "@/lib/pure/retirement/year-reading";
@@ -128,7 +128,7 @@ function FlowLines(props: {
         <>
           <Row
             className="font-medium text-red-400"
-            label="⚠ Unmet need"
+            label={`⚠ Unmet need${unmetBasisNote(f.unmetNeed.basis)}`}
             value={`-${formatCurrency(f.unmetNeed.amount)}`}
           />
           {(["nonRetirement", "penaltyAvoided"] as const).map((part) => {

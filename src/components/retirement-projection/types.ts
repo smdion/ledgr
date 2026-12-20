@@ -71,6 +71,7 @@ export type TooltipData =
        *  floor is cleared; never re-derive that threshold in a component. */
       shortfall?: {
         amount: number;
+        basis?: "before_tax" | "after_tax";
         /** What penalty-locked money could cover of `amount`; overlaps
          *  `nonRetirementAmount` (each ≤ `amount`, never added). */
         penaltyAvoidedAmount?: number;

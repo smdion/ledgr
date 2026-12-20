@@ -188,7 +188,7 @@
     "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 181,
     "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 206,
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": 686,
-    "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 222,
+    "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 221,
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": 704,
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 212,
     "src/components/retirement-projection/table/projection-table.tsx": 419,

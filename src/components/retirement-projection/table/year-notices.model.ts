@@ -4,7 +4,7 @@ import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import { gapUnmetNeedMaterial, moneyGone } from "@/lib/pure/engine";
 import { PAY_LEFT_OUT_NOTE } from "@/lib/config/display-labels/retirement-projection";
-import { UNMET_PART_LABEL } from "@/lib/config/display-labels";
+import { UNMET_PART_LABEL, unmetBasisNote } from "@/lib/config/display-labels";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ProjectionState } from "../projection-table-types";
 
@@ -27,7 +27,8 @@ export function unmetNeedNotice(
     return `${money(gap.unmetNeed)} of this year's spending can't be funded with a paycheck gone.`;
   }
   if (!year.unmetNeedMaterial || year.unmetNeed === undefined) return undefined;
-  const lead = `${money(year.unmetNeed)} of this year's spending can't be funded`;
+  const basis = unmetBasisNote(year.unmetNeedBasis);
+  const lead = `${money(year.unmetNeed)}${basis} of this year's spending can't be funded`;
   const parts = [
     {
       noun: UNMET_PART_LABEL.penaltyAvoided,
