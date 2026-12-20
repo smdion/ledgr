@@ -40,6 +40,7 @@ import {
   SUSTAINABLE_WITHDRAWAL_LABEL,
   SUSTAINABLE_WITHDRAWAL_TIP,
 } from "@/lib/config/display-labels/withdrawal";
+import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import { ComparePlans } from "@/components/plans/compare-plans";
 import { queryCalls, resetTrpcMock, setQuery } from "./trpc-mock";
 
@@ -118,6 +119,24 @@ describe("ComparePlans", () => {
     expect(screen.getByText("$60,000")).toBeInTheDocument(); // take-home
     expect(screen.getByText("$12,000")).toBeInTheDocument(); // left over
     expect(screen.getByText("through the projection")).toBeInTheDocument();
+  });
+  it("shows each Plan's budget at the active column", () => {
+    plans.mockReturnValue({
+      plans: [plan],
+      activeIds: {},
+      planInUse: null,
+      apply,
+    });
+    setQuery("settings.appSettings.list", [
+      { key: SK_BUDGET_ACTIVE_COLUMN, value: 1 },
+    ]);
+    setQuery(BUDGET, (input: { selectedColumn: number }) => ({
+      netMonthlyIncome: 5000,
+      weightedAnnualTotal: [48000, 54000][input.selectedColumn],
+    }));
+    render(<ComparePlans />);
+    expect(screen.getByText("$54,000")).toBeInTheDocument(); // spending
+    expect(screen.getByText("$6,000")).toBeInTheDocument(); // left over
   });
   it("shows year 1's withdrawal in today's dollars, by that year's price level", () => {
     plans.mockReturnValue({
