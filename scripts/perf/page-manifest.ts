@@ -119,22 +119,25 @@ const RECOMMENDATION_READS: ManifestCall[] = [
 
 const PROFILE_TAB_READS = "a Profiles tab or editor, not opened on load";
 
-/** Budget and Profiles render the same content. */
-const BUDGET_CONTENT: Pick<ManifestPage, "calls" | "notOnLoad"> = {
+/** What Budget and Profiles both read. */
+const VIEWED_BUDGET_READS: ManifestCall[] = [
+  call("budget.computeActiveSummary", none),
+  call("budget.listApiCategories", none),
+  call("savings.goalProfileAllocations.list", ({ budgetProfile }) =>
+    budgetProfile != null ? { profileId: budgetProfile } : null,
+  ),
+  call("budget.computeProfileTotals"),
+  call("savings.extraPaycheckRouting.list"),
+  call("sync.getActiveBudgetApi"),
+  call("paycheck.computeSummary", active),
+  call("projection.computeProjection", selection),
+];
+
+const PROFILES_CONTENT: Pick<ManifestPage, "calls" | "notOnLoad"> = {
   calls: [
-    call("budget.computeActiveSummary", none),
-    call("budget.listApiActuals", none),
-    call("budget.listApiCategories", none),
-    call("savings.goalProfileAllocations.list", ({ budgetProfile }) =>
-      budgetProfile != null ? { profileId: budgetProfile } : null,
-    ),
+    ...VIEWED_BUDGET_READS,
     call("savings.goalProfileAllocations.listSummaries"),
-    call("budget.computeProfileTotals"),
-    call("savings.extraPaycheckRouting.list"),
-    call("sync.getActiveBudgetApi"),
-    call("paycheck.computeSummary", active),
     call("contribution.computeSummary", active),
-    call("projection.computeProjection", selection),
   ],
   notOnLoad: Object.fromEntries(
     [
@@ -430,8 +433,12 @@ export const PAGES: ManifestPage[] = [
       call("investments.getRothIraInputs", taxYear),
     ],
   },
-  { route: "/profiles", file: "profiles/page.tsx", ...BUDGET_CONTENT },
-  { route: "/budget", file: "budget/page.tsx", ...BUDGET_CONTENT },
+  { route: "/profiles", file: "profiles/page.tsx", ...PROFILES_CONTENT },
+  {
+    route: "/budget",
+    file: "budget/page.tsx",
+    calls: [...VIEWED_BUDGET_READS, call("budget.listApiActuals", none)],
+  },
   {
     route: "/recommendations",
     file: "recommendations/page.tsx",
