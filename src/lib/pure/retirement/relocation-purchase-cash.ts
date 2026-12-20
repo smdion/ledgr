@@ -15,6 +15,7 @@ import {
   purchaseMonthlyForYear,
   purchasePortfolioImpactForYear,
 } from "@/lib/pure/retirement/relocation";
+import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases";
 import type { RelocationLargePurchase } from "@/lib/pure/retirement/relocation.types";
 import { roundToCents } from "@/lib/utils/math";
 
@@ -50,22 +51,23 @@ function yearMoney(
   return { net: roundToCents(net), label };
 }
 
-/** A run's purchase money from a year on, through the projection's last year (`from`). A year that
+/** The purchase money of a move in a year, through the projection's last year (`from`). A year that
  *  pays out is a one-time expense, drawn from retirement money with its tax. One that nets a gain
  *  is a lump sum into retirement money, joined to the run's accumulation overrides. */
 export function purchaseCash(
   purchases: readonly RelocationLargePurchase[],
   run: RunYears,
 ) {
-  const purchased = precomputePurchases([...purchases]);
   const from = (
     start: number,
     overrides: readonly AccumulationOverride[],
   ): Pick<ProjectionInput, "oneTimeExpenses" | "accumulationOverrides"> => {
     const oneTimeExpenses: OneTimeExpense[] = [];
     const gains: AccumulationOverride[] = [];
+    const made = purchasesOfMove(purchases, start, run.asOfDate.getFullYear());
+    const purchased = precomputePurchases(made);
     for (let year = start; year <= run.projectionEndYear; year++) {
-      const { net, label } = yearMoney(purchases, purchased, run, year);
+      const { net, label } = yearMoney(made, purchased, run, year);
       if (net < 0) oneTimeExpenses.push({ year, amount: -net, label });
       if (net > 0) gains.push({ year, lumpSums: [gainLumpSum(net, label)] });
     }
@@ -87,7 +89,10 @@ export function purchaseCash(
           .filter((p) => p.purchaseYear === year)
           .map((p) => p.name),
         year,
-        net: purchasePortfolioImpactForYear(year, purchased),
+        net: purchasePortfolioImpactForYear(
+          year,
+          precomputePurchases([...purchases]),
+        ),
       }))
       .filter((y) => y.net !== 0);
   return { from, leftOut };

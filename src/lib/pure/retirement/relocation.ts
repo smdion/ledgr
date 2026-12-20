@@ -19,6 +19,7 @@ import {
 import { planStartOf } from "../household/household-timeline";
 import { pricesAt } from "@/lib/pure/simulation/dollars";
 import { fiTargetNeed, relocationFiTargets } from "../net-worth/fi-target";
+import { purchasesOfMove } from "./relocation-move-purchases";
 
 /**
  * A single year's growth: the balance at year-end after contributions and growth.
@@ -250,8 +251,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     }
   }
 
-  // Pass 2: the earliest age whose move still reaches the relocation's FI target before
-  // retirement, starting from the current scenario's balance.
+  // Pass 2: the earliest age whose move still reaches the relocation's FI target by retirement.
   let recommendedPortfolio = 0;
   let earliestRelocateAge: number | null = null;
   let earliestRelocateYear: number | null = null;
@@ -312,10 +312,10 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     }
   }
 
-  // Pass 3: the unified projection. The "relocation" column is the recommended path: current
-  // inputs before the move year, relocation inputs from it, as the FI projection splits. With no
-  // safe move year it shows "move today", so the table shows why it doesn't work.
+  // Pass 3: the recommended path: current inputs before the move year, relocation inputs from it,
+  // as the FI projection splits. With no safe move year it shows why "move today" doesn't work.
   const moveYear = earliestRelocateYear ?? asOfDate.getFullYear();
+  const made = purchasesOfMove(purchaseData, moveYear, asOfDate.getFullYear());
 
   const projectionByYear: RelocationYearProjection[] = [];
   let currentBalance = currentPortfolio;
@@ -370,9 +370,9 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
         ? adjustmentMap.get(year)!
         : relocationMonthlyExpenses;
       const relocAnnualThisYear = roundToCents(relocMonthly * 12);
-      purchaseMonthly = purchaseMonthlyForYear(year, purchaseData);
+      purchaseMonthly = purchaseMonthlyForYear(year, made);
       const purchaseAnnualCost = roundToCents(purchaseMonthly * 12);
-      purchaseImpact = purchasePortfolioImpactForYear(year, purchaseData);
+      purchaseImpact = purchasePortfolioImpactForYear(year, made);
 
       const relocRate = overrideRate ?? relocBaseContributionRate;
       relocationContribution = roundToCents(relocSalary * relocRate);

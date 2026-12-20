@@ -186,6 +186,31 @@ describe("purchaseCash, a retirement year's loan payments and upkeep", () => {
     expect(charged).toEqual({ 2032: 2100, 2033: 8400, 2034: 1200 });
   });
 
+  it("a move after a purchase leaves it out completely, but keeps what was owned before the first year", () => {
+    const financed = (name: string, purchaseYear: number) => ({
+      ...van[0]!,
+      name,
+      purchaseYear,
+      downPaymentPercent: 0.5,
+    });
+    // The van is owned already; the car is dated before the move and the boat in its year.
+    // A half loan over 10 years at 0% is $300 a month, and $100 of upkeep: $4,800 a year.
+    const { oneTimeExpenses } = purchaseCash(
+      [...van, financed("Car", 2027), financed("Boat", 2033)],
+      {
+        asOfDate: new Date(2026, 0, 1),
+        retirementYear: 2030,
+        projectionEndYear: 2034,
+      },
+    ).from(2033, []);
+    expect(oneTimeExpenses).toEqual([
+      // The van's 8,400, and the boat's 36,000 down and 4,800.
+      { year: 2033, amount: 49200, label: "Van, Boat" },
+      // The van's loan is over: 1,200 and 4,800.
+      { year: 2034, amount: 6000, label: "Van, Boat" },
+    ]);
+  });
+
   it("a retirement year worked to its end is charged nothing", () => {
     const charged = amounts({
       asOfDate: new Date(2026, 9, 7),

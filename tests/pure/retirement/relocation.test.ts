@@ -440,6 +440,21 @@ describe("calculateRelocation", () => {
         result.projectionByYear.find((r) => r.year === year)!
           .largePurchaseImpact;
       expect([impact(moveYear - 1), impact(moveYear)]).toEqual([0, -100]);
+      // One dated before the move isn't made, so its upkeep isn't spent; one already owned is.
+      const monthlyAtMove = (purchaseYear: number) => {
+        const home = { ...small("Home", purchaseYear), ongoingMonthlyCost: 1 };
+        const moved = calculateRelocation(
+          makeInput({ ...costly, largePurchases: [home] }),
+        );
+        expect(moved.earliestRelocateYear).toBe(moveYear);
+        return moved.projectionByYear.find((r) => r.year === moveYear)!
+          .monthlyPaymentFromPurchases;
+      };
+      expect(
+        [moveYear - 1, moveYear, AS_OF_DATE.getFullYear() - 1].map(
+          monthlyAtMove,
+        ),
+      ).toEqual([0, 1, 1]);
     });
 
     it("sets recommended portfolio", () => {

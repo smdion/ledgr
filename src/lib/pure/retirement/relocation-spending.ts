@@ -15,6 +15,7 @@ import {
   purchaseMonthlyForYear,
   type precomputePurchases,
 } from "@/lib/pure/retirement/relocation";
+import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases";
 import type {
   RelocationLargePurchase,
   RelocationYearAdjustment,
@@ -199,9 +200,9 @@ export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
 }
 
 /**
- * The relocation's monthly spending as budget overrides for every working year from a year on.
- * Years are keyed to the engine's year 0 (the snapshot's year, which can trail the calendar),
- * so year N carries N years of inflation exactly like the engine's own un-overridden expenses.
+ * A move year's monthly spending as budget overrides, for every working year from it on, with the
+ * large purchases that move makes. Year N carries N years of inflation from the engine's year 0
+ * (the snapshot's year, which can trail the calendar), as its un-overridden expenses do.
  */
 export function relocationExpenseSchedule(
   base: Pick<ProjectionInput, "asOfDate" | "expenseEndings" | "retirementYear">,
@@ -209,30 +210,29 @@ export function relocationExpenseSchedule(
   adjustments: readonly ResolvedYearAdjustment[],
   purchases: ReturnType<typeof precomputePurchases>,
 ) {
-  const prices = flatDeflator(
-    base.asOfDate.getFullYear(),
-    spending.inflationRate,
-  );
+  const yearZero = base.asOfDate.getFullYear();
+  const prices = flatDeflator(yearZero, spending.inflationRate);
   const adjustmentByYear = new Map(adjustments.map((a) => [a.year, a]));
   const inflation = (y: number) => prices.indexOf(y);
   // A year's spending, monthly, inflated from today: its adjustment, else the budget less the
   // lines ended by then (the engine's own trimming); plus its large purchases.
-  const monthlyFor = (y: number) => {
+  const monthlyFor = (y: number, made: typeof purchases) => {
     const adjustment = adjustmentByYear.get(y);
     const spent = adjustment
       ? adjustment.monthlyExpenses * inflation(y)
       : (spending.annual / 12) *
         inflation(y) *
         budgetShareLeft(base.expenseEndings, "accumulation", y);
-    return spent + purchaseMonthlyForYear(y, purchases);
+    return spent + purchaseMonthlyForYear(y, made);
   };
   // Stops at the first retirement year: a budget override there replaces the seeded
   // retirement budget (and later years inflate from it).
   // Each row is already inflated to its year, so the engine spends it as typed.
   return (from: number) => {
+    const made = purchasesOfMove(purchases, from, yearZero);
     const schedule: BudgetYearOverride[] = [];
     for (let y = from; isWorkingYear(base, y); y++)
-      schedule.push({ year: y, value: monthlyFor(y), nominal: true });
+      schedule.push({ year: y, value: monthlyFor(y, made), nominal: true });
     return schedule;
   };
 }

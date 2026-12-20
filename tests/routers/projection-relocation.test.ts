@@ -895,6 +895,33 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       expect(before.withPurchase.blended!.rows).toEqual(
         before.without.blended!.rows,
       );
+      // Financed, with upkeep, and a move in retirement: none of its costs reach the run.
+      const spy = vi.spyOn(engine, "calculateProjection");
+      try {
+        for (const move of [
+          (y: number[]) => y[3]!,
+          (y: number[]) => y.at(-1)! + 2,
+        ]) {
+          const financed = await runs((y) => ({
+            purchase: (year) => ({
+              ...cash(year),
+              downPaymentPercent: 0.2,
+              loanRate: 0.06,
+              loanTermYears: 40,
+              ongoingMonthlyCost: 75,
+            }),
+            at: y[2]!,
+            moveAt: move(y),
+          }));
+          expect(financed.withPurchase.blended).toEqual(
+            financed.without.blended,
+          );
+          // The last run is the move's.
+          expect(spy.mock.lastCall![0].oneTimeExpenses).toEqual([]);
+        }
+      } finally {
+        spy.mockRestore();
+      }
       const after = await runs((y) => ({
         purchase: cash,
         at: y[4]!,

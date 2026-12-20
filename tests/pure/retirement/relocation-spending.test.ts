@@ -64,6 +64,30 @@ describe("relocationExpenseSchedule", () => {
     });
   });
 
+  it("a move after a financed purchase spends none of its payments or upkeep; one already owned stays", () => {
+    const financed = (name: string, purchaseYear: number) => ({
+      name,
+      purchasePrice: 72_000,
+      downPaymentPercent: 0.5,
+      loanRate: 0,
+      loanTermYears: 10,
+      ongoingMonthlyCost: 100,
+      purchaseYear,
+    });
+    const spends = (purchaseYear: number) =>
+      relocationExpenseSchedule(
+        base,
+        spending,
+        [],
+        precomputePurchases([financed("Home", purchaseYear)]),
+      )(2029)[0]!.value;
+    const budget = 4000 * 1.03 ** 3 * 0.75;
+    expect(spends(2027)).toBe(budget);
+    // Dated in the move year, or before year 0: $300 of loan and $100 of upkeep.
+    expect(spends(2029)).toBe(budget + 400);
+    expect(spends(2025)).toBe(budget + 400);
+  });
+
   it("inflates an adjustment as it inflates the budget, with no loan ending", () => {
     const from = relocationExpenseSchedule(
       base,
