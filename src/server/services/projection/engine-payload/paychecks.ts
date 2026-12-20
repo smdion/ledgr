@@ -4,25 +4,28 @@ import type {
   EarnerPaychecks,
   PaycheckInput,
 } from "@/lib/pure/paycheck/paycheck.types";
-import { createRequestScope } from "@/server/data/request-scope";
+import { readsOf, type Reads } from "@/server/data/request-scope";
 import {
   jobPaycheckSetup,
   loadPaycheckData,
   type PaycheckData,
 } from "@/server/services/paycheck/paycheck-setup";
 
-/** The Paycheck page's data on the payload's profiles: no What-If, the as-of year's tables. */
+/** The Paycheck page's data on the payload's profiles: no What-If, the as-of year's tables.
+ *  `reads`: the request's, so the page's paycheck summary shares the rows. */
 export function payloadPaycheckData(
   db: Db,
   asOf: Date,
-  profiles: { contributionProfileId?: number; salaryProfileId?: number },
+  {
+    readUnder: { contributionProfileId, salaryProfileId },
+  }: {
+    readUnder: { contributionProfileId?: number; salaryProfileId?: number };
+  },
+  { reads = readsOf(db) }: { reads?: Reads } = {},
 ) {
   return loadPaycheckData(
-    { db, scope: createRequestScope(db, asOf, null) },
-    {
-      contributionProfileId: profiles.contributionProfileId,
-      salaryProfileId: profiles.salaryProfileId,
-    },
+    { db, scope: { asOf, load: reads.load, share: reads.share } },
+    { contributionProfileId, salaryProfileId },
   );
 }
 

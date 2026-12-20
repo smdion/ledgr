@@ -59,6 +59,7 @@ import { growthSettings } from "./growth-settings";
 import { simpleModeParts, splitsOf } from "./savings-defaults";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
+import type { Reads } from "@/server/data/request-scope";
 import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
 
 /**
@@ -73,14 +74,13 @@ export async function buildEnginePayload(
     accumulationBudgetProfileId?: number;
     accumulationBudgetColumn?: number;
     accumulationExpenseOverride?: number;
-    /** View a non-active retirement profile without making it active, like
-     *  the profile ids `data` was read under. An id that names no profile is
-     *  ignored (the active-profile resolution applies). */
+    /** View a non-active retirement profile, like the profile ids `data` was read under. An id
+     *  that names no profile is ignored (the active-profile resolution applies). */
     retirementProfileId?: number;
-    /** What-if: everyone retires this many years later (negative: sooner).
-     *  Applied before the timeline, so every window built from it moves
-     *  too; the saved settings are untouched. */
+    /** What-if: everyone retires this many years later (negative: sooner). Applied before the
+     *  timeline, so every window built from it moves too; the saved settings are untouched. */
     retirementAgeDelta?: number;
+    reads?: Reads;
   },
 ) {
   const {
@@ -195,7 +195,7 @@ export async function buildEnginePayload(
     data,
   );
   const growth = planGrowth(growthModel, planDates);
-  const paycheckData = await payloadPaycheckData(db, asOfDate, data.readUnder);
+  const paycheckData = await payloadPaycheckData(db, asOfDate, data, opts);
   const years = payloadJobYears(
     activeJobs,
     patchedJobs,

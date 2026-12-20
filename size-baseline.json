@@ -408,7 +408,7 @@
     "src/server/services/contributions/live-data.ts": 73,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 284,
-    "src/server/services/contributions/summary.ts": 578,
+    "src/server/services/contributions/summary.ts": 575,
     "src/server/services/debts/other-liabilities.ts": 52,
     "src/server/services/demo/demo-seed.ts": 413,
     "src/server/services/investments/current-balances.ts": 455,
@@ -1009,7 +1009,7 @@
       "computeCoastFireSimulation": 194
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 562
+      "buildEnginePayload": 561
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 261
@@ -1025,7 +1025,7 @@
       "computeStrategyComparison": 195
     },
     "src/server/services/savings/summary.ts": {
-      "computeSavingsSummary": 306
+      "computeSavingsSummary": 305
     },
     "src/server/services/simulation/monte-carlo-projection.ts": {
       "computeMonteCarloProjection": 203

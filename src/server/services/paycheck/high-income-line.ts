@@ -13,7 +13,7 @@ import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import type { Db } from "@/lib/db";
-import type { RequestScope } from "@/server/data/request-scope";
+import { readsOf, type RequestScope } from "@/server/data/request-scope";
 import { listAppSettings } from "@/server/data/settings";
 
 type Ctx = { db: Db; scope: RequestScope };
@@ -32,7 +32,7 @@ export function householdHighIncomeLine(ctx: Ctx) {
       shared ? scope.load(getAllPeople) : getAllPeople(db),
     ]);
     const settings = await loadActiveRetirementSettings(
-      db,
+      shared ? scope : readsOf(db),
       appSettings,
       getPrimaryPerson([...people])?.id ?? null,
     );

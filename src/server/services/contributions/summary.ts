@@ -93,13 +93,10 @@ const NO_PAY: ReturnType<typeof personPay> = {
 export const zContributionSummaryInput = z
   .object({
     ...summaryProfileIdFields,
-    /** Sent with the paycheck summary's identical field, so the pay stub
-     *  and the contribution cards agree. */
+    /** The What-If fields, each sent with the paycheck summary's identical one, so the pay
+     *  stub and the contribution cards agree. */
     sandboxSalaryEntries: zSandboxSalaryEntries,
-    /** Sent with the paycheck summary's identical field, so the pay stub
-     *  and the contribution cards agree. */
     sandboxContribActiveFields: zSandboxContribActiveFields,
-    /** See the paycheck summary's identical field. */
     sandboxContribAdditions: zSandboxContribAdditions,
   })
   .optional();
@@ -123,12 +120,11 @@ export async function computeContributionSummary(
     perfStamp,
   ] = await Promise.all([
     ctx.scope.load(getAllPeople),
-    listJobs(ctx.db),
-    loadPageContributionAccounts(ctx.db),
-    loadYearIrsLimits(ctx.db, currentYear),
-    // Prior-year limits only during the IRS window
+    ctx.scope.load(listJobs),
+    ctx.scope.load(loadPageContributionAccounts),
+    loadYearIrsLimits(ctx.scope, currentYear),
     inPriorYearWindow
-      ? loadYearIrsLimits(ctx.db, priorYear)
+      ? loadYearIrsLimits(ctx.scope, priorYear)
       : Promise.resolve({}),
     listTrackedAccounts(ctx.scope),
     ctx.db
@@ -142,7 +138,6 @@ export async function computeContributionSummary(
     loadStoredStamp(ctx.db, "performance_last_updated"),
   ]);
   const allContributions = contributionAccounts.known;
-
   const dataDay = perfStamp ? payCalendarDay(new Date(perfStamp)) : null;
 
   const perfActualMap = new Map<
@@ -230,6 +225,8 @@ export async function computeContributionSummary(
     people,
     limitsRecord,
     asOfDate,
+    currentYear,
+    ctx.scope,
   );
   const pass = capForRequestWithYearMoney(
     sandboxed,

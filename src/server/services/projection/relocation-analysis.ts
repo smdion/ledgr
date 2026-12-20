@@ -99,7 +99,7 @@ export async function computeRelocationAnalysis(
   if (!primaryPerson) return { result: null, scenarios: null };
   // The active profile's row, as build-engine-payload reads it: the same assumptions as the projection.
   const settings = await loadActiveRetirementSettings(
-    ctx.db,
+    ctx.scope,
     appSettingsRows,
     primaryPerson.id,
   );

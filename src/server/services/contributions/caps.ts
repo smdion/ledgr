@@ -16,6 +16,7 @@ import type {
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
+import { readsOf, type Reads } from "@/server/data/request-scope";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
 import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
@@ -31,8 +32,7 @@ import {
 import { activeProfileId } from "@/server/data/active-profile";
 import { loadYearIrsLimits } from "./year-irs-limits";
 
-/** The household's cap context for a request: birth years, spouses, the year's limits, this
- *  year's filing status (lib/pure/tax/filing-status.ts) and `asOf`; the one source for caps. */
+/** The household's cap context: birth years, spouses, limits, filing status; the one source for caps. */
 export async function loadCapHousehold(
   db: Db,
   people: readonly {
@@ -41,17 +41,17 @@ export async function loadCapHousehold(
     isPrimaryUser: boolean;
     spousePersonId: number | null;
   }[],
-  /** The year's limits; null = the tax year's (`loadYearIrsLimits`). */
-  limits: Record<string, number> | null,
+  limits: Record<string, number> | null, // null: the tax year's
   asOf: Date,
   taxYear = asOf.getFullYear(),
+  reads: Reads = readsOf(db),
 ) {
   const [appSettings, yearLimits] = await Promise.all([
-    listAppSettings(db),
-    limits ?? loadYearIrsLimits(db, taxYear),
+    reads.load(listAppSettings),
+    limits ?? loadYearIrsLimits(reads, taxYear),
   ]);
   const settings = await loadActiveRetirementSettings(
-    db,
+    reads,
     appSettings,
     getPrimaryPerson([...people])?.id ?? null,
   );

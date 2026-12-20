@@ -121,7 +121,7 @@ async function paycheck2027(
       await computeJobNetPayPerCheck(ctx.rawDb, jobId, AS_OF),
     );
     const engine = earnerPaychecks(
-      await payloadPaycheckData(ctx.rawDb, AS_OF, {}),
+      await payloadPaycheckData(ctx.rawDb, AS_OF, { readUnder: {} }),
       [{ id: jobId, personId }],
     );
     return { asOfYear, picked, netPay, engine, tableFacts };

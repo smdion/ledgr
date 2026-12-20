@@ -10,7 +10,7 @@ import {
   zSandboxContribAdditions,
 } from "@/lib/pure/household/what-if.schema";
 import type { Db } from "@/lib/db";
-import type { RequestScope } from "@/server/data/request-scope";
+import type { Reads, RequestScope } from "@/server/data/request-scope";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import {
@@ -85,7 +85,7 @@ function withholdingStandInNote(taxYear: number, withholdingYear: number) {
 /** The household's people, jobs, capped contributions and withholding tables under a profile
  *  pair, tax year and What-If: what each job's paycheck input is built from. */
 export async function loadPaycheckData(
-  ctx: { db: Db; scope: RequestScope },
+  ctx: { db: Db; scope: Pick<RequestScope, "asOf"> & Reads },
   input: z.output<typeof zPaycheckSummaryInput>,
 ) {
   const deductionEditMap = new Map(
@@ -95,18 +95,17 @@ export async function loadPaycheckData(
     people,
     allJobs,
     allDeductions,
-    contributionAccounts,
+    { known: allContributions, notes: accountNotes },
     taxRows,
     allEarnings,
   ] = await Promise.all([
     ctx.scope.load(getAllPeople),
-    listJobs(ctx.db),
+    ctx.scope.load(listJobs),
     ctx.db.select().from(schema.paycheckDeductions),
-    loadPageContributionAccounts(ctx.db),
-    loadPaycheckTaxRows(ctx.db),
-    listPaycheckEarnings(ctx.db),
+    ctx.scope.load(loadPageContributionAccounts),
+    ctx.scope.load(loadPaycheckTaxRows),
+    ctx.scope.load(listPaycheckEarnings),
   ]);
-  const allContributions = contributionAccounts.known;
 
   // The request's local day on the pay calendar: its year and every check count below.
   const asOfDate = payCalendarDay(ctx.scope.asOf);
@@ -175,10 +174,14 @@ export async function loadPaycheckData(
     sandboxed.push(buildSandboxContribRow(addition, -(i + 1)));
   }
   const effectiveJobs = profileResult.jobs;
-  contributionAccounts.notes.push(
-    ...salaryNotes,
-    ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
-  );
+  const contributionAccounts = {
+    known: allContributions,
+    notes: [
+      ...accountNotes,
+      ...salaryNotes,
+      ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
+    ],
+  };
   // The IRS-limit cap pass: every figure below reads the capped value. A
   // picked year caps at its stored limits; none picked, at this year's.
   const capHousehold = await loadCapHousehold(
@@ -187,6 +190,7 @@ export async function loadPaycheckData(
     pickedYear == null ? null : limitsRecord,
     asOfDate,
     pricedYear,
+    ctx.scope,
   );
   const effectiveContributions = capForRequest(
     sandboxed,

@@ -9,6 +9,7 @@ import "../../helpers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
+import { readsOf } from "@/server/data/request-scope";
 import { createTestDb, type TestDbContext } from "../../helpers/db-harness";
 
 describe("loadActiveRetirementSettings", () => {
@@ -65,7 +66,7 @@ describe("loadActiveRetirementSettings", () => {
 
   it("reads the active profile's primary-person row", async () => {
     const row = await loadActiveRetirementSettings(
-      ctx.rawDb,
+      readsOf(ctx.rawDb),
       setting(secondProfile),
       primaryId,
     );
@@ -75,7 +76,7 @@ describe("loadActiveRetirementSettings", () => {
   it("falls back to the lowest profile id when the setting is unset or stale", async () => {
     for (const appSettings of [[], setting(9999)]) {
       const row = await loadActiveRetirementSettings(
-        ctx.rawDb,
+        readsOf(ctx.rawDb),
         appSettings,
         primaryId,
       );

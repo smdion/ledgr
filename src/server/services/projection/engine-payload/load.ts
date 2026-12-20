@@ -37,8 +37,8 @@ export async function fetchRetirementData(
 ) {
   const reads = {
     people: shared.load(getAllPeople),
-    allJobs: listJobs(db),
-    allEarnings: listPaycheckEarnings(db),
+    allJobs: shared.load(listJobs),
+    allEarnings: shared.load(listPaycheckEarnings),
     retSettings: db.select().from(schema.retirementSettings),
     retProfiles: listRetirementProfiles(db),
     retProfilePeople: db.select().from(schema.retirementProfilePeople),
@@ -67,7 +67,7 @@ export async function fetchRetirementData(
       .from(schema.brokerageGoals)
       .where(eq(schema.brokerageGoals.isActive, true))
       .orderBy(asc(schema.brokerageGoals.targetYear)),
-    allAppSettings: listAppSettings(db),
+    allAppSettings: shared.load(listAppSettings),
     contributionProfileRow: fetchContributionProfile(
       db,
       opts.contributionProfileId,

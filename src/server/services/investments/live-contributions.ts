@@ -96,6 +96,8 @@ export async function loadLiveContributions(
     db,
     payCalendarDayOf(today),
     contributedThrough,
+    year,
+    reads,
   );
   // An account whose feed sends transactions is known only through its
   // latest posted one; the plan between then and today is on its way — the

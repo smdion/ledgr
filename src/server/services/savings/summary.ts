@@ -12,6 +12,7 @@ import {
 import { getResolvedGoalAllocations } from "@/server/services/savings/savings-allocation";
 import { loadSavingsGoalLinks } from "@/server/data/category-links";
 import { loadSavingsFunds } from "@/server/data/savings-funds";
+import { listAppSettings } from "@/server/data/settings";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { toNumber } from "@/lib/utils/numbers";
 import type { SavingsInput } from "@/lib/pure/savings/savings.types";
@@ -45,7 +46,7 @@ export async function computeSavingsSummary(
       .select()
       .from(schema.savingsAllocationOverrides)
       .orderBy(asc(schema.savingsAllocationOverrides.monthDate)),
-    ctx.db.select().from(schema.appSettings),
+    ctx.scope.load(listAppSettings),
     ctx.db.select().from(schema.savingsPlannedTxSettlements),
   ]);
 
@@ -128,7 +129,6 @@ export async function computeSavingsSummary(
     }
   }
 
-  // Budget profile info for tier selection
   const budgetTierLabels = activeProfile?.columnLabels ?? [];
 
   const efundGoal = activeGoals.find((g) => g.isEmergencyFund);

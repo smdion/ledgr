@@ -11,6 +11,7 @@ import {
 } from "@/lib/pure/contributions/cap-request";
 import { listContributionAccounts } from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
+import { readsOf, type Reads } from "@/server/data/request-scope";
 import { isPreTaxTreatment, isTaxFree } from "@/lib/config/account-types";
 import type {
   AccountContributionMix,
@@ -97,22 +98,15 @@ function firstPayDay(
   return unpaid ? null : [job, ...tookOver].map((j) => j.startDate).sort()[0]!;
 }
 
-export async function loadContributionMix(
-  db: Db,
-  when: Date,
-  /** Tracked account → the day its latest contribution actually arrived (live data). */
-  contributedThrough?: ReadonlyMap<number, string>,
-  /** The year an estimate fills: last year's, when its Performance is still open. */
-  fillYear = when.getFullYear(),
-): Promise<Map<number, AccountContributionMix>> {
-  // `when`'s local day on the pay calendar: the local and UTC readers below both read it.
-  const asOf = payCalendarDay(when);
+/** The active profiles' capped rows that pay into a tracked account on `asOf`, with the jobs, pay
+ *  and cap context they were worked out from; null when no active row names a tracked account. */
+async function loadMixRows(db: Db, asOf: PayCalendarDay, reads: Reads) {
   const [allJobs, allRows] = await Promise.all([
-    listJobs(db),
-    listContributionAccounts(db),
+    reads.load(listJobs),
+    reads.load(listContributionAccounts),
   ]);
   const contribs = allRows.filter((c) => c.isActive);
-  if (!contribs.some((c) => c.performanceAccountId != null)) return new Map();
+  if (!contribs.some((c) => c.performanceAccountId != null)) return null;
 
   const active = await loadEffectiveSalaryProfile(db, null);
   const { contribs: effective, jobs } = await loadAndApplyContribProfile(
@@ -123,8 +117,15 @@ export async function loadContributionMix(
     active,
   );
   // Capped over a person's rows (a limit spans accounts), then the tracked.
-  const people = await getAllPeople(db);
-  const capHousehold = await loadCapHousehold(db, people, null, asOf);
+  const people = await reads.load(getAllPeople);
+  const capHousehold = await loadCapHousehold(
+    db,
+    people,
+    null,
+    asOf,
+    asOf.getFullYear(),
+    reads,
+  );
   const rows = capForRequest(
     effective,
     capHousehold,
@@ -132,6 +133,25 @@ export async function loadContributionMix(
     active,
     new Map(),
   ).filter((c) => c.performanceAccountId != null);
+  return { allJobs, allRows, jobs, active, capHousehold, rows };
+}
+
+export async function loadContributionMix(
+  db: Db,
+  when: Date,
+  /** Tracked account → the day its latest contribution actually arrived (live data). */
+  contributedThrough?: ReadonlyMap<number, string>,
+  /** The year an estimate fills: last year's, when its Performance is still open. */
+  fillYear = when.getFullYear(),
+  reads: Reads = readsOf(db),
+): Promise<Map<number, AccountContributionMix>> {
+  // `when`'s local day on the pay calendar: the local and UTC readers below both read it.
+  const asOf = payCalendarDay(when);
+  const loaded = await reads.share(`contribution-mix:${asOf.getTime()}`, () =>
+    loadMixRows(db, asOf, reads),
+  );
+  if (!loaded) return new Map();
+  const { allJobs, allRows, jobs, active, capHousehold, rows } = loaded;
   // The employer matches what's deferred, on the pay it came from — the
   // bonus counts for accounts taken from bonus checks (one rule).
   const bonusGroups = matchPayGroupsWithBonus(rows);
