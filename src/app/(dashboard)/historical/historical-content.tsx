@@ -143,7 +143,7 @@ export function HistoricalContent() {
         <PageHeader title="Historical" />
         <EmptyState
           message="No historical data available yet."
-          hint="Add portfolio snapshots and finalize year-end performance to build history."
+          hint="Add portfolio snapshots and close a year on the Performance page to build history."
         />
       </div>
     );

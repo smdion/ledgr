@@ -30,7 +30,7 @@ export const PERFORMANCE_TAB_LABEL: Partial<Record<string, string>> = {
 /** Performance category for the combined Retirement rollup. */
 export const PERF_CATEGORY_RETIREMENT = "Retirement";
 
-/** Canonical display order for performance categories (tabs, finalize modal, etc.). */
+/** Canonical display order for performance categories (tabs, the closing review, etc.). */
 export const PERF_CATEGORY_DISPLAY_ORDER = [
   PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,

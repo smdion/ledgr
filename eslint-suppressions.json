@@ -1476,11 +1476,6 @@
       "count": 2
     }
   },
-  "src/components/performance/finalize-year-modal.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    }
-  },
   "src/components/performance/past-year-edit-dialog.tsx": {
     "ratchet/no-raw-button": {
       "count": 2

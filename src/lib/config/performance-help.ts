@@ -1,6 +1,6 @@
 /** Help copy for entering Performance figures: what each field holds, tips by account type,
- *  and the reconciliation checks' wording. Kept here so the form, the table and Finalize say
- *  the same thing. */
+ *  and the reconciliation checks' wording. Kept here so the form, the table and the closing
+ *  review say the same thing. */
 import type { PerfCheck } from "@/lib/pure/investments/performance-checks";
 import type { PerfField } from "@/lib/pure/investments/performance-annotations";
 import { getDisplayConfig } from "@/lib/config/account-types";

@@ -33,7 +33,7 @@ export function RowDifferences({ accounts }: { accounts: AccountRow[] }) {
   const differing = accounts.filter((a) => rowDifference(a.checks));
   if (differing.length === 0) return null;
   return (
-    <div className="mx-6 mt-4">
+    <div>
       {differing.map((a) => (
         <RowDifference
           key={a.id}

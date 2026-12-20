@@ -9,7 +9,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import * as schema from "@/lib/db/schema-sqlite";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { seededPage } from "../baseline/screen-mount";
-import { mutationCalls, utilsCalledPaths } from "./trpc-mock";
+import { mutationCalls, setQuery, utilsCalledPaths } from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -58,12 +58,19 @@ describe("Performance page", () => {
     clearSharedBuilds();
     page.fresh();
     await page.mount();
-    fireEvent.click(screen.getByRole("button", { name: /^Finalize 2026/ }));
-    fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: /^Finalize 2026/,
+    // Asked for once the window opens, after the mount has settled.
+    setQuery(
+      "performance.getYearCloseFigures",
+      await page.household().caller.performance.getYearCloseFigures({
+        year: 2026,
       }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Close 2026" }));
+    const close = await within(await screen.findByRole("dialog")).findByRole(
+      "button",
+      { name: "Close 2026" },
+    );
+    fireEvent.click(close);
     expect(mutationCalls("performance.finalizeYear")).toHaveLength(1);
     expect(utilsCalledPaths()).toEqual([
       "assets.computeSummary.invalidate",

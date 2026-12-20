@@ -140,8 +140,8 @@ export function AccountNotesDialog({
       <section className="mt-4">
         <h3 className="text-primary text-sm font-semibold">Still estimated</h3>
         <p className="text-muted text-xs">
-          Mark figures to confirm against a statement later — Finalize lists
-          them. Un-mark one once it&apos;s confirmed.
+          Mark figures to confirm against a statement later. Closing the year
+          lists them. Un-mark one once it&apos;s confirmed.
         </p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {PERF_FIELDS.map((f) => (

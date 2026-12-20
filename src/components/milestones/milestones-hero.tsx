@@ -164,7 +164,7 @@ export function MilestonesHero({
             </dl>
           ) : (
             <p className="text-muted text-sm">
-              Finalize a year on the Historical page to compare against it.
+              Close a year on the Performance page to compare against it.
             </p>
           )}
         </section>

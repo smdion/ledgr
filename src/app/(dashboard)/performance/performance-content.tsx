@@ -31,13 +31,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { HelpTip } from "@/components/ui/help-tip";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { sumBy } from "@/lib/utils/math";
-import { friendlyMutationError } from "@/lib/utils/mutation-error";
+import { closeYearHelp } from "@/lib/config/close-year-words";
+import { CloseYearWindow } from "@/components/performance/close-year-window";
 import { RealizedVsAssumedCard } from "@/components/performance/realized-vs-assumed-card";
 import { LifetimeSummaryCards } from "@/components/performance/lifetime-summary-cards";
 import { CategoryTabs, TabGroup } from "@/components/performance/category-tabs";
 import { PerformanceTable } from "@/components/performance/performance-table";
-import { closingRows } from "@/components/performance/close-year-review";
-import { FinalizeYearModal } from "@/components/performance/finalize-year-modal";
 import { AccountNotesDialog } from "@/components/performance/account-notes-dialog";
 import { PastYearEditDialog } from "@/components/performance/past-year-edit-dialog";
 import { UpdatePerformanceForm } from "@/components/performance/update-performance-form";
@@ -75,7 +74,8 @@ export function PerformanceContent() {
   const utils = trpc.useUtils();
   const [activeCategory, setActiveCategory] = useState(PERF_CATEGORY_ALL);
   const [expandedYears, setExpandedYears] = useState<Set<number>>(new Set());
-  const [showFinalizeModal, setShowFinalizeModal] = useState(false);
+  // The year whose window is open: the close itself moves `currentYear` on.
+  const [closing, setClosing] = useState<number | null>(null);
   const [showUpdatePerformance, setShowUpdatePerformance] = useState(false);
   const [showUpdateBasis, setShowUpdateBasis] = useState(false);
   const [tableLocked, setTableLocked] = useState(true);
@@ -126,9 +126,6 @@ export function PerformanceContent() {
     value: string;
   } | null>(null);
   const invalidateYearEnd = useInvalidateYearEnd();
-  const finalizeYear = trpc.performance.finalizeYear.useMutation({
-    onSuccess: invalidateYearEnd,
-  });
 
   const {
     editingKey: editingCell,
@@ -203,7 +200,7 @@ export function PerformanceContent() {
     return (
       <EmptyState
         message="No performance data available."
-        hint="Finalize a year in the Performance page after adding portfolio snapshots."
+        hint="Close a year in the Performance page after adding portfolio snapshots."
       />
     );
   }
@@ -510,15 +507,12 @@ export function PerformanceContent() {
             </button>
             <span className="inline-flex items-center gap-1">
               <button
-                onClick={() => setShowFinalizeModal(true)}
-                disabled={finalizeYear.isPending}
-                className="rounded-md bg-amber-600 px-3 py-1.5 text-sm text-white transition-colors hover:bg-amber-700 disabled:opacity-50"
+                onClick={() => setClosing(currentYear)}
+                className="rounded-md bg-amber-600 px-3 py-1.5 text-sm text-white transition-colors hover:bg-amber-700"
               >
-                {finalizeYear.isPending
-                  ? "Finalizing..."
-                  : `Finalize ${currentYear}`}
+                Close {currentYear}
               </button>
-              <HelpTip text="Locks in this year's performance data as the source of truth, computes lifetime totals, and creates next year's rows for all active accounts with beginning balances carried forward. Finalized values can still be manually edited afterward." />
+              <HelpTip text={closeYearHelp(currentYear)} />
             </span>
           </span>
         )}
@@ -768,25 +762,12 @@ export function PerformanceContent() {
           onChanged={() => utils.performance.computeSummary.invalidate()}
         />
       ) : null}
-      {showFinalizeModal && currentYear && (
-        <FinalizeYearModal
-          year={currentYear}
-          rows={closingRows(annualRows, currentYear)}
-          accounts={accountRows.filter((a) => a.year === currentYear)}
-          onConfirm={() =>
-            finalizeYear.mutate(
-              { year: currentYear },
-              { onSuccess: () => setShowFinalizeModal(false) },
-            )
-          }
-          onCancel={() => {
-            setShowFinalizeModal(false);
-            finalizeYear.reset();
-          }}
-          isPending={finalizeYear.isPending}
-          refusal={
-            finalizeYear.error && friendlyMutationError(finalizeYear.error)
-          }
+      {closing && (
+        <CloseYearWindow
+          year={closing}
+          annualRows={annualRows}
+          accountRows={accountRows}
+          onClose={() => setClosing(null)}
         />
       )}
     </div>
