@@ -12,7 +12,7 @@
     "src/app/(dashboard)/budget/budget-content.tsx": 411,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 659,
-    "src/app/(dashboard)/expenses/expenses-content.tsx": 788,
+    "src/app/(dashboard)/expenses/expenses-content.tsx": 787,
     "src/app/(dashboard)/historical/historical-content.tsx": 870,
     "src/app/(dashboard)/house/house-content.tsx": 254,
     "src/app/(dashboard)/networth/networth-content.tsx": 297,
@@ -400,7 +400,7 @@
     "src/server/routers/sync/preview.ts": 14,
     "src/server/routers/utility-bills.ts": 563,
     "src/server/services/budget/account-balances.ts": 147,
-    "src/server/services/budget/active-summary.ts": 295,
+    "src/server/services/budget/active-summary.ts": 275,
     "src/server/services/budget/annual-expenses.ts": 49,
     "src/server/services/budget/linked-items.ts": 169,
     "src/server/services/contributions/account-edits.ts": 187,
@@ -478,7 +478,7 @@
       "DataBrowserContent": 250
     },
     "src/app/(dashboard)/expenses/expenses-content.tsx": {
-      "ExpensesContent": 566
+      "ExpensesContent": 563
     },
     "src/app/(dashboard)/historical/historical-content.tsx": {
       "HistoricalContent": 177,

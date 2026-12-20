@@ -2,6 +2,7 @@
 import { asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
+import { extraPaycheckSchedule } from "@/lib/pure/paycheck/extra-paycheck-pay";
 import { isCurrentJob } from "@/server/data/current-jobs";
 import { listPersonNames } from "@/server/data/people";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
@@ -44,11 +45,7 @@ export async function listExtraPaycheckJobs(
       ...j,
       ...(netPay ? { netPay } : {}),
       extraPaycheckRouting,
-      payPeriod: extraPaycheckRouting?.payPeriod ?? entry?.payPeriod ?? null,
-      anchorPayDate:
-        extraPaycheckRouting?.anchorPayDate !== undefined
-          ? extraPaycheckRouting.anchorPayDate
-          : (entry?.anchorPayDate ?? null),
+      ...extraPaycheckSchedule(extraPaycheckRouting, entry),
       personName: personMap.get(j.personId) ?? "Unknown",
     };
   });

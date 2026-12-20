@@ -13,9 +13,9 @@ import {
 import { computePaycheckSummary } from "@/server/services/paycheck/summary";
 import {
   computeBudgetActiveSummary,
-  netMonthlyTakeHome,
   zBudgetActiveSummaryInput,
 } from "@/server/services/budget/active-summary";
+import { netMonthlyTakeHome } from "@/lib/pure/paycheck/monthly-take-home";
 import { budgetColumnSum, monthWeights } from "@/lib/pure/budget/item-amount";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 

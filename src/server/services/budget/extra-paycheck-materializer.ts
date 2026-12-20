@@ -8,7 +8,7 @@ import { eq, and, gte, notInArray, inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { ExtraPaycheckRule } from "@/lib/db/schema-pg";
 import { currentMonthKey } from "@/lib/utils/date-keys";
-import { projectedNetPay } from "@/lib/pure/paycheck/net-pay-growth";
+import { savedExtraPaycheck } from "@/lib/pure/paycheck/extra-paycheck-pay";
 import { loadExtraPaycheckJobs } from "./extra-paycheck-months";
 import type { Db } from "@/lib/db";
 import { listPersonNames } from "@/server/data/people";
@@ -67,12 +67,6 @@ async function _materialize(db: Db, now: Date): Promise<void> {
     const routing = job.routing!;
     const rules = routing.rules;
     const overrides = routing.overrides ?? [];
-    const yearlyGrowth = routing.yearlyGrowth ?? {};
-    const baseNetPay = routing.baseNetPayPerCheck;
-    // A routing saved without base pay (the editor saves it on open) has no
-    // amount to route yet: it writes no rows, never $0 ones.
-    if (baseNetPay === undefined) continue;
-    const baseYear = routing.baseYear ?? nowYear;
     const personName = personNameMap.get(job.personId) ?? "Unknown";
 
     for (const transactionDate of job.monthDates) {
@@ -85,14 +79,10 @@ async function _materialize(db: Db, now: Date): Promise<void> {
 
       const splits = override?.splits ?? rule.splits;
 
-      // Net pay: the routing's base pay grown to the month's year.
-      const targetYear = parseInt(monthKey.slice(0, 4));
-      const netPay = projectedNetPay(
-        baseNetPay,
-        targetYear,
-        baseYear,
-        yearlyGrowth,
-      );
+      // A routing saved without net pay (the editor saves it on open) has no
+      // amount to route yet: it writes no rows, never $0 ones.
+      const netPay = savedExtraPaycheck(routing, monthKey, nowYear);
+      if (netPay === undefined) continue;
 
       for (const split of splits) {
         if (!activeGoalIds.has(split.goalId)) continue;

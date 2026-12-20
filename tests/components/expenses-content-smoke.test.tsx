@@ -6,7 +6,7 @@
  * stands in for a mutation. No baseline household has a budget API, so the
  * data is invented here.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
 import { ScenarioProvider } from "@/lib/context/scenario-context";
@@ -95,6 +95,80 @@ describe("ExpensesContent", () => {
     });
     mount();
     expect(screen.getByText(note)).toBeTruthy();
+  });
+
+  describe("monthly net income", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      // $4,500 spent this month.
+      setQuery("budget.listApiCategories", {
+        groups: [
+          {
+            id: "g-food",
+            name: "Food",
+            categories: [
+              {
+                id: "c-groceries",
+                name: "Groceries",
+                budgeted: 5000,
+                activity: -4500,
+                balance: 500,
+              },
+            ],
+          },
+        ],
+      });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    // Ana: $3,000 a check every two weeks from Jan 2, 2026, two checks a month in her budget.
+    const ana = (rules: { from: string; to: null; splits: [] }[]) =>
+      setQuery("paycheck.computeSummary", {
+        people: [
+          {
+            person: { id: 1, name: "Ana" },
+            budgetPerMonth: 2,
+            paycheck: { netPay: 3000, periodsPerYear: 26 },
+            job: {
+              id: 1,
+              payPeriod: "biweekly",
+              anchorPayDate: "2026-01-02",
+              extraPaycheckRouting: { rules },
+            },
+          },
+        ],
+      });
+    const card = (label: string) =>
+      screen.getByText(label).parentElement!.textContent;
+
+    it.each([
+      ["extras to savings, three checks", true, "2026-01-15", "$6,000", "25.0"],
+      ["extras kept, two checks", false, "2026-02-15", "$6,000", "25.0"],
+      ["extras kept, three checks", false, "2026-01-15", "$9,000", "50.0"],
+    ])("%s", (_, toSavings, day, income, left) => {
+      vi.setSystemTime(new Date(`${day}T12:00:00Z`));
+      ana(toSavings ? [{ from: "2026-01", to: null, splits: [] }] : []);
+      mount();
+      expect(card("Monthly Net Income")).toContain(income);
+      expect(card("Left Over After Spending")).toContain(`${left}%`);
+    });
+
+    it("doesn't say there is no paycheck before the paychecks load", () => {
+      mount();
+      expect(card("Monthly Net Income")).toContain("—");
+      expect(screen.queryByText("no paycheck")).toBeNull();
+    });
+
+    it("is missing, never $0, when nobody has a paycheck", () => {
+      setQuery("paycheck.computeSummary", {
+        people: [{ person: { id: 1, name: "Ana" }, job: null, paycheck: null }],
+      });
+      mount();
+      expect(card("Monthly Net Income")).toBe(
+        "Monthly Net Income—from paycheck",
+      );
+      expect(card("Left Over After Spending")).toContain("—no paycheck");
+    });
   });
 
   it("expands a group's categories on its row's click", () => {

@@ -7,7 +7,7 @@
 import { eq, gte, and } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { currentMonthKey } from "@/lib/utils/date-keys";
-import { projectedNetPay } from "@/lib/pure/paycheck/net-pay-growth";
+import { savedExtraPaycheck } from "@/lib/pure/paycheck/extra-paycheck-pay";
 import { loadExtraPaycheckJobs } from "./extra-paycheck-months";
 import type { Db } from "@/lib/db";
 
@@ -42,23 +42,10 @@ async function _materialize(db: Db, now: Date): Promise<void> {
   const nowYear = now.getFullYear();
 
   for (const job of jobsInBudgetMode) {
-    const routing = job.routing;
-    const baseNetPay = routing?.baseNetPayPerCheck;
-    // No baseNetPayPerCheck snapshot means nothing to project — matches
-    // ExtraPaycheckBudgetNote's own precondition (it only shows an amount
-    // when this is set; with no amount there is nothing to materialize).
-    if (baseNetPay === undefined) continue;
-
-    const baseYear = routing?.baseYear ?? nowYear;
-    const yearlyGrowth = routing?.yearlyGrowth ?? {};
     for (const monthDate of job.monthDates) {
-      const targetYear = parseInt(monthDate.slice(0, 4));
-      const amount = projectedNetPay(
-        baseNetPay,
-        targetYear,
-        baseYear,
-        yearlyGrowth,
-      );
+      const amount = savedExtraPaycheck(job.routing, monthDate, nowYear);
+      // No net pay saved: no amount to write, as ExtraPaycheckBudgetNote shows none.
+      if (amount === undefined) continue;
       desired.set(`${job.id}:${monthDate}`, {
         jobId: job.id,
         monthDate,

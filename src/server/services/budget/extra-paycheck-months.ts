@@ -8,6 +8,7 @@ import {
   getExtraPaycheckMonthKeys,
   isExtraPaycheckBudgetMode,
 } from "@/lib/pure/paycheck/extra-paycheck-months";
+import { extraPaycheckSchedule } from "@/lib/pure/paycheck/extra-paycheck-pay";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { currentMonthKey } from "@/lib/utils/date-keys";
@@ -54,13 +55,7 @@ export async function loadExtraPaycheckJobs(
     const routing = entry?.extraPaycheckRouting ?? null;
     if (isExtraPaycheckBudgetMode(routing) !== (mode === "budget")) continue;
     if (job.endDate && job.endDate < todayStr) continue;
-    // The schedule saved with the routing wins (its `null` anchor included);
-    // routing saved without one reads the job's live Salary Profile entry.
-    const anchorPayDate =
-      routing?.anchorPayDate !== undefined
-        ? routing.anchorPayDate
-        : (entry?.anchorPayDate ?? null);
-    const payPeriod = routing?.payPeriod ?? entry?.payPeriod;
+    const { anchorPayDate, payPeriod } = extraPaycheckSchedule(routing, entry);
     if (!anchorPayDate || !payPeriod) continue;
     jobs.push({
       id: job.id,

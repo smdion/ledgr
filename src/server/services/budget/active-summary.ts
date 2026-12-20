@@ -25,6 +25,7 @@ import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn, monthWeights } from "@/lib/pure/budget/item-amount";
 import { getActiveBudgetApi } from "@/lib/budget-api";
+import { netMonthlyTakeHome } from "@/lib/pure/paycheck/monthly-take-home";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import {
   resolveProfileSelection,
@@ -57,27 +58,6 @@ export const zBudgetActiveSummaryInput = z
     sandboxContribAdditions: zSandboxContribAdditions,
   })
   .optional();
-
-/**
- * Household monthly take-home: each job's net pay × the paychecks per month the budget
- * counts (the same take-home as buildPayrollBreakdown). Null when no one has a paycheck.
- */
-export function netMonthlyTakeHome(data: {
-  people: readonly {
-    job?: unknown;
-    paycheck?: { netPay: number; periodsPerYear: number } | null;
-    budgetPerMonth?: number | null;
-  }[];
-}): number | null {
-  let total: number | null = null;
-  for (const d of data.people) {
-    const pc = d.paycheck;
-    if (!pc || !d.job) continue;
-    total =
-      (total ?? 0) + pc.netPay * (d.budgetPerMonth ?? pc.periodsPerYear / 12);
-  }
-  return total;
-}
 
 export async function computeBudgetActiveSummary(
   ctx: { db: Db; scope: RequestScope },

@@ -563,7 +563,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Deleting a job stops the refresh"
+        "gaps": "Deleting a job stops the refresh. In a month with an extra paycheck the budget keeps, Expenses counts it at today's net pay. The Budget page only notes it beside its totals. Its note gives the amount saved for later months, which can differ, or no amount when none is saved. The note counts a whole check even when the budget counts over two a month"
       },
       {
         "id": "PAY-31",
@@ -2332,11 +2332,11 @@
       {
         "id": "HH-30",
         "section": "Household math",
-        "computes": "Expenses page \"Savings Rate\": take-home less spending ÷ take-home",
+        "computes": "Expenses page \"Left Over After Spending\": this month's take-home less its spending ÷ the take-home (PAY-30's, with an extra paycheck kept in the budget in the month it lands). The page's four cards read this month's categories; its period buttons move only the Year-over-Year table",
         "authority": "Ledgr's own rule (GLOSSARY: Savings rate)",
         "status": "Ledgr's own rule",
-        "tests": "No test holds it.",
-        "gaps": "Still titled \"Savings Rate\"."
+        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "gaps": "Paid weekly, a month with five checks counts the budget's four: no setting covers the fifth. An extra paycheck routed to savings is left out even in a month no savings rule covers"
       },
       {
         "id": "HH-31",
