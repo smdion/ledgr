@@ -6,9 +6,9 @@ import { describe, it, expect } from "vitest";
 import {
   WITHDRAWAL_STRATEGY_VALUES,
   getStrategyMeta,
-  seedsFromBudget,
   type WithdrawalStrategyType,
 } from "@/lib/config/withdrawal-strategies";
+import { seedsFromBudget } from "@/lib/pure/retirement/strategy-spending";
 
 /** The flags `spendingRule` replaced, as each strategy set them: income source, used the
  *  withdrawal rate, used the raise, tracked an anchor rate, started its rule at the RMD age. */
