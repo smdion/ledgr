@@ -125,7 +125,7 @@ describe("fundingShortfallForYear: RMD money past the need pays the charge first
     const spending = result.deliveredAfterTax - paid - reinvested;
     expect(spending).toBe(30_000);
     expect(spending + paid + reinvested).toBe(result.deliveredAfterTax);
-    expect(result.unmetNeedRaw ?? 0).toBe(0);
+    expect(result.unmet.unmetNeed ?? 0).toBe(0);
   });
 });
 
@@ -146,7 +146,7 @@ describe("fundingShortfallForYear: a withdrawal-sized year that runs out", () =>
       { irmaa: charge(true) },
     );
     expect(result.irmaaPayment.paid).toBe(3000);
-    expect(result.unmetNeedRaw).toBe(42_936);
+    expect(result.unmet.unmetNeed).toBe(42_936);
     expect(result.unmetNeedMaterial).toBe(true);
   });
 
@@ -166,7 +166,7 @@ describe("fundingShortfallForYear: a withdrawal-sized year that runs out", () =>
     );
     // 1,000 delivered + 2,000 Social Security paid; 37,000 + 3,936 unmet.
     expect(result.irmaaPayment.unpaid).toBe(3936);
-    expect(result.unmetNeedRaw).toBe(40_936);
+    expect(result.unmet.unmetNeed).toBe(40_936);
     expect(result.unmetNeedMaterial).toBe(true);
   });
 });

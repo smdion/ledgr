@@ -414,9 +414,10 @@ export type EngineDecumulationYear = YearRowBase & {
    *  untouched (`freeDrawCapacities`). bracket_filling only; undefined otherwise. */
   rothBasisCapacity?: number;
   brokerageZeroLtcgCapacity?: number;
-  /** The need (`withdrawalSized`: gross; money gone, nothing drawn: the due, `withYearFunding`)
-   *  less delivered, plus unpaid IRMAA; never routing's gross shortfall. Counts penalty-avoided need. */
+  /** Need less delivered plus unpaid IRMAA (`withYearFunding`: the due); counts penalty-avoided need,
+   *  never routing's gross shortfall. Basis: before tax if a withdrawal-sized draw fell short. */
   unmetNeed?: number;
+  unmetNeedBasis?: "before_tax" | "after_tax";
   /** The one material-shortfall verdict (`unmetNeed` can hold rounding residue); UI alerts on it. */
   unmetNeedMaterial?: boolean;
   /** `unmetNeed` less a gross-up-off year's by-design tax and penalty; unset in a `withYearFunding` year. */
@@ -497,8 +498,7 @@ export type EngineDecumulationYear = YearRowBase & {
   rothConversionAmount: number;
   /** All the tax the conversion adds (its gains tax and NIIT too), paid from Retirement brokerage. */
   rothConversionTaxCost: number;
-  /** True when the `irmaaAwareRothConversions` clamp reduced this year's conversion; undefined
-   *  otherwise. No numeric field changes. */
+  /** True when the `irmaaAwareRothConversions` clamp cut this year's conversion; else undefined. */
   rothConversionIrmaaCapped?: boolean;
   // --- Spending strategy fields ---
   /** Strategy action taken this year (e.g. 'increase', 'decrease', 'skip_inflation', 'floor_applied'). */

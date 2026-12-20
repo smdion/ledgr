@@ -89,6 +89,7 @@ function paidFromIncome(
       y.spending + paidBefore - fromSocialSecurity - chargePaid,
     ),
     unmetNeed: unmetNeedMaterial ? unmetNeed : undefined,
+    unmetNeedBasis: unmetNeedMaterial ? "after_tax" : undefined,
     unmetNeedMaterial,
     // As in any year short of its due: the strategy's amount itself was delivered.
     netUnmetNeed: undefined,
@@ -130,5 +131,10 @@ export function withYearFunding(
   )
     return y;
   const unmetNeed = Math.max(0, due - deliveredAfterTax) + irmaaPayment.unpaid;
-  return { ...y, unmetNeed: roundToCents(unmetNeed), unmetNeedMaterial: true };
+  return {
+    ...y,
+    unmetNeed: roundToCents(unmetNeed),
+    unmetNeedBasis: "after_tax",
+    unmetNeedMaterial: true,
+  };
 }

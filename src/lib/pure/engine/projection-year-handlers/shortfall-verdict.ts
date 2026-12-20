@@ -1,5 +1,19 @@
 /** A retirement year's shortfall judged: spending's own part, and the year's with its expense. */
 import { roundToCents } from "../../../utils/math";
+import type { EngineDecumulationYear } from "../types/projection-result";
+
+/** The row's unmet need, when shown, and its dollars: before tax when it holds a withdrawal-sized
+ *  year's draw short of its amount past the floor (unpaid IRMAA or expense is added as due). */
+export function unmetOnRow(
+  shown: boolean,
+  unmetNeed: number,
+  state: { portfolioWithdrawal: number | null },
+  gapPastFloor: boolean,
+): Pick<EngineDecumulationYear, "unmetNeed" | "unmetNeedBasis"> {
+  if (!shown) return { unmetNeed: undefined, unmetNeedBasis: undefined };
+  const drawShort = state.portfolioWithdrawal !== null && gapPastFloor;
+  return { unmetNeed, unmetNeedBasis: drawShort ? "before_tax" : "after_tax" };
+}
 
 /** The year fails past `floor`, the recurring need's. `byDesign` is the tax and penalty a
  *  no-gross-up household leaves spending short of by choice: it nets out of spending's gap

@@ -1369,11 +1369,11 @@
       {
         "id": "ENG-24",
         "section": "Engine",
-        "computes": "Unmet need (with IRMAA on top the year couldn't pay), the materiality floor, and the material shortfall net of a gross-up-off year's by-design tax and penalty",
+        "computes": "Unmet need (with IRMAA on top the year couldn't pay) and its basis, the materiality floor, and the material shortfall net of a gross-up-off year's by-design tax and penalty",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "A gap year's unmet need carries no locked or Portfolio part, so its line names no cause, until gap draws carry them (a later release). Routing that drew its whole trial while tax left a gap gives no locked part, so the reason reads \"shortfall\" even when locked money is the cause. Gross-up off: the parts carry the by-design tax gap (materiality nets it). A withdrawal-sized year's unmet need is before tax, though the row and tooltip present it as spending (e2e-d 2048: $6,469.81, $6,099.49 after tax)"
+        "gaps": "A withdrawal-sized year whose draw fell short past the floor counts its unmet need before tax, and adds unpaid IRMAA or an unmet one-time expense to it as due, after tax; every other year counts after tax. One basis comes with the gap-year solver item (a later release). A gap year's unmet need carries no locked or Portfolio part, so its line names no cause, until gap draws carry them (a later release). Routing that drew its whole trial while tax left a gap gives no locked part, so the reason reads \"shortfall\" even when locked money is the cause. Gross-up off: the parts carry the by-design tax gap (materiality nets it). Example of the before-tax basis: e2e-d 2048, $6,469.81 before tax, $6,099.49 after tax"
       },
       {
         "id": "ENG-25",

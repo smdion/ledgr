@@ -6,7 +6,7 @@ import type { RepricedFlow } from "./conversion-year-reprice";
 import { yearExpensePart } from "./expense-need";
 import { payIrmaaCharge, type IrmaaCharge } from "./irmaa-charge";
 import { shortfallPartsInUnmet } from "./shortfall-parts";
-import { judgeShortfall } from "./shortfall-verdict";
+import { judgeShortfall, unmetOnRow } from "./shortfall-verdict";
 
 /** The unmet need, its locked and Portfolio parts, the one-time expense's part, and IRMAA paid. */
 export function fundingShortfallForYear(
@@ -48,7 +48,7 @@ export function fundingShortfallForYear(
     deliveredAfterTax,
     expense,
     shortfallMaterialityFloor: floor,
-    unmetNeedRaw: shown ? fundingShortfall : undefined,
+    unmet: unmetOnRow(shown, fundingShortfall, state, needGap > floor),
     ...verdict,
     ...shortfallPartsInUnmet(flow.route, fundingShortfall),
   };

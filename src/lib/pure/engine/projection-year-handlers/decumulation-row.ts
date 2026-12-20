@@ -61,7 +61,7 @@ export function decumulationYearRow(
   const { totalQcd, qcdByPerson } = parts.qcd;
   const { reinvested } = parts.settle;
   const { deliveredAfterTax, shortfallMaterialityFloor } = parts.shortfall;
-  const { unmetNeedRaw, unmetNeedMaterial } = parts.shortfall;
+  const { unmet, unmetNeedMaterial } = parts.shortfall;
   const { penaltyAvoidedShortfall, nonRetirementShortfall } = parts.shortfall;
   const { paid } = parts.shortfall.irmaaPayment;
   const leftAfterRmd = deliveredAfterTax - paid - reinvested.rmd;
@@ -104,7 +104,7 @@ export function decumulationYearRow(
     discretionaryTierBreakdown: routeResult.tierBreakdown,
     rothBasisCapacity: routeResult.rothBasisCapacity,
     brokerageZeroLtcgCapacity: routeResult.brokerageZeroLtcgCapacity,
-    unmetNeed: unmetNeedRaw,
+    ...unmet,
     unmetNeedMaterial,
     netUnmetNeed: parts.shortfall.netUnmetNeed,
     shortfallMaterialityFloor,

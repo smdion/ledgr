@@ -5007,6 +5007,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -5221,6 +5222,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -5435,6 +5437,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -5649,6 +5652,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -5863,6 +5867,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -6077,6 +6082,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -6291,6 +6297,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -6505,6 +6512,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -6719,6 +6727,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -6933,6 +6942,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -7147,6 +7157,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -7361,6 +7372,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -7575,6 +7587,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -7789,6 +7802,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -8003,6 +8017,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -8217,6 +8232,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -8431,6 +8447,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -8645,6 +8662,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -8859,6 +8877,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -9073,6 +9092,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -9287,6 +9307,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -9501,6 +9522,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -9715,6 +9737,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -9929,6 +9952,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -10143,6 +10167,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   },
@@ -10357,6 +10382,7 @@
     }
    ],
    "strategyAction": "floor_applied",
+   "unmetNeedBasis": "before_tax",
    "unmetNeedMaterial": true,
    "withdrawalSized": true
   }
