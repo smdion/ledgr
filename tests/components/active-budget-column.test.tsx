@@ -1,4 +1,7 @@
-/** The active budget column: picking one refreshes the projection once it is saved. */
+/**
+ * The active budget column: picking one refreshes the projection once it is saved, and the
+ * Profiles page reads a budget with fewer columns at its last one.
+ */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import {
@@ -33,6 +36,7 @@ vi.mock("@/app/(dashboard)/budget/budget-detail-panel", () => ({
 }));
 
 import { BudgetContent } from "@/app/(dashboard)/budget/budget-content";
+import { ProfilesContent } from "@/app/(dashboard)/profiles/profiles-content";
 
 const UPSERT = "settings.appSettings.upsert";
 
@@ -56,6 +60,9 @@ function seedBudget(totals: number[], active: number) {
     allColumnResults,
     rawItems: [],
   });
+  setQuery("savings.goalProfileAllocations.list", [
+    { goalId: 1, name: "Trip", monthlyContribution: 0 },
+  ]);
 }
 
 beforeEach(() => {
@@ -105,5 +112,21 @@ describe("picking a budget column", () => {
       settleMutation(UPSERT, { error: new Error("refused") });
     });
     expect(refreshes()).toBe(0);
+  });
+});
+
+describe("the Savings tab's live pool", () => {
+  it.each([
+    ["the active column", 1, 2],
+    ["its last column when the active one is past it", 4, 2],
+  ])("reads %s", (_label, active, level) => {
+    seedBudget([4000, 5500], active);
+    render(
+      <TooltipProvider>
+        <ProfilesContent />
+      </TooltipProvider>,
+    );
+    const pool = screen.getByText(new RegExp(`Live pool \\(Level ${level}\\)`));
+    expect(pool.textContent).toContain("5,500");
   });
 });

@@ -29,6 +29,7 @@ import { RetirementProfileTab } from "@/components/profiles/retirement/retiremen
 import { RetirementProfileManager } from "@/components/profiles/retirement/retirement-profile-manager";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 import { weightedYear } from "@/lib/pure/budget/weighted-year";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { useBudgetDerivedData } from "../budget/use-budget-derived-data";
 import { useViewedBudget } from "../budget/use-viewed-budget";
 import { ProfileTabBar } from "./profile-tab-bar";
@@ -164,7 +165,8 @@ export function ProfilesContent() {
   );
 }
 
-/** The Savings tab's live pool: the viewed budget's take-home less its budgeted spending. */
+/** The Savings tab's live pool: the viewed budget's take-home less its budgeted spending, at the
+ *  active column held inside that budget's columns. */
 function useLivePool(
   {
     summary,
@@ -189,6 +191,7 @@ function useLivePool(
     getDraft: (_id, _column, original) => original,
     visibleCount: 0,
   });
+  const column = clampBudgetColumn({ columnLabels: cols }, activeColumn);
   return {
     livePoolEstimate:
       isWeighted && columnMonths && allColumnResults
@@ -199,10 +202,10 @@ function useLivePool(
             ),
             columnMonths,
           ) / 12
-        : allColumnResults?.[activeColumn] != null
-          ? (payrollBreakdowns[activeColumn]?.netMonthly ?? 0) -
-            allColumnResults[activeColumn]!.totalMonthly
+        : allColumnResults?.[column] != null
+          ? (payrollBreakdowns[column]?.netMonthly ?? 0) -
+            allColumnResults[column]!.totalMonthly
           : null,
-    livePoolColumnLabel: isWeighted ? "Blended" : cols[activeColumn],
+    livePoolColumnLabel: isWeighted ? "Blended" : cols[column],
   };
 }
