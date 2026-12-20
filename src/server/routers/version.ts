@@ -25,7 +25,7 @@ import {
   VERSION_PREVIEW_WITHHELD_TABLES,
   VERSION_TABLE_NAMES,
 } from "@/lib/db/backup/version-tables";
-import { upsertSetting } from "@/server/data/settings";
+import { listAppSettings, upsertSetting } from "@/server/data/settings";
 
 export const versionRouter = createTRPCRouter({
   /** List all versions (metadata only, no JSONB data). */
@@ -182,7 +182,7 @@ export const versionRouter = createTRPCRouter({
 
   /** Read retention setting. */
   getRetention: protectedProcedure.query(async ({ ctx }) => {
-    const settings = await ctx.db.select().from(schema.appSettings);
+    const settings = await listAppSettings(ctx.db);
     const setting = settings.find((s) => s.key === "version_retention_count");
     return {
       retentionCount: versionRetention(setting?.value),
@@ -217,7 +217,7 @@ export const versionRouter = createTRPCRouter({
 
   /** Read auto-version schedule setting. */
   getSchedule: protectedProcedure.query(async ({ ctx }) => {
-    const settings = await ctx.db.select().from(schema.appSettings);
+    const settings = await listAppSettings(ctx.db);
     const scheduleSetting = settings.find(
       (s) => s.key === "version_auto_schedule",
     );

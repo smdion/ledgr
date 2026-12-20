@@ -17,7 +17,7 @@ import {
   type Permission,
 } from "@/lib/config/permissions";
 import { lockForTransaction } from "@/server/data/lock-row";
-import { upsertSetting } from "@/server/data/settings";
+import { listAppSettings, upsertSetting } from "@/server/data/settings";
 
 const refused = (message: string) =>
   new TRPCError({ code: "BAD_REQUEST", message });
@@ -45,9 +45,7 @@ export function saveGroupMapping(
 ): Promise<void> {
   return db.transaction(async (tx) => {
     await lockForTransaction(tx, "rbac-groups");
-    const current = readGroupMapping(
-      await tx.select().from(schema.appSettings),
-    );
+    const current = readGroupMapping(await listAppSettings(tx));
     const adminGroup = input.adminGroup || DEFAULT_ADMIN_GROUP;
     if (adminGroup !== current.adminGroup)
       requireSaverInGroup(user, adminGroup);

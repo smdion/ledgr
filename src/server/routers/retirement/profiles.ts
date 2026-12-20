@@ -2,7 +2,6 @@ import {
   deleteProfile,
   duplicateProfile,
 } from "@/server/services/profiles/profile-lifecycle";
-import { asc } from "drizzle-orm";
 import { updateRetirementProfile } from "@/server/services/profiles/update-retirement-profile";
 import { z } from "zod/v4";
 import { zFraction, zId, zInt4 } from "@/lib/utils/zod-fields";
@@ -12,7 +11,7 @@ import {
   protectedProcedure,
   adminProcedure,
 } from "../../trpc";
-import * as schema from "@/lib/db/schema";
+import { listRetirementProfiles } from "@/server/data/active-retirement-profile";
 
 export const profileProcedures = {
   /**
@@ -22,12 +21,7 @@ export const profileProcedures = {
    */
   retirementProfiles: createTRPCRouter({
     /** Every Retirement profile, by id. */
-    list: protectedProcedure.query(({ ctx }) =>
-      ctx.db
-        .select()
-        .from(schema.retirementProfiles)
-        .orderBy(asc(schema.retirementProfiles.id)),
-    ),
+    list: protectedProcedure.query(({ ctx }) => listRetirementProfiles(ctx.db)),
 
     /** Duplicate a profile's per-person rows into a new profile (profile-lifecycle.ts). */
     duplicate: adminProcedure

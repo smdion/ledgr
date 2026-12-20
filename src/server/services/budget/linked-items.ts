@@ -1,6 +1,6 @@
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
-import { getAllPeople } from "@/server/data/people";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
@@ -72,7 +72,7 @@ export async function resolveLinkedBudgetItemAmounts<
     .from(schema.contributionAccounts)
     .where(eq(schema.contributionAccounts.isActive, true));
   const rawContributionIds = new Set(rawContribs.map((c) => c.id));
-  const allJobs = await db.select().from(schema.jobs);
+  const allJobs = await listJobs(db);
   const effectiveSalaryMap: SalaryActiveMap = applySandboxSalaryEntries(
     opts?.sandboxSalaryEntries,
     new Map(),

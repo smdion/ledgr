@@ -22,7 +22,7 @@ import {
 import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
 import type { Permission } from "@/lib/config/permissions";
 import type { Db, DbOrTx } from "@/lib/db";
-import { upsertSetting } from "@/server/data/settings";
+import { listAppSettings, upsertSetting } from "@/server/data/settings";
 import { lockProfileChoices } from "@/server/data/lock-row";
 import { writtenRow } from "@/server/data/written-row";
 import { writeStamp } from "@/lib/utils/clock";
@@ -144,7 +144,7 @@ export async function assertNoPlanUses(
 /** The active profile of each kind, as the server resolves it. */
 async function readActiveProfileIds(db: Db): Promise<PlanProfileIds> {
   const [settings, retirementProfiles, activeBudget] = await Promise.all([
-    db.select().from(schema.appSettings),
+    listAppSettings(db),
     db
       .select({ id: schema.retirementProfiles.id })
       .from(schema.retirementProfiles),

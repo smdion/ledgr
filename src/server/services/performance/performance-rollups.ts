@@ -27,7 +27,12 @@ import {
   type YearRow,
 } from "@/lib/pure/investments/year-row-values";
 import type { DbOrTx } from "@/lib/db";
+import { listPerformanceAccounts } from "@/server/data/account-names";
 import { lockForTransaction } from "@/server/data/lock-row";
+import {
+  getAccountRowsOfYear,
+  getAnnualRowsOfYear,
+} from "@/server/data/performance-rows";
 import {
   buildPerfAccountLookups,
   getEffectiveCategory,
@@ -92,11 +97,8 @@ async function lastStoredYear(tx: DbOrTx): Promise<number> {
 
 async function readYearRollups(tx: DbOrTx, year: number): Promise<YearRollups> {
   // One query at a time: `tx` is usually a transaction's single connection.
-  const rows = await tx
-    .select()
-    .from(schema.accountPerformance)
-    .where(eq(schema.accountPerformance.year, year));
-  const perfAccounts = await tx.select().from(schema.performanceAccounts);
+  const rows = await getAccountRowsOfYear(tx, year);
+  const perfAccounts = await listPerformanceAccounts(tx);
   const byId = buildPerfAccountLookups(perfAccounts);
   return {
     year,
@@ -121,10 +123,7 @@ async function applyYearRollups(
   after: YearRollups,
 ): Promise<void> {
   const { year } = before;
-  const yearRows = await tx
-    .select()
-    .from(schema.annualPerformance)
-    .where(eq(schema.annualPerformance.year, year));
+  const yearRows = await getAnnualRowsOfYear(tx, year);
   const prevRows = await tx
     .select()
     .from(schema.annualPerformance)

@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { eq, and, like } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { appSettings, stateVersions } from "@/lib/db/schema";
+import { stateVersions } from "@/lib/db/schema";
 import { createVersion } from "@/lib/db/backup/version-logic";
 import { log } from "@/lib/logger";
 import { cronRoute } from "@/lib/auth/cron";
 import { dataWrite } from "@/server/data/data-write";
+import { listAppSettings } from "@/server/data/settings";
 
 export async function GET(request: Request) {
   if (process.env.DEMO_ONLY === "true") {
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
 async function createDailyVersion(): Promise<Response> {
   try {
     // Check if auto-versioning is enabled
-    const settings = await db.select().from(appSettings);
+    const settings = await listAppSettings(db);
     const scheduleSetting = settings.find(
       (s) => s.key === "version_auto_schedule",
     );

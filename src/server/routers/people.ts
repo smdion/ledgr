@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
-import { eq, asc, and } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
@@ -55,10 +55,7 @@ export const peopleProcedures = {
           await lockPeopleRows(tx);
           // Resolved BEFORE inserting the new person: existing retirement_profile
           // rows are cloned from these people, never from the new one.
-          const existingPeople = await tx
-            .select()
-            .from(schema.people)
-            .orderBy(asc(schema.people.id));
+          const existingPeople = await getAllPeople(tx);
           const primaryPerson = getPrimaryPerson(existingPeople);
 
           const person = await tx

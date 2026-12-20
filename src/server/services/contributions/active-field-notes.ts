@@ -2,7 +2,7 @@
  *  read (left out of the read), and matched splits (matched once); all kept as stored. */
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
-import { getAllPeople } from "@/server/data/people";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { readsOf } from "@/server/data/request-scope";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
@@ -183,7 +183,7 @@ export async function jobReadNotes(
   if (!holdsUnreadable(unreadable) && matchedSiblings(rows).length === 0)
     return [];
   const [jobs, performanceAccounts, people] = await Promise.all([
-    db.select().from(schema.jobs),
+    listJobs(db),
     listTrackedAccounts(readsOf(db)),
     getAllPeople(db),
   ]);

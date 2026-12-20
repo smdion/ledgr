@@ -3,6 +3,7 @@ import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { profilesWithResolvedActive } from "@/lib/pure/budget/listed-profiles";
+import { listBudgetItems } from "@/server/data/budget-rows";
 import { getResolvedGoalAllocations } from "@/server/services/savings/savings-allocation";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import {
@@ -52,7 +53,7 @@ export const summaryProcedures = {
     // Intentional batch load: fetch all items once and distribute across profiles
     // in memory. This is O(1) queries regardless of profile count, not N+1.
     const [allItems, activeGoals, activeProfiles] = await Promise.all([
-      ctx.db.select().from(schema.budgetItems),
+      listBudgetItems(ctx.db),
       ctx.db
         .select()
         .from(schema.savingsGoals)

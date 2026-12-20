@@ -11,6 +11,11 @@ import {
   SK_TAX_FILING_STATUS_UPGRADE,
 } from "@/lib/constants/settings-keys";
 
+/** Every app setting. Returns the thenable query builder, for `Promise.all`. */
+export function listAppSettings(db: DbOrTx) {
+  return db.select().from(schema.appSettings);
+}
+
 /** Insert one app setting, or replace the whole stored value on a key conflict (SQLite and
  *  PostgreSQL alike); the saved row. To change part of a stored map without losing a
  *  concurrent writer's part, use `mergeSettingAtomically`. */

@@ -3,7 +3,13 @@ import type { RequestScope } from "@/server/data/request-scope";
 import { TRPCError } from "@trpc/server";
 import { asc, eq, gte, lt } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
+import { listPerformanceAccounts } from "@/server/data/account-names";
 import { getHomeImprovements } from "@/server/data/home-improvements";
+import {
+  getAccountRowsOfYear,
+  getAnnualRowsOfYear,
+} from "@/server/data/performance-rows";
+import { listAppSettings } from "@/server/data/settings";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import {
@@ -50,16 +56,13 @@ export async function finalizePerformanceYear(
   const { year, figures } = input;
   const nextYear = year + 1;
   // Net Worth's live FI basis, read outside the transaction: its reads run in parallel.
-  const settings = await ctx.db.select().from(schema.appSettings);
+  const settings = await listAppSettings(ctx.db);
   const fi = fiRecordOf(await loadFiBasis(ctx.db, ctx.scope.asOf, settings));
 
   return await ctx.db.transaction(async (tx) => {
     // Guard: reject if year is already finalized, under both years' locks.
     for (const at of [year, nextYear]) await lockPerformanceYear(tx, at);
-    const existingAnnualRows = await tx
-      .select()
-      .from(schema.annualPerformance)
-      .where(eq(schema.annualPerformance.year, year));
+    const existingAnnualRows = await getAnnualRowsOfYear(tx, year);
 
     if (existingAnnualRows.some((r) => r.isFinalized)) {
       throw new TRPCError({
@@ -69,10 +72,7 @@ export async function finalizePerformanceYear(
     }
 
     // 1. Get all account_performance rows for this year
-    const finalizedAccounts = await tx
-      .select()
-      .from(schema.accountPerformance)
-      .where(eq(schema.accountPerformance.year, year));
+    const finalizedAccounts = await getAccountRowsOfYear(tx, year);
 
     if (finalizedAccounts.length === 0) {
       throw new TRPCError({
@@ -88,7 +88,7 @@ export async function finalizePerformanceYear(
       .where(lt(schema.annualPerformance.year, year));
     const latestPrev = latestByCategory(prevAnnualRows);
 
-    const allPerfAccounts = await tx.select().from(schema.performanceAccounts);
+    const allPerfAccounts = await listPerformanceAccounts(tx);
     const finalizeLookups = buildPerfAccountLookups(allPerfAccounts);
 
     // 3. Compute rollups and persist finalized values for each category, then Portfolio
@@ -146,10 +146,7 @@ export async function finalizePerformanceYear(
     await finalizeRothBasisForYear(tx, year);
 
     // 4b. Load existing next-year rows to merge (create missing accounts, skip existing)
-    const existingNext = await tx
-      .select()
-      .from(schema.accountPerformance)
-      .where(eq(schema.accountPerformance.year, nextYear));
+    const existingNext = await getAccountRowsOfYear(tx, nextYear);
 
     {
       // 5. Create next-year account_performance rows for active accounts that don't already exist
@@ -181,15 +178,9 @@ export async function finalizePerformanceYear(
 
       // 6. Create next-year annual_performance category rollup rows (skip existing categories)
       // Re-read the now-finalized annual rows for accurate lifetime carry-forward
-      const finalizedAnnualRows = await tx
-        .select()
-        .from(schema.annualPerformance)
-        .where(eq(schema.annualPerformance.year, year));
+      const finalizedAnnualRows = await getAnnualRowsOfYear(tx, year);
 
-      const existingAnnualNext = await tx
-        .select()
-        .from(schema.annualPerformance)
-        .where(eq(schema.annualPerformance.year, nextYear));
+      const existingAnnualNext = await getAnnualRowsOfYear(tx, nextYear);
       const existingAnnualCategories = new Set(
         existingAnnualNext.map((r) => r.category),
       );

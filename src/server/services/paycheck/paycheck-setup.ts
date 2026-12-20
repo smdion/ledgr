@@ -24,7 +24,7 @@ import {
   buildSandboxContribRow,
   loadAndApplyContribProfile,
 } from "@/server/services/contributions/profile";
-import { getAllPeople } from "@/server/data/people";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import { countedJobs } from "@/lib/pure/household/profiles";
 import {
   applySandboxSalaryEntries,
@@ -100,7 +100,7 @@ export async function loadPaycheckData(
     allEarnings,
   ] = await Promise.all([
     ctx.scope.load(getAllPeople),
-    ctx.db.select().from(schema.jobs),
+    listJobs(ctx.db),
     ctx.db.select().from(schema.paycheckDeductions),
     loadPageContributionAccounts(ctx.db),
     ctx.db.select().from(schema.contributionLimits),

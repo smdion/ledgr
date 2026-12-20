@@ -29,6 +29,7 @@ import {
 import { formatPercent } from "@/lib/utils/percent";
 import { formatList } from "@/lib/utils/format-list";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
+import { listAppSettings } from "@/server/data/settings";
 import {
   adoptFirstRetirementProfile,
   lockFirstRetirementProfile,
@@ -303,7 +304,7 @@ export async function upsertRetirementSettings(
             people: await tx
               .select({ id: schema.people.id })
               .from(schema.people),
-            appSettings: await tx.select().from(schema.appSettings),
+            appSettings: await listAppSettings(tx),
           });
     const saved =
       existing.length > 0

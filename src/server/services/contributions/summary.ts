@@ -30,7 +30,7 @@ import { applyContribActiveFields } from "@/server/services/contributions/profil
 import { buildSandboxContribRow } from "@/server/services/contributions/profile";
 import { toNumber } from "@/lib/utils/numbers";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
-import { getAllPeople } from "@/server/data/people";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { roundToCents } from "@/lib/utils/math";
 import type {
@@ -123,7 +123,7 @@ export async function computeContributionSummary(
     perfStamp,
   ] = await Promise.all([
     ctx.scope.load(getAllPeople),
-    ctx.db.select().from(schema.jobs),
+    listJobs(ctx.db),
     loadPageContributionAccounts(ctx.db),
     loadYearIrsLimits(ctx.db, currentYear),
     // Prior-year limits only during the IRS window

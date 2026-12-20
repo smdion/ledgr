@@ -8,6 +8,7 @@ import { protectedProcedure, budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { listTrackedAccounts } from "@/server/data/account-names";
+import { listAppSettings } from "@/server/data/settings";
 import { writtenRow } from "@/server/data/written-row";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { TAX_TREATMENT_LABELS } from "@/lib/config/display-labels";
@@ -23,7 +24,7 @@ export const itemLinkProcedures = {
       const [active, settings, loans, profiles, items, retirementProfiles] =
         await Promise.all([
           getActiveBudgetProfile(ctx.db),
-          ctx.db.select().from(schema.appSettings),
+          listAppSettings(ctx.db),
           ctx.db.select().from(schema.mortgageLoans),
           ctx.db.select().from(schema.budgetProfiles),
           ctx.db

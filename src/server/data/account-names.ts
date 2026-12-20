@@ -33,6 +33,12 @@ function readTrackedAccounts(db: DbOrTx) {
   return db.select().from(p).orderBy(asc(p.displayOrder), asc(p.id));
 }
 
+/** Every tracked account's stored row, closed ones too, in no set order: for a lookup by id.
+ *  A list a person sees is listTrackedAccounts. */
+export function listPerformanceAccounts(db: DbOrTx) {
+  return db.select().from(schema.performanceAccounts);
+}
+
 /** The accounts, each with `partsOwner`: its owner read from its parts in the
  *  latest snapshot (ownerFromParts), which accountDisplayName names it by. */
 export async function withPartsOwner<A extends TrackedAccount>(

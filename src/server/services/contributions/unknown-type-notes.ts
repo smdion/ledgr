@@ -5,7 +5,7 @@ import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import type { ContributionMethod } from "@/lib/config/enum-values";
 import { logWarnOnce } from "@/lib/logger";
-import { getAllPeople } from "@/server/data/people";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { readsOf } from "@/server/data/request-scope";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
@@ -41,7 +41,7 @@ async function accountTexts(
   if (rows.length === 0) return [];
   const [people, jobs, performanceAccounts] = await Promise.all([
     getAllPeople(db),
-    db.select().from(schema.jobs),
+    listJobs(db),
     listTrackedAccounts(readsOf(db)),
   ]);
   const performanceAccountsById = new Map(

@@ -54,10 +54,12 @@ import {
 } from "@/server/services/profiles/plans";
 import { firstReachedSchema } from "@/lib/pure/advice/milestone-first-reached";
 import {
+  listAppSettings,
   mergeSettingAtomically,
   upsertSetting,
   writeAppSetting,
 } from "@/server/data/settings";
+import { getLatestSnapshotHead } from "@/server/data/snapshots";
 import {
   CLOSED_SET_SETTINGS,
   loadStoredStamp,
@@ -102,16 +104,12 @@ export const adminProcedures = {
   // ══ DATA FRESHNESS ══
   /** The latest snapshot's date and the performance and basis last-updated stamps. */
   getDataFreshness: protectedProcedure.query(async ({ ctx }) => {
-    const latestSnapshot = await ctx.db
-      .select({ snapshotDate: schema.portfolioSnapshots.snapshotDate })
-      .from(schema.portfolioSnapshots)
-      .orderBy(desc(schema.portfolioSnapshots.snapshotDate))
-      .limit(1);
+    const latestSnapshot = await getLatestSnapshotHead(ctx.db);
     const stamp = (key: string) => loadStoredStamp(ctx.db, key);
     const performanceDate = await stamp("performance_last_updated");
     const basisDate = await stamp("basis_last_updated");
     return {
-      balanceDate: latestSnapshot[0]?.snapshotDate ?? null,
+      balanceDate: latestSnapshot?.snapshotDate ?? null,
       performanceDate: performanceDate ?? null,
       basisDate: basisDate ?? null,
     };
@@ -233,7 +231,7 @@ export const adminProcedures = {
   rbacGroups: createTRPCRouter({
     /** Get current RBAC group mapping (DB overrides merged with defaults). */
     get: adminProcedure.query(async ({ ctx }) =>
-      readGroupMapping(await ctx.db.select().from(schema.appSettings)),
+      readGroupMapping(await listAppSettings(ctx.db)),
     ),
     /** Save the group names; a blank one is the default. Refuses an admin group an Authentik admin isn't in. */
     save: adminProcedure

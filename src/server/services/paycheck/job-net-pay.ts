@@ -1,6 +1,6 @@
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
-import { getAllPeople } from "@/server/data/people";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import { jobContributionsByType } from "@/server/services/contributions/unknown-type-notes";
 import { jobReadNotes } from "@/server/services/contributions/active-field-notes";
@@ -113,7 +113,7 @@ export async function computeJobNetPayPerCheck(
       .select({ dateOfBirth: schema.people.dateOfBirth })
       .from(schema.people)
       .where(eq(schema.people.id, job.personId)),
-    db.select().from(schema.jobs),
+    listJobs(db),
     getActiveContributionAccountsByType(db),
   ]);
 

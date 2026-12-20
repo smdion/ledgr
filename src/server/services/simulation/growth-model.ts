@@ -12,10 +12,8 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import type { Reads } from "@/server/data/request-scope";
-import {
-  listAppSettings,
-  loadActiveRetirementProfile,
-} from "@/server/data/active-retirement-profile";
+import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
+import { listAppSettings } from "@/server/data/settings";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import {
   planEndAge,

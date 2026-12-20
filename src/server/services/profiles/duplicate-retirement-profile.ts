@@ -7,6 +7,7 @@ import * as schema from "@/lib/db/schema";
 import type { Db, DbOrTx } from "@/lib/db";
 import { copiedSettingsRow } from "@/server/services/profiles/retirement-settings-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
+import { getAllPeople } from "@/server/data/people";
 import { loadProfilePeople } from "@/server/data/retirement-settings";
 
 export type RetirementProfile = typeof schema.retirementProfiles.$inferSelect;
@@ -83,10 +84,7 @@ export function duplicateRetirementProfile(
   input: DuplicateInput & { description?: string },
 ): Promise<RetirementProfile> {
   return db.transaction(async (tx) => {
-    const people = await tx
-      .select()
-      .from(schema.people)
-      .orderBy(asc(schema.people.id));
+    const people = await getAllPeople(tx);
     if (people.length === 0) {
       throw new TRPCError({
         code: "BAD_REQUEST",

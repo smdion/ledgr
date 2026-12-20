@@ -5,7 +5,10 @@
 import { eq, asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
-import { getAllPeople } from "@/server/data/people";
+import { listRetirementProfiles } from "@/server/data/active-retirement-profile";
+import { listBudgetItems, listBudgetProfiles } from "@/server/data/budget-rows";
+import { getAllPeople, listJobs } from "@/server/data/people";
+import { listAppSettings } from "@/server/data/settings";
 import { getRunSnapshot } from "@/server/data/run-snapshot";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { readsOf, type Reads } from "@/server/data/request-scope";
@@ -29,13 +32,10 @@ export async function fetchRetirementData(
 ) {
   const reads = {
     people: shared.load(getAllPeople),
-    allJobs: db.select().from(schema.jobs),
+    allJobs: listJobs(db),
     allEarnings: db.select().from(schema.paycheckEarnings),
     retSettings: db.select().from(schema.retirementSettings),
-    retProfiles: db
-      .select()
-      .from(schema.retirementProfiles)
-      .orderBy(asc(schema.retirementProfiles.id)),
+    retProfiles: listRetirementProfiles(db),
     retProfilePeople: db.select().from(schema.retirementProfilePeople),
     contributionAccounts: getActiveContributionAccountsByType(db),
     // Unfiltered: resolveTaxParams picks the year, anchoring every slice on one.
@@ -49,11 +49,8 @@ export async function fetchRetirementData(
       .select()
       .from(schema.retirementBudgetChanges)
       .orderBy(asc(schema.retirementBudgetChanges.projectionYear)),
-    allBudgetProfiles: db
-      .select()
-      .from(schema.budgetProfiles)
-      .orderBy(asc(schema.budgetProfiles.id)),
-    allBudgetItems: db.select().from(schema.budgetItems),
+    allBudgetProfiles: listBudgetProfiles(db),
+    allBudgetItems: listBudgetItems(db),
     perfAccounts: listTrackedAccounts(shared),
     allTaxBrackets: db.select().from(schema.taxBrackets),
     allLtcgBrackets: db.select().from(schema.ltcgBrackets),
@@ -65,7 +62,7 @@ export async function fetchRetirementData(
       .from(schema.brokerageGoals)
       .where(eq(schema.brokerageGoals.isActive, true))
       .orderBy(asc(schema.brokerageGoals.targetYear)),
-    allAppSettings: db.select().from(schema.appSettings),
+    allAppSettings: listAppSettings(db),
     contributionProfileRow: fetchContributionProfile(
       db,
       opts.contributionProfileId,

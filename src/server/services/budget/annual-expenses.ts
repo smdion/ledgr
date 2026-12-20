@@ -7,6 +7,7 @@ import { resolveLinkedBudgetItemAmounts } from "./linked-items";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { resolveBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
+import { listAppSettings } from "@/server/data/settings";
 
 /**
  * Which budget profile and column to read, in place of the active profile and
@@ -22,10 +23,8 @@ export async function getAnnualExpensesFromBudget(
   asOf: Date,
   targeting?: BudgetTargeting,
 ): Promise<number> {
-  const settings = await db.select().from(schema.appSettings);
-  const settingsMap = new Map(
-    settings.map((s: { key: string; value: unknown }) => [s.key, s.value]),
-  );
+  const settings = await listAppSettings(db);
+  const settingsMap = new Map(settings.map((s) => [s.key, s.value]));
   const profile = await resolveTargetBudgetProfile(
     db,
     targeting?.budgetProfileId,

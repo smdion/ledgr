@@ -6,6 +6,7 @@ import { lockForTransaction } from "@/server/data/lock-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
 import type { DbOrTx, Db } from "@/lib/db";
+import { getAllPeople } from "@/server/data/people";
 import { upsertSetting } from "@/server/data/settings";
 import { missingAgesError } from "@/server/services/profiles/retirement-profile-people";
 
@@ -42,10 +43,7 @@ export async function adoptFirstRetirementProfile(
       .where(isNull(schema.retirementSettings.profileId))
       .orderBy(asc(schema.retirementSettings.personId));
     if (settings.length === 0) return null;
-    const people = await tx
-      .select()
-      .from(schema.people)
-      .orderBy(asc(schema.people.id));
+    const people = await getAllPeople(tx);
     const primary = getPrimaryPerson(people);
     const [profile] = await tx
       .insert(schema.retirementProfiles)

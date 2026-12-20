@@ -10,6 +10,12 @@ export function getAllPeople(db: DbOrTx) {
   return db.select().from(schema.people).orderBy(asc(schema.people.id));
 }
 
+/** Every person's jobs, ended and speculative ones too, in no set order: a reader picks and sorts
+ *  its own (filterActiveJobs, findActiveJob, projectionJobs). */
+export function listJobs(db: DbOrTx) {
+  return db.select().from(schema.jobs);
+}
+
 /** The primary person (getPrimaryPerson) only when someone is marked primary, else null; through
  *  the request's shared read of the people. */
 export async function loadMarkedPrimaryPerson(reads: Reads) {

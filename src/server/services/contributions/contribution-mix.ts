@@ -9,8 +9,8 @@ import {
   heldInYear,
   partYearJob,
 } from "@/lib/pure/contributions/cap-request";
-import { getAllPeople } from "@/server/data/people";
-import * as schema from "@/lib/db/schema";
+import { listContributionAccounts } from "@/server/data/contribution-accounts";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import { isPreTaxTreatment, isTaxFree } from "@/lib/config/account-types";
 import type {
   AccountContributionMix,
@@ -108,8 +108,8 @@ export async function loadContributionMix(
   // `when`'s local day on the pay calendar: the local and UTC readers below both read it.
   const asOf = payCalendarDay(when);
   const [allJobs, allRows] = await Promise.all([
-    db.select().from(schema.jobs),
-    db.select().from(schema.contributionAccounts),
+    listJobs(db),
+    listContributionAccounts(db),
   ]);
   const contribs = allRows.filter((c) => c.isActive);
   if (!contribs.some((c) => c.performanceAccountId != null)) return new Map();

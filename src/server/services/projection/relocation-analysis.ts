@@ -10,9 +10,10 @@ import {
 } from "@/server/services/contributions/caps";
 import type { CapPassed } from "@/lib/pure/contributions/contribution-caps";
 import { loadAverageGrowthRate } from "@/server/services/simulation/growth-model";
-import { asc } from "drizzle-orm";
+import { listPerformanceAccounts } from "@/server/data/account-names";
+import { listBudgetItems, listBudgetProfiles } from "@/server/data/budget-rows";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
-import * as schema from "@/lib/db/schema";
+import { listAppSettings } from "@/server/data/settings";
 import { calculateRelocation } from "@/lib/pure/retirement/relocation";
 import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
 import { projectedJobPay } from "@/lib/pure/household/projected-pay";
@@ -24,7 +25,7 @@ import { resolveProfile } from "@/server/services/contributions/profile";
 import type { ContribRowWithActiveFields } from "@/server/services/contributions/profile";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { toNumber } from "@/lib/utils/numbers";
-import { getAllPeople } from "@/server/data/people";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
 import {
   isRetirementMoney,
@@ -79,16 +80,13 @@ export async function computeRelocationAnalysis(
     appSettingsRows,
   ] = await Promise.all([
     getAllPeople(ctx.db),
-    ctx.db.select().from(schema.jobs),
+    listJobs(ctx.db),
     getActiveContributionAccountsByType(ctx.db),
     getLatestSnapshot(ctx.db),
-    ctx.db
-      .select()
-      .from(schema.budgetProfiles)
-      .orderBy(asc(schema.budgetProfiles.id)),
-    ctx.db.select().from(schema.budgetItems),
-    ctx.db.select().from(schema.performanceAccounts),
-    ctx.db.select().from(schema.appSettings),
+    listBudgetProfiles(ctx.db),
+    listBudgetItems(ctx.db),
+    listPerformanceAccounts(ctx.db),
+    listAppSettings(ctx.db),
   ]);
   // Retirement-only contributions of a known type (the projection notes name an unknown one).
   const perfCatMap = new Map(perfAccounts.map((p) => [p.id, p.parentCategory]));

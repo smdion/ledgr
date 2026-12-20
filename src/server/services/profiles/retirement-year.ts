@@ -5,7 +5,7 @@ import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
-import { getAllPeople } from "@/server/data/people";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import { readsOf, type Reads } from "@/server/data/request-scope";
 import { settingsFor } from "@/server/services/projection/engine-payload/settings-for";
 
@@ -42,7 +42,7 @@ export async function householdWithdrawalsStart(
 ) {
   const planned = await plannedRetirements(db, reads);
   if (planned.length === 0) return null;
-  const jobs = await db.select().from(schema.jobs);
+  const jobs = await listJobs(db);
   const earnerIds = projectionJobs(jobs, asOf).map((j) => j.personId);
   return planWithdrawalsStartYear(planned, earnerIds);
 }

@@ -3,9 +3,9 @@ import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
 import type { Reads } from "@/server/data/request-scope";
+import { listAppSettings } from "@/server/data/settings";
 
-export const listAppSettings = (db: DbOrTx) =>
-  db.select().from(schema.appSettings);
+/** Every Retirement Profile, by id. */
 export const listRetirementProfiles = (db: DbOrTx) =>
   db
     .select()

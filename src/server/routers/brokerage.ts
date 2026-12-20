@@ -1,6 +1,6 @@
 /** Brokerage router for managing taxable investment goals and API-linked account balances. */
 import { TRPCError } from "@trpc/server";
-import { eq, asc, sql } from "drizzle-orm";
+import { eq, asc } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   createTRPCRouter,
@@ -17,9 +17,12 @@ import {
 } from "@/server/services/sync/api-balance-resolution";
 import { getActiveBudgetApi, getApiConnection } from "@/lib/budget-api";
 import { zDecimal, zId, zInt4, zYear } from "@/lib/utils/zod-fields";
-import { firstRow } from "@/lib/utils/first-row";
+import { listPerformanceAccounts } from "@/server/data/account-names";
 import { listBrokerageGoals } from "@/server/data/brokerage-goals";
-import { getSnapshotRows } from "@/server/data/snapshot-rows";
+import {
+  getLastSnapshotRow,
+  getSnapshotRows,
+} from "@/server/data/snapshot-rows";
 import { writtenRow } from "@/server/data/written-row";
 
 /** Positive decimal amount — brokerage goal targets must be > 0. */
@@ -153,17 +156,12 @@ export const brokerageRouter = createTRPCRouter({
 
         if (mappings.length > 0) {
           // Get latest snapshot accounts
-          const latestSnapshot = await ctx.db
-            .select()
-            .from(schema.portfolioSnapshots)
-            .orderBy(sql`${schema.portfolioSnapshots.snapshotDate} DESC`)
-            .limit(1)
-            .then(firstRow);
+          const latestSnapshot = await getLastSnapshotRow(ctx.db);
 
           if (latestSnapshot) {
             const [snapshotAccounts, perfAccounts] = await Promise.all([
               getSnapshotRows(ctx.db, latestSnapshot.id),
-              ctx.db.select().from(schema.performanceAccounts),
+              listPerformanceAccounts(ctx.db),
             ]);
             const perfAccountMap = new Map(perfAccounts.map((p) => [p.id, p]));
 

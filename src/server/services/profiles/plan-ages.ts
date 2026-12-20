@@ -9,7 +9,7 @@ import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
-import { getAllPeople } from "@/server/data/people";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import type { Reads } from "@/server/data/request-scope";
 import { getLatestSnapshotHead } from "@/server/data/snapshots";
 import {
@@ -40,7 +40,7 @@ export async function profilePlanAges(
         .from(schema.retirementSettings)
         .where(eq(schema.retirementSettings.profileId, profileId)),
       reads.load(getLatestSnapshotHead),
-      db.select().from(schema.jobs),
+      listJobs(db),
     ]);
   const primary = getPrimaryPerson(people);
   const settings =

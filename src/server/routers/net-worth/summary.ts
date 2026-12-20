@@ -1,7 +1,9 @@
 import { eq, desc, and } from "drizzle-orm";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { listPerformanceAccounts } from "@/server/data/account-names";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
+import { listAppSettings } from "@/server/data/settings";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
@@ -33,7 +35,7 @@ export const summaryProcedures = {
         getAllPeople(ctx.db),
         getMortgageLoans(ctx.db),
         getExtraPayments(ctx.db),
-        ctx.db.select().from(schema.appSettings),
+        listAppSettings(ctx.db),
         getLatestSnapshot(ctx.db),
         ctx.db.select().from(schema.apiConnections),
       ]);
@@ -52,9 +54,7 @@ export const summaryProcedures = {
 
       if (snapshotData) {
         portfolioTotal = snapshotData.total;
-        const perfAccounts = await ctx.db
-          .select()
-          .from(schema.performanceAccounts);
+        const perfAccounts = await listPerformanceAccounts(ctx.db);
         const perfMap = new Map(perfAccounts.map((p) => [p.id, p]));
         const personMap = new Map(people.map((p) => [p.id, p.name]));
 

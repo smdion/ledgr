@@ -8,6 +8,7 @@ import {
   pickProfileSettingsRow,
   resolveRetirementProfileIdFrom,
 } from "@/lib/pure/household/retirement-profile";
+import { listRetirementProfiles } from "@/server/data/active-retirement-profile";
 
 /**
  * The settings row of the active retirement profile (unset or stale = the
@@ -21,10 +22,7 @@ export async function loadActiveRetirementSettings(
 ) {
   const [retSettings, retProfiles] = await Promise.all([
     db.select().from(schema.retirementSettings),
-    db
-      .select()
-      .from(schema.retirementProfiles)
-      .orderBy(asc(schema.retirementProfiles.id)),
+    listRetirementProfiles(db),
   ]);
   return readStoredInflation(
     pickProfileSettingsRow(

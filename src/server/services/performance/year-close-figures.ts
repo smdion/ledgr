@@ -4,6 +4,7 @@ import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { toNumberOrNull } from "@/lib/utils/numbers";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
+import { listAppSettings } from "@/server/data/settings";
 import {
   computeMortgageBalance,
   leftOutMortgageNotes,
@@ -40,7 +41,7 @@ export async function loadYearCloseFigures(
 ) {
   const yearEnd = new Date(year, 11, 31);
   // One query at a time: the save reads these inside its transaction.
-  const settings = await db.select().from(schema.appSettings);
+  const settings = await listAppSettings(db);
   const loans = await getMortgageLoans(db);
   const extraPayments = await getExtraPayments(db);
   const cash = await getEffectiveCash(db, settings);

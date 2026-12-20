@@ -1,7 +1,6 @@
 /** The FI basis: the FI target's spending and the FI rate it divides it by. */
-import { asc } from "drizzle-orm";
 import type { Db } from "@/lib/db";
-import * as schema from "@/lib/db/schema";
+import { listRetirementProfiles } from "@/server/data/active-retirement-profile";
 import {
   getAnnualExpensesFromBudget,
   type BudgetTargeting,
@@ -20,10 +19,7 @@ export async function loadFiChoice(
   asOfDate: Date,
   settings: Parameters<typeof activeFiRate>[0],
 ): Promise<Omit<FiBasis, "annualExpenses">> {
-  const retirementProfiles = await db
-    .select()
-    .from(schema.retirementProfiles)
-    .orderBy(asc(schema.retirementProfiles.id));
+  const retirementProfiles = await listRetirementProfiles(db);
   const mode = activeFiSpendingMode(settings, retirementProfiles);
   return {
     ...activeFiRate(settings, retirementProfiles),
