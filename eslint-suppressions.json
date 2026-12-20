@@ -341,11 +341,13 @@
     "ratchet/no-abbreviation": {
       "count": 6
     },
-    "ratchet/no-lint-violation-ok": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 5
+    }
+  },
+  "src/app/(dashboard)/performance/performance-warnings.tsx": {
+    "ratchet/no-lint-violation-ok": {
+      "count": 1
     }
   },
   "src/app/(dashboard)/portfolio/portfolio-sections.tsx": {
