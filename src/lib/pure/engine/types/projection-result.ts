@@ -6,6 +6,7 @@ import type { OwnerRmd, WorkingYearRmd } from "./rmd";
 import type { EarnerPaychecks } from "../../paycheck/paycheck.types";
 import type { IrsLimitYears } from "../../tax/stored-tax-year";
 import type { AccountCategory } from "@/lib/config/account-types";
+import type { ProjectionNote } from "@/lib/config/projection-notes";
 import type {
   TaxBuckets,
   AccountBalances,
@@ -332,7 +333,7 @@ export type EngineAccumulationYear = YearRowBase & {
   /** The annualized return rate (compound-derived from partial-year return for year 0, otherwise same as returnRate). */
   annualizedReturnRate: number;
   /** Per-year warnings (cap hits, overflow, redistribution). */
-  warnings: string[];
+  warnings: ProjectionNote[];
 };
 
 /** Year projection for the decumulation phase (post-retirement). */
@@ -518,7 +519,7 @@ export type EngineDecumulationYear = YearRowBase & {
   /** MAGI headroom below ACA cliff ($0 if not applicable). */
   acaMagiHeadroom: number;
   /** Per-year notes (cap hits, RMDs, ACA); never the year's unmet need (`unmetNeed`). */
-  warnings: string[];
+  warnings: ProjectionNote[];
 };
 
 /** A single year in the engine projection — either accumulation or decumulation. */
@@ -533,9 +534,8 @@ export type ProjectionResult = RunAccountFacts & {
   firstOverflowYear: number | null;
   firstOverflowAge: number | null;
   firstOverflowAmount: number | null;
-  /** The first year retirement money runs out (retirementBalance < $1;
-   *  null if it never does). A balance fact — unmet spending while money
-   *  remains is a shortfall, not depletion. */
+  /** The first year retirement money runs out (retirementBalance < $1; null if it never does). A
+   *  balance fact: unmet spending while money remains is a shortfall, not depletion. */
   retirementDepletionYear: number | null;
   retirementDepletionAge: number | null;
   /** The first spending year's withdrawal before tax, as a yearly rate, in that year's
@@ -555,5 +555,5 @@ export type ProjectionResult = RunAccountFacts & {
   }[];
   undrawnBrokerageWithdrawals?: PlannedBrokerageWithdrawal[]; // no working year
   unchargedOneTimeExpenses?: UnchargedOneTimeExpense[];
-  warnings: string[];
+  warnings: ProjectionNote[];
 };

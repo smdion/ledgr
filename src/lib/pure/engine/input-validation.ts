@@ -4,7 +4,7 @@
  */
 import type { ProjectionInput } from "./types/projection-result";
 import { socialSecurityStartMonth } from "@/lib/pure/retirement/social-security-start";
-import { formatPercent } from "../../utils/percent";
+import type { ProjectionNote } from "@/lib/config/projection-notes";
 import { MONTHS_PER_YEAR } from "../../constants";
 import {
   clampInflationRate,
@@ -20,7 +20,7 @@ import { startingSalaryOf } from "./projection-year-handlers/other-wages";
  */
 export function validateEngineInputs(
   input: ProjectionInput,
-  warnings: string[],
+  warnings: ProjectionNote[],
 ): {
   salaryGrowthRate: number;
   inflationRate: number;
@@ -45,7 +45,8 @@ export function validateEngineInputs(
   const ages = [input.currentAge, ...(input.perPersonBirthYears ?? [])];
   if (!ages.every(Number.isFinite))
     throw new Error("A person's age or birth year is not a number");
-  warnings.push(...unknownOwnerNotes(input));
+  for (const account of unknownOwnerAccounts(input))
+    warnings.push({ kind: "owner-unknown", account });
   validateOneBirthYearPerPerson(input);
   validateWorkMonths(input);
   validateJobStarts(input);
@@ -59,22 +60,24 @@ export function validateEngineInputs(
   const own = earners.map((pid) => input.salaryGrowthRateByPerson?.[+pid]);
   if (salaryGrowthRate < -1) {
     if (earners.length === 0 || own.includes(undefined))
-      warnings.push(
-        `Salary growth rate clamped from ${formatPercent(salaryGrowthRate, 1)} to -100%`,
-      );
+      warnings.push({
+        kind: "salary-growth-clamped",
+        whose: "household",
+        rate: salaryGrowthRate,
+      });
     salaryGrowthRate = -1;
   }
   for (const rate of own)
     if (rate !== undefined && rate < -1)
-      warnings.push(
-        `A person's salary growth rate clamped from ${formatPercent(rate, 1)} to -100%`,
-      );
+      warnings.push({ kind: "salary-growth-clamped", whose: "person", rate });
 
   const clampedInflation = clampInflationRate(inflationRate);
   if (!Object.is(clampedInflation, inflationRate)) {
-    warnings.push(
-      `Inflation rate clamped from ${formatPercent(inflationRate, 1)} to ${formatPercent(clampedInflation)}`,
-    );
+    warnings.push({
+      kind: "inflation-clamped",
+      rate: inflationRate,
+      read: clampedInflation,
+    });
     inflationRate = clampedInflation;
   }
 
@@ -83,12 +86,12 @@ export function validateEngineInputs(
     clampedRaise !== undefined &&
     !Object.is(clampedRaise, postRetirementRaise)
   ) {
-    warnings.push(`Spending raise clamped to ${formatPercent(clampedRaise)}`);
+    warnings.push({ kind: "spending-raise-clamped", read: clampedRaise });
     postRetirementRaise = clampedRaise;
   }
 
   if (input.returnRates.length === 0) {
-    warnings.push("No return rates configured — investment growth will be 0%");
+    warnings.push({ kind: "return-rates-missing" });
   }
 
   if (
@@ -96,7 +99,7 @@ export function validateEngineInputs(
     input.contributionSpecs.length > 0 &&
     input.contributionSpecs.every((s) => s.baseAnnual === 0 && s.value === 0)
   ) {
-    warnings.push("All contribution accounts have $0 contributions configured");
+    warnings.push({ kind: "contributions-all-zero" });
   }
 
   return { salaryGrowthRate, inflationRate, postRetirementRaise };
@@ -139,18 +142,16 @@ function validateSocialSecurityEntry(
     );
 }
 
-/** One note per account (its tax parts share it) whose stored owner isn't among
- *  `people`. Its parts run with no owner's birth (`context.ts`), so no person's
- *  figures count them. */
-function unknownOwnerNotes(input: ProjectionInput): string[] {
+/** Each account name, once (its tax parts share it), whose stored owner isn't
+ *  among `people`. Its parts run with no owner's birth (`context.ts`), so no
+ *  person's figures count them. */
+function unknownOwnerAccounts(input: ProjectionInput): Set<string> {
   const ids = new Set(input.people.map((p) => p.personId));
-  const notes = input.individualAccounts
-    .filter((ia) => ia.ownerPersonId != null && !ids.has(ia.ownerPersonId))
-    .map(
-      (ia) =>
-        `Account "${ia.name}" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age, RMDs and QCDs. Its money still counts in the household's figures. Set its owner so its age rules apply.`,
-    );
-  return [...new Set(notes)];
+  return new Set(
+    input.individualAccounts
+      .filter((ia) => ia.ownerPersonId != null && !ids.has(ia.ownerPersonId))
+      .map((ia) => ia.name),
+  );
 }
 
 /** A person's birth year is the one in `people`: each Social Security entry

@@ -7,12 +7,12 @@ import type {
   ProjectionInput,
   ProjectionResult,
 } from "./types/projection-result";
-import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
+import type { ProjectionNote } from "@/lib/config/projection-notes";
 import { firstSpendingYear } from "@/lib/pure/retirement/spending-years";
 import { roundToCents } from "../../utils/math";
 import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { validateEngineInputs } from "./input-validation";
-import { coverNegativeParts, type UncoveredPart } from "./opening-cover";
+import { coverNegativeParts } from "./opening-cover";
 import { resolveDecumulationConfig } from "./override-resolution";
 import { buildProjectionContext } from "./projection-year-handlers/context";
 import { resolveLumpSums } from "./lump-sum-targets";
@@ -30,12 +30,6 @@ import { noteEngineRun } from "../../utils/engine-runs";
 // Main engine
 // ---------------------------------------------------------------------------
 
-/** The note for an account's money below $0 that its own kind of account
- *  couldn't cover. */
-function uncoveredPartNote({ name, amount }: UncoveredPart): string {
-  return `${name} is saved below $0, and the other accounts of its type in the same Retirement or Portfolio group can't cover $${amount.toFixed(2)} of it, so the projection counts that $${amount.toFixed(2)} as $0.`;
-}
-
 /** The planned brokerage withdrawals dated outside the projected working
  *  years: only a working year draws one. */
 function undrawnWithdrawals(
@@ -52,30 +46,27 @@ export function calculateProjection(
   givenInput: ProjectionInput,
 ): ProjectionResult {
   noteEngineRun();
-  const warnings: string[] = [];
+  const warnings: ProjectionNote[] = [];
   const validated = validateEngineInputs(givenInput, warnings);
   // Every reader of the opening money reads it covered (no part below $0).
   const opening = coverNegativeParts(givenInput.individualAccounts);
   const input = { ...givenInput, individualAccounts: opening.parts };
-  warnings.push(...opening.uncovered.map(uncoveredPartNote));
+  for (const { name, amount } of opening.uncovered)
+    warnings.push({ kind: "part-below-zero", name, amount });
 
   // Warn if percentage mode is selected but no withdrawal splits are configured
   if (
     input.decumulationDefaults.withdrawalRoutingMode === "percentage" &&
     !input.decumulationDefaults.withdrawalSplits
   ) {
-    warnings.push(
-      `Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. An admin can set the splits on ${RETIREMENT_PROFILE_PLACE}, under Taxes in Retirement.`,
-    );
+    warnings.push({ kind: "withdrawal-splits-missing" });
   }
 
   // A stored row without the overlay switch (no converter reached it) reads as on.
   if (
     input.decumulationDefaults.distributionTaxRates.rothBracketOverlay === null
   )
-    warnings.push(
-      "Your saved retirement settings have no Roth bracket overlay setting, so it was read as on, as earlier versions ran it.",
-    );
+    warnings.push({ kind: "bracket-overlay-unset" });
 
   // Build immutable context (with each lump sum's target) and mutable state
   const lumpSums = resolveLumpSums(input);
@@ -85,19 +76,20 @@ export function calculateProjection(
     lumpSumsByYear: lumpSums.byYear,
   };
 
+  const { retirementYear, projectionEndYear } = input;
   // Date/age boundary validation: retired from year 0, with none of it worked.
   if (
     !isWorkingYear(input, input.asOfDate.getFullYear()) &&
     yearShares(false, 0, ctx).workShare === 0
   ) {
-    warnings.push(
-      `Retirement year (${input.retirementYear}) is this year or earlier — entire projection will be in decumulation.`,
-    );
+    warnings.push({ kind: "retired-from-the-start", retirementYear });
   }
-  if (input.retirementYear > input.projectionEndYear) {
-    warnings.push(
-      `Retirement year (${input.retirementYear}) is beyond the projection's end (${input.projectionEndYear}) — retirement phase will never be reached.`,
-    );
+  if (retirementYear > projectionEndYear) {
+    warnings.push({
+      kind: "retirement-past-the-end",
+      retirementYear,
+      projectionEndYear,
+    });
   }
 
   const state = buildProjectionState(input, ctx);
