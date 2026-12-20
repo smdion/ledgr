@@ -1,5 +1,6 @@
 // What a projection run did that the household should know: facts the engine emits and
 // display-labels/projection-notes.ts words.
+import type { AccountCategory } from "@/lib/config/account-types";
 
 export type ProjectionReason =
   /** Money below $0 that the account's own kind couldn't cover: it counts as $0. */
@@ -25,7 +26,50 @@ export type ProjectionReason =
   | { kind: "inflation-clamped"; rate: number; read: number }
   | { kind: "spending-raise-clamped"; read: number }
   | { kind: "return-rates-missing" }
-  | { kind: "contributions-all-zero" };
+  | { kind: "contributions-all-zero" }
+  | { kind: "account-order-missing" }
+  /** A household's cap on Roth or Traditional saving: the rest goes to the account's other side. */
+  | {
+      kind: "contribution-tax-type-cap";
+      capped: "roth" | "traditional";
+      cap: number;
+      shifted: number;
+      category: AccountCategory;
+    }
+  /** An account's own cap, under its IRS limit. */
+  | {
+      kind: "contribution-capped";
+      category: AccountCategory;
+      cap: number;
+      irsLimit: number;
+    }
+  /** A percentage split over the account's limit, whichever binds. */
+  | {
+      kind: "contribution-split-over";
+      category: AccountCategory;
+      over: number;
+      by: "account-cap" | "irs-limit";
+      limit: number;
+    }
+  /** Contributions over an IRS limit, by owner (null: a joint one); the rest goes to brokerage. */
+  | {
+      kind: "contributions-over-irs-limit";
+      category: AccountCategory;
+      owners: (string | null)[];
+      over: number;
+    }
+  /** Contributions over the household's own cap on the account; the rest goes to brokerage. */
+  | {
+      kind: "contributions-over-account-cap";
+      category: AccountCategory;
+      cap: number;
+      over: number;
+    }
+  /** Pay in a gap year with no paycheck to figure its take-home from (no name: the household's). */
+  | { kind: "paycheck-missing"; year: number; person: string | undefined }
+  /** Portfolio saving a gap year's pay doesn't cover. */
+  | { kind: "portfolio-saving-skipped"; year: number; amount: number }
+  | { kind: "brokerage-goal-short"; goal: string; partFunded: boolean };
 
 /** A run's or a year's note: the engine's own reason, or a sentence the input's builder wrote. */
 export type ProjectionNote = string | ProjectionReason;

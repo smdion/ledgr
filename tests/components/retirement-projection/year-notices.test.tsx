@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { Worded } from "@/lib/config/display-labels";
+import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import {
   unmetNeedNotice,

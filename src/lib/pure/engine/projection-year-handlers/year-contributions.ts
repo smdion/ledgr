@@ -119,9 +119,11 @@ export function sizeYearContributions(
     specCuts,
   } = funded.sized;
   if (funded.skipped > 0)
-    routeWarnings.push(
-      `${year}: $${Math.round(funded.skipped).toLocaleString()} of Portfolio saving skipped: the pay left after spending doesn't cover it, and a gap year draws for spending only.`,
-    );
+    routeWarnings.push({
+      kind: "portfolio-saving-skipped",
+      year,
+      amount: funded.skipped,
+    });
 
   const {
     totalEmployee,

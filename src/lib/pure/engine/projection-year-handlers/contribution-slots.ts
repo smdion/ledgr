@@ -116,7 +116,7 @@ export function routeYearSlots(
   overLimit: readonly number[], // each spec's money over its limits in the part (partOverLimit)
 ) {
   let slots: AccumulationSlot[];
-  let routeWarnings: string[];
+  let routeWarnings: ReturnType<typeof routeWaterfall>["warnings"];
   let specOverflow = noOverflow(); // per-account routing's overflow (IRS and account caps), by parent
   let rateCeilingScale: number | null = null; // set when rate ceiling scales down contributions
 

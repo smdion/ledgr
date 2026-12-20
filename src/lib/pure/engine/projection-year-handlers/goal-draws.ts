@@ -7,6 +7,7 @@ import {
 import type { BrokerageDraw } from "../types/year-overrides";
 import { roundToCents } from "../../../utils/math";
 import { DEFAULT_TAX_RATE_BROKERAGE } from "../../../constants";
+import type { ProjectionNote } from "../../../config/projection-notes";
 import {
   distributeGoalWithdrawal,
   goalFundingAccounts,
@@ -22,7 +23,7 @@ export function yearGapDraw(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   gapNeed: GapYearNeed | null,
-  routeWarnings: string[],
+  routeWarnings: ProjectionNote[],
 ) {
   const gapRun = gapNeed ? runGapYearDraw(ctx, state, gapNeed) : null;
   if (gapRun) routeWarnings.push(...gapRun.warnings);
@@ -71,7 +72,7 @@ export function brokerageGoalDraws(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   year: number,
-  routeWarnings: string[],
+  routeWarnings: ProjectionNote[],
 ) {
   const brokerageWithdrawals = (ctx.input.brokerageWithdrawals ?? [])
     .filter((w) => w.year === year)
@@ -85,10 +86,9 @@ export function brokerageGoalDraws(
   const goalWithdrawals = yearGoals.map((goal) => {
     const draw = drawPortfolioBrokerage(ctx, state, goal.targetAmount, true);
     const net = roundToCents(draw.amount - draw.taxCost);
-    if (draw.amount <= 0 || net < goal.targetAmount)
-      routeWarnings.push(
-        `Brokerage goal "${goal.name}" ${draw.amount > 0 ? "part-funded" : "unfunded"} — insufficient balance`,
-      );
+    const note = { goal: goal.name, partFunded: draw.amount > 0 };
+    if (!note.partFunded || net < goal.targetAmount)
+      routeWarnings.push({ kind: "brokerage-goal-short", ...note });
     return { goalId: goal.id, name: goal.name, ...draw };
   });
   return { goalWithdrawals, brokerageWithdrawals };

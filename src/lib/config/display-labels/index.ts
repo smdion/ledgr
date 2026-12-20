@@ -20,4 +20,3 @@ export * from "./remedy";
 export * from "./sync-profile";
 export * from "./budget-app-refusals";
 export * from "./debts";
-export type { Worded } from "./projection-notes";

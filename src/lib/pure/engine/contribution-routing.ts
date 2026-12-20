@@ -5,6 +5,7 @@
 import type { ResolvedAccumulationConfig } from "./types/accumulation";
 import type { AccumulationSlot, TaxSplitConfig } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
+import type { ProjectionReason } from "../../config/projection-notes";
 import { roundToCents } from "../../utils/math";
 import {
   getRothFraction as configGetRothFraction,
@@ -15,10 +16,7 @@ import {
 } from "../../config/account-types";
 import { OVERFLOW_TOLERANCE } from "../../constants";
 
-/**
- * Get the Roth fraction for an account category.
- * Delegates to config-driven helper — no hardcoded category checks.
- */
+/** An account category's Roth fraction, through the config-driven helper. */
 function getRothFraction(
   category: AccountCategory,
   taxSplits: TaxSplitConfig,
@@ -72,14 +70,11 @@ export function routeWaterfall(
   config: ResolvedAccumulationConfig,
   yearLimits: Record<AccountCategory, number>,
   employerMatch: Record<AccountCategory, number>,
-): { slots: AccumulationSlot[]; warnings: string[] } {
-  const warnings: string[] = [];
+): { slots: AccumulationSlot[]; warnings: ProjectionReason[] } {
+  const warnings: ProjectionReason[] = [];
 
   if (!config.accountOrder || config.accountOrder.length === 0) {
-    warnings.push(
-      "No account order configured — contributions cannot be routed. " +
-        "Configure account priority in contribution settings.",
-    );
+    warnings.push({ kind: "account-order-missing" });
     return { slots: [], warnings };
   }
 
@@ -125,28 +120,34 @@ export function routeWaterfall(
     const rothCap = config.taxTypeCaps.roth;
     if (rothCap !== null && totalRothUsed + rothContrib > rothCap) {
       const allowed = roundToCents(Math.max(0, rothCap - totalRothUsed));
-      const excess = roundToCents(rothContrib - allowed);
+      const shifted = roundToCents(rothContrib - allowed);
       rothContrib = allowed;
       // Excess Roth shifts to Traditional within same account
-      traditionalAmount = roundToCents(traditionalAmount + excess);
+      traditionalAmount = roundToCents(traditionalAmount + shifted);
       cappedByTaxType = true;
-      warnings.push(
-        `Roth cap ($${rothCap.toLocaleString()}) hit — ` +
-          `$${excess.toLocaleString()} shifted to Traditional in ${category}`,
-      );
+      warnings.push({
+        kind: "contribution-tax-type-cap",
+        capped: "roth",
+        cap: rothCap,
+        shifted,
+        category,
+      });
     }
     const tradCap = config.taxTypeCaps.traditional;
     if (tradCap !== null && totalTradUsed + traditionalAmount > tradCap) {
       const allowed = roundToCents(Math.max(0, tradCap - totalTradUsed));
-      const excess = roundToCents(traditionalAmount - allowed);
+      const shifted = roundToCents(traditionalAmount - allowed);
       traditionalAmount = allowed;
       // Excess Traditional shifts to Roth within same account
-      rothContrib = roundToCents(rothContrib + excess);
+      rothContrib = roundToCents(rothContrib + shifted);
       cappedByTaxType = true;
-      warnings.push(
-        `Traditional cap ($${tradCap.toLocaleString()}) hit — ` +
-          `$${excess.toLocaleString()} shifted to Roth in ${category}`,
-      );
+      warnings.push({
+        kind: "contribution-tax-type-cap",
+        capped: "traditional",
+        cap: tradCap,
+        shifted,
+        category,
+      });
     }
 
     // Recalculate total after tax-type cap adjustments
@@ -173,10 +174,8 @@ export function routeWaterfall(
     });
 
     if (cappedByAccount) {
-      warnings.push(
-        `${category} capped at $${accountCap!.toLocaleString()} ` +
-          `(IRS limit: $${irsLimit.toLocaleString()})`,
-      );
+      const cap = accountCap!;
+      warnings.push({ kind: "contribution-capped", category, cap, irsLimit });
     }
   }
 
@@ -210,8 +209,8 @@ export function routePercentage(
   config: ResolvedAccumulationConfig,
   yearLimits: Record<AccountCategory, number>,
   employerMatch: Record<AccountCategory, number>,
-): { slots: AccumulationSlot[]; warnings: string[] } {
-  const warnings: string[] = [];
+): { slots: AccumulationSlot[]; warnings: ProjectionReason[] } {
+  const warnings: ProjectionReason[] = [];
 
   // Track running totals for tax-type caps
   let totalRothUsed = 0;
@@ -254,13 +253,13 @@ export function routePercentage(
     });
 
     if (overflow >= OVERFLOW_TOLERANCE && !isOverflowTarget(category)) {
-      const capLabel =
-        accountCap !== null && accountCap < irsLimit
-          ? `account cap $${accountCap.toLocaleString()}`
-          : `IRS limit $${irsLimit.toLocaleString()}`;
-      warnings.push(
-        `${category}: $${overflow.toLocaleString()} overflow (${capLabel} exceeded)`,
-      );
+      warnings.push({
+        kind: "contribution-split-over",
+        category,
+        over: overflow,
+        by: effectiveLimit < irsLimit ? "account-cap" : "irs-limit",
+        limit: effectiveLimit,
+      });
     }
   }
 

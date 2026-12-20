@@ -9,7 +9,7 @@
  */
 import { describe, it, expect } from "vitest";
 import type { AccountCategory } from "@/lib/config/account-types";
-import type { Worded } from "@/lib/config/display-labels";
+import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import { renderHook } from "@testing-library/react";
 import type {
   EngineYearProjection,

@@ -5,7 +5,16 @@ import type {
   ProjectionNote,
   ProjectionReason,
 } from "@/lib/config/projection-notes";
+import {
+  getDisplayConfig,
+  type AccountCategory,
+} from "@/lib/config/account-types";
 import { formatPercent } from "@/lib/utils/percent";
+
+const dollars = (amount: number) => `$${amount.toLocaleString()}`;
+const wholeDollars = (amount: number) => dollars(Math.round(amount));
+const accountLabel = (category: AccountCategory) =>
+  getDisplayConfig(category).displayLabel.toUpperCase();
 
 function projectionReasonText(reason: ProjectionReason): string {
   switch (reason.kind) {
@@ -33,6 +42,29 @@ function projectionReasonText(reason: ProjectionReason): string {
       return "No return rates configured — investment growth will be 0%";
     case "contributions-all-zero":
       return "All contribution accounts have $0 contributions configured";
+    case "account-order-missing":
+      return "No account order configured — contributions cannot be routed. Configure account priority in contribution settings.";
+    case "contribution-tax-type-cap": {
+      const [capped, other] =
+        reason.capped === "roth"
+          ? ["Roth", "Traditional"]
+          : ["Traditional", "Roth"];
+      return `${capped} cap (${dollars(reason.cap)}) hit — ${dollars(reason.shifted)} shifted to ${other} in ${reason.category}`;
+    }
+    case "contribution-capped":
+      return `${reason.category} capped at ${dollars(reason.cap)} (IRS limit: ${dollars(reason.irsLimit)})`;
+    case "contribution-split-over":
+      return `${reason.category}: ${dollars(reason.over)} overflow (${reason.by === "account-cap" ? "account cap" : "IRS limit"} ${dollars(reason.limit)} exceeded)`;
+    case "contributions-over-irs-limit":
+      return `${accountLabel(reason.category)} contributions over the IRS limit (${reason.owners.map((owner) => owner ?? "joint").join(", ")}) — ${dollars(reason.over)} overflow → brokerage`;
+    case "contributions-over-account-cap":
+      return `${accountLabel(reason.category)} contributions exceed account limit ${dollars(reason.cap)} — ${dollars(reason.over)} overflow → brokerage`;
+    case "paycheck-missing":
+      return `${reason.year}: ${reason.person ? `${reason.person}'s pay` : "Pay"} has no paycheck to figure its take-home from, so it counts as $0 brought home. Its W-4 status has no withholding table, or there is no pay today. An admin can add the table in Settings → Reference Data. Or add the pay in Profiles → Salary.`;
+    case "portfolio-saving-skipped":
+      return `${reason.year}: ${wholeDollars(reason.amount)} of Portfolio saving skipped: the pay left after spending doesn't cover it, and a gap year draws for spending only.`;
+    case "brokerage-goal-short":
+      return `Brokerage goal "${reason.goal}" ${reason.partFunded ? "part-funded" : "unfunded"} — insufficient balance`;
   }
 }
 

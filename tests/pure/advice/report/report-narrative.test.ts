@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-syntax -- as unknown as casts build minimal ProjectionResult/MonteCarloResult/EngineDecumulationYear fixtures without every unrelated engine field */
 import { describe, it, expect } from "vitest";
-import type { Worded } from "@/lib/config/display-labels";
+import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import { buildReportNarrative } from "@/lib/pure/advice/report";
 import type {
   ProjectionResult,

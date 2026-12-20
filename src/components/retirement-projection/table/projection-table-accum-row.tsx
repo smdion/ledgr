@@ -4,7 +4,8 @@ import { useScrollToFocus } from "@/components/ui/focus-target";
 import { Tooltip } from "@/components/ui/tooltip";
 import { BalanceCell } from "./balance-cell";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
-import { taxTypeLabel, type Worded } from "@/lib/config/display-labels";
+import { taxTypeLabel } from "@/lib/config/display-labels";
+import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
@@ -65,8 +66,7 @@ import {
 import { inColumn, inTaxBucket, rowsShown } from "./parts-shown.model";
 
 type AccumulationRowProps = {
-  /** A link landed on this year — scrolled to and ringed. */
-  focused?: boolean;
+  focused?: boolean; // a link landed on this year: scrolled to and ringed
   yr: Worded<EngineAccumulationYear>;
   state: ProjectionState;
   parentCategoryFilter?: string;

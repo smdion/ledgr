@@ -7,6 +7,7 @@ import { computeTaxableSS } from "./tax-estimation";
 import { taxAloneOn } from "./projection-year-handlers/work-pay";
 import { oneTimeExpenseOf } from "./one-time-expenses";
 import { startingSalaryOf } from "./projection-year-handlers/other-wages";
+import type { ProjectionReason } from "../../config/projection-notes";
 import type {
   PreYearSetup,
   ProjectionContext,
@@ -127,7 +128,7 @@ function paycheckTakeHome(
   saving: { preTax: number; hsa: number },
 ) {
   const { input } = ctx;
-  const warnings: string[] = [];
+  const warnings: ProjectionReason[] = [];
   // The paychecks' tables and limits each grow from their own year, as each return table does.
   const limitsYear = input.paychecks?.taxYear;
   const growth = {
@@ -147,12 +148,9 @@ function paycheckTakeHome(
     if (paycheck && today !== undefined && today > 0)
       return [{ paycheck, pay, scale: pay / today }];
     // One salary for the household names no one.
-    const name =
+    const person =
       personId === undefined ? undefined : ctx.personNameOf(personId);
-    const whose = name ? `${name}'s pay` : "Pay";
-    warnings.push(
-      `${year}: ${whose} has no paycheck to figure its take-home from, so it counts as $0 brought home. Its W-4 status has no withholding table, or there is no pay today. An admin can add the table in Settings → Reference Data. Or add the pay in Profiles → Salary.`,
-    );
+    warnings.push({ kind: "paycheck-missing", year, person });
     return [];
   });
   // The year's saving, shared by each paycheck's part of the pay.

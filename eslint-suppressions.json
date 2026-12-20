@@ -3816,9 +3816,6 @@
     "ratchet/no-abbreviation": {
       "count": 5
     },
-    "ratchet/no-config-reach-through": {
-      "count": 2
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 1
     }

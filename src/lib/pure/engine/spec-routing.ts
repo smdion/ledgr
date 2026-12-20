@@ -5,12 +5,12 @@ import type { ResolvedAccumulationConfig } from "./types/accumulation";
 import type { ProjectionInput } from "./types/projection-result";
 import type { AccumulationSlot } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
+import type { ProjectionReason } from "../../config/projection-notes";
 import { overflowByParent, type OverflowByParent } from "./overflow-by-parent";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import {
   getRothFraction,
   getAllCategories,
-  getAccountTypeConfig,
   getEffectiveLimit as configGetEffectiveLimit,
   isOverflowTarget,
   categoriesWithIrsLimit,
@@ -101,7 +101,7 @@ export function slotLimits(
 
 /**
  * Each IRS-limited category's money over its limits (`over`, per spec in spec order), its
- * Portfolio-parented part (still Portfolio money) and the warning naming its owners, for a
+ * Portfolio-parented part (still Portfolio money) and the note naming its owners, for a
  * dollar or more: what every year's overflow to brokerage starts from.
  */
 export function overLimitSpills(
@@ -110,27 +110,30 @@ export function overLimitSpills(
 ) {
   const amount = buildCategoryRecord(() => 0);
   const portfolioPart = buildCategoryRecord(() => 0);
-  const names = buildCategoryRecord(() => new Set<string>());
+  const owners = buildCategoryRecord(() => new Set<string | null>());
   specs.forEach((spec, i) => {
     if (over[i]! <= 0) return;
     amount[spec.category] += over[i]!;
     if (!isRetirementMoney(spec.parentCategory))
       portfolioPart[spec.category] += over[i]!;
-    names[spec.category].add(spec.ownerName ?? "joint");
+    owners[spec.category].add(spec.ownerName ?? null);
   });
   return categoriesWithIrsLimit()
     .filter((category) => amount[category] > 0)
     .map((category) => {
-      const total = roundToCents(amount[category]);
+      const over = roundToCents(amount[category]);
+      const warnings: ProjectionReason[] = [];
+      if (over >= OVERFLOW_TOLERANCE)
+        warnings.push({
+          kind: "contributions-over-irs-limit",
+          category,
+          owners: [...owners[category]],
+          over,
+        });
       return {
-        category,
         amount: amount[category],
         portfolioPart: portfolioPart[category],
-        warning:
-          total < OVERFLOW_TOLERANCE
-            ? null
-            : `${getAccountTypeConfig(category).displayLabel.toUpperCase()} contributions over the IRS limit ` +
-              `(${[...names[category]].join(", ")}) — $${total.toLocaleString()} overflow → brokerage`,
+        warnings,
       };
     });
 }
@@ -153,7 +156,7 @@ export function paycheckYearSpill(
           : s.portfolioPart,
       ),
     ),
-    warnings: spills.flatMap((s) => (s.warning ? [s.warning] : [])),
+    warnings: spills.flatMap((s) => s.warnings),
   };
 }
 
@@ -173,10 +176,10 @@ export function routeFromSpecs(
   },
 ): {
   slots: AccumulationSlot[];
-  warnings: string[];
+  warnings: ProjectionReason[];
   overflow: OverflowByParent;
 } {
-  const warnings: string[] = [];
+  const warnings: ProjectionReason[] = [];
   const employee = buildCategoryRecord(() => 0);
   const roth = buildCategoryRecord(() => 0);
   const portfolio = buildCategoryRecord(() => 0);
@@ -230,7 +233,7 @@ export function routeFromSpecs(
   const fullYear = over.map((amount) => safeDivide(amount, proRate, 0));
   for (const s of overLimitSpills(specs, fullYear)) {
     spill(s.amount, s.portfolioPart);
-    if (s.warning) warnings.push(s.warning);
+    warnings.push(...s.warnings);
   }
   // The household's own account caps.
   for (const cat of categoriesWithIrsLimit()) {
@@ -245,11 +248,12 @@ export function routeFromSpecs(
       excess,
       roundToCents(Math.max(0, portfolio[cat] - kept.roth - kept.traditional)),
     );
-    const amount = spill(excess, portfolioPart);
-    warnings.push(
-      `${getAccountTypeConfig(cat).displayLabel.toUpperCase()} contributions exceed account limit ` +
-        `$${accountCap.toLocaleString()} — $${amount.toLocaleString()} overflow → brokerage`,
-    );
+    warnings.push({
+      kind: "contributions-over-account-cap",
+      category: cat,
+      cap: accountCap,
+      over: spill(excess, portfolioPart),
+    });
   }
 
   const slots: AccumulationSlot[] = [];
