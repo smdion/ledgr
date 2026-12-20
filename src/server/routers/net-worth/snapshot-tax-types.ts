@@ -13,6 +13,7 @@ import {
   taxTypeRefusals,
   type RowFacts,
 } from "@/lib/pure/accounts/tax-buckets/rebooked-rows";
+import { getPreviousRows } from "@/server/data/snapshot-rows";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { createPortfolioSnapshot } from "@/server/services/net-worth/snapshot-write";
 import { personForSave } from "@/server/services/household/person-for-save";
@@ -20,7 +21,7 @@ import type { portfolioSnapshotInput } from "./portfolio-snapshot-input";
 
 /** Creates a snapshot, refusing a row entered with a tax type its account
  *  type doesn't hold or an owner not among the people; one carried over
- *  from the latest snapshot is not new (`newRows`). */
+ *  from an earlier snapshot is not new (`newRows`). */
 export async function createCheckedPortfolioSnapshot(
   ctx: { db: Db; scope: { today: string } },
   input: z.infer<typeof portfolioSnapshotInput>,
@@ -30,8 +31,7 @@ export async function createCheckedPortfolioSnapshot(
     subType: a.subType ?? null,
     performanceAccountId: a.performanceAccountId ?? null,
   }));
-  const previous = await getLatestSnapshot(ctx.db);
-  const previousRows = previous ? previous.accounts : [];
+  const previousRows = await getPreviousRows(ctx.db, input.snapshotDate);
   const [refusal] = newRowRefusals(rows, previousRows);
   if (refusal)
     throw new TRPCError({ code: "BAD_REQUEST", message: refusal.message });

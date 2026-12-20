@@ -4,11 +4,11 @@ import type {
   ParentCategory,
 } from "@/lib/config/account-types";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
-import { eq, desc, sql, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import { roundToCents, safeDivide, toDecimalColumn } from "@/lib/utils/math";
-import { getSnapshotRows } from "@/server/data/snapshot-rows";
+import { getPreviousRows, getSnapshotRows } from "@/server/data/snapshot-rows";
 import {
   refreshSnapshotYearDerivatives,
   pushSnapshotIfConfigured,
@@ -55,6 +55,8 @@ export async function createPortfolioSnapshot(
   // Budget API push happens after (external side effect, not rollback-able).
   const snapshot = await ctx.db
     .transaction(async (tx) => {
+      // Read before the insert, so the snapshot never follows itself.
+      const previousRows = await getPreviousRows(tx, input.snapshotDate);
       const rows = await tx
         .insert(schema.portfolioSnapshots)
         .values({
@@ -94,30 +96,8 @@ export async function createPortfolioSnapshot(
       );
 
       if (resolvedAccounts.length > 0) {
-        // Carry forward isActive from previous snapshot's matching accounts
-        const prevSnapshots = await tx
-          .select({ id: schema.portfolioSnapshots.id })
-          .from(schema.portfolioSnapshots)
-          .where(sql`${schema.portfolioSnapshots.id} != ${snap.id}`)
-          .orderBy(desc(schema.portfolioSnapshots.snapshotDate))
-          .limit(1);
-        let prevInactiveKeys = new Set<string>();
-        if (prevSnapshots.length > 0) {
-          const prevAccounts = await tx
-            .select({
-              performanceAccountId:
-                schema.portfolioAccounts.performanceAccountId,
-              taxType: schema.portfolioAccounts.taxType,
-              subType: schema.portfolioAccounts.subType,
-              ownerPersonId: schema.portfolioAccounts.ownerPersonId,
-              isActive: schema.portfolioAccounts.isActive,
-            })
-            .from(schema.portfolioAccounts)
-            .where(
-              eq(schema.portfolioAccounts.snapshotId, prevSnapshots[0]!.id),
-            );
-          prevInactiveKeys = buildPrevInactiveKeys(prevAccounts);
-        }
+        // Carry forward isActive from the previous matching accounts
+        const prevInactiveKeys = buildPrevInactiveKeys(previousRows);
 
         await tx.insert(schema.portfolioAccounts).values(
           resolvedAccounts.map((a) => ({
