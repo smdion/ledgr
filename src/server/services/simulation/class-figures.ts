@@ -1,7 +1,13 @@
 /** Where a run's asset class figures come from, as the screen says it: the published forecast, and
  *  the classes that hold the household's own numbers instead. */
 import { CLASS_FORECAST_SOURCE } from "@/lib/config/class-forecasts";
+import {
+  CLASS_CORRELATIONS,
+  CORRELATION_ESTIMATE_SOURCE,
+  CORRELATION_HISTORY_SOURCE,
+} from "@/lib/config/class-correlations";
 import type { MixSource } from "@/lib/config/published-mix";
+import type { SourcedCorrelation } from "@/server/data/asset-class-correlations";
 import type {
   AssetClassOverride,
   StoredAssetClass,
@@ -36,4 +42,36 @@ export function classFigures(
       own: own.map((c) => c.name),
     },
   };
+}
+
+/** Where the correlations between these classes come from. A pair marked as the published history
+ *  counts as it only at the shipped value, because an edit in the database leaves the mark. */
+export function correlationSources(
+  pairs: readonly SourcedCorrelation[],
+  classes: readonly { id: number; name: string }[],
+): {
+  history: boolean;
+  estimate: boolean;
+  /** The pairs with the household's own value, each as its two class names. */
+  own: [string, string][];
+} {
+  const nameOf = new Map(classes.map((c) => [c.id, c.name]));
+  const found = {
+    history: false,
+    estimate: false,
+    own: new Array<[string, string]>(),
+  };
+  for (const { classAId, classBId, correlation, source } of pairs) {
+    const a = nameOf.get(classAId);
+    const b = nameOf.get(classBId);
+    if (a === undefined || b === undefined || a === b) continue;
+    const shipped = CLASS_CORRELATIONS.some(
+      ([x, y, value]) =>
+        value === correlation && ((x === a && y === b) || (x === b && y === a)),
+    );
+    if (source === CORRELATION_HISTORY_SOURCE && shipped) found.history = true;
+    else if (source === CORRELATION_ESTIMATE_SOURCE) found.estimate = true;
+    else found.own.push([a, b]);
+  }
+  return found;
 }

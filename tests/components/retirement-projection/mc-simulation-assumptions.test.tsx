@@ -81,6 +81,7 @@ function baseInputs(
     classFigures: { published: CLASS_FORECAST_SOURCE, own: [] },
     whyResultsDiffer: null,
     correlations: [],
+    correlationSources: { history: true, estimate: false, own: [] },
     returnClampMin: -1,
     returnClampMax: 1,
     ...overrides,
@@ -288,6 +289,43 @@ describe("where the asset class table's figures come from", () => {
       shown({ published: null, own: ["US Stock", "Cash"] }),
     ).toHaveTextContent("Your own numbers: US Stock, Cash.");
     expect(screen.queryByText(/Source:/)).toBeNull();
+  });
+});
+
+describe("where the correlation table's values come from", () => {
+  const HISTORY = /Worked out by Ledgr from market history, 1961 to 2026\./;
+  const ESTIMATE = /Ledgr's older estimates\./;
+  const OWN = "Your own numbers: US Stock with Cash.";
+
+  it.each<[SimulationInputs["correlationSources"], boolean, boolean, boolean]>([
+    [{ history: true, estimate: false, own: [] }, true, false, false],
+    [
+      { history: true, estimate: false, own: [["US Stock", "Cash"]] },
+      true,
+      false,
+      true,
+    ],
+    [
+      { history: false, estimate: true, own: [["US Stock", "Cash"]] },
+      false,
+      true,
+      true,
+    ],
+  ])("%j", (correlationSources, history, estimate, own) => {
+    render(
+      <SimulationAssumptions
+        firstBand={FIRST_BAND}
+        inputs={baseInputs({
+          correlations: [{ classAId: 1, classBId: 2, correlation: 0.1 }],
+          correlationSources,
+        })}
+        numTrials={200}
+        people={PEOPLE}
+      />,
+    );
+    expect(screen.queryByText(HISTORY) !== null).toBe(history);
+    expect(screen.queryByText(ESTIMATE) !== null).toBe(estimate);
+    expect(screen.queryByText(OWN) !== null).toBe(own);
   });
 });
 

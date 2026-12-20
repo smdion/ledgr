@@ -10,7 +10,7 @@ import {
   returnRatesByAge,
 } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
-import { classFigures } from "./class-figures";
+import { classFigures, correlationSources } from "./class-figures";
 import { growthRateSource, type GrowthModel } from "./growth-model";
 import type { AssetClassOverride } from "./household-assumptions";
 import { simulationGrowth } from "./simulation-centre";
@@ -58,6 +58,10 @@ export function growthToday(
     blendedMedianRate,
     blendedVol: shown.volatility,
     ...classFigures(model, overrides),
+    correlationSources: correlationSources(
+      model.sourcedCorrelations,
+      model.dbAssetClasses,
+    ),
     /** Null when the two rates are close, or the plan has none today. */
     whyResultsDiffer:
       fixedRate === null

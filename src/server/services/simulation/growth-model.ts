@@ -10,7 +10,7 @@ import { GLIDE_PATH_KEYS, type GlidePathKey } from "@/lib/constants/glide-path";
 import type { GrowthRateSource } from "@/lib/constants/growth-choice";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
-import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
+import * as stored from "@/server/data/asset-class-correlations";
 import type { Reads } from "@/server/data/request-scope";
 import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
 import { listAppSettings } from "@/server/data/settings";
@@ -102,6 +102,8 @@ export type GrowthModel = FixedRates & {
   /** Active asset classes as the engine draws them, the household's saved changes on top. */
   assetClasses: AssetClass[];
   correlations: { classAId: number; classBId: number; correlation: number }[];
+  /** The same pairs with where each value comes from, for the screen. */
+  sourcedCorrelations: stored.SourcedCorrelation[];
   savedInflationOverrides: { stdDev?: number } | null;
   /** The saved inflation spread, else 1.2%. */
   inflationRisk: { stdDev: number };
@@ -173,7 +175,7 @@ export async function loadGrowthModel(
   previewKey?: GlidePathKey,
 ): Promise<GrowthModel> {
   const r = schema.retirementProfiles;
-  const [profile, activeClasses, correlations, assumptions, fixedRates] =
+  const [profile, activeClasses, sourcedCorrelations, assumptions, fixedRates] =
     await Promise.all([
       profileId === null
         ? undefined
@@ -183,7 +185,7 @@ export async function loadGrowthModel(
         .from(schema.assetClassParams)
         .where(eq(schema.assetClassParams.isActive, true))
         .orderBy(asc(schema.assetClassParams.sortOrder)),
-      listCorrelationPairs(db),
+      stored.listSourcedCorrelationPairs(db),
       reads
         ? householdAssumptionsFrom(reads.allAppSettings)
         : loadHouseholdAssumptions(db),
@@ -204,6 +206,7 @@ export async function loadGrowthModel(
     retirementAge,
     activeClasses,
   );
+  const correlations = stored.enginePairs(sourcedCorrelations);
   const dbAssetClasses = activeClasses.map(storedAssetClass);
   const assetClasses = applyAssetClassOverrides(
     dbAssetClasses,
@@ -224,6 +227,7 @@ export async function loadGrowthModel(
     savedAssetOverrides,
     assetClasses,
     correlations,
+    sourcedCorrelations,
     savedInflationOverrides,
     inflationRisk: resolveInflationRisk({ saved: savedInflationOverrides }),
     returnClampMin: clamp.returnClampMin,
