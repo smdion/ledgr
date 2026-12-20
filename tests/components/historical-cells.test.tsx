@@ -25,6 +25,15 @@ describe("EditableCell", () => {
     onUpsertNote: vi.fn(),
   };
 
+  it("says it can be left blank only where a blank means not known", () => {
+    const cell = { ...baseProps, value: 100, onSave: vi.fn() };
+    const { rerender } = render(<EditableCell {...cell} onClear={vi.fn()} />);
+    const title = () => screen.getByText("$100.00").closest("td")!.title;
+    expect(title()).toBe("Double-click to edit. Leave blank if not known.");
+    rerender(<EditableCell {...cell} />);
+    expect(title()).toBe("Double-click to edit");
+  });
+
   it("double-click enters edit mode seeded with the current value", () => {
     render(<EditableCell value={100} onSave={vi.fn()} {...baseProps} />);
     fireEvent.doubleClick(screen.getByText("$100.00"));

@@ -413,8 +413,7 @@ export function EditableCell({
       const isBlank = draft === "" && !inputRef.current?.validity.badInput;
       if (isBlank && value !== null) onClear?.();
       const parsed = parseFloat(draft);
-      // homeImprovements is derived from the home_improvement_items table —
-      // it is read-only in this table and not persisted via this save path.
+      // homeImprovements is the sum of its items, and isn't saved here.
       if (!isNaN(parsed) && parsed !== value && field !== "homeImprovements") {
         onSave(year, { [field]: parsed });
       }
@@ -448,13 +447,14 @@ export function EditableCell({
 
   const isEditable =
     !isCurrent && (editableFields ? editableFields.has(field) : true);
+  const editHint = `Double-click to edit${onClear ? ". Leave blank if not known." : ""}`;
   return (
     <td
       className={`px-1.5 py-1.5 text-right ${border ? "border-l" : ""} ${
         red && value ? "text-red-600" : ""
       } ${isEditable ? "cursor-pointer transition-colors hover:bg-blue-50" : ""}`}
       onDoubleClick={isEditable ? startEdit : undefined}
-      title={isEditable ? "Double-click to edit" : undefined}
+      title={isEditable ? editHint : undefined}
     >
       <span className="group/cell relative inline-flex items-center gap-0.5">
         {tooltipLines && tooltipLines.length > 0 ? (
