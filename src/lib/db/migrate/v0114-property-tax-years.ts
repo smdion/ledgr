@@ -6,7 +6,7 @@ import { isEmpty, isRow, type Row, type Update } from "./converter-rows";
 import { ConverterRefusal } from "./converter-refusal";
 
 /** The property-tax-by-year tag. */
-export const PROPERTY_TAX_YEARS_TAG = "0006_v0114_property_tax_years";
+const PROPERTY_TAX_YEARS_TAG = "0006_v0114_property_tax_years";
 
 const TABLE = "property_taxes";
 

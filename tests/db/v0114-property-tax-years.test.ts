@@ -5,10 +5,7 @@
  */
 import { describe, it, expect } from "vitest";
 import Database from "better-sqlite3";
-import {
-  PROPERTY_TAX_YEARS_CONVERTER,
-  PROPERTY_TAX_YEARS_TAG,
-} from "@/lib/db/migrate/v0114-property-tax-years";
+import { PROPERTY_TAX_YEARS_CONVERTER } from "@/lib/db/migrate/v0114-property-tax-years";
 import {
   convertBackup,
   MIGRATION_CONVERTERS,
@@ -23,6 +20,9 @@ import {
 import { centsByYear, ENTRIES, MERGED } from "./property-tax-years-cases";
 
 const HEAD = pgJournal.entries.at(-1)!.tag;
+const PROPERTY_TAX_YEARS_TAG = pgJournal.entries.find((e) =>
+  e.tag.endsWith("_property_tax_years"),
+)!.tag;
 
 type Stored = (typeof ENTRIES)[number];
 const backup = (): Record<string, unknown[]> => ({
