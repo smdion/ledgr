@@ -47,15 +47,15 @@ export type MilestoneYear = {
    *  year has no account breakdown to split by (unsplitYearsNote). */
   retirement: number | null;
   brokerage: number | null;
-  /** Gross pretax income — see wealthFormulaIncome. */
-  grossIncome: number;
+  /** Gross pretax income — see wealthFormulaIncome; null: not known. */
+  grossIncome: number | null;
   /** A finalized year's contributions incl. employer money; null while accruing or with either unknown. */
   contributions: number | null;
   /** The year's recorded investment gain (Performance, all accounts) —
    *  finalized years only, like contributions. */
   gain: number | null;
-  /** Wealth-formula score (net worth ÷ expected net worth). */
-  wealthScore: number;
+  /** Wealth-formula score (net worth ÷ expected net worth); null: its income isn't known. */
+  wealthScore: number | null;
   fiProgress: number | null;
   mortgageBalance: number;
   otherLiabilities: number;

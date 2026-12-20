@@ -19,7 +19,8 @@ import type { FiSpendingMode } from "@/lib/config/fi-spending";
 export const netWorthAnnual = sqliteTable("net_worth_annual", {
   id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
   yearEndDate: text("year_end_date").notNull().unique(),
-  grossIncome: decimalText("gross_income").notNull().default("0"),
+  // Null: not known. Zero: none, or a year stored when zero could also mean not entered.
+  grossIncome: decimalText("gross_income"),
   combinedAgi: decimalText("combined_agi").notNull().default("0"),
   ssaEarnings: decimalText("ssa_earnings"),
   effectiveTaxRate: decimalText("effective_tax_rate"),

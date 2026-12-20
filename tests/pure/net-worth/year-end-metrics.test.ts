@@ -139,6 +139,85 @@ describe("yearEndWealthMetrics", () => {
     expect(rows[1]!.effectiveIncome).toBe(135000);
   });
 
+  describe("a year whose income isn't known", () => {
+    /** 2021 to 2026, $100,000 a year but for 2023, whose net worth is $300,000 each. */
+    const scored = (unknownYear: Partial<YearEndRow>, average: boolean) => {
+      const rows = [2021, 2022, 2023, 2024, 2025, 2026].map((year) =>
+        row(year, {
+          portfolioTotal: 300000,
+          grossIncome: 100000,
+          ...(year === 2023 ? unknownYear : {}),
+        }),
+      );
+      yearEndWealthMetrics(
+        rows,
+        average ? [{ key: "use_salary_average_3_year", value: 1 }] : [],
+        people,
+        [],
+        basis(0.04, false),
+      );
+      return rows;
+    };
+    const unknownYears = (
+      rows: YearEndRow[],
+      field: "wealthScoreMarket" | "aawScoreCostBasis",
+    ) => rows.filter((r) => r[field] === null).map((r) => r.year);
+
+    it("leaves lifetime earnings and the Wealth Score unknown from then on, and its own AAW Score", () => {
+      const rows = scored({ grossIncome: null }, false);
+      expect(rows.map((r) => r.lifetimeEarnings)).toEqual([
+        100000,
+        200000,
+        null,
+        null,
+        null,
+        null,
+      ]);
+      expect(rows[1]!.wealthScoreMarket).toBe(1.5);
+      expect(unknownYears(rows, "wealthScoreMarket")).toEqual([
+        2023, 2024, 2025, 2026,
+      ]);
+      expect(unknownYears(rows, "aawScoreCostBasis")).toEqual([2023]);
+      expect(rows.map((r) => r.scoreIncomeNeeded)).toEqual([
+        undefined,
+        undefined,
+        { wealth: [2023], aaw: [2023] },
+        ...Array(3).fill({ wealth: [2023], aaw: [] }),
+      ]);
+      // Net worth and FI progress don't read income.
+      expect(rows[2]).toMatchObject({
+        netWorthMarket: 300000,
+        fiProgress: 0.2,
+      });
+    });
+
+    it("with the 3-year average on, leaves the AAW Score unknown while it is in the average", () => {
+      const rows = scored({ grossIncome: null }, true);
+      expect(unknownYears(rows, "aawScoreCostBasis")).toEqual([
+        2023, 2024, 2025,
+      ]);
+      expect(rows[4]!.scoreIncomeNeeded).toEqual({
+        wealth: [2023],
+        aaw: [2023],
+      });
+      expect(rows[5]!.effectiveIncome).toBe(100000);
+    });
+
+    it("takes an entered AGI in its place", () => {
+      const rows = scored({ grossIncome: null, combinedAgi: 80000 }, false);
+      expect(rows[2]!.effectiveIncome).toBe(80000);
+      expect(rows[5]!.lifetimeEarnings).toBe(580000);
+      expect(rows[5]!.scoreIncomeNeeded).toBeUndefined();
+    });
+
+    it("a recorded $0 still counts as no income", () => {
+      const rows = scored({ grossIncome: 0 }, true);
+      expect(rows[2]!.effectiveIncome).toBe(100000);
+      expect(rows[5]!.lifetimeEarnings).toBe(500000);
+      expect(unknownYears(rows, "wealthScoreMarket")).toEqual([]);
+    });
+  });
+
   it("gives every row the basis' FI target: its Budget over its rate", () => {
     const rows = history();
     yearEndWealthMetrics(rows, [], people, [], basis(0.04, false));

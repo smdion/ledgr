@@ -42,10 +42,10 @@ export function checkCarLoan(loan: {
  *  a payment or the pay isn't known. */
 export function carPaymentShare(
   monthlyPayments: readonly (number | null)[],
-  grossAnnualPay: number,
+  grossAnnualPay: number | null,
 ): number | null {
-  if (grossAnnualPay <= 0 || monthlyPayments.some((p) => p === null))
-    return null;
+  if (grossAnnualPay === null || grossAnnualPay <= 0) return null;
+  if (monthlyPayments.some((p) => p === null)) return null;
   const total = monthlyPayments.reduce<number>((s, p) => s + (p ?? 0), 0);
   return total / (grossAnnualPay / 12);
 }

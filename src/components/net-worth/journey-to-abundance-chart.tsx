@@ -27,6 +27,18 @@ import { journeySummary } from "./journey-to-abundance-chart.summary";
 
 import type { ChartXAxisMode } from "./net-worth-line-chart";
 
+/** The AAW Score's expected net worth, at the row's own average age and income. Null where
+ *  the income isn't known: a gap in both benchmark lines. */
+function benchmarkWealth(h: HistoryRow, displayAge: number): number | null {
+  if (h.effectiveIncome === null) return null;
+  if (h.effectiveIncome <= 0) return 0;
+  const age = h.averageAge > 0 ? h.averageAge : displayAge;
+  const yearsUntil40 = Math.max(0, WEALTH_FORMULA_AGE_CUTOFF - age);
+  return (
+    (age * h.effectiveIncome) / (WEALTH_FORMULA_BASE_DENOMINATOR + yearsUntil40)
+  );
+}
+
 export function JourneyToAbundanceChart({
   history,
   primaryBirthYear,
@@ -41,28 +53,17 @@ export function JourneyToAbundanceChart({
     ...chartLinePalette(useTheme().resolvedTheme === "dark"),
   };
   const chartData = useMemo(() => {
-    // Compute benchmark per year using the same formula as AAW score
-    // (single computation path — age-adjusted denominator, per-year effectiveIncome)
     return history.map((h) => {
       const displayAge = h.year - primaryBirthYear; // X-axis: primary person's age
-      // Benchmark uses averageAge from YearEndRow (matches AAW score — single computation path)
-      const benchmarkAge = h.averageAge > 0 ? h.averageAge : displayAge;
-      const yearsUntil40 = Math.max(
-        0,
-        WEALTH_FORMULA_AGE_CUTOFF - benchmarkAge,
-      );
-      const avgWealth =
-        h.effectiveIncome > 0
-          ? (benchmarkAge * h.effectiveIncome) /
-            (WEALTH_FORMULA_BASE_DENOMINATOR + yearsUntil40)
-          : 0;
+      const avgWealth = benchmarkWealth(h, displayAge);
       return {
         year: h.year,
         age: displayAge,
         netWorth: h.netWorth,
         portfolio: h.portfolioTotal,
         avgWealth,
-        prodigiousWealth: avgWealth * WEALTH_FORMULA_MULTIPLIER,
+        prodigiousWealth:
+          avgWealth === null ? null : avgWealth * WEALTH_FORMULA_MULTIPLIER,
       };
     });
   }, [history, primaryBirthYear]);
@@ -70,7 +71,9 @@ export function JourneyToAbundanceChart({
   if (chartData.length < 2) return null;
 
   // Check if we have income data for the benchmarks
-  const hasIncome = chartData.some((d) => d.avgWealth > 0);
+  const hasIncome = chartData.some(
+    (d) => d.avgWealth !== null && d.avgWealth > 0,
+  );
 
   return (
     <Card

@@ -1,4 +1,4 @@
-import { toNumber } from "@/lib/utils/numbers";
+import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { calendarYear } from "@/lib/utils/date";
 import { storedPortfolioByType } from "./year-end-columns";
 import { computeHomeImpCumulative } from "./historical";
@@ -53,8 +53,8 @@ export type YearEndRow = {
   homeImprovements: number;
   mortgageBalance: number;
   otherLiabilities: number;
-  // Income & tax
-  grossIncome: number;
+  // Income & tax (a null gross income isn't known)
+  grossIncome: number | null;
   combinedAgi: number;
   ssaEarnings: number | null;
   effectiveTaxRate: number | null;
@@ -96,14 +96,14 @@ export type YearEndRow = {
    *  Used to annualize YTD flow metrics for meaningful year-over-year comparisons. */
   ytdRatio: number;
   // Computed wealth metrics (single computation path — all consumers read these)
-  /** Net worth / lifetime earnings (savings efficiency %) — market value. */
-  wealthScoreMarket: number;
-  /** Net worth / lifetime earnings (savings efficiency %) — cost basis. */
-  wealthScoreCostBasis: number;
-  /** Money Guy's enhanced Millionaire Next Door score — market value. */
-  aawScoreMarket: number;
-  /** Money Guy's enhanced Millionaire Next Door score — cost basis. */
-  aawScoreCostBasis: number;
+  /** Net worth / lifetime earnings (savings efficiency %): market value, cost basis. */
+  wealthScoreMarket: number | null;
+  wealthScoreCostBasis: number | null;
+  /** Money Guy's enhanced Millionaire Next Door score: market value, cost basis. */
+  aawScoreMarket: number | null;
+  aawScoreCostBasis: number | null;
+  /** The years whose unknown income leaves each score null; absent when neither is. */
+  scoreIncomeNeeded?: { wealth: number[]; aaw: number[] };
   /** (portfolioTotal + cash) / fiTarget; null with no target. */
   fiProgress: number | null;
   /** computeFiTarget's; null when Social Security covers the Retirement budget.
@@ -120,10 +120,10 @@ export type YearEndRow = {
   // Inputs used for computed metrics (for display / debugging)
   /** Average age across all household members for this year. */
   averageAge: number;
-  /** Gross pretax income (AGI where gross wasn't recorded), optionally 3yr averaged. */
-  effectiveIncome: number;
-  /** Cumulative gross income (AGI where gross wasn't recorded) through this year. */
-  lifetimeEarnings: number;
+  /** Gross pretax income (AGI where gross wasn't recorded), optionally 3yr averaged; null: unknown. */
+  effectiveIncome: number | null;
+  /** Cumulative gross income (AGI where gross wasn't recorded) through this year; null: unknown. */
+  lifetimeEarnings: number | null;
   /** Annual expenses from budget. */
   annualExpenses: number;
   /** The active Retirement Profile's FI rate. */
@@ -467,7 +467,7 @@ export function storedYearEndRows({
       homeImprovements: homeImprovementsCumulativeByYear.get(year) ?? 0,
       mortgageBalance,
       otherLiabilities,
-      grossIncome: toNumber(r.grossIncome),
+      grossIncome: toNumberOrNull(r.grossIncome),
       combinedAgi: toNumber(r.combinedAgi),
       ssaEarnings: r.ssaEarnings ? toNumber(r.ssaEarnings) : null,
       effectiveTaxRate: r.effectiveTaxRate

@@ -150,15 +150,17 @@ export function MilestonesHero({
                   </dd>
                 </div>
               )}
-              <div className="flex justify-between gap-2">
-                <dt className="text-muted">Wealth score</dt>
-                <dd className="tabular-nums">
-                  {formatNumber(since.wealthScore[0], 2)}× →{" "}
-                  <span className="text-primary font-medium">
-                    {formatNumber(since.wealthScore[1], 2)}×
-                  </span>
-                </dd>
-              </div>
+              {since.wealthScore && (
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted">Wealth score</dt>
+                  <dd className="tabular-nums">
+                    {formatNumber(since.wealthScore[0], 2)}× →{" "}
+                    <span className="text-primary font-medium">
+                      {formatNumber(since.wealthScore[1], 2)}×
+                    </span>
+                  </dd>
+                </div>
+              )}
             </dl>
           ) : (
             <p className="text-muted text-sm">

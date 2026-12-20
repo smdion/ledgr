@@ -533,7 +533,7 @@ describe("net worth AAW formula age transition", () => {
     const young = calculateNetWorth({ ...baseInput, averageAge: 30 });
     const old = calculateNetWorth({ ...baseInput, averageAge: 50 });
     // Expected NW increases with age, so AAW score decreases
-    expect(old.aawScoreMarket).toBeLessThan(young.aawScoreMarket);
+    expect(old.aawScoreMarket).toBeLessThan(young.aawScoreMarket!);
   });
 });
 

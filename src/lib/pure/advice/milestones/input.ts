@@ -74,11 +74,11 @@ export function milestoneYearFromHistory(row: {
   performanceByParentCategory: Record<string, { endingBalance: number }>;
   cash: number;
   /** The year's gross income — wealthFormulaIncome(row), not averaged. */
-  grossIncome: number;
+  grossIncome: number | null;
   perfContributions: number | null;
   perfEmployerMatch: number | null;
   perfGainLoss: number | null;
-  aawScoreMarket: number;
+  aawScoreMarket: number | null;
   fiProgress: number | null;
   mortgageBalance: number;
   otherLiabilities: number;
@@ -596,8 +596,7 @@ export function buildMilestoneInput(raw: {
 
   // Years before the records start (all zeros) say nothing: "net worth ≥ $0" would read as reached.
   const years = inputs.years.filter(
-    (y) =>
-      y.isCurrent || y.netWorth !== 0 || y.liquid !== 0 || y.grossIncome !== 0,
+    (y) => y.isCurrent || y.netWorth !== 0 || y.liquid !== 0 || !!y.grossIncome,
   );
   return {
     asOfYear: inputs.asOfYear,

@@ -1,6 +1,7 @@
 // Wealth progress labels: the wealth score's tiers and milestone statuses.
 
 import { WEALTH_TIER_PAW_MIN, WEALTH_TIER_UAW_MAX } from "@/lib/constants";
+import { formatList } from "@/lib/utils/format-list";
 
 // ---------------------------------------------------------------------------
 // Wealth score tier labels (shared by MetricsRow + Financial Checkup)
@@ -40,6 +41,10 @@ export function wealthScoreTier(aawScore: number): {
 /** Beside a finalized year's FI target when none was recorded at finalize. */
 export const FI_TARGET_NOT_RECORDED_LABEL =
   "Today's target: not recorded at finalize";
+
+/** Under a score's dash: the years whose gross income it needs. */
+export const scoreNeedsIncomeNote = (score: string, years: readonly number[]) =>
+  `${score} needs gross income for ${formatList(years.map(String))}. An admin can add it on Historical.`;
 
 /** In place of an amount no record gives. */
 export const NOT_RECORDED_LABEL = "Not recorded";

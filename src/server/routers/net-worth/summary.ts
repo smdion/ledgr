@@ -127,7 +127,6 @@ export const summaryProcedures = {
       });
       const otherLiabilities = otherLiabilitiesParts.total;
 
-      // Home value at market (estimated); its cost basis is the year-end row's
       const asOfDate = ctx.scope.asOf;
       const homeValueEstimated = homeMarketValue(mortgageLoans);
       const mortgageBalance = computeMortgageBalance(
@@ -153,6 +152,7 @@ export const summaryProcedures = {
             wealthScoreCostBasis: currentRow.wealthScoreCostBasis,
             aawScoreMarket: currentRow.aawScoreMarket,
             aawScoreCostBasis: currentRow.aawScoreCostBasis,
+            scoreIncomeNeeded: currentRow.scoreIncomeNeeded,
             fiProgress: currentRow.fiProgress,
             homeValueConservative: currentRow.houseValueCostBasis,
           }

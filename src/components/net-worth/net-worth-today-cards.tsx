@@ -170,6 +170,7 @@ export function NetWorthTodayCards({
           aawScore={
             useMarketValue ? result.aawScoreMarket : result.aawScoreCostBasis
           }
+          scoreIncomeNeeded={result.scoreIncomeNeeded}
           fiProgress={result.fiProgress}
           fiTarget={data.fiTarget}
           netWorthMarket={result.netWorthMarket}

@@ -23,15 +23,17 @@ export function profileFiRate(profile: { fiRate: string | null } | undefined) {
 }
 
 /**
- * A year's income for the wealth formula and lifetime earnings: gross pretax, as
- * the formula defines it. AGI only when gross wasn't recorded (AGI nets out
- * pre-tax deferrals, shrinking the target for the biggest savers).
+ * A year's income for the wealth formula and lifetime earnings: gross pretax, else AGI
+ * (it nets out pre-tax deferrals, shrinking the target for the biggest savers), else 0
+ * where $0 was recorded and null where the income isn't known.
  */
 export function wealthFormulaIncome(row: {
-  grossIncome: number;
+  grossIncome: number | null;
   combinedAgi: number;
-}): number {
-  return row.grossIncome > 0 ? row.grossIncome : Math.max(0, row.combinedAgi);
+}): number | null {
+  if (row.grossIncome !== null && row.grossIncome > 0) return row.grossIncome;
+  if (row.combinedAgi > 0) return row.combinedAgi;
+  return row.grossIncome === null ? null : 0;
 }
 
 export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
@@ -80,25 +82,26 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
   const totalAssets = liquidAssets + homeValueEstimated;
 
   // Wealth Score: net worth as % of lifetime earnings (savings efficiency)
-  // Computed for both market and cost basis views
-  const wealthScoreMarket = Number(
-    safeDivide(netWorthMarket, lifetimeEarnings),
-  );
-  const wealthScoreCostBasis = Number(
-    safeDivide(netWorthCostBasis, lifetimeEarnings),
+  // Computed for both market and cost basis views; null when the earnings aren't known
+  const scoreAgainst = (netWorthView: number, divisor: number | null) =>
+    divisor === null ? null : Number(safeDivide(netWorthView, divisor));
+  const wealthScoreMarket = scoreAgainst(netWorthMarket, lifetimeEarnings);
+  const wealthScoreCostBasis = scoreAgainst(
+    netWorthCostBasis,
+    lifetimeEarnings,
   );
 
   // AAW Score: Money Guy formula — (avgAge × income) / (10 + yearsUntil40)
   // Score >= 2.0 = PAW, 1.0 = AAW, <= 0.5 = UAW (thresholds, not in formula)
-  // Computed for both market and cost basis views
+  // Computed for both market and cost basis views; null when the income isn't known
   const yearsUntil40 = Math.max(0, WEALTH_FORMULA_AGE_CUTOFF - averageAge);
   const expectedNetWorth =
-    (averageAge * effectiveIncome) /
-    (WEALTH_FORMULA_BASE_DENOMINATOR + yearsUntil40);
-  const aawScoreMarket = Number(safeDivide(netWorthMarket, expectedNetWorth));
-  const aawScoreCostBasis = Number(
-    safeDivide(netWorthCostBasis, expectedNetWorth),
-  );
+    effectiveIncome === null
+      ? null
+      : (averageAge * effectiveIncome) /
+        (WEALTH_FORMULA_BASE_DENOMINATOR + yearsUntil40);
+  const aawScoreMarket = scoreAgainst(netWorthMarket, expectedNetWorth);
+  const aawScoreCostBasis = scoreAgainst(netWorthCostBasis, expectedNetWorth);
 
   const fiTarget = computeFiTarget(annualExpenses, fiSpending, fiRate);
   const fiProgress = fiProgressAgainst(fiTarget, portfolioTotal + cash);

@@ -63,7 +63,7 @@ type Reading = {
     mortgageBalance: number;
     otherAssets: number;
     otherLiabilities: number;
-    grossIncome: number;
+    grossIncome: number | null;
     taxesPaid: number | null;
   }[];
   /** Each loan the calculated mortgage balances leave out. */
@@ -116,7 +116,7 @@ function detail(y: Year, f: F): FigureId[] {
     money("mortgageBalance", y.mortgageBalance),
     money("otherAssets", y.otherAssets),
     money("otherLiabilities", y.otherLiabilities),
-    money("grossIncome", y.grossIncome),
+    ...(y.grossIncome === null ? [] : [money("grossIncome", y.grossIncome)]),
   ];
 }
 
@@ -153,8 +153,21 @@ function missingOf(r: Reading): Missing<LedgrText>[] {
       ),
       enterOn: historical,
     }));
+  // Gross income is a part of the year sent in full, so only that year's can be missing.
+  const noIncome = r.years
+    .filter((y) => y.year === r.detailYear && y.grossIncome === null)
+    .map((y): Missing<LedgrText> => ({
+      key: "grossIncome",
+      label: ledgr(`Gross income in ${y.year}`),
+      status: "notEntered",
+      says: ledgr(
+        `Gross income in ${y.year} isn't recorded; the Historical page enters it.`,
+      ),
+      enterOn: historical,
+    }));
   return [
     ...unrecorded,
+    ...noIncome,
     ...(r.detailYear === null
       ? [
           {

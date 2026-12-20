@@ -2,10 +2,19 @@ import { parseLocalDateOnly } from "@/lib/utils/date";
 import { parseAppSettings } from "@/lib/pure/household/app-settings";
 import { homeValueAtCostBasis } from "./home-value";
 import { calculateNetWorth, wealthFormulaIncome } from "./net-worth";
-import type { NetWorthInput } from "./net-worth.types";
 import type { YearEndRow } from "./year-end-rows";
 import type { FiBasis } from "./fi-basis";
 import { householdAverageAge } from "@/lib/pure/household/age";
+
+/** The years' income added up; null when any year's isn't known. */
+const totalIncome = (years: readonly YearEndRow[]) =>
+  years.reduce<number | null>((sum, year) => {
+    const income = wealthFormulaIncome(year);
+    return sum === null || income === null ? null : sum + income;
+  }, 0);
+
+const unknownIncomeYears = (years: readonly YearEndRow[]) =>
+  years.filter((y) => wealthFormulaIncome(y) === null).map((y) => y.year);
 
 export function yearEndWealthMetrics(
   history: YearEndRow[],
@@ -19,29 +28,22 @@ export function yearEndWealthMetrics(
 
   // Sort by year for cumulative lifetime earnings
   history.sort((a, b) => a.year - b.year);
-  let cumulativeEarnings = 0;
-
-  for (const row of history) {
+  for (const [index, row] of history.entries()) {
     const averageAge = householdAverageAge(people, row.year);
 
-    // One income definition for both the wealth formula and lifetime
-    // earnings: gross pretax income (AGI only where gross wasn't recorded).
-    const yearIncome = wealthFormulaIncome(row);
-
-    let effectiveIncome = yearIncome;
-    if (useSalaryAverage) {
-      const recent = history
-        .filter((h) => h.year <= row.year && wealthFormulaIncome(h) > 0)
-        .sort((a, b) => b.year - a.year)
-        .slice(0, 3);
-      if (recent.length > 0) {
-        effectiveIncome =
-          recent.reduce((s, h) => s + wealthFormulaIncome(h), 0) /
-          recent.length;
-      }
-    }
-
-    cumulativeEarnings += yearIncome;
+    // One income for the wealth formula and lifetime earnings. An unknown year takes its
+    // place in the average, and leaves it and every later year's lifetime earnings unknown.
+    const soFar = history.slice(0, index + 1);
+    const recent = useSalaryAverage
+      ? soFar.filter((h) => wealthFormulaIncome(h) !== 0).slice(-3)
+      : [];
+    const averaged = recent.length > 0 ? recent : [row];
+    const total = totalIncome(averaged);
+    const effectiveIncome = total === null ? null : total / averaged.length;
+    const lifetimeEarnings = totalIncome(soFar);
+    const wealth = unknownIncomeYears(soFar);
+    if (wealth.length > 0)
+      row.scoreIncomeNeeded = { wealth, aaw: unknownIncomeYears(averaged) };
 
     const houseValueCostBasis = homeValueAtCostBasis(
       mortgageLoans,
@@ -56,8 +58,7 @@ export function yearEndWealthMetrics(
       row.mortgageBalance -
       row.otherLiabilities;
 
-    // Call calculateNetWorth — single computation path for all metrics
-    const nwInput: NetWorthInput = {
+    const result = calculateNetWorth({
       portfolioTotal: row.portfolioTotal,
       cash: row.cash,
       homeValueEstimated: row.houseValue,
@@ -67,13 +68,12 @@ export function yearEndWealthMetrics(
       otherLiabilities: row.otherLiabilities,
       averageAge,
       effectiveIncome,
-      lifetimeEarnings: cumulativeEarnings,
+      lifetimeEarnings,
       annualExpenses: basis.annualExpenses,
       fiRate: basis.fiRate,
       asOfDate: parseLocalDateOnly(row.yearEndDate),
       fiSpending: basis.spending,
-    };
-    const result = calculateNetWorth(nwInput);
+    });
 
     row.wealthScoreMarket = result.wealthScoreMarket;
     row.wealthScoreCostBasis = result.wealthScoreCostBasis;
@@ -86,7 +86,7 @@ export function yearEndWealthMetrics(
     row.houseValueCostBasis = houseValueCostBasis;
     row.averageAge = averageAge;
     row.effectiveIncome = effectiveIncome;
-    row.lifetimeEarnings = cumulativeEarnings;
+    row.lifetimeEarnings = lifetimeEarnings;
     row.annualExpenses = basis.annualExpenses;
     row.fiRate = basis.fiRate;
     row.fiRateIsDefault = basis.fiRateIsDefault;

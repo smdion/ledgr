@@ -2282,7 +2282,7 @@
         "authority": "Ledgr's own rule (GLOSSARY: Wealth Score)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "A year whose gross income isn't known, with no AGI, leaves this score unknown for it and every later year, never worked out from $0. A year stored with $0 counts as no income"
       },
       {
         "id": "HH-25",
@@ -2291,7 +2291,7 @@
         "authority": "Money Guy, \"Are you a Prodigious Accumulator of Wealth\" (under-40 term); household average age",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Inherited wealth isn't taken out (GLOSSARY says so)"
+        "gaps": "Inherited wealth isn't taken out (GLOSSARY says so). Unknown for a year whose income isn't known, and while such a year is in the 3-year average"
       },
       {
         "id": "HH-26",

@@ -304,7 +304,7 @@ type HistoricalRow = {
   otherAssetItems: OAItem[];
   mortgageBalance: number;
   otherLiabilities: number;
-  grossIncome: number;
+  grossIncome: number | null;
   combinedAgi: number;
   ssaEarnings: number | null;
   effectiveTaxRate: number | null;
@@ -349,7 +349,7 @@ function HistoricalTable({
   rows: (HistoricalRow & NetWorthChange)[];
   peopleNames: string[];
   hiddenGroups: Set<ColumnGroup>;
-  onSave: (year: number, fields: Record<string, number>) => void;
+  onSave: (year: number, fields: Record<string, number | null>) => void;
   payEditing: PayEditing;
 }) {
   const { notes, onUpsertNote, isSaving } = payEditing;
@@ -782,7 +782,6 @@ function HistoricalTable({
                     />
                   </>
                 )}
-                {/* Income & Tax */}
                 {showIncome && (
                   <>
                     <EditableCell
@@ -791,6 +790,7 @@ function HistoricalTable({
                       year={row.year}
                       isCurrent={row.isCurrent}
                       onSave={onSave}
+                      onClear={() => onSave(row.year, { grossIncome: null })}
                       isSaving={isSaving}
                       border
                       notes={notes}

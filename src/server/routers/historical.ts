@@ -132,7 +132,8 @@ export const historicalRouter = createTRPCRouter({
         year: zYear,
         fields: z
           .object({
-            grossIncome: zMoneyNumber.optional(),
+            /** Null: not known. */
+            grossIncome: zMoneyNumber.nullable().optional(),
             combinedAgi: zMoneyNumber.optional(),
             ssaEarnings: zMoneyNumber.optional(),
             effectiveTaxRate: z.number().optional(),
@@ -157,10 +158,10 @@ export const historicalRouter = createTRPCRouter({
       }
 
       // Build update object — only include fields that were provided
-      const updates: Record<string, string> = {};
+      const updates: Record<string, string | null> = {};
       for (const [key, value] of Object.entries(fields)) {
         if (value !== undefined /* superjson keeps a key sent as undefined */) {
-          updates[key] = String(value);
+          updates[key] = value === null ? null : String(value);
         }
       }
 

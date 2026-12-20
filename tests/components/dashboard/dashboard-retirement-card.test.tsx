@@ -450,6 +450,16 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
     expect(screen.getByText(/pay · Fidelity/)).toBeInTheDocument();
   });
 
+  it("needs income when the year's isn't known", () => {
+    milestoneInputsAre({
+      checkpointSource: "moneyGuy",
+      years: [{ ...now, grossIncome: null, wealthScore: null }],
+    });
+    render(<RetirementCard />);
+    expect(screen.getByText("Needs income")).toBeInTheDocument();
+    expect(screen.queryByText(/pay · Money Guy/)).toBeNull();
+  });
+
   it("shows Fidelity's multiple as not known when the year has no retirement split", () => {
     milestoneInputsAre({
       checkpointSource: "fidelity",

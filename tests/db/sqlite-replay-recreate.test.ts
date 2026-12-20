@@ -2,7 +2,7 @@
  * A replayed SQLite table recreate drops only what its own journal entry
  * drops. Through the real migrator (runSQLite), on a journal with an
  * invented recreate of `holding_observations` and a later tag that adds a
- * column to it (the shipped journal has no recreate):
+ * column to it (the shipped journal never recreates that table):
  * - replayed from before the recreate it runs and drops its own column;
  *   from past it the table is untouched; every other value is kept;
  * - a column no snapshot knows (a newer release's, or a hand edit) is kept

@@ -286,7 +286,7 @@ describe("household: the wealth formula (Money Guy)", () => {
       averageAge: age,
       effectiveIncome: income,
     });
-    return 100_000 / r.aawScoreMarket;
+    return 100_000 / r.aawScoreMarket!;
   };
 
   it("household/C105 [HH-25] age 40 on 50,000: 200,000", () => {

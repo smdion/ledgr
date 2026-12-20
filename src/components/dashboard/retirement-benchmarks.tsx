@@ -131,6 +131,8 @@ function Readiness({
           Readiness not known.{" "}
           {now && unsplitYearsNote([now], (y) => checkpointBalance(source, y))}
         </p>
+      ) : salary === null ? (
+        <p className="mt-1 text-xs text-amber-600">Needs income</p>
       ) : (
         <Standing
           source={source}

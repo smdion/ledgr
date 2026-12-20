@@ -6,27 +6,56 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
   FI_TARGET_LABELS,
   FI_TARGET_RULE,
+  scoreNeedsIncomeNote,
   wealthScoreTier,
 } from "@/lib/config/display-labels";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 
+/** Why a score is a dash; nothing when it has every year's income. */
+function NeedsIncome({ score, years }: { score: string; years?: number[] }) {
+  if (!years || years.length === 0) return null;
+  return (
+    <p className="text-muted text-xs">{scoreNeedsIncomeNote(score, years)}</p>
+  );
+}
+
+function AawBar({ score }: { score: number }) {
+  const tier = wealthScoreTier(score);
+  return (
+    <div className="mt-2">
+      <ProgressBar
+        value={Math.min(score, 4) / 4}
+        label={tier.label}
+        variant={
+          tier.tier === "uaw"
+            ? "danger"
+            : tier.tier === "paw" || score >= 1
+              ? "success"
+              : "warning"
+        }
+      />
+    </div>
+  );
+}
+
 export function MetricsRow({
   wealthScore,
   aawScore,
+  scoreIncomeNeeded,
   fiProgress,
   fiTarget,
   netWorthMarket,
   netWorthCostBasis,
 }: {
-  wealthScore: number;
-  aawScore: number;
+  wealthScore: number | null;
+  aawScore: number | null;
+  /** The years whose unknown income leaves a score null. */
+  scoreIncomeNeeded: { wealth: number[]; aaw: number[] } | undefined;
   fiProgress: number | null;
   fiTarget: number | null;
   netWorthMarket: number;
   netWorthCostBasis: number;
 }) {
-  const tier = wealthScoreTier(aawScore);
-
   return (
     <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
       <Card
@@ -41,27 +70,19 @@ export function MetricsRow({
           <div className="flex items-baseline justify-between">
             <span className="text-muted text-sm">Wealth Score</span>
             <span className="text-2xl font-bold">
-              {formatPercent(wealthScore)}
+              {wealthScore === null ? "—" : formatPercent(wealthScore)}
             </span>
           </div>
+          <NeedsIncome score="Wealth Score" years={scoreIncomeNeeded?.wealth} />
           <div className="flex items-baseline justify-between">
             <span className="text-muted text-sm">AAW Score</span>
-            <span className="text-2xl font-bold">{aawScore.toFixed(1)}x</span>
+            <span className="text-2xl font-bold">
+              {aawScore === null ? "—" : `${aawScore.toFixed(1)}x`}
+            </span>
           </div>
+          <NeedsIncome score="AAW Score" years={scoreIncomeNeeded?.aaw} />
         </div>
-        <div className="mt-2">
-          <ProgressBar
-            value={Math.min(aawScore, 4) / 4}
-            label={tier.label}
-            variant={
-              tier.tier === "uaw"
-                ? "danger"
-                : tier.tier === "paw" || aawScore >= 1
-                  ? "success"
-                  : "warning"
-            }
-          />
-        </div>
+        {aawScore !== null && <AawBar score={aawScore} />}
       </Card>
 
       <Card

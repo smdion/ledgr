@@ -93,6 +93,13 @@ describe("chart summaries", () => {
     expect(journeySummary(points, false, true).text).toBe(
       "Journey to abundance, Age 40 to Age 41. Age 41: Avg Wealth $610,000.00; Prodigious Wealth $1,220,000.00; Portfolio $330,000.00; Net Worth $550,000.00.",
     );
+    // The last year's income isn't known: both lines stop before it.
+    const gap = { avgWealth: null, prodigiousWealth: null };
+    expect(
+      journeySummary([points[0]!, { ...points[1]!, ...gap }], true, true).text,
+    ).toBe(
+      "Journey to abundance, 2024 to 2025. 2025: Portfolio $330,000.00; Net Worth $550,000.00.",
+    );
     expect(journeySummary(points, true, false).text).toBe(
       "Journey to abundance, 2024 to 2025. 2025: Portfolio $330,000.00; Net Worth $550,000.00.",
     );

@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0004_v0114_drop_withdrawal_rate`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0005_v0114_unknown_gross_income`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                            | PostgreSQL | SQLite |
 | ---- | ------------------------------- | ---------- | ------ |
@@ -15,6 +15,7 @@
 | 0002 | v0114_drop_retirement_scenarios | yes        | yes    |
 | 0003 | v0114_drop_default_trials       | yes        | yes    |
 | 0004 | v0114_drop_withdrawal_rate      | yes        | yes    |
+| 0005 | v0114_unknown_gross_income      | yes        | yes    |
 
 ## Relations
 
@@ -1609,7 +1610,7 @@ erDiagram
 | ------------------------- | -------------- | -------- | ------- | ----------- |
 | id                        | serial         | yes      |         | PK          |
 | year_end_date             | date           | yes      |         | unique      |
-| gross_income              | numeric(14, 2) | yes      | `'0'`   |             |
+| gross_income              | numeric(14, 2) |          |         |             |
 | combined_agi              | numeric(14, 2) | yes      | `'0'`   |             |
 | ssa_earnings              | numeric(14, 2) |          |         |             |
 | effective_tax_rate        | numeric(8, 6)  |          |         |             |

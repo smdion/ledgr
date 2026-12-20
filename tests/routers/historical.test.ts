@@ -370,6 +370,21 @@ describe("historical router — update", () => {
     expect(result).toEqual({ ok: true });
   });
 
+  it("clears a year's gross income back to unknown, and $0 stays $0", async () => {
+    const grossIncome = async (value: number | null) => {
+      await caller.historical.update({
+        year: 2023,
+        fields: { grossIncome: value },
+      });
+      const { history } = await caller.historical.computeSummary();
+      return history.find((h) => h.year === 2023)!.grossIncome;
+    };
+    expect(await grossIncome(null)).toBeNull();
+    const [stored] = db.select().from(schema.netWorthAnnual).all();
+    expect(stored).toMatchObject({ grossIncome: null, taxesPaid: "25000" });
+    expect(await grossIncome(0)).toBe(0);
+  });
+
   it("throws when year does not exist", async () => {
     await expect(
       caller.historical.update({

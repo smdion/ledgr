@@ -89,6 +89,8 @@ function extraPrincipalStep(
       nextStep: `Make extra principal payments to own the home by ${by} — it's ${late}`,
       note: null,
     };
+  // What fits in the housing share isn't known without the income.
+  if (now.grossIncome === null) return { nextStep: null, note: null };
   const room =
     (now.grossIncome / 12) * HOUSING_COST_SHARE.stretch -
     mortgage.monthlyHousingCost;

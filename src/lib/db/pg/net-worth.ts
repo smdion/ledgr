@@ -20,9 +20,8 @@ import type { FiSpendingMode } from "@/lib/config/fi-spending";
 export const netWorthAnnual = pgTable("net_worth_annual", {
   id: serial("id").primaryKey(),
   yearEndDate: date("year_end_date").notNull().unique(),
-  grossIncome: decimal("gross_income", { precision: 14, scale: 2 })
-    .notNull()
-    .default("0"),
+  // Null: not known. Zero: none, or a year stored when zero could also mean not entered.
+  grossIncome: decimal("gross_income", { precision: 14, scale: 2 }),
   combinedAgi: decimal("combined_agi", { precision: 14, scale: 2 })
     .notNull()
     .default("0"),

@@ -11,8 +11,8 @@ export type HistoryRow = {
   houseValueCostBasis?: number;
   mortgageBalance: number;
   totalLiabilities: number;
-  grossIncome: number;
-  effectiveIncome: number;
+  grossIncome: number | null;
+  effectiveIncome: number | null;
   averageAge: number;
   isCurrent: boolean;
   [key: string]: unknown;

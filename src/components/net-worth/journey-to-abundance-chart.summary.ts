@@ -9,11 +9,12 @@ type JourneyPoint = {
   age: number;
   netWorth: number;
   portfolio: number;
-  avgWealth: number;
-  prodigiousWealth: number;
+  /** Null in a year whose income isn't known. */
+  avgWealth: number | null;
+  prodigiousWealth: number | null;
 };
 
-/** The benchmark lines are named only when the chart draws them. */
+/** The benchmark lines are named only when the chart draws them, up to its last year. */
 export function journeySummary(
   points: readonly JourneyPoint[],
   byYear: boolean,
@@ -21,7 +22,12 @@ export function journeySummary(
 ) {
   const last = points.at(-1);
   const values: ShownValue[] = [];
-  if (last && hasIncome)
+  if (
+    last &&
+    hasIncome &&
+    last.avgWealth !== null &&
+    last.prodigiousWealth !== null
+  )
     values.push(
       ["Avg Wealth", formatCurrency(last.avgWealth)],
       ["Prodigious Wealth", formatCurrency(last.prodigiousWealth)],
