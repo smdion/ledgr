@@ -253,7 +253,7 @@
     "src/lib/pure/advice/milestones/housing.ts": 135,
     "src/lib/pure/advice/milestones/input.ts": 637,
     "src/lib/pure/advice/milestones/investing.ts": 212,
-    "src/lib/pure/advice/milestones/journey.ts": 158,
+    "src/lib/pure/advice/milestones/journey.ts": 153,
     "src/lib/pure/advice/milestones/milestones.ts": 145,
     "src/lib/pure/advice/milestones/wealth.ts": 157,
     "src/lib/pure/budget/active-profile.ts": 8,
@@ -977,7 +977,7 @@
       "snapshotProcedures.listSnapshots.query()": 212
     },
     "src/server/routers/net-worth/summary.ts": {
-      "summaryProcedures.computeSummary.query()": 192
+      "summaryProcedures.computeSummary.query()": 191
     },
     "src/server/services/budget/active-summary.ts": {
       "computeBudgetActiveSummary": 214

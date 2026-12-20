@@ -4,6 +4,7 @@
 import { describe, it, expect } from "vitest";
 import {
   flatDeflator,
+  pricesAt,
   runDeflator,
   viewDeflator,
   yearsToFigure,
@@ -80,6 +81,14 @@ describe("flatDeflator: a year's price index", () => {
     expect(flatDeflator(2026, 0.03).indexOf(2026)).toBe(1);
     expect(flatDeflator(2026, 0.03).indexOf(2028)).toBe(1.03 ** 2);
     expect(flatDeflator(2026, -0.02).indexOf(2027)).toBe(0.98);
+  });
+});
+
+describe("pricesAt: the prices a target meets a figure at", () => {
+  it("compounds from today to the figure's date", () => {
+    expect(pricesAt(plan("0.21"), 2026)).toBe(1);
+    expect(pricesAt(plan("0.21"), 2026, "end")).toBeCloseTo(1.1, 12);
+    expect(pricesAt(plan(0.21), 2027, "end")).toBeCloseTo(1.331, 12);
   });
 });
 

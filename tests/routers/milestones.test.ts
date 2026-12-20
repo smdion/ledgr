@@ -133,7 +133,7 @@ describe("milestones.computeInputs", () => {
     expect(current.brokerage).toBe(50000);
     expect(current.liquid).toBe(150000 + current.cash);
     expect(current.contributions).toBeNull();
-    expect(result.asOfYear).toBe(new Date().getFullYear());
+    expect(result.asOf.year).toBe(new Date().getFullYear());
   });
 
   it("returns each raise: own contributions (employer money out) against salary, past finalized years only", async () => {

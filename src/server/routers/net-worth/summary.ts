@@ -11,6 +11,7 @@ import { getEffectiveOtherAssetsDetailed } from "@/server/services/net-worth/oth
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getAllPeople } from "@/server/data/people";
 import { buildYearEnd } from "@/server/services/net-worth/year-end-history";
+import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
@@ -181,8 +182,7 @@ export const summaryProcedures = {
           ? { year: finalized.year, balance: Number(finalized.balance) }
           : null,
         snapshotDate: snapshotData?.snapshot.snapshotDate ?? null,
-        // The year whose dollars fiTarget is in.
-        asOfYear: asOfDate.getFullYear(),
+        asOf: planStartOf(asOfDate), // whose dollars fiTarget is in
         performanceLastUpdated,
         latestPerformanceYear,
         portfolioTotal,

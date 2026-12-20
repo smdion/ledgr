@@ -16,12 +16,12 @@ import {
   calculateLoanMonthlyPayment,
   safeDivide,
 } from "../../utils/math";
-import { flatDeflator } from "@/lib/pure/simulation/dollars";
+import { planStartOf } from "../household/household-timeline";
+import { pricesAt } from "@/lib/pure/simulation/dollars";
 import { fiTargetNeed, relocationFiTargets } from "../net-worth/fi-target";
 
 /**
- * Simple portfolio growth model for a single year.
- * Returns the balance at year-end after contributions and growth.
+ * A single year's growth: the balance at year-end after contributions and growth.
  */
 function growOneYear(
   balance: number,
@@ -163,8 +163,9 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     nominalReturnRate,
     asOfDate,
   } = input;
-  // Each FI target grows from year 0 at the plan's held rate.
-  const prices = flatDeflator(0, input.inflationRate);
+  // Each year's closing balance is judged against the FI target at that December's prices.
+  const planStart = planStartOf(asOfDate);
+  const plan = { planStart, annualInflation: input.inflationRate };
   const currentAnnual = roundToCents(currentMonthlyExpenses * 12);
   const relocationAnnual = roundToCents(relocationMonthlyExpenses * 12);
   const annualDelta = roundToCents(relocationAnnual - currentAnnual);
@@ -232,8 +233,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
 
   const yearsToProject = Math.max(0, retirementAge - currentAge);
 
-  // Pass 1: project current-scenario balances — needed as starting points for
-  // the MOVE simulation before the main loop runs.
+  // Pass 1: the current scenario's balances, where each simulated move starts.
   const currentBalanceByYear: number[] = [];
   {
     let balance = currentPortfolio;
@@ -250,9 +250,8 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     }
   }
 
-  // Pass 2: find the earliest age where switching to relocation still reaches
-  // FI-R before retirement (using current-scenario balance as the starting
-  // point, since you haven't moved yet).
+  // Pass 2: the earliest age whose move still reaches the relocation's FI target before
+  // retirement, starting from the current scenario's balance.
   let recommendedPortfolio = 0;
   let earliestRelocateAge: number | null = null;
   let earliestRelocateYear: number | null = null;
@@ -291,7 +290,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
         if (simPurchaseImpact !== 0)
           simBalance = roundToCents(simBalance + simPurchaseImpact);
         const inflatedTarget = roundToCents(
-          relocationNeed * prices.indexOf(y2),
+          relocationNeed * pricesAt(plan, year2, "end"),
         );
         if (simBalance >= inflatedTarget) {
           reachesFi = true;
@@ -390,8 +389,9 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
       hasAdjustment = adjustmentMap.has(year);
     }
 
-    const inflatedCurrentFi = roundToCents(currentNeed * prices.indexOf(y));
-    const inflatedRelocFi = roundToCents(relocationNeed * prices.indexOf(y));
+    const closePrices = pricesAt(plan, year, "end");
+    const inflatedCurrentFi = roundToCents(currentNeed * closePrices);
+    const inflatedRelocFi = roundToCents(relocationNeed * closePrices);
     if (currentFiAge === null && currentBalance >= inflatedCurrentFi) {
       currentFiAge = age;
       currentFiYear = year;

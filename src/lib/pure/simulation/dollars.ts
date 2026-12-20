@@ -73,12 +73,19 @@ export type PlanPrices = {
   annualInflation: string | number;
 };
 
+/** The prices on a figure's date, where today's are 1. Today's $ divides a figure by them; a target
+ *  set in today's dollars is multiplied by them to meet that figure. */
+export function pricesAt(plan: PlanPrices, year: number, at?: "end"): number {
+  return Math.pow(
+    1 + Number(plan.annualInflation),
+    yearsToFigure(plan.planStart, year, at),
+  );
+}
+
 /** Today's $ at the plan's flat rate; with no plan, figures stay as they are. */
 export function runDeflator(plan: PlanPrices | null | undefined): Deflate {
   if (!plan) return (value) => value;
-  const growth = 1 + Number(plan.annualInflation);
-  return (value, year, at) =>
-    value / Math.pow(growth, yearsToFigure(plan.planStart, year, at));
+  return (value, year, at) => value / pricesAt(plan, year, at);
 }
 
 /** The dollars a view's Dollars toggle shows: Today's $, or each year's own. */

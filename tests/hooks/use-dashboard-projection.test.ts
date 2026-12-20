@@ -1,6 +1,6 @@
 /**
- * useProjectedFiYear grows the FI number from the year its dollars are in
- * (the summary request's as-of year), never from the browser's clock or the
+ * useProjectedFiYear grows the FI number from the date its dollars are in
+ * (the summary request's as-of date), never from the browser's clock or the
  * projection's first row (a selected snapshot's year), as the Milestones FI
  * milestone does (RULES § Time Resolution).
  */
@@ -23,9 +23,15 @@ const row = (year: number, allAccountsBalance: number) => ({
   allAccountsBalance,
 });
 
-/** A projection run from a 2025 snapshot, at 10% inflation. $100,000 in
- *  2026 dollars is $110,000 in 2027; in 2025 dollars it would be $121,000. */
-const ROWS = [row(2025, 90_000), row(2026, 105_000), row(2027, 115_000)];
+/** A projection run from a 2025 snapshot, at 10% inflation. From the end of
+ *  2026, $100,000 is $110,000 at 2027's close; from the end of 2025 it would
+ *  be $121,000. */
+const ROWS = [
+  row(2025, 90_000),
+  row(2026, 105_000),
+  row(2027, 115_000),
+  row(2028, 140_000),
+];
 
 beforeEach(() => {
   resetTrpcMock();
@@ -40,10 +46,18 @@ afterEach(() => {
 });
 
 describe("useProjectedFiYear", () => {
-  // The Milestones FI milestone passes the same year (milestone-inputs.ts).
+  // The Milestones FI milestone passes the same date (milestone-inputs.ts).
   it("dates the FI number by the target's year, not the snapshot's or the clock's", () => {
     vi.setSystemTime(new Date(2031, 6, 1));
-    const { result } = renderHook(() => useProjectedFiYear(100_000, 0, 2026));
+    const asOf = { year: 2026, yearShareLeft: 0 };
+    const { result } = renderHook(() => useProjectedFiYear(100_000, 0, asOf));
     expect(result.current.fi).toEqual({ year: 2027, age: 37 });
+  });
+
+  it("grows the FI number to the December its balance is measured in", () => {
+    // From January 1 2026, December 31 2027 is two years on: $121,000, above $115,000.
+    const asOf = { year: 2026, yearShareLeft: 1 };
+    const { result } = renderHook(() => useProjectedFiYear(100_000, 0, asOf));
+    expect(result.current.fi).toEqual({ year: 2028, age: 38 });
   });
 });

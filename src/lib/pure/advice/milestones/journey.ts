@@ -122,12 +122,7 @@ function fi(input: MilestoneInput, now: MilestoneYear): MilestoneResult {
     });
   }
   const expected = input.projection
-    ? projectedFiYear(
-        input.projection.years,
-        fiTarget,
-        input.projection.inflationRate,
-        input.asOfYear,
-      )
+    ? projectedFiYear(input.projection, fiTarget)
     : null;
   return result("fi", {
     status: !input.projection ? "unknown" : expected ? "onTrack" : "behind",

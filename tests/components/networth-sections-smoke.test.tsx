@@ -158,7 +158,7 @@ describe("AssetsLiabilitiesCards smoke", () => {
 describe("FinancialIndependenceCard smoke", () => {
   const baseProps = {
     fiTarget: 1000000,
-    fiTargetYear: 2026,
+    asOf: { year: 2026, yearShareLeft: 0.5 },
     fiProgress: 0.5,
     hasSnapshot: true,
     portfolioTotal: 480000,

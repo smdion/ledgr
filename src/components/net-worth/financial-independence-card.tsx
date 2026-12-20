@@ -9,6 +9,7 @@ import {
   fiSpendingNoProjectionNote,
 } from "@/lib/config/display-labels";
 import { canTakeStep, useUser } from "@/lib/context/user-context";
+import type { PlanStart } from "@/lib/pure/household/household-timeline";
 import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -19,7 +20,7 @@ import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 
 export function FinancialIndependenceCard({
   fiTarget,
-  fiTargetYear,
+  asOf,
   fiProgress,
   portfolioTotal,
   cash,
@@ -30,8 +31,8 @@ export function FinancialIndependenceCard({
 }: {
   /** Null with fiProgress: Social Security covers the Retirement budget. */
   fiTarget: number | null;
-  /** The year whose dollars fiTarget is in. */
-  fiTargetYear: number;
+  /** The date whose dollars fiTarget is in. */
+  asOf: PlanStart;
   /** False with no portfolio snapshot: the target shows, progress doesn't. */
   hasSnapshot: boolean;
   fiProgress: number | null;
@@ -42,7 +43,7 @@ export function FinancialIndependenceCard({
   /** The spending the target covers, and why it isn't the one chosen. */
   fiSpending: FiSpendingBasis;
 }) {
-  const projected = useProjectedFiYear(fiTarget, cash, fiTargetYear);
+  const projected = useProjectedFiYear(fiTarget, cash, asOf);
   const reached = fiProgress !== null && fiProgress >= 1;
   const canTake = canTakeStep(useUser());
   const spendingNotes = [

@@ -16,11 +16,13 @@ import {
   type BuiltInMilestoneId,
 } from "@/lib/config/milestone-definitions";
 import { SAVINGS_RATE_DECIMALS } from "@/lib/constants";
+import { pricesAt } from "@/lib/pure/simulation/dollars";
 import { formatCurrency } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import { roundedPercentPoints } from "@/lib/utils/percent";
 import type {
   MilestoneInput,
+  MilestoneProjection,
   MilestoneProjectionYear,
   MilestoneResult,
   MilestoneValue,
@@ -129,22 +131,34 @@ export function inflateTarget(
   return amount * Math.pow(1 + inflationRate, toYear - fromYear);
 }
 
-/**
- * The year the nominal projection crosses the FI number, which is in today's dollars and so
- * grows with inflation each year (a flat comparison would call FI early).
- */
-export function projectedFiYear(
-  years: readonly MilestoneProjectionYear[],
-  fiTargetToday: number | null,
-  inflationRate: number,
-  asOfYear: number,
+/** First projected year whose December 31 balance is at least a target. One in today's dollars is
+ *  put in that day's prices first, so both sides have the same. */
+export function projectedYearAtTarget(
+  { years, prices }: MilestoneProjection,
+  balance: (y: MilestoneProjectionYear) => number,
+  target: number,
+  inTodaysDollars: boolean,
 ): { year: number; age: number } | null {
-  if (fiTargetToday === null || fiTargetToday <= 0) return null;
+  const pricesOf = (year: number) =>
+    inTodaysDollars ? pricesAt(prices, year, "end") : 1;
   return firstProjectedYear(
     years,
-    asOfYear,
-    (y) =>
-      y.liquid >= inflateTarget(fiTargetToday, asOfYear, y.year, inflationRate),
+    prices.planStart.year,
+    (y) => balance(y) >= target * pricesOf(y.year),
+  );
+}
+
+/** The year the projection reaches the FI number, which is in today's dollars. */
+export function projectedFiYear(
+  projection: MilestoneProjection,
+  fiTargetToday: number | null,
+): { year: number; age: number } | null {
+  if (fiTargetToday === null || fiTargetToday <= 0) return null;
+  return projectedYearAtTarget(
+    projection,
+    (y) => y.liquid,
+    fiTargetToday,
+    true,
   );
 }
 

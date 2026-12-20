@@ -367,6 +367,42 @@ describe("calculateRelocation", () => {
       expect(fiAge(0.2)).toBeGreaterThan(fiAge(0.03)!);
     });
 
+    describe("the FI targets at December's prices", () => {
+      // July 1, so half of 2025 is ahead. The target is 12 × 1,000 / 0.04 = 300,000 today.
+      // Balances grow 20% a year from 255,000, and prices 10%:
+      // 2025: 306,000 < 300,000 × 1.1^0.5 = 314,642.65
+      // 2026: 367,200 ≥ 300,000 × 1.1^1.5 = 346,106.92
+      const byHand = {
+        asOfDate: new Date(2025, 6, 1),
+        currentMonthlyExpenses: 1_000,
+        relocationMonthlyExpenses: 1_000,
+        currentPortfolio: 255_000,
+        currentAnnualContributions: 0,
+        currentEmployerContributions: 0,
+        relocationAnnualContributions: 0,
+        relocationEmployerContributions: 0,
+        inflationRate: 0.1,
+        nominalReturnRate: 0.2,
+      };
+
+      it("each scenario reaches FI when its closing balance meets them", () => {
+        const result = calculateRelocation(makeInput(byHand));
+        expect(result.projectionByYear[0]!.currentBalance).toBe(306_000);
+        expect(result.currentFiYear).toBe(2026);
+        expect(result.relocationFiYear).toBe(2026);
+      });
+
+      it("no move is safe when the one working year closes below them", () => {
+        const result = calculateRelocation(
+          makeInput({ ...byHand, retirementAge: 31 }),
+        );
+        expect(result.earliestRelocateYear).toBeNull();
+        expect(result.reasons).toContainEqual({
+          kind: "fi-not-reached-by-retirement",
+        });
+      });
+    });
+
     it("finds earliest relocate age", () => {
       const result = calculateRelocation(makeInput());
       expect(result.earliestRelocateAge).not.toBeNull();

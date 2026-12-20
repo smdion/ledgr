@@ -1,4 +1,5 @@
 /** Builds the MilestoneInput that evaluateMilestones() judges from the app's summaries. */
+import type { PlanStart } from "@/lib/pure/household/household-timeline";
 import type { RaiseYear } from "@/lib/pure/household/raise-history";
 import type {
   BuyingMonth,
@@ -11,10 +12,10 @@ import {
   isRetirementMoney,
   isRetirementParent,
   isTaxableCategory,
+  type AccountCategory,
 } from "@/lib/config/account-types";
 import { canSwitchFunds } from "@/lib/pure/investments/fund-findings";
 import { sharesHouseholdLimit } from "@/lib/pure/contributions/limit-coverage";
-import type { AccountCategory } from "@/lib/config/account-types";
 import {
   FUND_MAIN_BUCKET_SHARE,
   type SavingsTargetSource,
@@ -445,11 +446,10 @@ export function matchShortfalls(
   );
 }
 
-/** Everything the app already computes → the engine's input. The one place these figures are mapped:
- *  the page and the dashboard card both read "liquid", the savings rate and housing cost from it. */
+/** The one place the app's figures become a MilestoneInput: the page and the dashboard read it. */
 export function buildMilestoneInput(raw: {
   inputs: {
-    asOfYear: number;
+    asOf: PlanStart;
     years: MilestoneYear[];
     fiTarget: number | null;
     customGoals: CustomGoal[];
@@ -506,7 +506,6 @@ export function buildMilestoneInput(raw: {
   holdings: Parameters<typeof milestoneHoldings>[0] | null;
 }): MilestoneInput {
   const { inputs, efund } = raw;
-  const cashToday = inputs.years.at(-1)?.cash ?? 0;
 
   let savings: MilestoneInput["savings"] = null;
   let match: MilestoneInput["match"] = null;
@@ -599,17 +598,18 @@ export function buildMilestoneInput(raw: {
     (y) => y.isCurrent || y.netWorth !== 0 || y.liquid !== 0 || !!y.grossIncome,
   );
   return {
-    asOfYear: inputs.asOfYear,
+    asOfYear: inputs.asOf.year,
     years,
-    projection: raw.projection
-      ? {
-          years: milestoneProjectionYears(
-            raw.projection.projectionByYear,
-            cashToday,
-          ),
-          inflationRate: raw.projection.annualInflation,
-        }
-      : null,
+    projection: raw.projection && {
+      years: milestoneProjectionYears(
+        raw.projection.projectionByYear,
+        inputs.years.at(-1)?.cash ?? 0,
+      ),
+      prices: {
+        planStart: inputs.asOf,
+        annualInflation: raw.projection.annualInflation,
+      },
+    },
     fiTarget: inputs.fiTarget,
     savings,
     match,

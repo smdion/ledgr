@@ -8,9 +8,9 @@ import { formatCurrency } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import {
   expectedNote,
-  firstProjectedYear,
   firstYearAtLeast,
   inflateTarget,
+  projectedYearAtTarget,
   reachedNote,
   result,
   unsplitYearsNote,
@@ -23,8 +23,7 @@ import type {
   MilestoneYear,
 } from "@/lib/pure/advice/milestones/milestones.types";
 
-/** A goal's measure in a history year; null when the year's
- *  retirement/brokerage split isn't known. */
+/** A goal's measure in a history year; null when its retirement/brokerage split isn't known. */
 function customGoalValue(
   metric: CustomGoalMetric,
   y: MilestoneYear,
@@ -48,7 +47,7 @@ export function customGoal(
   input: MilestoneInput,
   now: MilestoneYear,
 ): MilestoneResult {
-  const inflation = input.projection?.inflationRate ?? 0;
+  const inflation = Number(input.projection?.prices.annualInflation ?? 0);
   const targetIn = (year: number) =>
     goal.todaysDollars
       ? inflateTarget(goal.target, goal.setYear, year, inflation)
@@ -69,10 +68,11 @@ export function customGoal(
           : null;
   const expected =
     reachedYear === null && projected && input.projection
-      ? firstProjectedYear(
-          input.projection.years,
-          input.asOfYear,
-          (y) => projected(y) >= targetIn(y.year),
+      ? projectedYearAtTarget(
+          input.projection,
+          projected,
+          targetNow,
+          goal.todaysDollars,
         )
       : null;
   const def: MilestoneDefinition = {

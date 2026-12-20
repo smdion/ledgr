@@ -64,6 +64,12 @@ export function makeSavings(
   };
 }
 
+/** Prices that rise 3% a year from July 1 2026: half of 2026 is ahead. */
+export const PRICES = {
+  planStart: { year: 2026, yearShareLeft: 0.5 },
+  annualInflation: 0.03,
+};
+
 export function makeInput(
   overrides: Partial<MilestoneInput> = {},
 ): MilestoneInput {
@@ -98,7 +104,7 @@ export function makeInput(
     ],
     projection: {
       years: makeProjection(2026, 300_000, 0.1),
-      inflationRate: 0.03,
+      prices: PRICES,
     },
     fiTarget: 1_500_000,
     savings: makeSavings(),

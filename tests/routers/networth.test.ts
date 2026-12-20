@@ -190,7 +190,7 @@ describe("netWorth router", () => {
       const result = await caller.netWorth.computeSummary();
       const history = await caller.netWorth.listHistory();
       const current = history.years.find((y) => y.isCurrent);
-      expect(result.asOfYear).toBe(current?.year);
+      expect(result.asOf.year).toBe(current?.year);
     });
 
     it("fiRate matches the seeded profile's FI rate", async () => {

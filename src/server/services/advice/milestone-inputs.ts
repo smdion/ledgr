@@ -38,6 +38,7 @@ import { readDebtKind } from "@/lib/config/stored-debt-kind";
 import { MILESTONE_INPUT_PERMISSION } from "@/lib/config/milestone-input-permissions";
 import { parseEstimatedFields } from "@/lib/pure/investments/performance-annotations";
 import { ageOnDate, householdAverageAge } from "@/lib/pure/household/age";
+import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { debtBalance, isOpenDebt } from "@/lib/pure/debts/debt-balance";
@@ -259,7 +260,7 @@ export async function loadMilestoneInputs(
     };
   });
   return {
-    asOfYear: asOfDate.getFullYear(),
+    asOf: planStartOf(asOfDate),
     raises: raiseHistory(salaryByYear(salaryRows, asOfYear), ownYears),
     downYears: downYears(ownYears),
     borrowing: borrowingFrom(debtRows, people, salaryRows, jobRows, today),

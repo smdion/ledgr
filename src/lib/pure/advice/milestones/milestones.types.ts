@@ -4,6 +4,7 @@
  */
 import { z } from "zod/v4";
 import type { Focus } from "@/lib/config/focus-topics";
+import type { PlanPrices } from "@/lib/pure/simulation/dollars";
 import type {
   EngineAccumulationYear,
   EngineDecumulationYear,
@@ -43,16 +44,14 @@ export type MilestoneYear = {
   /** Liquid investments: every investment account plus cash. */
   liquid: number;
   cash: number;
-  /** Retirement- and Portfolio-parented investments; both null when the
-   *  year has no account breakdown to split by (unsplitYearsNote). */
+  /** Investments by parent; both null when the year has no account breakdown (unsplitYearsNote). */
   retirement: number | null;
   brokerage: number | null;
   /** Gross pretax income — see wealthFormulaIncome; null: not known. */
   grossIncome: number | null;
   /** A finalized year's contributions incl. employer money; null while accruing or with either unknown. */
   contributions: number | null;
-  /** The year's recorded investment gain (Performance, all accounts) —
-   *  finalized years only, like contributions. */
+  /** The year's recorded investment gain (Performance, all accounts), finalized years only. */
   gain: number | null;
   /** Wealth-formula score (net worth ÷ expected net worth); null: its income isn't known. */
   wealthScore: number | null;
@@ -219,14 +218,17 @@ export type MilestoneDebt = {
   paidOffYear: number | null;
 };
 
+export type MilestoneProjection = {
+  years: MilestoneProjectionYear[];
+  /** From today, whose dollars the targets are in: the plan itself can start earlier. */
+  prices: PlanPrices;
+};
+
 export type MilestoneInput = {
   asOfYear: number;
   /** Oldest first; the last row is the current year. */
   years: MilestoneYear[];
-  projection: {
-    years: MilestoneProjectionYear[];
-    inflationRate: number;
-  } | null;
+  projection: MilestoneProjection | null;
   /** FI number in today's dollars (computeFiTarget's); null with no target. */
   fiTarget: number | null;
   /** Money Guy savings rates (match counted below the high-income
