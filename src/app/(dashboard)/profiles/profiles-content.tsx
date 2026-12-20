@@ -28,6 +28,7 @@ import { WhatIfTab } from "@/components/profiles/what-if/what-if-tab";
 import { RetirementProfileTab } from "@/components/profiles/retirement/retirement-profile-tab";
 import { RetirementProfileManager } from "@/components/profiles/retirement/retirement-profile-manager";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
+import { weightedYear } from "@/lib/pure/budget/weighted-year";
 import { useBudgetDerivedData } from "../budget/use-budget-derived-data";
 import { useViewedBudget } from "../budget/use-viewed-budget";
 import { ProfileTabBar } from "./profile-tab-bar";
@@ -191,12 +192,12 @@ function useLivePool(
   return {
     livePoolEstimate:
       isWeighted && columnMonths && allColumnResults
-        ? allColumnResults.reduce(
-            (sum, r, i) =>
-              sum +
-              ((payrollBreakdowns[i]?.netMonthly ?? 0) - r.totalMonthly) *
-                (columnMonths[i] ?? 0),
-            0,
+        ? weightedYear(
+            allColumnResults.map(
+              (r, i) =>
+                (payrollBreakdowns[i]?.netMonthly ?? 0) - r.totalMonthly,
+            ),
+            columnMonths,
           ) / 12
         : allColumnResults?.[activeColumn] != null
           ? (payrollBreakdowns[activeColumn]?.netMonthly ?? 0) -

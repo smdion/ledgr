@@ -1,6 +1,7 @@
 import { roundToCents } from "@/lib/utils/math";
 import { budgetColumnSum, monthWeights } from "./item-amount";
 import type { BudgetColumns } from "./item-amount";
+import { weightedYear } from "./weighted-year";
 
 /**
  * Compute annualized total for a specific budget column from an array of
@@ -25,12 +26,10 @@ export function computeWeightedBudgetTotal(
   columnMonths: number[],
   columns: number,
 ): number {
-  let annual = 0;
-  for (let col = 0; col < columnMonths.length; col++) {
-    const monthlyTotal = budgetColumnSum(items, col, columns);
-    annual += monthlyTotal * (columnMonths[col] ?? 0);
-  }
-  return roundToCents(annual);
+  const monthlyByColumn = columnMonths.map((_, col) =>
+    budgetColumnSum(items, col, columns),
+  );
+  return roundToCents(weightedYear(monthlyByColumn, columnMonths));
 }
 
 /**

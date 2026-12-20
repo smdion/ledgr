@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { weightedYear } from "@/lib/pure/budget/weighted-year";
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
 import { StatusDot } from "@/components/ui/badge";
@@ -75,14 +76,8 @@ export function BudgetSummaryTable({
   // Weighted average across modes (Σ value_i × months_i / 12) — "what does
   // a typical month look like" when spending is split across modes by
   // months/year. Only meaningful when isWeighted; callers gate on that.
-  const blended = (values: (number | null)[]) => {
-    const months = columnMonths;
-    if (!months) return 0;
-    return (
-      values.reduce<number>((s, v, i) => s + (v ?? 0) * (months[i] ?? 0), 0) /
-      12
-    );
-  };
+  const blended = (values: (number | null)[]) =>
+    columnMonths ? weightedYear(values, columnMonths) / 12 : 0;
   const blendedCellClass =
     "text-right py-1 px-2 tabular-nums font-semibold bg-surface-sunken/60";
 

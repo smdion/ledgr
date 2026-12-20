@@ -3448,11 +3448,6 @@
       "count": 3
     }
   },
-  "src/lib/pure/budget/annual-total.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
   "src/lib/pure/budget/budget.types.ts": {
     "ratchet/no-string-closed-set-field": {
       "count": 1
