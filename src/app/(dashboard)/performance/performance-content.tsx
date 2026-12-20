@@ -775,10 +775,9 @@ export function PerformanceContent() {
           year={currentYear}
           rows={finalizableRows(annualRows, currentYear)}
           accounts={accountRows.filter((a) => a.year === currentYear)}
-          onConfirm={(overrides) =>
-            // The server derives Portfolio from the categories it finalizes.
+          onConfirm={() =>
             finalizeYear.mutate(
-              { year: currentYear, overrides },
+              { year: currentYear },
               { onSuccess: () => setShowFinalizeModal(false) },
             )
           }

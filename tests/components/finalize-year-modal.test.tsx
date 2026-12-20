@@ -1,8 +1,7 @@
 /**
  * Smoke test for the Finalize-year dialog (v0.10.4 commit 5b, before 7
  * moves it onto Modal): each category's figures render in display order,
- * open checks are listed before locking, and an edited figure reaches
- * onConfirm, the input the page sends to performance.finalizeYear.
+ * open checks are listed before locking, and the figures are read-only.
  */
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
@@ -199,23 +198,6 @@ describe("FinalizeYearModal", () => {
       missing: { cashAccounts: 0, creditCards: 0 },
     };
 
-    it("doesn't hold the button for a linked account the budget app lacks, and counts it", () => {
-      setQuery("performance.getYearCloseFigures", {
-        loanNotes: [],
-        missing: { cashAccounts: 2, creditCards: 1 },
-      });
-      show();
-      expect(
-        screen.getByText(/^2 linked cash accounts aren't in your budget app's/),
-      ).toBeTruthy();
-      expect(
-        screen.getByText(/^1 linked credit card isn't in your budget app's/),
-      ).toBeTruthy();
-      expect(
-        screen.getByRole("button", { name: "Finalize 2026" }),
-      ).toBeEnabled();
-    });
-
     it("is named before the year is locked in", () => {
       setQuery("performance.getYearCloseFigures", oldLoan);
       show();
@@ -259,34 +241,11 @@ describe("FinalizeYearModal", () => {
     });
   });
 
-  it.each(["abc", "12,x", ""])(
-    "holds back a figure that isn't a number (%j), and names it",
-    (typed) => {
-      const onConfirm = vi.fn();
-      render(
-        <FinalizeYearModal
-          year={2026}
-          rows={rows}
-          onConfirm={onConfirm}
-          onCancel={vi.fn()}
-          isPending={false}
-        />,
-      );
-      fireEvent.click(screen.getByRole("button", { name: "$12,500.00" }));
-      const input = screen.getByDisplayValue("12500.00");
-      fireEvent.change(input, { target: { value: typed } });
-      fireEvent.keyDown(input, { key: "Enter" });
-      expect(
-        screen.getByText("Not a number: Ending Balance, HSA"),
-      ).toBeTruthy();
-      const confirm = screen.getByRole("button", { name: "Finalize 2026" });
-      expect(confirm).toBeDisabled();
-      fireEvent.click(confirm);
-      expect(onConfirm).not.toHaveBeenCalled();
-    },
-  );
-
-  it("confirms with an edited figure", () => {
+  it("names how many linked accounts the figures leave out, and still confirms", () => {
+    setQuery("performance.getYearCloseFigures", {
+      loanNotes: [],
+      missing: { cashAccounts: 2, creditCards: 1 },
+    });
     const onConfirm = vi.fn();
     render(
       <FinalizeYearModal
@@ -297,26 +256,32 @@ describe("FinalizeYearModal", () => {
         isPending={false}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "$12,500.00" }));
-    const input = screen.getByDisplayValue("12500.00");
-    fireEvent.change(input, { target: { value: "12750.5" } });
-    fireEvent.keyDown(input, { key: "Enter" });
+    expect(
+      screen.getByText(/^2 linked cash accounts aren't in your budget app's/),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/^1 linked credit card isn't in your budget app's/),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Finalize 2026" }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    const [overrides] = onConfirm.mock.calls[0] as [
-      { category: string; endingBalance: string; beginningBalance: string }[],
-    ];
-    expect(overrides.map((o) => o.category)).toEqual(["401k/IRA", "HSA"]);
-    expect(overrides[1]).toEqual(
-      expect.objectContaining({
-        category: "HSA",
-        beginningBalance: "9000.00",
-        endingBalance: "12750.5",
-      }),
+    resetTrpcMock();
+  });
+
+  it("shows each category's total, with nothing to edit", () => {
+    const onConfirm = vi.fn();
+    render(
+      <FinalizeYearModal
+        year={2026}
+        rows={rows}
+        onConfirm={onConfirm}
+        onCancel={vi.fn()}
+        isPending={false}
+      />,
     );
-    expect(overrides[0]).toEqual(
-      expect.objectContaining({ endingBalance: "178000.00" }),
-    );
+    expect(screen.getByText("$12,500.00")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "$12,500.00" })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 });
 

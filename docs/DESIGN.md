@@ -301,7 +301,7 @@ An edit to a finalized category row's own figures (`performance.updateAnnual`) t
 ### Finalization Flow
 
 1. Review all data
-2. Click "Finalize [year]". The save takes the cash, home value, other debts and gross income its review showed, or what `loadYearCloseFigures` finds. Missing pay or a missing linked account never stops it. An income that isn't known is stored as null. The review counts the missing accounts.
+2. Click "Finalize [year]". The save takes the cash, home value, other debts and gross income its review showed, or what `loadYearCloseFigures` finds. Category totals are always the sum of their accounts. Missing pay or a missing linked account never stops it. An income that isn't known is stored as null. The review counts the missing accounts.
 3. Set `is_finalized = true`, `is_current_year = false`
 4. Write point-in-time derived data to `net_worth_annual`. `portfolio_by_tax_location` groups a snapshot's `portfolio_accounts` by `parent_category` + `tax_type`. That is the year's own last snapshot, else the one nearest Dec 31.
 5. Auto-create next year's rows with `beginning_balance = ending_balance`

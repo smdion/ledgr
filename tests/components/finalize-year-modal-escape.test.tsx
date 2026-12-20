@@ -1,6 +1,6 @@
 /**
- * Escape in the Finalize-year dialog: inside an edited figure it ends that
- * edit only; anywhere else it cancels, unless the year is being finalized.
+ * Escape in the Finalize-year dialog cancels, unless the year is being
+ * finalized.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
@@ -37,7 +37,7 @@ const row: AnnualRow = {
 };
 
 describe("FinalizeYearModal Escape", () => {
-  it("ends a cell's edit without cancelling, then cancels", () => {
+  it("cancels", () => {
     const onCancel = vi.fn();
     render(
       <FinalizeYearModal
@@ -48,12 +48,6 @@ describe("FinalizeYearModal Escape", () => {
         isPending={false}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "$10,500.00" }));
-    const input = screen.getByDisplayValue("10500.00");
-    fireEvent.keyDown(input, { key: "Escape" });
-    expect(screen.queryByDisplayValue("10500.00")).toBeNull();
-    expect(onCancel).not.toHaveBeenCalled();
-
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onCancel).toHaveBeenCalledTimes(1);
   });

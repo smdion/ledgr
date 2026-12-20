@@ -47,7 +47,7 @@ export async function finalizePerformanceYear(
   ctx: { db: Db; scope: RequestScope },
   input: z.infer<typeof finalizeYearInput>,
 ) {
-  const { year, overrides, figures } = input;
+  const { year, figures } = input;
   const nextYear = year + 1;
   // Net Worth's live FI basis, read outside the transaction: its reads run in parallel.
   const settings = await ctx.db.select().from(schema.appSettings);
@@ -87,7 +87,6 @@ export async function finalizePerformanceYear(
       .from(schema.annualPerformance)
       .where(lt(schema.annualPerformance.year, year));
     const latestPrev = latestByCategory(prevAnnualRows);
-    const overrideMap = new Map(overrides?.map((o) => [o.category, o]));
 
     const allPerfAccounts = await tx.select().from(schema.performanceAccounts);
     const finalizeLookups = buildPerfAccountLookups(allPerfAccounts);
@@ -109,8 +108,7 @@ export async function finalizePerformanceYear(
       if (catAccounts.length === 0) continue;
       const prev = latestPrev.get(category);
       const own = existingAnnualRows.find((r) => r.category === category);
-      const override = overrideMap.get(category);
-      const row = resolveCategoryValues(catAccounts, override, prev, own);
+      const row = resolveCategoryValues(catAccounts, prev, own);
       finalizedCatValues.set(category, row);
 
       // Upsert: a category can have account rows but no annual row
@@ -135,7 +133,6 @@ export async function finalizePerformanceYear(
       finalizedCatValues,
       existingAnnualRows,
       prevAnnualRows,
-      overrideMap,
     );
 
     // 4a. Mark account_performance rows as finalized for this year

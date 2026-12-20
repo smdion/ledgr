@@ -1477,17 +1477,8 @@
     }
   },
   "src/components/performance/finalize-year-modal.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 4
-    },
     "ratchet/no-raw-button": {
-      "count": 3
-    },
-    "ratchet/no-raw-input": {
-      "count": 1
+      "count": 2
     }
   },
   "src/components/performance/past-year-edit-dialog.tsx": {

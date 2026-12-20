@@ -204,6 +204,43 @@ describe("closing an open year that already holds figures", () => {
         );
       });
   });
+
+  it("closes a category with no accounts on the lifetime the page shows", () =>
+    household(async (ctx) => {
+      const hsa = (year: number, isFinalized: boolean, lifetime: string) =>
+        ctx.db
+          .insert(schema.annualPerformance)
+          .values({
+            year,
+            category: "HSA",
+            beginningBalance: "1000",
+            totalContributions: "0",
+            yearlyGainLoss: "0",
+            endingBalance: "1000",
+            lifetimeGains: "0",
+            lifetimeContributions: lifetime,
+            lifetimeMatch: "0",
+            isFinalized,
+          })
+          .run();
+      hsa(2025, true, "10500");
+      hsa(2026, false, "10000");
+      const shown = (await ctx.caller.performance.computeSummary()).annualRows;
+      const lifetime = shown.find(
+        (r) => r.year === 2026 && r.category === "HSA",
+      )?.lifetimeContributions;
+      expect(lifetime).toBe(10500);
+      await ctx.caller.performance.finalizeYear({ year: 2026 });
+      const closed = (category: string) =>
+        ctx.db
+          .select()
+          .from(schema.annualPerformance)
+          .where(eq(schema.annualPerformance.year, 2026))
+          .all()
+          .find((r) => r.category === category);
+      expect(Number(closed("HSA")?.lifetimeContributions)).toBe(10500);
+      expect(Number(closed("Portfolio")?.lifetimeContributions)).toBe(11000);
+    }));
 });
 
 describe("closing a year with the figures its review showed", () => {

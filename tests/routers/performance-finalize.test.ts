@@ -4,8 +4,6 @@ import "./setup-mocks";
 import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import { PERF_CATEGORY_DISPLAY_ORDER } from "@/lib/config/display-labels";
-import { finalizeYearInput } from "@/lib/db/shapes/finalize-year-input";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import {
   adminSession,
@@ -62,7 +60,7 @@ describe("performance.finalizeYear", () => {
     }
   });
 
-  it("stores Portfolio as the account categories' sum, Retirement rollup aside, and refuses a sent rollup", async () => {
+  it("stores Portfolio as the account categories' sum, Retirement rollup aside", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       const add = (accountType: string, end: string) => {
@@ -95,37 +93,7 @@ describe("performance.finalizeYear", () => {
       add("401k", "100000");
       add("hsa", "20000");
       add("brokerage", "50000");
-      // The page's modal rows: the year's account-type categories, sent back as they are.
-      const summary = await caller.performance.computeSummary();
-      const sent = summary.annualRows
-        .filter(
-          (r) =>
-            r.year === 2024 &&
-            r.category !== "Portfolio" &&
-            r.category !== "Retirement",
-        )
-        .map((r) => ({
-          category: PERF_CATEGORY_DISPLAY_ORDER.find((c) => c === r.category)!,
-          beginningBalance: String(r.beginningBalance),
-          totalContributions: String(r.totalContributions),
-          yearlyGainLoss: String(r.yearlyGainLoss),
-          endingBalance: String(r.endingBalance),
-          employerContributions: String(r.employerContributions),
-          distributions: String(r.distributions),
-          fees: String(r.fees),
-          rollovers: String(r.rollovers),
-          lifetimeGains: String(r.lifetimeGains),
-          lifetimeContributions: String(r.lifetimeContributions),
-          lifetimeMatch: String(r.lifetimeMatch),
-        }));
-      for (const category of ["Portfolio", "Retirement"] as const)
-        await expect(
-          caller.performance.finalizeYear({
-            year: 2024,
-            overrides: [...sent, { ...sent[0]!, category }],
-          }),
-        ).rejects.toThrow(/adds up the account categories/);
-      await caller.performance.finalizeYear({ year: 2024, overrides: sent });
+      await caller.performance.finalizeYear({ year: 2024 });
       const portfolio = db
         .select()
         .from(schema.annualPerformance)
@@ -138,64 +106,7 @@ describe("performance.finalizeYear", () => {
     }
   });
 
-  it("stores a category's reviewed figures as sent, its lifetime included", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
-      db.insert(schema.accountPerformance)
-        .values({
-          year: 2024,
-          performanceAccountId: seedPerformanceAccount(db),
-          institution: "Fidelity",
-          accountLabel: "401k",
-          beginningBalance: "1000",
-          totalContributions: "0",
-          yearlyGainLoss: "100",
-          endingBalance: "1100",
-          employerContributions: "0",
-          fees: "0",
-          distributions: "0",
-          isActive: true,
-          parentCategory: "Retirement",
-        })
-        .run();
-      await caller.performance.finalizeYear({
-        year: 2024,
-        overrides: [
-          {
-            category: "401k/IRA",
-            beginningBalance: "1000",
-            totalContributions: "0",
-            yearlyGainLoss: "100",
-            endingBalance: "1100",
-            employerContributions: "0",
-            distributions: "0",
-            fees: "0",
-            rollovers: "0",
-            lifetimeGains: "7777.77",
-            lifetimeContributions: "5000",
-            lifetimeMatch: "250",
-          },
-        ],
-      });
-      const row = db
-        .select()
-        .from(schema.annualPerformance)
-        .where(eq(schema.annualPerformance.year, 2024))
-        .all()
-        .find((r) => r.category === "401k/IRA");
-      expect(
-        [
-          row?.lifetimeGains,
-          row?.lifetimeContributions,
-          row?.lifetimeMatch,
-        ].map(Number),
-      ).toEqual([7777.77, 5000, 250]);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("carries lifetime across a gap year, and refuses reviewed figures for a category the year doesn't have", async () => {
+  it("carries lifetime across a gap year", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       // 2022 is the last year on file before 2024; 2023 has no rows.
@@ -231,23 +142,6 @@ describe("performance.finalizeYear", () => {
           parentCategory: "Retirement",
         })
         .run();
-      const brokerage = {
-        category: "Brokerage" as const,
-        beginningBalance: "0",
-        totalContributions: "0",
-        yearlyGainLoss: "0",
-        endingBalance: "500",
-        employerContributions: "0",
-        distributions: "0",
-        fees: "0",
-        rollovers: "0",
-        lifetimeGains: "0",
-        lifetimeContributions: "0",
-        lifetimeMatch: "0",
-      };
-      await expect(
-        caller.performance.finalizeYear({ year: 2024, overrides: [brokerage] }),
-      ).rejects.toThrow(/no Brokerage row and no Brokerage accounts/);
       await caller.performance.finalizeYear({ year: 2024 });
       const rows = db
         .select()
@@ -261,33 +155,6 @@ describe("performance.finalizeYear", () => {
     } finally {
       cleanup();
     }
-  });
-
-  it("refuses a figure that isn't a number, or is past what its column holds", () => {
-    const figures = {
-      beginningBalance: "0",
-      totalContributions: "0",
-      yearlyGainLoss: "-25.5",
-      endingBalance: "500",
-      employerContributions: "0",
-      distributions: "0",
-      fees: "0",
-      rollovers: "-10",
-      lifetimeGains: "0",
-      lifetimeContributions: "0",
-      lifetimeMatch: "0",
-    };
-    const sent = (over: Partial<typeof figures>) =>
-      finalizeYearInput.safeParse({
-        year: 2024,
-        overrides: [{ category: "Brokerage", ...figures, ...over }],
-      });
-    expect(sent({}).success).toBe(true);
-    for (const field of Object.keys(figures))
-      for (const typed of ["abc", "", "1,200", "NaN", "9999999999999"])
-        expect(
-          sent({ [field]: typed }).error?.issues.map((i) => i.path.at(-1)),
-        ).toEqual([field]);
   });
 
   // No earlier Portfolio row (a demo-shaped seed), or a doubled one: Portfolio
@@ -346,75 +213,6 @@ describe("performance.finalizeYear", () => {
         cleanup();
       }
     });
-
-  it("stores the reviewed figures for a category row with no account rows, and adds them to Portfolio", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
-      db.insert(schema.annualPerformance)
-        .values({
-          year: 2024,
-          category: "HSA",
-          beginningBalance: "20000",
-          totalContributions: "0",
-          yearlyGainLoss: "0",
-          endingBalance: "20000",
-          lifetimeGains: "0",
-          lifetimeContributions: "0",
-          lifetimeMatch: "0",
-          isFinalized: false,
-        })
-        .run();
-      db.insert(schema.accountPerformance)
-        .values({
-          year: 2024,
-          performanceAccountId: seedPerformanceAccount(db),
-          institution: "Fidelity",
-          accountLabel: "401k",
-          beginningBalance: "1000",
-          totalContributions: "0",
-          yearlyGainLoss: "0",
-          endingBalance: "1000",
-          employerContributions: "0",
-          fees: "0",
-          distributions: "0",
-          isActive: true,
-          parentCategory: "Retirement",
-        })
-        .run();
-      await caller.performance.finalizeYear({
-        year: 2024,
-        overrides: [
-          {
-            category: "HSA",
-            beginningBalance: "20000",
-            totalContributions: "0",
-            yearlyGainLoss: "500",
-            endingBalance: "20500",
-            employerContributions: "0",
-            distributions: "0",
-            fees: "0",
-            rollovers: "0",
-            lifetimeGains: "500",
-            lifetimeContributions: "0",
-            lifetimeMatch: "0",
-          },
-        ],
-      });
-      const rows = db
-        .select()
-        .from(schema.annualPerformance)
-        .where(eq(schema.annualPerformance.year, 2024))
-        .all();
-      const hsa = rows.find((r) => r.category === "HSA");
-      expect(hsa?.isFinalized).toBe(true);
-      expect(Number(hsa?.endingBalance)).toBe(20500);
-      expect(Number(hsa?.lifetimeGains)).toBe(500);
-      const portfolio = rows.find((r) => r.category === "Portfolio");
-      expect(Number(portfolio?.endingBalance)).toBe(21500);
-    } finally {
-      cleanup();
-    }
-  });
 
   it("adds and finalizes a category row with no account rows, and carries a closed category's lifetime", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
