@@ -923,7 +923,7 @@
         "authority": "Ledgr's own rule (planning heuristic)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Sized on each owner's Retirement-parented Traditional money only: a Portfolio-parented part pays its own RMD share."
+        "gaps": "The target is the draw the plan expects in each owner's first RMD year. A strategy on the Spending raise grows this year's draw by the raise, its guardrails aside. Any other is stepped forward by its own rule, on the retirement money left after this year. That money grows at the plan's returns, or at a Simulation trial's own. A trial's later inflation is the plan's rate. Social Security that starts before the RMD age isn't counted, and each year's Traditional draw stays flat. Sized on each owner's Retirement-parented Traditional money only: a Portfolio-parented part pays its own RMD share."
       },
       {
         "id": "RET-09",

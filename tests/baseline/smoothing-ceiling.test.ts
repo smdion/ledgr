@@ -35,6 +35,8 @@ async function conversions(ceiling: string | null) {
       ...household,
       settings: {
         ...household.settings,
+        // A need far under the RMDs, so smoothing reaches past the 12% bracket.
+        withdrawalStrategy: "fixed",
         enableRothConversions: false,
         rothBracketTarget: "0.12",
         rmdSmoothingMaxBracketTarget: ceiling,

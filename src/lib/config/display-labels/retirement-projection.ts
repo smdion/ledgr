@@ -168,7 +168,7 @@ export const spendingRaiseHelp = (
   `${
     use === "year_one_and_later"
       ? `Your retirement spending grows by this much each year, in dollars, in place of inflation. Below inflation (${formatPercent(inflation, 2)}), your buying power falls each year; Follow inflation keeps it level. In the Simulation it moves with each year's inflation draw, so the gap holds. Typical: at or a little below inflation.`
-      : `${strategyLabel}'s spending ${NO_RAISE_WORDS[use]}, not by this raise. Roth conversion sizing still grows your need by it.`
+      : `${strategyLabel}'s spending ${NO_RAISE_WORDS[use]}, not by this raise.`
   } ${RAISE_GROWS_BUDGET}`;
 
 /** Inflation's middle range of yearly draws in a Simulation run: the rate ± one spread. */

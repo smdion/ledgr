@@ -16,6 +16,8 @@ projection-year-handlers/    one year of work
   context.ts                 immutable run context (buildProjectionContext)
   state.ts                   mutable run state (buildProjectionState)
   pre-year-setup.ts          return rate, profile switches, spending strategy; the first retirement year's spending (UD-01)
+  strategy-year.ts           what a spending strategy reads of a retirement year, this one or a later one
+  later-need.ts              a later year's draw by the plan's own spending strategy, for RMD smoothing
   year-phase.ts              the year's phase (UD-02): the one place that decides it; a retirement year's Portfolio-parented balances
   year-salary.ts             a year's salary: its override or raise; the year's pay reads it
   at-work.ts                 who is at work in a year, and the pay left once the people away are out

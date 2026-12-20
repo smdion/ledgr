@@ -14,7 +14,7 @@ describe("the raise's reason off a raise strategy", () => {
     ["rmd_spending", "grows with inflation until the RMD age"],
     ["constant_percentage", "is sized from your balance"],
   ])(
-    "%s says how it grows spending, and that Roth conversion sizing reads the raise",
+    "%s says how it grows spending, and that only the budget line reads the raise",
     (withdrawalStrategy, words) => {
       render(
         <SpendingRaiseSection
@@ -23,7 +23,7 @@ describe("the raise's reason off a raise strategy", () => {
           isEditable
         />,
       );
-      const tip = screen.getByTitle(/Roth conversion sizing/);
+      const tip = screen.getByTitle(/not by this raise\. Under every strategy/);
       expect(tip.title).toContain(words);
     },
   );

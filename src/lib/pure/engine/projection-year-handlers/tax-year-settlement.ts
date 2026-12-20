@@ -14,6 +14,7 @@ import { surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
 import { isRetirementTraditional, perOwnerRmds } from "./helpers";
 import { irmaaOutsideNeed } from "./irmaa-charge";
+import { laterNeedOf } from "./later-need";
 import { irmaaCapTerms } from "./whole-tax-year";
 import type { ConversionTaxTerms } from "../conversion-tax";
 import { refreshViews } from "./settle";
@@ -175,7 +176,9 @@ export function yearRothConversion(
         };
       },
     );
-    const smoothingResult = computeRmdSmoothingTargets({
+    // A year's draw, not spending (Social Security covers part of spending), part year's ÷ share.
+    const need = yearlyRate(targetWithdrawal, share);
+    rmdSmoothingTarget = computeRmdSmoothingTargets({
       enabled: true,
       people: smoothingPeople,
       spouses: soleBeneficiarySpouseAges(
@@ -187,13 +190,9 @@ export function yearRothConversion(
       householdAge: thisYear.age,
       returnRateMap: ctx.returnRateMap,
       traditionalShare: thisYear.estTraditionalPortion,
-      // A year's draw, not spending (Social Security covers part of spending), part year's ÷ share.
-      currentProjectedAnnualSpendingNeed: yearlyRate(targetWithdrawal, share),
-      inflationRate: ctx.planInflationRate,
-      postRetirementRaise: ctx.validatedPostRetirementRaise,
-    });
-    if (smoothingResult.householdSmoothingTarget > 0)
-      rmdSmoothingTarget = smoothingResult.householdSmoothingTarget;
+      currentProjectedAnnualSpendingNeed: need,
+      laterNeed: laterNeedOf(ctx, state, thisYear, need, nonRetirement),
+    }).householdSmoothingTarget;
   }
 
   const converted = performRothConversion({
