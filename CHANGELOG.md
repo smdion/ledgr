@@ -65,6 +65,9 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **The yearly total beside each budget in the Budget page's list, and "Unspent" on Profiles → Savings, use your active budget column.** They used the first column, so they didn't match the budget you opened. Budgets with month weights were right. Nothing saved changes.
 - **Compare Plans' "Budget spending / yr" and "Left after the budget / yr" use your active budget column too,** as the projection on the same card does.
 - **A Salary Profile opens each person on their current job, the one Paycheck uses.** With two jobs, or a next job already entered, it could show the later one and count that pay in the total.
+- **A contribution linked to a budget line saves the right amount around a job change.** A job with a last day entered was ignored, so the edit wasn't saved. A job that hasn't started was counted, so the amount per check could be wrong. Between jobs, the edit isn't saved until the next job starts. An amount already saved wrong stays: type it again on the line to correct it.
+- **Picking another budget column updates the projection, Compare Plans and Net Worth's FI figure at once.** They could show the previous column for up to 5 minutes.
+- **Profiles → Savings shows the live pool for a budget with fewer columns than the active one.** It uses that budget's last column, as its totals do. It was blank.
 
 ### Added
 
