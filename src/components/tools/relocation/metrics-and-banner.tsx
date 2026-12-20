@@ -52,9 +52,9 @@ export function RelocationMetricsAndBanner({
 }: Props) {
   // Use both FI targets from the engine or both from the calculator, never
   // one of each (that would subtract two different formulas).
-  const targets = engineResult ?? r;
-  const relocFiTarget = targets.relocationFiTarget;
-  const currentFiTargetForDelta = targets.currentFiTarget;
+  const [currentFiTargetForDelta, relocFiTarget] = engineResult
+    ? [engineResult.currentFiTarget, engineResult.relocationFiTarget]
+    : [r.current.fiTarget, r.relocation.fiTarget];
   const additionalNestEggNeeded =
     fiTargetNeed(relocFiTarget) - fiTargetNeed(currentFiTargetForDelta);
 
@@ -105,8 +105,8 @@ export function RelocationMetricsAndBanner({
             {formatPercent(Math.abs(r.savingsRateDrop))}
           </div>
           <div className="text-faint text-xs">
-            {formatPercent(r.currentSavingsRate)} →{" "}
-            {formatPercent(r.relocationSavingsRate)}
+            {formatPercent(r.current.savingsRate)} →{" "}
+            {formatPercent(r.relocation.savingsRate)}
           </div>
         </div>
 

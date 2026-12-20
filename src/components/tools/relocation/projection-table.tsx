@@ -181,12 +181,12 @@ function ComparisonTable({
   for (const row of rows) {
     if (row.age % 5 === 0) milestoneYears.add(row.year);
   }
-  if (r.currentFiAge !== null) {
-    const fiRow = rows.find((row) => row.age === r.currentFiAge);
+  if (r.current.fiAge !== null) {
+    const fiRow = rows.find((row) => row.age === r.current.fiAge);
     if (fiRow) milestoneYears.add(fiRow.year);
   }
-  if (r.relocationFiAge !== null) {
-    const fiRow = rows.find((row) => row.age === r.relocationFiAge);
+  if (r.relocation.fiAge !== null) {
+    const fiRow = rows.find((row) => row.age === r.relocation.fiAge);
     if (fiRow) milestoneYears.add(fiRow.year);
   }
   if (engineResult?.earliestRelocateYear != null) {
@@ -255,8 +255,8 @@ function ComparisonTable({
               key={row.year}
               className={`border-subtle border-b ${
                 row.hasAdjustment ? "bg-blue-50 dark:bg-blue-900/20" : ""
-              } ${row.age === r.currentFiAge ? "bg-green-50 dark:bg-green-900/20" : ""} ${
-                row.age === r.relocationFiAge
+              } ${row.age === r.current.fiAge ? "bg-green-50 dark:bg-green-900/20" : ""} ${
+                row.age === r.relocation.fiAge
                   ? "bg-purple-50 dark:bg-purple-900/20"
                   : ""
               } ${isPlannedMoveYear || isEarliestMoveYear ? "bg-cyan-50 dark:bg-cyan-900/20" : ""} ${
@@ -268,12 +268,12 @@ function ComparisonTable({
               <td className="py-1 pr-3">{row.year}</td>
               <td className="py-1 pr-3" title={ageTooltip(row.year)}>
                 {displayAge(row.year) ?? row.age}
-                {row.age === r.currentFiAge && (
+                {row.age === r.current.fiAge && (
                   <span className="text-caption ml-1 text-green-600">
                     Retire
                   </span>
                 )}
-                {row.age === r.relocationFiAge && (
+                {row.age === r.relocation.fiAge && (
                   <span className="text-caption ml-1 text-purple-600">
                     Retire (reloc)
                   </span>
@@ -281,7 +281,7 @@ function ComparisonTable({
                 {(isPlannedMoveYear || isEarliestMoveYear) && (
                   <span className="text-caption ml-1 text-cyan-600">MOVE</span>
                 )}
-                {isLastRow && r.currentFiAge === null && (
+                {isLastRow && r.current.fiAge === null && (
                   <span className="text-caption ml-1 text-red-500">
                     No retire date
                   </span>

@@ -44,11 +44,21 @@ export type RelocationLargePurchase = {
   purchaseYear: number;
 };
 
+/** One scenario's spending and saving today, as the calculation reads them. */
+export type RelocationScenarioInput = {
+  /** Monthly spending: its typed amount, else its Budget Profile's column. */
+  monthlyExpenses: number;
+  /** Total annual employee contributions. */
+  annualContributions: number;
+  /** Total annual employer match. */
+  employerContributions: number;
+  /** Combined annual salary. */
+  combinedSalary: number;
+};
+
 export type RelocationInput = {
-  /** Current monthly expenses (from active budget column). */
-  currentMonthlyExpenses: number;
-  /** Relocation monthly expenses (from selected budget column). */
-  relocationMonthlyExpenses: number;
+  current: RelocationScenarioInput;
+  relocation: RelocationScenarioInput;
   /** Year-specific overrides to relocation expenses (phase-in, cost cuts, etc.). */
   yearAdjustments: RelocationYearAdjustment[];
   /** Year-specific contribution rate overrides (% of salary). Each applies from that year onward until the next override. */
@@ -61,24 +71,8 @@ export type RelocationInput = {
   /** Current total portfolio value. */
   currentPortfolio: number;
 
-  // --- Per-scenario contribution & salary params ---
-  /** Total annual employee contributions (current scenario). */
-  currentAnnualContributions: number;
-  /** Total annual employer match (current scenario). */
-  currentEmployerContributions: number;
-  /** Combined annual salary (current scenario). */
-  currentCombinedSalary: number;
-  /** Total annual employee contributions (relocation scenario). */
-  relocationAnnualContributions: number;
-  /** Total annual employer match (relocation scenario). */
-  relocationEmployerContributions: number;
-  /** Combined annual salary (relocation scenario). */
-  relocationCombinedSalary: number;
-
-  /** Salary growth rate for current scenario. */
-  currentSalaryGrowthRate: number;
-  /** Salary growth rate for relocation scenario (may differ). */
-  relocationSalaryGrowthRate: number;
+  /** Salary growth rate, the same in both scenarios. */
+  salaryGrowthRate: number;
 
   /** The Retirement Profile's FI rate, which sets the FI target (e.g. 0.04). */
   withdrawalRate: number;
@@ -115,34 +109,30 @@ export type RelocationYearProjection = {
   monthlyPaymentFromPurchases: number;
 };
 
+/** One scenario's figures. */
+export type RelocationScenarioResult = {
+  annualExpenses: number;
+  /** (salary - annualExpenses) / salary */
+  savingsRate: number;
+  /** computeFiTarget's: null when Social Security covers the scenario, which counts as needing
+   *  no portfolio in additionalNestEggNeeded. */
+  fiTarget: number | null;
+  /** Age when the portfolio crosses the FI target during accumulation. */
+  fiAge: number | null;
+  /** Calendar year FI is reached — use this to derive display age. */
+  fiYear: number | null;
+};
+
 export type RelocationResult = {
-  // Budget comparison
-  currentAnnualExpenses: number;
-  relocationAnnualExpenses: number;
+  current: RelocationScenarioResult;
+  relocation: RelocationScenarioResult;
+
   annualExpenseDelta: number;
   monthlyExpenseDelta: number;
   percentExpenseIncrease: number;
-
-  // Savings rate impact
-  /** (salary - currentAnnualExpenses) / salary */
-  currentSavingsRate: number;
-  /** (salary - relocationAnnualExpenses) / salary */
-  relocationSavingsRate: number;
   savingsRateDrop: number;
-
-  // FI targets (computeFiTarget's): null when Social Security covers the arm,
-  // which counts as needing no portfolio in additionalNestEggNeeded.
-  currentFiTarget: number | null;
-  relocationFiTarget: number | null;
   additionalNestEggNeeded: number;
-
-  // FI age (when portfolio crosses FI target during accumulation)
-  currentFiAge: number | null;
-  relocationFiAge: number | null;
   fiAgeDelay: number | null;
-  /** Calendar year FI is reached — use this to derive display age. */
-  currentFiYear: number | null;
-  relocationFiYear: number | null;
 
   /** Recommended minimum portfolio before relocating. */
   recommendedPortfolioToRelocate: number;

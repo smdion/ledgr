@@ -39,7 +39,7 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 29,
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 321,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
-    "src/app/(dashboard)/tools/tools-content.tsx": 505,
+    "src/app/(dashboard)/tools/tools-content.tsx": 501,
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 507,
     "src/app/(dashboard)/versions/versions-content.tsx": 743,
     "src/components/budget/budget-summary-table.tsx": 570,
@@ -349,7 +349,7 @@
     "src/lib/pure/paycheck/year-schedule.ts": 187,
     "src/lib/pure/retirement/parent-category-filter.ts": 165,
     "src/lib/pure/retirement/relocation-earliest-move.ts": 46,
-    "src/lib/pure/retirement/relocation.ts": 451,
+    "src/lib/pure/retirement/relocation.ts": 445,
     "src/lib/pure/simulation/inflation-risk.ts": 21,
     "src/lib/pure/simulation/monte-carlo.ts": 228,
     "src/lib/pure/simulation/stress-test-run.ts": 57,
@@ -514,7 +514,7 @@
       "SavingsContent": 738
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
-      "ToolsContent": 458
+      "ToolsContent": 454
     },
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": {
       "UtilityCard": 344,
@@ -885,7 +885,7 @@
       "RothExplorer": 233
     },
     "src/components/tools/relocation/budget-selectors.tsx": {
-      "RelocationBudgetSelectors": 298
+      "RelocationBudgetSelectors": 291
     },
     "src/components/tools/relocation/large-purchases.tsx": {
       "RelocationLargePurchases": 194
@@ -960,7 +960,7 @@
       "calculatePaycheck": 200
     },
     "src/lib/pure/retirement/relocation.ts": {
-      "calculateRelocation": 308
+      "calculateRelocation": 302
     },
     "src/lib/pure/simulation/trial-run.ts": {
       "runTrials": 217

@@ -16,19 +16,9 @@ import type {
   RelocationReason,
 } from "@/lib/config/relocation-reasons";
 
-type RelocationAnalysis = Extract<
-  RouterOutputs["projection"]["computeRelocationAnalysis"],
-  { currentContribProfile: unknown }
->;
-
-/** `budgetInfo` payload (non-null branch). */
-export type RelocationBudgetInfo = NonNullable<
-  RelocationAnalysis["budgetInfo"]
->;
-
-/** A contribution profile summary on the query result. */
-export type RelocationContributionProfile = NonNullable<
-  RelocationAnalysis["currentContribProfile"]
+/** Each side's Budget Profile totals and contribution summary (non-null branch). */
+export type RelocationScenarios = NonNullable<
+  RouterOutputs["projection"]["computeRelocationAnalysis"]["scenarios"]
 >;
 
 /** Re-export of the analysis card's result under the local name so

@@ -12,7 +12,7 @@ import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { yearAdjustmentGap } from "@/lib/pure/retirement/year-adjustment-gap";
 import { yearAdjustmentBudget } from "@/lib/pure/retirement/year-adjustment-budget";
 import { yearAdjustmentGapLabel } from "@/lib/config/display-labels/relocation";
-import type { RelocationBudgetInfo, YearAdjustmentRow } from "./types";
+import type { RelocationScenarios, YearAdjustmentRow } from "./types";
 
 export type RelocAdjFormState = {
   year: string;
@@ -23,7 +23,8 @@ export type RelocAdjFormState = {
 };
 
 type Props = {
-  budgetInfo: RelocationBudgetInfo;
+  /** The relocation scenario's Budget Profiles, the side a year adjustment spends. */
+  profiles: RelocationScenarios["relocation"]["budgetProfiles"];
   relocYearAdjustments: YearAdjustmentRow[];
   setRelocYearAdjustments: React.Dispatch<
     React.SetStateAction<YearAdjustmentRow[]>
@@ -35,7 +36,7 @@ type Props = {
 };
 
 export function RelocationYearAdjustments({
-  budgetInfo: { relocationProfiles: profiles },
+  profiles,
   relocYearAdjustments,
   setRelocYearAdjustments,
   relocAdjMode,
@@ -266,7 +267,7 @@ export function RelocationYearAdjustments({
 /** A saved adjustment's chip: its profile and column (a missing profile or column named), else its typed amount (one below $0 named: its year spends the budget). */
 function adjustmentChipLabel(
   adj: YearAdjustmentRow,
-  profiles: Props["budgetInfo"]["relocationProfiles"],
+  profiles: Props["profiles"],
 ): string {
   const gap = yearAdjustmentGap(adj, profiles);
   const typed = `${formatCurrency(adj.monthlyExpenses)}/mo`;
@@ -284,7 +285,7 @@ function adjustmentChipLabel(
 
 /** The add form's selected budget profile and column, previewed from the relocation scenario's totals. */
 function renderAdjustmentPreview(
-  profiles: Props["budgetInfo"]["relocationProfiles"],
+  profiles: Props["profiles"],
   id: string,
   relocAdjForm: Props["relocAdjForm"],
   setRelocAdjForm: Props["setRelocAdjForm"],

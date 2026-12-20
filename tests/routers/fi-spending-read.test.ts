@@ -130,8 +130,8 @@ async function readFiTargets(opts: Parameters<typeof seed>[1]) {
     return {
       netWorth: summary.fiTarget,
       analysis: [
-        analysis.result.currentFiTarget,
-        analysis.result.relocationFiTarget,
+        analysis.result.current.fiTarget,
+        analysis.result.relocation.fiTarget,
       ],
       projection: [projection.currentFiTarget, projection.relocationFiTarget],
     };

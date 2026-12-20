@@ -88,23 +88,27 @@ const pickerProfiles = [
   },
 ];
 
+const contributions = {
+  annualContributions: 20000,
+  employerMatch: 5000,
+  combinedSalary: 100000,
+  incompleteAccountIds: [],
+  notes: [],
+};
+
 const mockRelocData = {
-  budgetInfo: {
-    currentProfiles: pickerProfiles,
-    relocationProfiles: pickerProfiles,
+  scenarios: {
+    current: { budgetProfiles: pickerProfiles, contributions },
+    relocation: { budgetProfiles: pickerProfiles, contributions },
   },
   result: {
+    current: { fiTarget: 1000000, savingsRate: 0.25, fiAge: 55 },
+    relocation: { fiTarget: 1150000, savingsRate: 0.23, fiAge: 57 },
     monthlyExpenseDelta: 500,
     percentExpenseIncrease: 12,
     additionalNestEggNeeded: 150000,
-    currentFiTarget: 1000000,
-    relocationFiTarget: 1150000,
     savingsRateDrop: 0.02,
-    currentSavingsRate: 0.25,
-    relocationSavingsRate: 0.23,
     fiAgeDelay: 2,
-    currentFiAge: 55,
-    relocationFiAge: 57,
     earliestRelocateAge: 45,
     recommendedPortfolioToRelocate: 800000,
     warnings: [],
@@ -126,10 +130,6 @@ const mockRelocData = {
       },
     ],
   },
-  // Undefined, not null: the procedure's output has no null here (the card
-  // shows the contribution line only when there is one, either way).
-  currentContribProfile: undefined,
-  relocationContribProfile: undefined,
 };
 
 // useBudgetProfilesList reads the active Plan's pins from scenario context.
@@ -233,7 +233,7 @@ describe("ToolsPage smoke", () => {
   it("with a budget profile and no analysis, it names retirement settings too", async () => {
     setQuery("projection.computeRelocationAnalysis", {
       result: null,
-      budgetInfo: null,
+      scenarios: null,
     });
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
@@ -313,7 +313,10 @@ describe("ToolsPage smoke", () => {
     }));
     setQuery("projection.computeRelocationAnalysis", {
       ...mockRelocData,
-      budgetInfo: { currentProfiles: pickers, relocationProfiles: pickers },
+      scenarios: {
+        current: { budgetProfiles: pickers, contributions },
+        relocation: { budgetProfiles: pickers, contributions },
+      },
     });
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");

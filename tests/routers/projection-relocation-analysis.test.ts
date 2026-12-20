@@ -259,18 +259,18 @@ describe("projection.computeRelocationAnalysis", () => {
       expect(result).toBeDefined();
     });
 
-    it("returns null result and null budgetInfo when DB has no people or settings", async () => {
+    it("returns null result and null scenarios when DB has no people or settings", async () => {
       const result =
         await caller.projection.computeRelocationAnalysis(minimalInput);
       expect(result.result).toBeNull();
-      expect(result.budgetInfo).toBeNull();
+      expect(result.scenarios).toBeNull();
     });
 
     it("has expected top-level shape", async () => {
       const result =
         await caller.projection.computeRelocationAnalysis(minimalInput);
       expect(result).toHaveProperty("result");
-      expect(result).toHaveProperty("budgetInfo");
+      expect(result).toHaveProperty("scenarios");
     });
 
     it("returns null when person exists but no retirement settings", async () => {
@@ -278,7 +278,7 @@ describe("projection.computeRelocationAnalysis", () => {
       const result =
         await caller.projection.computeRelocationAnalysis(minimalInput);
       expect(result.result).toBeNull();
-      expect(result.budgetInfo).toBeNull();
+      expect(result.scenarios).toBeNull();
     });
 
     it("accepts optional fields (empty override arrays) without throwing", async () => {
@@ -395,7 +395,7 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
       relocationContributionProfileId: contributionProfileId,
     });
     expect(result.result).not.toBeNull();
-    expect(result.budgetInfo).not.toBeNull();
+    expect(result.scenarios).not.toBeNull();
   });
 
   it("result contains expected relocation fields", async () => {
@@ -406,19 +406,19 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
       relocationBudgetColumn: 0,
     });
     const r = result.result!;
-    expect(r).toHaveProperty("currentAnnualExpenses");
-    expect(r).toHaveProperty("relocationAnnualExpenses");
+    expect(r).toHaveProperty("current.annualExpenses");
+    expect(r).toHaveProperty("relocation.annualExpenses");
     expect(r).toHaveProperty("annualExpenseDelta");
     expect(r).toHaveProperty("monthlyExpenseDelta");
     expect(r).toHaveProperty("percentExpenseIncrease");
-    expect(r).toHaveProperty("currentSavingsRate");
-    expect(r).toHaveProperty("relocationSavingsRate");
+    expect(r).toHaveProperty("current.savingsRate");
+    expect(r).toHaveProperty("relocation.savingsRate");
     expect(r).toHaveProperty("savingsRateDrop");
-    expect(r).toHaveProperty("currentFiTarget");
-    expect(r).toHaveProperty("relocationFiTarget");
+    expect(r).toHaveProperty("current.fiTarget");
+    expect(r).toHaveProperty("relocation.fiTarget");
     expect(r).toHaveProperty("additionalNestEggNeeded");
-    expect(r).toHaveProperty("currentFiAge");
-    expect(r).toHaveProperty("relocationFiAge");
+    expect(r).toHaveProperty("current.fiAge");
+    expect(r).toHaveProperty("relocation.fiAge");
     expect(r).toHaveProperty("fiAgeDelay");
     expect(r).toHaveProperty("projectionByYear");
     expect(r).toHaveProperty("warnings");
@@ -454,9 +454,11 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
       relocationBudgetColumn: 0,
       salaryProfileId,
     });
-    assert("currentContribProfile" in result);
-    expect(result.currentContribProfile!.combinedSalary).toBe(210_000);
-    expect(result.relocationContribProfile!.combinedSalary).toBe(210_000);
+    assert(result.scenarios);
+    expect(result.scenarios.current.contributions.combinedSalary).toBe(210_000);
+    expect(result.scenarios.relocation.contributions.combinedSalary).toBe(
+      210_000,
+    );
   });
 
   it("a job with no pay recorded: each side's salary is missing, and a note names the job", async () => {
@@ -468,32 +470,31 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
       relocationBudgetColumn: 0,
       salaryProfileId: empty,
     });
-    assert("currentContribProfile" in result);
-    for (const side of [
-      result.currentContribProfile,
-      result.relocationContribProfile,
-    ])
-      expect(side!.combinedSalary).toBeNull();
+    assert(result.scenarios);
+    for (const side of Object.values(result.scenarios))
+      expect(side.contributions.combinedSalary).toBeNull();
     const note =
       'The job at TestCo has no salary in the Salary Profile "Blank", so its pay counts as $0 here. Add its salary in Profiles → Salary.';
     expect(result.result!.warnings.filter((w) => w === note)).toHaveLength(1);
   });
 
-  it("budgetInfo holds each scenario's profile summaries and nothing else", async () => {
+  it("scenarios holds each scenario's profile summaries and contributions, and nothing else", async () => {
     const result = await caller.projection.computeRelocationAnalysis({
       currentProfileId: profileId,
       currentBudgetColumn: 0,
       relocationProfileId: profileId,
       relocationBudgetColumn: 0,
     });
-    const bi = result.budgetInfo!;
-    expect(Object.keys(bi).sort()).toEqual([
-      "currentProfiles",
-      "relocationProfiles",
-    ]);
-    expect(bi.relocationProfiles).toEqual(bi.currentProfiles);
-    expect(bi.currentProfiles.length).toBeGreaterThan(0);
-    const p = bi.currentProfiles.find(
+    const bi = result.scenarios!;
+    expect(Object.keys(bi).sort()).toEqual(["current", "relocation"]);
+    for (const side of Object.values(bi))
+      expect(Object.keys(side).sort()).toEqual([
+        "budgetProfiles",
+        "contributions",
+      ]);
+    expect(bi.relocation.budgetProfiles).toEqual(bi.current.budgetProfiles);
+    expect(bi.current.budgetProfiles.length).toBeGreaterThan(0);
+    const p = bi.current.budgetProfiles.find(
       (x: { id: number }) => x.id === profileId,
     )!;
     expect(p).toBeDefined();
@@ -511,10 +512,8 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
       relocationProfileId: profileId,
       relocationBudgetColumn: 0,
     });
-    expect(result).toHaveProperty("currentContribProfile");
-    expect(result).toHaveProperty("relocationContribProfile");
-    const cp = (result as Record<string, unknown>)
-      .currentContribProfile as Record<string, unknown>;
+    expect(result).toHaveProperty("scenarios.relocation.contributions");
+    const cp = result.scenarios!.current.contributions;
     expect(cp).toHaveProperty("annualContributions");
     expect(cp).toHaveProperty("employerMatch");
     expect(cp).toHaveProperty("combinedSalary");
@@ -563,7 +562,7 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
       relocationContributionProfileId: contributionProfileId,
     });
     const r = result.result!;
-    const cp = result.currentContribProfile as { annualContributions: number };
+    const cp = result.scenarios!.current.contributions;
     // Core regression: contributions must reach the calculator
     expect(cp.annualContributions).toBeGreaterThan(0);
     // Projection balance must grow beyond the seeded starting balance ($250,000)
@@ -619,8 +618,8 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
     });
     const r = result.result!;
     // Current uses override (5000/mo = 60000/yr), relocation uses profile (1500/mo = 18000/yr)
-    expect(r.currentAnnualExpenses).toBe(60000);
-    expect(r.relocationAnnualExpenses).toBe(18000);
+    expect(r.current.annualExpenses).toBe(60000);
+    expect(r.relocation.annualExpenses).toBe(18000);
   });
 
   it("relocationExpenseOverride overrides relocation expenses", async () => {
@@ -633,8 +632,8 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
       relocationExpenseOverride: 3000,
     });
     const r = result.result!;
-    expect(r.currentAnnualExpenses).toBe(18000);
-    expect(r.relocationAnnualExpenses).toBe(36000);
+    expect(r.current.annualExpenses).toBe(18000);
+    expect(r.relocation.annualExpenses).toBe(36000);
   });
 
   it("both overrides at once", async () => {
@@ -647,8 +646,8 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
       relocationExpenseOverride: 6000,
     });
     const r = result.result!;
-    expect(r.currentAnnualExpenses).toBe(48000);
-    expect(r.relocationAnnualExpenses).toBe(72000);
+    expect(r.current.annualExpenses).toBe(48000);
+    expect(r.relocation.annualExpenses).toBe(72000);
     expect(r.annualExpenseDelta).toBe(24000);
   });
 
@@ -662,8 +661,8 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
       relocationExpenseOverride: 3000,
     });
     const r = result.result!;
-    expect(r.currentAnnualExpenses).toBe(18000);
-    expect(r.relocationAnnualExpenses).toBe(36000);
+    expect(r.current.annualExpenses).toBe(18000);
+    expect(r.relocation.annualExpenses).toBe(36000);
     expect(
       r.reasons.filter((reason) => reason.kind === "typed-amount-below-zero"),
     ).toEqual([
@@ -707,7 +706,7 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
       relocationProfileId: profileId,
       relocationBudgetColumn: 0,
     });
-    expect(result).toEqual({ result: null, budgetInfo: null });
+    expect(result).toEqual({ result: null, scenarios: null });
   });
 });
 
@@ -774,10 +773,10 @@ describe("projection.computeRelocationAnalysis -- different profiles for current
       relocationBudgetColumn: 0,
     });
     const r = result.result!;
-    expect(r.currentAnnualExpenses).toBe(12000); // 1000/mo
-    expect(r.relocationAnnualExpenses).toBe(42000); // 3500/mo
+    expect(r.current.annualExpenses).toBe(12000); // 1000/mo
+    expect(r.relocation.annualExpenses).toBe(42000); // 3500/mo
     expect(r.annualExpenseDelta).toBeGreaterThan(0);
-    expect(r.relocationFiTarget).toBeGreaterThan(present(r.currentFiTarget));
+    expect(r.relocation.fiTarget).toBeGreaterThan(present(r.current.fiTarget));
   });
 
   it("relocation to a cheaper city decreases expenses", async () => {
@@ -807,7 +806,7 @@ describe("projection.computeRelocationAnalysis -- different profiles for current
       ],
     });
     const r = result.result!;
-    expect(r.relocationAnnualExpenses).toBe(42000);
+    expect(r.relocation.annualExpenses).toBe(42000);
     // The year adjustment's profile and column read the same last column, $3,500 a month.
     expect(
       r.projectionByYear.find((y) => y.year === 2030)!.relocationExpenses,
@@ -1227,7 +1226,7 @@ describe("projection.computeRelocationAnalysis -- return rates", () => {
     const noTable = await caller.projection.computeRelocationAnalysis(input);
     expect(noTable).toMatchObject({
       result: null,
-      budgetInfo: null,
+      scenarios: null,
       notConfigured: "no_return_rate",
     });
 
@@ -1345,7 +1344,7 @@ describe("projection.computeRelocationAnalysis -- FI rate", () => {
     });
     const r = result.result!;
     // The FI rate 3%: 24,000 / 0.03 = 800,000.
-    expect(r.currentFiTarget).toBe(800000);
+    expect(r.current.fiTarget).toBe(800000);
   });
 });
 
@@ -1406,7 +1405,7 @@ describe("projection.computeRelocationAnalysis -- multi-column budget profiles",
     });
     expect(result.result).not.toBeNull();
     // Weighted: (3000*4 + 1500*8) / 12 = (12000+12000)/12 = 2000/mo = 24000/yr
-    expect(result.result!.currentAnnualExpenses).toBe(24000);
+    expect(result.result!.current.annualExpenses).toBe(24000);
   });
 
   it("profile summaries include weightedAnnualTotal", async () => {
@@ -1416,8 +1415,8 @@ describe("projection.computeRelocationAnalysis -- multi-column budget profiles",
       relocationProfileId: multiColProfileId,
       relocationBudgetColumn: 0,
     });
-    const bi = result.budgetInfo!;
-    const p = bi.currentProfiles.find(
+    const bi = result.scenarios!;
+    const p = bi.current.budgetProfiles.find(
       (x: { id: number }) => x.id === multiColProfileId,
     )!;
     expect(p).toBeDefined();
@@ -1464,7 +1463,7 @@ describe("projection.computeRelocationAnalysis -- no snapshot", () => {
     });
     expect(result.result).not.toBeNull();
     // FI target should still be calculable from expenses and withdrawal rate
-    expect(result.result!.currentFiTarget).toBeGreaterThan(0);
+    expect(result.result!.current.fiTarget).toBeGreaterThan(0);
   });
 });
 
@@ -1562,12 +1561,12 @@ describe("projection.computeRelocationAnalysis -- contribution profiles", () => 
       relocationContributionProfileId: null,
     });
     const r = result.result!;
-    assert("currentContribProfile" in result);
+    assert(result.scenarios);
     // No Contribution Profile is active, so the relocation scenario's line saves nothing;
     // the current scenario's line spends what its profile (15% of salary) saves.
-    expect(r.relocationAnnualExpenses).toBe(2000 * 12);
-    expect(r.currentAnnualExpenses - r.relocationAnnualExpenses).toBeCloseTo(
-      result.currentContribProfile!.annualContributions,
+    expect(r.relocation.annualExpenses).toBe(2000 * 12);
+    expect(r.current.annualExpenses - r.relocation.annualExpenses).toBeCloseTo(
+      result.scenarios.current.contributions.annualContributions,
       0,
     );
   });
@@ -1581,13 +1580,13 @@ describe("projection.computeRelocationAnalysis -- contribution profiles", () => 
       currentContributionProfileId: contribProfileId,
       relocationContributionProfileId: null,
     });
-    const bi = result.budgetInfo!;
-    const total = (profiles: typeof bi.currentProfiles) =>
+    const bi = result.scenarios!;
+    const total = (profiles: typeof bi.current.budgetProfiles) =>
       profiles.find((p) => p.id === profileId)!.columnTotals[0]!;
-    assert("currentContribProfile" in result);
-    expect(total(bi.relocationProfiles)).toBe(2000);
-    expect(total(bi.currentProfiles) * 12).toBeCloseTo(
-      2000 * 12 + result.currentContribProfile!.annualContributions,
+    assert(result.scenarios);
+    expect(total(bi.relocation.budgetProfiles)).toBe(2000);
+    expect(total(bi.current.budgetProfiles) * 12).toBeCloseTo(
+      2000 * 12 + result.scenarios.current.contributions.annualContributions,
       0,
     );
   });
@@ -1602,8 +1601,7 @@ describe("projection.computeRelocationAnalysis -- contribution profiles", () => 
       relocationContributionProfileId: null,
     });
     expect(result.result).not.toBeNull();
-    const cp = (result as Record<string, unknown>)
-      .currentContribProfile as Record<string, number>;
+    const cp = result.scenarios!.current.contributions;
     expect(cp.combinedSalary).toBeGreaterThan(0);
   });
 
@@ -1628,10 +1626,8 @@ describe("projection.computeRelocationAnalysis -- contribution profiles", () => 
 
     expect(resultLive.result).not.toBeNull();
     expect(resultProfile.result).not.toBeNull();
-    assert("currentContribProfile" in resultLive);
-    assert("currentContribProfile" in resultProfile);
-    const cpLive = resultLive.currentContribProfile!;
-    const cpProfile = resultProfile.currentContribProfile!;
+    const cpLive = resultLive.scenarios!.current.contributions;
+    const cpProfile = resultProfile.scenarios!.current.contributions;
     // Salary is the live baseline on BOTH arms — the profile only moves the
     // contribution rate (0.10 live -> 0.15), so contributions must differ
     // while combined salary stays put.
@@ -1670,7 +1666,7 @@ describe("projection.computeRelocationAnalysis -- person + settings but no budge
     const result =
       await caller.projection.computeRelocationAnalysis(minimalInput);
     expect(result.result).toBeNull();
-    expect(result.budgetInfo).toBeNull();
+    expect(result.scenarios).toBeNull();
   });
 });
 
@@ -1708,7 +1704,7 @@ describe("projection.computeRelocationAnalysis -- mismatched profile IDs", () =>
       relocationBudgetColumn: 0,
     });
     expect(result.result).toBeNull();
-    expect(result.budgetInfo).toBeNull();
+    expect(result.scenarios).toBeNull();
   });
 
   it("returns null when relocation profile ID does not exist", async () => {
@@ -1719,7 +1715,7 @@ describe("projection.computeRelocationAnalysis -- mismatched profile IDs", () =>
       relocationBudgetColumn: 0,
     });
     expect(result.result).toBeNull();
-    expect(result.budgetInfo).toBeNull();
+    expect(result.scenarios).toBeNull();
   });
 });
 
@@ -1774,8 +1770,7 @@ describe("projection.computeRelocationAnalysis -- multiple people", () => {
     });
     expect(result.result).not.toBeNull();
     // Combined salary from both jobs should be reflected
-    const cp = (result as Record<string, unknown>)
-      .currentContribProfile as Record<string, number>;
+    const cp = result.scenarios!.current.contributions;
     // Primary 120000 + Secondary 80000 = 200000 total
     expect(cp.combinedSalary).toBeGreaterThanOrEqual(120000);
   });
@@ -1950,13 +1945,13 @@ describe("projection.computeRelocationAnalysis -- all optional inputs combined",
     expect(result.result).not.toBeNull();
     const r = result.result!;
     // Current expenses: 2000 + 500 = 2500/mo = 30000/yr
-    expect(r.currentAnnualExpenses).toBe(30000);
+    expect(r.current.annualExpenses).toBe(30000);
     // Relocation expenses: 3500 + 600 = 4100/mo = 49200/yr
-    expect(r.relocationAnnualExpenses).toBe(49200);
+    expect(r.relocation.annualExpenses).toBe(49200);
     expect(r.annualExpenseDelta).toBe(19200);
     // FI targets should be positive and relocation > current
-    expect(r.currentFiTarget).toBeGreaterThan(0);
-    expect(r.relocationFiTarget).toBeGreaterThan(present(r.currentFiTarget));
+    expect(r.current.fiTarget).toBeGreaterThan(0);
+    expect(r.relocation.fiTarget).toBeGreaterThan(present(r.current.fiTarget));
     expect(r.projectionByYear.length).toBeGreaterThan(0);
     expect(r.totalLargePurchasePortfolioHit).toBeGreaterThan(0);
     expect(r.warnings).toBeInstanceOf(Array);
@@ -2070,10 +2065,8 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
         relocationContributionProfileId: secondProfile.id,
       });
 
-      const current = (result as Record<string, unknown>)
-        .currentContribProfile as { annualContributions: number };
-      const relocation = (result as Record<string, unknown>)
-        .relocationContribProfile as { annualContributions: number };
+      const current = result.scenarios!.current.contributions;
+      const relocation = result.scenarios!.relocation.contributions;
 
       // $100 x 26 (biweekly) for both arms — the job's Salary Profile entry
       // is the only schedule source now, unaffected by which Contribution
@@ -2189,11 +2182,7 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       await expect(call()).resolves.toBeTruthy();
       const result = await call();
 
-      const current = (result as Record<string, unknown>)
-        .currentContribProfile as {
-        annualContributions: number;
-        incompleteAccountIds: number[];
-      };
+      const current = result.scenarios!.current.contributions;
       expect(current.incompleteAccountIds).toContain(strandedAcct.id);
       // The healthy account's contribution still counts — only the
       // stranded one is excluded, not the whole arm.
@@ -2268,16 +2257,14 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
         currentContributionProfileId: on.id,
         relocationContributionProfileId: off.id,
       });
-      assert("currentContribProfile" in result);
+      assert(result.scenarios);
       // 10% of $100,000, plus 10% of the $10,000 bonus when taken from it.
-      expect(result.currentContribProfile!.annualContributions).toBeCloseTo(
-        11_000,
-        0,
-      );
-      expect(result.relocationContribProfile!.annualContributions).toBeCloseTo(
-        10_000,
-        0,
-      );
+      expect(
+        result.scenarios.current.contributions.annualContributions,
+      ).toBeCloseTo(11_000, 0);
+      expect(
+        result.scenarios.relocation.contributions.annualContributions,
+      ).toBeCloseTo(10_000, 0);
     } finally {
       cleanup();
     }

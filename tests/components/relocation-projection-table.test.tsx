@@ -31,7 +31,12 @@ const projectionRows: Engine["projectionRows"] = years.map((year) => ({
 
 const table = (moveYear: number | null) => (
   <RelocationProjectionTable
-    result={{ currentFiAge: null, relocationFiAge: null } as Props["result"]}
+    result={
+      {
+        current: { fiAge: null },
+        relocation: { fiAge: null },
+      } as Props["result"]
+    }
     showRelocAllYears
     setShowRelocAllYears={() => {}}
     relocYearAdjustments={[]}

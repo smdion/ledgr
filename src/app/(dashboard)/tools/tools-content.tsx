@@ -354,10 +354,10 @@ export function ToolsContent() {
           setSaveScenarioName={setSaveScenarioName}
           onSaveDialogSubmit={handleSaveDialogSubmit}
         />
-        {relocQuery.data?.budgetInfo && relocInput ? (
+        {relocQuery.data?.scenarios && relocInput ? (
           <div className="space-y-4">
             <RelocationBudgetSelectors
-              budgetInfo={relocQuery.data.budgetInfo}
+              scenarios={relocQuery.data.scenarios}
               effectiveCurrentProfileId={relocInput.currentProfileId}
               setRelocCurrentProfileId={setRelocCurrentProfileId}
               relocCurrentCol={relocInput.currentBudgetColumn}
@@ -382,10 +382,6 @@ export function ToolsContent() {
               }
               setRelocTargetContributionProfileId={
                 setRelocTargetContributionProfileId
-              }
-              currentContribProfile={relocQuery.data.currentContribProfile}
-              relocationContribProfile={
-                relocQuery.data.relocationContribProfile
               }
             />
 
@@ -460,7 +456,7 @@ export function ToolsContent() {
             />
 
             <RelocationYearAdjustments
-              budgetInfo={relocQuery.data.budgetInfo}
+              profiles={relocQuery.data.scenarios.relocation.budgetProfiles}
               relocYearAdjustments={relocYearAdjustments}
               setRelocYearAdjustments={setRelocYearAdjustments}
               relocAdjMode={relocAdjMode}
