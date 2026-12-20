@@ -15,7 +15,6 @@ import {
   loadGrowthModel,
   planGrowth,
 } from "@/server/services/simulation/growth-model";
-import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
 import {
   classifyAssetClasses,
   stockShareByAge,
@@ -38,11 +37,7 @@ import {
   pickProfileSettingsRow,
 } from "@/lib/pure/household/retirement-profile";
 import type { AccountCategory } from "@/lib/config/account-types";
-import {
-  getDefaultAccumulationOrder,
-  isRetirementMoney,
-} from "@/lib/config/account-types";
-import type { SimpleTaxModeParts } from "@/lib/pure/tax/simple-tax-mode";
+import { getDefaultAccumulationOrder } from "@/lib/config/account-types";
 import { sumBy, safeDivide } from "@/lib/utils/math";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
@@ -61,7 +56,7 @@ import { projectionJobs } from "@/lib/pure/household/profiles";
 import { payloadJobYears } from "./job-years";
 import { payByJob, salariesByPerson } from "./pay";
 import { growthSettings } from "./growth-settings";
-import { splitsOf } from "./savings-defaults";
+import { simpleModeParts, splitsOf } from "./savings-defaults";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
 import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
@@ -435,25 +430,11 @@ export async function buildEnginePayload(
     taxSplits: realSplits.taxSplits,
   };
 
-  // Simple tax mode's retirement-only inputs (lib/pure/tax/simple-tax-mode.ts).
-  const simpleTaxMode: SimpleTaxModeParts = {
-    retirementBuckets: Object.entries(portfolioByTaxTypeByParentCat)
-      .filter(([parent]) => isRetirementMoney(parent))
-      .reduce(
-        (t, [, b]) => ({
-          preTax: t.preTax + b.preTax,
-          taxFree: t.taxFree + b.taxFree,
-          hsa: t.hsa + b.hsa,
-          afterTax: t.afterTax + b.afterTax,
-          afterTaxBasis: t.afterTaxBasis + b.afterTaxBasis,
-        }),
-        { ...emptyTaxBucketMap(), afterTaxBasis: 0 },
-      ),
-    defaults: {
-      ...contributionData.retirementOnly,
-      ...splitsOf(retirementContributionTotals.contribByCategory),
-    },
-  };
+  const { simpleTaxMode } = simpleModeParts(
+    portfolioByTaxTypeByParentCat,
+    contributionData,
+    retirementContributionTotals,
+  );
 
   const distributionTaxRates = buildDistributionTaxRates({
     settings,
