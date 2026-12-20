@@ -340,7 +340,6 @@
     "src/lib/pure/accounts/cash-positions.ts:resolveHsaCashBuffer",
     "src/lib/pure/accounts/cost-basis.ts:suggestCostBasis",
     "src/lib/pure/accounts/current-balances.ts:addedIntoClose",
-    "src/lib/pure/accounts/current-balances.ts:changeSinceSnapshot",
     "src/lib/pure/accounts/current-balances.ts:pairFeedsWithParts",
     "src/lib/pure/accounts/current-balances.ts:priceMove",
     "src/lib/pure/accounts/current-balances.ts:snapshotDataDay",

@@ -2,7 +2,6 @@
  * What SimpleFIN knows about each tracked account for the Portfolio cards (portfolioProcedure:
  * transaction-level detail): live balance, link status, holdings, deposits vs paycheck setup.
  */
-import { changeSinceSnapshot } from "@/lib/pure/accounts/current-balances";
 import { loadCurrentBalances } from "@/server/services/investments/current-balances";
 import { createTRPCRouter, portfolioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -178,7 +177,7 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
       // Today's best figure: each account's newest balance, moved to the
       // latest close where its holdings are priced.
       estimate: {
-        change: changeSinceSnapshot(current.balances),
+        change: current.summary.sinceSnapshot,
         accounts: new Set(
           current.balances
             .filter((b) => !b.noSnapshot)
