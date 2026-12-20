@@ -33,9 +33,11 @@ export function checkHouseholdIrmaa(
       : perPerson.irmaaCost;
   const warnings = [...perPerson.warnings];
   if (partB === null)
-    warnings.push(
-      `IRMAA: the ${rest.magiTaxYear} MAGI's tier has no Part B/Part D split, so the full surcharge is charged for ${withoutPartD === 1 ? "the person" : `the ${withoutPartD} people`} not on Part D`,
-    );
+    warnings.push({
+      kind: "irmaa-part-split-missing",
+      magiYear: rest.magiTaxYear,
+      people: withoutPartD,
+    });
   return {
     irmaaCost:
       perPerson.irmaaCost * (personsAge65Plus - withoutPartD) +

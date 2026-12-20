@@ -17,7 +17,7 @@ export function enforceYearRmd(
   thisYear: DrawYear,
   route: {
     slots: ReturnType<typeof routeRmdFirst>["slots"];
-    routeWarnings: string[];
+    routeWarnings: ReturnType<typeof routeRmdFirst>["warnings"];
   },
   owed: ReturnType<typeof rmdIncomeByOwner>,
   qcd: ReturnType<typeof qcdStep>,
@@ -71,9 +71,7 @@ export function enforceYearRmd(
         .some((ia) => ia.ownerPersonId == null && isPreTaxType(ia.taxType))
     ) {
       state.rmdNoOwnerWarned = true;
-      routeWarnings.push(
-        "A Traditional account has no owner — its RMD is counted with the primary person's. Give it an owner so the RMD falls on the right person.",
-      );
+      routeWarnings.push({ kind: "rmd-owner-missing" });
     }
   }
   // The row's rmdAmount is the full requirement, not the QCD-reduced one

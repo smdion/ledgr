@@ -4,10 +4,7 @@ import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing
 import { routeWithdrawalsBracketFilling } from "@/lib/pure/engine/withdrawal-routing/bracket-filling";
 import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
 import { computeBracketTraditionalCap } from "@/lib/pure/engine/withdrawal-routing/caps";
-import {
-  traditionalCapUnmetWarning,
-  withoutUnmetWarning,
-} from "@/lib/pure/engine/withdrawal-routing/unmet-warning";
+import { withoutUnmetWarning } from "@/lib/pure/engine/withdrawal-routing/unmet-warning";
 import {
   makeDecumulationConfig,
   makeAccountBalances,
@@ -166,9 +163,15 @@ describe("waterfall routing", () => {
       afterTaxBasis: 0,
     });
     const { warnings } = routeWithdrawalsWaterfall(30000, config, balances);
-    expect(warnings).toContain(traditionalCapUnmetWarning(10000, "401k"));
-    const other =
-      "401k withdrawal capped at $5,000 — $1,000 shifts to next account";
+    expect(warnings).toEqual([
+      { kind: "traditional-cap-unmet", unmet: 10000, category: "401k" },
+    ]);
+    const other = {
+      kind: "withdrawal-capped",
+      category: "401k",
+      cap: 5000,
+      remaining: 1000,
+    } as const;
     expect(withoutUnmetWarning([...warnings, other])).toEqual([other]);
   });
 

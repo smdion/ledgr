@@ -20,7 +20,7 @@ export type IrmaaCharge = {
   onTop: number;
   taxYear: IrmaaTaxYear;
   atYearStart: boolean;
-  warnings: string[];
+  warnings: ReturnType<typeof checkHouseholdIrmaa>["warnings"];
 };
 
 /** The charge that reads `taxYear`'s MAGI. */
@@ -47,21 +47,17 @@ export function settleIrmaaCharge(
   const cost = share < 1 ? roundToCents(irmaaCost * share) : irmaaCost;
   const onTop = input.irmaaOnTopOfBudget === true ? cost : 0;
   const atYearStart = taxYear.year < thisYear.year;
+  // Stopping work is a life-changing event, so Form SSA-44 asks SSA to read
+  // a later year than the worked one (20 CFR 418.1205).
   if (taxYear.worked && cost > 0)
-    warnings.push(workedYearNote(thisYear.year, taxYear, cost));
+    warnings.push({
+      kind: "irmaa-from-working-year",
+      year: thisYear.year,
+      surcharge: cost,
+      magiYear: taxYear.year,
+      magi: taxYear.magi,
+    });
   return { cost, onTop, taxYear, atYearStart, warnings };
-}
-
-/** A surcharge read from a working year's wages: stopping work is a
- *  life-changing event, so Form SSA-44 asks SSA to read a later year
- *  (20 CFR 418.1205). */
-function workedYearNote(
-  year: number,
-  taxYear: IrmaaTaxYear,
-  cost: number,
-): string {
-  const dollars = (n: number) => `$${Math.round(n).toLocaleString()}`;
-  return `IRMAA ${year}: ${dollars(cost)} surcharge from ${taxYear.year} working-year income (${dollars(taxYear.magi)} MAGI). Stopping work is a life-changing event: file Form SSA-44 and Social Security can use your lower income instead.`;
 }
 
 /** The charge known at the year's start, from the tax year it reads.

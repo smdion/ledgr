@@ -13,8 +13,17 @@ import { formatPercent } from "@/lib/utils/percent";
 
 const dollars = (amount: number) => `$${amount.toLocaleString()}`;
 const wholeDollars = (amount: number) => dollars(Math.round(amount));
+/** Whole dollars with no thousands separator. */
+const plain = (amount: number) => `$${amount.toFixed(0)}`;
 const accountLabel = (category: AccountCategory) =>
   getDisplayConfig(category).displayLabel.toUpperCase();
+
+/** What an RMD shortfall costs and where `rest`, the money that would meet it, is held. */
+const rmdShortfallRest = (
+  { shortfall, penalty }: { shortfall: number; penalty: number },
+  rest: string,
+) =>
+  `IRS penalty (25% excise tax) on the ${plain(shortfall)} shortfall would be ~${plain(penalty)}. ${rest} is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the RMD.`;
 
 function projectionReasonText(reason: ProjectionReason): string {
   switch (reason.kind) {
@@ -65,6 +74,28 @@ function projectionReasonText(reason: ProjectionReason): string {
       return `${reason.year}: ${wholeDollars(reason.amount)} of Portfolio saving skipped: the pay left after spending doesn't cover it, and a gap year draws for spending only.`;
     case "brokerage-goal-short":
       return `Brokerage goal "${reason.goal}" ${reason.partFunded ? "part-funded" : "unfunded"} — insufficient balance`;
+    case "traditional-cap-unmet":
+      return `Traditional withdrawal cap hit — ${dollars(reason.unmet)} unmet from ${reason.category}`;
+    case "withdrawal-capped":
+      return `${reason.category} withdrawal capped at ${dollars(reason.cap)} — ${dollars(reason.remaining)} shifts to next account`;
+    case "rmd-short":
+      return `RMD SHORTFALL: ${plain(reason.required)} of Traditional distribution still required this year but only ${plain(reason.met)} available. ${rmdShortfallRest(reason, "The rest of the balance")}`;
+    case "person-rmd-short":
+      return `RMD SHORTFALL: ${reason.person}'s accounts can pay ${plain(reason.met)} of the ${plain(reason.required)} Traditional distribution required this year. ${rmdShortfallRest(reason, `The rest of ${reason.person}'s balance`)}`;
+    case "rmd-owner-missing":
+      return "A Traditional account has no owner — its RMD is counted with the primary person's. Give it an owner so the RMD falls on the right person.";
+    case "irmaa-conversion-over-cliff":
+      return `IRMAA: the ${reason.magiYear} Roth conversion of ${plain(reason.conversion)} pushed ${reason.magiYear} MAGI over the ${dollars(reason.cliff)} cliff — ${dollars(reason.surcharge)}/yr surcharge a person`;
+    case "irmaa-part-split-missing":
+      return `IRMAA: the ${reason.magiYear} MAGI's tier has no Part B/Part D split, so the full surcharge is charged for ${reason.people === 1 ? "the person" : `the ${reason.people} people`} not on Part D`;
+    case "irmaa-from-working-year":
+      return `IRMAA ${reason.year}: ${wholeDollars(reason.surcharge)} surcharge from ${reason.magiYear} working-year income (${wholeDollars(reason.magi)} MAGI). Stopping work is a life-changing event: file Form SSA-44 and Social Security can use your lower income instead.`;
+    case "aca-subsidy-lost": {
+      const advice = reason.brokerageCovers
+        ? ` — sourcing ${plain(reason.over)} less from brokerage (and more from Roth) would keep MAGI under the cliff`
+        : "";
+      return `ACA: MAGI ${plain(reason.magi)} exceeds ${wholeDollars(reason.cliff)} cliff by ${plain(reason.over)} — subsidy lost${advice}`;
+    }
   }
 }
 

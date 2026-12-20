@@ -11,6 +11,7 @@ import type { WorkingYearRmd } from "./types/rmd";
 import type { GapYearNeed } from "./gap-year-need";
 import { roundToCents, sumBy } from "../../utils/math";
 import { SHORTFALL_MATERIALITY } from "../../constants";
+import type { ProjectionNote } from "../../config/projection-notes";
 import { resolveDecumulationConfig } from "./override-resolution";
 import { scopedBalances } from "./balance-utils";
 import type { computeTaxFromSlots } from "./tax-estimation";
@@ -58,7 +59,7 @@ export type GapYearRun = {
   accounts: GapYearAccounts | null;
   income: IncomeBesideWages;
   wholeMoney: Omit<YearPart, "share" | "saleGains">;
-  warnings: string[];
+  warnings: ProjectionNote[];
   /** The year row's one-time expense field (one-time-expenses.ts); in a gap year `draw` holds
    *  the spending part of the draw only. */
   oneTime?: { oneTimeExpense: OneTimeExpenseDraw };

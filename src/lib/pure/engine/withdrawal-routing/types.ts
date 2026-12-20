@@ -3,6 +3,7 @@ import type { DecumulationSlot } from "../types/routing";
 import type { BracketRoom } from "./bracket-room";
 import type { WithholdingBracket } from "../tax-estimation";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import type { ProjectionNote } from "@/lib/config/projection-notes";
 import type {
   deriveBasisRankingInputs,
   DrawSegment,
@@ -47,12 +48,11 @@ export interface RouteBracketInfo {
 
 export type RouteResult = {
   slots: DecumulationSlot[];
-  warnings: string[];
+  warnings: ProjectionNote[];
   bracketRoom?: BracketRoom;
   unmetNeed?: number;
-  /** What the penalty-exposed money left out of the draw could cover of
-   *  `unmetNeed`: `min(unmetNeed, still-excluded exposure)`. It overlaps
-   *  `nonRetirementShortfall`: each is at most `unmetNeed`, never added. */
+  /** What the penalty-exposed money left out could cover of `unmetNeed`: `min(unmetNeed,
+   *  still-excluded exposure)`. It overlaps `nonRetirementShortfall`: the two are never added. */
   penaltyAvoidedShortfall?: number;
   /** What the Portfolio-parented money left out of the draw could cover of
    *  `unmetNeed`: `min(unmetNeed, nonRetirement.grandTotal)`. */

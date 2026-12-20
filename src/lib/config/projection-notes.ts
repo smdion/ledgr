@@ -69,7 +69,60 @@ export type ProjectionReason =
   | { kind: "paycheck-missing"; year: number; person: string | undefined }
   /** Portfolio saving a gap year's pay doesn't cover. */
   | { kind: "portfolio-saving-skipped"; year: number; amount: number }
-  | { kind: "brokerage-goal-short"; goal: string; partFunded: boolean };
+  | { kind: "brokerage-goal-short"; goal: string; partFunded: boolean }
+  /** Need the household's Traditional cap held back and the account's Roth side couldn't pay. */
+  | { kind: "traditional-cap-unmet"; unmet: number; category: AccountCategory }
+  /** An account's own withdrawal cap; `remaining` is drawn from the next account. */
+  | {
+      kind: "withdrawal-capped";
+      category: AccountCategory;
+      cap: number;
+      remaining: number;
+    }
+  /** An RMD the household's Retirement accounts can't pay, with its excise tax estimate. */
+  | {
+      kind: "rmd-short";
+      required: number;
+      met: number;
+      shortfall: number;
+      penalty: number;
+    }
+  /** The same for one person's own RMD. */
+  | {
+      kind: "person-rmd-short";
+      person: string;
+      required: number;
+      met: number;
+      shortfall: number;
+      penalty: number;
+    }
+  | { kind: "rmd-owner-missing" }
+  /** A Roth conversion that moved its year's MAGI over a Medicare surcharge cliff. */
+  | {
+      kind: "irmaa-conversion-over-cliff";
+      magiYear: number;
+      conversion: number;
+      cliff: number;
+      surcharge: number;
+    }
+  /** A surcharge tier with no Part B part, so `people` off Part D are charged all of it. */
+  | { kind: "irmaa-part-split-missing"; magiYear: number; people: number }
+  /** A surcharge read from a working year's wages. */
+  | {
+      kind: "irmaa-from-working-year";
+      year: number;
+      surcharge: number;
+      magiYear: number;
+      magi: number;
+    }
+  /** MAGI over the ACA subsidy cliff; `brokerageCovers`: less brokerage gain would avoid it. */
+  | {
+      kind: "aca-subsidy-lost";
+      magi: number;
+      cliff: number;
+      over: number;
+      brokerageCovers: boolean;
+    };
 
 /** A run's or a year's note: the engine's own reason, or a sentence the input's builder wrote. */
 export type ProjectionNote = string | ProjectionReason;

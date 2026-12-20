@@ -13,7 +13,6 @@ import {
   getTotalBalance,
 } from "../../accounts/account-balance";
 import type { RouteResult } from "./types";
-import { traditionalCapUnmetWarning } from "./unmet-warning";
 
 /**
  * Route withdrawals from accounts for one year.
@@ -24,7 +23,7 @@ export function routeWithdrawalsWaterfall(
   config: ResolvedDecumulationConfig,
   balances: AccountBalances,
 ): RouteResult {
-  const warnings: string[] = [];
+  const warnings: RouteResult["warnings"] = [];
   let remaining = targetWithdrawal;
   const slots: DecumulationSlot[] = [];
 
@@ -101,7 +100,7 @@ export function routeWithdrawalsWaterfall(
         cappedByTaxType = true;
         if (excess > extraRoth) {
           const unmet = roundToCents(excess - extraRoth);
-          warnings.push(traditionalCapUnmetWarning(unmet, category));
+          warnings.push({ kind: "traditional-cap-unmet", unmet, category });
         }
       }
       const rothCap = config.withdrawalTaxTypeCaps.roth;
@@ -136,10 +135,8 @@ export function routeWithdrawalsWaterfall(
     });
 
     if (cappedByAccount && remaining > 0 && accountCap! > 0) {
-      warnings.push(
-        `${category} withdrawal capped at $${accountCap!.toLocaleString()} — ` +
-          `$${remaining.toLocaleString()} shifts to next account`,
-      );
+      const cap = accountCap!;
+      warnings.push({ kind: "withdrawal-capped", category, cap, remaining });
     }
   }
 
