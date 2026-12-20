@@ -670,7 +670,7 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
       { kind: "typed-amount-below-zero", side: "current", monthly: -500 },
     ]);
     // The fact travels once: the shared notes don't word it too.
-    expect(r.warnings.some((w) => w.includes("custom amount"))).toBe(false);
+    expect(r.warnings.join()).not.toContain("custom amount");
   });
 
   it("runs a stored year adjustment with a negative typed amount, leaves it out, and names it", async () => {
@@ -1046,9 +1046,11 @@ describe("projection.computeRelocationAnalysis -- large purchases", () => {
     const r = result.result!;
     expect(r.totalLargePurchasePortfolioHit).toBe(30000);
     expect(r.steadyStateMonthlyFromPurchases).toBe(0);
-    expect(r.warnings).toContain(
-      'Large purchase "Car" is financed with no Loan Term, so it counts as paid in full in 2027. To spread its cost, remove the purchase and add it again with a Loan Term.',
-    );
+    expect(r.warnings).toContainEqual({
+      kind: "large-purchase-no-loan-term",
+      name: "Car",
+      year: 2027,
+    });
   });
 
   it("runs a stored purchase a save refuses as the values it reads, and names each field", async () => {
@@ -1082,13 +1084,20 @@ describe("projection.computeRelocationAnalysis -- large purchases", () => {
       read.steadyStateMonthlyFromPurchases,
     );
     expect(stored.projectionByYear).toEqual(read.projectionByYear);
-    const fix = "To change it, remove the purchase and add it again.";
-    expect(
-      stored.warnings.filter((w) => w.startsWith("Large purchase")),
-    ).toEqual([
-      `Large purchase "House", Down Payment: -20%. A rate is 0% to 100%, so it counts as 0%. ${fix}`,
-      `Large purchase "House", Sale Proceeds: -$10.00. An amount is $0 or more, so it counts as $0.00. ${fix}`,
+    const kind = "large-purchase-field-read";
+    const fieldsRead = (from: typeof stored) =>
+      from.warnings.filter((w) => typeof w !== "string" && w.kind === kind);
+    expect(fieldsRead(stored)).toEqual([
+      {
+        kind,
+        name: "House",
+        field: "downPaymentPercent",
+        stored: -0.2,
+        read: 0,
+      },
+      { kind, name: "House", field: "saleProceeds", stored: -10, read: 0 },
     ]);
+    expect(fieldsRead(read)).toEqual([]);
   });
 });
 

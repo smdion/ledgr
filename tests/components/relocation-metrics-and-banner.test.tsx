@@ -140,4 +140,34 @@ describe("RelocationMetricsAndBanner", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("A calculator warning")).toBeInTheDocument();
   });
+
+  it("lists every reason, then the card's notes in their order, then the engine's, each once", () => {
+    const noTerm = {
+      kind: "large-purchase-no-loan-term",
+      name: "Boat",
+      year: 2030,
+    } as const;
+    const { container } = render(
+      <RelocationMetricsAndBanner
+        result={{
+          ...result,
+          warnings: ["A raise note", noTerm, "A rate note"],
+        }}
+        engineResult={{
+          ...engineResult,
+          reasons: [{ kind: "fi-not-reached-by-retirement" }],
+          notes: ["An engine note", { ...noTerm }],
+        }}
+        moveYear={null}
+      />,
+    );
+    const notes = [...container.querySelectorAll(".text-amber-600")];
+    expect(notes.map((n) => n.textContent?.slice(0, 20))).toEqual([
+      "With the relocation ",
+      "A raise note",
+      'Large purchase "Boat',
+      "A rate note",
+      "An engine note",
+    ]);
+  });
 });

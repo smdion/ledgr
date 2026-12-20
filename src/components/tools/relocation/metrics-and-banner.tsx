@@ -10,7 +10,7 @@ import {
   formatPercent,
   maskAmountsInText,
 } from "@/lib/utils/format";
-import { relocationReasonKey } from "@/lib/config/relocation-reasons";
+import type { RelocationNote } from "@/lib/config/relocation-reasons";
 import { relocationReasonText } from "@/lib/config/display-labels/relocation";
 import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
 import { RELOCATION_COVERED_ARM } from "@/lib/config/display-labels";
@@ -24,24 +24,24 @@ type Props = {
   moveYear: number | null;
 };
 
-/** The banner's notes: the card's and the projection's reasons worded, each fact once, then the
- *  other notes, each once. */
+/** The banner's notes worded, each sentence once: the card's and the projection's reasons, then
+ *  their other notes. */
 function bannerNotes(
   r: RelocationResult,
   engineResult: RelocationEngineResult | null | undefined,
-): { key: string; text: string }[] {
-  const reasons = new Map(
-    r.reasons
-      .concat(engineResult?.reasons ?? [])
-      .map((reason) => [relocationReasonKey(reason), reason] as const),
-  );
-  const notes = new Set(r.warnings.concat(engineResult?.notes ?? []));
+): string[] {
+  const notes: RelocationNote[] = [
+    ...r.reasons,
+    ...(engineResult?.reasons ?? []),
+    ...r.warnings,
+    ...(engineResult?.notes ?? []),
+  ];
   return [
-    ...[...reasons].map(([key, reason]) => ({
-      key,
-      text: relocationReasonText(reason),
-    })),
-    ...[...notes].map((note) => ({ key: note, text: note })),
+    ...new Set(
+      notes.map((note) =>
+        typeof note === "string" ? note : relocationReasonText(note),
+      ),
+    ),
   ];
 }
 
@@ -189,9 +189,9 @@ export function RelocationMetricsAndBanner({
 
       {warnings.length > 0 && (
         <div className="space-y-1">
-          {warnings.map(({ key, text }) => (
+          {warnings.map((text) => (
             <div
-              key={key}
+              key={text}
               className="rounded bg-amber-50 p-2 text-xs text-amber-600"
             >
               {maskAmountsInText(text)}

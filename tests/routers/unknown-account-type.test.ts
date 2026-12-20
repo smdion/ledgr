@@ -576,7 +576,7 @@ describe("saved settings naming an account type this version doesn't know", () =
   });
 
   /** Each saved setting's note is there, and no note twice. */
-  function expectEachNamedOnce(notes: string[]) {
+  function expectEachNamedOnce(notes: readonly unknown[]) {
     expect(notes).toEqual(
       expect.arrayContaining([
         left("the saved withdrawal order"),

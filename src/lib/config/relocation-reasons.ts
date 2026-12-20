@@ -13,6 +13,15 @@ export const YEAR_ADJUSTMENT_GAPS = [
 ] as const;
 export type YearAdjustmentGap = (typeof YEAR_ADJUSTMENT_GAPS)[number];
 
+/** Each stored large purchase field a query reads as the nearest value a save takes. */
+export type LargePurchaseReadField =
+  | "purchasePrice"
+  | "downPaymentPercent"
+  | "loanRate"
+  | "loanTermYears"
+  | "ongoingMonthlyCost"
+  | "saleProceeds";
+
 export type RelocationReason =
   | {
       kind: "typed-amount-below-zero";
@@ -34,21 +43,17 @@ export type RelocationReason =
       name: string;
       year: number;
       moveYear: number;
-    };
+    }
+  /** A stored purchase field outside what a save takes, read as `read`. */
+  | {
+      kind: "large-purchase-field-read";
+      name: string;
+      field: LargePurchaseReadField;
+      stored: number;
+      read: number;
+    }
+  /** A financed purchase with no loan term: paid in full in its year. */
+  | { kind: "large-purchase-no-loan-term"; name: string; year: number };
 
-/** A reason's identity: the card and the FI projection can each send one fact. */
-export function relocationReasonKey(reason: RelocationReason): string {
-  switch (reason.kind) {
-    case "typed-amount-below-zero":
-      return `${reason.kind}:${reason.side}:${reason.monthly}`;
-    case "year-adjustment-gap":
-      return `${reason.kind}:${reason.year}:${reason.gap}`;
-    case "fi-not-reached-by-retirement":
-      return reason.kind;
-    // A purchase's name is typed text, so it is quoted whole.
-    case "large-purchase-left-out":
-      return `${reason.kind}:${JSON.stringify([reason.names, reason.year, reason.net])}`;
-    case "large-purchase-before-move":
-      return `${reason.kind}:${JSON.stringify([reason.name, reason.year, reason.moveYear])}`;
-  }
-}
+/** A note the banner lists: a setting's note the server words, or a reason the page words. */
+export type RelocationNote = string | RelocationReason;

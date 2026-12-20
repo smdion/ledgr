@@ -8,6 +8,7 @@ import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { flatDeflator } from "@/lib/pure/simulation/dollars";
 import type {
+  LargePurchaseReadField,
   RelocationReason,
   RelocationSide,
 } from "@/lib/config/relocation-reasons";
@@ -20,11 +21,6 @@ import type {
   RelocationLargePurchase,
   RelocationYearAdjustment,
 } from "@/lib/pure/retirement/relocation.types";
-import {
-  largePurchaseNoTermNote,
-  largePurchaseReadNote,
-  type LargePurchaseReadField,
-} from "@/lib/config/display-labels/relocation";
 import { yearAdjustmentGap } from "@/lib/pure/retirement/year-adjustment-gap";
 import { yearAdjustmentBudget } from "@/lib/pure/retirement/year-adjustment-budget";
 
@@ -108,14 +104,14 @@ const PURCHASE_FIELD_READS: readonly [
 ];
 
 /**
- * Each large purchase as read, and a note per field read differently. A stored purchase can hold
+ * Each large purchase as read, and a reason per field read differently. A stored purchase can hold
  * a value the save refuses; that field reads as the nearest value the save takes. A financed
  * purchase with no loan term (or a term of 0) has no payments to spread, so it reads as all cash.
  */
 export function readLargePurchases(
   purchases: readonly RelocationLargePurchase[],
-): { purchases: RelocationLargePurchase[]; notes: string[] } {
-  const notes: string[] = [];
+): { purchases: RelocationLargePurchase[]; reasons: RelocationReason[] } {
+  const reasons: RelocationReason[] = [];
   const read = purchases.map((purchase) => {
     const readPurchase = { ...purchase };
     for (const [field, nearest] of PURCHASE_FIELD_READS) {
@@ -124,19 +120,29 @@ export function readLargePurchases(
       const value = nearest(stored);
       if (value === stored) continue;
       readPurchase[field] = value;
-      notes.push(largePurchaseReadNote(purchase.name, field, stored, value));
+      reasons.push({
+        kind: "large-purchase-field-read",
+        name: purchase.name,
+        field,
+        stored,
+        read: value,
+      });
     }
     const financed = (readPurchase.downPaymentPercent ?? 1) < 1;
     if (financed && !readPurchase.loanTermYears) {
       readPurchase.downPaymentPercent = 1;
-      notes.push(largePurchaseNoTermNote(purchase.name, purchase.purchaseYear));
+      reasons.push({
+        kind: "large-purchase-no-loan-term",
+        name: purchase.name,
+        year: purchase.purchaseYear,
+      });
     }
     return readPurchase;
   });
-  return { purchases: read, notes };
+  return { purchases: read, reasons };
 }
 
-/** A comparison's typed amounts and large purchases as both queries read them, the typed amounts' reasons and the purchases' notes. */
+/** A comparison's typed amounts and large purchases as both queries read them, the typed amounts' reasons, and the purchases' as `notes`, which the banner lists after every reason. */
 export function readScenarioAmounts(
   scenario: TypedAmounts & {
     largePurchases: readonly RelocationLargePurchase[];
@@ -149,7 +155,7 @@ export function readScenarioAmounts(
     relocation: typed.relocation,
     largePurchases: purchases.purchases,
     reasons: typed.reasons,
-    notes: purchases.notes,
+    notes: purchases.reasons,
   };
 }
 

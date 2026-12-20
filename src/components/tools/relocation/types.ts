@@ -11,7 +11,10 @@ import type {
 } from "@/lib/pure/retirement/relocation.types";
 import type { PlanStart } from "@/lib/pure/household/household-timeline";
 import type { RouterOutputs } from "@/lib/trpc";
-import type { RelocationReason } from "@/lib/config/relocation-reasons";
+import type {
+  RelocationNote,
+  RelocationReason,
+} from "@/lib/config/relocation-reasons";
 
 type RelocationAnalysis = Extract<
   RouterOutputs["projection"]["computeRelocationAnalysis"],
@@ -126,8 +129,9 @@ export type RelocationEngineResult = {
   /** With `annualInflation`, what the table's Today's $ deflates by and from. */
   planStart: PlanStart;
   annualInflation: number;
-  /** What building the scenarios' inputs left out (the engine's input warnings). */
-  notes: string[];
+  /** What building the scenarios' inputs left out (the engine's input warnings), and each large
+   *  purchase read differently. */
+  notes: RelocationNote[];
   /** Why the projection reads the comparison differently from what was typed; the banner words them. */
   reasons: RelocationReason[];
 };

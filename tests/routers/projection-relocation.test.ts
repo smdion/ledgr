@@ -1066,12 +1066,12 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
 
       expect(financed.projectionRows).toEqual(cash.projectionRows);
       expect(financed.relocationFiTarget).toBe(cash.relocationFiTarget);
-      expect(financed.notes).toContain(
-        `Large purchase "Car" is financed with no Loan Term, so it counts as paid in full in ${purchase.purchaseYear}. To spread its cost, remove the purchase and add it again with a Loan Term.`,
-      );
-      expect(cash.notes.filter((n) => n.startsWith("Large purchase"))).toEqual(
-        [],
-      );
+      expect(financed.notes).toContainEqual({
+        kind: "large-purchase-no-loan-term",
+        name: "Car",
+        year: purchase.purchaseYear,
+      });
+      expect(cash.notes.filter((n) => typeof n !== "string")).toEqual([]);
     } finally {
       cleanup();
     }
@@ -1122,17 +1122,19 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
 
       expect(stored.relocationFiTarget).toBe(read.relocationFiTarget);
       expect(stored.projectionRows).toEqual(read.projectionRows);
-      const fix = "To change it, remove the purchase and add it again.";
-      expect(
-        stored.notes.filter((n) => n.startsWith("Large purchase")),
-      ).toEqual([
-        `Large purchase "House", Loan Rate: 650%. A rate is 0% to 100%, so it counts as 100%. ${fix}`,
-        `Large purchase "House", Loan Term: 50.6 years. A term is a whole number of years from 0 to 50, so it counts as 50 years. ${fix}`,
-        `Large purchase "House", Ongoing Monthly Cost: -$300.00. An amount is $0 or more, so it counts as $0.00. ${fix}`,
+      const kind = "large-purchase-field-read";
+      expect(stored.notes.filter((n) => typeof n !== "string")).toEqual([
+        { kind, name: "House", field: "loanRate", stored: 6.5, read: 1 },
+        { kind, name: "House", field: "loanTermYears", stored: 50.6, read: 50 },
+        {
+          kind,
+          name: "House",
+          field: "ongoingMonthlyCost",
+          stored: -300,
+          read: 0,
+        },
       ]);
-      expect(read.notes.filter((n) => n.startsWith("Large purchase"))).toEqual(
-        [],
-      );
+      expect(read.notes.filter((n) => typeof n !== "string")).toEqual([]);
     } finally {
       cleanup();
     }

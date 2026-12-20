@@ -127,7 +127,6 @@ export async function computeRelocationFiProjection(
   // The engine's year 0: the snapshot's year (relocationExpenseSchedule).
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
   const resolved = await scenarioYearAdjustments(ctx, relocData, input);
-  settingNotes.push(...typed.notes);
   const relocExpensesFrom = relocationExpenseSchedule(
     relocBase,
     {
@@ -326,6 +325,8 @@ export async function computeRelocationFiProjection(
     return { rows: blendedRows, balanceAtRetirement, succeeds };
   };
 
+  // What building the two scenarios' inputs left out, each named once.
+  const setup = setupNotes([currentBase, relocBase], settingNotes);
   return {
     currentBalanceAtRetirement,
     relocationBalanceAtRetirement,
@@ -339,8 +340,7 @@ export async function computeRelocationFiProjection(
     blended: input.moveYear === null ? null : blend(input.moveYear),
     annualInflation: toNumber(currentPayload.settings.annualInflation),
     planStart: planStartOf(relocPayload.baseEngineInput.asOfDate),
-    // What building the two scenarios' inputs left out, each named once.
-    notes: setupNotes([currentBase, relocBase], settingNotes),
+    notes: [...setup, ...typed.notes],
     reasons: [...typed.reasons, ...resolved.reasons, ...leftOut, ...skipped],
   };
 }

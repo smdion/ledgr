@@ -1,5 +1,8 @@
 // Relocation decision tool types.
-import type { RelocationReason } from "@/lib/config/relocation-reasons";
+import type {
+  RelocationNote,
+  RelocationReason,
+} from "@/lib/config/relocation-reasons";
 import type { FiSpending } from "../net-worth/fi-target";
 
 /** A year adjustment's Budget Profile and its column; column null when it names none. */
@@ -159,7 +162,7 @@ export type RelocationResult = {
   reasons: RelocationReason[];
 };
 
-/** The analysis card's result: the calculation, and the shared notes the service adds as text. */
+/** The analysis card's result: the calculation, and the notes the banner lists after the reasons. */
 export type RelocationAnalysisResult = RelocationResult & {
-  warnings: string[];
+  warnings: RelocationNote[];
 };
