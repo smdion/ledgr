@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.11.4] - PENDING
 
-v0.11.4 adds one window that closes a year, and keeps last year on Historical until you close it. It also corrects figures on Contributions, Relocation, Net Worth, House and Retirement. **It upgrades from v0.11.3 only.** If you run an older version, start v0.11.3 once first. Read Upgrading, at the end of this section, before you update. Lines marked PENDING are still being built and are not in this version yet.
+v0.11.4 adds one window that closes a year, and keeps last year on Historical until you close it. It also corrects figures on Contributions, Relocation, Net Worth, House and Retirement. The Simulation's correlations now come from market history, so most success rates fall a little. **It upgrades from v0.11.3 only.** If you run an older version, start v0.11.3 once first. Read Upgrading, at the end of this section, before you update. Lines marked PENDING are still being built and are not in this version yet.
 
 ### Changed figures
 
@@ -41,6 +41,11 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **RMD Smoothing sizes Roth conversions by the spending strategy you picked.** It grew your need by the Spending raise under every strategy, so it often converted too much. If you use it, conversions can change, usually downward. An early retiree's plan that held can now run short, because less money is reachable before 59½. It is off unless you turned it on.
 - **RMD Smoothing's limit can be "Same as Bracket Ceiling".** It also uses that limit until you pick a rate. With no limit saved, it used 24%. A limit you already have stays as it is, even one Ledgr filled in when you switched smoothing on.
 - **On Portfolio, a brokerage contribution that follows your pay and continues after you retire keeps its raises.** It dropped back in the first retired year. No balance reads this figure.
+
+**The Simulation's correlations**
+
+- **How the asset classes move together now comes from market history, 1961 to 2026.** Ledgr worked it out from Federal Reserve, Kenneth French, Bundesbank, Japan Ministry of Finance and US consumer price data. Before, it was Ledgr's own estimate, with no source. US stocks and US bonds now move slightly together (+0.14, was -0.10).
+- **Success rates move by up to 2.7 points, mostly down.** For example, a plan at 86.1% reads 83.4%, and a 60/40 retiree spending 4% a year goes from 79.5% to 78.9%. Coast FIRE ages, the strategy comparison and analysis, the nest egg, year detail and the year return ranges move with them.
 
 **Relocation**
 
@@ -89,6 +94,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **Performance states a gain that differs from its row's other figures on a quiet line,** not as a warning. Update Performance keeps a difference you accepted.
 - **The plan report, Recommendations and the chat give the Spending raise and what your Retirement budget will buy** for every strategy, not only those that use the raise.
 - **For a household already retired, Retirement's balance card is named "Portfolio at Year End",** which is what it shows.
+- **Under the Simulation's correlation table, a line says where the values come from:** market history, Ledgr's older estimates, or your own numbers. Methodology lists the sources.
 
 ### Fixed
 
@@ -123,6 +129,8 @@ This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists toda
 - `assets.upsertPropertyTax` is keyed by year and takes no loan. To change a year already in the list, send `replace: true`.
 - `retirement.retirementSettings` no longer returns or stores `withdrawalRate`. Set the FI rate on the Retirement Profile.
 - Simulation, Coast FIRE and strategy comparison answers no longer have `spendingStabilityRate`.
+- `projection.computeSimulation`'s `simulationInputs` gains `correlationSources`: `history` (the years, or null), `estimate`, and `own` (pairs of class names).
+- `projectionByYear[].gapDraw.warnings` is gone from `projection.computeProjection` and from each Simulation or Coast FIRE run's `deterministicProjection`. Read the year's `warnings`, which held the same notes.
 - The Authentik group names are saved with `settings.rbacGroups.save`. The general settings procedure refuses them.
 - A year's gross income, and a balance in `netWorth.computeComparison`, can be `null`.
 - A request to `/api/trpc` can hold up to 4 MB.
@@ -141,7 +149,7 @@ This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists toda
 1. **Check your property tax on the House page.** Look for notes that say "now added together" (tag 0006). If you had typed the same bill once for each mortgage, that year is still doubled. Click the row to correct it.
 2. **A saved Simulation runs again once.** The first time you open it takes longer.
 
-**What each step does.** Six database steps run on start, in one go. If one fails, nothing is changed.
+**What each step does.** Seven database steps run on start, in one go. If one fails, nothing is changed.
 
 - **Tag 0001:** removes a lock flag on closed Performance years that nothing used. No figure changes.
 - **Tag 0002:** removes the old retirement scenarios table, which nothing used. No figure changes.
@@ -150,6 +158,7 @@ This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists toda
 - **Tag 0005:** lets a year's gross income be empty. No stored value changes.
 - **Tag 0006: each year's property tax becomes one entry.** If a year has more than one, the upgrade adds them together, so the year's total doesn't change. The entry's note lists each amount and assessed value, and keeps your old notes. The assessed value stays only if every entry had the same one. Otherwise it is blank, and so is that year's rate. Years you have already closed keep the property tax they were closed with.
   - If a tax amount in such a year isn't a number, the upgrade stops and names the entry. Start v0.11.3, correct or delete the entry on the House page, and upgrade again.
+- **Tag 0007: each correlation between asset classes records where it comes from.** A pair still at Ledgr's old estimate moves to the new value (Changed figures). A pair you changed in the database keeps your value. If your own values don't fit with the new ones, every pair keeps its value, and the Simulation says it runs on Ledgr's older estimates.
 
 **To go back to v0.11.3:** stop Ledgr, restore the dump or copy you made, then start v0.11.3. On SQLite, first remove any `-wal` or `-shm` file the upgraded database left. v0.11.3 can't run on an upgraded database. It refuses it, and its message names v0.8.15 by mistake.
 
