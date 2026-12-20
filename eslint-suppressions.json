@@ -419,13 +419,18 @@
   },
   "src/app/(dashboard)/savings/savings-content.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 6
+      "count": 2
     },
     "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-raw-button": {
       "count": 5
+    }
+  },
+  "src/app/(dashboard)/savings/savings-projections.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
     }
   },
   "src/app/(dashboard)/tax-buckets/page.tsx": {

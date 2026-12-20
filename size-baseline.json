@@ -30,7 +30,7 @@
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 100,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
-    "src/app/(dashboard)/savings/savings-content.tsx": 825,
+    "src/app/(dashboard)/savings/savings-content.tsx": 705,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
@@ -509,7 +509,7 @@
       "RetirementContent": 233
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 738
+      "SavingsContent": 629
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
       "ToolsContent": 454

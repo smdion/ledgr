@@ -22,18 +22,12 @@ import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-pro
 import { useLocalStorageSet } from "@/app/(dashboard)/savings/use-local-storage-set";
 import { SummaryCards } from "@/components/savings/summary-cards";
 import { NewFundFormCard } from "@/components/savings/new-fund-form-card";
-import type { GoalProjection, NewFundForm } from "@/components/savings/types";
-import {
-  projectGoalBalances,
-  buildSettledOccurrencesSet,
-  computeDerivedPoolByYear,
-  type PoolGrowthEarner,
-} from "@/lib/pure/savings/savings-projection";
 import { canHoldGoals } from "@/lib/pure/savings/emergency-fund-mark";
-import { TARGET_MODE_VALUES, type TargetMode } from "@/lib/config/enum-values";
 import { useToday } from "@/lib/hooks/use-today";
 import { WarningBox } from "@/components/ui/warning-lines";
 import { renderPoolGrowthLine } from "./pool-growth-line";
+import { goalProjectionsOf, poolByYearOf } from "./savings-projections";
+import { useNewFund } from "./use-new-fund";
 import { BudgetCapacityBar } from "@/components/savings/budget-capacity-bar";
 import { ExtraPaycheckRulesEditor } from "@/components/savings/extra-paycheck-rules-editor";
 import { UpcomingGoals } from "@/components/savings/upcoming-goals";
@@ -42,7 +36,6 @@ import {
   type FundManagementCallbacks,
 } from "@/components/savings/fund-management-section";
 import { AllocationEditorSection } from "@/components/savings/allocation-editor-section";
-import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
 import { SavingsTrajectoryTable } from "@/components/savings/savings-trajectory-table";
 import { AllTransactionsTab } from "@/components/savings/transactions/all-transactions-tab";
 import {
@@ -71,10 +64,6 @@ import {
   SK_EFUND_BUDGET_COLUMN,
 } from "@/lib/constants/settings-keys";
 
-function isTargetMode(v: unknown): v is TargetMode {
-  return TARGET_MODE_VALUES.includes(v as TargetMode);
-}
-
 // Code-split Recharts-heavy children: loads on page mount, outside the savings
 // page chunk; ssr:false because Recharts isn't SSR-friendly.
 const SavingsTrajectoryChart = dynamic(
@@ -89,7 +78,6 @@ export function SavingsContent() {
   const now = useToday();
   const user = useUser();
   const canEdit = hasPermission(user, "savings");
-  const utils = trpc.useUtils();
   // The Budget page's four profile tabs share this lock, so locking this data
   // on one page locks it on the other.
   const [savingsAllocationsLocked, toggleSavingsAllocationsLocked] =
@@ -177,7 +165,6 @@ export function SavingsContent() {
   // ── Cross-section coordination ──
   const apiSync = useApiSync();
   const [editingMonth, setEditingMonth] = useState<Date | null>(null);
-  const [showNewFund, setShowNewFund] = useState(false);
   const [hiddenGoalIds, setHiddenGoalIds] = useLocalStorageSet(
     "ledgr:savings:hiddenFunds",
   );
@@ -202,20 +189,14 @@ export function SavingsContent() {
   const extraPaychecksRef = useRef<HTMLDivElement>(null);
   useScrollToFocus(extraPaychecksRef, useFocusMatch("extraPaychecks") !== null);
 
-  // ── Top-level form state (lives here to render in correct layout position) ──
-  const [newFund, setNewFund] = useState<NewFundForm>({
-    name: "",
-    targetAmount: "",
-    targetMode: "fixed",
-    targetDate: "",
-    parentGoalId: null,
-  });
-  const createGoal = trpc.savings.savingsGoals.create.useMutation({
-    onSuccess: () => {
-      utils.savings.invalidate();
-      setShowNewFund(false);
-    },
-  });
+  const {
+    showNewFund,
+    setShowNewFund,
+    newFund,
+    setNewFund,
+    createGoal,
+    createFund,
+  } = useNewFund();
   const { onUpdateTx: updateTxFn, isPending: updateTxPending } =
     useUpdatePlannedTx();
 
@@ -258,7 +239,6 @@ export function SavingsContent() {
   // ── Shared derived state ──
   const pool = buildSavingsPool(rawGoals, maxMonthlyFunding);
   const goalById = new Map(rawGoals.map((g) => [g.id, g]));
-  const settledOccurrences = buildSettledOccurrencesSet(plannedTransactions);
 
   const childGoalsByParent = new Map<number, typeof rawGoals>();
   for (const g of rawGoals) {
@@ -288,92 +268,19 @@ export function SavingsContent() {
     monthDates.push(new Date(now.getFullYear(), now.getMonth() + i, 1));
   }
 
-  // ── Derived pool growth from per-person paycheck raise rates ──
-  // Projects the monthly savings pool forward by applying each earner's stored
-  // raise rates to their current net pay. Assumes flat budget expenses.
   const startYear = now.getFullYear();
-  const derivedPoolByYear: Map<number, number> =
-    maxMonthlyFunding !== null && budgetMonthlyTotal !== null && paycheckData
-      ? computeDerivedPoolByYear(
-          paycheckData.people
-            .filter((p) => p.paycheck && p.job)
-            .map((p): PoolGrowthEarner => {
-              const pc = p.paycheck as {
-                netPay: number;
-                periodsPerYear: number;
-              };
-              const routing = (
-                p.job as {
-                  extraPaycheckRouting?: ExtraPaycheckRoutingData | null;
-                }
-              ).extraPaycheckRouting;
-              return {
-                netPay: pc.netPay,
-                periodsPerYear: pc.periodsPerYear,
-                // Use budgetPerMonth (regular checks only) to match how
-                // maxMonthlyFunding is computed — extra biweekly checks are
-                // routed separately, not budget income.
-                budgetPerMonth: (p as { budgetPerMonth?: number })
-                  .budgetPerMonth,
-                yearlyGrowth: routing?.yearlyGrowth,
-              };
-            }),
-          { startYear, projectionYears, maxMonthlyFunding, budgetMonthlyTotal },
-        )
-      : new Map();
-
-  function getAllocationForYear(baseAmount: number, year: number): number {
-    const projectedPool = derivedPoolByYear.get(year);
-    if (projectedPool === undefined) return baseAmount;
-    const refPool = derivedPoolByYear.get(startYear) ?? projectedPool;
-    if (refPool <= 0) return baseAmount;
-    return baseAmount * (projectedPool / refPool);
-  }
-
-  // ── Goal projections ──
-  const parentFundGoals = savings.goals.filter((goal) => {
-    const raw = goalById.get(goal.goalId);
-    return !raw?.parentGoalId;
-  });
-  const goalProjections: GoalProjection[] = parentFundGoals.map((goal) => {
-    const raw = goalById.get(goal.goalId);
-    const goalId = goal.goalId;
-    // The stored snapshot (goal.monthlyAllocation) is the source of truth even
-    // for percentage goals; it changes only on "Recalculate".
-    const baseAllocation = goal.monthlyAllocation;
-    const { balances, monthEvents, monthlyAllocations, hasOverride } =
-      projectGoalBalances(
-        {
-          id: goalId,
-          current: goal.current,
-          monthlyAllocation: baseAllocation,
-          currentMonthBudgeted: raw?.currentMonthBudgeted,
-        },
-        {
-          now,
-          projectionMonths,
-          plannedTransactions,
-          allocationOverrides,
-          settledOccurrences,
-          allocationForYear: getAllocationForYear,
-        },
-      );
-
-    return {
-      name: goal.name,
-      goalId,
-      current: goal.current,
-      target: goal.target,
-      targetMode: isTargetMode(raw?.targetMode) ? raw.targetMode : "fixed",
-      monthlyAllocation: baseAllocation,
-      monthlyAllocations,
-      balances,
-      monthEvents,
-      hasOverride,
-    };
-  });
-
-  goalProjections.sort((a, b) => b.monthlyAllocation - a.monthlyAllocation);
+  const derivedPoolByYear = poolByYearOf(
+    paycheckData,
+    maxMonthlyFunding,
+    budgetMonthlyTotal,
+    { startYear, projectionYears },
+  );
+  const goalProjections = goalProjectionsOf(
+    data,
+    derivedPoolByYear,
+    now,
+    projectionMonths,
+  );
 
   const totalMonthlyAllocation = goalProjections.reduce(
     (s, g) => s + g.monthlyAllocation,
@@ -390,33 +297,6 @@ export function SavingsContent() {
   const handleFundClick = (fundName: string) => {
     const gp = goalProjections.find((g) => g.name === fundName);
     if (gp) router.push(focusHref({ topic: "savingsGoal", goalId: gp.goalId }));
-  };
-
-  // ── Top-level form handlers ──
-  const handleCreateFund = () => {
-    if (!newFund.name) return;
-    createGoal.mutate(
-      {
-        name: newFund.name,
-        parentGoalId: newFund.parentGoalId ?? null,
-        targetAmount: newFund.targetAmount || null,
-        targetMode: newFund.targetMode,
-        targetDate: newFund.targetDate || null,
-        isActive: true,
-        priority: rawGoals.length,
-      },
-      {
-        onSuccess: () => {
-          setNewFund({
-            name: "",
-            targetAmount: "",
-            targetMode: "fixed",
-            targetDate: "",
-            parentGoalId: null,
-          });
-        },
-      },
-    );
   };
 
   // Stable wrappers for goal update callbacks (from FundManagementSection via ref)
@@ -735,7 +615,7 @@ export function SavingsContent() {
               <NewFundFormCard
                 newFund={newFund}
                 setNewFund={setNewFund}
-                onSubmit={handleCreateFund}
+                onSubmit={() => createFund(rawGoals.length)}
                 onCancel={() => setShowNewFund(false)}
                 isPending={createGoal.isPending}
                 availableParents={rawGoals
