@@ -9,7 +9,12 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import * as schema from "@/lib/db/schema-sqlite";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { seededPage } from "../baseline/screen-mount";
-import { mutationCalls, setQuery, utilsCalledPaths } from "./trpc-mock";
+import {
+  mutationCalls,
+  setQuery,
+  utilsCalledPaths,
+  utilsCalls,
+} from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -65,11 +70,19 @@ describe("Performance page", () => {
         year: 2026,
       }),
     );
+    setQuery("netWorth.portfolioSnapshots.getLatest", null);
     fireEvent.click(screen.getByRole("button", { name: "Close 2026" }));
     const step = within(await screen.findByRole("dialog"));
+    // With no snapshot, step 1 only goes on.
     fireEvent.click(await step.findByRole("button", { name: "Continue" }));
+    fireEvent.click(
+      await step.findByRole("button", { name: "Save and continue" }),
+    );
+    fireEvent.click(await step.findByRole("button", { name: "Continue" }));
+    const refreshed = utilsCalls("historical.invalidate").length;
     fireEvent.click(await step.findByRole("button", { name: "Close 2026" }));
     expect(mutationCalls("performance.finalizeYear")).toHaveLength(1);
+    expect(utilsCalls("historical.invalidate")).toHaveLength(refreshed + 1);
     expect(utilsCalledPaths()).toEqual([
       "assets.computeSummary.invalidate",
       "historical.invalidate",

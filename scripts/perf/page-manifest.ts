@@ -327,7 +327,12 @@ export const PAGES: ManifestPage[] = [
       call("investments.listPerformanceSuggestions", ({ year }) => ({ year })),
       call("investments.listBasisSuggestions", ({ year }) => ({ year })),
     ],
-    notOnLoad: { "performance.getYearCloseFigures": ON_DEMAND },
+    notOnLoad: {
+      "performance.getYearCloseFigures": ON_DEMAND,
+      "performance.performanceAccounts.list": ON_DEMAND,
+      "netWorth.listSnapshotTotals": ON_DEMAND,
+      "investments.listSnapshotSuggestions": ON_DEMAND,
+    },
   },
   {
     route: "/historical",

@@ -1,8 +1,40 @@
 /** What the "Close <year>" window says. `over` is whether the year's Dec 31 has come. */
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 
+export const CLOSE_YEAR_STEPS = [
+  "Balances",
+  "Money in and out",
+  "Cash, home and debts",
+  "Review and close",
+] as const;
+
 export const closeYearHelp = (year: number) =>
   `Records ${year}'s year-end figures and starts ${year + 1} from them. You can still correct a closed year in the Performance table.`;
+
+/** Before Dec 31: what closing now would record. */
+export const notOverWarning = (year: number, started: boolean) =>
+  started
+    ? `${year} isn't over yet. If you close it now, today's balances become its ending balances, and ${year + 1} starts from them.`
+    : `${year} hasn't started yet. Close it after December 31, ${year}.`;
+
+export const balancesIntro = (date: string, over: boolean) =>
+  over
+    ? `Enter what each account held on ${formatDate(date, "long")}. Your statements show it.`
+    : `Enter what each account holds today, ${formatDate(date, "long")}.`;
+
+export const BALANCES_NOTES = {
+  closedAccount: (year: number, over: boolean) =>
+    `An account marked closed counts as $0. If it ${over ? "held money on December 31" : "still holds money"}, reopen it, close ${year}, then mark it closed again.`,
+  noPermission:
+    "You don't have permission to save balances. Someone who does can save them on the Portfolio page. Or continue and type the ending balances in the next step.",
+  noSnapshot:
+    "There is no earlier snapshot to start from. Continue and type the ending balances in the next step.",
+  saved: (date: string, total: number) =>
+    `You already saved balances for ${formatDate(date, "long")}: ${formatCurrency(total)} in total. To change them, go to Portfolio → Snapshots.`,
+};
+
+export const moneyIntro = (year: number) =>
+  `Check what went into and came out of each account in ${year}.`;
 
 export const figuresIntro = (year: number, over: boolean) =>
   `These are the figures Ledgr has now. Change any that ${over ? `were different on December 31, ${year}` : "are wrong"}. Your changes apply to ${year} only.`;

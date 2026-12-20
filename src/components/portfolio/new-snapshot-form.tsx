@@ -20,6 +20,7 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
 import { SimplefinFillNote } from "@/components/portfolio/simplefin-fill-note";
+import { SnapshotDateAndNotes } from "@/components/portfolio/snapshot-date-and-notes";
 import {
   clearDraft,
   readDraft,
@@ -118,14 +119,19 @@ function groupFormRows(
 }
 
 export function NewSnapshotForm({
+  closing,
   onClose,
   onSaved,
 }: {
+  /** Closing a year: the day is fixed, and the rows start from that year's last snapshot. */
+  closing?: { year: number; date: string };
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { data: latestSnap, isLoading: loadingLatest } =
-    trpc.netWorth.portfolioSnapshots.getLatest.useQuery();
+    trpc.netWorth.portfolioSnapshots.getLatest.useQuery(
+      closing && { year: closing.year },
+    );
   const { data: perfAccounts, isLoading: loadingPerfAccounts } =
     trpc.performance.performanceAccounts.list.useQuery();
   const { data: people, isLoading: loadingPeople } =
@@ -166,7 +172,8 @@ export function NewSnapshotForm({
   >(new Map());
 
   const today = calendarDateOf(useToday());
-  const [snapshotDate, setSnapshotDate] = useState<string>(today);
+  const firstDate = closing?.date ?? today;
+  const [snapshotDate, setSnapshotDate] = useState<string>(firstDate);
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<AccountRow[] | null>(null);
   const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
@@ -207,8 +214,8 @@ export function NewSnapshotForm({
     didInit.current = true;
     setRows(buildInitialRows());
 
-    const dateTaken = (snapshotTotals ?? []).some((s) => s.date === today);
-    const draft = readDraft(today);
+    const dateTaken = (snapshotTotals ?? []).some((s) => s.date === firstDate);
+    const draft = readDraft(firstDate);
     if (draft && draft.rows.length > 0 && !dateTaken) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time init: surface a localStorage draft, same pattern as setRows above
       setPendingDraft(draft);
@@ -218,7 +225,7 @@ export function NewSnapshotForm({
     loadingPerfAccounts,
     buildInitialRows,
     snapshotTotals,
-    today,
+    firstDate,
   ]);
 
   const resumeDraft = useCallback(() => {
@@ -436,32 +443,14 @@ export function NewSnapshotForm({
         </div>
       )}
 
-      {/* Date + notes */}
-      <div className="flex items-end gap-4">
-        <div>
-          <label className="text-muted mb-1 block text-xs font-medium">
-            Snapshot Date
-          </label>
-          <input
-            type="date"
-            value={snapshotDate}
-            onChange={(e) => setSnapshotDate(e.target.value)}
-            className="border-strong rounded border px-2 py-1 text-sm"
-          />
-        </div>
-        <div className="flex-1">
-          <label className="text-muted mb-1 block text-xs font-medium">
-            Notes (optional)
-          </label>
-          <input
-            type="text"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="e.g. Monthly snapshot"
-            className="border-strong w-full rounded border px-2 py-1 text-sm"
-          />
-        </div>
-      </div>
+      {!closing && (
+        <SnapshotDateAndNotes
+          date={snapshotDate}
+          onDate={setSnapshotDate}
+          notes={notes}
+          onNotes={setNotes}
+        />
+      )}
 
       {/* Account rows — grouped by performance account */}
       <div>
@@ -655,7 +644,7 @@ export function NewSnapshotForm({
           onClick={onClose}
           className="text-muted hover:text-primary border-strong rounded border px-3 py-1.5 text-sm"
         >
-          Close
+          {closing ? "Cancel" : "Close"}
         </button>
         <button
           type="button"
@@ -663,7 +652,11 @@ export function NewSnapshotForm({
           disabled={createMutation.isPending || currentRows.length === 0}
           className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {createMutation.isPending ? "Saving..." : "Save Snapshot"}
+          {createMutation.isPending
+            ? "Saving..."
+            : closing
+              ? "Save and continue"
+              : "Save Snapshot"}
         </button>
       </div>
 

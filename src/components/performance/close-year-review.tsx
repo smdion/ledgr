@@ -1,6 +1,6 @@
 "use client";
 
-/** Closing a year, its review: everything the close records, read over before it is saved. */
+/** Closing a year, step 4: everything the close records, read over before it is saved. */
 
 import type { ReactNode } from "react";
 import { accountDisplayName, formatCurrency } from "@/lib/utils/format";
@@ -103,7 +103,7 @@ function FiguresToLookAt({
         ))}
       </ul>
       <p className="mt-1">
-        Fix them in Update Performance. Or close {year} as it is.
+        Go back to step 2 to fix them. Or close {year} as it is.
       </p>
     </div>
   );
@@ -218,7 +218,10 @@ export function CloseYearReview({
   const { grossIncome } = figures;
   return (
     <div className="space-y-4">
-      <p className="text-sm">Check these figures, then close {year}.</p>
+      <p className="text-sm">
+        Check these figures, then close {year}. To change one, go back to its
+        step.
+      </p>
       <WarningBox warnings={warnings} />
       <RowDifferences accounts={accounts} />
       <FiguresToLookAt accounts={accounts} year={year} />

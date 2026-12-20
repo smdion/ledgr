@@ -33,6 +33,7 @@ type EndingBalanceSource = "snapshot" | "manual";
 export function UpdatePerformanceForm({
   currentYear,
   accountRows: currentYearAccounts,
+  closing = false,
   onClose,
   onSaved,
 }: UpdatePerformanceFormProps) {
@@ -353,7 +354,7 @@ export function UpdatePerformanceForm({
   }, 0);
 
   const snapshotDate = yearSnap?.snapshot.snapshotDate ?? null;
-
+  const saveLabel = closing ? "Save and continue" : "Save Update";
   if (!rows) {
     return <p className="text-muted text-sm">Loading snapshot data...</p>;
   }
@@ -461,14 +462,13 @@ export function UpdatePerformanceForm({
         </span>
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="flex-1" />
+      <div className="flex items-center justify-end gap-3">
         <button
           type="button"
           onClick={onClose}
           className="text-muted hover:text-primary border-strong rounded border px-3 py-1.5 text-sm"
         >
-          Cancel
+          {closing ? "Back" : "Cancel"}
         </button>
         <button
           type="button"
@@ -476,7 +476,7 @@ export function UpdatePerformanceForm({
           disabled={batchMutation.isPending || currentRows.length === 0}
           className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {batchMutation.isPending ? "Saving..." : "Save Update"}
+          {batchMutation.isPending ? "Saving..." : saveLabel}
         </button>
       </div>
 

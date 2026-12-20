@@ -200,6 +200,8 @@ export type UpdateFormRow = {
 export type UpdatePerformanceFormProps = {
   currentYear: number;
   accountRows: AccountRow[];
+  /** Shown as a step of closing the year: its buttons go back and on. */
+  closing?: boolean;
   onClose: () => void;
   onSaved: () => void;
 };
