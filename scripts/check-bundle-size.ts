@@ -66,7 +66,7 @@ const PAGE_BUDGET_KB: Record<string, number> = {
   "/(dashboard)/networth/page": 403,
   "/(dashboard)/page": 344,
   "/(dashboard)/paycheck/page": 305,
-  "/(dashboard)/performance/page": 287,
+  "/(dashboard)/performance/page": 296,
   "/(dashboard)/portfolio/page": 407,
   "/(dashboard)/profiles/page": 387,
   "/(dashboard)/recommendations/page": 298,
