@@ -166,6 +166,47 @@ describe("holding periods", () => {
     });
     expect(b.id).toBe(a.id);
   });
+
+  it("deletes an entered period with its weights; an inferred one stays", async () => {
+    const db = ctx.db;
+    const stored = () =>
+      db
+        .select()
+        .from(sqliteSchema.holdingPeriods)
+        .all()
+        .map((p) => p.id);
+    const weightsOf = (id: number) =>
+      db
+        .select()
+        .from(sqliteSchema.holdingPeriodWeights)
+        .all()
+        .filter((w) => w.holdingPeriodId === id);
+    const { id: entered } = await ctx.caller.investments.saveHoldingPeriod({
+      id: null,
+      performanceAccountId: perf,
+      start: "2015-01-01",
+      end: "2015-12-31",
+      notes: null,
+      weights: [{ securityId: fundA, weight: 1 }],
+    });
+    const inferred = db
+      .insert(sqliteSchema.holdingPeriods)
+      .values({
+        performanceAccountId: perf,
+        startDate: "2016-01-01",
+        endDate: "2016-12-31",
+        basis: "inferred",
+      })
+      .returning()
+      .get().id;
+    expect(weightsOf(entered!)).toHaveLength(1);
+
+    await ctx.caller.investments.deleteHoldingPeriod({ id: entered! });
+    await ctx.caller.investments.deleteHoldingPeriod({ id: inferred });
+    expect(stored()).not.toContain(entered);
+    expect(weightsOf(entered!)).toEqual([]);
+    expect(stored()).toContain(inferred);
+  });
 });
 
 describe("holding periods — an account reported per part", () => {

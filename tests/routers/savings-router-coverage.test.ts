@@ -2111,6 +2111,104 @@ describe("savings.extraPaycheckRouting", () => {
     expect(baseNetPayPerCheck).toBe(3876.15);
   });
 
+  describe("a month's override, and pausing", () => {
+    // One check is $3,876.15 (pinned above); no pay growth, so every year's is.
+    // Its own funds: other jobs' checks go to the suite's.
+    let goalId: number;
+    let otherGoalId: number;
+    const amounts = (goal: number) =>
+      db
+        .select()
+        .from(sqliteSchemaTables.savingsPlannedTransactions)
+        .all()
+        .filter((t) => t.source === "rule" && t.goalId === goal)
+        .map((t) => [t.transactionDate.slice(0, 7), Number(t.amount)] as const)
+        .sort(([a], [b]) => a.localeCompare(b));
+    const incomeMonths = () =>
+      db
+        .select()
+        .from(sqliteSchemaTables.budgetIncomeAdjustments)
+        .all()
+        .filter((r) => r.jobId === jobId)
+        .map((r) => [r.monthDate.slice(0, 7), Number(r.amount)] as const)
+        .sort(([a], [b]) => a.localeCompare(b));
+
+    beforeAll(async () => {
+      goalId = seedSavingsGoal(db, { name: "Rule fund" });
+      otherGoalId = seedSavingsGoal(db, { name: "Override fund" });
+      await caller.savings.extraPaycheckRouting.save({
+        jobId,
+        rules: [{ from: "2025-01", to: null, splits: [{ goalId, pct: 100 }] }],
+      });
+    });
+
+    it("saveOverride re-splits one month only; null puts the rule back", async () => {
+      const before = amounts(goalId);
+      expect(before.length).toBeGreaterThan(1);
+      const month = before[0]![0];
+      await caller.savings.extraPaycheckRouting.saveOverride({
+        jobId,
+        month,
+        splits: [
+          { goalId, pct: 25 },
+          { goalId: otherGoalId, pct: 75 },
+        ],
+      });
+      // 25% is 969.0375 and 75% is 2,907.1125, each to the cent.
+      expect(amounts(goalId)).toEqual([[month, 969.04], ...before.slice(1)]);
+      expect(amounts(otherGoalId)).toEqual([[month, 2907.11]]);
+
+      // Saving the same month again replaces its override.
+      await caller.savings.extraPaycheckRouting.saveOverride({
+        jobId,
+        month,
+        splits: [{ goalId: otherGoalId, pct: 100 }],
+      });
+      expect(getRouting(jobId)?.overrides).toEqual([
+        { month, splits: [{ goalId: otherGoalId, pct: 100 }] },
+      ]);
+      expect(amounts(otherGoalId)).toEqual([[month, 3876.15]]);
+
+      await expect(
+        caller.savings.extraPaycheckRouting.saveOverride({
+          jobId,
+          month,
+          splits: [{ goalId, pct: 90 }],
+        }),
+      ).rejects.toThrow(/add up to 100%/);
+
+      await caller.savings.extraPaycheckRouting.saveOverride({
+        jobId,
+        month,
+        splits: null,
+      });
+      expect(amounts(goalId)).toEqual(before);
+      expect(amounts(otherGoalId)).toEqual([]);
+    });
+
+    it("setEnabled false moves the money to budget income, keeping the rules; true moves it back", async () => {
+      const before = amounts(goalId);
+      expect(before[0]![1]).toBe(3876.15);
+      expect(incomeMonths()).toEqual([]);
+      const { rules } = getRouting(jobId)!;
+
+      await caller.savings.extraPaycheckRouting.setEnabled({
+        jobId,
+        enabled: false,
+      });
+      expect(amounts(goalId)).toEqual([]);
+      expect(incomeMonths()).toEqual(before);
+      expect(getRouting(jobId)).toMatchObject({ rules, enabled: false });
+
+      await caller.savings.extraPaycheckRouting.setEnabled({
+        jobId,
+        enabled: true,
+      });
+      expect(amounts(goalId)).toEqual(before);
+      expect(incomeMonths()).toEqual([]);
+    });
+  });
+
   it("list resolves live from the job's own column when no routing rule has ever been saved for it", async () => {
     const personId = await seedPerson(db, "FreshRoutingPerson");
     const freshJobId = seedJob(db, personId, {
