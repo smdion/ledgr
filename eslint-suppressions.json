@@ -5050,16 +5050,13 @@
   },
   "src/server/services/projection/engine-payload/build-engine-payload.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 25
-    },
-    "ratchet/no-guarded-division": {
-      "count": 1
+      "count": 23
     }
   },
   "src/lib/pure/contributions/cap-contributions.ts": {
@@ -5104,6 +5101,17 @@
       "count": 7
     },
     "ratchet/no-unregistered-fallback": {
+      "count": 1
+    }
+  },
+  "src/server/services/projection/engine-payload/savings-defaults.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "ratchet/no-abbreviation": {
+      "count": 2
+    },
+    "ratchet/no-guarded-division": {
       "count": 1
     }
   },

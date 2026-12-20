@@ -39,8 +39,6 @@ import {
 } from "@/lib/pure/household/retirement-profile";
 import type { AccountCategory } from "@/lib/config/account-types";
 import {
-  getAllCategories,
-  categoriesWithTaxPreference,
   getDefaultAccumulationOrder,
   isRetirementMoney,
 } from "@/lib/config/account-types";
@@ -63,6 +61,7 @@ import { projectionJobs } from "@/lib/pure/household/profiles";
 import { payloadJobYears } from "./job-years";
 import { payByJob, salariesByPerson } from "./pay";
 import { growthSettings } from "./growth-settings";
+import { splitsOf } from "./savings-defaults";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
 import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
@@ -425,23 +424,6 @@ export async function buildEnginePayload(
 
   // Account splits derived from actual contribution amounts
   const noContribData = totalRealContrib <= 0;
-  const splitsOf = (summaries: typeof contribByCategory) => {
-    const total = sumBy(Object.values(summaries), (c) => c.annual);
-    return {
-      accountSplits: Object.fromEntries(
-        getAllCategories().map((cat) => [
-          cat,
-          total > 0 ? summaries[cat].annual / total : 0,
-        ]),
-      ) as Record<AccountCategory, number>,
-      taxSplits: Object.fromEntries(
-        categoriesWithTaxPreference().map((cat) => [
-          cat,
-          summaries[cat].rothFraction,
-        ]),
-      ) as Partial<Record<AccountCategory, number>>,
-    };
-  };
   const realSplits = splitsOf(contribByCategory);
 
   // Year 0's retirement rate is its age step's, a profile switch's rule.
