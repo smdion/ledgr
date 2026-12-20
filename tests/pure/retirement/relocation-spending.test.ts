@@ -54,12 +54,13 @@ describe("relocationExpenseSchedule", () => {
     const [, y2027, y2028] = from(2026);
     expect(y2027).toEqual({
       year: 2027,
-      value: 3000 * 1.03 + 100,
+      value: 3000 * 1.03 + 103,
       nominal: true,
     });
     expect(y2028).toEqual({
       year: 2028,
-      value: 4000 * 1.03 ** 2 * 0.75 + 100,
+      // Upkeep grows with inflation: 100 × 1.0609.
+      value: 4000 * 1.03 ** 2 * 0.75 + 106.09,
       nominal: true,
     });
   });
@@ -83,9 +84,10 @@ describe("relocationExpenseSchedule", () => {
       )(2029)[0]!.value;
     const budget = 4000 * 1.03 ** 3 * 0.75;
     expect(spends(2027)).toBe(budget);
-    // Dated in the move year, or before year 0: $300 of loan and $100 of upkeep.
-    expect(spends(2029)).toBe(budget + 400);
-    expect(spends(2025)).toBe(budget + 400);
+    // Dated in the move year, or before year 0: $300 of loan, flat, and $100 of upkeep grown
+    // 3 years from year 0 at 3%, $109.27.
+    expect(spends(2029)).toBe(budget + 409.27);
+    expect(spends(2025)).toBe(budget + 409.27);
   });
 
   it("inflates an adjustment as it inflates the budget, with no loan ending", () => {

@@ -71,16 +71,17 @@ export function precomputePurchases(
   });
 }
 
-/** Get total monthly cost from purchases active in a given year. */
+/** A year's monthly cost of the purchases made by then: loan payments, flat, and ongoing costs,
+ *  typed in today's dollars and grown by `priceIndex` (1 = today's dollars). */
 export function purchaseMonthlyForYear(
   year: number,
   pcs: PurchasePrecomputed[],
+  priceIndex: number,
 ): number {
   let total = 0;
   for (const pc of pcs) {
     if (year < pc.purchaseYear) continue;
-    // Ongoing costs from purchase year onward
-    total += pc.ongoingMonthlyCost;
+    total += pc.ongoingMonthlyCost * priceIndex;
     // Loan payments for years within the loan term
     if (year >= pc.paymentStartYear && year < pc.paymentEndYear) {
       total += pc.monthlyPayment;
@@ -103,12 +104,11 @@ export function purchasePortfolioImpactForYear(
   return roundToCents(impact);
 }
 
-/** Steady-state monthly cost: ongoing costs + loan payments for loans still active at the last purchase year. */
+/** Steady-state monthly cost in today's dollars: ongoing costs + loan payments for loans still active at the last purchase year. */
 export function steadyStateMonthly(pcs: PurchasePrecomputed[]): number {
   if (pcs.length === 0) return 0;
-  // Use the max purchase year as the reference point for "steady state"
   const maxYear = Math.max(...pcs.map((pc) => pc.purchaseYear));
-  return purchaseMonthlyForYear(maxYear, pcs);
+  return purchaseMonthlyForYear(maxYear, pcs, 1);
 }
 
 /**
@@ -370,7 +370,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
         ? adjustmentMap.get(year)!
         : relocationMonthlyExpenses;
       const relocAnnualThisYear = roundToCents(relocMonthly * 12);
-      purchaseMonthly = purchaseMonthlyForYear(year, made);
+      purchaseMonthly = purchaseMonthlyForYear(year, made, 1);
       const purchaseAnnualCost = roundToCents(purchaseMonthly * 12);
       purchaseImpact = purchasePortfolioImpactForYear(year, made);
 

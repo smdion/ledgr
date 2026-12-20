@@ -954,7 +954,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     it("a loan taken while working is charged once a year: in the budget while working, then as an expense", async () => {
       const spy = vi.spyOn(engine, "calculateProjection");
       try {
-        // $60,000 over 40 years at 0% is $125 a month, and $75 of upkeep: $2,400 a year.
+        // $60,000 over 40 years at 0% is $125 a month, and $75 of upkeep, growing 3% a year.
         const { at, years } = await runs((y) => ({
           purchase: (year) => ({
             ...cash(year),
@@ -974,17 +974,18 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
           years.filter((y) => y >= at),
         );
         const charged = input.oneTimeExpenses!.map((e) => [e.year, e.amount]);
-        expect(charged[0]).toEqual([lastWorking + 1, 2400]);
-        // The loan's 40th year is at + 39; after it, only $900 of upkeep a year.
-        expect(charged).toEqual(
+        // The loan's 40th year is at + 39; after it, only the upkeep.
+        expect(charged.map(([year]) => year)).toEqual(
           Array.from(
             { length: input.projectionEndYear - lastWorking },
-            (_, i) => {
-              const year = lastWorking + 1 + i;
-              return [year, year < at + 40 ? 2400 : 900];
-            },
+            (_, i) => lastWorking + 1 + i,
           ),
         );
+        for (const [year, amount] of charged)
+          expect(amount).toBeCloseTo(
+            (year! < at + 40 ? 1500 : 0) + 900 * 1.03 ** (year! - years[0]!),
+            0,
+          );
       } finally {
         spy.mockRestore();
       }

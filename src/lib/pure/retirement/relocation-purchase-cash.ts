@@ -17,35 +17,36 @@ import {
 } from "@/lib/pure/retirement/relocation";
 import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases";
 import type { RelocationLargePurchase } from "@/lib/pure/retirement/relocation.types";
+import { flatDeflator } from "@/lib/pure/simulation/dollars";
 import { roundToCents } from "@/lib/utils/math";
 
 type RunYears = Pick<
   ProjectionInput,
   | "asOfDate"
+  | "inflationRate"
   | "retirementYear"
   | "retirementYearWorkMonths"
   | "projectionEndYear"
 >;
 
 /** A year's purchase money: its purchases' net cash, less, in a retirement year, the retired
- *  months' loan payments and upkeep of every purchase made by then. One figure, so a sale pays
- *  its own year's payments first. Its label names the purchases behind it. */
+ *  months' loan payments and upkeep (grown by `priceIndex`) of every purchase made by then. One
+ *  figure, so a sale pays its own year's payments first. Its label names the purchases behind it. */
 function yearMoney(
   purchases: readonly RelocationLargePurchase[],
   purchased: ReturnType<typeof precomputePurchases>,
   run: RunYears,
   year: number,
+  priceIndex: number,
 ) {
   const retired = !isWorkingYear(run, year);
-  const monthly = retired ? purchaseMonthlyForYear(year, purchased) : 0;
+  const monthlyOf = (bought: typeof purchased) =>
+    retired ? purchaseMonthlyForYear(year, bought, priceIndex) : 0;
+  const monthly = monthlyOf(purchased);
   const running = monthly * MONTHS_PER_YEAR * retiredShareOfYear(run, year);
   const net = purchasePortfolioImpactForYear(year, purchased) - running;
   const label = purchases
-    .filter(
-      (p, i) =>
-        p.purchaseYear === year ||
-        (retired && purchaseMonthlyForYear(year, [purchased[i]!]) > 0),
-    )
+    .filter((p, i) => p.purchaseYear === year || monthlyOf([purchased[i]!]) > 0)
     .map((p) => p.name)
     .join(", ");
   return { net: roundToCents(net), label };
@@ -64,10 +65,18 @@ export function purchaseCash(
   ): Pick<ProjectionInput, "oneTimeExpenses" | "accumulationOverrides"> => {
     const oneTimeExpenses: OneTimeExpense[] = [];
     const gains: AccumulationOverride[] = [];
-    const made = purchasesOfMove(purchases, start, run.asOfDate.getFullYear());
+    const yearZero = run.asOfDate.getFullYear();
+    const prices = flatDeflator(yearZero, run.inflationRate);
+    const made = purchasesOfMove(purchases, start, yearZero);
     const purchased = precomputePurchases(made);
     for (let year = start; year <= run.projectionEndYear; year++) {
-      const { net, label } = yearMoney(made, purchased, run, year);
+      const { net, label } = yearMoney(
+        made,
+        purchased,
+        run,
+        year,
+        prices.indexOf(year),
+      );
       if (net < 0) oneTimeExpenses.push({ year, amount: -net, label });
       if (net > 0) gains.push({ year, lumpSums: [gainLumpSum(net, label)] });
     }

@@ -223,7 +223,7 @@ export function relocationExpenseSchedule(
       : (spending.annual / 12) *
         inflation(y) *
         budgetShareLeft(base.expenseEndings, "accumulation", y);
-    return spent + purchaseMonthlyForYear(y, made);
+    return spent + purchaseMonthlyForYear(y, made, inflation(y));
   };
   // Stops at the first retirement year: a budget override there replaces the seeded
   // retirement budget (and later years inflate from it).

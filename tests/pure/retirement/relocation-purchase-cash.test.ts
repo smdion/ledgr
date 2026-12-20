@@ -39,6 +39,7 @@ const purchases = [
   { name: "Hut", purchaseYear: 2070, purchasePrice: 500 },
 ];
 const run = {
+  inflationRate: 0,
   asOfDate: new Date(2029, 0, 1),
   retirementYear: 2040,
   projectionEndYear: 2065,
@@ -152,9 +153,10 @@ describe("purchaseCash, a retirement year's loan payments and upkeep", () => {
     asOfDate: Date;
     retirementYear: number;
     retirementYearWorkMonths?: Record<number, number>;
+    inflationRate?: number;
   }) =>
     Object.fromEntries(
-      purchaseCash(van, { ...dates, projectionEndYear: 2034 })
+      purchaseCash(van, { inflationRate: 0, ...dates, projectionEndYear: 2034 })
         .from(dates.asOfDate.getFullYear(), [])
         .oneTimeExpenses!.map((e) => [e.year, e.amount]),
     );
@@ -173,6 +175,22 @@ describe("purchaseCash, a retirement year's loan payments and upkeep", () => {
       2032: 8400,
       2033: 8400,
       2034: 1200,
+    });
+  });
+
+  it("upkeep grows with inflation from year 0; the loan payments stay flat", () => {
+    const charged = amounts({
+      asOfDate: new Date(2030, 0, 1),
+      retirementYear: 2030,
+      inflationRate: 0.1,
+    });
+    // 600 a month flat, and 100 grown at 10% a year: 100, 110, 121, 133.10, then the upkeep alone.
+    expect(charged).toEqual({
+      2030: 8400,
+      2031: 8520,
+      2032: 8652,
+      2033: 8797.2,
+      2034: 1756.92,
     });
   });
 
@@ -198,6 +216,7 @@ describe("purchaseCash, a retirement year's loan payments and upkeep", () => {
     const { oneTimeExpenses } = purchaseCash(
       [...van, financed("Car", 2027), financed("Boat", 2033)],
       {
+        inflationRate: 0,
         asOfDate: new Date(2026, 0, 1),
         retirementYear: 2030,
         projectionEndYear: 2034,
