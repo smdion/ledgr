@@ -260,7 +260,7 @@
     "src/lib/pure/budget/annual-total.ts": 48,
     "src/lib/pure/contributions/account-type-snapshots.ts": 172,
     "src/lib/pure/contributions/accumulation-order.ts": 28,
-    "src/lib/pure/contributions/cap-pass.ts": 186,
+    "src/lib/pure/contributions/cap-pass.ts": 177,
     "src/lib/pure/contributions/category-totals.ts": 135,
     "src/lib/pure/contributions/contribution-amount.ts": 77,
     "src/lib/pure/contributions/contribution-caps.ts": 507,

@@ -5,7 +5,10 @@
  */
 import "../../../helpers/setup-mocks";
 import { describe, it, expect } from "vitest";
-import { capEffectiveContribs } from "@/lib/pure/contributions/cap-pass";
+import {
+  capEffectiveContribs,
+  type CapPassRow,
+} from "@/lib/pure/contributions/cap-pass";
 import {
   capAtYearRate,
   capForRequest,
@@ -410,22 +413,69 @@ describe("withLeftThisYear — engine year 0 for a job starting or ending this y
     taxYear: 2030,
     asOf: new Date(2030, 7, 14),
   };
-  const left = (startDate: string, hsa: typeof hsaRow = hsaRow) => {
-    const job = jobAt(1, { startDate, endDate: null }, "monthly");
-    const pay = { job, salary: 120000, bonusGross: 0, totalComp: 120000 };
+  type HsaRow = Omit<typeof hsaRow, "contributionMethod" | "jobId"> &
+    Pick<CapPassRow, "contributionMethod" | "jobId">;
+  const leftOf = (startDate: string, rows: CapPassRow[], bonusGross = 0) => {
+    const base = jobAt(1, { startDate, endDate: null }, "monthly");
+    const job = bonusGross ? { ...base, bonusMonth: 12 } : base;
+    const totalComp = 120000 + bonusGross;
+    const pay = { job, salary: 120000, bonusGross, totalComp };
     const ctx = { ...household, activeJobs: [job], jobSalaries: [pay] };
-    const [row] = withLeftThisYear(
-      capEffectiveContribs([hsa], ctx),
+    return withLeftThisYear(
+      capEffectiveContribs(rows, ctx),
       household,
       [job],
       [pay],
-    );
-    return row!.partYear?.[2030]?.left;
+    ).map((row) => row.partYear?.[2030]?.left);
   };
-  it("the person's own row still runs on the next job, which the Projection follows", () => {
-    // A known overcount (LIM-22): a whole year's 12 x $500, held to the $4,000 limit. The job's
-    // 3 checks pay $1,500.
-    expect(left("2030-10-01", { ...hsaRow, jobId: null })).toBeCloseTo(4000, 2);
+  const left = (startDate: string, hsa: HsaRow = hsaRow) =>
+    leftOf(startDate, [hsa])[0];
+  const ownRow: HsaRow = { ...hsaRow, jobId: null, isPayrollDeducted: false };
+  it("a person's own per-paycheck row pays on their next job's checks this year", () => {
+    // October to December: 3 checks x $500, not a whole year's $6,000 held to $4,000.
+    expect(left("2030-10-01", ownRow)).toBeCloseTo(1500, 2);
+  });
+  it("their own percent of pay counts that job's checks too", () => {
+    // 5% of $10,000 a check x 3 checks.
+    const percent: HsaRow = {
+      ...ownRow,
+      contributionMethod: "percent_of_salary",
+      contributionValue: "5",
+    };
+    expect(left("2030-10-01", percent)).toBeCloseTo(1500, 2);
+  });
+  it("a bonus check paid this year keeps its whole part", () => {
+    // 5% of $10,000 x 3 checks, and 5% of a $20,000 December bonus.
+    const withBonus: CapPassRow = {
+      ...ownRow,
+      contributionMethod: "percent_of_salary",
+      contributionValue: "5",
+      isPayrollDeducted: true,
+      fromBonus: true,
+    };
+    const [both] = leftOf("2030-10-01", [withBonus], 20000);
+    expect(both).toBeCloseTo(2500, 2);
+  });
+  it("a next job that starts next year pays nothing on it this year", () => {
+    const own: HsaRow = { ...ownRow, contributionValue: "300" };
+    expect(left("2031-01-01", own)).toBeCloseTo(0, 2);
+  });
+  it("beside a job started July 1, it counts the four checks left, not a year less two", () => {
+    // $300 x 4; a whole year's $3,600 less two of six checks read $2,400.
+    const own: HsaRow = { ...ownRow, contributionValue: "300" };
+    expect(left("2030-07-01", own)).toBeCloseTo(1200, 2);
+  });
+  it("it leaves the limit's room its checks don't use to the job's own row", () => {
+    // 3 checks of $500 and 3 of $700: $3,600, within $4,000, so neither is cut.
+    const own: HsaRow = { ...ownRow, id: 2 };
+    const paid: HsaRow = { ...hsaRow, contributionValue: "700" };
+    const [job, mine] = leftOf("2030-10-01", [paid, own]);
+    expect(job).toBeCloseTo(2100, 2);
+    expect(mine).toBeCloseTo(1500, 2);
+  });
+  it("a monthly amount of their own isn't counted by checks", () => {
+    const monthly: HsaRow = { ...ownRow, contributionMethod: "fixed_monthly" };
+    expect(left("2030-10-01", monthly)).toBeCloseTo(4000, 2);
   });
   it("a job started July 1: this year's 3,000, less two of its six checks paid by August 14", () => {
     expect(left("2030-07-01")).toBeCloseTo(2000, 2);

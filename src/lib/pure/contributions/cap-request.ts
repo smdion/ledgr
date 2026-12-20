@@ -257,6 +257,12 @@ export function partYearJob<J extends JobRef & JobLike>(
   return row.jobId === null && ends ? undefined : job;
 }
 
+/** Whether a row's amount is per check: a set amount, or a percent of pay (an absent method's). */
+const isPaidByCheck = ({ contributionMethod }: CapPassRow) =>
+  contributionMethod === null ||
+  contributionMethod === "percent_of_salary" ||
+  contributionMethod === "fixed_per_period";
+
 /** Engine year 0's `partYear` entry by each row's job's checks (partYearJob): its share left and
  *  paid, jobChecksLeft (the contribution pages' too); a limited row's money left, capped less
  *  configured × checks paid (the late-year rule). No schedule (a joint row): by months. */
@@ -276,7 +282,17 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   const asOf = payCalendarDay(household.asOf);
   const year = asOf.getFullYear();
   const input = thisYearInput(rows, household, jobs, asOf, jobs, payOf);
-  const thisYear = capEffectiveContribs(rows, { ...household, ...input });
+  // A row with no job of its own, paid by the check, runs on the checks its person's job pays.
+  const ownRowShares = new Map<number, number>();
+  for (const r of rows) {
+    const job = r.jobId === null ? partYearJob(r, jobs, year) : undefined;
+    if (!job?.payPeriod || !isPaidByCheck(r)) continue;
+    const held = heldInYear(job, year);
+    const { share } = jobCheckShare(job, job.payPeriod, asOf);
+    ownRowShares.set(r.id, held ? share : 0);
+  }
+  const context = { ...household, ...input, ownRowShares };
+  const thisYear = capEffectiveContribs(rows, context);
   return rows.map((r, k) => {
     const job = partYearJob(r, jobs, year);
     if (!job?.payPeriod) return r;

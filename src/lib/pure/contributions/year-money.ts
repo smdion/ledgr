@@ -4,9 +4,9 @@ import {
   matchDeferralRoom,
 } from "./employer-match";
 import type { CapPassed } from "./contribution-caps";
-import type { ContributionRow, JobRef } from "./contribution-rows";
+import type { ContributionRow } from "./contribution-rows";
 import { matchDollarsRow } from "./groupable-match-row";
-import { type CapJobPay, rowAmountsOverChecks } from "./this-year-amounts";
+import { type RowChecks, rowAmountsOverChecks } from "./this-year-amounts";
 
 type RowAmounts = {
   annualById: ReadonlyMap<number, number>;
@@ -55,19 +55,14 @@ export type RowYearMoney = {
 export function rowYearMoney(
   rows: readonly ContributionRow[],
   all: RowAmounts,
-  ctx: {
-    activeJobs: readonly JobRef[];
-    jobSalaries: readonly CapJobPay[];
-    limits: Readonly<Record<string, number>>;
-  },
+  ctx: RowChecks & { limits: Readonly<Record<string, number>> },
   factorOf: (id: number) => number,
   capped: readonly CapRoomFields[],
 ): Map<number, RowYearMoney> {
-  const regular = rowAmountsOverChecks(
-    rows,
-    ctx.activeJobs,
-    ctx.jobSalaries.map((js) => ({ ...js, bonusGross: 0 })),
-  );
+  const regular = rowAmountsOverChecks(rows, {
+    ...ctx,
+    jobSalaries: ctx.jobSalaries.map((js) => ({ ...js, bonusGross: 0 })),
+  });
   const capsById = new Map(capped.map((c) => [c.id, c]));
   const roomOf = matchDeferralRoom(
     rows.map((r) => {

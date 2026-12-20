@@ -12,19 +12,17 @@ import {
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { sumBy } from "@/lib/utils/math";
 import { jobPay, planFields } from "./annual-additions";
-import type { JobRef, ContributionRow } from "./contribution-rows";
+import type { ContributionRow } from "./contribution-rows";
 import {
-  type CapJobPay,
   type CapPassPerson,
+  type RowChecks,
   rowAmountsOverChecks,
 } from "./this-year-amounts";
 import { matchWithCuts, rowYearMoney } from "./year-money";
 
 export type CappedRowFields = CapPassed;
 
-export type CapPassContext = {
-  activeJobs: readonly JobRef[];
-  jobSalaries: readonly CapJobPay[];
+export type CapPassContext = RowChecks & {
   people: readonly CapPassPerson[];
   limits: Record<string, number>;
   filingStatus: string;
@@ -33,10 +31,7 @@ export type CapPassContext = {
 
 /** What the pass needs from the household, the same for every row set in a request (this tax
  *  year) whichever profile's pay applies; CapRequestHousehold adds its date (capForRequest). */
-export type CapPassHousehold = Omit<
-  CapPassContext,
-  "activeJobs" | "jobSalaries"
->;
+export type CapPassHousehold = Omit<CapPassContext, keyof RowChecks>;
 export type CapRequestHousehold = CapPassHousehold & { asOf: Date };
 
 /** The fields of an effective row the pass reads (DB, profile, sandbox, engine rows). */
@@ -102,11 +97,7 @@ export function capPassWithYearMoney<R extends CapPassRow>(
     return r as R;
   });
   const passRows = configured.map(asContributionRow);
-  const amounts = rowAmountsOverChecks(
-    passRows,
-    ctx.activeJobs,
-    ctx.jobSalaries,
-  );
+  const amounts = rowAmountsOverChecks(passRows, ctx);
   const { annualById } = amounts;
   const matchCut = matchWithCuts(passRows, amounts, ctx.limits, () => null);
   const matchAt = (scaled: ReadonlySet<number>, factor: number) =>
