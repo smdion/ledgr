@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**432 procedures across 33 routers.**
+**433 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -386,6 +386,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `savings.allocationOverrides.upsert`                   | mutation | `savingsProcedure`   | `savings/allocation-overrides.ts`   | Set one fund's allocation for one month; returns the row.                                                                                                                                                                                                    |
 | `savings.allocationOverrides.upsertMonth`              | mutation | `savingsProcedure`   | `savings/allocation-overrides.ts`   | Atomically upsert overrides for ALL goals in a single month (pool-constrained).                                                                                                                                                                              |
 | `savings.allocationOverrides.upsertMonthRange`         | mutation | `savingsProcedure`   | `savings/allocation-overrides.ts`   | Atomically upsert overrides for ALL goals across a month range (fill-forward).                                                                                                                                                                               |
+| `savings.computeMonthlyLeft`                           | query    | `protectedProcedure` | `savings/summary.ts`                | What the active budget leaves a month before savings goals, as the Savings page shows it; null with no budget or no paycheck.                                                                                                                                |
 | `savings.computeSummary`                               | query    | `protectedProcedure` | `savings/summary.ts`                | The Savings page: each fund with its resolved monthly funding and budget-API link, the emergency fund, planned transactions with their settled months, and allocation overrides.                                                                             |
 | `savings.convertBudgetItemToGoal`                      | mutation | `savingsProcedure`   | `savings/goals.ts`                  | Convert a budget item into a savings goal, transferring the API category link.                                                                                                                                                                               |
 | `savings.convertGoalToBudgetItem`                      | mutation | `savingsProcedure`   | `savings/goals.ts`                  | Convert a savings goal into a budget item, transferring the API category link.                                                                                                                                                                               |

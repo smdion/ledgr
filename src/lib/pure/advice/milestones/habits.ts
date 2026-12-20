@@ -14,6 +14,7 @@ import {
   formatSavingsRate,
 } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
+import { budgetFitOf } from "@/lib/pure/advice/budget-fit";
 import { EFUND_TEXT, efundWords } from "@/lib/pure/savings/efund-words";
 import { meetsRaiseRule } from "@/lib/pure/household/raise-history";
 import { recentCoveredMonths } from "@/lib/pure/investments/always-buying";
@@ -59,10 +60,8 @@ export function savingsRate(input: MilestoneInput): MilestoneResult {
       .join(" · "),
     nextStep: met
       ? null
-      : `Save ${formatCurrency(gapPerMonth)} more a month to reach a ${formatSavingsRate(MONEY_GUY_SAVINGS_RATE)} savings rate${(() => {
-          const first = whereToSaveFirst(input);
-          return first ? ` — ${first}` : "";
-        })()}`,
+      : `Save ${formatCurrency(gapPerMonth)} more a month to reach a ${formatSavingsRate(MONEY_GUY_SAVINGS_RATE)} savings rate${whereToSaveFirst(input)}`,
+    budgetFit: met ? undefined : budgetFitOf(gapPerMonth, input.budgetLeft),
     impact: met ? null : { kind: "perYear", amount: gapPerMonth * 12 },
   });
 }
@@ -259,19 +258,19 @@ export function emergencyFund(
 
 /** Where a household short of its savings target should start: the
  *  employer match it's missing, then the account with the most IRS room. */
-function whereToSaveFirst(input: MilestoneInput): string | null {
+function whereToSaveFirst(input: MilestoneInput): string {
   const shortfall = [...(input.match?.shortfalls ?? [])].sort(
     (a, b) => b.missed - a.missed,
   )[0];
   if (shortfall)
-    return `start with the employer match in ${shortfall.owner} ${shortfall.label}`;
+    return ` — start with the employer match in ${shortfall.owner} ${shortfall.label}`;
   const room = (input.limits ?? [])
     .map((r) => ({ r, room: r.limit - r.contributed }))
     .filter((x) => x.room >= 1)
     .sort((a, b) => b.room - a.room)[0];
   return room
-    ? `${room.r.owner} ${room.r.label} has ${formatCurrency(room.room)} of IRS room this year`
-    : null;
+    ? ` — ${room.r.owner} ${room.r.label} has ${formatCurrency(room.room)} of IRS room this year`
+    : "";
 }
 
 // --- r/personalfinance ---
@@ -304,10 +303,8 @@ export function pfRetirementRate(input: MilestoneInput): MilestoneResult {
     ].join(" · "),
     nextStep: met
       ? null
-      : `Put ${formatCurrency(gapPerMonth)} more a month into retirement accounts to reach ${formatSavingsRate(PF_RETIREMENT_RATE.min)} of pre-tax income${(() => {
-          const first = whereToSaveFirst(input);
-          return first ? ` — ${first}` : "";
-        })()}`,
+      : `Put ${formatCurrency(gapPerMonth)} more a month into retirement accounts to reach ${formatSavingsRate(PF_RETIREMENT_RATE.min)} of pre-tax income${whereToSaveFirst(input)}`,
+    budgetFit: met ? undefined : budgetFitOf(gapPerMonth, input.budgetLeft),
     impact: met ? null : { kind: "perYear", amount: gapPerMonth * 12 },
   });
 }

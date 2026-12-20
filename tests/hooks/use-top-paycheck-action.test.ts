@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { useTopPaycheckAction } from "@/lib/hooks/use-recommendations";
+import { useTopPaycheckAction } from "@/lib/hooks/use-top-paycheck-action";
 import { resetTrpcMock, setQuery } from "../components/trpc-mock";
 
 const state = vi.hoisted(() => ({
@@ -22,12 +22,18 @@ vi.mock("@/lib/trpc", async () => ({
 vi.mock("@/lib/hooks/use-contribution-summary-input", () => ({
   useContributionSummaryInput: () => ({}),
 }));
-vi.mock("@/lib/hooks/use-recommendation-dismissals", () => ({
-  useRecommendationDismissals: () => ({
-    dismissals: state.dismissals,
-    today: "2026-11-02",
-  }),
-}));
+vi.mock("@/lib/hooks/use-recommendation-dismissals", async () => {
+  const { applyDismissals, parseDismissals } =
+    await import("@/lib/pure/advice/recommendation-dismissals");
+  const today = "2026-11-02";
+  return {
+    useRecommendationDismissals: () => ({
+      today,
+      split: (all: Parameters<typeof applyDismissals>[0]) =>
+        applyDismissals(all, parseDismissals(state.dismissals), today),
+    }),
+  };
+});
 const milestone = (id: string, nextStep: string, amount: number) => ({
   id,
   title: id,
@@ -91,13 +97,13 @@ beforeEach(() => {
 describe("useTopPaycheckAction", () => {
   it("is the top Paycheck item, from the caps and milestones only", () => {
     const { result } = renderHook(() => useTopPaycheckAction());
-    expect(result.current).toBe("Save 2% more of pay");
+    expect(result.current?.action).toBe("Save 2% more of pay");
   });
 
   it("a dismissed item gives way to the next Paycheck item", () => {
     state.dismissals = { savingsRate: { until: null, urgency: "now" } };
     const { result } = renderHook(() => useTopPaycheckAction());
-    expect(result.current).toBe(
+    expect(result.current?.action).toBe(
       "Alex's 401(k): needs its owner's age to size the limit",
     );
   });
@@ -115,9 +121,8 @@ describe("useTopPaycheckAction", () => {
     expect(result.current).toBeNull();
     // Once step 3 is done, step 6 leads and is the line.
     state.results = [milestone("foo6", "Max the example 401(k)", 20_000)];
-    expect(renderHook(() => useTopPaycheckAction()).result.current).toBe(
-      "Max the example 401(k)",
-    );
+    const later = renderHook(() => useTopPaycheckAction());
+    expect(later.result.current?.action).toBe("Max the example 401(k)");
   });
 
   it("only the IRS caps write a Paycheck item among the other sources", () => {

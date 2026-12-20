@@ -102,6 +102,7 @@ const MILESTONE_READS: ManifestCall[] = [
   call("milestones.computeInputs", none),
   call("contribution.computeSummary", active),
   call("savings.computeSummary", none),
+  call("savings.computeMonthlyLeft"),
   call("mortgage.computeActiveSummary"),
   call("investments.getHoldingsOverview"),
   call("investments.computeBuyingMonths"),
@@ -454,7 +455,7 @@ export const PAGES: ManifestPage[] = [
     route: "/contributions",
     file: "contributions/page.tsx",
     calls: [
-      ...RECOMMENDATION_READS,
+      ...MILESTONE_READS,
       call("projection.readings.getCoastFire", selection),
       call("projection.readings.getSavingsRate", savingsRate),
     ],

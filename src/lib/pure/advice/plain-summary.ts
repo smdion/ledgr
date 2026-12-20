@@ -3,6 +3,8 @@
  * figures the page already shows (no new math here: every number is passed
  * in as-is).
  */
+import { budgetFitNote } from "@/lib/config/display-labels/savings";
+import type { Recommendation } from "@/lib/pure/advice/recommendations";
 import { formatCurrency, formatSavingsRate } from "@/lib/utils/format";
 
 export function contributionsSummaryLine({
@@ -18,8 +20,8 @@ export function contributionsSummaryLine({
   annualAmount: number;
   matchIncluded: boolean;
   includePortfolio: boolean;
-  /** The top paycheck recommendation's action, if any. */
-  nextAction: string | null;
+  /** The top paycheck recommendation, if any. */
+  nextAction: Pick<Recommendation, "action" | "budgetFit"> | null;
 }): string {
   const what = [
     includePortfolio ? null : "retirement accounts only",
@@ -28,5 +30,7 @@ export function contributionsSummaryLine({
     .filter(Boolean)
     .join(", ");
   const saving = `You're saving ${formatSavingsRate(rate)} of your pay — ${formatCurrency(annualAmount)} a year (${what}).`;
-  return nextAction ? `${saving} Next: ${nextAction}.` : saving;
+  if (!nextAction) return saving;
+  const { action, budgetFit } = nextAction;
+  return `${saving} Next: ${action}.${budgetFit ? ` ${budgetFitNote(budgetFit)}` : ""}`;
 }

@@ -2377,7 +2377,7 @@
       {
         "id": "HH-35",
         "section": "Household math",
-        "computes": "Savings capacity, and mixed dollar and percent allocations",
+        "computes": "Savings capacity, whether advice to save an amount a month fits it, and mixed dollar and percent allocations",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "4 test cases worked out by hand pass.",

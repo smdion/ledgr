@@ -8,7 +8,12 @@ import { renderHook } from "@testing-library/react";
 import { useMilestones } from "@/lib/hooks/use-milestones";
 import { MILESTONE_INPUT_PERMISSION } from "@/lib/config/milestone-input-permissions";
 import type { Permission } from "@/lib/config/permissions";
-import { queryOptions, resetTrpcMock, setQuery } from "../components/trpc-mock";
+import {
+  queryOptions,
+  resetTrpcMock,
+  setQuery,
+  setQueryState,
+} from "../components/trpc-mock";
 
 const state = vi.hoisted(() => ({
   permissions: [] as string[],
@@ -94,6 +99,17 @@ describe("useMilestones — optional inputs by permission", () => {
         expect(built.get(other) === null, `${input} → ${other}`).toBe(!allowed);
       }
     }
+  });
+
+  it("passes on the budget's amount left, read again on each visit; a failed read only drops it", () => {
+    setQuery("savings.computeMonthlyLeft", 1_500);
+    expect(builtFor([]).get("budgetLeft")).toBe(1_500);
+    expect(queryOptions("savings.computeMonthlyLeft").at(-1)).toEqual({
+      staleTime: 0,
+    });
+    // A failed re-read keeps its old data: the note goes, the milestones stay.
+    setQueryState("savings.computeMonthlyLeft", { error: new Error("down") });
+    expect(builtFor([]).get("budgetLeft")).toBeNull();
   });
 
   it("a viewer with no permission queries none and judges each as null", () => {

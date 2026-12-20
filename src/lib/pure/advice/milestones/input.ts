@@ -472,14 +472,13 @@ export function buildMilestoneInput(raw: {
       periodsPerYear?: number;
     })[];
     jointAccountTypes: MilestoneAccount[];
-    /** The year's IRS limits, by key. */
-    limits?: Record<string, number>;
+    limits?: Record<string, number>; // the year's IRS limits, by key
     filingStatus?: string; // with the return's `spouses`: whether an HSA limit is shared
     spouses: readonly number[];
   } | null;
   highIncomeThreshold: number;
-  /** SimpleFIN deposit months (investments.computeBuyingMonths). */
-  buyingMonths?: BuyingMonth[] | null;
+  budgetLeft?: number | null; // savings.computeMonthlyLeft
+  buyingMonths?: BuyingMonth[] | null; // investments.computeBuyingMonths
   brokerageGoals?: { name: string; targetYear: number }[] | null;
   /** The emergency fund goal's figures; null with no goal. */
   efund: EFundResult | null;
@@ -633,5 +632,6 @@ export function buildMilestoneInput(raw: {
     savingsTargetSource: inputs.savingsTargetSource,
     megaBackdoor: mega,
     brokerageGoals: raw.brokerageGoals ?? null,
+    budgetLeft: raw.budgetLeft,
   };
 }

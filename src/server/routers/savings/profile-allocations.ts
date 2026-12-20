@@ -9,15 +9,11 @@ import {
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
-  computeMaxMonthlyFunding,
-  deriveBudgetMonthlyTotal,
   fillSavingsPool,
   lockInPercents,
-  type CapacityPerson,
   type LockInRefusal,
 } from "@/lib/pure/savings/savings-capacity";
-import { computePaycheckSummary } from "@/server/services/paycheck/summary";
-import { computeBudgetActiveSummary } from "@/server/services/budget/active-summary";
+import { computeLiveMaxMonthlyFunding } from "@/server/services/savings/monthly-left";
 import {
   getResolvedGoalAllocations,
   upsertGoalProfileAllocation,
@@ -28,59 +24,11 @@ import {
   listActiveFundIds,
   loadSavingsFunds,
 } from "@/server/data/savings-funds";
-import { getActiveBudgetColumn } from "@/server/data/column-settings";
 import { requireBudgetProfile } from "@/server/services/budget/budget-client";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { NO_INCOME_POOL_REFUSAL } from "@/lib/config/pay-refusals";
-import {
-  payProfileSelectionSchema,
-  type PayProfileSelection,
-} from "@/lib/pure/household/profile-selection.schema";
-
-/**
- * Live savings pool (take-home - budgeted, at the active budget column, as the Savings page
- * shows) for the only two mutations that move a percentage goal's amounts. `profileId` targets
- * a budget profile (default: active). Not computeSavingsSummary's pool.
- */
-async function computeLiveMaxMonthlyFunding(
-  ctx: { db: Db; scope: RequestScope },
-  profileId?: number,
-  /** The page's profile ids (paycheck) and selection (budget): the pool matches its preview. */
-  income?: {
-    contributionProfileId?: number;
-    salaryProfileId?: number;
-    selection?: PayProfileSelection;
-  },
-): Promise<number | null> {
-  const paycheckInput = {
-    ...(income?.contributionProfileId != null
-      ? { contributionProfileId: income.contributionProfileId }
-      : {}),
-    ...(income?.salaryProfileId != null
-      ? { salaryProfileId: income.salaryProfileId }
-      : {}),
-  };
-  const selectedColumn = await getActiveBudgetColumn(ctx.db);
-  const [paycheckData, budgetSummary] = await Promise.all([
-    computePaycheckSummary(
-      ctx,
-      Object.keys(paycheckInput).length > 0 ? paycheckInput : undefined,
-    ),
-    computeBudgetActiveSummary(ctx, {
-      selectedColumn,
-      ...(profileId ? { profileId } : {}),
-      ...(income?.selection ? { selection: income.selection } : {}),
-    }),
-  ]);
-  const budgetMonthlyTotal = deriveBudgetMonthlyTotal(budgetSummary);
-  return budgetMonthlyTotal !== null
-    ? computeMaxMonthlyFunding(
-        paycheckData.people as CapacityPerson[],
-        budgetMonthlyTotal,
-      )
-    : null;
-}
+import { payProfileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 
 type PoolInput =
   ({ goalId?: number; profileId?: number } & PoolIncome) | undefined;

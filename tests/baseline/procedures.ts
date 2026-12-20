@@ -181,6 +181,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "milestones.computeInputs", input: none },
   { path: "milestones.getFirstReached" },
   { path: "savings.computeSummary", input: none },
+  { path: "savings.computeMonthlyLeft" },
   { path: "savings.plannedTransactions.getSettlementSuggestions" },
   {
     path: "savings.goalProfileAllocations.list",

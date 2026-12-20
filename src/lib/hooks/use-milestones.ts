@@ -69,8 +69,13 @@ export function useMilestones(): {
     enabled: withBrokerageGoals,
   });
 
-  // The projection and holdings only add expected dates and the investing
-  // rows — the rest renders without them.
+  // Read again on each visit: many pages' saves move pay or the budget.
+  const budgetLeft = trpc.savings.computeMonthlyLeft.useQuery(undefined, {
+    staleTime: 0,
+  });
+
+  // The projection and holdings only add expected dates and the investing rows, and the amount
+  // left only the savings advice's note — the rest renders without them.
   const error =
     inputs.error ??
     contribs.error ??
@@ -116,6 +121,7 @@ export function useMilestones(): {
         }
       : null,
     holdings: withHoldings ? (holdings.data ?? null) : null,
+    budgetLeft: budgetLeft.error ? null : budgetLeft.data,
     buyingMonths: withBuyingMonths ? (buyingMonths.data ?? null) : null,
     brokerageGoals: !withBrokerageGoals
       ? null

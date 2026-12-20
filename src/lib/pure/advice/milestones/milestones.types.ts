@@ -25,6 +25,7 @@ import {
   MILESTONE_CHECKLIST_ITEMS,
   type MilestoneChecklistItem,
 } from "@/lib/config/milestone-checklist";
+import type { BudgetFit } from "@/lib/pure/advice/budget-fit";
 import type { HouseholdSavings } from "@/lib/pure/contributions/savings-rate";
 import type { RaiseYear } from "@/lib/pure/household/raise-history";
 import type {
@@ -304,15 +305,12 @@ export type MilestoneInput = {
       value?: number;
     }[];
   } | null;
-  /** Each judged raise, oldest first (lib/pure/household/raise-history.ts); null/
-   *  absent when there's no salary or finalized contribution history. */
+  /** Each judged raise, oldest first; null or absent with no salary or contribution history. */
   raises?: RaiseYear[] | null;
   /** Always Be Buying: SimpleFIN months (null when not linked or not
    *  visible to this viewer) and the losing years on record. */
   buying?: { months: BuyingMonth[] | null; downYears: DownYear[] } | null;
-  /** The borrowing rules' inputs (lib/pure/debts/debt-rules.ts): open car
-   *  loans, and each person's student loans with the salary they're judged
-   *  against. Absent before it's loaded. */
+  /** The borrowing rules' inputs (lib/pure/debts/debt-rules.ts); absent before they're loaded. */
   borrowing?: {
     carLoans: {
       name: string;
@@ -334,8 +332,7 @@ export type MilestoneInput = {
   } | null;
   /** The Liabilities debts list; null/absent before it's loaded. */
   debts?: MilestoneDebt[] | null;
-  /** The other-debt figures that aren't itemized: the typed lump and the
-   *  credit cards mapped from the budget. */
+  /** Other debt that isn't itemized: the typed lump, and credit cards mapped from the budget. */
   otherDebt?: { manual: number; creditCardMapped: number } | null;
   checklist: MilestoneChecklist;
   customGoals: CustomGoal[];
@@ -347,11 +344,12 @@ export type MilestoneInput = {
   megaBackdoor: MegaBackdoorRow[] | null;
   /** Active brokerage goals (money held in the brokerage account). */
   brokerageGoals: { name: string; targetYear: number }[] | null;
+  /** savings.computeMonthlyLeft; null or absent with no budget or no paycheck. */
+  budgetLeft?: number | null;
 };
 
 export type MilestoneImpact = {
-  /** perYear: a yearly amount (match missed, savings gap, unused room);
-   *  oneTime: a lump to reach a target. */
+  /** perYear: match missed, savings gap, unused room; oneTime: a lump to reach a target. */
   kind: "perYear" | "oneTime";
   amount: number;
 };
@@ -383,6 +381,8 @@ export type MilestoneResult = MilestoneDefinition & {
   nextStep: string | null;
   /** Where the next step is done, when that isn't the milestone's own page. */
   nextStepFocus?: Focus;
+  /** Whether the next step's amount a month fits the monthly budget; only where it names one. */
+  budgetFit?: BudgetFit;
   /** The funds (or other things) the next step is about — lets another
    *  recommendation that already covers them stand in for this one. */
   subjects?: string[];

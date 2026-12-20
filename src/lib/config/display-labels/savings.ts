@@ -1,6 +1,17 @@
 // Savings labels: what the emergency fund still needs against its target, the
-// savings pool's shares and notes, and the brokerage goals' help text.
+// savings pool's shares and notes, the savings advice's budget note, and the brokerage goals' help.
 import { formatCurrency } from "@/lib/utils/format";
+
+/** Whether advice to save an amount a month fits the budget (budgetFitOf), as every page words it. */
+export function budgetFitNote(fit: { left: number; shortBy: number }): string {
+  const { left, shortBy } = fit;
+  if (left < 0)
+    return `Doesn't fit your monthly budget, which is already ${formatCurrency(-left)} over your take-home pay.`;
+  const budget = `your monthly budget, which leaves ${formatCurrency(left)} before savings goals`;
+  return shortBy > 0
+    ? `Doesn't fit ${budget}: ${formatCurrency(shortBy)} short.`
+    : `Fits ${budget}.`;
+}
 
 export type EfundNeedKind = "unset" | "funded" | "short";
 

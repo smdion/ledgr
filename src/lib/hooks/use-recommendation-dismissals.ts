@@ -11,6 +11,7 @@ import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { useToday } from "@/lib/hooks/use-today";
 import { toast } from "@/lib/hooks/use-toast";
 import {
+  applyDismissals,
   parseDismissals,
   snoozeUntil,
   type Dismissals,
@@ -43,6 +44,9 @@ export function useRecommendationDismissals() {
   return {
     dismissals,
     today,
+    /** The recommendations split into shown and dismissed, as of today. */
+    split: (all: readonly Recommendation[]) =>
+      applyDismissals(all, dismissals, today),
     canEdit,
     isPending: save.isPending,
     dismiss: (r: Recommendation, note: string) =>

@@ -28,7 +28,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useScenario } from "@/lib/context/scenario-context";
 import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
-import { useTopPaycheckAction } from "@/lib/hooks/use-recommendations";
+import { useTopPaycheckAction } from "@/lib/hooks/use-top-paycheck-action";
 import { contributionsSummaryLine } from "@/lib/pure/advice/plain-summary";
 import { PlainSummary } from "@/components/ui/plain-summary";
 import type {

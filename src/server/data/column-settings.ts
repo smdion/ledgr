@@ -16,12 +16,19 @@ import { storedInteger } from "@/lib/utils/stored-integer";
 import { lockedRow } from "./lock-row";
 import { listAppSettings, mergeSettingAtomically } from "./settings";
 
-/** The saved active budget column, the first when unset or unreadable: the column every page
- *  shows today's budget at. Not held inside a profile's columns (`clampBudgetColumn` does). */
-export async function getActiveBudgetColumn(db: DbOrTx): Promise<number> {
-  const settings = await listAppSettings(db);
+/** The saved active budget column among app settings rows, the first when unset or unreadable: the
+ *  column every page shows today's budget at. Not held inside a profile's columns
+ *  (`clampBudgetColumn` does). */
+export function activeBudgetColumnFrom(
+  settings: readonly { key: string; value: unknown }[],
+): number {
   const saved = settings.find((s) => s.key === SK_BUDGET_ACTIVE_COLUMN);
   return storedInteger(saved?.value, 0);
+}
+
+/** `activeBudgetColumnFrom`, read from the saved settings. */
+export async function getActiveBudgetColumn(db: DbOrTx): Promise<number> {
+  return activeBudgetColumnFrom(await listAppSettings(db));
 }
 
 /** After column `removed` leaves a profile, moves each stored column setting

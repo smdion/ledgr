@@ -170,11 +170,6 @@
     "to": "src/lib/pure/advice/recommendation-dismissals.ts"
   },
   {
-    "rule": "ui-never-bundles-zod",
-    "from": "src/lib/hooks/use-recommendations.ts",
-    "to": "src/lib/pure/advice/recommendation-dismissals.ts"
-  },
-  {
     "rule": "ui-never-runs-infra",
     "from": "src/components/contributions/contribution-accounts-types.ts",
     "to": "src/lib/db/schema.ts"

@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import { protectedProcedure } from "../../trpc";
+import { activeMonthlyLeft } from "@/server/services/savings/monthly-left";
 import { computeSavingsSummary } from "@/server/services/savings/summary";
 
 export const summaryProcedures = {
@@ -10,4 +11,10 @@ export const summaryProcedures = {
   computeSummary: protectedProcedure
     .input(z.object({ budgetTierOverride: z.number().optional() }).optional())
     .query(({ ctx, input }) => computeSavingsSummary(ctx, input)),
+
+  /** What the active budget leaves a month before savings goals, as the Savings page shows it;
+   *  null with no budget or no paycheck. */
+  computeMonthlyLeft: protectedProcedure.query(({ ctx }) =>
+    activeMonthlyLeft(ctx),
+  ),
 };
