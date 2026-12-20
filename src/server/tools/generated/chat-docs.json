@@ -2733,6 +2733,15 @@
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "A past date reads the last year-end's home value, cash, mortgage, other assets and other liabilities, so a change during the year shows only at the next year-end. The mortgage is the one the year-end history shows for that year. With no year-end by that date they are not recorded, and neither is its net worth. Investments come from the nearest snapshot, however far from the date. So money moved between cash and investments since that year-end can count twice, or not at all. With no snapshot at all, investments, net worth and the change are not recorded."
+      },
+      {
+        "id": "HH-76",
+        "section": "Household math",
+        "computes": "The Dashboard's Retirement card: contributions, limit room, money today and nest egg, Retirement accounts only",
+        "authority": "Arithmetic on SIM-13, ENG-22 and LIM-27",
+        "status": "Arithmetic",
+        "tests": "1 test case worked out by hand passes.",
+        "gaps": "When the plan ends before the retirement age, no projected year holds a nest egg. The card then shows today's retirement money under \"Nest egg in\" that year"
       }
     ],
     "notModelled": [
@@ -3352,7 +3361,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 303 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 304 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3367,8 +3376,8 @@
       "heading": "Ledgr’s own rules",
       "text": [
         "- 158 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
-        "- 38 more are plain arithmetic on the other figures, such as a total.",
-        "- 77 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 409 pass and 10 are known to fail today."
+        "- 39 more are plain arithmetic on the other figures, such as a total.",
+        "- 78 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 410 pass and 10 are known to fail today."
       ]
     },
     {

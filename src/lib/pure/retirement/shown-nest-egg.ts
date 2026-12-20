@@ -1,16 +1,14 @@
 /** One point of the nest egg reading as the hero and the Dashboard word it. */
 import type { DollarBasis } from "@/lib/config/enum-values";
-import type { simulatedOrBaseline } from "@/lib/pure/retirement/nest-egg-display";
-import type { RouterOutputs } from "@/lib/trpc";
+import type { simulatedOrBaseline } from "./nest-egg-display";
+import type { NestEggReading } from "./nest-egg-reading";
 
-type Point = NonNullable<
-  RouterOutputs["projection"]["readings"]["getNestEgg"]["atRetirement"]
->;
+export type NestEggPoint = NonNullable<NestEggReading["atRetirement"]>;
 
 /** One point of the reading in the shown dollars, as a card words it: the Simulation's range
  *  with the fixed-return figure beside it, or that figure alone (`fixed` with no row at the age). */
 export function shownNestEgg(
-  point: Point,
+  point: NestEggPoint,
   mode: DollarBasis,
   fixed = 0,
 ): ReturnType<typeof simulatedOrBaseline> {
