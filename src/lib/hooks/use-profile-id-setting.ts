@@ -20,6 +20,7 @@ export function useIntegerSetting(
 export function useIntegerSetting(
   key: string,
   unset: number,
+  options?: Write<number | null>,
 ): [number, (value: number) => void, boolean];
 export function useIntegerSetting(
   key: string,

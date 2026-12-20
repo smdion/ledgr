@@ -63,6 +63,13 @@ const SUMMARY_AND_CONTRIBUTIONS = [
   "contribution.accounts.invalidate",
 ];
 
+const COLUMN_READERS = [
+  ...SUMMARY,
+  "retirement.invalidate",
+  "projection.invalidate",
+  "netWorth.invalidate",
+];
+
 /** A mutation key, the procedure it calls and what it invalidates. */
 type Row = [key: string, path: MutationPath, invalidates: string[]];
 
@@ -90,12 +97,7 @@ const COLUMN: Row[] = [
   [
     "removeColumn",
     "budget.removeColumn",
-    [
-      ...SUMMARY,
-      "settings.appSettings.list.invalidate",
-      "retirement.retirementProfiles.invalidate",
-      "projection.invalidate",
-    ],
+    [...COLUMN_READERS, "settings.appSettings.list.invalidate"],
   ],
   ["renameColumn", "budget.renameColumn", SUMMARY],
   ["updateColumnMonths", "budget.updateColumnMonths", SUMMARY_AND_PROFILES],

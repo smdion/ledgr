@@ -15,10 +15,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { BudgetRetirementNote } from "@/components/budget/budget-retirement-note";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
-import {
-  SK_BUDGET_ACTIVE_COLUMN,
-  SK_BUDGET_NAME_COL_WIDTH,
-} from "@/lib/constants/settings-keys";
+import { SK_BUDGET_NAME_COL_WIDTH } from "@/lib/constants/settings-keys";
 import { BudgetEmptyState } from "@/components/budget/budget-empty-state";
 import { BudgetProfileList } from "@/components/budget/budget-profile-list";
 import type { ColumnResult } from "@/components/budget";
@@ -28,7 +25,10 @@ import { BudgetSummaryBar } from "@/components/budget/budget-summary-bar";
 import { ExtraPaycheckBudgetNote } from "@/components/budget/extra-paycheck-budget-note";
 import { EditLockToggle } from "@/components/ui/edit-lock-toggle";
 import { useBudgetProfileMutations } from "@/components/budget/use-budget-profile-mutations";
-import { useBudgetColumnMutations } from "@/components/budget/use-budget-column-mutations";
+import {
+  useActiveBudgetColumn,
+  useBudgetColumnMutations,
+} from "@/components/budget/use-budget-column-mutations";
 import { useBudgetSyncMutations } from "@/components/budget/use-budget-sync-mutations";
 import { useBudgetItemMutations } from "@/components/budget/use-budget-item-mutations";
 import { CardBoundary } from "@/components/dashboard/utils";
@@ -51,10 +51,7 @@ import { BudgetDetailPanel } from "./budget-detail-panel";
 export function BudgetContent() {
   const user = useUser();
   const canEdit = hasPermission(user, "budget");
-  const [activeColumn, setActiveColumn] = useIntegerSetting(
-    SK_BUDGET_ACTIVE_COLUMN,
-    0,
-  );
+  const [activeColumn, setActiveColumn] = useActiveBudgetColumn();
   const [nameColWidth, setNameColWidth] = useIntegerSetting(
     SK_BUDGET_NAME_COL_WIDTH,
     192,
