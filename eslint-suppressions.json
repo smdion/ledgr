@@ -1173,11 +1173,6 @@
       "count": 3
     }
   },
-  "src/components/net-worth/spreadsheet/spreadsheet-health-stats.tsx": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
   "src/components/net-worth/spreadsheet/spreadsheet-view.tsx": {
     "max-lines-per-function": {
       "count": 1

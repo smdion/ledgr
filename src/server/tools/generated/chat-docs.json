@@ -2742,6 +2742,15 @@
         "status": "Arithmetic",
         "tests": "1 test case worked out by hand passes.",
         "gaps": "When the plan ends before the retirement age, no projected year holds a nest egg. The card then shows today's retirement money under \"Nest egg in\" that year"
+      },
+      {
+        "id": "HH-77",
+        "section": "Household math",
+        "computes": "Contribution rates on Net Worth's yearly comparison: a year's contributions ÷ its gross income, the current year scaled to a full year when the page says so",
+        "authority": "Arithmetic",
+        "status": "Arithmetic",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "none known"
       }
     ],
     "notModelled": [
@@ -3361,7 +3370,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 304 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 305 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3376,7 +3385,7 @@
       "heading": "Ledgr’s own rules",
       "text": [
         "- 158 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
-        "- 39 more are plain arithmetic on the other figures, such as a total.",
+        "- 40 more are plain arithmetic on the other figures, such as a total.",
         "- 78 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 410 pass and 10 are known to fail today."
       ]
     },

@@ -13,6 +13,7 @@ import {
   PERF_CATEGORY_BROKERAGE,
   FI_TARGET_NOT_RECORDED_LABEL,
 } from "@/lib/config/display-labels";
+import { contributionRate } from "@/lib/pure/net-worth/contribution-rate";
 import type { DetailedHistoryRow } from "./types";
 
 type SpreadsheetHealthStatsProps = {
@@ -65,45 +66,30 @@ const STAT_ROWS: RowDef[] = [
   {
     label: "Brokerage/ESPP Contribution Rate",
     format: (v) => formatPercent(v, 1),
-    accessor: (r, annualize) => {
-      const cat = r.performanceByCategory[PERF_CATEGORY_BROKERAGE];
-      if (r.grossIncome === null) return null;
-      if (!cat || r.grossIncome <= 0) return 0;
-      const contribs =
-        annualize && r.isCurrent && r.ytdRatio > 0 && r.ytdRatio < 1
-          ? cat.contributions / r.ytdRatio
-          : cat.contributions;
-      return contribs / r.grossIncome;
-    },
+    accessor: (r, annualize) =>
+      contributionRate(
+        r,
+        r.performanceByCategory[PERF_CATEGORY_BROKERAGE]?.contributions,
+        annualize,
+      ),
     isFlowMetric: true,
   },
   {
     label: "Retirement Contribution Rate",
     format: (v) => formatPercent(v, 1),
-    accessor: (r, annualize) => {
-      const cat = r.performanceByCategory[PERF_CATEGORY_DEFAULT];
-      if (r.grossIncome === null) return null;
-      if (!cat || r.grossIncome <= 0) return 0;
-      const contribs =
-        annualize && r.isCurrent && r.ytdRatio > 0 && r.ytdRatio < 1
-          ? cat.contributions / r.ytdRatio
-          : cat.contributions;
-      return contribs / r.grossIncome;
-    },
+    accessor: (r, annualize) =>
+      contributionRate(
+        r,
+        r.performanceByCategory[PERF_CATEGORY_DEFAULT]?.contributions,
+        annualize,
+      ),
     isFlowMetric: true,
   },
   {
     label: "Portfolio Contribution Rate",
     format: (v) => formatPercent(v, 1),
-    accessor: (r, annualize) => {
-      if (r.grossIncome === null) return null;
-      if (!r.perfContributions || r.grossIncome <= 0) return 0;
-      const contribs =
-        annualize && r.isCurrent && r.ytdRatio > 0 && r.ytdRatio < 1
-          ? r.perfContributions / r.ytdRatio
-          : r.perfContributions;
-      return contribs / r.grossIncome;
-    },
+    accessor: (r, annualize) =>
+      contributionRate(r, r.perfContributions, annualize),
     isFlowMetric: true,
   },
 ];

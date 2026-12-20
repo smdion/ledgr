@@ -6,12 +6,9 @@
 import type { NetWorthInput, NetWorthResult } from "./net-worth.types";
 import { safeDivide } from "../../utils/math";
 import { toNumber } from "../../utils/numbers";
+import { expectedNetWorth } from "./expected-net-worth";
 import { computeFiTarget, fiProgressAgainst } from "./fi-target";
-import {
-  DEFAULT_WITHDRAWAL_RATE,
-  WEALTH_FORMULA_AGE_CUTOFF,
-  WEALTH_FORMULA_BASE_DENOMINATOR,
-} from "../../constants";
+import { DEFAULT_WITHDRAWAL_RATE } from "../../constants";
 
 /** A Retirement Profile's FI rate: its stored rate, else the default 4%, marked so (no
  *  profile, or one that had no settings rows at the upgrade). */
@@ -110,14 +107,12 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
   // AAW Score: Money Guy formula — (avgAge × income) / (10 + yearsUntil40)
   // Score >= 2.0 = PAW, 1.0 = AAW, <= 0.5 = UAW (thresholds, not in formula)
   // Computed for both market and cost basis views; null when the income isn't known
-  const yearsUntil40 = Math.max(0, WEALTH_FORMULA_AGE_CUTOFF - averageAge);
-  const expectedNetWorth =
+  const expected =
     effectiveIncome === null
       ? null
-      : (averageAge * effectiveIncome) /
-        (WEALTH_FORMULA_BASE_DENOMINATOR + yearsUntil40);
-  const aawScoreMarket = scoreAgainst(netWorthMarket, expectedNetWorth);
-  const aawScoreCostBasis = scoreAgainst(netWorthCostBasis, expectedNetWorth);
+      : expectedNetWorth(averageAge, effectiveIncome);
+  const aawScoreMarket = scoreAgainst(netWorthMarket, expected);
+  const aawScoreCostBasis = scoreAgainst(netWorthCostBasis, expected);
 
   const fiTarget = computeFiTarget(annualExpenses, fiSpending, fiRate);
   const fiProgress = fiProgressAgainst(fiTarget, portfolioTotal + cash);

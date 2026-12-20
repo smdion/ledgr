@@ -17,11 +17,8 @@ import { ChartFrame } from "@/components/charts/chart-frame";
 import { CHART_COLORS, chartLinePalette } from "@/lib/utils/colors";
 import { useTheme } from "@/lib/hooks/use-theme";
 import { CHART_FONT } from "@/components/charts/chart-defaults";
-import {
-  WEALTH_FORMULA_AGE_CUTOFF,
-  WEALTH_FORMULA_BASE_DENOMINATOR,
-  WEALTH_FORMULA_MULTIPLIER,
-} from "@/lib/constants";
+import { WEALTH_FORMULA_MULTIPLIER } from "@/lib/constants";
+import { expectedNetWorth } from "@/lib/pure/net-worth/expected-net-worth";
 import { compactCurrency, type HistoryRow } from "./types";
 import { journeySummary } from "./journey-to-abundance-chart.summary";
 
@@ -32,10 +29,9 @@ import type { ChartXAxisMode } from "./net-worth-line-chart";
 function benchmarkWealth(h: HistoryRow, displayAge: number): number | null {
   if (h.effectiveIncome === null) return null;
   if (h.effectiveIncome <= 0) return 0;
-  const age = h.averageAge > 0 ? h.averageAge : displayAge;
-  const yearsUntil40 = Math.max(0, WEALTH_FORMULA_AGE_CUTOFF - age);
-  return (
-    (age * h.effectiveIncome) / (WEALTH_FORMULA_BASE_DENOMINATOR + yearsUntil40)
+  return expectedNetWorth(
+    h.averageAge > 0 ? h.averageAge : displayAge,
+    h.effectiveIncome,
   );
 }
 
