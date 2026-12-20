@@ -1,5 +1,6 @@
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { calendarYear } from "@/lib/utils/date";
+import { netWorthOf } from "./net-worth";
 import { storedPortfolioByType } from "./year-end-columns";
 import { computeHomeImpCumulative } from "./historical";
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
@@ -430,39 +431,28 @@ export function storedYearEndRows({
     const perfSummary = perfSummaryByYear.get(year);
 
     // Portfolio fields: prefer finalized performance data over stored net_worth_annual
-    const portfolioTotal = perf?.portfolioTotal ?? toNumber(r.portfolioTotal);
-    // Portfolio breakdown by accountType: prefer perf data, else the stored columns
-    const portfolioByType = perf?.byType ?? storedPortfolioByType(r);
-
-    // Non-portfolio fields always from net_worth_annual
-    const cash = toNumber(r.cash);
-    const houseValue = toNumber(r.houseValue);
-    const otherAssets = toNumber(r.otherAssets);
-    // The loan's amortization where it covers the year, else the stored balance.
-    const mortgageBalance =
-      mortgageBalanceByYear.get(year) ?? toNumber(r.mortgageBalance);
-    const otherLiabilities = toNumber(r.otherLiabilities);
-    const netWorth =
-      portfolioTotal +
-      cash +
-      houseValue +
-      otherAssets -
-      mortgageBalance -
-      otherLiabilities;
+    const balances = {
+      portfolioTotal: perf?.portfolioTotal ?? toNumber(r.portfolioTotal),
+      // Non-portfolio fields always from net_worth_annual
+      cash: toNumber(r.cash),
+      houseValue: toNumber(r.houseValue),
+      otherAssets: toNumber(r.otherAssets),
+      // The loan's amortization where it covers the year, else the stored balance.
+      mortgageBalance:
+        mortgageBalanceByYear.get(year) ?? toNumber(r.mortgageBalance),
+      otherLiabilities: toNumber(r.otherLiabilities),
+    };
+    const netWorth = netWorthOf(balances);
 
     return {
       year,
       yearEndDate: r.yearEndDate,
       isCurrent: false,
       netWorth,
-      portfolioTotal,
-      portfolioByType,
-      cash,
-      houseValue,
-      otherAssets,
+      ...balances,
+      // Portfolio breakdown by accountType: prefer perf data, else the stored columns
+      portfolioByType: perf?.byType ?? storedPortfolioByType(r),
       homeImprovements: homeImprovementsCumulativeByYear.get(year) ?? 0,
-      mortgageBalance,
-      otherLiabilities,
       grossIncome: toNumberOrNull(r.grossIncome),
       combinedAgi: toNumber(r.combinedAgi),
       ssaEarnings: r.ssaEarnings ? toNumber(r.ssaEarnings) : null,

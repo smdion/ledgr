@@ -36,6 +36,22 @@ export function wealthFormulaIncome(row: {
   return row.grossIncome === null ? null : 0;
 }
 
+/** What is owned less what is owed. */
+export const netWorthOf = (row: {
+  portfolioTotal: number;
+  cash: number;
+  houseValue: number;
+  otherAssets: number;
+  mortgageBalance: number;
+  otherLiabilities: number;
+}) =>
+  row.portfolioTotal +
+  row.cash +
+  row.houseValue +
+  row.otherAssets -
+  row.mortgageBalance -
+  row.otherLiabilities;
+
 export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
   const warnings: string[] = [];
   const {

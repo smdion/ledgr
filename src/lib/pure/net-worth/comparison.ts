@@ -6,6 +6,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import { balancesAsOf } from "./as-of-year";
 import { computeHomeImpCumulative } from "./historical";
 import { homeMarketValue, homeValueAtCostBasis } from "./home-value";
+import { netWorthOf } from "./net-worth";
 import { mortgageBalanceByYearFrom } from "./year-end-rows";
 
 type YearEnd = {
@@ -108,12 +109,11 @@ export function comparisonPoint(
     netWorth:
       snapshot === undefined || balances.balancesFrom === null
         ? null
-        : snapshot.total +
-          balances.homeValue +
-          balances.cash +
-          balances.otherAssets -
-          balances.mortgageBalance -
-          balances.otherLiabilities,
+        : netWorthOf({
+            ...balances,
+            portfolioTotal: snapshot.total,
+            houseValue: balances.homeValue,
+          }),
   };
 }
 

@@ -10,10 +10,8 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
 import { resetTrpcMock, setQuery, setQueryState } from "./trpc-mock";
-import {
-  finalizableRows,
-  FinalizeYearModal,
-} from "@/components/performance/finalize-year-modal";
+import { closingRows } from "@/components/performance/close-year-review";
+import { FinalizeYearModal } from "@/components/performance/finalize-year-modal";
 import {
   PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
@@ -54,10 +52,9 @@ function annual(
   };
 }
 
-// The page passes them unordered; the dialog shows its display order.
 const rows = [
-  annual(2, "HSA", 9000, 12500),
   annual(1, "401k/IRA", 150000, 178000),
+  annual(2, "HSA", 9000, 12500),
 ];
 
 const flagged: AccountRow = {
@@ -166,7 +163,7 @@ describe("FinalizeYearModal", () => {
     render(
       <FinalizeYearModal
         year={2026}
-        rows={[rows[0]!, { ...rows[1]!, uncountedByAccounts: true }]}
+        rows={[{ ...rows[0]!, uncountedByAccounts: true }, rows[1]!]}
         onConfirm={vi.fn()}
         onCancel={vi.fn()}
         isPending={false}
@@ -285,8 +282,8 @@ describe("FinalizeYearModal", () => {
   });
 });
 
-describe("finalizableRows", () => {
-  it("takes the year's account-type rows: no Portfolio, no Retirement rollup, no other year", () => {
+describe("closingRows", () => {
+  it("takes the year's account-type rows in display order: no Portfolio, no Retirement rollup, no other year", () => {
     const retirement: RetirementAnnualRow = {
       ...annual(4, "401k/IRA", 0, 0),
       category: PERF_CATEGORY_RETIREMENT,
@@ -296,11 +293,12 @@ describe("finalizableRows", () => {
     };
     const lastYear = { ...annual(5, "HSA", 0, 0), year: 2025 };
     const all = [
-      ...rows,
+      rows[1]!,
+      rows[0]!,
       annual(3, PERF_CATEGORY_ALL, 0, 0),
       retirement,
       lastYear,
     ];
-    expect(finalizableRows(all, 2026).map((r) => r.id)).toEqual([2, 1]);
+    expect(closingRows(all, 2026).map((r) => r.id)).toEqual([1, 2]);
   });
 });

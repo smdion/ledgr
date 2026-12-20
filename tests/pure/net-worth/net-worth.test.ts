@@ -1,10 +1,26 @@
 import { describe, it, expect } from "vitest";
 import {
   calculateNetWorth,
+  netWorthOf,
   wealthFormulaIncome,
 } from "@/lib/pure/net-worth/net-worth";
 import type { NetWorthInput } from "@/lib/pure/net-worth/net-worth.types";
 import { AS_OF_DATE } from "../fixtures";
+
+describe("netWorthOf", () => {
+  it("is what is owned less what is owed", () => {
+    expect(
+      netWorthOf({
+        portfolioTotal: 210000,
+        cash: 24000,
+        houseValue: 400000,
+        otherAssets: 12000,
+        mortgageBalance: 180000,
+        otherLiabilities: 3500,
+      }),
+    ).toBe(462500);
+  });
+});
 
 describe("calculateNetWorth", () => {
   const input: NetWorthInput = {

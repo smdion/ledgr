@@ -36,10 +36,8 @@ import { RealizedVsAssumedCard } from "@/components/performance/realized-vs-assu
 import { LifetimeSummaryCards } from "@/components/performance/lifetime-summary-cards";
 import { CategoryTabs, TabGroup } from "@/components/performance/category-tabs";
 import { PerformanceTable } from "@/components/performance/performance-table";
-import {
-  finalizableRows,
-  FinalizeYearModal,
-} from "@/components/performance/finalize-year-modal";
+import { closingRows } from "@/components/performance/close-year-review";
+import { FinalizeYearModal } from "@/components/performance/finalize-year-modal";
 import { AccountNotesDialog } from "@/components/performance/account-notes-dialog";
 import { PastYearEditDialog } from "@/components/performance/past-year-edit-dialog";
 import { UpdatePerformanceForm } from "@/components/performance/update-performance-form";
@@ -773,7 +771,7 @@ export function PerformanceContent() {
       {showFinalizeModal && currentYear && (
         <FinalizeYearModal
           year={currentYear}
-          rows={finalizableRows(annualRows, currentYear)}
+          rows={closingRows(annualRows, currentYear)}
           accounts={accountRows.filter((a) => a.year === currentYear)}
           onConfirm={() =>
             finalizeYear.mutate(

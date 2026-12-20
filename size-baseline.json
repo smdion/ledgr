@@ -17,7 +17,7 @@
     "src/app/(dashboard)/house/house-content.tsx": 707,
     "src/app/(dashboard)/networth/networth-content.tsx": 297,
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
-    "src/app/(dashboard)/performance/performance-content.tsx": 796,
+    "src/app/(dashboard)/performance/performance-content.tsx": 794,
     "src/app/(dashboard)/portfolio/portfolio-content.tsx": 155,
     "src/app/(dashboard)/portfolio/portfolio-panels.tsx": 87,
     "src/app/(dashboard)/portfolio/portfolio-sections.tsx": 125,
@@ -337,7 +337,7 @@
     "src/lib/pure/investments/year-close.ts": 93,
     "src/lib/pure/net-worth/snapshot-groups.ts": 16,
     "src/lib/pure/net-worth/year-end-metrics.ts": 94,
-    "src/lib/pure/net-worth/year-end-rows.ts": 510,
+    "src/lib/pure/net-worth/year-end-rows.ts": 500,
     "src/lib/pure/paycheck/bonus.ts": 173,
     "src/lib/pure/paycheck/check-withholding.ts": 65,
     "src/lib/pure/paycheck/extra-paycheck-months.ts": 115,
@@ -416,7 +416,7 @@
     "src/server/services/net-worth/other-assets.ts": 88,
     "src/server/services/net-worth/snapshot-write.ts": 262,
     "src/server/services/net-worth/year-assets.ts": 204,
-    "src/server/services/net-worth/year-end-history.ts": 473,
+    "src/server/services/net-worth/year-end-history.ts": 471,
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 246,
     "src/server/services/paycheck/summary.ts": 305,
@@ -994,7 +994,7 @@
       "createPortfolioSnapshot": 240
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 370
+      "computeYearEndHistory": 367
     },
     "src/server/services/paycheck/job-net-pay.ts": {
       "computeJobNetPayPerCheck": 187

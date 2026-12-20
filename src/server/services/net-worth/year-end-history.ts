@@ -29,6 +29,7 @@ import type { BudgetTargeting } from "@/server/services/budget/annual-expenses";
 import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
 import { openPastYears } from "@/lib/pure/net-worth/as-of-year";
 import { fiFigures } from "@/lib/pure/net-worth/fi-basis";
+import { netWorthOf } from "@/lib/pure/net-worth/net-worth";
 import {
   computeMortgageBalance,
   leftOutMortgageNotes,
@@ -294,13 +295,15 @@ async function computeYearEndHistory(
     const gross = await loadYearGross(db, salaryProfileActiveMap, asOfDate);
     payNotes = salaryProfileNotes(salaryProfile, gross.unpaid, gross.unpaid);
 
-    const netWorth =
-      portfolioTotal +
-      cash +
-      houseValue +
-      otherAssets -
-      mortgageBalance -
-      otherLiabilities;
+    const balances = {
+      portfolioTotal,
+      cash,
+      houseValue,
+      otherAssets,
+      mortgageBalance,
+      otherLiabilities,
+    };
+    const netWorth = netWorthOf(balances);
 
     // From account rows: an unfinalized year's annual_performance rows hold stale zeros.
     const currentYearAccountPerf = accountPerfRows.filter(
@@ -354,17 +357,12 @@ async function computeYearEndHistory(
       yearEndDate: calendarDateOf(asOfDate),
       isCurrent: true,
       netWorth,
-      portfolioTotal,
+      ...balances,
       portfolioByType,
-      cash,
-      houseValue,
-      otherAssets,
       homeImprovements: computeHomeImpCumulative(
         homeImprovementItems,
         currentYear,
       ),
-      mortgageBalance,
-      otherLiabilities,
       grossIncome: gross.grossIncome,
       combinedAgi: 0,
       ssaEarnings: null,
