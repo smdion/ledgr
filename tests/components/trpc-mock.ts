@@ -69,6 +69,8 @@ export interface QueryState {
   isLoading?: boolean;
   isPending?: boolean;
   isFetching?: boolean;
+  /** True once a fetch has finished; by default, once the query has data. */
+  isFetched?: boolean;
   isError?: boolean;
   isPlaceholderData?: boolean;
   error?: unknown;
@@ -311,6 +313,7 @@ function procedure(path: string) {
         isLoading: false,
         isPending: false,
         isFetching: false,
+        isFetched: data !== undefined,
         isSuccess: data !== undefined,
         isError: false,
         isPlaceholderData: false,

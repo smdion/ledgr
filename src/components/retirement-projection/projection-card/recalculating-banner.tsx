@@ -8,7 +8,7 @@ export function RecalculatingBanner({ state }: { state: ProjectionState }) {
     engineQuery,
     mcPrefetchQuery,
     mcQuery,
-    coastFireSimulationQuery,
+    coastFireRunFetching,
     coastFireProbeLoading,
     isRerunning,
     simulationProgressQuery,
@@ -23,15 +23,15 @@ export function RecalculatingBanner({ state }: { state: ProjectionState }) {
     engineQuery.isFetching ||
     mcPrefetchQuery.isFetching ||
     mcQuery.isFetching ||
-    coastFireSimulationQuery.isFetching ||
+    coastFireRunFetching ||
     coastFireProbeLoading ||
     isRerunning;
   // The run the user is looking at outranks the background prefetch; each
   // progress query has data only while its own run is in flight, so the
-  // chain matters only when two overlap (Re-run starts two).
+  // chain matters only when two overlap (Re-run while a Coast FIRE run is going).
   const simulationProgress = mcQuery.isFetching
     ? (simulationProgressQuery.data ?? null)
-    : coastFireSimulationQuery.isFetching
+    : coastFireRunFetching
       ? (coastFireSimulationProgressQuery.data ?? null)
       : coastFireProbeLoading
         ? (coastFireProbeProgressQuery.data ?? null)

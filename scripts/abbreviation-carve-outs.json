@@ -201,7 +201,6 @@
   "state_version_tables_version_id_idx",
   "state_version_tables_version_table_idx",
   "state_versions_created_at_idx",
-  "stopNowMcResult",
   "sync_request_log_service_requested_idx",
   "targetPct",
   "tax_brackets_year_status_checkbox_idx",

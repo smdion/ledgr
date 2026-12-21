@@ -13,22 +13,13 @@ import { COMPARISON_SEED, DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { TRPCError } from "@trpc/server";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
-import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
 import {
   prepareEngineInput,
   prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
-import {
-  buildCoastFireProfileSwitches,
-  simulatedCoastFirePasses,
-} from "@/lib/pure/retirement/coast-fire";
+import { simulatedCoastFirePasses } from "@/lib/pure/retirement/coast-fire";
 import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
-import {
-  hashEngineInput,
-  readProjectionCache,
-  writeProjectionCache,
-} from "@/server/services/projection/projection-cache";
-import { writeStamp } from "@/lib/utils/clock";
+import { coastFireProbes } from "@/server/services/projection/coast-fire-search-probes";
 
 /**
  * Not `CoastFireSimulationResult`: its binary-search fields have no meaning for one probe,
@@ -99,44 +90,11 @@ export async function computeCoastFireProbe(
   // As the Coast FIRE search runs: centred on these rates, or on the mix's own returns.
   const centreRates = simulation.centreRatesFor(engineInput);
 
-  const NUM_TRIALS = DEFAULT_SIMULATION.coastFireTrials;
-
-  // Own hashEngineInput kind: the hash covers the derived payload, so sharing
-  // "coastFireMc" would let a probe overwrite the binary-search result's cache row.
-  const inputHash = hashEngineInput("coastFireProbe", {
-    engineInput,
-    mcAssetClasses,
-    mcCorrelations,
-    mcGlidePath,
-    mcStockShareByAge,
-    returnClampMin,
-    returnClampMax,
-    inflationRisk,
-    centreRates,
-    probeAge: input.probeAge,
-  });
-  const cached = await readProjectionCache<CoastFireProbeResult>(
-    ctx.db,
-    inputHash,
-  );
-  if (cached) {
-    return {
-      result: cached.result,
-      computedAt: cached.computedAt.toISOString(),
-    };
-  }
-
-  const mcResult = await runMonteCarloOffThread(
+  // The search's own run at this age: one cached run per age, whichever asks first.
+  const { result: mcResult, computedAt } = await coastFireProbes(
     {
-      engineInput: {
-        ...engineInput,
-        stockShareByAge: mcStockShareByAge,
-        profileSwitches: buildCoastFireProfileSwitches(
-          engineInput,
-          input.probeAge,
-        ),
-      },
-      numTrials: NUM_TRIALS,
+      engineInput: { ...engineInput, stockShareByAge: mcStockShareByAge },
+      numTrials: DEFAULT_SIMULATION.coastFireTrials,
       seed: COMPARISON_SEED,
       assetClasses: mcAssetClasses,
       returnClampMin,
@@ -147,7 +105,9 @@ export async function computeCoastFireProbe(
       centreRates,
     },
     { priority: "coastFire", runId: input.runId, signal: ctx.signal },
-  );
+    SIMULATION_CONFIDENCE_THRESHOLD,
+    { db: ctx.db },
+  ).probeRun(input.probeAge);
 
   const result: CoastFireProbeResult = {
     probeAge: input.probeAge,
@@ -158,6 +118,5 @@ export async function computeCoastFireProbe(
     confidenceThreshold: SIMULATION_CONFIDENCE_THRESHOLD,
     mcResult,
   };
-  await writeProjectionCache(ctx.db, inputHash, result, null);
-  return { result, computedAt: writeStamp().toISOString() };
+  return { result, computedAt: computedAt.toISOString() };
 }

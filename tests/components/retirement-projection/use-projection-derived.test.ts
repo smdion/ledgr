@@ -193,7 +193,6 @@ function makeQueries(
     },
     contributionProfilesQuery: { data: undefined },
     salaryProfilesQuery: { data: undefined },
-    coastFireSimulationResult: undefined,
     viewSimulation: { run: null, readsOwn: false },
     ...overrides,
   } as unknown as ProjectionQueries;

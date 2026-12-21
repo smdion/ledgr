@@ -17,7 +17,7 @@ export function McResultsSection({ state }: { state: ProjectionState }) {
     simulationLoading,
     mcQuery,
     setShowAssumptions,
-    rerunAllMc,
+    runMonteCarlo,
     isRerunning,
     clearProjectionCacheMutation,
     deflate,
@@ -81,7 +81,7 @@ export function McResultsSection({ state }: { state: ProjectionState }) {
               result={result}
               deflate={deflate}
               dollarMode={dollarMode}
-              handleRerun={rerunAllMc}
+              handleRerun={runMonteCarlo}
               isRerunning={isRerunning}
               handleClearCache={handleClearCache}
               clearProjectionCacheMutation={clearProjectionCacheMutation}

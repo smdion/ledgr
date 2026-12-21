@@ -193,7 +193,7 @@ export type SimulationRunControlsProps = {
       { simulationInputs: unknown }
     >["simulationInputs"]
   >;
-  handleRerun: ProjectionState["rerunAllMc"];
+  handleRerun: ProjectionState["runMonteCarlo"];
   isRerunning: ProjectionState["isRerunning"];
   handleClearCache: () => void;
   clearProjectionCacheMutation: ProjectionState["clearProjectionCacheMutation"];

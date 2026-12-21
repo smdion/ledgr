@@ -86,6 +86,22 @@ describe("ScenarioPills", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("for a household already retired, Today is off before any run, with the reason", () => {
+    render(
+      <ScenarioPills
+        coastFireAvailable
+        retired
+        ageLabel={ageLabel}
+        coastFireRun={null}
+        projectionView="baseline"
+        setProjectionView={() => {}}
+      />,
+    );
+    const today = screen.getByRole("button", { name: "Today" });
+    expect(today).toBeDisabled();
+    expect(today.getAttribute("title")).toMatch(/already retired/);
+  });
+
   it("before the run, the Coast FIRE choice names no age and Today is its own answer", () => {
     renderPills(null);
     expect(

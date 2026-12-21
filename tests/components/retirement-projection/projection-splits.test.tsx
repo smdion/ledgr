@@ -139,7 +139,6 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
       isLoading: false,
       isFetching: false,
     },
-    coastFireSimulationResult: null,
     debouncedBaseInput: null,
     projectionView: "baseline",
 

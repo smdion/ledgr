@@ -40,9 +40,6 @@ type CoastFireSimulationResult = CoastFireAnswer & {
   /** Median shortfall (today's $) among stop-now trials with a penalty-avoided
    *  shortfall (MonteCarloResult's medianPenaltyAvoidedShortfallPV). */
   stopNowMedianPenaltyAvoidedShortfallPV: number;
-  /** Full Simulation result for stopping at the current age, for the "Today" Stop saving
-   *  choice. Null when coastAge is already the current age (`mcResult` covers it). */
-  stopNowMcResult: MonteCarloResult | null;
   confidenceThreshold: number;
   retired: boolean;
   probesRun: number;
@@ -122,7 +119,6 @@ export async function computeCoastFireSimulation(
   }
 
   const CONFIDENCE = SIMULATION_CONFIDENCE_THRESHOLD;
-  const NUM_TRIALS = DEFAULT_SIMULATION.coastFireTrials;
   // Past the plan's retirement age, as the baseline's findCoastFireAge reads it.
   const retired = engineInput.currentAge >= withdrawalsStartAgeOf(engineInput);
   const verdict = { confidenceThreshold: CONFIDENCE, retired };
@@ -130,7 +126,7 @@ export async function computeCoastFireSimulation(
   const probes = coastFireProbes(
     {
       engineInput: { ...engineInput, stockShareByAge: mcStockShareByAge },
-      numTrials: NUM_TRIALS,
+      numTrials: DEFAULT_SIMULATION.coastFireTrials,
       seed: COMPARISON_SEED,
       assetClasses: mcAssetClasses,
       returnClampMin,
@@ -142,6 +138,7 @@ export async function computeCoastFireSimulation(
     },
     { priority: "coastFire", runId: input.runId, signal: ctx.signal },
     CONFIDENCE,
+    { db: ctx.db, fresh: input.forceRefresh },
   );
   const { probeSimulation, passes, probeAt } = probes;
 
@@ -159,7 +156,6 @@ export async function computeCoastFireSimulation(
       ...verdict,
       probesRun: probes.count(),
       mcResult: fullResult,
-      stopNowMcResult: null,
     };
     await writeProjectionCache(ctx.db, inputHash, result, null);
     return { result, computedAt: writeStamp().toISOString() };
@@ -182,7 +178,6 @@ export async function computeCoastFireSimulation(
       ...verdict,
       probesRun: probes.count(),
       mcResult: stopNowResult,
-      stopNowMcResult: null,
     };
     await writeProjectionCache(ctx.db, inputHash, result, null);
     return { result, computedAt: writeStamp().toISOString() };
@@ -204,7 +199,6 @@ export async function computeCoastFireSimulation(
       ...verdict,
       probesRun: probes.count(),
       mcResult: stopLateResult,
-      stopNowMcResult: stopNowResult,
     };
     await writeProjectionCache(ctx.db, inputHash, result, null);
     return { result, computedAt: writeStamp().toISOString() };
@@ -238,7 +232,6 @@ export async function computeCoastFireSimulation(
     ...verdict,
     probesRun: probes.count(),
     mcResult: finalResult,
-    stopNowMcResult: stopNowResult,
   };
   await writeProjectionCache(ctx.db, inputHash, result, null);
   return { result, computedAt: writeStamp().toISOString() };

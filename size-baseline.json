@@ -194,7 +194,7 @@
     "src/components/retirement-projection/table/projection-table.tsx": 419,
     "src/components/retirement-projection/tooltip-renderer.tsx": 382,
     "src/components/retirement-projection/use-projection-derived.ts": 529,
-    "src/components/retirement-projection/use-projection-queries.ts": 646,
+    "src/components/retirement-projection/use-projection-queries.ts": 645,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 265,
     "src/components/retirement/profile-settings-band.tsx": 231,
@@ -425,7 +425,7 @@
     "src/server/services/profiles/first-retirement-profile.ts": 74,
     "src/server/services/profiles/retirement-year.ts": 48,
     "src/server/services/profiles/salary-profile.ts": 148,
-    "src/server/services/projection/coast-fire.ts": 245,
+    "src/server/services/projection/coast-fire.ts": 238,
     "src/server/services/projection/engine-payload/age-steps.ts": 94,
     "src/server/services/projection/engine-payload/build-engine-payload.ts": 628,
     "src/server/services/projection/engine-payload/load.ts": 121,
@@ -760,7 +760,7 @@
       "useProjectionFormState": 259
     },
     "src/components/retirement-projection/use-projection-queries.ts": {
-      "useProjectionQueries": 607
+      "useProjectionQueries": 606
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
       "WithdrawalComparisonCard": 218
@@ -1006,7 +1006,7 @@
       "finalizePerformanceYear.transaction()": 223
     },
     "src/server/services/projection/coast-fire.ts": {
-      "computeCoastFireSimulation": 194
+      "computeCoastFireSimulation": 190
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
       "buildEnginePayload": 560

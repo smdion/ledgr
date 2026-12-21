@@ -62,8 +62,20 @@ describe("Coast FIRE's Simulation search", () => {
     vi.useRealTimers();
   });
 
-  /** The search's result on a baseline household whose plan retires after PASS_AGE. */
-  async function search() {
+  type SearchResult = {
+    coastFireAge: number;
+    probesRun: number;
+    mcResult: unknown;
+    stopNowSuccessRate: number;
+  };
+  type Calls = {
+    search: () => Promise<SearchResult>;
+    check: (probeAge: number) => Promise<{ mcResult: { successRate: number } }>;
+  };
+
+  /** Runs `steps` on one seeded baseline household whose plan retires after PASS_AGE: its
+   *  search and its age checks share one database, so a later call can read an earlier run. */
+  async function onHousehold(steps: (calls: Calls) => Promise<void>) {
     const { createTestCaller } = await import("../../../routers/setup-app");
     const { HOUSEHOLDS } = await import("../../../baseline/households");
     const { seedHousehold } = await import("../../../baseline/seed");
@@ -76,18 +88,35 @@ describe("Coast FIRE's Simulation search", () => {
       const procedure = PROCEDURES.find(
         (p) => p.path === "projection.computeCoastFireSimulation",
       )!;
+      const input = procedure.input?.({ household, ids }) as object;
       pool.calls = [];
-      const response = (await callProcedure(
-        caller,
-        procedure,
-        procedure.input?.({ household, ids }),
-      )) as {
-        result: { coastFireAge: number; probesRun: number; mcResult: unknown };
-      };
-      return response.result;
+      await steps({
+        search: async () =>
+          (
+            (await callProcedure(caller, procedure, input)) as {
+              result: SearchResult;
+            }
+          ).result,
+        check: async (probeAge) =>
+          (
+            (await callProcedure(
+              caller,
+              { path: "projection.computeCoastFireProbe", input: () => null },
+              { ...input, probeAge },
+            )) as { result: { mcResult: { successRate: number } } }
+          ).result,
+      });
     } finally {
       await cleanup();
     }
+  }
+
+  async function search() {
+    let result: SearchResult | undefined;
+    await onHousehold(async (calls) => {
+      result = await calls.search();
+    });
+    return result!;
   }
 
   it("runs each age once, and shows the found age's own probe", async () => {
@@ -121,5 +150,31 @@ describe("Coast FIRE's Simulation search", () => {
       SIMULATION_CONFIDENCE_THRESHOLD,
     );
     expect(middle.every((call) => call.maxFailures === cap)).toBe(true);
+  }, 120_000);
+
+  it("an age check reads the search's whole run at that age, and runs none", async () => {
+    await onHousehold(async ({ search, check }) => {
+      const searched = await search();
+      const { age: today, result: searchedToday } = pool.calls[0]!;
+      pool.calls = [];
+      const atToday = await check(today);
+      const atFound = await check(searched.coastFireAge);
+      expect(pool.calls).toStrictEqual([]);
+      // A cached run comes back through JSON, so compare values, not undefined fields.
+      expect(atToday.mcResult).toEqual(searchedToday);
+      expect(atFound.mcResult).toEqual(searched.mcResult);
+    });
+  }, 120_000);
+
+  it("the search reads the run an age check made at today's age", async () => {
+    const today = await search().then(() => pool.calls[0]!.age);
+    await onHousehold(async ({ search: searchHere, check }) => {
+      const atToday = await check(today);
+      expect(pool.calls.map((call) => call.age)).toStrictEqual([today]);
+      pool.calls = [];
+      const searched = await searchHere();
+      expect(pool.calls.map((call) => call.age)).not.toContain(today);
+      expect(searched.stopNowSuccessRate).toBe(atToday.mcResult.successRate);
+    });
   }, 120_000);
 });

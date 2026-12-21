@@ -2870,7 +2870,8 @@ function seedDefaultMcPreset(db: BetterSQLite3Database<typeof sqliteSchema>) {
 describe("projection router — computeCoastFireSimulation cache", () => {
   fewTrialsForCacheTests();
 
-  it("a second identical call is served from cache (same result, one cache row)", async () => {
+  // A search keeps its answer and each age it ran whole; a second call adds no row.
+  it("a second identical call is served from cache (same result, no new cache row)", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
@@ -2880,13 +2881,14 @@ describe("projection router — computeCoastFireSimulation cache", () => {
 
       const first = await caller.projection.computeCoastFireSimulation({});
       const runsAfterFirst = mcRuns.count;
+      const rowsAfterFirst = db.select().from(schema.projectionCache).all();
       const second = await caller.projection.computeCoastFireSimulation({});
 
       expect(second.result).toEqual(first.result);
       expect(runsAfterFirst).toBeGreaterThan(0);
       expect(mcRuns.count).toBe(runsAfterFirst);
       const rows = db.select().from(schema.projectionCache).all();
-      expect(rows).toHaveLength(1);
+      expect(rows).toHaveLength(rowsAfterFirst.length);
     } finally {
       cleanup();
     }
@@ -2902,8 +2904,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
 
       await caller.projection.computeCoastFireSimulation({});
       const before = db.select().from(schema.projectionCache).all();
-      expect(before).toHaveLength(1);
-      const computedAtBefore = before[0]!.computedAt;
+      expect(before.length).toBeGreaterThan(0);
       const runsBefore = mcRuns.count;
 
       await caller.projection.computeCoastFireSimulation({
@@ -2911,10 +2912,13 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       });
 
       const after = db.select().from(schema.projectionCache).all();
-      expect(after).toHaveLength(1);
-      expect(after[0]!.computedAt.getTime()).toBeGreaterThanOrEqual(
-        computedAtBefore.getTime(),
-      );
+      expect(after).toHaveLength(before.length);
+      for (const row of after) {
+        const old = before.find((b) => b.inputHash === row.inputHash);
+        expect(row.computedAt.getTime()).toBeGreaterThanOrEqual(
+          old!.computedAt.getTime(),
+        );
+      }
       expect(mcRuns.count).toBeGreaterThan(runsBefore);
     } finally {
       cleanup();
@@ -2954,6 +2958,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
 
       const real = await caller.projection.computeCoastFireSimulation({});
       const runsAfterReal = mcRuns.count;
+      const rowsAfterReal = db.select().from(schema.projectionCache).all();
       const peeked = await caller.projection.computeCoastFireSimulation({
         peekOnly: true,
       });
@@ -2962,7 +2967,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       expect(peeked.computedAt).not.toBeNull();
       expect(mcRuns.count).toBe(runsAfterReal);
       const rows = db.select().from(schema.projectionCache).all();
-      expect(rows).toHaveLength(1);
+      expect(rows).toHaveLength(rowsAfterReal.length);
     } finally {
       cleanup();
     }

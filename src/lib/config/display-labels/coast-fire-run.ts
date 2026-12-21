@@ -69,11 +69,15 @@ export const COAST_FIRE_RUN_LABELS = {
             : run === null
               ? "As early as possible (Coast FIRE)"
               : `In ${ageLabel(run)} · Coast FIRE`,
-  /** Why Today is off when the Coast FIRE choice already shows its answer; undefined when not. */
-  todaySameScenario: (run: CoastFireScenarioRun): string | undefined =>
+  /** Why Today is off: the household is retired (known before any run), or the Coast FIRE
+   *  choice already shows its answer; undefined when it is on. */
+  todayOff: (
+    run: CoastFireScenarioRun,
+    retired: boolean,
+  ): string | undefined =>
     run === "today"
       ? "The same as the Coast FIRE choice: the Simulation says you can stop saving today."
-      : run === "retiredPlanHolds" || run === "retiredPlanFails"
+      : retired || run === "retiredPlanHolds" || run === "retiredPlanFails"
         ? "You're already retired, so there is no saving to stop."
         : undefined,
 } as const;
