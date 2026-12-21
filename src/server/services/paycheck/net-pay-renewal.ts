@@ -1,33 +1,44 @@
-/** Renews the extra-paycheck net pay the active Salary Profile saves. */
+/** A net-pay input changed: renew the extra-paycheck net pay the active Salary Profile saves. */
+import type { Db } from "@/lib/db";
 import { log } from "@/lib/logger";
+import { netPaySnapshot } from "@/lib/pure/paycheck/extra-paycheck-pay";
+import { activeProfileId } from "@/server/data/active-profile";
 import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-paycheck-materializer";
 import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/budget-income-materializer";
-import { netPaySnapshot } from "@/lib/pure/paycheck/extra-paycheck-pay";
-import type * as schema from "@/lib/db/schema";
-import { activeProfileId } from "@/server/data/active-profile";
-import {
-  computeJobNetPayPerCheck,
-  requireJobNetPay,
-} from "@/server/services/paycheck/job-net-pay";
+import { storableNetPay } from "@/server/services/paycheck/storable-net-pay";
 import {
   existingJobKeys,
   mergeSalaryEntries,
 } from "@/server/services/profiles/salary-entry-writes";
 
-/** Refreshes the routed jobs' net-pay snapshot, only when `profileId` is the active profile (a
- *  non-active edit must not rewrite a plan). Returns the refreshed row, or undefined if none. */
-export async function refreshExtraPaycheckRoutingIfActive(
-  { db, scope }: { db: typeof import("@/lib/db").db; scope: { asOf: Date } },
-  profileId: number,
-): Promise<typeof schema.salaryProfiles.$inferSelect | undefined> {
+type Scope = { db: Db; scope: { asOf: Date } };
+type SalaryProfileRow = Awaited<ReturnType<typeof mergeSalaryEntries>>;
+const SNAPSHOT_KEYS = [
+  "baseNetPayPerCheck",
+  "baseYear",
+  "payPeriod",
+  "anchorPayDate",
+] as const;
+
+/** Rewrites the rows each extra paycheck adds: Savings' planned rows and the budget's extra income. */
+export async function rebuildExtraPaycheckRows(db: Db, asOf: Date) {
+  await materializeExtraPaycheckSavings(db, asOf);
+  await materializeBudgetIncomeAdjustments(db, asOf);
+}
+
+/** Saves each routed job's net pay per check in the active Salary Profile where it differs from the
+ *  saved one. Rebuilds nothing. Best effort: never fails the edit already written. */
+export async function renewNetPaySnapshot({
+  db,
+  scope,
+}: Scope): Promise<{ row?: SalaryProfileRow; changed: boolean }> {
   try {
-    const activeId = await activeProfileId(db, "salary");
-    if (activeId !== profileId) return undefined;
-    // Re-read the row in its own transaction: a caller's in-memory `salaries`
-    // could clobber a concurrent patch to another job on the same profile.
-    const refreshedJobs: string[] = [];
+    const profileId = await activeProfileId(db, "salary");
+    if (profileId === null) return { changed: false };
+    const renewed: string[] = [];
+    // Re-read in the write's transaction: a concurrent patch to another job's entry stays.
     const row = await mergeSalaryEntries(db, profileId, async (read, tx) => {
-      refreshedJobs.length = 0;
+      renewed.length = 0;
       const salaries = { ...read };
       const jobs = await existingJobKeys(tx, Object.keys(salaries));
       for (const [jobIdStr, entry] of Object.entries(salaries)) {
@@ -38,33 +49,61 @@ export async function refreshExtraPaycheckRoutingIfActive(
           log("warn", "salary_entry_without_job", { profileId, jobIdStr });
           continue;
         }
-        const refreshed = requireJobNetPay(
-          await computeJobNetPayPerCheck(tx, Number(jobIdStr), scope.asOf),
-        );
-        // Wrong to store (an unknown-type deduction or an unreadable entry left out): keep it.
-        if (refreshed.unstorableNotes.length > 0) continue;
+        const pay = await storableNetPay(tx, Number(jobIdStr), scope.asOf);
+        if ("refusal" in pay) {
+          log("warn", "net_pay_snapshot_kept", { jobIdStr, why: pay.refusal });
+          continue;
+        }
+        const snapshot = netPaySnapshot(pay, scope.asOf);
+        if (SNAPSHOT_KEYS.every((k) => routing[k] === snapshot[k])) continue;
         salaries[jobIdStr] = {
           ...entry,
-          extraPaycheckRouting: {
-            ...routing,
-            ...netPaySnapshot(refreshed, scope.asOf),
-          },
+          extraPaycheckRouting: { ...routing, ...snapshot },
         };
-        refreshedJobs.push(jobIdStr);
+        renewed.push(jobIdStr);
       }
-      return refreshedJobs.length > 0 ? salaries : null;
+      return renewed.length > 0 ? salaries : null;
     });
-    if (refreshedJobs.length === 0) return undefined;
-    // The rows each extra paycheck adds follow the new net pay, as extraPaycheckRouting.save's do.
-    await materializeExtraPaycheckSavings(db, scope.asOf);
-    await materializeBudgetIncomeAdjustments(db, scope.asOf);
-    return row;
+    return renewed.length > 0 ? { row, changed: true } : { changed: false };
   } catch (err) {
-    // A best-effort refresh (no tax bracket yet mid-edit) never fails the edit already written.
-    log("warn", "salary_profile_routing_refresh_failed", {
-      profileId,
+    // No tax bracket yet mid-edit, say: the saved net pay stays until the next edit.
+    log("warn", "net_pay_snapshot_renewal_failed", {
       error: err instanceof Error ? err.message : String(err),
     });
-    return undefined;
+    return { changed: false };
   }
+}
+
+/** After a write to a net-pay input: renews the saved net pay, and its rows when it changed.
+ *  `contributionProfileId`: the profile written; nothing is renewed unless it is the active one. */
+export async function netPayInputChanged(
+  ctx: Scope,
+  contributionProfileId?: number,
+) {
+  if (
+    contributionProfileId !== undefined &&
+    (await activeProfileId(ctx.db, "contribution")) !== contributionProfileId
+  )
+    return;
+  const renewed = await renewNetPaySnapshot(ctx);
+  if (renewed.changed) await rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf);
+}
+
+/** Awaits `write` to a net-pay input, then netPayInputChanged; returns what `write` returned. */
+export async function renewedAfter<T>(
+  ctx: Scope,
+  write: Promise<T>,
+  contributionProfileId?: number,
+): Promise<T> {
+  const written = await write;
+  await netPayInputChanged(ctx, contributionProfileId);
+  return written;
+}
+
+/** After a job edit, an active Salary Profile edit or a switch of active profiles: renews the
+ *  saved net pay and rewrites the rows, which follow the active profile's routing. */
+export async function renewAndRebuild(ctx: Scope) {
+  const { row } = await renewNetPaySnapshot(ctx);
+  await rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf);
+  return row;
 }

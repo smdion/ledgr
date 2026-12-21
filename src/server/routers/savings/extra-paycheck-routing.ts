@@ -11,8 +11,7 @@ import { activeProfileId } from "@/server/data/active-profile";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { mergeSalaryEntries } from "@/server/services/profiles/salary-entry-writes";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
-import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-paycheck-materializer";
-import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/budget-income-materializer";
+import { rebuildExtraPaycheckRows } from "@/server/services/paycheck/net-pay-renewal";
 import type { DbOrTx } from "@/lib/db";
 import { requireJobNetPay } from "@/server/services/paycheck/job-net-pay";
 import { netPaySnapshot } from "@/lib/pure/paycheck/extra-paycheck-pay";
@@ -155,8 +154,7 @@ export const extraPaycheckRoutingProcedures = {
             : null,
         );
 
-        await materializeExtraPaycheckSavings(ctx.db, ctx.scope.asOf);
-        await materializeBudgetIncomeAdjustments(ctx.db, ctx.scope.asOf);
+        await rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf);
         return { ok: true };
       }),
 
@@ -187,8 +185,7 @@ export const extraPaycheckRoutingProcedures = {
           yearlyGrowth: input.yearlyGrowth,
         });
 
-        await materializeExtraPaycheckSavings(ctx.db, ctx.scope.asOf);
-        await materializeBudgetIncomeAdjustments(ctx.db, ctx.scope.asOf);
+        await rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf);
         return { ok: true };
       }),
 
@@ -213,8 +210,7 @@ export const extraPaycheckRoutingProcedures = {
           enabled: input.enabled,
         });
 
-        await materializeExtraPaycheckSavings(ctx.db, ctx.scope.asOf);
-        await materializeBudgetIncomeAdjustments(ctx.db, ctx.scope.asOf);
+        await rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf);
         return { ok: true };
       }),
 
@@ -282,8 +278,7 @@ export const extraPaycheckRoutingProcedures = {
           overrides,
         });
 
-        await materializeExtraPaycheckSavings(ctx.db, ctx.scope.asOf);
-        await materializeBudgetIncomeAdjustments(ctx.db, ctx.scope.asOf);
+        await rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf);
         return { ok: true };
       }),
   }),

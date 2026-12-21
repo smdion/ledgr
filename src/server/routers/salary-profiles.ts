@@ -5,13 +5,14 @@
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
-import { refreshExtraPaycheckRoutingIfActive } from "@/server/services/paycheck/net-pay-renewal";
+import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
 import { createTRPCRouter } from "../trpc";
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { salaryEntrySchema } from "@/lib/db/shapes/json-schemas";
 import { salaryEntryWriteSchema } from "@/lib/db/shapes/salary-entry-write";
 import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
+import { activeProfileId } from "@/server/data/active-profile";
 import { checkSalaryEntries } from "@/lib/db/stored-salary-entries";
 import { parseKeepingNewKeys } from "@/lib/db/stored-shape";
 import {
@@ -38,6 +39,16 @@ function summarizeEntries(salaries: SalaryEntryMap) {
   };
 }
 
+/** After an edit to `profileId`, when it is the active profile (a non-active edit must not rewrite
+ *  a plan): renews its saved extra-paycheck net pay and rewrites the rows. Returns a renewed row. */
+async function renewIfActive(
+  ctx: Parameters<typeof renewAndRebuild>[0],
+  profileId: number,
+) {
+  if ((await activeProfileId(ctx.db, "salary")) !== profileId) return;
+  return renewAndRebuild(ctx);
+}
+
 export const salaryProfileRouter = createTRPCRouter({
   /** All salary profiles, oldest first. Real rows only. */
   list: protectedProcedure.query(async ({ ctx }) => {
@@ -61,10 +72,7 @@ export const salaryProfileRouter = createTRPCRouter({
     });
   }),
 
-  /**
-   * One profile plus per-person resolved rows, so the editor can show what
-   * this profile actually produces for each job without a second round trip.
-   */
+  /** One profile plus per-person resolved rows: what it produces for each job, in one round trip. */
   getById: protectedProcedure
     .input(z.object({ id: zId }))
     .query(({ ctx, input }) => loadSalaryProfileDetail(ctx, input)),
@@ -121,10 +129,7 @@ export const salaryProfileRouter = createTRPCRouter({
       const updated = await updateSalaryProfile(ctx.db, input.id, updates);
 
       if (input.salaries !== undefined) {
-        const refreshed = await refreshExtraPaycheckRoutingIfActive(
-          ctx,
-          input.id,
-        );
+        const refreshed = await renewIfActive(ctx, input.id);
         if (refreshed) return refreshed;
       }
 
@@ -173,17 +178,12 @@ export const salaryProfileRouter = createTRPCRouter({
         });
       });
 
-      const refreshed = await refreshExtraPaycheckRoutingIfActive(
-        ctx,
-        input.id,
-      );
-      return refreshed ?? updated;
+      return (await renewIfActive(ctx, input.id)) ?? updated;
     }),
 
   /**
-   * Remove one job's entry from a profile entirely — it goes back to
-   * contributing $0, the same as a job that was never added. Same
-   * transactional read-merge-write pattern as patchEntry.
+   * Remove one job's entry from a profile: the job then contributes $0, like a job never
+   * added. Same transactional read-merge-write pattern as patchEntry.
    */
   removeEntry: contributionProfileProcedure
     .input(z.object({ id: zId, jobId: zId }))
@@ -194,11 +194,7 @@ export const salaryProfileRouter = createTRPCRouter({
         ({ [String(input.jobId)]: _removed, ...rest }) => rest,
       );
 
-      const refreshed = await refreshExtraPaycheckRoutingIfActive(
-        ctx,
-        input.id,
-      );
-      return refreshed ?? updated;
+      return (await renewIfActive(ctx, input.id)) ?? updated;
     }),
 
   /**
@@ -215,5 +211,9 @@ export const salaryProfileRouter = createTRPCRouter({
    */
   setActive: contributionProfileProcedure
     .input(z.object({ id: zId.nullable() }))
-    .mutation(({ ctx, input }) => setActiveProfile(ctx.db, "salary", input.id)),
+    .mutation(async ({ ctx, input }) => {
+      const ack = await setActiveProfile(ctx.db, "salary", input.id);
+      await renewAndRebuild(ctx);
+      return ack;
+    }),
 });

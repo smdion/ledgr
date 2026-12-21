@@ -24,6 +24,7 @@ import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { speculativeJobValues } from "@/server/data/jobs";
 import { writtenRow } from "@/server/data/written-row";
 import { latchOnboardingFlag } from "@/server/data/first-run";
+import { netPayInputChanged } from "@/server/services/paycheck/net-pay-renewal";
 
 // --- Zod schemas ---
 
@@ -67,7 +68,7 @@ export const peopleProcedures = {
             await clearOtherPrimaryPeople(tx, person.id);
           await latchOnboardingFlag(tx);
           // Provision the speculative-job peg with the person, inserted directly (not
-          // via jobs.create) to skip materializeExtraPaycheckSavings.
+          // via jobs.create) to skip the extra-paycheck rebuild.
           await tx
             .insert(schema.jobs)
             .values(speculativeJobValues(person.id, ctx.scope.asOf));
@@ -92,8 +93,8 @@ export const peopleProcedures = {
     /** Saves a person; marked primary, they replace the primary person. */
     update: adminProcedure
       .input(updateInputOf(personInput))
-      .mutation(({ ctx, input: { id, ...data } }) =>
-        ctx.db.transaction(async (tx) => {
+      .mutation(async ({ ctx, input: { id, ...data } }) => {
+        const saved = await ctx.db.transaction(async (tx) => {
           if (data.isPrimaryUser !== undefined) await lockPeopleRows(tx);
           const person = await tx
             .update(schema.people)
@@ -103,8 +104,11 @@ export const peopleProcedures = {
             .then(writtenRow("Person"));
           if (data.isPrimaryUser) await clearOtherPrimaryPeople(tx, person.id);
           return person;
-        }),
-      ),
+        });
+        // A birth date sets catch-up limits, which can cap a contribution.
+        await netPayInputChanged(ctx);
+        return saved;
+      }),
     /**
      * Stores (or with null clears) a person's spouse on the household's joint return: one pair,
      * each row naming the other; linking replaces any earlier pair. Returns everyone.

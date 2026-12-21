@@ -46,6 +46,7 @@ import {
   readGroupMapping,
 } from "@/lib/config/permissions";
 import { saveGroupMapping } from "@/server/services/access/rbac-groups";
+import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
 import { settingValue } from "./_shared";
 import {
   applyPlan,
@@ -73,8 +74,7 @@ const appSettingInput = z.object({
   value: settingValue,
 });
 
-/** Settings whose value has a shape: checked on every write, so a bad save
- *  is refused instead of read back later as empty. */
+/** Settings whose value has a shape: each write is checked, so a bad save is refused, never read back as empty. */
 const STRUCTURED_SETTINGS: Record<string, z.ZodType> = {
   [SK_TAX_FILING_STATUS]: returnFilingStatusSchema,
   ...CLOSED_SET_SETTINGS,
@@ -137,9 +137,8 @@ export const adminProcedures = {
           .from(schema.portfolioSnapshots)
           .orderBy(desc(schema.portfolioSnapshots.snapshotDate))
           .limit(2);
-        // The latest stays the latest and in its own year: anything else
-        // collides with another snapshot or leaves a year's Performance
-        // figures derived from a snapshot that moved away.
+        // The latest stays the latest and in its own year: anything else collides with
+        // another snapshot or leaves a year's Performance figures from a moved snapshot.
         if (latest && previous && input.balanceDate <= previous.snapshotDate)
           throw new TRPCError({
             code: "BAD_REQUEST",
@@ -282,6 +281,7 @@ export const adminProcedures = {
       .mutation(async ({ ctx, input }) => {
         const changedBy = getSessionUserLabel(ctx.session);
         await applyPlan(ctx.db, ctx.session.user, input.id, changedBy);
+        await renewAndRebuild(ctx);
         return { ok: true };
       }),
     delete: scenarioProcedure
