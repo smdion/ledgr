@@ -248,6 +248,18 @@ describe("WithdrawalComparisonCard", () => {
       screen.getByText("Strategy Analysis — Fixed Withdrawal"),
     ).toBeInTheDocument();
     expect(screen.getByText(/Withdrawal Rate: 4% → 3.5%/)).toBeInTheDocument();
+    expect(screen.getByText(/200 trials each\.$/)).toBeInTheDocument();
+  });
+
+  it("says the comparison runs its own 200 trials, apart from the Trials setting", () => {
+    render(<WithdrawalComparisonCard {...baseProps()} />);
+    expect(
+      screen.getByText(/· Success % via simulation, 200 trials each$/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Success")).toHaveAttribute(
+      "title",
+      "Every retirement year funded through the end of the projection (200 trials)",
+    );
   });
 
   it("prints a success rate below the bar rounded down, in the table and the analyzer", () => {

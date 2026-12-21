@@ -174,7 +174,7 @@ export async function computeStrategyComparison(
         );
         const avgWithdrawal = average(withdrawals);
 
-        // Run lightweight MC (200 trials) for success rate + spending stability
+        // The comparison's own Simulation (comparisonTrials) for success rate + spending stability
         let successRate: number | null = null;
         let budgetStabilityRate: number | null = null;
         if (hasMcData) {

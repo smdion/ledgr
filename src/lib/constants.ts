@@ -150,8 +150,7 @@ export const DEFAULT_ENDOWMENT_ROLLING_YEARS = 10;
 // Monte Carlo / Projection
 // ---------------------------------------------------------------------------
 
-/** Default per-year return clamps for Monte Carlo trials (max 50% loss, max 100% gain), shared
- *  by the calculator's own default and the server fallback used when no preset is selected. */
+/** A Simulation trial's default bounds on a year's return (at most a 50% loss or a 100% gain). */
 export const SIMULATION_RETURN_CLAMP_MIN = -0.5;
 export const SIMULATION_RETURN_CLAMP_MAX = 1.0;
 
@@ -188,10 +187,11 @@ export const SIMULATION_PRESET_KEYS = [
 export type SimulationPresetKey = (typeof SIMULATION_PRESET_KEYS)[number];
 
 /** The default simulation for the router, the Retirement page and the dashboard's peeks (they share
- *  one run only while these agree). Coast FIRE's probes, a yes/no at a 90% bar, run more trials. */
+ *  one run only while these agree). Coast FIRE's probes run more trials; strategy comparisons, fewer. */
 export const DEFAULT_SIMULATION = {
   numTrials: SIMULATION_DEFAULT_TRIALS,
   coastFireTrials: 1000,
+  comparisonTrials: 200,
   preset: "default",
   taxMode: "advanced",
 } as const;

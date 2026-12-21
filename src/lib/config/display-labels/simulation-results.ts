@@ -1,6 +1,9 @@
 // The Simulation card's tile tips and the stability words, apart from simulation.ts, which the
 // Mix chip reads. Retirement and the Strategy Guide read these.
-import { SIMULATION_SPENDING_STABILITY_THRESHOLD } from "@/lib/constants";
+import {
+  DEFAULT_SIMULATION,
+  SIMULATION_SPENDING_STABILITY_THRESHOLD,
+} from "@/lib/constants";
 import { STABILITY_FLOOR } from "@/lib/config/strategy-guide-text";
 import { formatPercent } from "@/lib/utils/percent";
 import { RAISE_WORDS, spendingRaiseText } from "./retirement-projection";
@@ -24,6 +27,9 @@ export const LIFETIME_STABILITY_TIPS = [
   `"vs budget": the spending each year delivered against your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation. Measures whether your needs are met.`,
   `Fixed spends your Retirement budget, so a year falls short only when the money you can draw runs out. Forgo, Guardrails and Spending Decline can spend less than it by design. Balance-based strategies (RMD-Based from the RMD age, Constant %, Endowment, Vanguard, VPW) follow the balance. For them, "vs budget" shows how often every year reaches ${STABILITY_FLOOR} of your Retirement budget.`,
 ] as const;
+
+/** The strategy comparison's and analysis's own run count, apart from the Trials setting. */
+export const COMPARISON_TRIALS = `${DEFAULT_SIMULATION.comparisonTrials} trials`;
 
 /** The strategy comparison's stability column's help. */
 export const STABILITY_TIP = `% of scenarios where the spending each year delivered never drops below ${STABILITY_FLOOR} of your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation. Measures whether your needs are met.`;

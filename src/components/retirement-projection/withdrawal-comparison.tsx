@@ -12,7 +12,10 @@ import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";
 import { simulationToneClass } from "@/lib/config/simulation-bar";
-import { STABILITY_TIP } from "@/lib/config/display-labels/simulation-results";
+import {
+  COMPARISON_TRIALS,
+  STABILITY_TIP,
+} from "@/lib/config/display-labels/simulation-results";
 import {
   strategyChartRows,
   type ChartMetric,
@@ -72,7 +75,7 @@ export function WithdrawalComparisonCard({
   return (
     <Card
       title="Withdrawal Strategy Comparison"
-      subtitle={`Comparing ${strategies.length} strategies from ${strategies[0]?.yearByYear[0]?.year ?? "retirement"} · ${notConfigured ? SIMULATION_NOT_CONFIGURED_MESSAGE[notConfigured] : "Success % via simulation"}`}
+      subtitle={`Comparing ${strategies.length} strategies from ${strategies[0]?.yearByYear[0]?.year ?? "retirement"} · ${notConfigured ? SIMULATION_NOT_CONFIGURED_MESSAGE[notConfigured] : `Success % via simulation, ${COMPARISON_TRIALS} each`}`}
       className="mb-6"
       isCollapsible
       isDefaultOpen={true}
@@ -103,7 +106,9 @@ export function WithdrawalComparisonCard({
                   Falls Short
                 </th>
                 <th className="px-2 py-1.5 text-right font-medium">
-                  <span title="Every retirement year funded through the end of the projection (200 simulations)">
+                  <span
+                    title={`Every retirement year funded through the end of the projection (${COMPARISON_TRIALS})`}
+                  >
                     Success
                   </span>
                 </th>
@@ -134,6 +139,7 @@ export function WithdrawalComparisonCard({
             <tbody>
               {strategies.map((s, i) => {
                 const isActive = s.strategy === activeStrategy;
+                const summary = strategySummary(s.yearByYear, deflate);
                 return (
                   <tr
                     key={s.strategy}
@@ -206,39 +212,25 @@ export function WithdrawalComparisonCard({
                       )}
                     </td>
                     <td className="px-2 py-1.5 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).year1Spending,
-                      )}
+                      {formatCurrency(summary.year1Spending)}
                     </td>
                     <td className="px-2 py-1.5 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).avgSpending,
-                      )}
+                      {formatCurrency(summary.avgSpending)}
                     </td>
                     <td className="text-faint px-2 py-1.5 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).year1Withdrawal,
-                      )}
+                      {formatCurrency(summary.year1Withdrawal)}
                     </td>
                     <td className="text-faint px-2 py-1.5 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).avgWithdrawal,
-                      )}
+                      {formatCurrency(summary.avgWithdrawal)}
                     </td>
                     <td className="text-faint px-2 py-1.5 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).minWithdrawal,
-                      )}
+                      {formatCurrency(summary.minWithdrawal)}
                     </td>
                     <td className="text-faint px-2 py-1.5 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).maxWithdrawal,
-                      )}
+                      {formatCurrency(summary.maxWithdrawal)}
                     </td>
                     <td className="text-faint py-1.5 pl-2 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).legacy,
-                      )}
+                      {formatCurrency(summary.legacy)}
                     </td>
                   </tr>
                 );

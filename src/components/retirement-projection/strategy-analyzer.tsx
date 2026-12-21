@@ -2,6 +2,7 @@ import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-con
 import { MEANINGFUL_CHANGE } from "@/lib/pure/retirement/strategy-levers";
 import type { RouterOutputs } from "@/lib/trpc";
 import { formatSuccessPercent } from "@/lib/utils/format";
+import { COMPARISON_TRIALS } from "@/lib/config/display-labels/simulation-results";
 
 type StrategyAnalyzerProps = {
   analyzerEnabled: boolean;
@@ -40,22 +41,17 @@ export function StrategyAnalyzer({
             ? SIMULATION_NOT_CONFIGURED_MESSAGE[data.notConfigured]
             : "Add a person and configure retirement settings to analyze your strategy."}
         </div>
-      ) : analyzerQuery.data?.baseline &&
-        analyzerQuery.data.recommendations.length > 0 ? (
+      ) : data?.baseline && data.recommendations.length > 0 ? (
         <div className="rounded-lg border border-sky-500/20 bg-sky-950/20 p-4">
           <div className="mb-3 flex items-center justify-between">
             <div>
               <h4 className="text-primary text-sm font-semibold">
-                Strategy Analysis — {analyzerQuery.data.strategyLabel}
+                Strategy Analysis — {data.strategyLabel}
               </h4>
               <p className="text-label text-faint">
                 Current settings:{" "}
-                {formatSuccessPercent(analyzerQuery.data.baseline.successRate)}{" "}
-                success ·{" "}
-                {formatSuccessPercent(
-                  analyzerQuery.data.baseline.stabilityRate,
-                )}{" "}
-                stability
+                {formatSuccessPercent(data.baseline.successRate)} success ·{" "}
+                {formatSuccessPercent(data.baseline.stabilityRate)} stability
               </p>
             </div>
             <button
@@ -66,7 +62,7 @@ export function StrategyAnalyzer({
             </button>
           </div>
           <div className="space-y-2">
-            {analyzerQuery.data.recommendations.map((rec, i) => {
+            {data.recommendations.map((rec, i) => {
               const successDeltaPp = Math.round(rec.successDelta * 100);
               const stabilityDeltaPp = Math.round(rec.stabilityDelta * 100);
               return (
@@ -115,8 +111,8 @@ export function StrategyAnalyzer({
             })}
           </div>
           <p className="text-caption text-faint mt-3">
-            Full engine assumptions used with only the stated change. 200
-            simulations each.
+            Full engine assumptions used with only the stated change.{" "}
+            {COMPARISON_TRIALS} each.
           </p>
         </div>
       ) : analyzerQuery.data?.diagnosis === "healthy" ? (
