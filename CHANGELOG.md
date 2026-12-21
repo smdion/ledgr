@@ -133,6 +133,7 @@ This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists toda
 - `projection.computeSimulation`'s `simulationInputs` gains `correlationSources`: `history` (the years, or null), `estimate`, and `own` (pairs of class names).
 - `projectionByYear[].gapDraw.warnings` is gone from `projection.computeProjection` and from each Simulation or Coast FIRE run's `deterministicProjection`. Read the year's `warnings`, which held the same notes.
 - `projectionByYear[]` in the same answers gains `unmetNeedBasis`: `"before_tax"` or `"after_tax"`, set with `unmetNeed`.
+- `projection.computeRelocationAnalysis` renames `current.savingsRate` and `relocation.savingsRate` to `leftOverRate`, and `savingsRateDrop` to `leftOverRateDrop`. They hold what is left after spending, not a savings rate. The values are unchanged.
 - The Authentik group names are saved with `settings.rbacGroups.save`. The general settings procedure refuses them.
 - A year's gross income, and a balance in `netWorth.computeComparison`, can be `null`.
 - A request to `/api/trpc` can hold up to 4 MB.
