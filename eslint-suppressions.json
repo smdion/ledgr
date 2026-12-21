@@ -4744,11 +4744,6 @@
       "count": 5
     }
   },
-  "src/server/routers/salary-profiles.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
   "src/server/routers/savings/api-links.ts": {
     "ratchet/no-abbreviation": {
       "count": 3
@@ -5029,6 +5024,11 @@
     },
     "ratchet/no-abbreviation": {
       "count": 7
+    }
+  },
+  "src/server/services/paycheck/net-pay-renewal.ts": {
+    "ratchet/no-unregistered-fallback": {
+      "count": 1
     }
   },
   "src/server/services/paycheck/paycheck-setup.ts": {

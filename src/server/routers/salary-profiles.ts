@@ -5,23 +5,15 @@
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
-import { log } from "@/lib/logger";
-import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-paycheck-materializer";
-import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/budget-income-materializer";
-import { netPaySnapshot } from "@/lib/pure/paycheck/extra-paycheck-pay";
+import { refreshExtraPaycheckRoutingIfActive } from "@/server/services/paycheck/net-pay-renewal";
 import { createTRPCRouter } from "../trpc";
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { salaryEntrySchema } from "@/lib/db/shapes/json-schemas";
 import { salaryEntryWriteSchema } from "@/lib/db/shapes/salary-entry-write";
 import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
-import { activeProfileId } from "@/server/data/active-profile";
 import { checkSalaryEntries } from "@/lib/db/stored-salary-entries";
 import { parseKeepingNewKeys } from "@/lib/db/stored-shape";
-import {
-  computeJobNetPayPerCheck,
-  requireJobNetPay,
-} from "@/server/services/paycheck/job-net-pay";
 import {
   createProfile,
   deleteProfile,
@@ -32,7 +24,6 @@ import { loadSalaryProfileDetail } from "@/server/services/profiles/salary-profi
 import {
   checkedSalaryEntries,
   datedSetBonus,
-  existingJobKeys,
   mergeSalaryEntries,
   refuseEntriesWithoutJobs,
   updateSalaryProfile,
@@ -45,61 +36,6 @@ function summarizeEntries(salaries: SalaryEntryMap) {
     pinnedCount: entries.length,
     pinnedSalaryTotal: entries.reduce((s, e) => s + e.salary, 0),
   };
-}
-
-/** Refreshes the routed jobs' net-pay snapshot, only when `profileId` is the active profile (a
- *  non-active edit must not rewrite a plan). Returns the refreshed row, or undefined if none. */
-async function refreshExtraPaycheckRoutingIfActive(
-  { db, scope }: { db: typeof import("@/lib/db").db; scope: { asOf: Date } },
-  profileId: number,
-): Promise<typeof schema.salaryProfiles.$inferSelect | undefined> {
-  try {
-    const activeId = await activeProfileId(db, "salary");
-    if (activeId !== profileId) return undefined;
-    // Re-read the row in its own transaction: a caller's in-memory `salaries`
-    // could clobber a concurrent patch to another job on the same profile.
-    const refreshedJobs: string[] = [];
-    const row = await mergeSalaryEntries(db, profileId, async (read, tx) => {
-      refreshedJobs.length = 0;
-      const salaries = { ...read };
-      const jobs = await existingJobKeys(tx, Object.keys(salaries));
-      for (const [jobIdStr, entry] of Object.entries(salaries)) {
-        const routing = entry.extraPaycheckRouting;
-        if (!routing?.rules.length) continue;
-        // One entry whose job is gone (a same-version restore, or a raced write) can't stop the rest.
-        if (!jobs.has(jobIdStr)) {
-          log("warn", "salary_entry_without_job", { profileId, jobIdStr });
-          continue;
-        }
-        const refreshed = requireJobNetPay(
-          await computeJobNetPayPerCheck(tx, Number(jobIdStr), scope.asOf),
-        );
-        // Wrong to store (an unknown-type deduction or an unreadable entry left out): keep it.
-        if (refreshed.unstorableNotes.length > 0) continue;
-        salaries[jobIdStr] = {
-          ...entry,
-          extraPaycheckRouting: {
-            ...routing,
-            ...netPaySnapshot(refreshed, scope.asOf),
-          },
-        };
-        refreshedJobs.push(jobIdStr);
-      }
-      return refreshedJobs.length > 0 ? salaries : null;
-    });
-    if (refreshedJobs.length === 0) return undefined;
-    // The rows each extra paycheck adds follow the new net pay, as extraPaycheckRouting.save's do.
-    await materializeExtraPaycheckSavings(db, scope.asOf);
-    await materializeBudgetIncomeAdjustments(db, scope.asOf);
-    return row;
-  } catch (err) {
-    // A best-effort refresh (no tax bracket yet mid-edit) never fails the edit already written.
-    log("warn", "salary_profile_routing_refresh_failed", {
-      profileId,
-      error: err instanceof Error ? err.message : String(err),
-    });
-    return undefined;
-  }
 }
 
 export const salaryProfileRouter = createTRPCRouter({
