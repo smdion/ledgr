@@ -208,7 +208,7 @@ export function whatIfForJob<T extends JobLike & { id: number }, W>(
 }
 
 /** Employers of a person's current jobs beside the one picked (findActiveJob):
- *  only that one is counted; empty when it is their only current job. */
+ *  Paycheck shows only that one; empty when it is their only current job. */
 export function otherCurrentJobs<T extends JobLike & { employerName: string }>(
   jobs: readonly T[],
   picked: T,

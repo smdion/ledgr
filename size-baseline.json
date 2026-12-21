@@ -344,7 +344,7 @@
     "src/lib/pure/paycheck/pay-periods-in-year.ts": 256,
     "src/lib/pure/paycheck/paystub-check.ts": 427,
     "src/lib/pure/paycheck/per-check.ts": 225,
-    "src/lib/pure/paycheck/person-paycheck.ts": 150,
+    "src/lib/pure/paycheck/person-paycheck.ts": 143,
     "src/lib/pure/paycheck/taxable-wages.ts": 23,
     "src/lib/pure/paycheck/year-schedule.ts": 187,
     "src/lib/pure/retirement/parent-category-filter.ts": 165,
@@ -419,7 +419,7 @@
     "src/server/services/net-worth/year-end-history.ts": 468,
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 234,
-    "src/server/services/paycheck/summary.ts": 305,
+    "src/server/services/paycheck/summary.ts": 304,
     "src/server/services/performance/finalize-year.ts": 286,
     "src/server/services/performance/summary.ts": 147,
     "src/server/services/profiles/first-retirement-profile.ts": 74,
@@ -997,8 +997,8 @@
       "computeJobNetPayPerCheck": 173
     },
     "src/server/services/paycheck/summary.ts": {
-      "computePaycheckSummary": 276,
-      "computePaycheckSummary.results.map()": 200
+      "computePaycheckSummary": 275,
+      "computePaycheckSummary.results.map()": 199
     },
     "src/server/services/performance/finalize-year.ts": {
       "finalizePerformanceYear": 234,

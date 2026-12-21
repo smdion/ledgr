@@ -77,7 +77,9 @@ async function endedJobYearIn(tz: string) {
     return {
       income: paycheck.householdIncome,
       withheld:
-        person && "endedWithheld" in person ? person.endedWithheld : null,
+        person && "otherJobsWithheld" in person
+          ? person.otherJobsWithheld
+          : null,
     };
   } finally {
     ctx.cleanup();

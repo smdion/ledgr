@@ -5,9 +5,10 @@ import {
   type Compensation,
 } from "@/lib/pure/household/compensation";
 import {
-  computeAnnualEarnings,
+  type computeAnnualEarnings,
   sumHouseholdIncome,
 } from "@/lib/pure/household/household-income";
+import { jobYearEarnings } from "@/lib/pure/paycheck/job-year-earnings";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { yearTotals } from "@/lib/pure/paycheck/year-totals";
 import { checkBasis } from "@/lib/pure/paycheck/year-paydays";
@@ -72,24 +73,27 @@ export function yearEarnings<P>(
   salary: number,
   contributionAccounts: ContributionAccountInput[],
   deductions: DeductionLine[],
-  endedJobYears: (
+  otherJobYears: (
     person: P,
-    currentJobId?: number,
+    shownJobId?: number,
   ) => {
     endedJobs: unknown[];
-    endedYears: ReturnType<typeof computeAnnualEarnings>[];
+    years: ReturnType<typeof computeAnnualEarnings>[];
     undatedBonusEmployers: string[];
-    endedWithheld: { federal: number; fica: number };
+    withheld: { federal: number; fica: number };
   },
   person: P,
 ) {
-  // The job's checks this year: the year schedule's rows from its start to its last day (the
-  // rows outside them are empty), the bonus row included when it's paid inside them.
-  const jobChecks = paycheck.yearSchedule.filter(
-    (p) => !p.beforeStart && !p.afterEnd,
-  );
   const year = yearTotals(paycheck.yearSchedule, 1, paycheck.periodsPerYear);
-  const bonusPaid = jobChecks.some((p) => p.bonusGross !== 0);
+  // This person's year: every job they had in it, each for its checks inside the year (salary,
+  // resolved bonus, pre-tax money, FICA wages) — what household tax and income figures read.
+  const shown = jobYearEarnings({
+    salary,
+    divisor,
+    paycheck,
+    contributionAccounts,
+    deductions,
+  });
   const blendedAnnual: BlendedAnnualTotals = {
     gross: year.gross,
     federalWithholding: year.federal,
@@ -102,25 +106,14 @@ export function yearEarnings<P>(
     segments: [
       {
         salary,
-        periods: jobChecks.length,
+        periods: shown.checks,
         effectiveDate: null,
       },
     ],
   };
 
-  // This person's year: every job they had in it, each for its checks inside the year (salary,
-  // resolved bonus, pre-tax money, FICA wages) — what household tax and income figures read.
-  const currentJobYear = computeAnnualEarnings({
-    salary,
-    salaryDivisor: divisor,
-    paycheck,
-    contributionAccounts: contributionAccounts,
-    deductions,
-    checks: jobChecks.length,
-    bonusPaid,
-  });
-  const { endedJobs, endedYears, endedWithheld, undatedBonusEmployers } =
-    endedJobYears(person, activeJob.id);
+  const others = otherJobYears(person, activeJob.id);
+  const { endedJobs, years, undatedBonusEmployers } = others;
   // A job leaving this year whose bonus has no date: whether it's
   // paid before the last day isn't known, so it isn't counted.
   const bonusNotCounted = [
@@ -130,9 +123,9 @@ export function yearEarnings<P>(
     ...undatedBonusEmployers,
   ];
   const earnings =
-    endedYears.length > 0
-      ? sumHouseholdIncome([currentJobYear, ...endedYears])
-      : currentJobYear;
+    years.length > 0
+      ? sumHouseholdIncome([shown.earnings, ...years])
+      : shown.earnings;
   // A job started this year with no job ended this year: its pay before the start isn't in
   // Ledgr. An ended job Paycheck can't price has its own note (`unpricedNotes`).
   const yearPayNote =
@@ -143,7 +136,7 @@ export function yearEarnings<P>(
   return {
     blendedAnnual,
     earnings,
-    endedWithheld,
+    otherJobsWithheld: others.withheld,
     bonusNotCounted,
     yearPayNote,
   };

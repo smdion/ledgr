@@ -505,11 +505,11 @@
       {
         "id": "PAY-24",
         "section": "Paycheck",
-        "computes": "Year-end estimate: the job's checks this year, each the salary ÷ its divisor; an ended job's checks paid through its last day and a bonus dated on or before it, the same checks and bonus for Paycheck and the Projection's year-0 wages (with its federally taxable other pay)",
+        "computes": "Year-end estimate: the job's checks this year, each the salary ÷ its divisor; an ended job's checks paid through its last day and a bonus dated on or before it, the same checks and bonus for Paycheck and the Projection's year-0 wages (with its federally taxable other pay); a job held beside the shown one, or starting later this year, priced as the shown job is, with no What-If and its active contributions",
         "authority": "Arithmetic; Pub 15 (2026)",
         "status": "Arithmetic",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "A salary change within the year reprices the whole year (one salary a year). An ended job's undated bonus isn't counted. An ended job Paycheck can't price (no withholding table for its W-4 status and step 2(c) box, no tax data for the year picked, or no Salary Profile entry) isn't counted, and a note on Paycheck and Taxes names it and why. The job-started line then gives way to that note."
+        "gaps": "A salary change within the year reprices the whole year (one salary a year). An ended job's undated bonus isn't counted. A job Paycheck can't price (no withholding table for its W-4 status and step 2(c) box, no tax data for the year picked, or no Salary Profile entry) isn't counted, and a note on Paycheck and Taxes names it and why. The Projection's year 0 and Historical's year income still follow one job per person. The job-started line then gives way to that note."
       },
       {
         "id": "PAY-25",
@@ -536,7 +536,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "A second current job is left out (a Taxes note says so)."
+        "gaps": "Paycheck shows one job per person; this year's income and tax count every job held in the year (PAY-24). The Projection and Historical's year income follow one"
       },
       {
         "id": "PAY-28",
@@ -707,7 +707,7 @@
         "authority": "Pub 590-A (2025) Worksheet 2-2; IRC § 219(c); margin is Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "A second current job's pay is left out of modified adjusted gross income; a Taxes note names it. A spouse whose IRA limit isn't stored has no amount of their own here. Their pay still counts for the other spouse's room, less the IRA money they put in, which isn't held to the IRS limit"
+        "gaps": "modified adjusted gross income's wages count every job each person holds in the year (PAY-24). A spouse whose IRA limit isn't stored has no amount of their own here. Their pay still counts for the other spouse's room, less the IRA money they put in, which isn't held to the IRS limit"
       },
       {
         "id": "LIM-14",

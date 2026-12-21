@@ -231,14 +231,14 @@ export type PaycheckData = Awaited<ReturnType<typeof loadPaycheckData>>;
 
 /**
  * One job's paycheck inputs (W-4, Salary Profile salary/bonus, deductions, other pay,
- * contributions), current or ended this year. `sandbox`: apply the What-If (current job only).
- * Null when the job's Salary Profile entry is incomplete.
+ * contributions), held or ended this year. `sandbox`: apply the What-If (the shown job only).
+ * `endedOn`: an ended job's last day, which prices it. Null when the Salary Profile entry is incomplete.
  */
 export function jobPaycheckSetup(
   data: PaycheckData,
   job: PaycheckData["effectiveJobs"][number],
   person: PaycheckData["people"][number],
-  opts: { sandbox: boolean; asOf?: Date },
+  opts: { sandbox: boolean; endedOn?: Date },
 ) {
   const { input, allBrackets, salaryProfileActiveMap, limitsMap } = data;
   const { effectiveSalaryMap, limitsRecord, pricedYear, asOfDate } = data;
@@ -255,10 +255,11 @@ export function jobPaycheckSetup(
   data.priced.add(bracketRow);
   // A job has no salary/bonus of its own — the Salary Profile, then
   // (current job only) the What-If sandbox.
+  const pricedOn = opts.endedOn ?? asOfDate;
   const comp = resolveCompensation(
     salaryProfileActiveMap,
     job.id,
-    (opts.asOf ?? asOfDate).getFullYear(),
+    pricedOn.getFullYear(),
   );
   if (!comp) return null;
   const salary = opts.sandbox
@@ -300,11 +301,11 @@ export function jobPaycheckSetup(
         ),
       );
     }
-  // The current job: its active contributions plus the person's own. An ended
-  // job: every contribution it carried (it can't tell when one was switched
-  // off), never the person's own.
+  // A held job: its active contributions, plus the person's own for the shown job. An ended
+  // job: every contribution it carried (it can't tell when one was switched off), never the
+  // person's own.
   const jobContributions = data.effectiveContributions.filter(
-    (c) => c.jobId === job.id && (opts.sandbox ? c.isActive : true),
+    (c) => c.jobId === job.id && (opts.endedOn ? true : c.isActive),
   );
   const personalContributions = opts.sandbox
     ? data.effectiveContributions.filter(
@@ -322,7 +323,7 @@ export function jobPaycheckSetup(
     jobContributions,
     personalContributions,
     salary,
-    jobCheckBasis(job, opts.asOf ?? asOfDate),
+    jobCheckBasis(job, pricedOn),
     ficaCapContext(limitsRecord, person.dateOfBirth, pricedYear),
     contributionPay(salary, bonusTerms, comp.bonusOverride).bonusGross,
   );
@@ -338,7 +339,7 @@ export function jobPaycheckSetup(
     taxBrackets: taxBracketInput,
     limitsMap,
     limitsRecord,
-    asOfDate: opts.asOf ?? asOfDate,
+    asOfDate: pricedOn,
   });
   return {
     comp,

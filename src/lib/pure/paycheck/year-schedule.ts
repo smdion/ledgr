@@ -46,14 +46,14 @@ export function withheldThroughPeriod(
 }
 
 /**
- * The household's withholding so far this year: each current job's
- * checks to date (withheldThroughPeriod) plus what jobs that ended
- * this year withheld — someone with no job now still had tax withheld.
+ * The household's withholding so far this year: each shown job's
+ * checks to date (withheldThroughPeriod) plus what each person's other
+ * jobs this year withheld — someone with no job now still had tax withheld.
  */
 export function householdWithheldSoFar(
   people: readonly {
     paycheck: Pick<PaycheckResult, "yearSchedule" | "periodsElapsedYtd"> | null;
-    endedWithheld?: { federal: number; fica: number } | null;
+    otherJobsWithheld?: { federal: number; fica: number } | null;
   }[],
 ): { federal: number; fica: number } {
   const parts = people.flatMap((d) => [
@@ -65,7 +65,7 @@ export function householdWithheldSoFar(
           ),
         ]
       : []),
-    ...(d.endedWithheld ? [d.endedWithheld] : []),
+    ...(d.otherJobsWithheld ? [d.otherJobsWithheld] : []),
   ]);
   return {
     federal: roundToCents(sumBy(parts, (w) => w.federal)),

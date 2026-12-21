@@ -139,7 +139,7 @@ describe("a job held now with no pay recorded", () => {
 });
 
 describe("a person's second current job with no pay recorded", () => {
-  it("is named on Contributions, which counts every job, not on Paycheck or Historical, which count one", () =>
+  it("is named on Contributions and Paycheck, which count every job, not on Historical, which counts one", () =>
     household(async ({ caller, db }, { samId }) => {
       db.insert(schema.jobs)
         .values({
@@ -154,7 +154,7 @@ describe("a person's second current job with no pay recorded", () => {
       const paycheck = await caller.paycheck.computeSummary();
       const historical = await caller.historical.computeSummary();
       expect(side(contribution.unknownTypeNotes)).toBe(1);
-      expect(side(paycheck.unknownTypeNotes)).toBe(0);
+      expect(side(paycheck.unknownTypeNotes)).toBe(1);
       expect(side(historical.payNotes)).toBe(0);
     }, "50000"));
 });

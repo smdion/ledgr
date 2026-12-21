@@ -11,7 +11,7 @@ import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
 import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
 import {
   endedJobYear,
-  unpricedEndedJobNote,
+  unpricedJobNote,
   type EndedJobUnpriced,
 } from "@/server/services/paycheck/ended-job-year";
 import type { RetirementData } from "./load";
@@ -93,7 +93,7 @@ export function payloadJobYears<J extends Job>(
       `The bonus from ${job.employerName} (ended ${job.endDate}) has no month in the active Salary Profile, so the Projection doesn't count it in this year's pay. Give it a month in Profiles → Salary to count it.`,
   );
   const grossOnly = years.grossOnlyJobs.map((job) =>
-    unpricedEndedJobNote(
+    unpricedJobNote(
       job,
       unpricedWhy.get(job.id)!,
       "the Projection counts its pay this year before its pre-tax money",

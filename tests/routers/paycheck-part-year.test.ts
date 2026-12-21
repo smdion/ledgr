@@ -90,7 +90,7 @@ describe("paycheck: a person who changed jobs this year", () => {
       p.paycheck!.yearSchedule,
       p.paycheck!.periodsElapsedYtd,
     );
-    const ended = "endedWithheld" in p ? p.endedWithheld : null;
+    const ended = "otherJobsWithheld" in p ? p.otherJobsWithheld : null;
     expect(ended!.federal).toBeGreaterThan(0);
     expect(ended!.fica).toBeGreaterThan(0);
     const all = householdWithheldSoFar(s.people);
@@ -254,7 +254,7 @@ describe("paycheck: a job whose last day is later this year", () => {
     const p = s.people[0]!;
     expect(p.paycheck).not.toBeNull();
     expect(p.job).toMatchObject({ employerName: "Leaving Co" });
-    expect("endedWithheld" in p && p.endedWithheld).toEqual({
+    expect("otherJobsWithheld" in p && p.otherJobsWithheld).toEqual({
       federal: 0,
       fica: 0,
     });

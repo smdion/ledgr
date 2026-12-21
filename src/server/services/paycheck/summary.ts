@@ -20,7 +20,7 @@ import {
   jobPaycheckSetup,
   loadPaycheckData,
 } from "@/server/services/paycheck/paycheck-setup";
-import { endedJobYears } from "@/server/services/paycheck/ended-job-year";
+import { otherJobYears } from "@/server/services/paycheck/ended-job-year";
 import {
   checkPaychecks,
   yearEarnings,
@@ -65,15 +65,14 @@ export async function computePaycheckSummary(
         accountActiveFields,
       );
 
-      // No current job (or an incomplete one): the year's pay is its ended jobs' (null: none).
-      const endedOnly = (currentJobId?: number) => {
-        const ended = endedJobYears(data, person, currentJobId);
-        const { endedYears, endedWithheld, unpricedNotes } = ended;
+      // No current job (or an incomplete one): the year's pay is its other jobs' (null: none).
+      const othersOnly = (shownJobId?: number) => {
+        const others = otherJobYears(data, person, shownJobId);
+        const { years, unpricedNotes } = others;
         return {
-          earnings:
-            endedYears.length > 0 ? sumHouseholdIncome(endedYears) : null,
-          endedWithheld,
-          bonusNotCounted: ended.undatedBonusEmployers,
+          earnings: years.length > 0 ? sumHouseholdIncome(years) : null,
+          otherJobsWithheld: others.withheld,
+          bonusNotCounted: others.undatedBonusEmployers,
           unpricedNotes,
         };
       };
@@ -101,7 +100,7 @@ export async function computePaycheckSummary(
                 startDate: String(upcoming.startDate).slice(0, 10),
               }
             : null,
-          ...endedOnly(),
+          ...othersOnly(),
           rawDeductions: [],
           rawContribs: [],
           incompleteAccountIds,
@@ -118,7 +117,7 @@ export async function computePaycheckSummary(
           job: jobForClient,
           salary: salaryProfileActiveMap.get(activeJob.id)?.salary ?? null,
           paycheck: null,
-          ...endedOnly(activeJob.id),
+          ...othersOnly(activeJob.id),
           rawDeductions: [],
           rawContribs: [],
           incompleteAccountIds,
@@ -149,11 +148,11 @@ export async function computePaycheckSummary(
           bonusTerms,
           comp,
         );
-      const ended = endedJobYears(data, person, activeJob.id);
+      const others = otherJobYears(data, person, activeJob.id);
       const {
         blendedAnnual,
         earnings,
-        endedWithheld,
+        otherJobsWithheld,
         bonusNotCounted,
         yearPayNote,
       } = yearEarnings(
@@ -163,7 +162,7 @@ export async function computePaycheckSummary(
         salary,
         contributionInputs,
         deductions,
-        () => ended,
+        () => others,
         person,
       );
 
@@ -200,10 +199,10 @@ export async function computePaycheckSummary(
         fullFormulaBonusEstimate,
         blendedAnnual,
         earnings,
-        /** What jobs that ended this year withheld (federal + FICA) —
-         *  added to the current job's withholding so far. */
-        endedWithheld,
-        unpricedNotes: ended.unpricedNotes,
+        /** What the person's other jobs this year withheld so far (federal + FICA) —
+         *  added to the shown job's withholding so far. */
+        otherJobsWithheld,
+        unpricedNotes: others.unpricedNotes,
         rawDeductions: jobDeductions,
         /** This job's other-pay lines with their per-check amount from
          *  the Salary Profile entry (0 when it sets none). */
