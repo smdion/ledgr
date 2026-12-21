@@ -9,7 +9,7 @@ import { loadExpenseEndings } from "./expense-endings";
 import {
   householdTimeline,
   planEndAge,
-  planRetirementAge,
+  planWithdrawalsStartAge,
 } from "@/lib/pure/household/household-timeline";
 import {
   loadGrowthModel,
@@ -190,7 +190,7 @@ export async function buildEnginePayload(
   const growthModel = await loadGrowthModel(
     db,
     activeProfileId,
-    planRetirementAge(planDates),
+    planWithdrawalsStartAge(planDates),
     data,
   );
   const growth = planGrowth(growthModel, planDates);
@@ -573,7 +573,7 @@ export async function buildEnginePayload(
     age,
     // The plan's ages (the primary person's): rows carry these, so a page
     // finding the retirement year by age reads the same year the engine does.
-    planRetirementAge: planRetirementAge(planDates),
+    planWithdrawalsStartAge: planWithdrawalsStartAge(planDates),
     planEndAge: planEndAge(planDates),
     totalCompensation,
     portfolioByTaxType,

@@ -267,9 +267,9 @@ describe("engine input snapshot guard", () => {
     // `undefined` (accessed at wrong path) — removed to avoid locking
     // a meaningless shape.
     expect({
-      planRetirementAge: payload.planRetirementAge,
+      planWithdrawalsStartAge: payload.planWithdrawalsStartAge,
       planEndAge: payload.planEndAge,
-    }).toEqual({ planRetirementAge: 65, planEndAge: 95 });
+    }).toEqual({ planWithdrawalsStartAge: 65, planEndAge: 95 });
   });
 
   it("the Retirement budget is passed even when it equals the working budget", () => {
@@ -291,7 +291,7 @@ describe("engine input snapshot guard", () => {
     // salaryAnnualIncrease: "0.03" → salaryGrowthRate
     expect(bei.salaryGrowthRate).toBe(0.03);
     // retirementAge: 65
-    expect(payload.planRetirementAge).toBe(65);
+    expect(payload.planWithdrawalsStartAge).toBe(65);
     // endAge: 95
     expect(payload.planEndAge).toBe(95);
     // annualSalary: "120000", no salary-change rows → currentSalary = 120000

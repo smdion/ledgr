@@ -52,7 +52,7 @@ export const stressTestRouter = createTRPCRouter({
       return {
         plan,
         scenarios,
-        retirementAge: payload.planRetirementAge,
+        retirementAge: payload.planWithdrawalsStartAge,
         // The input's setup notes (inputWarnings), each once: it runs the
         // saved withdrawal settings and Changes by year, never the page's
         // edits.

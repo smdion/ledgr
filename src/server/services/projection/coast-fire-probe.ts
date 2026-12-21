@@ -7,7 +7,7 @@ import type {
   decumulationOverrideArraySchema,
 } from "@/lib/pure/engine/types";
 import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
-import { planRetirementAge as planRetirementAgeOf } from "@/lib/pure/household/household-timeline";
+import { planWithdrawalsStartAge as withdrawalsStartAgeOf } from "@/lib/pure/household/household-timeline";
 import { simulationStockShareByAge } from "@/server/services/simulation/simulation-stock-share";
 import { COMPARISON_SEED, DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
@@ -72,11 +72,11 @@ export async function computeCoastFireProbe(
   // binary search already restricts itself to.
   if (
     input.probeAge < engineInput.currentAge ||
-    input.probeAge >= planRetirementAgeOf(engineInput)
+    input.probeAge >= withdrawalsStartAgeOf(engineInput)
   ) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: `probeAge must be in [${engineInput.currentAge}, ${planRetirementAgeOf(engineInput)})`,
+      message: `probeAge must be in [${engineInput.currentAge}, ${withdrawalsStartAgeOf(engineInput)})`,
     });
   }
 

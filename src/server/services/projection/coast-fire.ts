@@ -7,7 +7,7 @@ import type {
   decumulationOverrideArraySchema,
 } from "@/lib/pure/engine/types";
 import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
-import { planRetirementAge as planRetirementAgeOf } from "@/lib/pure/household/household-timeline";
+import { planWithdrawalsStartAge as withdrawalsStartAgeOf } from "@/lib/pure/household/household-timeline";
 import { simulationStockShareByAge } from "@/server/services/simulation/simulation-stock-share";
 import { COMPARISON_SEED, DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
@@ -124,7 +124,7 @@ export async function computeCoastFireSimulation(
   const CONFIDENCE = SIMULATION_CONFIDENCE_THRESHOLD;
   const NUM_TRIALS = DEFAULT_SIMULATION.coastFireTrials;
   // Past the plan's retirement age, as the baseline's findCoastFireAge reads it.
-  const retired = engineInput.currentAge >= planRetirementAgeOf(engineInput);
+  const retired = engineInput.currentAge >= withdrawalsStartAgeOf(engineInput);
   const verdict = { confidenceThreshold: CONFIDENCE, retired };
 
   const probes = coastFireProbes(
@@ -189,7 +189,7 @@ export async function computeCoastFireSimulation(
   }
 
   // Probe stopping the year before retirement — is the plan reachable at all?
-  const maxCoastAge = planRetirementAgeOf(engineInput) - 1;
+  const maxCoastAge = withdrawalsStartAgeOf(engineInput) - 1;
   const stopLateResult = await probeSimulation(maxCoastAge);
   if (!passes(stopLateResult)) {
     const result: CoastFireSimulationResult = {

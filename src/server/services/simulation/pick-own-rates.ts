@@ -4,7 +4,7 @@ import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import { ownRatesSource } from "@/lib/config/display-labels/growth";
 import type { PickOwnRates } from "@/lib/config/growth-model.schema";
 import {
-  planRetirementAge,
+  planWithdrawalsStartAge,
   type PlanYears,
 } from "@/lib/pure/household/household-timeline";
 import { ruleRateAtAge } from "@/lib/pure/simulation/growth-rule";
@@ -31,7 +31,7 @@ export function pickOwnRates(
 ): PickOwnRates | undefined {
   if (GLIDE_PATH_PICKS[model.glidePath].growsAt !== "rule") return undefined;
   const { startAge, startRate, endRate } = model.rule;
-  const retirementAge = plan && planRetirementAge(plan);
+  const retirementAge = plan && planWithdrawalsStartAge(plan);
   return {
     source: ownRatesSource(shippedGrowthRates()),
     startAge,

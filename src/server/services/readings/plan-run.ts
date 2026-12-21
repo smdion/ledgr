@@ -43,7 +43,7 @@ async function runBaseline(ctx: Ctx, input: PortfolioRunInput) {
     returnRates: returnRateSummary(
       payload.relevantReturnRates,
       payload.age,
-      payload.planRetirementAge,
+      payload.planWithdrawalsStartAge,
     ),
   };
 }

@@ -3,7 +3,7 @@ import type { RequestScope } from "@/server/data/request-scope";
 import { compareSimulation, type StrategyScope } from "./strategy-compare-run";
 import {
   planEndAge as planEndAgeOf,
-  planRetirementAge as planRetirementAgeOf,
+  planWithdrawalsStartAge as withdrawalsStartAgeOf,
   planStartOf,
 } from "@/lib/pure/household/household-timeline";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
@@ -240,7 +240,7 @@ export async function computeStrategyComparison(
     strategies: await buildStrategyResults(),
     activeStrategy,
     notConfigured,
-    retirementAge: payload.planRetirementAge,
+    retirementAge: payload.planWithdrawalsStartAge,
   };
   await writeProjectionCache(ctx.db, inputHash, result, null);
   return { ...result, ...uncached };
@@ -377,7 +377,7 @@ export async function analyzeStrategy(
       unit: "absolute",
       targets: ["survival", "smoothness"],
       label: "Retirement Age",
-      currentValue: planRetirementAgeOf(baseEngineInput),
+      currentValue: withdrawalsStartAgeOf(baseEngineInput),
       max: planEndAgeOf(baseEngineInput) - 5,
     },
     {

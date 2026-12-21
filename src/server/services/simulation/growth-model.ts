@@ -17,7 +17,7 @@ import { listAppSettings } from "@/server/data/settings";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import {
   planEndAge,
-  planRetirementAge,
+  planWithdrawalsStartAge,
   type PlanAges,
   type PlanYears,
 } from "@/lib/pure/household/household-timeline";
@@ -250,7 +250,7 @@ export async function loadGrowthModel(
 async function activeProfilePlan(db: Db, asOf: Date, reads: Reads) {
   const profile = await loadActiveRetirementProfile(reads);
   const plan = profile && (await profilePlanAges(db, asOf, profile.id, reads));
-  return { profile, retirementAge: plan && planRetirementAge(plan) };
+  return { profile, retirementAge: plan && planWithdrawalsStartAge(plan) };
 }
 
 /** The active Retirement Profile's growth model: the one Investments reads. */
@@ -308,7 +308,7 @@ export const fixedRateLine = (model: FixedRates, plan: PlanYears) =>
 
 /** The shipped rule's breakpoints for this plan, whatever table the household typed. */
 export const shippedRateLine = (model: FixedRates, plan: PlanYears) =>
-  ruleLine(model.rule, planRetirementAge(plan));
+  ruleLine(model.rule, planWithdrawalsStartAge(plan));
 
 /** The line's row in effect at today's age: the highest age at or below it. */
 const lineFloor = (line: readonly ReturnBand[], plan: PlanAges) =>

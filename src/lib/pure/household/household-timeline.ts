@@ -100,7 +100,7 @@ export function planAgeInYear(plan: PlanAges, year: number): number {
 
 /** The plan's age when withdrawals start. Not anyone's retirement setting:
  *  in a couple it can be years past the primary person's own. */
-export function planRetirementAge(plan: PlanYears): number {
+export function planWithdrawalsStartAge(plan: PlanYears): number {
   return planAgeInYear(plan, plan.retirementYear);
 }
 

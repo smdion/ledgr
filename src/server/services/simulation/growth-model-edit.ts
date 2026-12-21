@@ -33,7 +33,7 @@ import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
 import type { RequestScope } from "@/server/data/request-scope";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
-import { planRetirementAge } from "@/lib/pure/household/household-timeline";
+import { planWithdrawalsStartAge } from "@/lib/pure/household/household-timeline";
 import { publishedLimit } from "./built-in-mix";
 import { growthModelView, loadGrowthModel } from "./growth-model";
 import { pickOwnRates } from "./pick-own-rates";
@@ -137,7 +137,7 @@ export async function getProfileGrowthModel(
     .then(firstRow);
   if (!row) throw notFound();
   const plan = await profilePlanAges(db, ctx.scope.asOf, profileId, ctx.scope);
-  const retirementAge = plan && planRetirementAge(plan);
+  const retirementAge = plan && planWithdrawalsStartAge(plan);
   const [model, stored, { classes, classBucketRows }] = await Promise.all([
     loadGrowthModel(db, profileId, retirementAge),
     customRowsOf(db, profileId),

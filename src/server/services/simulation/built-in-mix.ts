@@ -7,7 +7,7 @@ import type { DbOrTx } from "@/lib/db";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import * as schema from "@/lib/db/schema";
 import {
-  planRetirementAge,
+  planWithdrawalsStartAge,
   type PlanYears,
 } from "@/lib/pure/household/household-timeline";
 import { mixIssueOf, type MixIssue } from "@/lib/pure/simulation/growth-model";
@@ -76,7 +76,7 @@ export const publishedLimit = (
     ? limitedAges(
         publishedMixes(),
         key,
-        planRetirementAge(plan),
+        planWithdrawalsStartAge(plan),
         plan.currentAge,
       )
     : limitedAges(publishedMixes(), key, ASSUMED_RETIREMENT_AGE, 0);

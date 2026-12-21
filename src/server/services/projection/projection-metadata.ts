@@ -50,7 +50,7 @@ function pickStrategyParamColumns<
 export function projectionSettings(payload: Payload) {
   const {
     settings,
-    planRetirementAge,
+    planWithdrawalsStartAge,
     planEndAge,
     baseEngineInput,
     filingStatus,
@@ -61,7 +61,7 @@ export function projectionSettings(payload: Payload) {
   return {
     // The plan's ages, on the same scale as each row's age. Not anyone's
     // setting: the household person's are ownRetirementAge / ownEndAge.
-    retirementAge: planRetirementAge,
+    retirementAge: planWithdrawalsStartAge,
     endAge: planEndAge,
     retirementYear: baseEngineInput.retirementYear,
     ownRetirementAge: householdPerson.retirementAge,
@@ -125,7 +125,7 @@ export function projectionSettings(payload: Payload) {
 export function returnRateSummary(
   relevantReturnRates: Payload["relevantReturnRates"],
   currentAge: number,
-  planRetirementAge: number,
+  planWithdrawalsStartAge: number,
 ) {
   const schedule = relevantReturnRates.map((r) => {
     const ageMatch = r.label.match(/(\d+)/);
@@ -135,13 +135,13 @@ export function returnRateSummary(
   const rows = schedule.map((r) => [r.age, r.rate] as const);
   return {
     currentRate: schedule[0]?.rate ?? null,
-    retirementRate: returnRateAtAge(rows, planRetirementAge),
-    postRetirementRate: returnRateAtAge(rows, planRetirementAge + 1),
+    retirementRate: returnRateAtAge(rows, planWithdrawalsStartAge),
+    postRetirementRate: returnRateAtAge(rows, planWithdrawalsStartAge + 1),
     /** Null with no rate before retirement: missing, never a made-up rate. */
     avgAccumulation: accumulationAverageRate(
       relevantReturnRates,
       currentAge,
-      planRetirementAge,
+      planWithdrawalsStartAge,
     ),
     schedule,
   };
@@ -155,7 +155,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     people,
     activeContribs,
     age,
-    planRetirementAge,
+    planWithdrawalsStartAge,
     totalCompensation,
     portfolioByTaxType,
     portfolioByTaxTypeByParentCat,
@@ -244,7 +244,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     returnRateSummary: returnRateSummary(
       relevantReturnRates,
       age,
-      planRetirementAge,
+      planWithdrawalsStartAge,
     ),
     /** The Simulation grows at the Fixed-return plan's own rates. */
     simulationCentred:

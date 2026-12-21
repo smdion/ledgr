@@ -75,7 +75,7 @@ export async function computeMonteCarloProjection(
   const {
     settings,
     age,
-    planRetirementAge,
+    planWithdrawalsStartAge,
     planEndAge,
     totalCompensation,
     accumulationExpenses,
@@ -190,7 +190,7 @@ export async function computeMonteCarloProjection(
       seed: usedSeed,
       computedAt: computedAt?.toISOString() ?? null,
       currentAge: age,
-      retirementAge: planRetirementAge,
+      retirementAge: planWithdrawalsStartAge,
       endAge: planEndAge,
       // Retirement money only: what the simulation's answers count.
       startingBalance:
