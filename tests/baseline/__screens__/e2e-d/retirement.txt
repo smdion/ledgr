@@ -344,5 +344,13 @@ The extra standard deduction for blindness.
 Payroll stopping at the 401(k) limit, and an employer's match true-up: a year's contributions are spread over all its paychecks.
 HSA coverage after a job ends (COBRA or a spouse's plan): the HSA limit ends with the job's HSA.
 Each spouse's share of a family HSA limit when one spouse's HSA job ends during the year.
+Money you put in this year at an employer you haven't entered as a job: it isn't counted against this year's limit.
+The traditional IRA deduction phase-out: the deduction is never cut for a workplace plan or for high income.
+The required Roth catch-up for high earners from 2026: catch-up money stays in the account type you chose.
+The 403(b) 15-year catch-up.
+The Saver's Match.
+A Roth employer match: the match always goes in pre-tax.
+Growth by each person's age: the Money Guy rule and the built-in mixes use the primary person's age. They count the household as retired when the last earner retires.
+Each spouse's own family HSA limit with three or more people: until you choose the spouses in Settings → People, each spouse gets the full family limit.
 Brokerage cost basis by lot: a sale's gain is its share of the account's whole gain (average cost), and losses aren't realized.
 Estimates from the figures and assumptions you entered. Not financial, tax or legal advice.
