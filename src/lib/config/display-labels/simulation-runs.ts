@@ -25,9 +25,9 @@ export const PERCENTILE_ROW_NAMES = {
 /** The Simulation's bands by their percentiles, each named by the middle share of runs it
  *  holds. Every surface names a band here. */
 export const SIMULATION_BAND_NAMES = {
-  "p25-p75": "Middle half of runs",
-  "p10-p90": "Middle four-fifths of runs",
-  "p5-p95": "Middle nine-tenths of runs",
+  "p25-p75": "Middle 50% of runs",
+  "p10-p90": "Middle 80% of runs",
+  "p5-p95": "Middle 90% of runs",
 } as const;
 
 /** Each band with its name, `share` on the toggle, `tail` the runs each edge leaves out, and
@@ -35,20 +35,20 @@ export const SIMULATION_BAND_NAMES = {
 export const SIMULATION_BANDS = {
   "p25-p75": {
     name: SIMULATION_BAND_NAMES["p25-p75"],
-    share: "Half",
-    tail: "a quarter",
+    share: "50%",
+    tail: "25%",
     view: "Tightest view, shows the most likely range.",
   },
   "p10-p90": {
     name: SIMULATION_BAND_NAMES["p10-p90"],
-    share: "Four-fifths",
-    tail: "a tenth",
+    share: "80%",
+    tail: "10%",
     view: "Includes moderately good and bad scenarios.",
   },
   "p5-p95": {
     name: SIMULATION_BAND_NAMES["p5-p95"],
-    share: "Nine-tenths",
-    tail: "a twentieth",
+    share: "90%",
+    tail: "5%",
     view: "Widest view.",
   },
 } as const;

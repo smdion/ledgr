@@ -42,7 +42,7 @@ describe("ProjectionYearTooltip", () => {
 
   it("keeps each row's label on one line, and lets a range wrap at its dash", () => {
     tooltip(false);
-    expect(screen.getByText("Middle half of runs")).toHaveClass(
+    expect(screen.getByText("Middle 50% of runs")).toHaveClass(
       "whitespace-nowrap",
     );
     const range = screen.getByText("$800,000.00 – $1,200,000.00");
