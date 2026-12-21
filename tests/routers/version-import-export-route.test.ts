@@ -4,12 +4,12 @@
  * when NODE_ENV=production, even if ALLOW_DEV_MODE=true is somehow set
  * (misconfigured process manager, env set post-boot, etc — the primary
  * defense, validateEnv() at startup, is covered separately in
- * tests/pure/env.test.ts). Previously only that startup-level guard had
+ * tests/lib/env.test.ts). Previously only that startup-level guard had
  * test coverage; the route handlers' own `allowDev` check had none.
  *
  * `allowDev` is computed once at module load from process.env, so each
  * case needs vi.resetModules() + a fresh dynamic import to pick up the
- * env vars set for that test (same pattern as tests/pure/env.test.ts).
+ * env vars set for that test (same pattern as tests/lib/env.test.ts).
  *
  * Also covers the T3 DEMO_ONLY-guard gap for these same two routes (see
  * "T3 — DEMO_ONLY guard" below).
