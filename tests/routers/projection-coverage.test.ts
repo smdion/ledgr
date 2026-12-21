@@ -3064,6 +3064,34 @@ describe("projection router — the saved Trials and Tax Mode feed every Simulat
     }
   });
 
+  it("the strategy comparison keeps its 200 trials and follows the saved Tax Mode", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedSimulation(db);
+      const comparisonFilings = () =>
+        mcRuns.engineInputs
+          .filter((_, i) => mcRuns.trialCounts[i] === 200)
+          .map((e) => (e as Record<string, unknown>).filingStatus);
+      mcRuns.engineInputs = [];
+      await caller.projection.computeStrategyComparison();
+      expect(runsFrom(0)).toEqual([200]);
+      expect(comparisonFilings().length).toBeGreaterThan(0);
+      expect(comparisonFilings().every((f) => f !== undefined)).toBe(true);
+
+      await caller.projection.updateSimulationRunSettings({
+        taxMode: "simple",
+      });
+      mcRuns.trialCounts = [];
+      mcRuns.engineInputs = [];
+      await caller.projection.computeStrategyComparison();
+      expect(runsFrom(0)).toEqual([200]);
+      expect(comparisonFilings().length).toBeGreaterThan(0);
+      expect(comparisonFilings().every((f) => f === undefined)).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("only someone with the scenario permission saves them, as the Simulation's other settings", async () => {
     const viewer = await createTestCaller(
       createViewerSessionWithPermissions([]),

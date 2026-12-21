@@ -1022,7 +1022,7 @@
     },
     "src/server/services/projection/strategy-analysis.ts": {
       "analyzeStrategy": 307,
-      "computeStrategyComparison": 194
+      "computeStrategyComparison": 193
     },
     "src/server/services/savings/summary.ts": {
       "computeSavingsSummary": 305

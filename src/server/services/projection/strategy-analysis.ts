@@ -15,6 +15,7 @@ import { calculateProjection, spendingYears } from "@/lib/pure/engine";
 import { yearlyDraw, yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
+import { simulationRunSettingsFrom } from "@/lib/pure/simulation/run-settings";
 import { simulationEngineInput } from "@/server/services/simulation/simulation-engine-input";
 import { roundToCents, safeDivide } from "@/lib/utils/math";
 import {
@@ -59,11 +60,12 @@ export async function computeStrategyComparison(
   // (D6) — a comparison without them describes a different plan.
   const settingNotes: string[] = [];
   const saved = await resolveProjectionOverrides(ctx, {}, settingNotes);
-  const { payload } = await prepareProjectionRun(ctx, {
+  const { data, payload } = await prepareProjectionRun(ctx, {
     selection: input?.selection,
     snapshotId: input?.snapshotId,
   });
   if (!payload) return { strategies: [], activeStrategy: null };
+  const run = { data, simpleTaxMode: payload.simpleTaxMode };
   if (payload.notConfigured)
     return {
       strategies: [],
@@ -82,7 +84,6 @@ export async function computeStrategyComparison(
   } = simulation;
 
   const { settings, distributionTaxRates, baseEngineInput } = payload;
-
   const mcBaseEngineInput = await simulationEngineInput(
     ctx.db,
     baseEngineInput,
@@ -117,14 +118,12 @@ export async function computeStrategyComparison(
     activeStrategy: WithdrawalStrategyType;
     retirementAge: number;
   };
-  // `decumulationDefaults` holds the strategy, its params, distributionTaxRates and
-  // every RMD/QCD/routing setting, so changing any of them misses the cache, as the
-  // other cache sites hash their full engine input. Old rows orphan and evict.
+  // The hash holds each setting a run reads (the strategy, its params, the RMD, QCD and routing
+  // settings, the saved Changes by year and Tax Mode), so a change to one misses the cache.
   const inputHash = hashEngineInput("strategyComparison", {
     baseEngineInput,
     mcBaseEngineInput,
-    // The saved Changes by year every strategy runs with — a new saved
-    // row must miss the cache, not serve the comparison without it.
+    taxMode: simulationRunSettingsFrom(data.allAppSettings).taxMode,
     savedOverrides: saved,
     decumulationDefaults: baseDecumulationDefaults,
     hasMcData,
@@ -179,6 +178,7 @@ export async function computeStrategyComparison(
         let budgetStabilityRate: number | null = null;
         if (hasMcData) {
           const mcResult = await compareSimulation(
+            run,
             { ...mcBaseEngineInput, decumulationDefaults, ...saved },
             growthModel,
             ctx.signal,
@@ -266,7 +266,7 @@ export async function analyzeStrategy(
       strategyLabel: "",
     };
   const { growthModel } = payload;
-
+  const run = { data, simpleTaxMode: payload.simpleTaxMode };
   const { settings, distributionTaxRates, baseEngineInput, perPersonSettings } =
     payload;
   const onSimulationReturns = (plan: typeof payload) =>
@@ -300,7 +300,7 @@ export async function analyzeStrategy(
 
   // --- Run baseline MC ---
   const compare = (input: MonteCarloInput["engineInput"], on = growthModel) =>
-    compareSimulation(input, on, ctx.signal);
+    compareSimulation(run, input, on, ctx.signal);
   const baselineSimulation = await compare(simulationBaseEngineInput);
   const baseline = {
     successRate: baselineSimulation.successRate,
