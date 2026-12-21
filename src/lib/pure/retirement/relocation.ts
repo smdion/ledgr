@@ -1,5 +1,5 @@
 /**
- * Relocation calculator: current vs relocation budget — expense and savings-rate impact, FI target
+ * Relocation calculator: current vs relocation budget — expense and left-over impact, FI target
  * and age per scenario, portfolio needed and earliest safe move age. Year expense adjustments and
  * sticky contribution overrides shift the timeline; large purchases hit relocation only.
  */
@@ -191,7 +191,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
         0,
       ) * 100,
     ) / 100;
-  const savingsRateDrop =
+  const leftOverRateDrop =
     roundToCents((currentLeftOverRate - relocationLeftOverRate) * 100) / 100;
 
   // Relocation's spending adds the steady-state purchase costs: permanent expenses.
@@ -415,14 +415,14 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
   return {
     current: {
       annualExpenses: currentAnnual,
-      savingsRate: currentLeftOverRate,
+      leftOverRate: currentLeftOverRate,
       fiTarget: currentFiTarget,
       fiAge: currentFiAge,
       fiYear: currentFiYear,
     },
     relocation: {
       annualExpenses: relocationAnnual,
-      savingsRate: relocationLeftOverRate,
+      leftOverRate: relocationLeftOverRate,
       fiTarget: relocationFiTarget,
       fiAge: relocationFiAge,
       fiYear: relocationFiYear,
@@ -430,7 +430,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     annualExpenseDelta: annualDelta,
     monthlyExpenseDelta: monthlyDelta,
     percentExpenseIncrease: percentIncrease,
-    savingsRateDrop,
+    leftOverRateDrop,
     additionalNestEggNeeded: additionalNestEgg,
     fiAgeDelay,
     recommendedPortfolioToRelocate: recommendedPortfolio,

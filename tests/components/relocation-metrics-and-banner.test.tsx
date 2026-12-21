@@ -14,14 +14,14 @@ type Props = ComponentProps<typeof RelocationMetricsAndBanner>;
 const result: Props["result"] = {
   current: {
     annualExpenses: 48000,
-    savingsRate: 0.25,
+    leftOverRate: 0.25,
     fiTarget: 1000000,
     fiAge: 55,
     fiYear: 2041,
   },
   relocation: {
     annualExpenses: 54000,
-    savingsRate: 0.23,
+    leftOverRate: 0.23,
     fiTarget: 1150000,
     fiAge: 57,
     fiYear: 2043,
@@ -29,7 +29,7 @@ const result: Props["result"] = {
   annualExpenseDelta: 6000,
   monthlyExpenseDelta: 500,
   percentExpenseIncrease: 0.125,
-  savingsRateDrop: 0.02,
+  leftOverRateDrop: 0.02,
   additionalNestEggNeeded: 150000,
   fiAgeDelay: 2,
   recommendedPortfolioToRelocate: 800000,

@@ -99,14 +99,14 @@ export function RelocationMetricsAndBanner({
             <HelpTip text="Salary minus spending, as a share of salary, before and after relocating. Not a savings rate: contributions aren't counted." />
           </div>
           <div
-            className={`text-lg font-bold ${r.savingsRateDrop > 0 ? "text-red-600" : "text-green-600"}`}
+            className={`text-lg font-bold ${r.leftOverRateDrop > 0 ? "text-red-600" : "text-green-600"}`}
           >
-            {r.savingsRateDrop > 0 ? "−" : "+"}
-            {formatPercent(Math.abs(r.savingsRateDrop))}
+            {r.leftOverRateDrop > 0 ? "−" : "+"}
+            {formatPercent(Math.abs(r.leftOverRateDrop))}
           </div>
           <div className="text-faint text-xs">
-            {formatPercent(r.current.savingsRate)} →{" "}
-            {formatPercent(r.relocation.savingsRate)}
+            {formatPercent(r.current.leftOverRate)} →{" "}
+            {formatPercent(r.relocation.leftOverRate)}
           </div>
         </div>
 

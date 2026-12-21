@@ -411,9 +411,9 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     expect(r).toHaveProperty("annualExpenseDelta");
     expect(r).toHaveProperty("monthlyExpenseDelta");
     expect(r).toHaveProperty("percentExpenseIncrease");
-    expect(r).toHaveProperty("current.savingsRate");
-    expect(r).toHaveProperty("relocation.savingsRate");
-    expect(r).toHaveProperty("savingsRateDrop");
+    expect(r).toHaveProperty("current.leftOverRate");
+    expect(r).toHaveProperty("relocation.leftOverRate");
+    expect(r).toHaveProperty("leftOverRateDrop");
     expect(r).toHaveProperty("current.fiTarget");
     expect(r).toHaveProperty("relocation.fiTarget");
     expect(r).toHaveProperty("additionalNestEggNeeded");

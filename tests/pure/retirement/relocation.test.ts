@@ -79,20 +79,20 @@ describe("calculateRelocation", () => {
     });
   });
 
-  describe("savings rates", () => {
-    it("computes current savings rate", () => {
+  describe("left-over rates", () => {
+    it("computes current left-over rate", () => {
       const result = calculateRelocation(makeInput());
       // (200000 - 60000) / 200000 = 0.70
-      expect(result.current.savingsRate).toBeCloseTo(0.7, 2);
+      expect(result.current.leftOverRate).toBeCloseTo(0.7, 2);
     });
 
-    it("computes relocation savings rate", () => {
+    it("computes relocation left-over rate", () => {
       const result = calculateRelocation(makeInput());
       // (220000 - 84000) / 220000 ≈ 0.6182
-      expect(result.relocation.savingsRate).toBeCloseTo(0.6182, 2);
+      expect(result.relocation.leftOverRate).toBeCloseTo(0.6182, 2);
     });
 
-    it("returns 0 savings rate when salary is 0", () => {
+    it("returns 0 left-over rate when salary is 0", () => {
       const result = calculateRelocation(
         makeInput({
           current: {
@@ -102,7 +102,7 @@ describe("calculateRelocation", () => {
           },
         }),
       );
-      expect(result.current.savingsRate).toBe(0);
+      expect(result.current.leftOverRate).toBe(0);
     });
   });
 
@@ -533,8 +533,8 @@ describe("calculateRelocation", () => {
       const result = calculateRelocation(
         makeInput({ current: noPay, relocation: noPay }),
       );
-      expect(result.current.savingsRate).toBe(0);
-      expect(result.relocation.savingsRate).toBe(0);
+      expect(result.current.leftOverRate).toBe(0);
+      expect(result.relocation.leftOverRate).toBe(0);
       // Portfolio should still grow from returns alone
       expect(result.projectionByYear[0]!.currentBalance).toBeGreaterThan(
         200000,

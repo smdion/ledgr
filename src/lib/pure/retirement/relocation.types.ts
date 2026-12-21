@@ -112,8 +112,8 @@ export type RelocationYearProjection = {
 /** One scenario's figures. */
 export type RelocationScenarioResult = {
   annualExpenses: number;
-  /** (salary - annualExpenses) / salary */
-  savingsRate: number;
+  /** Left over after spending: (salary - annualExpenses) / salary. Not a savings rate. */
+  leftOverRate: number;
   /** computeFiTarget's: null when Social Security covers the scenario, which counts as needing
    *  no portfolio in additionalNestEggNeeded. */
   fiTarget: number | null;
@@ -130,7 +130,7 @@ export type RelocationResult = {
   annualExpenseDelta: number;
   monthlyExpenseDelta: number;
   percentExpenseIncrease: number;
-  savingsRateDrop: number;
+  leftOverRateDrop: number;
   additionalNestEggNeeded: number;
   fiAgeDelay: number | null;
 
