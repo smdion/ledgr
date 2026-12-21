@@ -2785,11 +2785,6 @@
         "affects": "Workers covered by a plan who have an IRA"
       },
       {
-        "rule": "HSA part-year coverage and the last-month rule",
-        "authority": "IRC § 223(b)(8)",
-        "affects": "Coverage changes in the year"
-      },
-      {
         "rule": "Tax credits (child tax credit and others)",
         "authority": "IRC § 24 and others",
         "affects": "Parents"
@@ -3399,7 +3394,7 @@
     {
       "heading": "What is left out",
       "text": [
-        "- Ledgr does not apply 19 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
+        "- Ledgr does not apply 18 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
         "- Each calculation lists its known gaps. When the chat is on, ask it how a figure is worked out to see them and how that figure is tested."
       ]
     },

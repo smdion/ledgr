@@ -430,7 +430,6 @@ Rules a law or publication sets that no function applies today. A household they
 | Saver's Match, which replaces the saver's credit from 2027 | IRC § 6433 (SECURE 2.0 § 103) | Lower-income savers: a federal deposit into their retirement account |
 | 403(b) 15-year special catch-up: up to $3,000 a year, $15,000 for life | IRC § 402(g)(7) | 403(b) savers with 15 years at a school, hospital, church or other qualified employer |
 | Traditional IRA deduction phase-outs | IRC § 219(g) | Workers covered by a plan who have an IRA |
-| HSA part-year coverage and the last-month rule | IRC § 223(b)(8) | Coverage changes in the year |
 | Tax credits (child tax credit and others) | IRC § 24 and others | Parents |
 | AMT | IRC § 55 | High deductions, incentive stock options |
 | Itemized deductions | IRC § 63(d) | Itemizers |
