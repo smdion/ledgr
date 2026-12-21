@@ -36,8 +36,12 @@ export function capContributions<
   asOf: Date,
   allContributions: readonly Row[],
   activeJobs: CapJob[],
-  jobSalaries: JobYearPay[],
+  pay: {
+    jobSalaries: JobYearPay[];
+    endedThisYear: (JobYearPay & { job: CapJob })[];
+  },
 ) {
+  const { jobSalaries, endedThisYear } = pay;
   const currentYear = asOf.getFullYear();
   // IRS limits: this year's, as the projection's year 0 reads them.
   const limitsMap = yearIrsLimits(
@@ -77,12 +81,19 @@ export function capContributions<
       .map((c) => ({ ...c, accountType: c.accountType as AccountCategory })),
     { ...capHousehold, activeJobs, jobSalaries },
   );
-  // A job starting or ending this year: each row's money left this year (engine year 0).
+  // A job starting or ending this year: each row's money left this year (engine year 0), after
+  // the money already in through a job that ended this year (its rows count, never enter).
   const activeContribs = withLeftThisYear(
     capped,
     { ...capHousehold, asOf },
     activeJobs,
     jobSalaries,
+    {
+      pay: endedThisYear,
+      rows: allContributions.filter((c) =>
+        endedThisYear.some((e) => e.job.id === c.jobId),
+      ),
+    },
   );
   // Who holds which limited account, and each limit group's household
   // limit (every shared limit counted once): what the pages show, and what

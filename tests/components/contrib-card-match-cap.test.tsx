@@ -47,7 +47,6 @@ function renderCard() {
       salary={100000}
       periodsPerYear={26}
       annualLimit={23000}
-      siblingAnnualContributions={0}
       employerMatchAnnual={0}
     />,
   );

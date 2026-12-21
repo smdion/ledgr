@@ -5,17 +5,32 @@ import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { toNumber } from "@/lib/utils/numbers";
 import { sumBy } from "@/lib/utils/math";
 import type { applyProfiles, RetirementData } from "./load";
+import { heldInYear } from "@/lib/pure/contributions/cap-request";
+import { hasJobEnded } from "@/lib/pure/household/profiles";
 
-/** Each followed job's pay on the active Salary Profile, and the household's total. */
+type PayloadJob = Awaited<
+  ReturnType<typeof applyProfiles>
+>["patchedJobs"][number];
+
+/** Each followed job's pay on the active Salary Profile, the household's total, and this year's
+ *  pay at each job that ended before `asOf` this year (`endedThisYear`: its money is already in). */
 export function payByJob(
-  activeJobs: Awaited<ReturnType<typeof applyProfiles>>["patchedJobs"],
+  jobs: {
+    activeJobs: PayloadJob[];
+    patchedJobs: readonly PayloadJob[];
+    asOf: Date;
+  },
   salaryProfileActiveMap: SalaryProfileActiveMap,
   currentYear: number,
 ) {
+  const { activeJobs, patchedJobs, asOf } = jobs;
   // A job with no pay recorded counts as $0, and payloadJobYears names it.
   const thisYearPay = (j: { id: number }) =>
     thisYearJobPay(j, salaryProfileActiveMap, undefined, currentYear) ??
     NO_YEAR_PAY;
+  const endedThisYear = patchedJobs
+    .filter((j) => heldInYear(j, currentYear) && hasJobEnded(j, asOf))
+    .map((job) => ({ job, ...thisYearPay(job) }));
   const jobSalaries = activeJobs.map((j) => ({
     job: j,
     // An account takes from the bonus only when set to (fromBonus).
@@ -28,7 +43,7 @@ export function payByJob(
   // contributions and the match read base pay (projectedJobPay's `salary`).
   const totalCompensation = sumBy(jobSalaries, (js) => js.totalComp);
 
-  return { jobSalaries, totalCompensation };
+  return { jobSalaries, totalCompensation, endedThisYear };
 }
 
 /** Each earner's salary, the salaries set by year, and the rows that switch profiles instead. */

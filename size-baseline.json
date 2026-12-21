@@ -44,12 +44,12 @@
     "src/app/(dashboard)/versions/versions-content.tsx": 287,
     "src/components/budget/budget-summary-table.tsx": 565,
     "src/components/contributions/contrib-account-form.tsx": 592,
-    "src/components/contributions/contrib-card.tsx": 359,
+    "src/components/contributions/contrib-card.tsx": 356,
     "src/components/contributions/contribution-accounts-card.tsx": 641,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 648,
     "src/components/contributions/contribution-accounts.tsx": 415,
     "src/components/contributions/contribution-snapshot.tsx": 562,
-    "src/components/contributions/contributions-section.tsx": 407,
+    "src/components/contributions/contributions-section.tsx": 404,
     "src/components/dashboard/contributions-card.tsx": 480,
     "src/components/dashboard/linked-balance-card.tsx": 426,
     "src/components/dashboard/living-costs-card.tsx": 592,
@@ -260,10 +260,10 @@
     "src/lib/pure/budget/annual-total.ts": 48,
     "src/lib/pure/contributions/account-type-snapshots.ts": 172,
     "src/lib/pure/contributions/accumulation-order.ts": 28,
-    "src/lib/pure/contributions/cap-pass.ts": 177,
+    "src/lib/pure/contributions/cap-pass.ts": 173,
     "src/lib/pure/contributions/category-totals.ts": 135,
     "src/lib/pure/contributions/contribution-amount.ts": 77,
-    "src/lib/pure/contributions/contribution-caps.ts": 507,
+    "src/lib/pure/contributions/contribution-caps.ts": 503,
     "src/lib/pure/contributions/contribution-caps.types.ts": 45,
     "src/lib/pure/contributions/contribution-order.ts": 83,
     "src/lib/pure/contributions/contribution-rows.ts": 105,
@@ -563,8 +563,7 @@
       "ContributionSnapshot.map().map()": 310
     },
     "src/components/contributions/contributions-section.tsx": {
-      "ContributionsSection": 373,
-      "ContributionsSection.map()": 153
+      "ContributionsSection": 370
     },
     "src/components/contributions/use-contribution-accounts-mutations.ts": {
       "useContributionAccountsMutations": 271

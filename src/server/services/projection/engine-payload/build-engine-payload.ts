@@ -202,8 +202,8 @@ export async function buildEnginePayload(
     salaryProfileActiveMap,
     { ...data, paycheckData },
   );
-  const { jobSalaries, totalCompensation } = payByJob(
-    activeJobs,
+  const { jobSalaries, totalCompensation, endedThisYear } = payByJob(
+    { activeJobs, patchedJobs, asOf: asOfDate },
     salaryProfileActiveMap,
     currentYear,
   );
@@ -252,7 +252,7 @@ export async function buildEnginePayload(
     asOfDate,
     allContribs,
     activeJobs,
-    jobSalaries,
+    { jobSalaries, endedThisYear },
   );
 
   const {

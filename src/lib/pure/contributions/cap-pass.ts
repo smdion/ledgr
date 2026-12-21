@@ -19,6 +19,7 @@ import {
   rowAmountsOverChecks,
 } from "./this-year-amounts";
 import { matchWithCuts, rowYearMoney } from "./year-money";
+import { rowRooms } from "./row-room";
 
 export type CappedRowFields = CapPassed;
 
@@ -138,16 +139,17 @@ export function capPassWithYearMoney<R extends CapPassRow>(
     },
   );
 
-  // A row's own most: the person's room in the group less their other rows there as configured.
-  const groupKey = (c: R) =>
-    `${c.personId ?? "joint"}:${getLimitGroup(c.accountType)}`;
-  const configuredByGroup = new Map<string, number>();
-  for (const c of configured)
-    if (getLimitGroup(c.accountType))
-      configuredByGroup.set(
-        groupKey(c),
-        (configuredByGroup.get(groupKey(c)) ?? 0) + byRow.get(c.id)!.annual,
-      );
+  // A row's room: one unit of its value is linear money this year (rowAmountsOverChecks).
+  const units = rowAmountsOverChecks(
+    passRows.map((r) => ({ ...r, contributionValue: 1 })),
+    ctx,
+  ).annualById;
+  const roomOf = rowRooms(
+    configured,
+    byRow,
+    (id) => units.get(id)!,
+    (c) => planFields(c.jobId, ctx.jobSalaries).alreadyIn === true,
+  );
   const limited = new Set(
     configured.filter((c) => getLimitGroup(c.accountType)).map((c) => c.id),
   );
@@ -156,19 +158,13 @@ export function capPassWithYearMoney<R extends CapPassRow>(
   const capped = configured.map((c): R & CappedRowFields => {
     const cap = byRow.get(c.id)!;
     if (!getLimitGroup(c.accountType)) return { ...c, capPassed: true };
-    const value = Number(c.contributionValue ?? 0);
-    const others = configuredByGroup.get(groupKey(c))! - cap.annual;
-    const rowMost =
-      cap.maxEmployee === null ? null : Math.max(0, cap.maxEmployee - others);
     return {
       ...c,
       capPassed: true,
       cap,
       payThisYear: amounts.salaryById.get(c.id)!,
-      cappedValue: value * keptShare(cap),
-      ...(rowMost !== null && { othersInGroup: others }),
-      ...(rowMost !== null &&
-        cap.annual > 0 && { maxValue: (value * rowMost) / cap.annual }),
+      cappedValue: Number(c.contributionValue ?? 0) * keptShare(cap),
+      ...roomOf(c),
     };
   });
   const yearMoney = () =>

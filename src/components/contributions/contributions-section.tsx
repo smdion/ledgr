@@ -201,7 +201,7 @@ export function ContributionsSection({
             )
               return null;
 
-            // The group's limit and the money it counts, as the auto-max's room counts it
+            // The group's limit and the money this card's rows put on it a year
             const first = isSharedLimit ? contribs[0] : undefined;
             const shared = first && perContributionMap.get(first.id);
             const sharedLimitAmount = shared?.limit;
@@ -258,9 +258,6 @@ export function ContributionsSection({
                         salary={salary}
                         periodsPerYear={periodsPerYear}
                         annualLimit={pcd?.limit}
-                        siblingAnnualContributions={
-                          pcd?.siblingAnnualTotal ?? 0
-                        }
                         employerMatchAnnual={pcd?.employerMatchAnnual ?? 0}
                         readOnly={readOnly}
                         contributionValueReadOnly={contribValueReadOnly}

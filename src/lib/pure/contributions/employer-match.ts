@@ -155,31 +155,23 @@ export type GroupableMatchRow = {
   deferralRoomShare: number | null;
 };
 
-/** Each row's match-group room (GroupableMatchRow.deferralRoomShare): the person's most in the limit
- *  group (cap.maxEmployee) less their rows there outside this match group, over this year's pay. All
- *  of a match group's rows count toward its one limit: limited types take no after-tax money. */
+/** Each row's match-group room (GroupableMatchRow.deferralRoomShare): the row's room (RowRoom) and
+ *  its match group's other rows, over this year's pay. All of a match group's rows count toward
+ *  its one limit: limited types take no after-tax money. */
 export function matchDeferralRoom(
   rows: readonly (Parameters<typeof matchGroupKey>[0] &
-    Pick<CapPassed, "cap" | "othersInGroup" | "payThisYear">)[],
+    Pick<CapPassed, "cap" | "room" | "payThisYear">)[],
 ): (row: Parameters<typeof matchGroupKey>[0]) => number | null {
   const share = new Map<string, number>();
   for (const r of rows) {
     const key = matchGroupKey(r);
-    const { cap, othersInGroup: others, payThisYear: pay } = r;
+    const { room, payThisYear: pay } = r;
     // No pay this year (a job not started): this year's room says nothing of its rate.
-    if (
-      share.has(key) ||
-      cap?.maxEmployee == null ||
-      others === undefined ||
-      !pay
-    )
-      continue;
-    // others: the person's money in the limit group less this row's own. A sibling has this
-    // row's account type (matchGroupKey), so the cap pass gave it a cap too.
+    if (share.has(key) || room === undefined || !pay) continue;
+    // A sibling has this row's account type (matchGroupKey), so the cap pass gave it a cap too.
     const siblings = rows.filter((m) => m !== r && matchGroupKey(m) === key);
-    const room =
-      cap.maxEmployee - others + sumBy(siblings, (m) => m.cap!.annual);
-    share.set(key, Math.max(0, room) / pay);
+    const groupRoom = room + sumBy(siblings, (m) => m.cap!.annual);
+    share.set(key, Math.max(0, groupRoom) / pay);
   }
   return (row) => share.get(matchGroupKey(row)) ?? null;
 }

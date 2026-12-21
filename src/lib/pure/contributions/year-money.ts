@@ -16,7 +16,7 @@ type RowAmounts = {
 /** What the match's IRS room reads off a row after the cap pass (matchDeferralRoom). */
 type CapRoomFields = { id: number } & Pick<
   CapPassed,
-  "cap" | "othersInGroup" | "payThisYear"
+  "cap" | "room" | "payThisYear"
 >;
 
 /** The grouped match on the given money and pay, each row's money times `factorOf(id)`. `roomOf`
@@ -66,8 +66,8 @@ export function rowYearMoney(
   const capsById = new Map(capped.map((c) => [c.id, c]));
   const roomOf = matchDeferralRoom(
     rows.map((r) => {
-      const { cap, othersInGroup, payThisYear } = capsById.get(r.id)!;
-      return { ...r, cap, othersInGroup, payThisYear };
+      const { cap, room, payThisYear } = capsById.get(r.id)!;
+      return { ...r, cap, room, payThisYear };
     }),
   );
   const match = matchWithCuts(rows, all, ctx.limits, roomOf)(factorOf);

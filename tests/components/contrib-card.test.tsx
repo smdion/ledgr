@@ -76,6 +76,9 @@ const baseContrib: RawContrib = {
   allocationPriority: 0,
   notes: null,
   performanceAccountId: null,
+  // The cap pass's room: 23% of $100,000 fills the $23,000 limit.
+  maxValue: 23,
+  othersInGroup: 0,
 };
 
 const defaultProps = {
@@ -87,7 +90,6 @@ const defaultProps = {
   salary: 100000,
   periodsPerYear: 26,
   annualLimit: 23000,
-  siblingAnnualContributions: 0,
   employerMatchAnnual: 0,
 };
 
@@ -142,8 +144,7 @@ describe("ContribCard", () => {
   });
 
   it("computes an auto-max preview for percent_of_salary contributions with remaining room", () => {
-    // salary=100000, current 5% => $5,000/yr, remainingLimit = 23000 (no
-    // siblings/match), targetPct = floor(23000/100000*100) = 23%
+    // salary=100000, current 5% => $5,000/yr; the cap pass leaves 23%
     render(<ContributionCard {...defaultProps} />);
     expect(screen.getByText(/→ 23% of salary/)).toBeInTheDocument();
   });
@@ -154,7 +155,6 @@ describe("ContribCard", () => {
       <ContributionCard {...defaultProps} onToggleAutoMax={onToggleAutoMax} />,
     );
     fireEvent.click(screen.getByRole("switch", { name: "Auto-max" }));
-    // 23% target computed from remainingLimit(23000)/salary(100000)*100 floored
     expect(onToggleAutoMax).toHaveBeenCalledWith(1, true, 23);
   });
 
@@ -187,6 +187,7 @@ describe("ContribCard", () => {
       ...baseContrib,
       contributionMethod: "fixed_per_period" as const,
       contributionValue: "500",
+      maxValue: 23000 / 26,
     };
     const { unmount } = render(
       <ContributionCard {...defaultProps} contrib={perPaycheck} />,
@@ -207,11 +208,14 @@ describe("ContribCard", () => {
     ).toBeInTheDocument();
   });
 
-  it("accounts for sibling contributions sharing the same IRS limit", () => {
+  it("sizes the preview at the cap pass's room, other rows on the limit counted", () => {
+    // Another row puts $20,000 on the $23,000 limit: the pass leaves 3%.
     render(
-      <ContributionCard {...defaultProps} siblingAnnualContributions={20000} />,
+      <ContributionCard
+        {...defaultProps}
+        contrib={{ ...baseContrib, maxValue: 3, othersInGroup: 20000 }}
+      />,
     );
-    // remainingLimit = 23000 - 20000 = 3000; targetPct = floor(3000/100000*100) = 3%
     expect(screen.getByText(/→ 3% of salary/)).toBeInTheDocument();
   });
 

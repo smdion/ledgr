@@ -106,7 +106,6 @@ const contribution = (save: Save, over: Partial<RawContrib> = {}) => {
       salary={100_000}
       periodsPerYear={26}
       annualLimit={23_000}
-      siblingAnnualContributions={0}
       employerMatchAnnual={0}
     />
   );

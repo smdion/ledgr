@@ -47,7 +47,6 @@ export function ContributionCard({
   salary,
   periodsPerYear,
   annualLimit,
-  siblingAnnualContributions = 0,
   employerMatchAnnual = 0,
   readOnly,
   contributionValueReadOnly,
@@ -346,8 +345,6 @@ export function ContributionCard({
         <AutoMax
           contribution={c}
           annualLimit={annualLimit}
-          employerMatchAnnual={employerMatchAnnual}
-          siblingAnnualContributions={siblingAnnualContributions}
           salary={salary}
           periodsPerYear={periodsPerYear}
           readOnly={readOnly}

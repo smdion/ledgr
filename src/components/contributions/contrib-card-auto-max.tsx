@@ -1,6 +1,5 @@
 import type { ContributionCardProps } from "../paycheck/types";
 import { Toggle } from "@/components/ui/toggle";
-import type { AccountCategory } from "@/lib/config/account-types";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
   autoMaxView,
@@ -10,8 +9,6 @@ import {
 type AutoMaxProps = {
   contribution: ContributionCardProps["contrib"];
   annualLimit: ContributionCardProps["annualLimit"];
-  employerMatchAnnual: number;
-  siblingAnnualContributions: number;
   salary: ContributionCardProps["salary"];
   periodsPerYear: ContributionCardProps["periodsPerYear"];
   readOnly: ContributionCardProps["readOnly"];
@@ -88,24 +85,13 @@ function autoMaxedLine(
 export function AutoMax({
   contribution: c,
   annualLimit,
-  employerMatchAnnual,
-  siblingAnnualContributions,
   salary,
   periodsPerYear,
   readOnly,
   onToggleAutoMax,
 }: AutoMaxProps) {
   const currentValue = Number(c.contributionValue);
-  const view = autoMaxView({
-    accountType: c.accountType as AccountCategory,
-    contributionMethod: c.contributionMethod,
-    currentValue,
-    annualLimit,
-    employerMatchAnnual,
-    siblingAnnualContributions,
-    salary,
-    periodsPerYear,
-  });
+  const view = autoMaxView({ row: c, salary, periodsPerYear });
   if (!view.hasIrsLimit) return null;
   const automaxPreview: Preview | null = view.target
     ? targetPreview(view.target)
