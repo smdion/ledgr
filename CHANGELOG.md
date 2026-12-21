@@ -108,6 +108,8 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **A typo in the Admin group can't lock every Authentik admin out.** An admin signed in through Authentik can only pick a group they are in. Restoring a backup follows the same rule, and keeps today's group names if the backup's Admin group fails it.
 - **A demo stays separate from your household.** Opening one doesn't change your time zone. Edits in it no longer appear in your change log, and applying or dismissing a tax data update in it, or resetting its data, leaves your own updates alone. On SQLite, a leftover demo cookie no longer shows the demo banner.
 - **Savings keeps the cents** when you open and save a monthly amount.
+- **Versions shows each action only to someone allowed to use it.** Without the Version permission, the page shows the versions, the schedule and the retention count read-only, with no buttons that fail. Clearing all data shows only to admins.
+- **Savings' extra-paycheck rules no longer save on their own when you open them.** Saving a rule or "Apply growth rates" stores the base pay. Without the Savings permission, the rules show read-only, with no "You don't have permission" message on opening. The Dashboard's note on a missing base pay names that step.
 - **Clearing a tax limit no longer saves 0%.** Negative limits are refused.
 - **Recommendations shows an error with Retry when part of it fails to load.** It showed a shorter list.
 - **An ended job's contribution says that its job has ended.** Ledgr asked for a salary or a pay schedule.
