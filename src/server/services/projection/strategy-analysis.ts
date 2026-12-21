@@ -81,8 +81,7 @@ export async function computeStrategyComparison(
     notConfigured,
   } = simulation;
 
-  const { settings, distributionTaxRates, baseEngineInput, planRetirementAge } =
-    payload;
+  const { settings, distributionTaxRates, baseEngineInput } = payload;
 
   const mcBaseEngineInput = await simulationEngineInput(
     ctx.db,
@@ -241,7 +240,7 @@ export async function computeStrategyComparison(
     strategies: await buildStrategyResults(),
     activeStrategy,
     notConfigured,
-    retirementAge: planRetirementAge,
+    retirementAge: payload.planRetirementAge,
   };
   await writeProjectionCache(ctx.db, inputHash, result, null);
   return { ...result, ...uncached };

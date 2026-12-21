@@ -269,12 +269,7 @@ describe("engine input snapshot guard", () => {
     expect({
       planRetirementAge: payload.planRetirementAge,
       planEndAge: payload.planEndAge,
-    }).toMatchInlineSnapshot(`
-      {
-        "planEndAge": 95,
-        "planRetirementAge": 65,
-      }
-    `);
+    }).toEqual({ planRetirementAge: 65, planEndAge: 95 });
   });
 
   it("the Retirement budget is passed even when it equals the working budget", () => {
