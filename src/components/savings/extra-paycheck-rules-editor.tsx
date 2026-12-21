@@ -559,9 +559,10 @@ export function ExtraPaycheckDestinationToggle({
 }: {
   jobId: number;
   routing: ExtraPaycheckRoutingData | null;
-  /** Read-only (no permission / locked) — the choice is shown, not changed. */
+  /** The page is locked: the choice is shown, not changed. */
   disabled?: boolean;
 }) {
+  const canEdit = hasPermission(useUser(), "savings");
   const utils = trpc.useUtils();
   const setEnabledMutation =
     trpc.savings.extraPaycheckRouting.setEnabled.useMutation({
@@ -587,7 +588,6 @@ export function ExtraPaycheckDestinationToggle({
       }
       hint={
         rules.length === 0 ? (
-          // Savings needs a split set up first: say where, not a button that does nothing.
           <Link
             href={focusHref({ topic: "extraPaychecks" })}
             className="text-blue-600 hover:underline dark:text-blue-400"
@@ -609,7 +609,7 @@ export function ExtraPaycheckDestinationToggle({
         value={budgetMode ? "budget" : "savings"}
         options={EXTRA_PAYCHECK_OPTIONS}
         onChange={(v) => setMode(v === "savings")}
-        disabled={disabled || rules.length === 0}
+        disabled={disabled || !canEdit || rules.length === 0}
       />
     </FieldRow>
   );
