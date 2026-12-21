@@ -6,7 +6,8 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 
-export function RetentionCard() {
+/** `canEdit`: setRetention's `version` permission; without it the count is shown, not changed. */
+export function RetentionCard({ canEdit }: { canEdit: boolean }) {
   const utils = trpc.useUtils();
   const { data: retentionData } = trpc.version.getRetention.useQuery();
   const setRetentionMutation = trpc.version.setRetention.useMutation({
@@ -49,15 +50,17 @@ export function RetentionCard() {
             {retentionData?.retentionCount ?? 30}
           </span>
           <span className="text-muted text-sm">auto versions kept</span>
-          <button
-            onClick={() => {
-              setRetentionValue(retentionData?.retentionCount ?? 30);
-              setEditingRetention(true);
-            }}
-            className="ml-auto text-xs text-blue-600 hover:text-blue-700"
-          >
-            Edit
-          </button>
+          {canEdit && (
+            <button
+              onClick={() => {
+                setRetentionValue(retentionData?.retentionCount ?? 30);
+                setEditingRetention(true);
+              }}
+              className="ml-auto text-xs text-blue-600 hover:text-blue-700"
+            >
+              Edit
+            </button>
+          )}
         </div>
       )}
       <p className="text-faint mt-2 text-xs">

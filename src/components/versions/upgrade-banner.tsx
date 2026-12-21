@@ -3,8 +3,11 @@
 /** After an upgrade: where the backup taken before it was saved, until dismissed. */
 
 import { trpc } from "@/lib/trpc";
+import { hasPermission, useUser } from "@/lib/context/user-context";
 
 export function UpgradeBanner() {
+  // dismissUpgradeBanner is a versionProcedure.
+  const canDismiss = hasPermission(useUser(), "version");
   const utils = trpc.useUtils();
   const { data: upgradeBanner } = trpc.version.getUpgradeBanner.useQuery();
   const dismissBannerMutation = trpc.version.dismissUpgradeBanner.useMutation({
@@ -39,13 +42,15 @@ export function UpgradeBanner() {
             </p>
           )}
         </div>
-        <button
-          onClick={() => dismissBannerMutation.mutate()}
-          disabled={dismissBannerMutation.isPending}
-          className="shrink-0 rounded px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-blue-900/50"
-        >
-          Dismiss
-        </button>
+        {canDismiss && (
+          <button
+            onClick={() => dismissBannerMutation.mutate()}
+            disabled={dismissBannerMutation.isPending}
+            className="shrink-0 rounded px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-blue-900/50"
+          >
+            Dismiss
+          </button>
+        )}
       </div>
     </div>
   );

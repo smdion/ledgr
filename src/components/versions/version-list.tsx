@@ -15,6 +15,8 @@ function formatBytes(bytes: number | null): string {
 }
 
 type VersionListProps = {
+  /** The `version` permission: Preview, Restore and Delete are versionProcedures. */
+  canManage: boolean;
   versions: RouterOutputs["version"]["list"] | undefined;
   isLoading: boolean;
   /** The version whose preview is open. */
@@ -25,6 +27,7 @@ type VersionListProps = {
 };
 
 export function VersionList({
+  canManage,
   versions,
   isLoading,
   previewVersionId,
@@ -61,9 +64,11 @@ export function VersionList({
                 </th>
                 <th className="text-muted px-3 py-2 font-medium">Created</th>
                 <th className="text-muted px-3 py-2 font-medium">By</th>
-                <th className="text-muted px-3 py-2 text-right font-medium">
-                  Actions
-                </th>
+                {canManage && (
+                  <th className="text-muted px-3 py-2 text-right font-medium">
+                    Actions
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -104,34 +109,36 @@ export function VersionList({
                     {formatDate(new Date(v.createdAt), "dateTime")}
                   </td>
                   <td className="text-muted px-3 py-2">{v.createdBy}</td>
-                  <td className="px-3 py-2 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button
-                        onClick={() =>
-                          setPreviewVersionId(
-                            previewVersionId === v.id ? null : v.id,
-                          )
-                        }
-                        className="rounded px-1.5 py-0.5 text-xs text-blue-600 hover:bg-blue-50 hover:text-blue-700"
-                      >
-                        {previewVersionId === v.id ? "Close" : "Preview"}
-                      </button>
-                      <button
-                        onClick={() =>
-                          setRestoreTarget({ id: v.id, name: v.name })
-                        }
-                        className="rounded px-1.5 py-0.5 text-xs text-amber-600 hover:bg-amber-50 hover:text-amber-700"
-                      >
-                        Restore
-                      </button>
-                      <button
-                        onClick={() => setDeleteTarget(v.id)}
-                        className="rounded px-1.5 py-0.5 text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
+                  {canManage && (
+                    <td className="px-3 py-2 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() =>
+                            setPreviewVersionId(
+                              previewVersionId === v.id ? null : v.id,
+                            )
+                          }
+                          className="rounded px-1.5 py-0.5 text-xs text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                        >
+                          {previewVersionId === v.id ? "Close" : "Preview"}
+                        </button>
+                        <button
+                          onClick={() =>
+                            setRestoreTarget({ id: v.id, name: v.name })
+                          }
+                          className="rounded px-1.5 py-0.5 text-xs text-amber-600 hover:bg-amber-50 hover:text-amber-700"
+                        >
+                          Restore
+                        </button>
+                        <button
+                          onClick={() => setDeleteTarget(v.id)}
+                          className="rounded px-1.5 py-0.5 text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

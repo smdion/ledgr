@@ -22,6 +22,7 @@ import { UpgradeBanner } from "@/components/versions/upgrade-banner";
 import { VersionList } from "@/components/versions/version-list";
 import { VersionPreview } from "@/components/versions/version-preview";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
 
 /** Downloads the export as a JSON file. */
 async function handleExport() {
@@ -49,6 +50,9 @@ async function handleExport() {
 }
 
 export function VersionsContent() {
+  const user = useUser();
+  // versionProcedure's gate, and the versions routes'; clearing all data is adminProcedure.
+  const canManage = hasPermission(user, "version");
   const utils = trpc.useUtils();
   const { data: versions, isLoading } = trpc.version.list.useQuery();
 
@@ -76,10 +80,8 @@ export function VersionsContent() {
   const [createName, setCreateName] = useState("");
   const [createDescription, setCreateDescription] = useState("");
 
-  // Delete confirm state
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
 
-  // Restore state
   const [restoreTarget, setRestoreTarget] = useState<{
     id: number;
     name: string;
@@ -89,7 +91,6 @@ export function VersionsContent() {
 
   const [previewVersionId, setPreviewVersionId] = useState<number | null>(null);
 
-  // Import state
   const [showImportConfirm, setShowImportConfirm] = useState(false);
   const [importConfirmText, setImportConfirmText] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -177,16 +178,17 @@ export function VersionsContent() {
         title="Versions"
         subtitle="Full-database versioning with automatic and manual save points"
       >
-        <Button size="xs" onClick={() => setShowCreateForm(true)}>
-          Create Version
-        </Button>
+        {canManage && (
+          <Button size="xs" onClick={() => setShowCreateForm(true)}>
+            Create Version
+          </Button>
+        )}
       </PageHeader>
 
       <ValueNotes notes={restoreNotes.shown} onDismiss={restoreNotes.dismiss} />
 
       <UpgradeBanner />
 
-      {/* Create form modal */}
       <CreateVersionDialog
         showCreateForm={showCreateForm}
         createName={createName}
@@ -198,43 +200,44 @@ export function VersionsContent() {
         setShowCreateForm={setShowCreateForm}
       />
 
-      {/* Settings row: schedule + retention + backup/restore */}
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <ScheduleCard />
-        <RetentionCard />
+        <ScheduleCard canEdit={canManage} />
+        <RetentionCard canEdit={canManage} />
 
-        <Card title="Backup / Restore">
-          <div className="flex flex-col gap-2">
-            <button
-              onClick={handleExport}
-              className="w-full rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
-            >
-              Download Backup
-            </button>
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="text-secondary bg-surface-elevated hover:bg-surface-strong w-full rounded px-3 py-1.5 text-xs font-medium"
-            >
-              Import Backup
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json"
-              onChange={handleImportSelect}
-              className="hidden"
-            />
-          </div>
-          <p className="text-faint mt-2 text-xs">
-            Export all data as JSON for disaster recovery or environment
-            migration.
-          </p>
-        </Card>
-
-        <DangerZoneCard />
+        {canManage && (
+          <Card title="Backup / Restore">
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={handleExport}
+                className="w-full rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+              >
+                Download Backup
+              </button>
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="text-secondary bg-surface-elevated hover:bg-surface-strong w-full rounded px-3 py-1.5 text-xs font-medium"
+              >
+                Import Backup
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json"
+                onChange={handleImportSelect}
+                className="hidden"
+              />
+            </div>
+            <p className="text-faint mt-2 text-xs">
+              Export all data as JSON for disaster recovery or environment
+              migration.
+            </p>
+          </Card>
+        )}
+        {isAdmin(user) && <DangerZoneCard />}
       </div>
 
       <VersionList
+        canManage={canManage}
         versions={versions}
         isLoading={isLoading}
         previewVersionId={previewVersionId}
@@ -247,7 +250,6 @@ export function VersionsContent() {
         <VersionPreview key={previewVersionId} versionId={previewVersionId} />
       )}
 
-      {/* Restore confirmation modal */}
       <RestoreDialog
         restoreTarget={restoreTarget}
         restoreDataLoss={restoreDataLoss}
@@ -260,7 +262,6 @@ export function VersionsContent() {
         setRestoreTarget={setRestoreTarget}
       />
 
-      {/* Delete confirmation modal */}
       <DeleteVersionDialog
         deleteTarget={deleteTarget}
         handleDelete={handleDelete}
@@ -268,7 +269,6 @@ export function VersionsContent() {
         setDeleteTarget={setDeleteTarget}
       />
 
-      {/* Import confirmation modal */}
       <ImportDialog
         showImportConfirm={showImportConfirm}
         importFile={importFile}
