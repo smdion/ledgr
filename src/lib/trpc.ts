@@ -8,9 +8,26 @@ import {
   type TRPCClientErrorLike,
 } from "@trpc/client";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
+import type { QueryClient } from "@tanstack/react-query";
 import type { AppRouter } from "@/server/routers";
 
 export const trpc = createTRPCReact<AppRouter>();
+
+/** The queries that run a Simulation: a retry would be a whole new run, so a failed one isn't
+ *  sent again. Its error shows, with the Run button. */
+const SIMULATION_QUERIES = [
+  "projection.computeSimulation",
+  "projection.computeCoastFireSimulation",
+  "projection.computeCoastFireProbe",
+  "projection.computeStrategyComparison",
+  "projection.computeStrategyAnalysis",
+];
+
+export function withoutSimulationRetry(client: QueryClient): QueryClient {
+  for (const path of SIMULATION_QUERIES)
+    client.setQueryDefaults([path.split(".")], { retry: false });
+  return client;
+}
 
 /** The engine's queries take seconds, so they batch apart from the cheap ones. */
 const isEngineQuery = (path: string) => path.startsWith("projection.compute");

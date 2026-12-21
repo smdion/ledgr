@@ -7,7 +7,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { trpc, trpcLinks } from "@/lib/trpc";
+import { trpc, trpcLinks, withoutSimulationRetry } from "@/lib/trpc";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastContainer } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -25,8 +25,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
   // A refused demo profile refuses every call: the page gives way to the
   // way back to the demo picker.
   const [demoEnded, setDemoEnded] = useState<string | null>(null);
-  const [queryClient] = useState(
-    () =>
+  const [queryClient] = useState(() =>
+    withoutSimulationRetry(
       new QueryClient({
         defaultOptions: {
           queries: {
@@ -55,6 +55,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           },
         }),
       }),
+    ),
   );
 
   const [trpcClient] = useState(() =>
