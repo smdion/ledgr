@@ -24,7 +24,10 @@ import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { speculativeJobValues } from "@/server/data/jobs";
 import { writtenRow } from "@/server/data/written-row";
 import { latchOnboardingFlag } from "@/server/data/first-run";
-import { netPayInputChanged } from "@/server/services/paycheck/net-pay-renewal";
+import {
+  netPayInputChanged,
+  renewedAfter,
+} from "@/server/services/paycheck/net-pay-renewal";
 
 // --- Zod schemas ---
 
@@ -120,8 +123,9 @@ export const peopleProcedures = {
           spousePersonId: zId.nullable(),
         }),
       )
+      // The pair on a married return shares one family HSA limit, which can cap a contribution.
       .mutation(({ ctx, input: { id, spousePersonId } }) =>
-        storeSpousePair(ctx.db, id, spousePersonId),
+        renewedAfter(ctx, storeSpousePair(ctx.db, id, spousePersonId)),
       ),
     /** This year's return status, the active Retirement Profile's, and who files a one-person
      *  return (null: the primary person). */

@@ -15,6 +15,7 @@ import {
   salaryRaiseInput,
   upsertRetirementSettings,
 } from "@/server/services/profiles/retirement-settings";
+import { netPayInputChanged } from "@/server/services/paycheck/net-pay-renewal";
 
 const settingsBounds = fitsColumnsOf(schema.retirementSettings);
 
@@ -34,7 +35,12 @@ export const settingsProcedures = {
     // null-profile rows via `isNull`. Never collapse the two with `??`.
     upsert: adminProcedure
       .input(retirementSettingsInput.superRefine(settingsBounds))
-      .mutation(({ ctx, input }) => upsertRetirementSettings(ctx, input)),
+      .mutation(async ({ ctx, input }) => {
+        const saved = await upsertRetirementSettings(ctx, input);
+        // Its filing status can set this year's return, which sizes a shared family HSA limit.
+        if (input.filingStatus !== undefined) await netPayInputChanged(ctx);
+        return saved;
+      }),
 
     // Writes only one (profile, person)'s per-person raise rate; never fan it out.
     // UPDATE-only: the completeness invariant guarantees the row, so a missing

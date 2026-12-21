@@ -47,6 +47,10 @@ vi.mock("@/server/data/first-run", () => ({
 vi.mock("@/server/data/household-timezone", () => ({
   loadHouseholdTimeZone: vi.fn().mockResolvedValue(undefined),
 }));
+// The import renews the saved extra-paycheck net pay on the real database (net-pay-renewal-rare).
+vi.mock("@/server/services/paycheck/net-pay-renewal", () => ({
+  renewAfterRestore: vi.fn().mockResolvedValue(undefined),
+}));
 // The browser's demo cookie (none unless a case sets one).
 const demoCookie = vi.hoisted(() => ({
   value: undefined as string | undefined,

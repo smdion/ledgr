@@ -47,7 +47,7 @@ import {
 } from "@/lib/config/permissions";
 import { saveGroupMapping } from "@/server/services/access/rbac-groups";
 import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
-import { settingValue } from "./_shared";
+import { settingValue, adminSettingProcedure } from "./_shared";
 import {
   applyPlan,
   createPlan,
@@ -187,7 +187,7 @@ export const adminProcedures = {
       );
     }),
     /** Save one setting (time zone, structured shape and glide-path asset classes checked); null deletes it for the default. */
-    upsert: adminProcedure
+    upsert: adminSettingProcedure
       .input(appSettingInput)
       .mutation(async ({ ctx, input }) => {
         const isTimeZone = input.key === SK_HOUSEHOLD_TIMEZONE;
@@ -221,7 +221,7 @@ export const adminProcedures = {
           nextDismissals(parseDismissals(stored), ctx.scope.today, input),
         ),
       ),
-    delete: adminProcedure
+    delete: adminSettingProcedure
       .input(z.object({ key: writableSettingKey }))
       .mutation(({ ctx, input }) => writeAppSetting(ctx.db, input.key, null)),
   }),

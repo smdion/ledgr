@@ -12,6 +12,7 @@ import { dataWrite } from "@/server/data/data-write";
 import { settleFirstRunGate } from "@/server/data/first-run";
 import { loadHouseholdTimeZone } from "@/server/data/household-timezone";
 import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
+import { renewAfterRestore } from "@/server/services/paycheck/net-pay-renewal";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 // The multipart wrapping around the file: its boundary lines and headers.
@@ -132,6 +133,7 @@ export async function POST(request: Request) {
         // Failed too: the error can come after the settings are stored.
       ).finally(() => loadHouseholdTimeZone(db));
       await settleFirstRunGate(db, "import");
+      await renewAfterRestore({ db, scope: { asOf: new Date() } });
       return imported;
     });
 

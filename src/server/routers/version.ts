@@ -16,6 +16,7 @@ import * as schema from "@/lib/db/schema";
 import { settleFirstRunGate } from "@/server/data/first-run";
 import { loadHouseholdTimeZone } from "@/server/data/household-timezone";
 import { createVersion, restoreVersion } from "@/lib/db/backup/version-logic";
+import { renewAfterRestore } from "@/server/services/paycheck/net-pay-renewal";
 import { versionRetention } from "@/lib/db/backup/version-retention";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
 import { previewedRows } from "@/lib/db/backup/installation-rows";
@@ -167,6 +168,7 @@ export const versionRouter = createTRPCRouter({
             await loadHouseholdTimeZone(ctx.db);
         });
       await settleFirstRunGate(ctx.db, "restore");
+      await renewAfterRestore(ctx);
       return restored;
     }),
 

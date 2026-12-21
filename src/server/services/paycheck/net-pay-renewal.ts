@@ -86,7 +86,21 @@ export async function netPayInputChanged(
   )
     return;
   const renewed = await renewNetPaySnapshot(ctx);
-  if (renewed.changed) await rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf);
+  if (renewed.changed)
+    await afterWrite("net_pay_rows_rebuild_failed", () =>
+      rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf),
+    );
+}
+
+/** Runs a step after a write that committed: the write stands, so a failure is logged. */
+async function afterWrite(event: string, step: () => Promise<unknown>) {
+  try {
+    await step();
+  } catch (err) {
+    log("warn", event, {
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
 }
 
 /** Awaits `write` to a net-pay input, then netPayInputChanged; returns what `write` returned. */
@@ -106,4 +120,12 @@ export async function renewAndRebuild(ctx: Scope) {
   const { row } = await renewNetPaySnapshot(ctx);
   await rebuildExtraPaycheckRows(ctx.db, ctx.scope.asOf);
   return row;
+}
+
+/** After a Versions restore or import committed: renewAndRebuild on the restored data, as its
+ *  active profiles are. */
+export function renewAfterRestore(ctx: Scope) {
+  return afterWrite("net_pay_rows_after_restore_failed", () =>
+    renewAndRebuild(ctx),
+  );
 }

@@ -21,6 +21,7 @@ import { isTaxLimitKey, taxLimitKey } from "@/lib/config/tax-limit-keys";
 import * as filing from "@/lib/config/filing-status.schema";
 import { taxDataStatus, type CarriedFigure } from "@/lib/pure/tax/data-status";
 import { pendingUpdate } from "./tax-data-sync";
+import { adminTaxTableProcedure } from "./_shared";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { firstRow } from "@/lib/utils/first-row";
 import { writtenRow } from "@/server/data/written-row";
@@ -158,10 +159,9 @@ export const taxLimitsProcedures = {
         carriedRows,
       };
     }),
-
     /** Start a year: each table without it copies its newest earlier year,
      *  carried forward until the real figures ship. */
-    addYear: adminProcedure
+    addYear: adminTaxTableProcedure
       .input(z.object({ year: z.number().int().min(2000).max(2100) }))
       .mutation(async ({ ctx, input }) => {
         const copied: Partial<Record<YearlyTable, number | null>> = {};
@@ -241,7 +241,7 @@ export const taxLimitsProcedures = {
       }));
     }),
     /** A new figure: carried when `carried`, else the household's own, confirmed. */
-    create: adminProcedure
+    create: adminTaxTableProcedure
       .input(contributionLimitInput.extend(carriedInput))
       .mutation(({ ctx, input: { carried, ...input } }) =>
         ctx.db
@@ -251,7 +251,7 @@ export const taxLimitsProcedures = {
           .then(firstRow),
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
-    update: adminProcedure
+    update: adminTaxTableProcedure
       .input(updateInputOf(contributionLimitInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
@@ -273,7 +273,7 @@ export const taxLimitsProcedures = {
           .then(writtenRow("Limit"));
       }),
     /** Refused for a figure Ledgr ships (Reset to default instead). */
-    delete: adminProcedure
+    delete: adminTaxTableProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
@@ -286,7 +286,7 @@ export const taxLimitsProcedures = {
           .where(eq(schema.contributionLimits.id, input.id));
       }),
     /** Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current. */
-    resetToShipped: adminProcedure
+    resetToShipped: adminTaxTableProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
@@ -327,7 +327,7 @@ export const taxLimitsProcedures = {
       }));
     }),
     /** A new figure: carried when `carried`, else the household's own, confirmed. */
-    create: adminProcedure
+    create: adminTaxTableProcedure
       .input(taxBracketInput.extend(carriedInput))
       .mutation(({ ctx, input: { carried, ...input } }) =>
         ctx.db
@@ -338,7 +338,7 @@ export const taxLimitsProcedures = {
           .then(withContinuityWarning(input)),
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
-    update: adminProcedure
+    update: adminTaxTableProcedure
       .input(updateInputOf(taxBracketInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
@@ -357,7 +357,7 @@ export const taxLimitsProcedures = {
           .then(withContinuityWarning(data));
       }),
     /** Refused for a figure Ledgr ships (Reset to default instead). */
-    delete: adminProcedure
+    delete: adminTaxTableProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
@@ -370,7 +370,7 @@ export const taxLimitsProcedures = {
           .where(eq(schema.taxBrackets.id, input.id));
       }),
     /** Hand a shipped figure back: the reconcile restores the shipped value now and keeps it current. */
-    resetToShipped: adminProcedure
+    resetToShipped: adminTaxTableProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
