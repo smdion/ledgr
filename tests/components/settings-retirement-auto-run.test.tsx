@@ -36,7 +36,7 @@ describe("Settings → Retirement, Run automatically", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Off: it runs when you pick As early as possible or Today, or press Run\./,
+        /Off: it runs when you pick As early as possible, or press Run\./,
       ),
     ).toBeInTheDocument();
   });

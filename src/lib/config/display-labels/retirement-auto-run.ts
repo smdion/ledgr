@@ -13,6 +13,6 @@ export const RETIREMENT_AUTO_RUN_LABELS = {
   },
   coastFireSimulation: {
     name: "The Coast FIRE Simulation",
-    help: "Runs each time you open Retirement, which makes the page slower. Off: it runs when you pick As early as possible or Today, or press Run.",
+    help: "Runs each time you open Retirement, which makes the page slower. Off: it runs when you pick As early as possible, or press Run.",
   },
 } as const;
