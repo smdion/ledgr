@@ -667,6 +667,103 @@ describe("salaryProfile router", () => {
     }
   });
 
+  it("the routing refresh dates the renewed net pay with this year, so this year's growth isn't added again", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const thisYear = new Date().getFullYear();
+      const jobId = seedJob(db, await seedPerson(db, "Alex"), {
+        annualSalary: "100000",
+      });
+      const id = seedSalaryProfile(db, {
+        name: "Invented raise",
+        salaries: {
+          [String(jobId)]: entry({
+            extraPaycheckRouting: {
+              rules: [
+                {
+                  from: "2020-01",
+                  to: null,
+                  splits: [{ goalId: 1, pct: 100 }],
+                },
+              ],
+              overrides: [],
+              baseNetPayPerCheck: 1,
+              baseYear: thisYear - 1,
+              yearlyGrowth: { [thisYear]: { type: "pct", value: 10 } },
+              payPeriod: "biweekly",
+              anchorPayDate: "2025-01-03",
+            },
+          }),
+        },
+      });
+      await caller.salaryProfile.setActive({ id });
+      await caller.salaryProfile.patchEntry({
+        id,
+        jobId,
+        fields: { salary: 150000 },
+      });
+      const routing = (
+        db
+          .select()
+          .from(sqliteSchema.salaryProfiles)
+          .where(eq(sqliteSchema.salaryProfiles.id, id))
+          .get()!.salaries as Record<
+          string,
+          { extraPaycheckRouting: { baseNetPayPerCheck: number } }
+        >
+      )[String(jobId)]!.extraPaycheckRouting;
+      expect(routing.baseNetPayPerCheck).not.toBe(1);
+      // The renewed amount is this year's pay: this year's 10% is already in it.
+      expect(routing).toMatchObject({ baseYear: thisYear });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("the routing refresh rewrites a Budget-mode job's extra income rows with the renewed net pay", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const jobId = seedJob(db, await seedPerson(db, "Alex"), {
+        annualSalary: "100000",
+      });
+      const id = seedSalaryProfile(db, {
+        name: "Invented budget mode",
+        salaries: {
+          [String(jobId)]: entry({
+            anchorPayDate: "2025-01-03",
+            extraPaycheckRouting: {
+              rules: [
+                {
+                  from: "2020-01",
+                  to: null,
+                  splits: [{ goalId: 1, pct: 100 }],
+                },
+              ],
+              overrides: [],
+              enabled: false,
+              baseNetPayPerCheck: 1,
+              payPeriod: "biweekly",
+              anchorPayDate: "2025-01-03",
+            },
+          }),
+        },
+      });
+      await caller.salaryProfile.setActive({ id });
+      await caller.salaryProfile.patchEntry({
+        id,
+        jobId,
+        fields: { salary: 150000 },
+      });
+      const rows = db.select().from(sqliteSchema.budgetIncomeAdjustments).all();
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.every((r) => r.jobId === jobId && Number(r.amount) > 1)).toBe(
+        true,
+      );
+    } finally {
+      cleanup();
+    }
+  });
+
   describe("duplicate", () => {
     it("copies entries into a new profile, nulling extraPaycheckRouting", async () => {
       const { caller, db, cleanup } = await createTestCaller(adminSession);

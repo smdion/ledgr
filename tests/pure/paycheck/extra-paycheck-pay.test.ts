@@ -4,6 +4,7 @@ import { describe, it, expect } from "vitest";
 import {
   extraPaycheckSchedule,
   keptExtraPaycheck,
+  netPaySnapshot,
   savedExtraPaycheck,
 } from "@/lib/pure/paycheck/extra-paycheck-pay";
 
@@ -46,6 +47,17 @@ describe("savedExtraPaycheck", () => {
       undefined,
     );
     expect(savedExtraPaycheck(null, JANUARY, 2026)).toBe(undefined);
+  });
+});
+
+describe("netPaySnapshot", () => {
+  it("dates the net pay with the year it was worked out in, with its schedule", () => {
+    const pay = { netPayPerCheck: 3100, ...entry };
+    expect(netPaySnapshot(pay, new Date(2027, 4, 1))).toEqual({
+      baseNetPayPerCheck: 3100,
+      baseYear: 2027,
+      ...entry,
+    });
   });
 });
 

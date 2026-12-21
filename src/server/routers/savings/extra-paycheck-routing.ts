@@ -15,6 +15,7 @@ import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-
 import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/budget-income-materializer";
 import type { DbOrTx } from "@/lib/db";
 import { requireJobNetPay } from "@/server/services/paycheck/job-net-pay";
+import { netPaySnapshot } from "@/lib/pure/paycheck/extra-paycheck-pay";
 import { storableNetPay } from "@/server/services/paycheck/storable-net-pay";
 import { listExtraPaycheckJobs } from "@/server/services/savings/extra-paycheck-jobs";
 import { NET_PAY_REFUSALS } from "@/lib/config/pay-refusals";
@@ -128,14 +129,12 @@ export const extraPaycheckRoutingProcedures = {
         const existingOverrides = existing?.overrides ?? [];
 
         // Always recompute net pay from the paycheck calculator — never trust a client-supplied value.
-        const {
-          netPayPerCheck: baseNetPayPerCheck,
-          payPeriod,
-          anchorPayDate,
-        } = requireJobNetPay(
-          await storableNetPay(ctx.db, input.jobId, ctx.scope.asOf),
+        const snapshot = netPaySnapshot(
+          requireJobNetPay(
+            await storableNetPay(ctx.db, input.jobId, ctx.scope.asOf),
+          ),
+          ctx.scope.asOf,
         );
-        const nowYear = ctx.scope.asOf.getFullYear();
         await writeJobExtraPaycheckRouting(
           ctx.db,
           input.jobId,
@@ -147,10 +146,7 @@ export const extraPaycheckRoutingProcedures = {
                 enabled: undefined,
                 rules: input.rules,
                 overrides: existingOverrides,
-                baseNetPayPerCheck,
-                baseYear: nowYear,
-                payPeriod,
-                anchorPayDate,
+                ...snapshot,
                 yearlyGrowth:
                   input.yearlyGrowth !== undefined
                     ? input.yearlyGrowth
@@ -182,20 +178,12 @@ export const extraPaycheckRoutingProcedures = {
         )?.extraPaycheckRouting;
         if (!existing) return { ok: true };
 
-        const {
-          netPayPerCheck: baseNetPayPerCheck,
-          payPeriod,
-          anchorPayDate,
-        } = requireJobNetPay(
+        const pay = requireJobNetPay(
           await storableNetPay(ctx.db, input.jobId, ctx.scope.asOf),
         );
-        const nowYear = ctx.scope.asOf.getFullYear();
         await writeJobExtraPaycheckRouting(ctx.db, input.jobId, {
           ...existing,
-          baseNetPayPerCheck,
-          baseYear: nowYear,
-          payPeriod,
-          anchorPayDate,
+          ...netPaySnapshot(pay, ctx.scope.asOf),
           yearlyGrowth: input.yearlyGrowth,
         });
 

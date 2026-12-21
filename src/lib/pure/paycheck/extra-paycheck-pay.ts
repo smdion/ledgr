@@ -41,6 +41,18 @@ export const extraPaycheckSchedule = (
       : (entry?.anchorPayDate ?? null),
 });
 
+/** The net-pay snapshot a routing stores: one check's storable net pay, dated with the year it was
+ *  worked out in (`asOf`'s, the household's) and the schedule it was worked out under. */
+export const netPaySnapshot = <Period, Anchor>(
+  pay: { netPayPerCheck: number; payPeriod: Period; anchorPayDate: Anchor },
+  asOf: Date,
+) => ({
+  baseNetPayPerCheck: pay.netPayPerCheck,
+  baseYear: asOf.getFullYear(),
+  payPeriod: pay.payPeriod,
+  anchorPayDate: pay.anchorPayDate,
+});
+
 /** The extra paycheck's amount in `month` (`YYYY-MM…`): the net pay saved with the routing, grown
  *  from its base year (`nowYear` when none is saved). Undefined when no net pay is saved. */
 export function savedExtraPaycheck(

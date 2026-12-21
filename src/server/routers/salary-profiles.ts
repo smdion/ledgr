@@ -7,6 +7,8 @@ import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { log } from "@/lib/logger";
 import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-paycheck-materializer";
+import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/budget-income-materializer";
+import { netPaySnapshot } from "@/lib/pure/paycheck/extra-paycheck-pay";
 import { createTRPCRouter } from "../trpc";
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
@@ -54,7 +56,6 @@ async function refreshExtraPaycheckRoutingIfActive(
   try {
     const activeId = await activeProfileId(db, "salary");
     if (activeId !== profileId) return undefined;
-
     // Re-read the row in its own transaction: a caller's in-memory `salaries`
     // could clobber a concurrent patch to another job on the same profile.
     const refreshedJobs: string[] = [];
@@ -70,9 +71,8 @@ async function refreshExtraPaycheckRoutingIfActive(
           log("warn", "salary_entry_without_job", { profileId, jobIdStr });
           continue;
         }
-        const jobId = Number(jobIdStr);
         const refreshed = requireJobNetPay(
-          await computeJobNetPayPerCheck(tx, jobId, scope.asOf),
+          await computeJobNetPayPerCheck(tx, Number(jobIdStr), scope.asOf),
         );
         // Wrong to store (an unknown-type deduction or an unreadable entry left out): keep it.
         if (refreshed.unstorableNotes.length > 0) continue;
@@ -80,23 +80,20 @@ async function refreshExtraPaycheckRoutingIfActive(
           ...entry,
           extraPaycheckRouting: {
             ...routing,
-            baseNetPayPerCheck: refreshed.netPayPerCheck,
-            payPeriod: refreshed.payPeriod,
-            anchorPayDate: refreshed.anchorPayDate,
+            ...netPaySnapshot(refreshed, scope.asOf),
           },
         };
         refreshedJobs.push(jobIdStr);
       }
       return refreshedJobs.length > 0 ? salaries : null;
     });
-    const refreshedRow = refreshedJobs.length > 0 ? row : undefined;
-    // A new net pay per check changes what the rules put into each fund, so the
-    // planned transactions follow, as extraPaycheckRouting.save does.
-    if (refreshedRow) await materializeExtraPaycheckSavings(db, scope.asOf);
-    return refreshedRow;
+    if (refreshedJobs.length === 0) return undefined;
+    // The rows each extra paycheck adds follow the new net pay, as extraPaycheckRouting.save's do.
+    await materializeExtraPaycheckSavings(db, scope.asOf);
+    await materializeBudgetIncomeAdjustments(db, scope.asOf);
+    return row;
   } catch (err) {
-    // The caller's edit (already written) must not fail because this best-effort
-    // refresh couldn't resolve (e.g. a mid-edit state with no tax bracket yet).
+    // A best-effort refresh (no tax bracket yet mid-edit) never fails the edit already written.
     log("warn", "salary_profile_routing_refresh_failed", {
       profileId,
       error: err instanceof Error ? err.message : String(err),
