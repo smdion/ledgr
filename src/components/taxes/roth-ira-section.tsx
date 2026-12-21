@@ -30,7 +30,7 @@ const BASIS_TEXT: Record<InvestmentIncomeBasis, string> = {
 
 /** Built at render time so privacy mode masks its dollars. */
 const notCounted = () =>
-  `Not counted: bank/HYSA interest, gains from selling investments, RSU/ESPP and other pay outside salary and bonus, a job change mid-year (only the current job), traditional IRA deductions. Married filing separately isn't modelled: its Roth IRA phase-out is ${formatCurrency(ROTH_IRA_MFS_PHASEOUT.start, 0)}–${formatCurrency(ROTH_IRA_MFS_PHASEOUT.end, 0)}.`;
+  `Not counted: bank/HYSA interest, gains from selling investments, RSU/ESPP and other pay outside salary and bonus, traditional IRA deductions. Married filing separately isn't modelled: its Roth IRA phase-out is ${formatCurrency(ROTH_IRA_MFS_PHASEOUT.start, 0)}–${formatCurrency(ROTH_IRA_MFS_PHASEOUT.end, 0)}.`;
 
 /** `summary`: the page's paycheck summary. The Roth IRA view reads its year,
  *  the wage AGI its household tax, and a second current job its people. */
@@ -104,10 +104,7 @@ export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
           </span>
           <span>{formatCurrency(view.magi)}</span>
         </div>
-        <OtherJobsNotes
-          people={household.people}
-          counted="pay is in this MAGI, so it may be low: check the direct limit by hand"
-        />
+        <OtherJobsNotes people={household.people} />
         {j && (
           <>
             <div className="flex justify-between">
