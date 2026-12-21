@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { expectStrictPolicyOn } from "./content-security-policy";
 
 /**
  * Auth journey.
@@ -61,6 +62,26 @@ test.describe("Auth journey (M18)", () => {
     await expect(password).toHaveAttribute("required", "");
     await expect(submit).toBeVisible();
     await expect(submit).toBeEnabled();
+  });
+
+  test("login page runs every script under the nonce policy", async ({
+    page,
+  }) => {
+    await expectStrictPolicyOn(page, "/login");
+  });
+
+  // The real NextAuth proxy wrapper: a page request with no session is sent
+  // to /login and never reaches the page (tests/server/proxy.test.ts mocks it).
+  test("a page request with no session goes to the sign-in page", async ({
+    request,
+  }) => {
+    const response = await request.get("/budget?tab=x", { maxRedirects: 0 });
+    expect([302, 303, 307, 308]).toContain(response.status());
+    const location = new URL(response.headers()["location"] ?? "", "http://x");
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("callbackUrl")).toMatch(
+      /\/budget\?tab=x$/,
+    );
   });
 
   test("server error message surfaces from query param", async ({ page }) => {

@@ -446,10 +446,10 @@ jobs:
           NEXTAUTH_URL: http://localhost:3000
           AUTH_TRUST_HOST: "true"
 
-      # Pages that depend on the running server (sign-in, Authentik, the
-      # database) must render per request: a prerendered one would ship
+      # Every page renders per request: its scripts carry the request's
+      # policy nonce, and a prerendered sign-in or dashboard page would ship
       # the build machine's answer. Built above with no Authentik issuer.
-      - name: No prerendered sign-in or dashboard page
+      - name: No prerendered page
         if: env.RUN == 'true'
         run: pnpm tsx scripts/check-prerender.ts
 

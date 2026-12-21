@@ -67,18 +67,22 @@ const nextConfig = {
             key: "Cross-Origin-Embedder-Policy",
             value: "require-corp",
           },
+        ],
+      },
+      // Pages get their policy, with a nonce, from src/proxy.ts. The API's
+      // responses (and the pages NextAuth serves there) run no script.
+      {
+        source: "/api/:path*",
+        headers: [
           {
             key: "Content-Security-Policy",
             value: [
-              "default-src 'self'",
-              `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+              "default-src 'none'",
               "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob:",
+              "img-src 'self' data:",
               "font-src 'self'",
-              "connect-src 'self'",
               "frame-ancestors 'none'",
-              "object-src 'none'",
-              "base-uri 'self'",
+              "base-uri 'none'",
             ].join("; "),
           },
         ],

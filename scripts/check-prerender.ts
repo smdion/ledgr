@@ -1,13 +1,16 @@
 /**
- * After `pnpm build`: fail if the build prerendered /login or any page under
- * src/app/(dashboard). Those depend on the running server (its Authentik
- * issuer, the signed-in user, the database), so a prerendered copy would
- * show every visitor what the build machine saw.
+ * After `pnpm build`: fail if the build prerendered any page. Every page
+ * renders per request: its scripts carry the request's Content Security
+ * Policy nonce (src/proxy.ts), and the sign-in and dashboard pages depend on
+ * the running server (its Authentik issuer, the signed-in user, the
+ * database). A prerendered page would have no nonce, so the browser would
+ * refuse its scripts. Only file routes (`/icon.svg`) and Next's
+ * `/_global-error` can be prerendered.
  *
  * Usage: pnpm tsx scripts/check-prerender.ts
  */
 import * as fs from "fs";
-import { DASHBOARD_DIR, dashboardPageRoutes } from "./page-routes";
+import { APP_DIR, pageFiles, routeOf } from "./page-routes";
 
 const MANIFEST = ".next/prerender-manifest.json";
 
@@ -25,28 +28,33 @@ const routes =
   typeof manifest === "object" &&
   "routes" in manifest &&
   manifest.routes &&
-  typeof manifest.routes === "object"
+  typeof manifest.routes === "object" &&
+  "dynamicRoutes" in manifest
     ? Object.keys(manifest.routes)
     : null;
-// Next always prerenders its own /_not-found; without it the format changed
-// and this check would pass by reading nothing.
-if (!routes || !routes.includes("/_not-found"))
+// Without both keys the format changed, and this check would pass by
+// reading nothing.
+if (!routes)
   fail(
-    `${MANIFEST} has no "routes" listing /_not-found; its format changed, update this check.`,
+    `${MANIFEST} has no "routes" and "dynamicRoutes"; its format changed, update this check.`,
   );
 
-const dashboardRoutes = dashboardPageRoutes();
-if (dashboardRoutes.length === 0)
-  fail(`No pages found under ${DASHBOARD_DIR}; update this check.`);
+const pageRoutes = pageFiles(APP_DIR).map(routeOf);
+if (pageRoutes.length === 0)
+  fail(`No pages found under ${APP_DIR}; update this check.`);
 
-const mustBeDynamic = new Set(["/login", ...dashboardRoutes]);
-const prerendered = routes.filter((r) => mustBeDynamic.has(r));
+/** A file route's last segment has an extension; a page's never does. */
+const isFileRoute = (route: string) => /\.[a-z0-9]+$/i.test(route);
+/** Next's page for a failed root layout: a client component with its own
+ *  <html>, so it can't read the request. Its HTML shows; its button doesn't run. */
+const GLOBAL_ERROR = "/_global-error";
+const prerendered = routes.filter((r) => !isFileRoute(r) && r !== GLOBAL_ERROR);
 if (prerendered.length > 0)
   fail(
-    `Prerendered at build time, but these must render per request: ${prerendered.join(", ")}. ` +
-      "Read request-time state (await connection(), cookies(), headers()) before anything else.",
+    `Prerendered at build time, but every page must render per request: ${prerendered.join(", ")}. ` +
+      "The root layout reads the request's nonce (headers()); a page that opts out of that renders without it.",
   );
 
 console.log(
-  `No prerendered sign-in or dashboard page (${mustBeDynamic.size} checked; prerendered: ${routes.join(", ")}).`,
+  `No prerendered page (${pageRoutes.length} pages and /_not-found; prerendered files: ${routes.join(", ") || "none"}).`,
 );
