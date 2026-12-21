@@ -2,6 +2,7 @@
  * The rarer writers of a net-pay input renew the saved extra-paycheck net pay too: tax tables, the
  * settings that size the IRS caps (moving pay only where a contribution sits at its limit), and a
  * Versions restore or import, which leave the backup's net pay and rows as today's inputs give them.
+ * Tables that change with no write (a release's, or a new year's) renew at start and on Jan 1.
  */
 import "./setup-mocks";
 import { describe, expect, it, vi } from "vitest";
@@ -41,6 +42,7 @@ import { retirementRouter } from "@/server/routers/retirement";
 import { savingsRouter } from "@/server/routers/savings";
 import { settingsRouter } from "@/server/routers/settings";
 import { versionRouter } from "@/server/routers/version";
+import { netPayInputChanged } from "@/server/services/paycheck/net-pay-renewal";
 
 const createTestCaller = createTestCallerFor({
   contributionProfile: contributionProfileRouter,
@@ -109,13 +111,12 @@ const stored = (ctx: Ctx, jobIds: number[]) =>
   jobIds.map(
     (id) => salaries(ctx)[id]!.extraPaycheckRouting.baseNetPayPerCheck,
   );
-const computed = async (ctx: Ctx, jobIds: number[]) => {
+const computed = async (ctx: Ctx, jobIds: number[], asOf = new Date()) => {
   const pays = [];
   for (const id of jobIds)
     pays.push(
-      requireJobNetPay(
-        await computeJobNetPayPerCheck(ctx.rawDb, id, new Date()),
-      ).netPayPerCheck,
+      requireJobNetPay(await computeJobNetPayPerCheck(ctx.rawDb, id, asOf))
+        .netPayPerCheck,
     );
   return pays;
 };
@@ -230,6 +231,87 @@ describe("tax tables", () => {
       await lowerLimit(ctx);
       expect(await computed(ctx, jobIds)).toEqual(before);
       expect(stored(ctx, jobIds)).toEqual(before);
+    }),
+  );
+});
+
+/** Raises `year`'s withholding rates by 2 points with no app write, as start-up's tax-data
+ *  reconcile installs a release's tables. */
+function raiseRatesDirectly(ctx: Ctx, year: number) {
+  for (const row of ctx.db.select().from(schema.taxBrackets).all())
+    if (row.taxYear === year)
+      ctx.db
+        .update(schema.taxBrackets)
+        .set({
+          brackets: row.brackets.map((b) => ({
+            ...b,
+            rate: Math.min(1, b.rate + 0.02),
+          })),
+        })
+        .where(eq(schema.taxBrackets.id, row.id))
+        .run();
+}
+
+/** What start-up and the new-year route run (instrumentation.node.ts). */
+const renewForTables = (db: Ctx["rawDb"], asOf: Date) =>
+  netPayInputChanged({ db, scope: { asOf } });
+
+describe("tables that move net pay with no write", () => {
+  it(
+    "a release's new tables renew at start",
+    withCtx(async (ctx) => {
+      const { jobIds } = await household(ctx, { perCheck: "200" });
+      raiseRatesDirectly(ctx, YEAR);
+      await expectRenewed(ctx, jobIds, () =>
+        renewForTables(ctx.rawDb, new Date()),
+      );
+    }),
+  );
+
+  it(
+    "Jan 1 renews with the new year's tables; two at once add no row twice",
+    withCtx(async (ctx) => {
+      const { jobIds } = await household(ctx, { perCheck: "200" });
+      await ctx.caller.settings.taxData.addYear({ year: YEAR + 1 });
+      raiseRatesDirectly(ctx, YEAR + 1);
+      const before = stored(ctx, jobIds);
+      await renewForTables(ctx.rawDb, new Date());
+      expect(stored(ctx, jobIds)).toEqual(before);
+      const jan1 = new Date(YEAR + 1, 0, 1, 0, 5);
+      await Promise.all([
+        renewForTables(ctx.rawDb, jan1),
+        renewForTables(ctx.rawDb, jan1),
+      ]);
+      const now = await computed(ctx, jobIds, jan1);
+      expect(now).not.toEqual(before);
+      expect(stored(ctx, jobIds)).toEqual(now);
+      const years = Object.values(salaries(ctx)).map(
+        (s) => (s.extraPaycheckRouting as { baseYear?: number }).baseYear,
+      );
+      expect(years).toEqual(jobIds.map(() => YEAR + 1));
+      const rows = ctx.db
+        .select()
+        .from(schema.savingsPlannedTransactions)
+        .where(eq(schema.savingsPlannedTransactions.source, "rule"))
+        .all()
+        .map((r) => `${r.goalId}:${r.transactionDate}`);
+      expect(new Set(rows).size).toBe(rows.length);
+    }),
+  );
+
+  it(
+    "unchanged tables write nothing",
+    withCtx(async (ctx) => {
+      const { jobIds } = await household(ctx);
+      const before = stored(ctx, jobIds);
+      ctx.db
+        .update(schema.savingsPlannedTransactions)
+        .set({ amount: "1234.56" })
+        .where(eq(schema.savingsPlannedTransactions.source, "rule"))
+        .run();
+      await renewForTables(ctx.rawDb, new Date());
+      expect(stored(ctx, jobIds)).toEqual(before);
+      expect(planned(ctx)).toEqual(new Set([1234.56]));
     }),
   );
 });
