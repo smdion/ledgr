@@ -31,7 +31,7 @@ Run automatically
 The projection
 Your year-by-year plan at fixed returns. Runs when you open Retirement or change something. Off: you start it yourself.
 The Simulation
-500 random futures, run after the projection. Off: you start it yourself.
+500 random futures (the Trials setting on Retirement), run after the projection. Off: you start it yourself.
 The Coast FIRE Simulation
 Runs each time you open Retirement, which makes the page slower. Off: it runs when you pick As early as possible, or press Run.
 Living Costs Mapping

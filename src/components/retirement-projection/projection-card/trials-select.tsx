@@ -1,7 +1,10 @@
 /** The Trials box: the trial count every Simulation runs, saved for the household; and a note
  *  when the saved Trials or Tax Mode is one this version can't read. */
 import { SIMULATION_TRIAL_CHOICES } from "@/lib/pure/simulation/run-settings";
-import { SIMULATION_RUN_SETTINGS_LABELS as LABELS } from "@/lib/config/display-labels/simulation-run-settings";
+import {
+  SIMULATION_RUN_FIELD_NAMES,
+  SIMULATION_RUN_SETTINGS_LABELS as LABELS,
+} from "@/lib/config/display-labels/simulation-run-settings";
 import { LabeledSelect } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
 
@@ -16,7 +19,7 @@ export function TrialsSelect({ state, readOnly }: TrialsSelectProps) {
   return (
     <>
       <LabeledSelect
-        label="Trials"
+        label={SIMULATION_RUN_FIELD_NAMES.numTrials}
         value={runSettings.numTrials}
         onChange={(e) => {
           const picked = Number(e.target.value);
@@ -24,7 +27,7 @@ export function TrialsSelect({ state, readOnly }: TrialsSelectProps) {
           if (numTrials) updateSimulationRunSettings.mutate({ numTrials });
         }}
         disabled={readOnly !== undefined}
-        title={readOnly ?? "Number of simulation trials"}
+        title={readOnly ?? LABELS.trialsTitle}
       >
         {SIMULATION_TRIAL_CHOICES.map((n) => (
           <option key={n} value={n}>

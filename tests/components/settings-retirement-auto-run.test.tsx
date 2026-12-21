@@ -31,7 +31,7 @@ describe("Settings → Retirement, Run automatically", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        `${DEFAULT_SIMULATION.numTrials.toLocaleString()} random futures, run after the projection. Off: you start it yourself.`,
+        `${DEFAULT_SIMULATION.numTrials.toLocaleString()} random futures (the Trials setting on Retirement), run after the projection. Off: you start it yourself.`,
       ),
     ).toBeInTheDocument();
     expect(

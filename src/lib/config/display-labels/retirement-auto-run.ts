@@ -1,4 +1,5 @@
 // Settings → Retirement: the three switches that start a run on their own.
+import { SIMULATION_RUN_FIELD_NAMES } from "./simulation-run-settings";
 
 export const RETIREMENT_AUTO_RUN_LABELS = {
   heading: "Run automatically",
@@ -9,7 +10,7 @@ export const RETIREMENT_AUTO_RUN_LABELS = {
   /** The Simulation's switch, at the saved Trials. */
   simulation: (trials: number) => ({
     name: "The Simulation",
-    help: `${trials.toLocaleString()} random futures, run after the projection. Off: you start it yourself.`,
+    help: `${trials.toLocaleString()} random futures (the ${SIMULATION_RUN_FIELD_NAMES.numTrials} setting on Retirement), run after the projection. Off: you start it yourself.`,
   }),
   coastFireSimulation: {
     name: "The Coast FIRE Simulation",
