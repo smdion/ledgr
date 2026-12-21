@@ -32,7 +32,9 @@ export function UpgradeBanner() {
           <p className="mt-1.5 text-xs text-blue-700 dark:text-blue-400">
             {upgradeBanner.backupPath.endsWith(".db")
               ? "To go back, stop Ledgr, put this file in place of your database file, and start the previous version."
-              : "To go back to it, use Import Backup above. Older backups can still be imported — they're converted to the current version automatically."}
+              : canDismiss
+                ? "To go back to it, use Import Backup above. Older backups can still be imported — they're converted to the current version automatically."
+                : "To go back to it, ask someone who can import backups."}
           </p>
           {upgradeBanner.backupPath.startsWith("/tmp/") && (
             <p className="mt-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">

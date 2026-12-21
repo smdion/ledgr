@@ -92,6 +92,37 @@ describe("Versions page actions by permission", () => {
     expect(button(ADMIN_ACTION)).toBeNull();
   });
 
+  const people = [
+    ["an admin", admin, true],
+    ["a `version` holder", versionHolder, true],
+    ["a viewer without `version`", viewer, false],
+    ["a demo", demo, false],
+  ] as const;
+
+  for (const [who, user, canManage] of people) {
+    it(`${who} reads wording that names only what they have`, () => {
+      setQuery("version.list", []);
+      renderAs(user);
+      const emptyHint = screen.queryByText(/Create a manual version/);
+      const bannerHint = screen.queryByText(/use Import Backup above/);
+      if (canManage) {
+        expect(emptyHint).not.toBeNull();
+        expect(bannerHint).not.toBeNull();
+      } else {
+        expect(emptyHint).toBeNull();
+        expect(bannerHint).toBeNull();
+        expect(
+          screen.getByText("The next automatic version will appear here."),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText(
+            "To go back to it, ask someone who can import backups.",
+          ),
+        ).toBeInTheDocument();
+      }
+    });
+  }
+
   for (const [who, user] of [
     ["a viewer without `version`", viewer],
     ["a demo", demo],

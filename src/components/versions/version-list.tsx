@@ -44,7 +44,11 @@ export function VersionList({
       ) : !versions || versions.length === 0 ? (
         <EmptyState
           message="No versions yet"
-          hint="Create a manual version or wait for the next automatic version."
+          hint={
+            canManage
+              ? "Create a manual version or wait for the next automatic version."
+              : "The next automatic version will appear here."
+          }
         />
       ) : (
         <div className="-mx-3 overflow-x-auto sm:-mx-4">
