@@ -1,14 +1,29 @@
 /**
- * App-level Simulation inflation overrides: pure CRUD, with no engine payload or
- * `fetchRetirementData`.
+ * App-level Simulation settings: the inflation overrides and the Trials and Tax Mode every
+ * Simulation runs on. Pure CRUD, with no engine payload or `fetchRetirementData`.
  */
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { createTRPCRouter, scenarioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { upsertSetting } from "@/server/data/settings";
+import {
+  SIMULATION_TAX_MODES,
+  SIMULATION_TRIAL_CHOICES,
+} from "@/lib/pure/simulation/run-settings";
+import { saveSimulationRunSettings } from "@/server/services/simulation/simulation-run";
 
 export const presetsRouter = createTRPCRouter({
+  /** Save the Trials or Tax Mode every Simulation runs on, merged with the other; the saved pair. */
+  updateSimulationRunSettings: scenarioProcedure
+    .input(
+      z.union([
+        z.strictObject({ numTrials: z.literal(SIMULATION_TRIAL_CHOICES) }),
+        z.strictObject({ taxMode: z.enum(SIMULATION_TAX_MODES) }),
+      ]),
+    )
+    .mutation(({ ctx, input }) => saveSimulationRunSettings(ctx.db, input)),
+
   /** Persist MC stochastic inflation overrides to appSettings. */
   updateInflationOverrides: scenarioProcedure
     .input(

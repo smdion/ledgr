@@ -2,6 +2,7 @@
 
 /** General settings tab containing the living-cost category mapping editor, which assigns budget categories to Dave Ramsey spending ranges. */
 import { RETIREMENT_AUTO_RUN_LABELS } from "@/lib/config/display-labels/retirement-auto-run";
+import { useSimulationRunSettings } from "@/lib/hooks/use-simulation-run-settings";
 import { DataSourcesSettings } from "./data-sources";
 import { HouseholdSettings } from "./household";
 import { useState, useMemo } from "react";
@@ -91,14 +92,13 @@ export function RetirementSettings() {
     SK_RETIREMENT_MC_AUTOLOAD,
     true,
   );
-  // Default false: the Coast FIRE simulation runs on demand; this opts into
-  // running it on every open. Must match the default in use-projection-queries.ts.
   const [coastFireSimulationAutoload, setCoastFireSimulationAutoload] =
-    usePersistedToggle(SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD, false);
+    usePersistedToggle(SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD, false); // as use-projection-queries.ts
   const labels = RETIREMENT_AUTO_RUN_LABELS;
+  const { numTrials } = useSimulationRunSettings();
   const rows = [
     [labels.projection, engineAutoload, setEngineAutoload],
-    [labels.simulation, simulationAutoload, setSimulationAutoload],
+    [labels.simulation(numTrials), simulationAutoload, setSimulationAutoload],
     [
       labels.coastFireSimulation,
       coastFireSimulationAutoload,

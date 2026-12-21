@@ -8,8 +8,6 @@ import type {
 } from "@/lib/pure/engine/types";
 import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
 import { planWithdrawalsStartAge as withdrawalsStartAgeOf } from "@/lib/pure/household/household-timeline";
-import { simulationStockShareByAge } from "@/server/services/simulation/simulation-stock-share";
-import { COMPARISON_SEED, DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import {
@@ -21,7 +19,7 @@ import {
   type CoastFireAnswer,
 } from "@/lib/pure/retirement/coast-fire";
 import { coastFireProbes } from "@/server/services/projection/coast-fire-search-probes";
-import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
+import { coastFireRunBase } from "./coast-fire-run-base";
 import {
   hashEngineInput,
   readProjectionCache,
@@ -59,48 +57,21 @@ export async function computeCoastFireSimulation(
     runId?: string;
   },
 ) {
-  const { payload } = await prepareProjectionRun(ctx, {
+  const { data, payload } = await prepareProjectionRun(ctx, {
     selection: input.selection,
     snapshotId: input.snapshotId,
   });
   // No return rate: the projection card says so; nothing to search.
   if (!payload || payload.notConfigured)
     return { result: null, computedAt: null };
-  // Like computeSimulation, on the profile's glide path but with no run changes, for reproducibility.
-  const simulation = simulationInputsOf(payload.growthModel);
-
   const engineInput = await prepareEngineInput(ctx, payload, input);
-
+  // Like computeSimulation, on the profile's glide path but with no run changes, for reproducibility.
+  const run = await coastFireRunBase(ctx.db, { data, payload }, engineInput);
   // Nothing to draw returns from: a state, not a verdict.
-  if (simulation.notConfigured)
-    return {
-      result: null,
-      computedAt: null,
-      notConfigured: simulation.notConfigured,
-    };
-
-  const { mcAssetClasses, mcCorrelations, mcGlidePath } = simulation;
-  const { returnClampMin, returnClampMax } = simulation.preset;
-  // VPW sizes by the stock share of the glide path the trials use.
-  const mcStockShareByAge = await simulationStockShareByAge(
-    ctx.db,
-    engineInput,
-    mcGlidePath,
-  );
-  const inflationRisk = simulation.effectiveInflationRisk;
-  const centreRates = simulation.centreRatesFor(engineInput);
-  // The probe seed is fixed, so the search is a pure function of these inputs.
-  const inputHash = hashEngineInput("coastFireMc", {
-    engineInput,
-    mcAssetClasses,
-    mcCorrelations,
-    mcGlidePath,
-    mcStockShareByAge,
-    returnClampMin,
-    returnClampMax,
-    inflationRisk,
-    centreRates,
-  });
+  if ("notConfigured" in run)
+    return { result: null, computedAt: null, notConfigured: run.notConfigured };
+  // The probe seed is fixed, so the search is a pure function of its base run.
+  const inputHash = hashEngineInput("coastFireMc", run.base);
   // peekOnly always reads the real cache, as the Simulation's run does.
   const cached =
     input.forceRefresh && !input.peekOnly
@@ -127,18 +98,7 @@ export async function computeCoastFireSimulation(
   const verdict = { confidenceThreshold: CONFIDENCE, retired };
 
   const probes = coastFireProbes(
-    {
-      engineInput: { ...engineInput, stockShareByAge: mcStockShareByAge },
-      numTrials: DEFAULT_SIMULATION.coastFireTrials,
-      seed: COMPARISON_SEED,
-      assetClasses: mcAssetClasses,
-      returnClampMin,
-      returnClampMax,
-      correlations: mcCorrelations,
-      glidePath: mcGlidePath,
-      inflationRisk,
-      centreRates,
-    },
+    run.base,
     { priority: "coastFire", runId: input.runId, signal: ctx.signal },
     CONFIDENCE,
     { db: ctx.db, fresh: input.forceRefresh, steps },

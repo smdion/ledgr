@@ -162,10 +162,8 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     // View state
     projectionMode: "monteCarlo" as const,
     setProjectionMode: vi.fn(),
-    simulationTrials: 1000,
-    setSimulationTrials: vi.fn(),
-    simulationTaxMode: "simple",
-    setSimulationTaxMode: vi.fn(),
+    runSettings: { numTrials: 1000, taxMode: "simple", unreadable: [] },
+    updateSimulationRunSettings: { mutate: vi.fn() },
     dollarMode: "real",
     balanceView: "taxType",
     setBalanceView: vi.fn(),

@@ -186,11 +186,10 @@ export const SIMULATION_PRESET_KEYS = [
 ] as const;
 export type SimulationPresetKey = (typeof SIMULATION_PRESET_KEYS)[number];
 
-/** The default simulation for the router, the Retirement page and the dashboard's peeks (they share
- *  one run only while these agree). Coast FIRE's probes run more trials; strategy comparisons, fewer. */
+/** The Simulation's defaults: Trials and Tax Mode until a household saves its own
+ *  (run-settings.ts), and the strategy comparison's own fixed count. */
 export const DEFAULT_SIMULATION = {
   numTrials: SIMULATION_DEFAULT_TRIALS,
-  coastFireTrials: 1000,
   comparisonTrials: 200,
   preset: "default",
   taxMode: "advanced",

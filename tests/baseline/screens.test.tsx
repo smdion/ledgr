@@ -100,6 +100,10 @@ describe.each(SCREEN_HOUSEHOLDS.map((key) => [key] as const))("%s", (key) => {
     async (route, r) => {
       unrecorded.clear();
       h.gaps.clear();
+      // A reading peeks the Simulation's cache, and each page load asks again, as the app does
+      // (an earlier page's answer is from before this page's run).
+      for (const key of h.answers.keys())
+        if (key.startsWith("projection.readings.")) h.answers.delete(key);
       const Page = await r.load();
       const container = await mountPage(h, Page, Providers);
       const text = screenText(container);

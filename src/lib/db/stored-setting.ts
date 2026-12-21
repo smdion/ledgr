@@ -13,6 +13,7 @@ import {
   SK_CHAT_MODEL,
   SK_DATA_BROWSER_TABLE,
   SK_ONBOARDING_COMPLETED,
+  SK_SIMULATION_RUN_SETTINGS,
   SK_TAX_FILING_STATUS_UPGRADE,
   SK_TAX_RETURN_FILER,
 } from "@/lib/constants/settings-keys";
@@ -81,6 +82,7 @@ const REFUSED_SETTING_KEYS: ReadonlyMap<string, string> = new Map([
   [SK_CHAT_ALLOWED_MODELS, CHAT_CARD],
   [SK_CHAT_EFFORT, CHAT_CARD],
   [SK_TAX_RETURN_FILER, "Choose who files the return in Settings → People."],
+  [SK_SIMULATION_RUN_SETTINGS, "Set Trials and Tax Mode on Retirement."],
   // The first-admin gate: only onboarding and settleFirstRunGate write it.
   [
     SK_ONBOARDING_COMPLETED,

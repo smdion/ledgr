@@ -62,20 +62,11 @@ async function peekRun(ctx: Ctx, input: PortfolioRunInput) {
   return { ...run, state: runStateOf(run, preset) };
 }
 
-/** The saved plan's input, at the trial count and tax mode a page sends by default; no preset
- *  reads the saved one. */
-async function savedRunInput(ctx: Ctx): Promise<PortfolioRunInput> {
-  return {
-    ...(await savedPlanInput(ctx.db)),
-    numTrials: DEFAULT_SIMULATION.numTrials,
-    taxMode: DEFAULT_SIMULATION.taxMode,
-  };
-}
-
-/** Both runs for `sent`, or for the saved plan when none is sent. A page's readings in one
- *  request share them, so the engine runs once and the peek reads the cache once. */
+/** Both runs for `sent`, or for the saved plan when none is sent, at the saved Trials and Tax
+ *  Mode as a page's run. A page's readings in one request share them, so the engine runs once and
+ *  the peek reads the cache once. */
 export async function planRuns(ctx: Ctx, sent?: PortfolioRunInput) {
-  const input = sent ?? (await savedRunInput(ctx));
+  const input = sent ?? (await savedPlanInput(ctx.db));
   const build = async () => {
     const [baseline, peek] = await Promise.all([
       runBaseline(ctx, input),

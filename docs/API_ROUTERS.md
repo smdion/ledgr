@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**433 procedures across 33 routers.**
+**434 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -335,6 +335,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `projection.updateAssetClassOverrides`           | mutation | `scenarioProcedure`  | `projection/strategy.ts`                     | Save changes to asset classes' return or volatility; a class not sent keeps what it has saved. Null clears every class's change.                                                                                                                                                       |
 | `projection.updateClampBounds`                   | mutation | `scenarioProcedure`  | `projection/monte-carlo.ts`                  | Save the Custom Simulation preset's bounds on a year's return, as a setting (Custom has no preset row).                                                                                                                                                                                |
 | `projection.updateInflationOverrides`            | mutation | `scenarioProcedure`  | `projection/presets.ts`                      | Persist MC stochastic inflation overrides to appSettings.                                                                                                                                                                                                                              |
+| `projection.updateSimulationRunSettings`         | mutation | `scenarioProcedure`  | `projection/presets.ts`                      | Save the Trials or Tax Mode every Simulation runs on, merged with the other; the saved pair.                                                                                                                                                                                           |
 
 ## `retirement`
 

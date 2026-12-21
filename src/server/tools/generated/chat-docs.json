@@ -2060,6 +2060,15 @@
         "gaps": "The 73.5% of stocks at 55 in More stocks, and its share of TIPS, are read off Vanguard's chart, which prints only 95%, 60% and 50%. The wording of Bogle's rule was read in a reader's excerpt of the book, not in the book. He gave no split between US and international, so Vanguard's is used. A household's own version goes by age and doesn't follow the retirement age. With no plan, the retirement age is 65"
       },
       {
+        "id": "SIM-36",
+        "section": "Simulation",
+        "computes": "The trial count and tax mode every Simulation runs: the household's saved Trials and Tax Mode, 500 and Advanced until it saves them; the page's run, Coast FIRE's search and age check, and the readings' peek all read them",
+        "authority": "Ledgr's own rule",
+        "status": "Ledgr's own rule",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "The strategy comparison runs its own 200 trials on Advanced. A saved value this version can't read runs the default, with a note at the Trials box"
+      },
+      {
         "id": "SIM-34",
         "section": "Simulation",
         "computes": "Ledgr's default growth rule (the Money Guy rule): the fixed rate a profile grows at while the household's return table is empty, 10% a year to age 20, sliding evenly to 5.5% at the plan's retirement age, and 5.5% after",
@@ -3365,7 +3374,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 305 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 306 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3379,7 +3388,7 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 158 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 159 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 40 more are plain arithmetic on the other figures, such as a total.",
         "- 78 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 410 pass and 10 are known to fail today."
       ]

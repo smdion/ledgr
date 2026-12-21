@@ -1,5 +1,4 @@
 /** Form and UI state for the projection card — withdrawal config, override forms, view toggles, and MC settings. Overrides are loaded from DB on mount. */
-import { DEFAULT_SIMULATION } from "@/lib/constants";
 import {
   useCallback,
   useRef,
@@ -21,7 +20,6 @@ import {
 import type { AccumOverride, DecumOverride } from "./types";
 import type { ProjectionView } from "./simulation-line-view";
 import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
-import { SIMULATION_DEFAULT_TRIALS } from "@/lib/constants";
 import { SK_DIAG_MODE } from "@/lib/constants/settings-keys";
 import { RETIREMENT_PAGE_BAND } from "@/lib/config/retirement-page-view";
 
@@ -123,14 +121,6 @@ export function useProjectionFormState() {
   const [projectionMode, setProjectionMode] = useState<
     "deterministic" | "monteCarlo"
   >("monteCarlo");
-  const [simulationTrials, setSimulationTrials] = useState(
-    SIMULATION_DEFAULT_TRIALS,
-  );
-  // Default Advanced (real per-account tax tracking): Simple's one bucket misleads as an
-  // account breakdown. Simple stays available for a cFIREsim-comparable view.
-  const [simulationTaxMode, setSimulationTaxMode] = useState<
-    "simple" | "advanced"
-  >(DEFAULT_SIMULATION.taxMode);
   const [balanceView, setBalanceView] = useState<"taxType" | "account">(
     "taxType",
   );
@@ -224,10 +214,6 @@ export function useProjectionFormState() {
     setDecumOverrides,
     projectionMode,
     setProjectionMode,
-    simulationTrials,
-    setSimulationTrials,
-    simulationTaxMode,
-    setSimulationTaxMode,
     balanceView,
     setBalanceView,
     contributionView,

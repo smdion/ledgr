@@ -16,6 +16,7 @@ import {
   COAST_FIRE_RUN_LABELS,
   COAST_FIRE_UNREACHABLE_WHY,
 } from "@/lib/config/display-labels/coast-fire-run";
+import { useSimulationRunSettings } from "@/lib/hooks/use-simulation-run-settings";
 import { CoastFireRunLine } from "./coast-fire-run-line";
 import { KpiCard } from "./kpi-card";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
@@ -41,6 +42,7 @@ export function CoastFireCard({
   const simulated = reading?.simulated;
   const ran = simulated && !("absent" in simulated) ? simulated : null;
   const stopTodayGap = reading?.stopTodayGap;
+  const { numTrials } = useSimulationRunSettings();
 
   return (
     <KpiCard
@@ -50,7 +52,7 @@ export function CoastFireCard({
         "The earliest age at which you can stop contributing and still fund every retirement year of the projection.",
         "One year for the whole household: everyone stops contributing that year. Per-person stop years aren't modelled yet.",
         "Success criterion: every retirement year is funded from retirement money (it doesn't run out or fall short) AND the first year's spending covers your Retirement budget.",
-        ...COAST_FIRE_RUN_LABELS.answersHelp(),
+        ...COAST_FIRE_RUN_LABELS.answersHelp(numTrials),
         ...(stopTodayGap
           ? [
               `Why stopping today fails: in ${formatPercent(stopTodayGap.rate, 0)} of simulated outcomes, retiring today leaves about ${formatCurrency(stopTodayGap.shortfallToday)} (today's $) short in the years before 59½ — money you'd have, but can't reach without a penalty. Building that much more in brokerage or Roth basis by then would close it.`,
@@ -195,13 +197,10 @@ function SimulatedDetail({
       ? "text-yellow-500"
       : "text-red-500";
   let tail = passes ? "✓" : "";
-  if (answer === "retiredPlanFails") {
-    tail = "— plan doesn't pass";
-  } else if (answer === "unreachable") {
-    tail = "— not reachable";
-  } else if (answer && typeof answer !== "string") {
+  if (answer === "retiredPlanFails") tail = "— plan doesn't pass";
+  else if (answer === "unreachable") tail = "— not reachable";
+  else if (answer && typeof answer !== "string")
     tail = `— needs ${answer.label}${mc.stopNowSuccessRate < threshold ? ` for ${formatPercent(threshold, 0)}` : ""}`;
-  }
 
   return (
     <div className="text-caption leading-tight">

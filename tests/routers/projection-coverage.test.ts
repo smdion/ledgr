@@ -27,6 +27,7 @@ import {
   seedFirstProfileWithRaise,
   seedAppSetting,
   adminSession,
+  createViewerSessionWithPermissions,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -63,6 +64,8 @@ vi.mock("@/lib/budget-api", () => ({
 // keeps each run's engine input for the cases that compare a lever's rates.
 const mcRuns = vi.hoisted(() => ({
   count: 0,
+  /** Each run's asked-for trial count, before the cap below. */
+  trialCounts: [] as number[],
   engineInputs: [] as {
     retirementYear: number;
     returnRates: { label: string; rate: number }[];
@@ -84,6 +87,7 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
       input: Parameters<typeof calculateMonteCarlo>[0],
     ) => {
       mcRuns.count++;
+      mcRuns.trialCounts.push(input.numTrials);
       mcRuns.engineInputs.push(input.engineInput);
       mcRuns.glidePaths.push(input.glidePath);
       return calculateMonteCarlo({
@@ -2970,6 +2974,122 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       expect(rows).toHaveLength(rowsAfterReal.length);
     } finally {
       cleanup();
+    }
+  });
+});
+
+describe("projection router — the saved Trials and Tax Mode feed every Simulation", () => {
+  function seedSimulation(db: BetterSQLite3Database<typeof sqliteSchema>) {
+    seedFullProjectionData(db);
+    seedAssetClasses(db);
+    seedCorrelations(db);
+    seedGlidePath(db);
+    mcRuns.trialCounts = [];
+  }
+  const runsFrom = (index: number) => [
+    ...new Set(mcRuns.trialCounts.slice(index)),
+  ];
+
+  it("never saved: the page's run, Coast FIRE and an age check all run 500 trials on Advanced", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedSimulation(db);
+      const run = await caller.projection.computeSimulation({});
+      expect(run.simulationInputs?.taxMode).toBe("advanced");
+      await caller.projection.computeCoastFireSimulation({});
+      await caller.projection.computeCoastFireProbe({ probeAge: 50 });
+      expect(runsFrom(0)).toEqual([500]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("two saves merge, and every Simulation and the reading follow them", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedSimulation(db);
+      await caller.projection.updateSimulationRunSettings({ numTrials: 1000 });
+      await caller.projection.updateSimulationRunSettings({
+        taxMode: "simple",
+      });
+      const run = await caller.projection.computeSimulation({});
+      expect(run.simulationInputs?.taxMode).toBe("simple");
+      expect(run.result?.numTrials).toBeDefined();
+      const verdict = await caller.projection.readings.getPlanVerdict({});
+      expect(verdict.run.status).toBe("ran");
+      await caller.projection.computeCoastFireSimulation({});
+      await caller.projection.computeCoastFireProbe({ probeAge: 50 });
+      expect(runsFrom(0)).toEqual([1000]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("Coast FIRE's search runs again at a new trial count, and reads its cache at the same one", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedSimulation(db);
+      await caller.projection.computeCoastFireSimulation({});
+      const runsAt500 = mcRuns.count;
+      await caller.projection.computeCoastFireSimulation({});
+      expect(mcRuns.count).toBe(runsAt500);
+      const before = mcRuns.trialCounts.length;
+      await caller.projection.updateSimulationRunSettings({ numTrials: 2500 });
+      const again = await caller.projection.computeCoastFireSimulation({});
+      expect(again.result).not.toBeNull();
+      expect(runsFrom(before)).toEqual([2500]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("Coast FIRE in Simple runs retirement money as one tax-free pot, as the page's run does", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedSimulation(db);
+      const filingStatus = () =>
+        (mcRuns.engineInputs.at(-1) as Record<string, unknown>).filingStatus;
+      await caller.projection.computeCoastFireProbe({ probeAge: 50 });
+      expect(filingStatus()).toBeDefined();
+      await caller.projection.updateSimulationRunSettings({
+        taxMode: "simple",
+      });
+      // Simple's pot pays no table-based tax: it files no return.
+      await caller.projection.computeCoastFireProbe({ probeAge: 50 });
+      expect(filingStatus()).toBeUndefined();
+      await caller.projection.computeSimulation({});
+      expect(filingStatus()).toBeUndefined();
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("only someone with the scenario permission saves them, as the Simulation's other settings", async () => {
+    const viewer = await createTestCaller(
+      createViewerSessionWithPermissions([]),
+    );
+    const editor = await createTestCaller(
+      createViewerSessionWithPermissions(["scenario"]),
+    );
+    try {
+      await expect(
+        viewer.caller.projection.updateSimulationRunSettings({
+          numTrials: 1000,
+        }),
+      ).rejects.toThrow(/permission/i);
+      await expect(
+        editor.caller.projection.updateSimulationRunSettings({
+          numTrials: 1000,
+        }),
+      ).resolves.toMatchObject({ numTrials: 1000 });
+      await expect(
+        editor.caller.projection.updateSimulationRunSettings({
+          numTrials: 750,
+        } as never),
+      ).rejects.toThrow();
+    } finally {
+      viewer.cleanup();
+      editor.cleanup();
     }
   });
 });

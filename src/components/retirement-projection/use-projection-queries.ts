@@ -12,8 +12,8 @@ import {
 import {
   PROJECTION_STALE_TIME_MS,
   PROJECTION_DEBOUNCE_MS,
-  DEFAULT_SIMULATION,
 } from "@/lib/constants";
+import { useSimulationRunSettings } from "@/lib/hooks/use-simulation-run-settings";
 import type {
   MonteCarloPercentileBand,
   MonteCarloResult,
@@ -52,8 +52,6 @@ export function useProjectionQueries(
     accumOverridesTouched,
     decumOverridesTouched,
     projectionMode,
-    simulationTrials,
-    simulationTaxMode,
     projectionView,
     coastFireCustomAge,
   } = form;
@@ -221,16 +219,9 @@ export function useProjectionQueries(
     });
     utils.projection.computeProjection.setData(debouncedInput, result);
   };
-  // Must mirror mcQuery's input exactly: a result written under any other key
-  // lands where mcQuery never reads, leaving stale data after a "successful" re-run.
-  const runMonteCarloInput = useMemo(
-    () => ({
-      numTrials: simulationTrials,
-      taxMode: simulationTaxMode,
-      ...debouncedBaseInput,
-    }),
-    [simulationTrials, simulationTaxMode, debouncedBaseInput],
-  );
+  // mcQuery's input: the server adds the saved Trials and Tax Mode, so a save re-runs it through
+  // the invalidation below, not a new key.
+  const runMonteCarloInput = debouncedBaseInput;
   // Shared with coastFireSimulationQuery and its re-run so both poll the same
   // progress entry. Derived from the input (not a per-mount random id) so
   // progress resumes after a remount (see monte-carlo-worker-client.ts runId).
@@ -238,8 +229,9 @@ export function useProjectionQueries(
     () => JSON.stringify(debouncedBaseInput),
     [debouncedBaseInput],
   );
+  // Apart from Coast FIRE's id, which derives from the same input.
   const simulationRunId = useMemo(
-    () => JSON.stringify(runMonteCarloInput),
+    () => `simulation:${JSON.stringify(runMonteCarloInput)}`,
     [runMonteCarloInput],
   );
   // Re-runs `.fetch()` with `forceRefresh: true` for a new seed, bypassing the
@@ -298,6 +290,20 @@ export function useProjectionQueries(
   const updateClampBounds = trpc.projection.updateClampBounds.useMutation({
     onSuccess: refreshAssumptions,
   });
+  // Saved for the household: the Simulations on screen re-run once, and the boxes show the save.
+  const updateSimulationRunSettings =
+    trpc.projection.updateSimulationRunSettings.useMutation({
+      onSuccess: () => {
+        void refreshAssumptions();
+        return utils.settings.appSettings.list.invalidate();
+      },
+    });
+  const savedRunSettings = useSimulationRunSettings();
+  const runSettings = {
+    ...savedRunSettings,
+    ...(updateSimulationRunSettings.isPending &&
+      updateSimulationRunSettings.variables),
+  };
   const updateInflationOverrides =
     trpc.projection.updateInflationOverrides.useMutation({
       onSuccess: refreshAssumptions,
@@ -365,21 +371,10 @@ export function useProjectionQueries(
   });
 
   // --- Monte Carlo queries ---
-  // One prefetch on debouncedBaseInput serves the dashboard tile's peek; its input-derived runId survives remounts.
-  const simulationPrefetchQueryInput = useMemo(
-    () => ({
-      numTrials: DEFAULT_SIMULATION.numTrials,
-      taxMode: simulationTaxMode,
-      ...debouncedBaseInput,
-    }),
-    [simulationTaxMode, debouncedBaseInput],
-  );
-  const simulationPrefetchRunId = useMemo(
-    () => JSON.stringify(simulationPrefetchQueryInput),
-    [simulationPrefetchQueryInput],
-  );
+  // The prefetch is mcQuery's own run, started in any view: it serves the dashboard tile's peek.
+  const simulationPrefetchRunId = simulationRunId;
   const mcPrefetchQuery = trpc.projection.computeSimulation.useQuery(
-    { ...simulationPrefetchQueryInput, runId: simulationPrefetchRunId },
+    { ...runMonteCarloInput, runId: simulationRunId },
     {
       enabled:
         mcAutoloadEnabled && engineQuery.isSuccess && !engineQuery.isFetching,
@@ -635,6 +630,8 @@ export function useProjectionQueries(
     saveProjectionOverrides,
     clearProjectionOverrides,
     updateClampBounds,
+    runSettings,
+    updateSimulationRunSettings,
     updateAssetClassOverrides,
     updateInflationOverrides,
     contributionProfilesQuery,

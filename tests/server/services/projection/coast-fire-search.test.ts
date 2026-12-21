@@ -176,8 +176,9 @@ describe("Coast FIRE's Simulation search", () => {
       undefined,
     ]);
     expect(middle.length).toBeGreaterThan(1);
+    // A household that never saved Trials runs the default count.
     const cap = simulatedCoastFireMaxFailures(
-      DEFAULT_SIMULATION.coastFireTrials,
+      DEFAULT_SIMULATION.numTrials,
       SIMULATION_CONFIDENCE_THRESHOLD,
     );
     expect(middle.every((call) => call.maxFailures === cap)).toBe(true);

@@ -1,0 +1,42 @@
+/** The Trials box: the trial count every Simulation runs, saved for the household; and a note
+ *  when the saved Trials or Tax Mode is one this version can't read. */
+import { SIMULATION_TRIAL_CHOICES } from "@/lib/pure/simulation/run-settings";
+import { SIMULATION_RUN_SETTINGS_LABELS as LABELS } from "@/lib/config/display-labels/simulation-run-settings";
+import { LabeledSelect } from "../pill-btn";
+import type { ProjectionState } from "../projection-table-types";
+
+type TrialsSelectProps = {
+  state: Pick<ProjectionState, "runSettings" | "updateSimulationRunSettings">;
+  /** Why the box can't change, for someone without the permission. */
+  readOnly: string | undefined;
+};
+
+export function TrialsSelect({ state, readOnly }: TrialsSelectProps) {
+  const { runSettings, updateSimulationRunSettings } = state;
+  return (
+    <>
+      <LabeledSelect
+        label="Trials"
+        value={runSettings.numTrials}
+        onChange={(e) => {
+          const picked = Number(e.target.value);
+          const numTrials = SIMULATION_TRIAL_CHOICES.find((n) => n === picked);
+          if (numTrials) updateSimulationRunSettings.mutate({ numTrials });
+        }}
+        disabled={readOnly !== undefined}
+        title={readOnly ?? "Number of simulation trials"}
+      >
+        {SIMULATION_TRIAL_CHOICES.map((n) => (
+          <option key={n} value={n}>
+            {n.toLocaleString()}
+          </option>
+        ))}
+      </LabeledSelect>
+      {runSettings.unreadable.length > 0 && (
+        <span className="text-caption text-amber-600">
+          {LABELS.unreadable(runSettings.unreadable)}
+        </span>
+      )}
+    </>
+  );
+}

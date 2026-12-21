@@ -120,6 +120,7 @@ export function LabeledSelect({
   value,
   onChange,
   title,
+  disabled = false,
   children,
 }: {
   label: string;
@@ -127,6 +128,7 @@ export function LabeledSelect({
   value: string | number;
   onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   title?: string;
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   const id = useId();
@@ -144,7 +146,8 @@ export function LabeledSelect({
         value={value}
         onChange={onChange}
         title={title}
-        className="text-caption bg-surface-primary/60 text-muted h-6 cursor-pointer rounded border px-1.5"
+        disabled={disabled}
+        className="text-caption bg-surface-primary/60 text-muted h-6 cursor-pointer rounded border px-1.5 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {children}
       </select>
