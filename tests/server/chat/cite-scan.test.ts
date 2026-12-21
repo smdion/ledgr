@@ -46,6 +46,16 @@ describe("numberTokens", () => {
     ]);
   });
 
+  it("reads the Simulation's band names as words, and only those names", () => {
+    expect(
+      texts("Middle 50% of runs, middle 80% of runs and Middle 90% of runs."),
+    ).toEqual([]);
+    expect(texts("The middle 60% of runs, and 50% of runs alone")).toEqual([
+      "60%",
+      "50%",
+    ]);
+  });
+
   it("reads k and m as a scale only when attached", () => {
     expect(texts("$5k, $2m, 10 m away")).toEqual(["$5k", "$2m", "10"]);
   });

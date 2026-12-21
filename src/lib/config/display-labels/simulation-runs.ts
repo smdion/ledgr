@@ -36,19 +36,19 @@ export const SIMULATION_BANDS = {
   "p25-p75": {
     name: SIMULATION_BAND_NAMES["p25-p75"],
     share: "50%",
-    tail: "25%",
+    tail: "a quarter",
     view: "Tightest view, shows the most likely range.",
   },
   "p10-p90": {
     name: SIMULATION_BAND_NAMES["p10-p90"],
     share: "80%",
-    tail: "10%",
+    tail: "a tenth",
     view: "Includes moderately good and bad scenarios.",
   },
   "p5-p95": {
     name: SIMULATION_BAND_NAMES["p5-p95"],
     share: "90%",
-    tail: "5%",
+    tail: "a twentieth",
     view: "Widest view.",
   },
 } as const;

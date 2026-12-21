@@ -4,7 +4,10 @@ import {
   getAccountTypeConfig,
   getAllCategories,
 } from "@/lib/config/account-types";
-import { PERCENTILE_ROW_NAMES } from "@/lib/config/display-labels/simulation-runs";
+import {
+  PERCENTILE_ROW_NAMES,
+  SIMULATION_BAND_NAMES,
+} from "@/lib/config/display-labels/simulation-runs";
 
 const SMALL_WORDS = "one|two|three";
 const NUMBER_WORDS =
@@ -22,7 +25,8 @@ const DIGITS =
   /\$?\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s?(?:%|percent\b|thousand\b|million\b|billion\b|trillion\b)|[km]\b)?/gi;
 const escape = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Names that hold digits but state no figure: account types' keywords ("401(k)"), the
- *  W-2 and W-4 forms, the statute's age 59½ and the Simulation range's percentile rows. */
+ *  W-2 and W-4 forms, the statute's age 59½, and the Simulation range's percentile rows
+ *  and bands. */
 function terms(): RegExp {
   const names = [
     ...getAllCategories().flatMap((c) => getAccountTypeConfig(c).keywords),
@@ -30,6 +34,7 @@ function terms(): RegExp {
     "W-4",
     "59½",
     ...Object.values(PERCENTILE_ROW_NAMES),
+    ...Object.values(SIMULATION_BAND_NAMES),
   ].filter((name) => /\d/.test(name));
   names.sort((a, b) => b.length - a.length);
   return new RegExp(`\\b(?:${names.map(escape).join("|")})`, "gi");
