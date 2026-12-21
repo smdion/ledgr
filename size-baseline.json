@@ -203,7 +203,7 @@
     "src/components/savings/contribution-grid.tsx": 469,
     "src/components/savings/extra-paycheck-growth.tsx": 231,
     "src/components/savings/extra-paycheck-month-overrides.tsx": 263,
-    "src/components/savings/extra-paycheck-rules-editor.tsx": 630,
+    "src/components/savings/extra-paycheck-rules-editor.tsx": 619,
     "src/components/savings/extra-paycheck-rules.tsx": 314,
     "src/components/savings/fund-card-menu.tsx": 136,
     "src/components/savings/fund-card-progress.tsx": 277,
@@ -793,7 +793,7 @@
       "EmergencyFundDetail": 176
     },
     "src/components/savings/extra-paycheck-rules-editor.tsx": {
-      "ExtraPaycheckJobPanel": 402
+      "ExtraPaycheckJobPanel": 388
     },
     "src/components/savings/fund-card.tsx": {
       "FundCard": 348

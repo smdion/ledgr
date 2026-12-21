@@ -11,6 +11,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { formatCurrency } from "@/lib/utils/format";
+import { UserProvider } from "@/lib/context/user-context";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
 import {
   mutationCalls,
@@ -93,7 +94,11 @@ afterEach(() => {
 });
 
 const renderEditor = () =>
-  render(<ExtraPaycheckRulesEditor goals={goals} monthDates={monthDates} />);
+  render(
+    <UserProvider user={{ name: "Priya", role: "admin", permissions: [] }}>
+      <ExtraPaycheckRulesEditor goals={goals} monthDates={monthDates} />
+    </UserProvider>,
+  );
 
 /** Priya's rule row: the one naming her first goal. */
 const ruleRow = () => screen.getAllByText("Emergency Fund")[0]!.closest("tr")!;

@@ -3,8 +3,9 @@
 /** Extra-paycheck routing: the per-job editor (rules, goal splits, growth, month overrides), its
  *  multi-person grid for Savings, and Salary Profile Manager's Savings-vs-Budget toggle (DESIGN.md). */
 
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { hasPermission, useUser } from "@/lib/context/user-context";
 import { useToday } from "@/lib/hooks/use-today";
 import { sumBy } from "@/lib/utils/math";
 import Link from "next/link";
@@ -76,7 +77,10 @@ function ExtraPaycheckJobPanel({
   projectionMonthKeys,
   monthDates,
   onSaved,
+  canEdit,
 }: {
+  /** `savings`, every routing write's permission; without it the panel is shown, not changed. */
+  canEdit: boolean;
   job: JobEntry;
   goals: Goal[];
   /** The job's net pay per check as a save stores it; null when there is none. */
@@ -125,23 +129,6 @@ function ExtraPaycheckJobPanel({
   const hasLivePay = netPayPerCheck !== null && netPayPerCheck > 0;
   const thisYear = useToday().getFullYear();
   const baseYearDisplay = routing?.baseYear ?? thisYear;
-
-  // Rules with no stored base: saveGrowth stores today's net pay as the materializer's base.
-  const autoUpgradeFiredRef = useRef(false);
-  useEffect(() => {
-    if (
-      autoUpgradeFiredRef.current ||
-      rules.length === 0 ||
-      routing?.baseNetPayPerCheck !== undefined
-    )
-      return;
-    autoUpgradeFiredRef.current = true;
-    saveGrowthMutation.mutate({
-      jobId: job.id,
-      yearlyGrowth,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [job.id, routing?.baseNetPayPerCheck]);
 
   // Number of future years visible in the projection (for growth editor rows).
   const projectionYears = useMemo(() => {
@@ -348,7 +335,7 @@ function ExtraPaycheckJobPanel({
   }
 
   return (
-    <div className="space-y-4">
+    <fieldset disabled={!canEdit} className="min-w-0 space-y-4">
       <div className="flex items-center gap-2">
         <RoutingDestination
           rules={rules}
@@ -468,7 +455,7 @@ function ExtraPaycheckJobPanel({
           )}
         </>
       )}
-    </div>
+    </fieldset>
   );
 }
 
@@ -482,6 +469,7 @@ export function ExtraPaycheckRulesEditor({
   monthDates: Date[];
   layout?: "stacked" | "columns";
 }) {
+  const canEdit = hasPermission(useUser(), "savings");
   // Fresh on each mount: a pay edit on another page refreshes paycheck.* only.
   const query = trpc.savings.extraPaycheckRouting.list.useQuery(
     { withNetPay: true },
@@ -549,6 +537,7 @@ export function ExtraPaycheckRulesEditor({
                   projectionMonthKeys={projectionMonthKeys}
                   monthDates={monthDates}
                   onSaved={() => {}}
+                  canEdit={canEdit}
                 />
               </div>
             ))}
