@@ -43,14 +43,17 @@ import { getAllCategories } from "@/lib/config/account-types";
 import { taxTypeOnSide } from "@/lib/config/tax-treatment-buckets";
 import { calculateProjection } from "@/lib/pure/engine";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
-import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
-import { shippedTaxTables } from "../../helpers/tax-data";
+import {
+  capsFromBaseLimits,
+  withCapsAge,
+} from "../../../helpers/irs-limit-caps";
+import { shippedTaxTables } from "../../../helpers/tax-data";
 import {
   makeAccumulationDefaults,
   makeIndividualAccount,
-} from "../fixtures/engine-fixtures";
-import { onePerson } from "../../fixtures/engine-people";
-import { engineInput } from "../fixtures/engine-input";
+} from "../../fixtures/engine-fixtures";
+import { onePerson } from "../../../fixtures/engine-people";
+import { engineInput } from "../../fixtures/engine-input";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { refreshViews } from "@/lib/pure/engine/projection-year-handlers/settle";

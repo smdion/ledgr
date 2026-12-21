@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { rmdOwnersOf } from "@/lib/pure/engine/projection-year-handlers/rmd-owners";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
-import { makeIndividualAccount } from "../fixtures/engine-fixtures";
+import { makeIndividualAccount } from "../../fixtures/engine-fixtures";
 
 const indKey = makeIndKey();
 const part = (name: string, owner: number | undefined, parent: string) =>

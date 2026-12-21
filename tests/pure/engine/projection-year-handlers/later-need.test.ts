@@ -32,8 +32,8 @@ vi.mock("@/lib/pure/engine/projection-year-handlers/later-need", async (o) => {
 import { calculateProjection } from "@/lib/pure/engine";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import type { LumpSum } from "@/lib/pure/engine/types/year-overrides";
-import { onePerson } from "../../fixtures/engine-people";
-import { acct, household } from "../fixtures/two-person-household";
+import { onePerson } from "../../../fixtures/engine-people";
+import { acct, household } from "../../fixtures/two-person-household";
 
 const BALANCE = 1_000_000;
 

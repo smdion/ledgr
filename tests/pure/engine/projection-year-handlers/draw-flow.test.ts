@@ -18,7 +18,7 @@ import {
   takeYearDraw,
 } from "@/lib/pure/engine/projection-year-handlers/draw-flow";
 import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
-import { engineHousehold } from "../../fixtures/answer-key-household";
+import { engineHousehold } from "../../../fixtures/answer-key-household";
 
 function year2026() {
   const input = engineHousehold({

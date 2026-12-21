@@ -7,8 +7,8 @@ import {
   yearPhase,
 } from "@/lib/pure/engine/projection-year-handlers/year-phase";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
-import { makeIndividualAccount } from "../fixtures/engine-fixtures";
-import { household } from "../fixtures/two-person-household";
+import { makeIndividualAccount } from "../../fixtures/engine-fixtures";
+import { household } from "../../fixtures/two-person-household";
 
 const indKey = makeIndKey();
 const retirementIra = makeIndividualAccount({

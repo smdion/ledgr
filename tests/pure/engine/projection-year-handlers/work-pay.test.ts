@@ -4,7 +4,7 @@ import {
   yearWorkPay,
   type WorkMonthsSaving,
 } from "@/lib/pure/engine/projection-year-handlers/work-pay";
-import { makeAccumulationSlot } from "../fixtures/engine-fixtures";
+import { makeAccumulationSlot } from "../../fixtures/engine-fixtures";
 
 /** Each earner's salary and work months, for a household that tracks each one's pay. */
 type PerPerson = {

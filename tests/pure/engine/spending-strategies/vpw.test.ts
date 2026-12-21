@@ -7,7 +7,7 @@ import { describe, it, expect } from "vitest";
 import { applyVpw, vpwRate } from "@/lib/pure/engine/spending-strategies/vpw";
 import { initialCrossYearState } from "@/lib/pure/engine/spending-strategy";
 import { getStrategyDefaults } from "@/lib/config/withdrawal-strategies";
-import { VPW_STOCK_SHARES, VPW_TABLE } from "../../fixtures/vpw-table";
+import { VPW_STOCK_SHARES, VPW_TABLE } from "../../../fixtures/vpw-table";
 
 const defaults = getStrategyDefaults("vpw");
 const input = (over: Partial<Parameters<typeof applyVpw>[1]> = {}) => ({

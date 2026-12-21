@@ -5,7 +5,7 @@ import {
   projectSalary,
   startingSalary,
 } from "@/lib/pure/engine/projection-year-handlers/year-salary";
-import { household } from "../fixtures/two-person-household";
+import { household } from "../../fixtures/two-person-household";
 
 const ctx = (
   perPerson: boolean,

@@ -13,9 +13,9 @@ import {
   makeAccountBalances,
   makeDecumulationConfig,
   TEST_BRACKETS,
-} from "../fixtures/engine-fixtures";
-import { noHeldRanking, noPortfolioMoney } from "../fixtures/no-held-ledger";
-import { shippedTaxTables } from "../../helpers/tax-data";
+} from "../../fixtures/engine-fixtures";
+import { noHeldRanking, noPortfolioMoney } from "../../fixtures/no-held-ledger";
+import { shippedTaxTables } from "../../../helpers/tax-data";
 
 const balances = makeAccountBalances({
   preTax: 1_000_000,

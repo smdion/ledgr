@@ -3,8 +3,8 @@ import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { buildIndividualYearBalances } from "@/lib/pure/engine/individual-accounts/reconcile";
 import { yearAccountView } from "@/lib/pure/engine/individual-accounts/year-view";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
-import { makeIndividualAccount } from "../fixtures/engine-fixtures";
-import { acct, household } from "../fixtures/two-person-household";
+import { makeIndividualAccount } from "../../fixtures/engine-fixtures";
+import { acct, household } from "../../fixtures/two-person-household";
 import { calculateProjection } from "@/lib/pure/engine";
 
 const indKey = makeIndKey();

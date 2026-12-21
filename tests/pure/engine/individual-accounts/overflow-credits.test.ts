@@ -17,7 +17,7 @@ import {
   makeContributionSpec,
   makeIndividualAccount,
   paysInto,
-} from "../fixtures/engine-fixtures";
+} from "../../fixtures/engine-fixtures";
 
 const indKey = makeIndKey();
 

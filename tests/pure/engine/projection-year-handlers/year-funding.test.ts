@@ -13,7 +13,7 @@ import {
 } from "@/lib/pure/engine/projection-year-handlers/year-funding";
 import { calculateProjection } from "@/lib/pure/engine";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
-import { retiree } from "../../fixtures/answer-key-simulation";
+import { retiree } from "../../../fixtures/answer-key-simulation";
 
 /** A year with a $40,000 budget, no Social Security and no money, drawing nothing. */
 const year = (r: Partial<EngineDecumulationYear>) =>

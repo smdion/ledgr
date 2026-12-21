@@ -2,7 +2,7 @@
  *  salary is $0 when anyone with working years is away. */
 import { describe, expect, it } from "vitest";
 import { payAtWork } from "@/lib/pure/engine/projection-year-handlers/at-work";
-import { household } from "../fixtures/two-person-household";
+import { household } from "../../fixtures/two-person-household";
 
 const ctx = (
   hasPerPersonSalary: boolean,

@@ -8,7 +8,7 @@ import { strategyYearOf } from "@/lib/pure/engine/projection-year-handlers/strat
 import { validateEngineInputs } from "@/lib/pure/engine/input-validation";
 import { resolveLumpSums } from "@/lib/pure/engine/lump-sum-targets";
 import { initialCrossYearState } from "@/lib/pure/engine/spending-strategy";
-import { acct, household } from "../fixtures/two-person-household";
+import { acct, household } from "../../fixtures/two-person-household";
 
 const BALANCE = 900_000;
 

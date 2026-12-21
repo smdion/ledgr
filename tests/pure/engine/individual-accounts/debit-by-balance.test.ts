@@ -50,8 +50,8 @@ import { debitByBalance } from "@/lib/pure/engine/individual-accounts/debit-by-b
 import { debitConvertedParts } from "@/lib/pure/engine/individual-accounts/conversion";
 import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
-import { makeIndividualAccount } from "../fixtures/engine-fixtures";
-import { acct, household } from "../fixtures/two-person-household";
+import { makeIndividualAccount } from "../../fixtures/engine-fixtures";
+import { acct, household } from "../../fixtures/two-person-household";
 
 const indKey = makeIndKey();
 const cents = (x: number) => Math.round(x * 100);

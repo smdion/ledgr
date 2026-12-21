@@ -7,7 +7,7 @@ import {
   recordPaidYear,
 } from "@/lib/pure/engine/projection-year-handlers/last-paid-year";
 import type { LastPaidYear } from "@/lib/pure/engine/projection-year-handlers/types";
-import { household } from "../fixtures/two-person-household";
+import { household } from "../../fixtures/two-person-household";
 
 const ctx = {
   input: household([], {

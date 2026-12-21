@@ -11,7 +11,7 @@ import {
 } from "@/lib/pure/engine/individual-accounts/part-weights";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
-import { withAccountId } from "../fixtures/engine-input";
+import { withAccountId } from "../../fixtures/engine-input";
 
 const firstTakesAll = (n: number) => () =>
   Array.from({ length: n }, (_, i) => (i === 0 ? 1 : 0));

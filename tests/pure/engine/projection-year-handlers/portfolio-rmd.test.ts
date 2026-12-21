@@ -15,7 +15,7 @@ import { runPreYearSetup } from "@/lib/pure/engine/projection-year-handlers/pre-
 import { yearRmdAndQcd } from "@/lib/pure/engine/projection-year-handlers/year-rmd-qcd";
 import { growYearTaxTables } from "@/lib/pure/engine/projection-year-handlers/year-tax-tables";
 import { withPortfolioRmd } from "@/lib/pure/engine/projection-year-handlers/portfolio-rmd";
-import { engineHousehold } from "../../fixtures/answer-key-household";
+import { engineHousehold } from "../../../fixtures/answer-key-household";
 
 describe("withPortfolioRmd", () => {
   // RMD 369,000 / 24.6 = 15,000.00; the Portfolio IRA's share is

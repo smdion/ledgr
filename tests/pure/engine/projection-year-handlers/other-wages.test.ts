@@ -8,7 +8,7 @@ import {
   startingSalaryOf,
 } from "@/lib/pure/engine/projection-year-handlers/other-wages";
 import { calculateProjection } from "@/lib/pure/engine";
-import { acct, household } from "../fixtures/two-person-household";
+import { acct, household } from "../../fixtures/two-person-household";
 
 const twoEarners = {
   currentSalary: 150_000,

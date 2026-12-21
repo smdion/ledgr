@@ -5,9 +5,9 @@ import type {
   ContributionSpec,
   EngineYearProjection,
 } from "@/lib/pure/engine/types";
-import { acct, household } from "../fixtures/two-person-household";
-import { paysInto } from "../fixtures/engine-fixtures";
-import { withAccountId } from "../fixtures/engine-input";
+import { acct, household } from "../../fixtures/two-person-household";
+import { paysInto } from "../../fixtures/engine-fixtures";
+import { withAccountId } from "../../fixtures/engine-input";
 
 const brokerage = withAccountId(
   acct("Ann Brokerage", "brokerage", 0, 1, "afterTax"),
