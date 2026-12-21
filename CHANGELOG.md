@@ -95,6 +95,8 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 
 ### Changed
 
+- **The Simulation's ranges are named by percent of runs:** "Middle 50% of runs", "Middle 80% of runs" and "Middle 90% of runs", not "half", "four-fifths" and "nine-tenths".
+- **The Retirement page's "doesn't include" list names more of what Ledgr leaves out:** money put in this year at an employer you haven't entered, the IRA deduction phase-out, the required Roth catch-up for high earners, the 403(b) 15-year catch-up, the Saver's Match, a Roth employer match, whose age drives growth, and the family HSA limit when the spouses aren't chosen.
 - **Retirement shows one stability measure, "vs budget".** "vs strategy" is gone, because it repeated Portfolio Survival.
 - **The Initial Withdrawal Rate is gone** from Retirement and Profiles → Retirement. No figure used it.
 - **Performance states a gain that differs from its row's other figures on a quiet line,** not as a warning. Update Performance keeps a difference you accepted.
