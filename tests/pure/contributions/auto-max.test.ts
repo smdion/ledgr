@@ -1,8 +1,23 @@
 import { describe, it, expect } from "vitest";
 import {
   autoMaxView,
+  limitUsed,
   type AutoMaxInput,
 } from "@/lib/pure/contributions/auto-max";
+
+describe("limitUsed", () => {
+  const row = {
+    annualAmount: 2_000,
+    employerMatchAnnual: 1_000,
+    siblingAnnualTotal: 1_500,
+  };
+  it("counts an HSA's employer money, as its limit does", () => {
+    expect(limitUsed("hsa", row)).toBe(4_500);
+  });
+  it("leaves a 401(k)'s match out of its employee limit", () => {
+    expect(limitUsed("401k", row)).toBe(3_500);
+  });
+});
 
 /** An invented 401k: $23,000 limit, $5,000 used by another 401k. */
 const base: AutoMaxInput = {

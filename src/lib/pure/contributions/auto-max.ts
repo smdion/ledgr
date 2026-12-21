@@ -110,17 +110,50 @@ function annualOf(input: AutoMaxInput): number {
   );
 }
 
+/** The money a row's IRS limit counts besides the row's own: the other rows under the limit, and
+ *  the row's employer money where the limit counts it (an HSA's). */
+function limitUsedBesidesRow(
+  input: Pick<
+    AutoMaxInput,
+    "accountType" | "employerMatchAnnual" | "siblingAnnualContributions"
+  >,
+): number {
+  const category = input.accountType;
+  const matchCounts =
+    categoriesWithIrsLimit().includes(category) &&
+    getAccountTypeConfig(category).matchCountsTowardLimit;
+  return (
+    input.siblingAnnualContributions +
+    (matchCounts ? input.employerMatchAnnual : 0)
+  );
+}
+
+/** The money a row's IRS limit counts in a year: the row's own, and what it counts besides. */
+export function limitUsed(
+  accountType: AccountCategory,
+  row: {
+    annualAmount: number;
+    employerMatchAnnual: number;
+    siblingAnnualTotal: number;
+  },
+): number {
+  return (
+    row.annualAmount +
+    limitUsedBesidesRow({
+      accountType,
+      employerMatchAnnual: row.employerMatchAnnual,
+      siblingAnnualContributions: row.siblingAnnualTotal,
+    })
+  );
+}
+
 /** The auto-max preview and target for one contribution. */
 export function autoMaxView(input: AutoMaxInput): AutoMaxView {
   const { annualLimit, siblingAnnualContributions } = input;
-  const category = input.accountType;
-  const irsCategory = categoriesWithIrsLimit().includes(category);
-  const matchCounts =
-    irsCategory && getAccountTypeConfig(category).matchCountsTowardLimit;
-  const employerToward = matchCounts ? input.employerMatchAnnual : 0;
+  const irsCategory = categoriesWithIrsLimit().includes(input.accountType);
   const hasLimit = annualLimit !== undefined && annualLimit > 0;
   const remainingLimit = hasLimit
-    ? Math.max(0, annualLimit - siblingAnnualContributions - employerToward)
+    ? Math.max(0, annualLimit - limitUsedBesidesRow(input))
     : 0;
   return {
     hasIrsLimit: irsCategory,
