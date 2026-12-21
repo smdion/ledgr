@@ -159,8 +159,8 @@ export async function loadContributionMix(
   const resolved = rows.map((c) => {
     const { periodsPerYear, job } = rowPaySchedule(c, jobs);
     const year = asOf.getFullYear(); // this year's pay, its set bonus included
-    const comp =
-      c.jobId != null && job ? resolveCompensation(active, job.id, year) : null;
+    // The row's job's pay; a person's own row reads their job's (rowPaySchedule).
+    const comp = job ? resolveCompensation(active, job.id, year) : null;
     const pay = comp
       ? contributionPay(comp.salary, comp.terms, comp.bonusOverride)
       : NO_YEAR_PAY;
