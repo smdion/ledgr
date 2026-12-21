@@ -555,7 +555,7 @@ function LivingCostsCardImpl() {
       {noBasePay.length > 0 && (
         <p className="text-micro mt-1 text-amber-600">
           Extra Paycheck leaves out {noBasePay.join(", ")}: no base pay is saved
-          for its routing. Opening the routing on Savings saves one.
+          for its routing. Saving one of its rules on Savings saves one.
         </p>
       )}
       <div className="text-caption text-faint mt-2 flex gap-3">
