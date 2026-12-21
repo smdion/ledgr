@@ -9,7 +9,8 @@
  * rules with an override, a rule window and growth; a flat base pay with
  * no growth or base year; two jobs splitting into one goal on the same months;
  * Budget mode with no rules and with `enabled: false`; Budget mode with no
- * base pay; a speculative, an ended and a monthly-pay job; a job with no
+ * base pay; a speculative, an ended and a monthly-pay job; a job ending this
+ * year, paid only up to its last day; a job with no
  * Salary Profile entry; a routing whose snapshot anchor is `null`; splits to
  * an inactive goal and to a goal that doesn't exist; a goal linked to a
  * budget category and one that isn't; history, a settled row and manual rows
@@ -179,7 +180,7 @@ function seed(ctx: TestDbContext): void {
       anchorPayDate: null,
       payPeriod: "biweekly",
     }),
-    // Ends at the year end: in until the date passes.
+    // Ends at the year end: its extra checks up to its last day only.
     "11": entry(
       {
         rules: [

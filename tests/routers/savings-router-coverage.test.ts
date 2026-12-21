@@ -1964,6 +1964,28 @@ describe("savings.extraPaycheckRouting", () => {
     expect(jobs[0]).not.toHaveProperty("netPay");
   });
 
+  it("list holds each job that hasn't ended, with its days: a last day ahead and the next job too", async () => {
+    const personId = await seedPerson(db, "ChangingJobs");
+    const schedule = {
+      payPeriod: "biweekly" as const,
+      anchorPayDate: "2025-01-03",
+    };
+    const ended = seedJob(db, personId, { ...schedule, endDate: "2000-06-30" });
+    const leaving = seedJob(db, personId, {
+      ...schedule,
+      endDate: "2999-06-30",
+    });
+    const next = seedJob(db, personId, {
+      ...schedule,
+      startDate: "2999-07-01",
+    });
+    const jobs = await caller.savings.extraPaycheckRouting.list();
+    const ids = jobs.map((j) => j.id);
+    expect(ids).not.toContain(ended);
+    expect(jobs.find((j) => j.id === leaving)?.endDate).toBe("2999-06-30");
+    expect(jobs.find((j) => j.id === next)?.startDate).toBe("2999-07-01");
+  });
+
   it("list withNetPay gives each job its own net pay per check: the figure a save stores", async () => {
     const personId = await seedPerson(db, "TwoJobsPerson");
     const firstJobId = seedJob(db, personId, {

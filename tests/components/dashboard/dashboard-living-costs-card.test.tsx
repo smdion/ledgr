@@ -263,6 +263,8 @@ describe("LivingCostsCard math", () => {
         personId: 1,
         personName: "Alex",
         employerName: "Example Works",
+        startDate: "2020-01-01",
+        endDate: null,
         payPeriod: "biweekly",
         anchorPayDate: "2024-01-05",
         extraPaycheckRouting: {

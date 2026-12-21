@@ -51,6 +51,7 @@ describe("savedExtraPaycheck", () => {
 
 describe("keptExtraPaycheck", () => {
   const twoChecks = { netPay: 3000, perMonth: 2 };
+  const job = { ...entry, startDate: "2020-01-01", endDate: null };
 
   it("is one more check at today's net pay, whatever amount is saved for later months", () => {
     const extraPaycheckRouting = {
@@ -59,13 +60,19 @@ describe("keptExtraPaycheck", () => {
       baseNetPayPerCheck: 2900,
       baseYear: 2026,
     };
-    const job = { ...entry, extraPaycheckRouting };
+    const routed = { ...job, extraPaycheckRouting };
+    expect(keptExtraPaycheck(routed, twoChecks, JANUARY)).toBe(3000);
     expect(keptExtraPaycheck(job, twoChecks, JANUARY)).toBe(3000);
-    expect(keptExtraPaycheck(entry, twoChecks, JANUARY)).toBe(3000);
   });
 
   it("adds only what the month's three checks still lack", () => {
     const pay = { netPay: 3000, perMonth: 2.5 };
-    expect(keptExtraPaycheck(entry, pay, JANUARY)).toBe(1500);
+    expect(keptExtraPaycheck(job, pay, JANUARY)).toBe(1500);
+  });
+
+  it("is nothing when the third check falls before the job starts", () => {
+    // January's checks: Jan 2, 16 and 30.
+    const starts = { ...job, startDate: "2026-01-05" };
+    expect(keptExtraPaycheck(starts, twoChecks, JANUARY)).toBe(0);
   });
 });

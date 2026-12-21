@@ -1,9 +1,9 @@
-/** The current jobs the extra-paycheck routing editors and notes list, each with its routing. */
-import { asc } from "drizzle-orm";
+/** The jobs the extra-paycheck routing editors and notes list, each with its routing. */
+import { asc, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
+import { hasJobEnded } from "@/lib/pure/household/profiles";
 import { extraPaycheckSchedule } from "@/lib/pure/paycheck/extra-paycheck-pay";
-import { isCurrentJob } from "@/server/data/current-jobs";
 import { listPersonNames } from "@/server/data/people";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import {
@@ -11,22 +11,26 @@ import {
   type ShownNetPay,
 } from "@/server/services/paycheck/storable-net-pay";
 
-/** Each current job's routing, schedule and person, and with `withNetPay` its net pay per
- *  check (worked out only then: the Savings panels ask, the other pages don't). */
+/** Each job that hasn't ended, the next one included (the jobs loadExtraPaycheckJobs plans for):
+ *  its days, routing, schedule and person, and with `withNetPay` its net pay per check (worked
+ *  out only then: the Savings panels ask, the other pages don't). */
 export async function listExtraPaycheckJobs(
   db: DbOrTx,
   asOfDate: Date,
   withNetPay: boolean,
 ) {
-  const jobs = await db
+  const realJobs = await db
     .select({
       id: schema.jobs.id,
       personId: schema.jobs.personId,
       employerName: schema.jobs.employerName,
+      startDate: schema.jobs.startDate,
+      endDate: schema.jobs.endDate,
     })
     .from(schema.jobs)
-    .where(isCurrentJob())
+    .where(eq(schema.jobs.isSpeculative, false))
     .orderBy(asc(schema.jobs.personId), asc(schema.jobs.id));
+  const jobs = realJobs.filter((j) => !hasJobEnded(j, asOfDate));
   const people = await listPersonNames(db);
   const personMap = new Map(people.map((p) => [p.id, p.name]));
   // Prefer the routing snapshot's frozen payPeriod/anchorPayDate so job corrections

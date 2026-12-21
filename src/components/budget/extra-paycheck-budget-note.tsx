@@ -39,6 +39,7 @@ export function ExtraPaycheckBudgetNote() {
         j.payPeriod!,
         thisMonthKey,
         HORIZON_MONTHS,
+        j,
       );
       return {
         jobId: j.id,

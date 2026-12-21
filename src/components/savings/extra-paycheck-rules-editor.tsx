@@ -29,6 +29,7 @@ import {
 import {
   getExtraPaycheckMonthKeys,
   isExtraPaycheckBudgetMode,
+  type JobDays,
 } from "@/lib/pure/paycheck/extra-paycheck-months";
 import { monthKey } from "@/lib/utils/date-keys";
 import type {
@@ -48,7 +49,7 @@ function invalidateExtraPaycheckConsumers(
 
 type Goal = { id: number; name: string };
 
-type JobEntry = {
+type JobEntry = JobDays & {
   id: number;
   personId: number;
   personName: string;
@@ -140,21 +141,17 @@ function ExtraPaycheckJobPanel({
 
   // Valid extra-paycheck months for the override selector
   const extraPaycheckMonthOptions = useMemo(() => {
-    if (
-      job.payPeriod !== "biweekly" ||
-      !job.anchorPayDate ||
-      monthDates.length === 0
-    )
-      return [];
+    if (!job.payPeriod || !job.anchorPayDate || !monthDates.length) return [];
     const anchor = new Date(job.anchorPayDate + "T00:00:00Z");
     const keys = getExtraPaycheckMonthKeys(
       anchor,
       job.payPeriod,
       monthKey(monthDates[0]!),
       monthDates.length,
+      job,
     );
     return keys.map((k) => k.slice(0, 7)); // "YYYY-MM-01" → "YYYY-MM"
-  }, [job.anchorPayDate, job.payPeriod, monthDates]);
+  }, [job, monthDates]);
 
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [addForm, setAddForm] = useState<RuleForm | null>(null);

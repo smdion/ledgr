@@ -4309,10 +4309,10 @@
   },
   "src/lib/pure/paycheck/extra-paycheck-months.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/paycheck/pay-periods-in-year.ts": {

@@ -131,6 +131,8 @@ describe("ExpensesContent", () => {
             paycheck: { netPay: 3000, periodsPerYear: 26 },
             job: {
               id: 1,
+              startDate: "2020-01-01",
+              endDate: null,
               payPeriod: "biweekly",
               anchorPayDate: "2026-01-02",
               extraPaycheckRouting: { rules },

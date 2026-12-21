@@ -488,7 +488,7 @@
         "id": "PAY-22",
         "section": "Paycheck",
         "computes": "Months with a third paycheck",
-        "authority": "Arithmetic (calendar). A 27 or 53 payday year shows every real check (owner, 2026-11-01); each check is salary ÷ the pay schedule's periods unless the Salary Profile entry says the year's paydays; the extra check takes nothing from a row in an IRS limit group, whatever room is left, and its usual amount from any other row",
+        "authority": "Arithmetic (calendar). A month's paydays count only inside the job's own days, its start through its last day entered, as the year schedule counts them. A 27 or 53 payday year shows every real check (owner, 2026-11-01); each check is salary ÷ the pay schedule's periods unless the Salary Profile entry says the year's paydays; the extra check takes nothing from a row in an IRS limit group, whatever room is left, and its usual amount from any other row",
         "status": "Arithmetic",
         "tests": "4 test cases worked out by hand pass.",
         "gaps": "A row in no IRS limit group (payroll brokerage, ESPP) takes its usual amount on the extra payday, so that check's money leaves take-home but no contribution figure counts it. With a divisor of the year's paydays, a job started mid-year defers (27 − b)/27 of a percent row's year against the cap pass's (26 − b)/26"

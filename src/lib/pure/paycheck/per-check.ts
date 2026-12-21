@@ -162,11 +162,7 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
   const bonusEstimate = calculateBonus(input, marginalRate, annualFicaBase);
 
   // ── Step 7: Extra paycheck months (biweekly, 3 paydays; walked from the anchor payday) ──
-  const extraPaycheckMonths = findExtraPaycheckMonths(
-    input.asOfDate,
-    input.payPeriod,
-    input.anchorPayDate,
-  );
+  const extraPaycheckMonths = findExtraPaycheckMonths(input);
 
   // ── Step 8: Year schedule ──
   // Every payday, the bonus in its month, SS stopping at the wage base; paydays outside the job pay 0.

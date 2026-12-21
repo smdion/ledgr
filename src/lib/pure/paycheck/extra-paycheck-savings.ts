@@ -1,9 +1,10 @@
 import {
   getExtraPaycheckMonthKeys,
   isExtraPaycheckBudgetMode,
+  type JobDays,
 } from "./extra-paycheck-months";
 
-type RoutedJob = {
+type RoutedJob = JobDays & {
   employerName: string;
   payPeriod: string | null;
   anchorPayDate: string | null;
@@ -15,8 +16,8 @@ type RoutedJob = {
 
 /**
  * A year's extra-paycheck money routed to savings: each Savings-mode job's 3-payday months
- * times its saved base net pay per check. A job with such months and no saved base adds
- * nothing and is named in `noBasePay`, never counted as $0 unnamed.
+ * inside its own days, times its saved base net pay per check. A job with such months and no
+ * saved base adds nothing and is named in `noBasePay`, never counted as $0 unnamed.
  */
 export function extraPaycheckSavingsForYear(
   jobs: readonly RoutedJob[],
@@ -33,6 +34,7 @@ export function extraPaycheckSavingsForYear(
       job.payPeriod,
       `${year}-01-01`,
       12,
+      job,
     ).length;
     if (months === 0) continue;
     const base = routing?.baseNetPayPerCheck;

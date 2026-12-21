@@ -13,6 +13,7 @@ type Pay = {
   payPeriod?: string;
   anchorPayDate?: string | null;
   extraPaycheckRouting?: object | null;
+  endDate?: string;
 };
 
 // Paid Jan 2, 2026 and every 14 days: three checks in January, two in February.
@@ -23,6 +24,8 @@ const person = (over: Pay) => ({
   },
   budgetPerMonth: over.budgetPerMonth ?? 2,
   job: {
+    startDate: "2020-01-01",
+    endDate: over.endDate ?? null,
     payPeriod: over.payPeriod ?? "biweekly",
     anchorPayDate:
       over.anchorPayDate === undefined ? "2026-01-02" : over.anchorPayDate,
@@ -105,6 +108,12 @@ describe("takeHomeInMonth", () => {
   it("finds no extra check without a payday to count from or a two-week schedule", () => {
     expect(inMonth({ anchorPayDate: null }, THREE).extra).toBe(0);
     expect(inMonth({ payPeriod: "monthly" }, THREE).extra).toBe(0);
+  });
+
+  it("counts no third check paid after the job's last day", () => {
+    // January's checks: Jan 2, 16 and 30.
+    expect(inMonth({ endDate: "2026-01-20" }, THREE).extra).toBe(0);
+    expect(inMonth({ endDate: "2026-01-30" }, THREE).extra).toBe(3000);
   });
 
   it("is absent, never $0, when nobody has a paycheck", () => {

@@ -3,6 +3,7 @@
 import {
   getExtraPaycheckMonthKeys,
   isExtraPaycheckBudgetMode,
+  type JobDays,
 } from "./extra-paycheck-months";
 import { projectedNetPay } from "./net-pay-growth";
 
@@ -20,11 +21,12 @@ type SavedPay = {
   yearlyGrowth?: Parameters<typeof projectedNetPay>[3];
 };
 
-/** A job's pay schedule with its extra-paycheck routing. */
-export type ExtraPaycheckJob = PaySchedule & {
-  extraPaycheckRouting?:
-    (PaySchedule & { rules?: unknown[]; enabled?: boolean }) | null;
-};
+/** A job's days and pay schedule with its extra-paycheck routing. */
+export type ExtraPaycheckJob = JobDays &
+  PaySchedule & {
+    extraPaycheckRouting?:
+      (PaySchedule & { rules?: unknown[]; enabled?: boolean }) | null;
+  };
 
 /** The schedule a job's extra paychecks follow: the one saved with the routing wins (its `null`
  *  anchor included); routing saved without one reads the job's Salary Profile entry. */
@@ -66,7 +68,7 @@ export function keptExtraPaycheck(
   const { payPeriod, anchorPayDate } = extraPaycheckSchedule(routing, job);
   if (!payPeriod || !anchorPayDate) return 0;
   const anchor = new Date(`${anchorPayDate}T00:00:00Z`);
-  const lands = getExtraPaycheckMonthKeys(anchor, payPeriod, month, 1);
+  const lands = getExtraPaycheckMonthKeys(anchor, payPeriod, month, 1, job);
   if (lands.length === 0) return 0;
   return netPay * Math.min(1, Math.max(0, CHECKS_IN_EXTRA_MONTH - perMonth));
 }
