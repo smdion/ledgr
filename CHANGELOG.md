@@ -114,6 +114,8 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **Savings keeps the cents** when you open and save a monthly amount.
 - **Versions shows each action only to someone allowed to use it.** Without the Version permission, the page shows the versions, the schedule and the retention count read-only, with no buttons that fail. Clearing all data shows only to admins.
 - **Savings' extra-paycheck rules no longer save on their own when you open them.** Saving a rule or "Apply growth rates" stores the base pay. Without the Savings permission, the rules show read-only, with no "You don't have permission" message on opening. The Dashboard's note on a missing base pay names that step.
+- **The extra-paycheck Savings/Budget switch on Paycheck and Salary Profiles is greyed out without the Savings permission.** It looked usable and failed when clicked.
+- **Versions no longer shows hints that name buttons you don't have.** Without the Version permission, the upgrade banner says to ask someone who can import backups, and an empty list says the next automatic version will appear there.
 - **Clearing a tax limit no longer saves 0%.** Negative limits are refused.
 - **Recommendations shows an error with Retry when part of it fails to load.** It showed a shorter list.
 - **An ended job's contribution says that its job has ended.** Ledgr asked for a salary or a pay schedule.
