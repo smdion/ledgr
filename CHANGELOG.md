@@ -31,6 +31,8 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **Paycheck's shared limit counts what you contribute from your bonus.** So do the room that auto-max works from and What-If's contribution total.
 - **A spouse whose IRA limit isn't stored still counts toward the other's Roth IRA room.** That room could read $0.
 - **A joint card never shows more employer match received than is available.**
+- **Your own percent-of-pay contribution counts in Year to date, Year-end and the Dashboard's pace.** A contribution set as a percent of pay and not tied to a job counted $0 there, and so did its match.
+- **Paycheck's "used" beside an HSA counts your employer's HSA money.** The IRS limit counts it, so the line can now show you over the limit.
 
 **The retirement plan**
 
@@ -72,6 +74,8 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **A Salary Profile opens each person on their current job, the one Paycheck uses.** With two jobs, or a next job already entered, it could show the later one and count that pay in the total.
 - **A contribution linked to a budget line saves the right amount around a job change.** A job with a last day entered was ignored, so the edit wasn't saved. A job that hasn't started was counted, so the amount per check could be wrong. Between jobs, the edit isn't saved until the next job starts. An amount already saved wrong stays: type it again on the line to correct it.
 - **Picking another budget column updates the projection, Compare Plans and Net Worth's FI figure at once.** They could show the previous column for up to 5 minutes.
+- **A job's extra paychecks fall only inside its own days.** A job with a last day entered kept planned extra paychecks for up to 10 years after it, and a job that starts later had them before its start. Savings, Budget, the Dashboard, Expenses and Paycheck now agree, and the extra-paycheck panels and Budget's note list both a job with a last day ahead and the next job. Rows already saved are corrected the next time Ledgr writes them: a job edit, a routing save or a Salary Profile edit.
+- **Editing the active Salary Profile in a later year no longer counts that year's raise twice** in the extra paychecks saved for savings, and it also updates the extra income kept in the budget.
 - **Profiles → Savings shows the live pool for a budget with fewer columns than the active one.** It uses that budget's last column, as its totals do. It was blank.
 
 ### Added
