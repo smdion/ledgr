@@ -119,8 +119,11 @@ export async function computeCoastFireSimulation(
   }
 
   const CONFIDENCE = SIMULATION_CONFIDENCE_THRESHOLD;
-  // Past the plan's retirement age, as the baseline's findCoastFireAge reads it.
-  const retired = engineInput.currentAge >= withdrawalsStartAgeOf(engineInput);
+  // Runs today, the year before retiring, then halves the ages between: about `steps` runs.
+  const maxCoastAge = withdrawalsStartAgeOf(engineInput) - 1;
+  const retired = engineInput.currentAge > maxCoastAge;
+  const span = maxCoastAge - engineInput.currentAge;
+  const steps = span < 1 ? 1 : 2 + Math.ceil(Math.log2(span));
   const verdict = { confidenceThreshold: CONFIDENCE, retired };
 
   const probes = coastFireProbes(
@@ -138,7 +141,7 @@ export async function computeCoastFireSimulation(
     },
     { priority: "coastFire", runId: input.runId, signal: ctx.signal },
     CONFIDENCE,
-    { db: ctx.db, fresh: input.forceRefresh },
+    { db: ctx.db, fresh: input.forceRefresh, steps },
   );
   const { probeSimulation, passes, probeAt } = probes;
 
@@ -161,8 +164,7 @@ export async function computeCoastFireSimulation(
     return { result, computedAt: writeStamp().toISOString() };
   }
 
-  // Probe stopping today on every branch, so the client shows "Stopping today: X%"
-  // next to the found age (quantifies a deterministic-vs-Simulation gap).
+  // Stopping today runs on every branch: the card shows its rate next to the found age.
   const stopNowResult = await probeSimulation(engineInput.currentAge);
   const stopNowSuccessRate = stopNowResult.successRate;
   if (passes(stopNowResult)) {
@@ -184,7 +186,6 @@ export async function computeCoastFireSimulation(
   }
 
   // Probe stopping the year before retirement — is the plan reachable at all?
-  const maxCoastAge = withdrawalsStartAgeOf(engineInput) - 1;
   const stopLateResult = await probeSimulation(maxCoastAge);
   if (!passes(stopLateResult)) {
     const result: CoastFireSimulationResult = {
@@ -216,8 +217,7 @@ export async function computeCoastFireSimulation(
     }
   }
 
-  // `lo` passed in the search, or is stopLate's age: its run gives the full data the chart
-  // and hero card read.
+  // `lo` passed in the search, or is stopLate's age: the chart and hero card read its run.
   const finalResult = await probeSimulation(lo);
 
   const result: CoastFireSimulationResult = {

@@ -1,6 +1,8 @@
 // The Coast FIRE card's and Stop saving group's labels and help, apart from the display-labels
 // index so the pages that read other retirement labels don't bundle them.
 import { DEFAULT_SIMULATION } from "@/lib/constants";
+import { formatPercent } from "@/lib/utils/format";
+import { safeDivide } from "@/lib/utils/math";
 import {
   FIXED_RETURN_PLAN,
   RETIRED_PLAN_FAILS,
@@ -81,6 +83,25 @@ export const COAST_FIRE_RUN_LABELS = {
         ? "You're already retired, so there is no saving to stop."
         : undefined,
 } as const;
+
+/** The Recalculating banner's words for a run in flight: a Coast FIRE run names the stop it
+ *  checks (`when`, the year with whose age) and, in a search, its step of about how many. */
+export function simulationProgressText(
+  progress: {
+    done: number;
+    total: number;
+    step?: { age: number; step: number; steps: number };
+  },
+  when: (age: number) => string,
+): string {
+  const { done, total, step } = progress;
+  const trials = `${done.toLocaleString()} / ${total.toLocaleString()} trials (${formatPercent(safeDivide(done, total, 0), 0)})`;
+  if (!step) return `Running simulation… ${trials}`;
+  const of = Math.max(step.step, step.steps);
+  return of > 1
+    ? `Coast FIRE: checking ${when(step.age)}, step ${step.step} of about ${of}… ${trials}`
+    : `Coast FIRE: checking ${when(step.age)}… ${trials}`;
+}
 
 /** The Stop saving group's help, one line per button, then one on what each shows; Coast FIRE's says whether it is available. */
 export const scenarioHelpLines = (coastFireAvailable: boolean): string[] => [

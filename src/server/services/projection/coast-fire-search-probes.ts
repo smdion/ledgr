@@ -24,15 +24,21 @@ import { writeStamp } from "@/lib/utils/clock";
 type WholeRun = { result: MonteCarloResult; computedAt: Date };
 
 /** One search's probes: each stops contributions and match from its age on, on `base`'s one seed.
- *  Each age runs once; a whole run is kept in the projection cache by its input, so the search and
- *  an age check share it (`cache.fresh` runs it again). */
+ *  Each age runs once, a whole run kept in the projection cache so the search and an age check
+ *  share it (`fresh` runs it again). Each run shows its age and step of the caller's `steps`. */
 export function coastFireProbes(
   base: MonteCarloInput,
   options: RunOptions,
   threshold: number,
-  cache: { db: Db; fresh?: boolean },
+  context: { db: Db; fresh?: boolean; steps?: number },
 ) {
   let count = 0;
+  const steps = context.steps ?? 1;
+  /** The next run's options: its age and step, counting only the runs that run. */
+  const nextRun = (coastAge: number): RunOptions => {
+    count += 1;
+    return { ...options, step: { age: coastAge, step: count, steps } };
+  };
   const runs = new Map<number, Promise<WholeRun>>();
   const probeInput = (coastAge: number) => ({
     ...base,
@@ -48,18 +54,18 @@ export function coastFireProbes(
   const keep = async (coastAge: number, result: MonteCarloResult) => {
     const input = probeInput(coastAge);
     const hash = hashEngineInput("coastFireProbe", input);
-    await writeProjectionCache(cache.db, hash, result, input.seed);
+    await writeProjectionCache(context.db, hash, result, input.seed);
     const run = { result, computedAt: writeStamp() };
     runs.set(coastAge, Promise.resolve(run));
     return run;
   };
   const wholeRun = async (coastAge: number): Promise<WholeRun> => {
     const hash = hashEngineInput("coastFireProbe", probeInput(coastAge));
-    const cached = cache.fresh
+    const cached = context.fresh
       ? null
-      : await readProjectionCache<MonteCarloResult>(cache.db, hash);
+      : await readProjectionCache<MonteCarloResult>(context.db, hash);
     if (cached) return cached;
-    count += 1;
+    const options = nextRun(coastAge);
     return keep(
       coastAge,
       await runMonteCarloOffThread(probeInput(coastAge), options),
@@ -83,9 +89,8 @@ export function coastFireProbes(
   const probeAt = async (coastAge: number) => {
     const known = runs.get(coastAge);
     if (known) return passes((await known).result);
-    count += 1;
     const run = await runMonteCarloOffThread(probeInput(coastAge), {
-      ...options,
+      ...nextRun(coastAge),
       maxFailures,
     });
     if (run) await keep(coastAge, run);

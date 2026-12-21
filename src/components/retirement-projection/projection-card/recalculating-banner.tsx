@@ -1,5 +1,5 @@
 /** The fixed "Recalculating…" banner, with trial progress when reported. */
-import { formatPercent } from "@/lib/utils/format";
+import { simulationProgressText } from "@/lib/config/display-labels/coast-fire-run";
 import { safeDivide } from "@/lib/utils/math";
 import type { ProjectionState } from "../projection-table-types";
 
@@ -56,14 +56,7 @@ export function RecalculatingBanner({ state }: { state: ProjectionState }) {
       {simulationProgress && simulationProgress.total > 0 ? (
         <>
           <span>
-            Running simulation… {simulationProgress.done.toLocaleString()}
-            {" / "}
-            {simulationProgress.total.toLocaleString()} trials (
-            {formatPercent(
-              safeDivide(simulationProgress.done, simulationProgress.total, 0),
-              0,
-            )}
-            )
+            {simulationProgressText(simulationProgress, state.ageLabel)}
           </span>
           <span className="h-1.5 w-32 shrink-0 overflow-hidden rounded-full bg-white/25">
             <span

@@ -33,10 +33,13 @@ import { notePoolJob } from "@/lib/perf/call-work";
  *  comparison and analyzer, then Coast FIRE's search and probes. */
 const SIMULATION_PRIORITIES = ["page", "comparison", "coastFire"] as const;
 type SimulationPriority = (typeof SIMULATION_PRIORITIES)[number];
+/** A search's run, shown with its progress: the age it checks, its step and about how many. */
+export type RunStep = { age: number; step: number; steps: number };
 export type RunOptions = {
   priority: SimulationPriority;
   runId?: string;
   signal?: AbortSignal;
+  step?: RunStep;
 };
 
 /** A run's figures over its first `trials`, equal to a run of that many trials. */
@@ -45,6 +48,7 @@ type PartialResult = { trials: number; result: MonteCarloResult };
 /** One Simulation: its trial blocks, what each block has sent back, and its caller's promise. */
 type Job = {
   progressKey: string;
+  step?: RunStep;
   input: MonteCarloInput;
   /** Its place in SIMULATION_PRIORITIES. */
   rank: number;
@@ -84,11 +88,10 @@ const slots: Slot[] = [];
 /** Jobs with blocks left to hand out, by rank and then in arrival order. */
 const queue: Job[] = [];
 
-// runId -> progress, for projection.getSimulationProgress (single instance, so
-// in memory). Entries go when their job settles; the TTL sweep below catches a
-// runId never polled again.
+// runId -> progress, for projection.getSimulationProgress (in memory). An entry goes when its
+// job settles; the TTL sweep below catches a runId never polled again.
 const PROGRESS_TTL_MS = 5 * 60 * 1000;
-type Progress = { done: number; total: number; partial?: PartialResult };
+type Progress = { done: number; total: number } & Pick<Job, "partial" | "step">;
 const progressMap = new Map<string, Progress & { updatedAt: number }>();
 
 let sweepTimer: ReturnType<typeof setInterval> | null = null;
@@ -103,13 +106,13 @@ function ensureSweepTimer() {
   sweepTimer.unref(); // never keep the process alive for this alone
 }
 
-/** Read current progress for a runId, with the latest partial result if any. Null if
- *  unknown/already finished. */
+/** Read current progress for a runId, with the latest partial result and search step if any.
+ *  Null if unknown or finished. */
 export function getMonteCarloProgress(runId: string): Progress | null {
   const entry = progressMap.get(runId);
   if (!entry) return null;
-  const { done, total, partial } = entry;
-  return partial ? { done, total, partial } : { done, total };
+  const { done, total, partial, step } = entry;
+  return { done, total, ...(partial && { partial }), ...(step && { step }) };
 }
 
 const doneTrials = (job: Job) => sumBy(job.done, (n) => n);
@@ -120,6 +123,7 @@ function setProgress(job: Job, done: number, total: number) {
     done,
     total,
     ...(partial && { partial }),
+    ...(job.step && { step: job.step }),
     updatedAt: Date.now(),
   });
 }
@@ -362,6 +366,7 @@ export function runMonteCarloOffThread(
     if (signal?.aborted) return reject(callerLeft(signal.reason));
     const job: Job = {
       progressKey: runId ?? randomUUID(),
+      step: options.step,
       input,
       rank: SIMULATION_PRIORITIES.indexOf(priority),
       ranges,

@@ -11,7 +11,12 @@ import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 const PASS_AGE = 48;
 
 const pool = vi.hoisted(() => ({
-  calls: [] as { age: number; maxFailures?: number; result: unknown }[],
+  calls: [] as {
+    age: number;
+    maxFailures?: number;
+    step?: { age: number; step: number; steps: number };
+    result: unknown;
+  }[],
 }));
 
 vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
@@ -20,7 +25,10 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
   return {
     runMonteCarloOffThread: async (
       input: MonteCarloInput,
-      options: { maxFailures?: number },
+      options: {
+        maxFailures?: number;
+        step?: { age: number; step: number; steps: number };
+      },
     ) => {
       const { engineInput } = input;
       const coastYear = engineInput.profileSwitches?.at(-1)?.year ?? 0;
@@ -35,7 +43,8 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
               ...calculateMonteCarlo({ ...input, numTrials: 5 }),
               successRate: passes ? 0.95 : 0.5,
             };
-      pool.calls.push({ age, maxFailures: options.maxFailures, result });
+      const { maxFailures, step } = options;
+      pool.calls.push({ age, maxFailures, step, result });
       return result;
     },
     getMonteCarloProgress: () => null,
@@ -128,6 +137,28 @@ describe("Coast FIRE's Simulation search", () => {
     const found = pool.calls.find((call) => call.age === PASS_AGE);
     expect(result.mcResult).toStrictEqual(found?.result);
     expect(result).not.toHaveProperty("warning");
+  }, 120_000);
+
+  it("names each run's age and its step of about how many, for the banner", async () => {
+    await search();
+    const steps = pool.calls.map((call) => call.step);
+    // Today, the year before retiring, then halving the ages between: 7 for this plan.
+    expect(steps).toStrictEqual(
+      pool.calls.map((call, index) => ({
+        age: call.age,
+        step: index + 1,
+        steps: 7,
+      })),
+    );
+  }, 120_000);
+
+  it("an age check is one step with no search to count", async () => {
+    await onHousehold(async ({ check }) => {
+      await check(PASS_AGE);
+      expect(pool.calls.map((call) => call.step)).toStrictEqual([
+        { age: PASS_AGE, step: 1, steps: 1 },
+      ]);
+    });
   }, 120_000);
 
   it("caps only the search's middle probes, at the failures a pass allows", async () => {
