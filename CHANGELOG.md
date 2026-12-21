@@ -8,9 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.11
 
-## [0.11.4] - PENDING
+## [0.11.4] - 2026-12-21
 
-v0.11.4 adds one window that closes a year, and keeps last year on Historical until you close it. It also corrects figures on Contributions, Relocation, Net Worth, House and Retirement. The Simulation's correlations now come from market history, so most success rates fall a little. **It upgrades from v0.11.3 only.** If you run an older version, start v0.11.3 once first. Read Upgrading, at the end of this section, before you update. Lines marked PENDING are still being built and are not in this version yet.
+v0.11.4 adds one window that closes a year, and keeps last year on Historical until you close it. It also corrects figures on Contributions, Budget, Savings, Relocation, Net Worth, House and Retirement. The Simulation's correlations now come from market history, so most success rates fall a little. **It upgrades from v0.11.3 only.** If you run an older version, start v0.11.3 once first. Read Upgrading, at the end of this section, before you update.
 
 ### Changed figures
 
