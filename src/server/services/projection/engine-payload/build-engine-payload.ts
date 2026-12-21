@@ -355,7 +355,6 @@ export async function buildEnginePayload(
   );
   const contributionSpecs = contributionData.contributionSpecs;
 
-  const lastAccumulationYear = timeline.retirementYear - 1;
   const { profileSwitches, perPersonSalaryAdds, householdSalaryAdds } =
     buildProfileSwitches({
       profileSwitchOverrides,
@@ -363,16 +362,16 @@ export async function buildEnginePayload(
       switchSalaryProfileMap,
       data,
       activeJobs,
+      jobs: patchedJobs,
       salaryProfileActiveMap,
       perPersonSettings,
-      currentYear,
       hasMultiplePeople,
       profileContribCtx,
-      capHousehold,
-      lastAccumulationYear,
+      capHousehold: { ...capHousehold, asOf: asOfDate },
+      lastAccumulationYear: timeline.retirementYear - 1,
     });
-  // The active profile capped at each year's ages until the first switch: step 0
-  // is year 0; a later year whose ages cap it differently (50, 60–63, 64) switches.
+  // The active profile capped at each year's ages until the first switch: step 0 is year 0; a
+  // later year capping it differently (ages 50, 60–63, 64; a split year's parts) switches.
   const firstContribSwitchYear = Math.min(
     ...profileSwitchOverrides
       .filter(
@@ -386,7 +385,8 @@ export async function buildEnginePayload(
     activeContribs,
     { ...capHousehold, activeJobs, jobSalaries },
     currentYear,
-    Math.min(firstContribSwitchYear - 1, lastAccumulationYear),
+    Math.min(firstContribSwitchYear - 1, timeline.retirementYear),
+    years.splitYear,
   ).map((step) =>
     profileSwitchFrom(
       step.year,

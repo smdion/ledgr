@@ -21,8 +21,8 @@ import {
 } from "./contribution-rows";
 import { rowPaySchedule } from "./row-pay";
 import { aggregateContributionsByCategory } from "./category-totals";
-import { configuredFields, partYearFields } from "./cap-request";
-import { specAccountOf } from "./spec-account";
+import { configuredFields, maximizePart, partYearFields } from "./cap-request";
+import { byAccount, specAccountOf } from "./spec-account";
 
 /** Context needed from the main buildEnginePayload for spec building. */
 type ProfileContributionContext = {
@@ -44,8 +44,7 @@ type ProfileContributionData = {
   employerMatchByParentCat: Map<AccountCategory, Map<string, number>>;
   /** Base-year amounts and match rates over retirement money only. */
   retirementOnly: RetirementContributionSlice;
-  salaryByPerson: Record<number, number>;
-  combinedSalary: number;
+  totalCompensation: number;
   /** Ids of rows that read $0 for want of pay this year (noPayThisYear), out of the category
    *  totals; an `incomplete` one is out of contributionSpecs too. */
   incompleteAccountIds: number[];
@@ -79,6 +78,10 @@ type ContributionInputRow = {
   /** Set by the IRS-limit cap pass; calculations read computeValue(c). */
   cappedValue?: number;
   partYear?: ContributionSpec["partYear"];
+  /** A job the plan doesn't follow that ends in the retirement year stops there (capOnYearJobs). */
+  retirementBehavior?: "stops_at_owner_retirement";
+  /** The part of the year its job is held, which its amounts are at (capOnYearJobs). */
+  yearShare?: number;
   /** Auto Maximize: the projection fills the row's room after year 0. */
   autoMaximize?: boolean | null;
 };
@@ -95,15 +98,17 @@ export function buildProfileContribData(
     salary: number;
     bonusGross?: number;
     totalComp: number;
+    ownRowsOnly?: true;
   }[],
   ctx: ProfileContributionContext,
 ): ProfileContributionData {
-  // salary: base; bonusGross: the bonus (an account takes its share when
-  // fromBonus); totalComp: always with the bonus, for the rates.
-  const totalCompensation = jobSalaries.reduce(
-    (sum, js) => sum + js.totalComp,
-    0,
-  );
+  // salary: base; bonusGross: the bonus (an account takes its share when fromBonus); totalComp:
+  // with the bonus, for the rates, which are a share of the one job each person is followed on.
+  const followed = jobSalaries.filter((js) => !js.ownRowsOnly);
+  const totalCompensation = sumBy(followed, (js) => js.totalComp);
+  const others = jobSalaries.filter((js) => js.ownRowsOnly);
+  const isOther = new Set(others.map((js) => js.job.id));
+  const ownJobs = activeJobs.filter((j) => !isOther.has(j.id));
 
   // Aggregate contributions and employer match by category
   const contributionRows: (ContributionRow & CapPassed)[] =
@@ -148,6 +153,7 @@ export function buildProfileContribData(
       job: { id: js.job.id, personId: js.job.personId },
       salary: js.salary,
       bonusGross: js.bonusGross,
+      ownRowsOnly: js.ownRowsOnly,
     })),
     ctx.limits,
   );
@@ -176,7 +182,7 @@ export function buildProfileContribData(
       let baseAnnual: number;
       let periodsPerYear: number | undefined;
 
-      const schedule = rowPaySchedule(c, activeJobs);
+      const schedule = rowPaySchedule(c, c.jobId ? activeJobs : ownJobs);
       if (schedule.incomplete) {
         specBuilderIncompleteIds.push(c.id);
         return null;
@@ -197,7 +203,7 @@ export function buildProfileContribData(
         // The same pay as a share of this person's total pay — what the
         // engine re-applies each year when it tracks salary per person.
         const personTotal = sumBy(
-          jobSalaries.filter((x) => x.job.personId === js?.job.personId),
+          followed.filter((x) => x.job.personId === js?.job.personId),
           (x) => x.totalComp,
         );
         personPayShare = safeDivide(pay, personTotal, 1);
@@ -226,10 +232,10 @@ export function buildProfileContribData(
       const contribOwner =
         resolveOwnerName(c.personId, ctx.personNameById) ?? undefined;
       const contribParentCat =
-        c.parentCategory ??
-        (c.performanceAccountId
-          ? ctx.perfCategoryMap.get(c.performanceAccountId)
-          : undefined);
+        c.parentCategory ?? byAccount(ctx.perfCategoryMap, c);
+      const behavior =
+        c.retirementBehavior ?? byAccount(ctx.perfRetirementBehaviorMap, c);
+      const scaling = byAccount(ctx.perfContributionScalingMap, c);
 
       return {
         category: cat,
@@ -250,12 +256,8 @@ export function buildProfileContribData(
         allocationPriority: c.allocationPriority,
         parentCategory: contribParentCat,
         ownership: c.ownership,
-        retirementBehavior: (c.performanceAccountId
-          ? ctx.perfRetirementBehaviorMap.get(c.performanceAccountId)
-          : undefined) as ContributionSpec["retirementBehavior"],
-        contributionScaling: (c.performanceAccountId
-          ? ctx.perfContributionScalingMap.get(c.performanceAccountId)
-          : undefined) as ContributionSpec["contributionScaling"],
+        retirementBehavior: behavior as ContributionSpec["retirementBehavior"],
+        contributionScaling: scaling as ContributionSpec["contributionScaling"],
         hsaCoverageType: c.hsaCoverageType ?? null,
         ...partYearFields(c, ctx.splitYear),
         ...configuredFields(c, method),
@@ -266,7 +268,9 @@ export function buildProfileContribData(
         ),
         matchNeedsContribution:
           c.employerMatchType === "percent_of_contribution",
-        ...(c.autoMaximize && { maximize: { weight: baseAnnual, part: 1 } }),
+        ...(c.autoMaximize && {
+          maximize: { weight: baseAnnual, part: maximizePart(c) },
+        }),
       };
     })
     .filter((spec): spec is ContributionSpec => spec !== null);
@@ -277,11 +281,6 @@ export function buildProfileContribData(
       getAllCategories().map((cat) => [cat, summaries[cat].annual]),
     ) as Record<AccountCategory, number>;
   const baseYearContributions = annuals(contribByCategory);
-
-  // Each person's one followed job's totalComp (`projectionJobs`), for display and rates.
-  const salaryByPerson: Record<number, number> = Object.fromEntries(
-    jobSalaries.map((js) => [js.job.personId, js.totalComp]),
-  );
 
   return {
     contributionSpecs,
@@ -296,8 +295,7 @@ export function buildProfileContribData(
         retirementOnly.employerMatchByCategory,
       ),
     },
-    salaryByPerson,
-    combinedSalary: totalCompensation,
+    totalCompensation,
     incompleteAccountIds: Array.from(
       new Set([...aggregationIncompleteIds, ...specBuilderIncompleteIds]),
     ),

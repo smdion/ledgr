@@ -70,7 +70,7 @@ export type ContributionSpec = {
   /** False for flat employer money (a set yearly amount, kept while contributions pause); absent = it depends on contributing. */
   matchNeedsContribution?: boolean;
   /** Auto Maximize: after year 0 the row takes its person's room left in its limit group, split
-   *  among such rows by `weight` (year-0 money), times `part` (1; a gap year's cut scales it). */
+   *  among such rows by `weight` (year-0 money), times `part` (1, or an HSA row's `yearShare`; a gap year's cut scales it). */
   maximize?: { weight: number; part: number };
 };
 

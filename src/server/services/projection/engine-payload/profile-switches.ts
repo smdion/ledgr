@@ -1,9 +1,15 @@
 /**
  * "Changes by year" rows switching Contribution and/or Salary Profile from a year: the engine's
  * `ProfileSwitch` per row plus the salary override a switched Salary Profile adds. Capped at the
- * IRS limits at each later year's ages, so one row can add further switches (catch-up room).
+ * IRS limits at each later year's ages and job dates, so one row can add further switches.
  */
-import type { CapPassHousehold } from "@/lib/pure/contributions/cap-pass";
+import type { CapRequestHousehold } from "@/lib/pure/contributions/cap-pass";
+import type { CapJob } from "@/lib/pure/contributions/cap-request";
+import {
+  capOnYearJobs,
+  lastJobStepYear,
+  yearSteps,
+} from "@/lib/pure/contributions/year-job-shares";
 import { inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import {
@@ -11,17 +17,16 @@ import {
   unreadableSalaryNotes,
 } from "@/lib/db/stored-salary-entries";
 import { getTotalCompensation } from "@/lib/pure/household/compensation";
-import { hasJobEnded } from "@/lib/pure/household/profiles";
 import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { resolveProfile } from "@/server/services/contributions/profile";
 import type { buildProfileContribData } from "@/lib/pure/contributions/profile-contrib-data";
 import { toNumber } from "@/lib/utils/numbers";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
-import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
+import { switchedEntry } from "./switched-entry";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { ProfileSwitch } from "@/lib/pure/engine/types";
 import type { RetirementData } from "./load";
-import { capAgeSteps, profileSwitchFrom } from "./age-steps";
+import { profileSwitchFrom } from "./age-steps";
 import { missingSwitchProfileWarnings } from "@/lib/pure/retirement/missing-switch-profiles";
 import type { Db } from "@/lib/db";
 
@@ -76,19 +81,15 @@ export async function loadSwitchProfiles(
   return { switchProfileMap, switchSalaryProfileMap, switchWarnings };
 }
 
-export function buildProfileSwitches<
-  TJob extends Parameters<typeof buildProfileContribData>[1][number] & {
-    personId: number;
-  },
->({
+export function buildProfileSwitches<TJob extends CapJob>({
   profileSwitchOverrides,
   switchProfileMap,
   switchSalaryProfileMap,
   data,
   activeJobs,
+  jobs,
   salaryProfileActiveMap,
   perPersonSettings,
-  currentYear,
   hasMultiplePeople,
   profileContribCtx,
   capHousehold,
@@ -101,23 +102,25 @@ export function buildProfileSwitches<
   switchSalaryProfileMap: Awaited<
     ReturnType<typeof loadSwitchProfiles>
   >["switchSalaryProfileMap"];
-  data: Pick<RetirementData, "allContribsRaw" | "allJobs">;
+  data: Pick<RetirementData, "allContribsRaw">;
+  /** Each person's one followed job (projectionJobs), and every job. */
   activeJobs: TJob[];
+  jobs: TJob[];
   salaryProfileActiveMap: SalaryProfileActiveMap;
   perPersonSettings: readonly {
     personId: number;
     salaryAnnualIncrease: string | null;
   }[];
-  currentYear: number;
   hasMultiplePeople: boolean;
   profileContribCtx: Parameters<typeof buildProfileContribData>[3];
   /** The household's cap context — each switch's rows are capped like the
    *  active profile's, on that profile's pay. */
-  capHousehold: CapPassHousehold;
-  /** The last working year (lastWorkingYear) — a switch's later
-   *  catch-up room is looked for up to here. */
+  capHousehold: CapRequestHousehold;
+  /** The last working year (lastWorkingYear); a switch's years run past it
+   *  through its jobs' dates (lastJobStepYear). */
   lastAccumulationYear: number;
 }) {
+  const currentYear = capHousehold.asOf.getFullYear();
   const perPersonSalaryAdds: {
     personId: number;
     year: number;
@@ -128,10 +131,25 @@ export function buildProfileSwitches<
     value: number;
     notes: string | undefined;
   }[] = [];
+  // Every job but the what-if ones, each person's followed job first.
+  const others = jobs.filter(
+    (j) => !j.isSpeculative && !activeJobs.includes(j),
+  );
+  const everyJob = [...activeJobs, ...others];
+  const retirementYear = lastAccumulationYear + 1;
+  const { splitYear } = profileContribCtx;
+  const split = splitYear && {
+    ...splitYear,
+    jobs: everyJob,
+    ownEnds: true as const,
+  };
+  const lastStepYear = lastJobStepYear(everyJob, retirementYear, currentYear);
+  const switchCtx = { ...profileContribCtx, splitYear: split };
   // The active Salary Profile's salaries (the only live source): the baseline
   // a switch's stored salary override is grown from below.
   const jobSalariesOn = (salaries: SalaryProfileActiveMap) =>
-    activeJobs.map((j) => ({
+    everyJob.map((j) => ({
+      ...(others.includes(j) && { ownRowsOnly: true as const }),
       job: { id: j.id, personId: j.personId },
       ...projectedJobPay(salaries, j.id, currentYear),
     }));
@@ -165,7 +183,7 @@ export function buildProfileSwitches<
     const switchSalaryEntriesByJob = salaryProfile?.salaries ?? {};
     const ownJob = activeJobs.find((j) => j.personId === override.personId);
     // Read loosely: the salary math needs only `salary`/bonus terms;
-    // ownEntryNormalized below is where the other fields' completeness counts.
+    // switchedEntry reads the other fields, from the live entry where null.
     const ownEntry = ownJob
       ? switchSalaryEntriesByJob[String(ownJob.id)]
       : undefined;
@@ -215,52 +233,14 @@ export function buildProfileSwitches<
     // Contribution side. A salary-only switch has nothing to build here.
     if (!contribProfile) continue;
 
-    // Percent-of-salary contributions use the SWITCHED comp for this person's job only.
-    // Non-comp fields (schedule, W-4, bonus date/flags) fall back to the live entry; if
-    // neither side has one, the overlay is dropped (live entry used), never hardcoded.
-    const liveOwnEntry = ownJob
-      ? salaryProfileActiveMap.get(ownJob.id)
-      : undefined;
-    const NON_COMP_FIELDS = [
-      "payPeriod",
-      "payWeek",
-      "anchorPayDate",
-      "budgetPeriodsPerMonth",
-      "w4FilingStatus",
-      "w4Box2cChecked",
-      "additionalFedWithholding",
-      "bonusMonth",
-      "bonusDayOfMonth",
-    ] as const satisfies readonly (keyof SalaryEntry)[];
-    const nonCompFields: Record<string, unknown> = {};
-    let allNonCompFieldsResolved = true;
-    for (const field of NON_COMP_FIELDS) {
-      const value = ownEntry?.[field] ?? liveOwnEntry?.[field];
-      if (value === undefined) {
-        allNonCompFieldsResolved = false;
-        break;
-      }
-      nonCompFields[field] = value;
+    // Percent-of-salary contributions use the SWITCHED comp for this person's jobs only.
+    const switchedSalaryProfileActiveMap = new Map(salaryProfileActiveMap);
+    for (const { id, personId } of everyJob) {
+      if (personId !== override.personId) continue;
+      const live = salaryProfileActiveMap.get(id);
+      const entry = switchedEntry(switchSalaryEntriesByJob[String(id)], live);
+      if (entry) switchedSalaryProfileActiveMap.set(id, entry);
     }
-    const ownEntryNormalized: SalaryEntry | undefined =
-      ownBaseSalary !== undefined &&
-      ownTotalComp !== undefined &&
-      allNonCompFieldsResolved
-        ? ({
-            salary: ownBaseSalary,
-            bonusPercent: ownEntry?.bonusPercent ?? 0,
-            bonusMultiplier: ownEntry?.bonusMultiplier ?? 1,
-            monthsInBonusYear: ownEntry?.monthsInBonusYear ?? 12,
-            // Never carry a current-year pin into projection/contribution
-            // math — see SalaryEntry.bonusOverride's docblock.
-            bonusOverride: null,
-            ...nonCompFields,
-          } as SalaryEntry)
-        : undefined;
-    const switchedSalaryProfileActiveMap =
-      ownJob && ownEntryNormalized !== undefined
-        ? new Map(salaryProfileActiveMap).set(ownJob.id, ownEntryNormalized)
-        : salaryProfileActiveMap;
     const switchJobSalaries = salaryProfile
       ? jobSalariesOn(switchedSalaryProfileActiveMap)
       : liveJobSalaries;
@@ -270,20 +250,13 @@ export function buildProfileSwitches<
     const resolved = resolveProfile(
       contribProfile,
       data.allContribsRaw,
-      activeJobs,
+      everyJob,
       switchJobSalaries,
       switchedSalaryProfileActiveMap,
     );
-    // A job that ended before the switch year began contributes nothing after the switch.
-    const yearStart = new Date(override.projectionYear, 0, 1);
-    const endedJobs = data.allJobs.filter((j) => hasJobEnded(j, yearStart));
-    const counted = resolved.activeContribs.filter(
-      (c) => !endedJobs.some((j) => j.id === c.jobId),
-    );
 
-    // The switch runs until the next Contribution Profile switch (whoever
-    // its row is for) or the last working year. A switch in the past or
-    // this year is capped at this year's ages.
+    // It runs to the next Contribution Profile switch (whoever its row is for) or `lastStepYear`,
+    // past every job's dates and retirement. One in the past or this year: this year's ages.
     const nextSwitchYear = Math.min(
       ...profileSwitchOverrides
         .filter(
@@ -294,37 +267,29 @@ export function buildProfileSwitches<
         )
         .map((o) => o.projectionYear),
     );
-    const steps = capAgeSteps(
-      counted.map((c) => ({
-        ...c,
-        accountType: c.accountType as AccountCategory,
-      })),
-      {
-        ...capHousehold,
-        activeJobs: resolved.activeJobs,
-        jobSalaries: resolved.jobSalaries,
+    const rows = resolved.activeContribs.map((c) => ({
+      ...c,
+      accountType: c.accountType as AccountCategory,
+    }));
+    const { patchedJobs, jobSalaries } = resolved;
+    const steps = yearSteps(
+      (taxYear) => {
+        const year = { ...capHousehold, taxYear, retirementYear, split };
+        return capOnYearJobs(rows, year, patchedJobs, jobSalaries);
       },
       Math.max(override.projectionYear, currentYear),
-      Math.min(nextSwitchYear - 1, lastAccumulationYear),
+      Math.min(nextSwitchYear - 1, lastStepYear),
     );
     steps.forEach((step, i) => {
-      const next = profileSwitchFrom(
-        i === 0 ? override.projectionYear : step.year,
-        step.capped,
-        resolved,
-        profileContribCtx,
-      );
+      const year = i === 0 ? override.projectionYear : step.year;
+      const next = profileSwitchFrom(year, step.capped, step, switchCtx);
       // With every row left out nothing is saved: the rate for missing pay doesn't apply.
-      if (
-        counted.length < resolved.activeContribs.length &&
-        next.contributionSpecs.length === 0
-      )
+      if (step.capped.length < rows.length && !next.contributionSpecs.length)
         next.contributionRate = 0;
       profileSwitches.push(next);
     });
   }
 
-  // Sort profile switches by year
   profileSwitches.sort((a, b) => a.year - b.year);
   return { profileSwitches, perPersonSalaryAdds, householdSalaryAdds };
 }

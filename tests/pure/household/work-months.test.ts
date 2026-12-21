@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { type EndedJobComp, jobYears } from "@/lib/pure/household/work-months";
 import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
 import { withWorkMonths } from "@/lib/pure/contributions/cap-request";
-import { capEffectiveContribs } from "@/lib/pure/contributions/cap-pass";
+import { capWithSplit } from "@/lib/pure/contributions/year-job-shares";
 import type { AccountOwnership } from "@/lib/config/enum-values";
 
 type Job = {
@@ -289,7 +289,7 @@ const row = (
   ownership,
 });
 
-/** Each row's 2027 entry, the rows capped on 120,000 of pay a job. */
+/** Each row's 2027 entry, the rows capped on 120,000 of pay a job, their parts together. */
 function entries(
   jobs: ReturnType<typeof job>[],
   rows: ReturnType<typeof row>[],
@@ -300,12 +300,12 @@ function entries(
     salary: 120_000,
     totalComp: 120_000,
   }));
-  const capped = capEffectiveContribs(rows, {
-    ...household,
-    activeJobs: jobs,
-    jobSalaries,
-  });
   const { splitYear } = jobYears(jobs, allJobs, 2027, AS_OF, salaryOf);
+  const capped = capWithSplit(
+    rows,
+    { ...household, taxYear: 2027, activeJobs: jobs, jobSalaries },
+    splitYear,
+  );
   return capped.map((r) => withWorkMonths(r, splitYear).partYear?.[2027]);
 }
 

@@ -640,7 +640,10 @@ async function midYearRetirementPay(
     accumulationOverrides: [],
     decumulationOverrides: [],
   }).projectionByYear.find((r) => r.year === 2027)!;
-  const entry = input.contributionSpecs?.[0]?.partYear?.[2027];
+  // The split year's entry, from the specs in force in it.
+  const step = input.profileSwitches?.filter((s) => s.year <= 2027).at(-1);
+  const specs = step?.contributionSpecs ?? input.contributionSpecs;
+  const entry = specs?.[0]?.partYear?.[2027];
   return {
     workPay: "workPay" in y ? (y.workPay?.total ?? 0) : 0,
     workMonths: input.retirementYearWorkMonths?.[id] ?? 0,
