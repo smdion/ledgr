@@ -11,6 +11,7 @@ import { creditByWeight } from "../individual-accounts/part-weights";
 import type { rmdIncomeByOwner } from "./decumulation-income";
 import { ownerRmdParts } from "./helpers";
 import { refreshViews } from "./settle";
+import { yearSlotRates } from "./work-pay";
 import { isPortfolio, portfolioRmdShare } from "./year-rmd-qcd";
 import type {
   DecumulationYear,
@@ -73,14 +74,8 @@ function portfolioRmdTax(
   portfolioRmd: number,
   retirementRmd: number,
 ): number {
-  const { tables } = start;
   const { filingStatus } = ctx.input;
-  const taxRates = {
-    ...start.taxRates,
-    taxBrackets: tables.grownTaxBrackets,
-    standardDeduction: tables.grownStandardDeduction,
-    ltcgBrackets: tables.grownLtcgBrackets,
-  };
+  const taxRates = yearSlotRates(start);
   const added = (rmd: number) =>
     stackedDrawCost({
       price: (besideDraw) =>

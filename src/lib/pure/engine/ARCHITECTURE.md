@@ -132,6 +132,7 @@ spending-strategies/         the eight spending strategies, each (params, input)
 | `balance-utils.ts`      | Cloning, bucket ↔ account conversions, `scopedBalances` (retirement vs all-accounts balance), penalty/exclusion subtraction. |
 | `brokerage-basis.ts`    | Cost basis per brokerage account (draws, inflows, the Retirement-group ratio).                                               |
 | `growth-application.ts` | The return rate at an age, from the plan's rate breakpoints.                                                                 |
+| `year-gains-tax.ts`     | The tax a Portfolio brokerage sale's gain adds to its year, stacked on that year's income (`yearGainsTax`).                  |
 
 **Spending strategies** — `spending-strategy.ts` dispatches by strategy key (`STRATEGY_DISPATCH`); each strategy is its own module in `spending-strategies/`, a pure `(params, input) → result`, and their shared types are `types/spending-strategy.ts`:
 

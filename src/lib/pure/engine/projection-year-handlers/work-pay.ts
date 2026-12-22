@@ -139,6 +139,20 @@ function splitYearWages(
   return taxYearWages(wages, earners);
 }
 
+/** The year's rates with its tables grown to it: brackets, deduction (65+ amounts included) and
+ *  long-term gains brackets. */
+export function yearSlotRates(
+  thisYear: Pick<DecumulationYear, "taxRates" | "tables">,
+) {
+  const { tables } = thisYear;
+  return {
+    ...thisYear.taxRates,
+    taxBrackets: tables.grownTaxBrackets,
+    standardDeduction: tables.grownStandardDeduction,
+    ltcgBrackets: tables.grownLtcgBrackets,
+  };
+}
+
 /** The tax ordinary income owes alone, with no draw, unrounded: the year's grown brackets and
  *  deduction on it. A retirement year's work months and a gap year's pay are priced here. */
 export function taxAloneOn(
@@ -147,17 +161,11 @@ export function taxAloneOn(
   thisYear: Pick<DecumulationYear, "taxRates" | "tables">,
   income: number,
 ): number {
-  const { tables } = thisYear;
   return computeTaxFromSlots({
     slots: [],
     taxableSS: income,
     balances,
-    taxRates: {
-      ...thisYear.taxRates,
-      taxBrackets: tables.grownTaxBrackets,
-      standardDeduction: tables.grownStandardDeduction,
-      ltcgBrackets: tables.grownLtcgBrackets,
-    },
+    taxRates: yearSlotRates(thisYear),
     filingStatus: ctx.input.filingStatus,
     rothTaxableGrowth: 0,
     penaltyCost: 0,

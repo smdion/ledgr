@@ -184,11 +184,6 @@
       "count": 3
     }
   },
-  "src/lib/pure/engine/projection-year-handlers/goal-draws.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "src/lib/pure/engine/projection.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1

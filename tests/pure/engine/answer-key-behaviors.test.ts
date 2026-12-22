@@ -2315,6 +2315,75 @@ describe("answer key: a planned brokerage withdrawal", () => {
   });
 });
 
+describe("answer key: a working year's sale taxed at that year's rate (IRC § 1(h), § 1411)", () => {
+  // Married filing jointly, no inflation, 2026 tax data: the 0% gains bracket ends at 98,900 of
+  // taxable income and the 15% at 613,700, and the NIIT is 3.8% of the lesser of the gains and
+  // MAGI over 250,000. Wages of 245,000 or 260,000 less any deduction sit in the 15% band.
+  const brokerage = {
+    ...acct("Ann brokerage", "brokerage", 100_000, 1, "afterTax"),
+    parentCategory: "Portfolio",
+    startingBasis: 50_000,
+  };
+  const accounts = () => [
+    acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"),
+    brokerage,
+  ];
+  const car = {
+    id: 1,
+    name: "Car",
+    targetAmount: 10_000,
+    targetYear: 2027,
+    priority: 1,
+  };
+
+  // Wages 260,000: a 10,000 goal's gain at 15% plus 3.8% (MAGI is past 250,000 by more than the
+  // gain): the sale S nets 10,000 when S − 0.188 × S ÷ 2 ≥ 10,000. S = 11,037.52, gain 5,518.76,
+  // tax 827.814 + 209.71 = 1,037.52; the brokerage ends 2027 at 88,962.48.
+  it("engine/GL1 [ENG-14] MFJ $260,000 wages: a $10,000 goal sells $11,037.52", () => {
+    const y = workingRow(
+      years(
+        { ...WORKING, currentSalary: 260_000, brokerageGoals: [car] },
+        accounts(),
+      ),
+      2027,
+    );
+    const drawn = y.brokerageGoalWithdrawals[0]!;
+    cents(
+      {
+        brokerage: y.balanceByTaxType.afterTax,
+        amount: drawn.amount,
+        taxCost: drawn.taxCost,
+      },
+      { brokerage: 88_962.48, amount: 11_037.52, taxCost: 1_037.52 },
+    );
+  });
+
+  // Wages 245,000, two planned 10,000 sales, each half gain (5,000). The first lifts MAGI to
+  // 250,000, so it pays 15% only: 750. The second stacks on it: MAGI 255,000, so 15% plus 3.8% of
+  // 5,000: 940.
+  it("engine/GL2 [ENG-14] a second sale in the year stacks on the first", () => {
+    const y = workingRow(
+      years(
+        {
+          ...WORKING,
+          currentSalary: 245_000,
+          brokerageWithdrawals: [
+            { id: "roof", year: 2027, amount: 10_000 },
+            { id: "deck", year: 2027, amount: 10_000 },
+          ],
+        },
+        accounts(),
+      ),
+      2027,
+    );
+    const [roof, deck] = y.brokerageWithdrawals!;
+    cents(
+      { roof: roof!.taxCost, deck: deck!.taxCost },
+      { roof: 750, deck: 940 },
+    );
+  });
+});
+
 describe("answer key: the standard deduction grown into 2027 (decision D12.9)", () => {
   // A 2026 standard deduction of 32,200 (MFJ, the 2026 tax data), grown
   // at 3% inflation (no 65+ add-on in this fixture). D12.9: grow year by

@@ -53,8 +53,6 @@ export const DEFAULT_PAY_PERIODS_PER_YEAR = 26;
 // Distribution Tax Rates (when the Retirement Profile stores none)
 // ---------------------------------------------------------------------------
 
-export const DEFAULT_TAX_RATE_BROKERAGE = 0.15;
-
 /** The Roth bracket target when none is set: stay in the 12% bracket. */
 export const DEFAULT_ROTH_BRACKET_TARGET = 0.12;
 

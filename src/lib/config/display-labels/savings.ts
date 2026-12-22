@@ -49,7 +49,7 @@ export function totalSavedEfundLabel(outstandingSelfLoans: number): string {
 }
 
 /** HelpTip for a brokerage goal's Withdrawal: the sale is its target plus
- *  the sale's capital-gains tax (`saleForNet`). */
+ *  the sale's capital-gains tax in its year (`saleForNet`, `yearGainsTax`). */
 export const BROKERAGE_GOAL_WITHDRAWAL_HELP =
   "The goal's target plus the capital gains tax on the sale, so the goal gets its full target after tax. Less when the brokerage holds less.";
 

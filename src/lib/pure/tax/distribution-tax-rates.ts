@@ -165,7 +165,7 @@ export function buildDistributionTaxRates({
       effectiveTraditionalRate = estimatedRate;
     }
     // The LTCG rate at retirement spending less the filing status's basic standard deduction,
-    // scaled and capped as the ordinary estimate is. Goal draws (goal-draws.ts) and a year without a filing status price
+    // scaled and capped as the ordinary estimate is. Only a plan without a filing status prices
     // gains at it; a year with one prices them with scheduleDGainsTax.
     const taxable = ltcgStackBase(
       retirementIncome,

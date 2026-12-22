@@ -514,7 +514,10 @@ describe("household: sinking funds and brokerage goals", () => {
     // Decision H6: the target is after tax, so D = 20,000 / (1 − 0.4 × 15%)
     // = 20,000 / 0.94 = 21,276.60; its gain 8,510.64 is taxed 1,276.60,
     // leaving 20,000.00.
-    cents(saleForNet(20_000, 0.6, 0.15), 21_276.6);
+    cents(
+      saleForNet(20_000, 0.6, (gain) => gain * 0.15),
+      21_276.6,
+    );
   });
 });
 

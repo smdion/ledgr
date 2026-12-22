@@ -1280,10 +1280,10 @@
         "id": "ENG-14",
         "section": "Engine",
         "computes": "Brokerage goal draws and planned withdrawals in working years",
-        "authority": "Ledgr's own rule; a goal's target is after tax, so its draw is the target ÷ (1 − gain share × rate)",
+        "authority": "IRC § 1(h) (Schedule D Tax Worksheet), § 1411; Ledgr's own rule: a goal's target is after tax, so its draw is the least sale in cents that nets it",
         "status": "Ledgr's own rule",
-        "tests": "3 test cases worked out by hand pass.",
-        "gaps": "A goal draw's tax leaves the brokerage with the draw; a planned withdrawal's tax is reported, never paid. The rate is flat: the long-term gains bracket of the Retirement budget less the basic standard deduction, not of the draw year's income, so a working year's draw can read 0% where its pay puts the gain at 15%. A planned withdrawal draws every Portfolio brokerage by balance, not the account it names, and one in a retirement year isn't drawn (the Brokerage page names it)"
+        "tests": "5 test cases worked out by hand pass.",
+        "gaps": "A goal draw's tax leaves the brokerage with the draw; a planned withdrawal's tax is reported, never paid. A sale's gain is taxed at its year's rate: stacked on the year's wages, gap-year draw and earlier sales for the long-term gains rate, plus the NIIT the sale adds and the ordinary tax on the Social Security it makes taxable (Pub 915). Without a filing status the rate is the flat brokerage rate. A planned withdrawal draws every Portfolio brokerage by balance, not the account it names, and one in a retirement year isn't drawn (the Brokerage page names it). A goal in a retirement year isn't drawn either"
       },
       {
         "id": "ENG-15",
@@ -3390,7 +3390,7 @@
       "text": [
         "- 159 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 40 more are plain arithmetic on the other figures, such as a total.",
-        "- 78 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 410 pass and 10 are known to fail today."
+        "- 78 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 412 pass and 10 are known to fail today."
       ]
     },
     {
