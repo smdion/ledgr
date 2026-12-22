@@ -6,7 +6,11 @@ import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import type { ProjectionState } from "../projection-table-types";
 import { inflationRangeText } from "@/lib/config/display-labels/retirement-projection";
-import { BLENDED_RETURN_TILE } from "@/lib/config/display-labels/simulation";
+import {
+  BLENDED_RETURN_TILE,
+  LIFETIME_RETURN_TILE,
+} from "@/lib/config/display-labels/simulation";
+import type { PlanYear } from "@/lib/utils/plan-year";
 import { inflationTileTip } from "@/lib/config/display-labels/simulation-results";
 import { SIMULATION_RUN_LABELS } from "@/lib/config/display-labels/simulation-runs";
 import {
@@ -34,6 +38,8 @@ export type SimulationRateTilesProps = {
   /** The engine's Guardrails anchor (`anchors`), else the first-year rate (yearOneRate). */
   rate: number | null;
   anchors: boolean;
+  /** The plan's last year with every person's age; none before the plan's first row loads. */
+  lastYear: PlanYear | undefined;
 };
 
 export function SimulationRateTiles({
@@ -41,6 +47,7 @@ export function SimulationRateTiles({
   mixLines,
   rate,
   anchors,
+  lastYear,
 }: SimulationRateTilesProps) {
   return (
     <>
@@ -62,6 +69,19 @@ export function SimulationRateTiles({
           {BLENDED_RETURN_TILE.caption}
         </div>
         <div className="text-micro text-faint">{BLENDED_RETURN_TILE.unit}</div>
+      </div>
+      <div className="text-center">
+        <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">
+          {formatPercent(si.lifetimeMedianRate, 2)}
+          <HelpTip
+            maxWidth={280}
+            lines={LIFETIME_RETURN_TILE.tip(lastYear?.label ?? null)}
+          />
+        </div>
+        <div className="text-micro text-faint">
+          {LIFETIME_RETURN_TILE.caption(lastYear?.year ?? null)}
+        </div>
+        <div className="text-micro text-faint">{LIFETIME_RETURN_TILE.unit}</div>
       </div>
       <div className="text-center">
         <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">

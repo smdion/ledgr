@@ -54,6 +54,7 @@ function baseState(overrides: Partial<ProjectionState> = {}): ProjectionState {
           inflationRisk: { meanRate: 0.025, stdDev: 0.01 },
           assetClasses: [],
           currentAllocation: {},
+          lifetimeMedianRate: 0.06,
           returns: { source: "history", unusedBecause: null },
           computedAt: null,
         },
@@ -62,6 +63,8 @@ function baseState(overrides: Partial<ProjectionState> = {}): ProjectionState {
     setShowAssumptions: vi.fn(),
     runMonteCarlo: vi.fn(),
     runCoastFireSimulation: vi.fn(),
+    yearOfAge: (age: number) => 2026 + age - 40,
+    planYearOf: (year: number) => ({ year, ages: [], label: String(year) }),
     clearProjectionCacheMutation,
     ...overrides,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

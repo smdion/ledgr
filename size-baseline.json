@@ -177,7 +177,7 @@
     "src/components/retirement-projection/simulation/mc-scenario-section.tsx": 84,
     "src/components/retirement-projection/simulation/mc-simulation-assumptions.tsx": 139,
     "src/components/retirement-projection/simulation/mc-simulation-types.ts": 29,
-    "src/components/retirement-projection/simulation/projection-mc-results.tsx": 101,
+    "src/components/retirement-projection/simulation/projection-mc-results.tsx": 83,
     "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 103,
     "src/components/retirement-projection/spending-stability-chart.tsx": 459,
     "src/components/retirement-projection/strategy-analyzer.tsx": 156,

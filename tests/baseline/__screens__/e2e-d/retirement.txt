@@ -32,6 +32,9 @@ BalancedReturns: Market history (1961–2026)?Tax-aware?
 3.76%?
 compound growth today
 a typical run
+3.30%?
+compound growth, now to 2073
+a typical run
 8.48%?
 volatility
 8–19%

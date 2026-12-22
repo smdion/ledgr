@@ -92,6 +92,18 @@ export const BLENDED_RETURN_TILE = {
     "Same for every trial and every withdrawal strategy: strategies decide how much gets spent, not how the portfolio itself performs.",
 } as const;
 
+/** The growth tile for the whole plan: the typical run's yearly rates compounded from now to the
+ *  plan's last year (a plan-wide year, with every person's age in the tip). */
+export const LIFETIME_RETURN_TILE = {
+  caption: (lastYear: number | null) =>
+    `compound growth, now to ${lastYear ?? "plan end"}`,
+  unit: "a typical run",
+  tip: (lastYear: string | null) => [
+    `What a typical run compounds at a year from now to ${lastYear ?? "the plan's last year"}, including your plan's inflation.`,
+    "It compounds each year's typical rate, and every year counts the same, whatever the balance. Today's growth rate beside it is this year's alone.",
+  ],
+} as const;
+
 /** What the Simulation runs on: a glide path is only a mix, so no stored text describes it, and a
  *  pick with rates of its own says so. Which class figures apply is the "Your figures" badge's to
  *  say. */

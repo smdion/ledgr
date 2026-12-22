@@ -65,6 +65,7 @@ function baseInputs(
       },
     ],
     currentAllocation: { 1: 1 },
+    lifetimeMedianRate: 0.06,
     glidePathAges: [45],
     glidePath: [{ age: 45, allocations: { 1: 1 } }],
     preset: "default",

@@ -21,6 +21,8 @@ const inputs = (returns: {
   hasAssetClassOverrides: false,
   assetClasses: [{ id: 1, name: "US Stock", meanReturn: 0.08, stdDev: 0.15 }],
   currentAllocation: { 1: 1 },
+  lifetimeMedianRate: 0.0612,
+  blendedMedianRate: 0.075,
   blendedReturn: 0.08,
   blendedVol: 0.15,
   inflationRate: 0.025,
@@ -30,7 +32,10 @@ const inputs = (returns: {
   computedAt: null,
 });
 
-function renderBar(returns: Parameters<typeof inputs>[0]) {
+function renderBar(
+  returns: Parameters<typeof inputs>[0],
+  lastYear?: { year: number; label: string },
+) {
   render(
     <SimulationBar
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the fields the bar reads
@@ -46,9 +51,26 @@ function renderBar(returns: Parameters<typeof inputs>[0]) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the fields the bar reads
       clearProjectionCacheMutation={{ isPending: false } as any}
       setShowAssumptions={vi.fn()}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the fields the bar reads
+      lastYear={lastYear as any}
     />,
   );
 }
+
+describe("the Simulation bar's growth tiles", () => {
+  it("shows today's rate and the plan's compounded rate to its last year", () => {
+    renderBar(
+      { source: "history", unusedBecause: null },
+      { year: 2086, label: "2086 (Alex 90, Sam 86)" },
+    );
+    expect(screen.getByText("7.50%")).toBeInTheDocument();
+    expect(screen.getByText("compound growth today")).toBeInTheDocument();
+    expect(screen.getByText("6.12%")).toBeInTheDocument();
+    expect(
+      screen.getByText("compound growth, now to 2086"),
+    ).toBeInTheDocument();
+  });
+});
 
 describe("the Simulation bar's Returns pick", () => {
   it.each(["history", "forecast"] as const)(

@@ -11,6 +11,11 @@ import {
   returnRatesByAge,
 } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
+import { lifetimeMedianRate } from "@/lib/pure/simulation/lifetime-rate";
+import {
+  planEndAge,
+  type PlanAges,
+} from "@/lib/pure/household/household-timeline";
 import { classFigures, correlationSources } from "./class-figures";
 import {
   growthRateSource,
@@ -34,7 +39,7 @@ export function growthToday(
     age: number;
     assetClasses: GrowthModel["assetClasses"];
     centreRates: Rates | undefined;
-    plan: { returnRates: Rates; inflationRate: number };
+    plan: PlanAges & { returnRates: Rates; inflationRate: number };
     overrides: readonly AssetClassOverride[] | undefined;
   },
 ) {
@@ -72,6 +77,16 @@ export function growthToday(
       withCompoundedReturn(c, inflationRate),
     ),
     currentAllocation,
+    /** What a typical run compounds at from this age to the plan's last year. */
+    lifetimeMedianRate: lifetimeMedianRate({
+      fromAge: age,
+      toAge: planEndAge(run.plan),
+      assetClasses,
+      correlations: model.correlations,
+      glidePath: model.mix,
+      centreRates,
+      inflationRate,
+    }),
     /** The profile's Returns pick, and why this run doesn't take it. */
     returns: returnsOf(model),
     blendedReturn: shown.expectedReturn,

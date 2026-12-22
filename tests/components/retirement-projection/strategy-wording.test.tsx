@@ -37,6 +37,7 @@ const inputs = (withdrawalStrategy: string) => ({
   hasAssetClassOverrides: false,
   assetClasses: [{ id: 1, name: "US Stock", meanReturn: 0.08, stdDev: 0.15 }],
   currentAllocation: { 1: 1 },
+  lifetimeMedianRate: 0.06,
   blendedReturn: 0.08,
   blendedVol: 0.15,
   inflationRate: 0.025,

@@ -1,8 +1,7 @@
 "use client";
 
 /** Monte Carlo results — loading spinner, errors, warnings and compact summary bar. */
-import { trpc } from "@/lib/trpc";
-import { toast } from "@/lib/hooks/use-toast";
+import { useClearProjectionCache } from "./use-clear-projection-cache";
 import { EngineWarnings } from "../engine-warnings";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import type { ProjectionState } from "../projection-table-types";
@@ -22,8 +21,12 @@ export function McResultsSection({ state }: { state: ProjectionState }) {
     clearProjectionCacheMutation,
     deflate,
     dollarMode,
+    planYearOf,
+    yearOfAge,
   } = state;
-  const utils = trpc.useUtils();
+  const handleClearCache = useClearProjectionCache(
+    clearProjectionCacheMutation,
+  );
   const notConfigured =
     mcQuery.data && "notConfigured" in mcQuery.data
       ? mcQuery.data.notConfigured
@@ -31,30 +34,6 @@ export function McResultsSection({ state }: { state: ProjectionState }) {
 
   if (projectionMode !== "monteCarlo") return null;
   const holding = simulationLoading || !result;
-
-  const handleClearCache = () => {
-    // Whole-table wipe (no per-household scoping column exists) — confirm
-    // since it affects every cached projection, not just this page's.
-    if (
-      !window.confirm(
-        "Clear all cached projection results? Every projection page will recompute on next load.",
-      )
-    ) {
-      return;
-    }
-    clearProjectionCacheMutation.mutate(undefined, {
-      onSuccess: (data) => {
-        toast(`Cleared ${data.cleared} cached row(s).`, "success");
-        // Clearing the server-side projection_cache doesn't touch this tab's
-        // client query cache; invalidate so the page refetches and shows
-        // fresh results.
-        void utils.projection.invalidate();
-      },
-      onError: (err) => {
-        toast(`Failed to clear cache: ${err.message}`, "error");
-      },
-    });
-  };
 
   return (
     <div className="space-y-3">
@@ -86,6 +65,9 @@ export function McResultsSection({ state }: { state: ProjectionState }) {
               handleClearCache={handleClearCache}
               clearProjectionCacheMutation={clearProjectionCacheMutation}
               setShowAssumptions={setShowAssumptions}
+              lastYear={planYearOf(
+                yearOfAge(mcQuery.data.simulationInputs.endAge),
+              )}
             />
           </div>
         </>

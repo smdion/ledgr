@@ -2,6 +2,7 @@
 import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { RETURNS_PICK_LABELS } from "@/lib/config/display-labels/simulation";
+import type { PlanYear } from "@/lib/utils/plan-year";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { ControlZone } from "../pill-btn";
@@ -31,6 +32,8 @@ export type SimulationBarProps = {
   handleClearCache: () => void;
   clearProjectionCacheMutation: ProjectionState["clearProjectionCacheMutation"];
   setShowAssumptions: ProjectionState["setShowAssumptions"];
+  /** The plan's last year with every person's age; none before the plan's first row loads. */
+  lastYear?: PlanYear;
 };
 
 /** The Simulation bar: the preset, the stat tiles and the run controls. */
@@ -45,6 +48,7 @@ export function SimulationBar({
   handleClearCache,
   clearProjectionCacheMutation,
   setShowAssumptions,
+  lastYear,
 }: SimulationBarProps) {
   // The first retirement year that spends: its `spending` (under the active strategy and
   // overrides), as a rate a year, feeds the first-year spending tile.
@@ -141,6 +145,7 @@ export function SimulationBar({
             mixLines={mixLines}
             rate={rate}
             anchors={anchor !== null}
+            lastYear={lastYear}
           />
           <SimulationRunTiles
             firstDecumYear={firstDecumYear}

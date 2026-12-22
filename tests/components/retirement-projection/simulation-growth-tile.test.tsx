@@ -17,6 +17,7 @@ vi.mock("@/components/ui/help-tip", () => ({
 const inputs = {
   blendedReturn: 0.0895,
   blendedMedianRate: 0.0812,
+  lifetimeMedianRate: 0.0701,
   blendedVol: 0.15,
 };
 
@@ -29,6 +30,7 @@ describe("the Simulation's growth tile", () => {
         mixLines={["100% US Stock"]}
         rate={null}
         anchors={false}
+        lastYear={undefined}
       />,
     );
     const caption = screen.getByText(BLENDED_RETURN_TILE.caption);
