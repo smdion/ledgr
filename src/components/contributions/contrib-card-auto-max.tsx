@@ -9,8 +9,6 @@ import {
 type AutoMaxProps = {
   contribution: ContributionCardProps["contrib"];
   annualLimit: ContributionCardProps["annualLimit"];
-  salary: ContributionCardProps["salary"];
-  periodsPerYear: ContributionCardProps["periodsPerYear"];
   readOnly: ContributionCardProps["readOnly"];
   onToggleAutoMax: NonNullable<ContributionCardProps["onToggleAutoMax"]>;
 };
@@ -95,13 +93,11 @@ function autoMaxedLine(
 export function AutoMax({
   contribution: c,
   annualLimit,
-  salary,
-  periodsPerYear,
   readOnly,
   onToggleAutoMax,
 }: AutoMaxProps) {
   const currentValue = Number(c.contributionValue);
-  const view = autoMaxView({ row: c, salary, periodsPerYear });
+  const view = autoMaxView({ row: c });
   if (!view.hasIrsLimit) return null;
   const automaxPreview: Preview | null = view.target
     ? targetPreview(view.target)

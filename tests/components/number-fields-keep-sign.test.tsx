@@ -103,8 +103,6 @@ const contribution = (save: Save, over: Partial<RawContrib> = {}) => {
       onToggleAutoMax={vi.fn()}
       onDeleteContribution={vi.fn()}
       _methodLabel={(m: string) => m}
-      salary={100_000}
-      periodsPerYear={26}
       annualLimit={23_000}
       employerMatchAnnual={0}
     />

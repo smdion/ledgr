@@ -43,8 +43,6 @@ export function ContributionsSection({
   coverageNote,
   coverageNoteGroup,
   otherJointContribs,
-  salary,
-  periodsPerYear,
   isExpanded,
   onToggleExpand,
   sharedGroupOrder,
@@ -74,8 +72,6 @@ export function ContributionsSection({
   coverageNote?: string;
   coverageNoteGroup?: string;
   otherJointContribs?: JointContrib[];
-  salary?: number;
-  periodsPerYear?: number;
   isExpanded: boolean;
   onToggleExpand: () => void;
   sharedGroupOrder?: string[];
@@ -255,8 +251,6 @@ export function ContributionsSection({
                         onDeleteContribution={onDeleteContrib}
                         onUpdateInstitution={onUpdateInstitution}
                         _methodLabel={methodLabel}
-                        salary={salary}
-                        periodsPerYear={periodsPerYear}
                         annualLimit={pcd?.limit}
                         employerMatchAnnual={pcd?.employerMatchAnnual ?? 0}
                         readOnly={readOnly}

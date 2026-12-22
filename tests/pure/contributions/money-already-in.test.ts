@@ -127,12 +127,7 @@ function suggestion(h: Household, rowId: number) {
     new Map(),
   );
   const r = capped.find((c) => c.id === rowId)!;
-  const own = h.jobs.find((j) => j.id === r.jobId);
-  return autoMaxView({
-    row: r,
-    salary: own ? h.pay[own.id] : undefined,
-    periodsPerYear: own ? 12 : undefined,
-  });
+  return autoMaxView({ row: r });
 }
 
 /** Jordan, 40: an old job's 401(k) took $4,000 a month January to May ($20,000), and a

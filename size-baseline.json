@@ -44,12 +44,12 @@
     "src/app/(dashboard)/versions/versions-content.tsx": 287,
     "src/components/budget/budget-summary-table.tsx": 565,
     "src/components/contributions/contrib-account-form.tsx": 592,
-    "src/components/contributions/contrib-card.tsx": 356,
+    "src/components/contributions/contrib-card.tsx": 352,
     "src/components/contributions/contribution-accounts-card.tsx": 641,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 648,
     "src/components/contributions/contribution-accounts.tsx": 415,
     "src/components/contributions/contribution-snapshot.tsx": 562,
-    "src/components/contributions/contributions-section.tsx": 404,
+    "src/components/contributions/contributions-section.tsx": 398,
     "src/components/dashboard/contributions-card.tsx": 480,
     "src/components/dashboard/linked-balance-card.tsx": 426,
     "src/components/dashboard/living-costs-card.tsx": 592,
@@ -85,7 +85,7 @@
     "src/components/onboarding/wizard-navigation.ts": 120,
     "src/components/onboarding/wizard-saves.ts": 144,
     "src/components/onboarding/wizard-state.ts": 32,
-    "src/components/paycheck/person-paycheck.tsx": 440,
+    "src/components/paycheck/person-paycheck.tsx": 438,
     "src/components/performance/update-performance-form.tsx": 847,
     "src/components/performance/year-row.tsx": 717,
     "src/components/portfolio/account-live-data.tsx": 346,
@@ -563,7 +563,7 @@
       "ContributionSnapshot.map().map()": 310
     },
     "src/components/contributions/contributions-section.tsx": {
-      "ContributionsSection": 370
+      "ContributionsSection": 364
     },
     "src/components/contributions/use-contribution-accounts-mutations.ts": {
       "useContributionAccountsMutations": 271
@@ -665,7 +665,7 @@
       "PaystubCheck": 195
     },
     "src/components/paycheck/person-paycheck.tsx": {
-      "PersonPaycheck": 348
+      "PersonPaycheck": 346
     },
     "src/components/performance/account-notes-dialog.tsx": {
       "AccountNotesDialog": 195

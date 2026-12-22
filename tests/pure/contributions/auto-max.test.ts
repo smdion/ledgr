@@ -40,13 +40,10 @@ const base: AutoMaxInput = {
       reason: null,
     },
   },
-  salary: 100_000,
-  periodsPerYear: 26,
 };
-const withRow = (
-  row: Partial<AutoMaxInput["row"]>,
-  input: Partial<AutoMaxInput> = {},
-): AutoMaxInput => ({ ...base, ...input, row: { ...base.row, ...row } });
+const withRow = (row: Partial<AutoMaxInput["row"]>): AutoMaxInput => ({
+  row: { ...base.row, ...row },
+});
 
 describe("autoMaxView", () => {
   it("sizes a percent of salary in whole percents, rounded down", () => {
@@ -116,18 +113,6 @@ describe("autoMaxView", () => {
     const view = autoMaxView(withRow({ yearUnit: undefined }));
     expect(view.target).toBeNull();
     expect(view.currentThisYear).toBeUndefined();
-  });
-
-  it("has no target for a method it can't size", () => {
-    expect(autoMaxView(withRow({}, { salary: 0 })).target).toBeNull();
-    expect(
-      autoMaxView(
-        withRow(
-          { contributionMethod: "fixed_per_period", maxValue: 100 },
-          { periodsPerYear: undefined },
-        ),
-      ).target,
-    ).toBeNull();
   });
 
   it("says when the other money on the limit fills it", () => {

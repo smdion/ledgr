@@ -44,8 +44,6 @@ export function ContributionCard({
   onDeleteContribution,
   onUpdateInstitution,
   _methodLabel,
-  salary,
-  periodsPerYear,
   annualLimit,
   employerMatchAnnual = 0,
   readOnly,
@@ -345,8 +343,6 @@ export function ContributionCard({
         <AutoMax
           contribution={c}
           annualLimit={annualLimit}
-          salary={salary}
-          periodsPerYear={periodsPerYear}
           readOnly={readOnly}
           onToggleAutoMax={onToggleAutoMax}
         />

@@ -20,9 +20,6 @@ export type AutoMaxRow = Pick<
 
 export type AutoMaxInput = {
   row: AutoMaxRow;
-  /** The row's job's yearly pay and checks, for the yearly figures shown. */
-  salary: number | undefined;
-  periodsPerYear: number | undefined;
 };
 
 /** The contribution that fills the room left, beside the current one. */
@@ -40,7 +37,7 @@ export type AutoMaxTarget = {
 export type AutoMaxView = {
   /** The account type has an IRS limit; without one there's no auto-max. */
   hasIrsLimit: boolean;
-  /** Null when there's no room, no bound, or the method can't be sized. */
+  /** Null when there's no room or no bound. */
   target: AutoMaxTarget | null;
   /** No room is left, and other money on the limit fills it. */
   limitUsedByOthers: boolean;
@@ -56,42 +53,21 @@ const floorToCent = (amount: number) => Math.floor(amount * 100) / 100;
 const targetOf = (method: ContributionMethod, most: number) =>
   method === "percent_of_salary" ? Math.floor(most) : floorToCent(most);
 
-const perYearOf = (
-  method: ContributionMethod,
-  periodsPerYear: number | undefined,
-) =>
-  method === "fixed_per_period"
-    ? periodsPerYear
-    : method === "fixed_monthly"
-      ? 12
-      : 1;
-
 function sizeTarget(input: AutoMaxInput, most: number): AutoMaxTarget | null {
-  const { salary, periodsPerYear } = input;
   const { contributionMethod: method, yearUnit } = input.row;
   if (yearUnit === undefined) return null; // the pass gives a most and a unit together
   const current = Number(input.row.contributionValue);
   const target = targetOf(method, most);
-  if (method === "percent_of_salary") {
-    if (!salary || salary <= 0) return null;
-    return {
-      method,
-      current,
-      currentThisYear: current * yearUnit,
-      target,
-      targetThisYear: target * yearUnit,
-      wouldChange: target !== current,
-    };
-  }
-  const perYear = perYearOf(method, periodsPerYear);
-  if (!perYear) return null;
   return {
     method,
     current,
     currentThisYear: current * yearUnit,
     target,
     targetThisYear: target * yearUnit,
-    wouldChange: Math.abs(target - current) > 0.01,
+    wouldChange:
+      method === "percent_of_salary"
+        ? target !== current
+        : Math.abs(target - current) > 0.01,
   };
 }
 
