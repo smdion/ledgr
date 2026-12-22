@@ -16,8 +16,8 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Married filing separately, which isn't a supported filing status.",
   // TAX-01 Gaps: no credits.
   "Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.",
-  // LIM-06: the cap pass counts every job; pay follows one.
-  "Two jobs at once for one person: the contribution limits count every job, but pay follows one job at a time.",
+  // LIM-06: the cap pass and this year's taxes count every job; the Projection follows one.
+  "Two jobs at once for one person: the contribution limits and this year's taxes count every job, but the Projection follows one job per person.",
   // TAX-03, TAX-21: the §63(f) blindness add-on.
   "The extra standard deduction for blindness.",
   // LIM-06, LIM-18 Gaps.

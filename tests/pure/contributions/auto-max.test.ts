@@ -27,6 +27,7 @@ const base: AutoMaxInput = {
     contributionMethod: "percent_of_salary",
     contributionValue: "10",
     maxValue: 16.5,
+    yearUnit: 1_000,
     othersInGroup: 5_000,
     cap: {
       group: "401k",
@@ -52,11 +53,19 @@ describe("autoMaxView", () => {
     expect(autoMaxView(base).target).toEqual({
       method: "percent_of_salary",
       current: 10,
-      currentAnnual: 10_000,
+      currentThisYear: 10_000,
       target: 16,
-      targetAnnual: 16_000,
+      targetThisYear: 16_000,
       wouldChange: true,
     });
+  });
+
+  it("shows this year's money from the pass's unit, not a whole year of pay", () => {
+    // The 10% now puts in 10 units of $600 this year; the 7% target, $4,200.
+    const view = autoMaxView(withRow({ maxValue: 7.5, yearUnit: 600 }));
+    expect(view.target?.currentThisYear).toBe(6_000);
+    expect(view.target?.targetThisYear).toBe(4_200);
+    expect(view.currentThisYear).toBe(6_000);
   });
 
   it("sizes a per-paycheck amount to the cent, rounded down", () => {
@@ -65,17 +74,18 @@ describe("autoMaxView", () => {
         contributionMethod: "fixed_per_period",
         contributionValue: "692.3",
         maxValue: 692.309,
+        yearUnit: 26,
       }),
     );
     expect(view.target).toEqual({
       method: "fixed_per_period",
       current: 692.3,
-      currentAnnual: 692.3 * 26,
+      currentThisYear: 692.3 * 26,
       target: 692.3,
-      targetAnnual: 692.3 * 26,
+      targetThisYear: 692.3 * 26,
       wouldChange: false,
     });
-    expect(view.currentAnnual).toBe(692.3 * 26);
+    expect(view.currentThisYear).toBe(692.3 * 26);
   });
 
   it("sizes a monthly amount and an annual one", () => {
@@ -84,20 +94,28 @@ describe("autoMaxView", () => {
         contributionMethod: "fixed_monthly",
         contributionValue: "1000",
         maxValue: 1_500,
+        yearUnit: 12,
       }),
     );
     expect(monthly.target?.target).toBe(1_500);
-    expect(monthly.target?.targetAnnual).toBe(18_000);
-    expect(monthly.currentAnnual).toBe(12_000);
+    expect(monthly.target?.targetThisYear).toBe(18_000);
+    expect(monthly.currentThisYear).toBe(12_000);
     const annual = autoMaxView(
       withRow({
         contributionMethod: "fixed_annual",
         contributionValue: "18000",
         maxValue: 18_000,
+        yearUnit: 1,
       }),
     );
     expect(annual.target?.target).toBe(18_000);
     expect(annual.target?.wouldChange).toBe(false);
+  });
+
+  it("has no target and no money this year without the cap pass's unit", () => {
+    const view = autoMaxView(withRow({ yearUnit: undefined }));
+    expect(view.target).toBeNull();
+    expect(view.currentThisYear).toBeUndefined();
   });
 
   it("has no target for a method it can't size", () => {

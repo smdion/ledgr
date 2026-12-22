@@ -78,6 +78,7 @@ const baseContrib: RawContrib = {
   performanceAccountId: null,
   // The cap pass's room: 23% of $100,000 fills the $23,000 limit.
   maxValue: 23,
+  yearUnit: 1_000,
   othersInGroup: 0,
 };
 
@@ -178,7 +179,9 @@ describe("ContribCard", () => {
       />,
     );
     expect(
-      screen.getByText("Set to 5% of salary ($5,000/yr toward $23,000 limit)"),
+      screen.getByText(
+        "Set to 5% of salary ($5,000 this year toward $23,000 limit)",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -188,6 +191,7 @@ describe("ContribCard", () => {
       contributionMethod: "fixed_per_period" as const,
       contributionValue: "500",
       maxValue: 23000 / 26,
+      yearUnit: 26,
     };
     const { unmount } = render(
       <ContributionCard {...defaultProps} contrib={perPaycheck} />,
@@ -203,7 +207,7 @@ describe("ContribCard", () => {
     );
     expect(
       screen.getByText(
-        /^Set to \$500(\.00)?\/paycheck \(\$13,000\/yr toward \$23,000 limit\)$/,
+        /^Set to \$500(\.00)?\/paycheck \(\$13,000 this year toward \$23,000 limit\)$/,
       ),
     ).toBeInTheDocument();
   });
@@ -217,6 +221,18 @@ describe("ContribCard", () => {
       />,
     );
     expect(screen.getByText(/→ 3% of salary/)).toBeInTheDocument();
+  });
+
+  it("shows the money put in this year, not a whole year at the rate", () => {
+    // $20,000 already in; $60,000 of pay left (a unit of $600) leaves room for 7% = $4,200.
+    render(
+      <ContributionCard
+        {...defaultProps}
+        contrib={{ ...baseContrib, maxValue: 7.5, yearUnit: 600 }}
+      />,
+    );
+    expect(screen.getByText("5% ($3,000 this year)")).toBeInTheDocument();
+    expect(screen.getByText("7% ($4,200 this year)")).toBeInTheDocument();
   });
 
   it("calls onUpdateContrib when contribution value is changed via method dropdown", () => {

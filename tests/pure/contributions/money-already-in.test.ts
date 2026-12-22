@@ -157,6 +157,12 @@ describe("the Auto Maximize suggestion counts money already in this year", () =>
     expect(suggestion(jordan, 21).target?.target).toBe(7);
   });
 
+  it("the card shows this year's money: 7% puts in $4,200, 5% now puts in $3,000", () => {
+    const target = suggestion(jordan, 21).target;
+    expect(target?.targetThisYear).toBeCloseTo(4_200, 2);
+    expect(target?.currentThisYear).toBeCloseTo(3_000, 2);
+  });
+
   it("at 50 the catch-up adds its room: $12,500 on $60,000 is 20%", () => {
     const older = { ...jordan, people: [{ id: 1, birthYear: YEAR - 52 }] };
     expect(suggestion(older, 21).target?.target).toBe(20);

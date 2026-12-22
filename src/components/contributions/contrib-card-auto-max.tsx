@@ -25,14 +25,14 @@ type Preview = {
 /** The preview's text for a contribution that fills the room left. */
 function targetPreview(t: AutoMaxTarget): Preview {
   const { wouldChange } = t;
-  const yearly = (perUnit: string, annual: number) =>
-    `${perUnit} (${formatCurrency(annual)}/yr)`;
+  const yearly = (perUnit: string, thisYear: number) =>
+    `${perUnit} (${formatCurrency(thisYear, 0)} this year)`;
   switch (t.method) {
     case "percent_of_salary":
       return {
         label: `${t.target}% of salary`,
-        current: yearly(`${t.current}%`, t.currentAnnual),
-        target: yearly(`${t.target}%`, t.targetAnnual),
+        current: yearly(`${t.current}%`, t.currentThisYear),
+        target: yearly(`${t.target}%`, t.targetThisYear),
         wouldChange,
       };
     case "fixed_per_period":
@@ -40,45 +40,55 @@ function targetPreview(t: AutoMaxTarget): Preview {
         label: `${formatCurrency(t.target)}/paycheck`,
         current: yearly(
           `${formatCurrency(t.current)}/paycheck`,
-          t.currentAnnual,
+          t.currentThisYear,
         ),
-        target: yearly(`${formatCurrency(t.target)}/paycheck`, t.targetAnnual),
+        target: yearly(
+          `${formatCurrency(t.target)}/paycheck`,
+          t.targetThisYear,
+        ),
         wouldChange,
       };
     case "fixed_monthly":
       return {
         label: `${formatCurrency(t.target)}/month`,
-        current: yearly(`${formatCurrency(t.current)}/month`, t.currentAnnual),
-        target: yearly(`${formatCurrency(t.target)}/month`, t.targetAnnual),
+        current: yearly(
+          `${formatCurrency(t.current)}/month`,
+          t.currentThisYear,
+        ),
+        target: yearly(`${formatCurrency(t.target)}/month`, t.targetThisYear),
         wouldChange,
       };
     case "fixed_annual":
       return {
         label: formatCurrency(t.target),
-        current: `${formatCurrency(t.current)}/yr`,
-        target: `${formatCurrency(t.target)}/yr`,
+        current: `${formatCurrency(t.currentThisYear, 0)} this year`,
+        target: `${formatCurrency(t.targetThisYear, 0)} this year`,
         wouldChange,
       };
   }
 }
 
-/** The line under an auto-maxed contribution: its value, a year of it, and
- *  the limit. */
+/** The line under an auto-maxed contribution: its value, what it puts in this
+ *  year, and the limit. */
 function autoMaxedLine(
   method: string,
   currentValue: number,
-  currentAnnual: number,
+  currentThisYear: number | undefined,
   annualLimit: number | undefined,
 ): string {
-  const toward = `/yr toward ${formatCurrency(annualLimit!, 0)} limit`;
-  const annual = formatCurrency(currentAnnual, 0);
+  const limit = formatCurrency(annualLimit!, 0);
+  // Without the cap pass's unit the money this year is unknown: the line names the value only.
+  const thisYear =
+    currentThisYear === undefined
+      ? ""
+      : ` (${formatCurrency(currentThisYear, 0)} this year toward ${limit} limit)`;
   if (method === "percent_of_salary")
-    return `Set to ${formatPercent(currentValue / 100)} of salary (${annual}${toward})`;
+    return `Set to ${formatPercent(currentValue / 100)} of salary${thisYear}`;
   if (method === "fixed_per_period")
-    return `Set to ${formatCurrency(currentValue)}/paycheck (${annual}${toward})`;
+    return `Set to ${formatCurrency(currentValue)}/paycheck${thisYear}`;
   if (method === "fixed_monthly")
-    return `Set to ${formatCurrency(currentValue)}/month (${annual}${toward})`;
-  return `Set to ${formatCurrency(currentValue, 0)}${toward}`;
+    return `Set to ${formatCurrency(currentValue)}/month${thisYear}`;
+  return `Set to ${formatCurrency(currentValue, 0)}${thisYear}`;
 }
 
 /** The IRS-limit card's auto-max toggle and its preview. */
@@ -152,7 +162,7 @@ export function AutoMax({
           {autoMaxedLine(
             c.contributionMethod,
             currentValue,
-            view.currentAnnual,
+            view.currentThisYear,
             annualLimit,
           )}
         </p>

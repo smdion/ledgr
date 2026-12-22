@@ -339,7 +339,7 @@ Itemized deductions: every year takes the standard deduction.
 Standard Medicare Part B and D premiums: only the income-based surcharge is counted, so put the premiums in your Retirement budget.
 Married filing separately, which isn't a supported filing status.
 Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.
-Two jobs at once for one person: the contribution limits count every job, but pay follows one job at a time.
+Two jobs at once for one person: the contribution limits and this year's taxes count every job, but the Projection follows one job per person.
 The extra standard deduction for blindness.
 Payroll stopping at the 401(k) limit, and an employer's match true-up: a year's contributions are spread over all its paychecks.
 HSA coverage after a job ends (COBRA or a spouse's plan): the HSA limit ends with the job's HSA.
