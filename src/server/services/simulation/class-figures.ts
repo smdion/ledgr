@@ -1,6 +1,8 @@
-/** Where a run's asset class figures come from, as the screen says it: market history, and the
- *  classes that hold the household's own numbers instead. */
+/** Where a run's asset class figures come from, as the screen says it: market history or
+ *  Vanguard's forecast, and the classes that hold the household's own numbers instead. */
+import { CLASS_FORECAST_SOURCE } from "@/lib/config/class-forecasts";
 import { CLASS_HISTORY_MIX_SOURCE } from "@/lib/config/class-history";
+import type { ReturnSource } from "@/lib/constants/return-source";
 import {
   CLASS_CORRELATIONS,
   CORRELATION_ESTIMATE_SOURCE,
@@ -14,10 +16,16 @@ import type {
   StoredAssetClass,
 } from "./household-assumptions";
 
+const SHIPPED_CLASS_SOURCE: Record<ReturnSource, MixSource> = {
+  history: CLASS_HISTORY_MIX_SOURCE,
+  forecast: CLASS_FORECAST_SOURCE,
+};
+
 /** A class is the household's own when its row names no source, or a change to it was saved or sent
  *  with the run. */
 export function classFigures(
   model: {
+    classesFrom: ReturnSource;
     dbAssetClasses: readonly StoredAssetClass[];
     savedAssetOverrides: readonly AssetClassOverride[];
   },
@@ -39,7 +47,10 @@ export function classFigures(
   return {
     hasAssetClassOverrides: changed.size > 0,
     classFigures: {
-      published: own.length < classes.length ? CLASS_HISTORY_MIX_SOURCE : null,
+      published:
+        own.length < classes.length
+          ? SHIPPED_CLASS_SOURCE[model.classesFrom]
+          : null,
       own: own.map((c) => c.name),
     },
   };

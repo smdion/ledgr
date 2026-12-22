@@ -1820,10 +1820,10 @@
         "id": "SIM-06",
         "section": "Simulation",
         "computes": "Return and volatility of each asset class, above inflation",
-        "authority": "Ledgr's own calculation from public market history, 1961 to October 2026, with the series and the Stambaugh (1997) join of SIM-03: each class's compounded growth above US consumer prices (CPI-U, not seasonally adjusted) and the standard deviation of its 12-month return above them.",
+        "authority": "Ledgr's own calculation from public market history, 1961 to October 2026, with the series and the Stambaugh (1997) join of SIM-03: each class's compounded growth above US consumer prices (CPI-U, not seasonally adjusted) and the standard deviation of its 12-month return above them. A profile on Vanguard's forecast takes Vanguard's 30-year figures (October 31, 2026), which include 2.0% inflation, as (1 + r) / 1.02 − 1 and σ / 1.02",
         "status": "Arithmetic",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "International stocks start in July 1990, international bonds in 1972 and TIPS in 1999: their figures lean on the US classes through the join. The bonds are government bonds; Ledgr's bond classes also hold company bonds. Developed markets only, no emerging ones"
+        "gaps": "International stocks start in July 1990, international bonds in 1972 and TIPS in 1999: their figures lean on the US classes through the join. The bonds are government bonds; Ledgr's bond classes also hold company bonds. Developed markets only, no emerging ones. Vanguard's swings include inflation's own spread, so with inflation risk on a profile on Vanguard's forecast counts that spread a little twice"
       },
       {
         "id": "SIM-07",

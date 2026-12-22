@@ -6,11 +6,11 @@
 import "../../../routers/setup-mocks";
 import { describe, expect, it } from "vitest";
 import type { GrowthModel } from "@/server/services/simulation/growth-model";
-import { planGrowthRates } from "@/server/services/simulation/growth-model";
 import {
-  centreRatesFor,
+  planGrowthRates,
   simulationGrowth,
-} from "@/server/services/simulation/simulation-centre";
+} from "@/server/services/simulation/growth-model";
+import { centreRatesFor } from "@/server/services/simulation/simulation-centre";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 import {
   returnRateAtAge,

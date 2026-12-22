@@ -56,8 +56,8 @@ export const retirementProfiles = pgTable(
       .notNull()
       .default("default")
       .$type<SimulationPresetKey>(),
-    /** The profile's return source. Stored, never read: every run takes the stored classes.
-     *  Closed set: RETURN_SOURCES. */
+    /** Where the profile's Simulation takes its shipped asset classes from: market history as
+     *  stored, or Vanguard's forecast above inflation (loadGrowthModel). Closed set: RETURN_SOURCES. */
     returnSource: varchar("return_source", { length: 10 })
       .notNull()
       .default("history")

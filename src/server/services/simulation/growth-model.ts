@@ -7,7 +7,15 @@ import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import { GLIDE_PATH_KEYS, type GlidePathKey } from "@/lib/constants/glide-path";
-import type { GrowthRateSource } from "@/lib/constants/growth-choice";
+import {
+  RETURN_SOURCES,
+  type ReturnSource,
+} from "@/lib/constants/return-source";
+import { classesAtReturnSource } from "@/lib/pure/simulation/return-source";
+import type {
+  GrowthRateSource,
+  SimulationGrowth,
+} from "@/lib/constants/growth-choice";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import * as stored from "@/server/data/asset-class-correlations";
@@ -58,6 +66,7 @@ export type GrowthReads = {
 };
 
 const glidePathKey = z.enum(GLIDE_PATH_KEYS);
+const returnSourceKey = z.enum(RETURN_SOURCES);
 
 type AssetClass = {
   id: number;
@@ -92,7 +101,12 @@ export type GrowthModel = FixedRates & {
   mixIssue: MixIssue;
   /** Where a built-in's published mix comes from; null for the household's own numbers. */
   source: MixSource | null;
-  /** Active asset classes as stored. */
+  /** The profile's return source; a stored value this version doesn't know reads as history. */
+  returnSource: ReturnSource;
+  /** Where the run's shipped classes come from: the profile's source while the run grows at the
+   *  mix's own returns (simulationGrowth), else history. */
+  classesFrom: ReturnSource;
+  /** Active asset classes as stored, at `classesFrom`. */
   dbAssetClasses: StoredAssetClass[];
   savedAssetOverrides: AssetClassOverride[];
   /** Active asset classes as the engine draws them, the household's saved changes on top. */
@@ -122,6 +136,17 @@ export function readPick(profile: { glidePath: string } | undefined) {
   return {
     glidePath: pick.data ?? DEFAULT_SIMULATION.preset,
     pickNote,
+  };
+}
+
+/** Reads the profile's return source as the code knows it. */
+function readReturnSource(profile: { returnSource: string } | undefined) {
+  const read = returnSourceKey.safeParse(profile?.returnSource ?? "history");
+  return {
+    returnSource: read.data ?? "history",
+    sourceNote: read.success
+      ? null
+      : `This profile's returns "${profile?.returnSource}" are not a choice this version knows, so it uses market history.`,
   };
 }
 
@@ -203,7 +228,17 @@ export async function loadGrowthModel(
     activeClasses,
   );
   const correlations = stored.enginePairs(sourcedCorrelations);
-  const dbAssetClasses = activeClasses.map(storedAssetClass);
+  const { returnSource, sourceNote } = readReturnSource(profile);
+  const growsAt = simulationGrowth({
+    ...fixedRates,
+    glidePath: pick.glidePath,
+    centreOnRateTable,
+  });
+  const classesFrom = growsAt === "mix" ? returnSource : "history";
+  const dbAssetClasses = classesAtReturnSource(
+    activeClasses.map(storedAssetClass),
+    classesFrom,
+  );
   const assetClasses = applyAssetClassOverrides(
     dbAssetClasses,
     savedAssetOverrides,
@@ -219,6 +254,8 @@ export async function loadGrowthModel(
     mix,
     mixIssue,
     source,
+    returnSource,
+    classesFrom,
     dbAssetClasses,
     savedAssetOverrides,
     assetClasses,
@@ -236,6 +273,7 @@ export async function loadGrowthModel(
     ),
     unreadable: [
       ...(pick.pickNote === null ? [] : [pick.pickNote]),
+      ...(sourceNote === null ? [] : [sourceNote]),
       ...assumptions.unreadable,
     ],
   };
@@ -244,6 +282,15 @@ export async function loadGrowthModel(
 /** Where the fixed rates come from: the typed table, or the rule while the table is empty. */
 export const growthRateSource = (model: FixedRates): GrowthRateSource =>
   model.returnTable.length > 0 ? "table" : "rule";
+
+/** What a typical run grows at: the pick's own line, else the fixed rates while the household's
+ *  switch is on, else the mix's own returns. */
+export const simulationGrowth = (
+  model: FixedRates & Pick<GrowthModel, "glidePath" | "centreOnRateTable">,
+): SimulationGrowth => {
+  if (GLIDE_PATH_PICKS[model.glidePath].growsAt === "rule") return "rule";
+  return model.centreOnRateTable ? growthRateSource(model) : "mix";
+};
 
 /** The fixed rates' breakpoints for this plan: the typed table, or the shipped rule's line
  *  sliding to the plan's retirement age. */

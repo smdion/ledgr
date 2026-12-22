@@ -2,23 +2,15 @@
  *  every kind of run and every label. */
 import type { PlanYears } from "@/lib/pure/household/household-timeline";
 import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
-import type { SimulationGrowth } from "@/lib/constants/growth-choice";
 import { ruleLine } from "@/lib/pure/simulation/growth-rule";
 import { ASSUMED_RETIREMENT_AGE } from "@/lib/pure/simulation/published-mix";
 import {
-  growthRateSource,
   planGrowthRates,
   ratesOnLine,
   shippedRateLine,
+  simulationGrowth,
   type GrowthModel,
 } from "./growth-model";
-
-/** What a typical run grows at: the pick's own line, else the fixed rates while the household's
- *  switch is on, else the mix's own returns. */
-export const simulationGrowth = (model: GrowthModel): SimulationGrowth => {
-  if (GLIDE_PATH_PICKS[model.glidePath].growsAt === "rule") return "rule";
-  return model.centreOnRateTable ? growthRateSource(model) : "mix";
-};
 
 /** The rates a run's draws centre on for its plan, from today's age; undefined when the mix's
  *  own returns stand. A what-if that moves the plan's ages passes its own plan. */

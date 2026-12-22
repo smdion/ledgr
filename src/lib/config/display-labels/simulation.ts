@@ -3,6 +3,11 @@
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { formatPercent } from "@/lib/utils/percent";
 import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
+import {
+  HISTORY_FIRST_YEAR,
+  HISTORY_LAST_YEAR,
+} from "@/lib/config/class-history";
+import type { ReturnSource } from "@/lib/constants/return-source";
 import type { SimulationPresetKey } from "@/lib/constants";
 import {
   FIXED_RETURN_PLAN,
@@ -102,6 +107,21 @@ export const MIX_CHIP_LABELS = {
   tip: "Your glide path: the mix of investments by age. The Simulation draws each year's returns from this mix. The Money Guy pick grows at Money Guy's yearly rates and takes its swings from Balanced. The Fixed-return plan grows at your growth rate table.",
   editCustom: "Edit Custom glide path",
   builtInEditedInSettings: "Built-in mixes are edited in Settings",
+} as const;
+
+/** The profile's Returns pick, beside its Mix: where the Simulation takes each class's growth. */
+export const RETURNS_PICK_LABELS = {
+  returns: "Returns",
+  tip: "Where the Simulation takes each asset class's growth above inflation. Your plan's inflation goes on top.",
+  sources: {
+    history: `Market history (${HISTORY_FIRST_YEAR}–${HISTORY_LAST_YEAR})`,
+    forecast: "Vanguard's forecast (more cautious)",
+  } satisfies Record<ReturnSource, string>,
+  unusedBecause: {
+    ownRates: "Not used: Money Guy uses its own growth rates.",
+    centred:
+      "Not used: the Simulation centres on your growth rates (Settings).",
+  },
 } as const;
 
 /** The panel's row under Guardrails: the range the runs anchored on (rates are fractions). */

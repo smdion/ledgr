@@ -5,9 +5,9 @@ import { useRefreshMix } from "@/lib/hooks/use-refresh-mix";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 import type { MixSaveRows } from "./growth-draft";
 
-/** A Retirement profile's growth-model writes: its glide path pick and its Custom rows, each
- *  refreshing what reads the growth model. The profile's growth card and the Retirement page's
- *  Profile settings band both save through this, so they save alike. */
+/** A Retirement profile's growth-model writes: its glide path pick, its returns and its Custom
+ *  rows, each refreshing what reads the growth model. The profile's growth card and the
+ *  Retirement page's Profile settings band both save through this, so they save alike. */
 export function useProfileGrowthWrites(retirementProfileId: number) {
   const utils = trpc.useUtils();
   const refreshMix = useRefreshMix();
@@ -19,7 +19,10 @@ export function useProfileGrowthWrites(retirementProfileId: number) {
   const saveCustom = trpc.growthModel.saveCustomGlidePath.useMutation({
     onSuccess: afterWrite,
   });
-  const writes = [pick, saveCustom];
+  const returns = trpc.growthModel.setReturnSource.useMutation({
+    onSuccess: afterWrite,
+  });
+  const writes = [pick, saveCustom, returns];
   // Each write starts by clearing every earlier failure, so the error shown is the latest one's.
   const clear = () => writes.forEach((w) => w.reset());
   return {
@@ -29,6 +32,10 @@ export function useProfileGrowthWrites(retirementProfileId: number) {
     pick: (glidePath: ProfileGrowthModel["glidePath"]) => {
       clear();
       pick.mutate({ retirementProfileId, glidePath });
+    },
+    pickReturns: (returnSource: ProfileGrowthModel["returns"]["source"]) => {
+      clear();
+      returns.mutate({ retirementProfileId, returnSource });
     },
     saveCustom: (rows: MixSaveRows, expectedRevision: string) => {
       clear();

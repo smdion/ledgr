@@ -379,6 +379,7 @@ describe("RetirementProfileTab smoke", () => {
       },
       notes: [],
       revision: "r",
+      returns: { source: "history", unusedBecause: null },
     });
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
@@ -413,6 +414,7 @@ describe("RetirementProfileTab smoke", () => {
       },
       notes: ["A stored pick was unreadable."],
       revision: "r",
+      returns: { source: "history", unusedBecause: null },
     });
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");

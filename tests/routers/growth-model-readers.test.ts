@@ -422,4 +422,43 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       ),
     ).toBe(true);
   });
+
+  it("each profile's returns: Vanguard's forecast above inflation on its own profile only; Money Guy keeps history", async () => {
+    const setProfile = (values: {
+      glidePath?: "default" | "moneyGuy";
+      returnSource?: string;
+    }) =>
+      db
+        .update(schema.retirementProfiles)
+        .set(values as never)
+        .where(eq(schema.retirementProfiles.id, moderateProfile))
+        .run();
+    const usEquities = async (profileId: number) => {
+      const model = await loadGrowthModel(rawDb, profileId, 65);
+      const us = model.dbAssetClasses.find((c) => c.name === "US Equities");
+      return { model, us };
+    };
+    setProfile({ glidePath: "default", returnSource: "forecast" });
+    const forecast = await usEquities(moderateProfile);
+    expect(forecast.model.returnSource).toBe("forecast");
+    expect(forecast.model.classesFrom).toBe("forecast");
+    expect(forecast.us?.storedReturn).toBeCloseTo(1.06 / 1.02 - 1, 9);
+    // The other profile keeps market history, as stored.
+    const other = await usEquities(customProfile);
+    expect(other.model.classesFrom).toBe("history");
+    expect(other.us?.storedReturn).toBeCloseTo(0.066, 9);
+    // Money Guy grows at its own rates: its classes stay on market history.
+    setProfile({ glidePath: "moneyGuy" });
+    const moneyGuy = await usEquities(moderateProfile);
+    expect(moneyGuy.model.returnSource).toBe("forecast");
+    expect(moneyGuy.model.classesFrom).toBe("history");
+    // A stored value this version doesn't know reads as history, with a note naming it.
+    setProfile({ glidePath: "default", returnSource: "oracle" });
+    const unknown = await usEquities(moderateProfile);
+    expect(unknown.model.classesFrom).toBe("history");
+    expect(unknown.model.unreadable.some((n) => n.includes("oracle"))).toBe(
+      true,
+    );
+    setProfile({ returnSource: "history" });
+  });
 });

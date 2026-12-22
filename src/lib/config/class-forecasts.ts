@@ -11,6 +11,9 @@ export const CLASS_FORECAST_SOURCE: MixSource = {
   note: "They assume 2.0% inflation; your plan keeps its own rate.",
 };
 
+/** The inflation Vanguard's figures include, taken out before a run so the plan's own goes on top. */
+export const FORECAST_INFLATION = 0.02;
+
 /** Each class's 50th percentile return (compounded, including inflation) and median volatility, as
  *  fractions, and Vanguard's name for the class. */
 export const CLASS_FORECASTS = {

@@ -37,6 +37,7 @@ const model: ProfileGrowthModel = {
   },
   notes: [],
   revision: "r",
+  returns: { source: "history", unusedBecause: null },
 };
 
 describe("ProfileGrowthCard", () => {
@@ -49,6 +50,7 @@ describe("ProfileGrowthCard", () => {
         editable
         pending={false}
         onPick={onPick}
+        onPickReturns={vi.fn()}
         onSaveCustom={vi.fn()}
       />,
     );
@@ -107,6 +109,7 @@ describe("ProfileGrowthCard", () => {
         editable
         pending={false}
         onPick={vi.fn()}
+        onPickReturns={vi.fn()}
         onSaveCustom={vi.fn()}
       />
     );
@@ -148,6 +151,39 @@ describe("ProfileGrowthCard", () => {
     expect(mix).not.toHaveTextContent("Your growth rate table sets only");
   });
 
+  it("picks the profile's returns, and greys them with a note when the run doesn't take them", () => {
+    const onPickReturns = vi.fn();
+    const card = (shown: ProfileGrowthModel) => (
+      <ProfileGrowthCard
+        model={shown}
+        settingsHref="/settings"
+        editable
+        pending={false}
+        onPick={vi.fn()}
+        onPickReturns={onPickReturns}
+        onSaveCustom={vi.fn()}
+      />
+    );
+    const view = render(card(model));
+    const returns = screen.getByRole("radiogroup", { name: "Returns" });
+    expect(returns).toHaveTextContent("Market history (1961–2026)");
+    fireEvent.click(screen.getByText("Vanguard's forecast (more cautious)"));
+    expect(onPickReturns).toHaveBeenCalledWith("forecast");
+    view.rerender(
+      card({
+        ...model,
+        glidePath: "moneyGuy",
+        returns: { source: "history", unusedBecause: "ownRates" },
+      }),
+    );
+    expect(
+      screen.getByText("Not used: Money Guy uses its own growth rates."),
+    ).toBeTruthy();
+    onPickReturns.mockClear();
+    fireEvent.click(screen.getByText("Vanguard's forecast (more cautious)"));
+    expect(onPickReturns).not.toHaveBeenCalled();
+  });
+
   it("a lock taken mid-edit hides the Custom editor and keeps the typing for the unlock", () => {
     const custom = { ...model, glidePath: "custom" as const };
     const card = (editable: boolean) => (
@@ -157,6 +193,7 @@ describe("ProfileGrowthCard", () => {
         editable={editable}
         pending={false}
         onPick={vi.fn()}
+        onPickReturns={vi.fn()}
         onSaveCustom={vi.fn()}
       />
     );

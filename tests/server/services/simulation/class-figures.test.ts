@@ -4,7 +4,9 @@
  * or sent with one run.
  */
 import { describe, expect, it } from "vitest";
+import { CLASS_FORECAST_SOURCE } from "@/lib/config/class-forecasts";
 import { CLASS_HISTORY_MIX_SOURCE } from "@/lib/config/class-history";
+import type { ReturnSource } from "@/lib/constants/return-source";
 import {
   CORRELATION_ESTIMATE_SOURCE,
   CORRELATION_HISTORY_SOURCE,
@@ -81,7 +83,8 @@ const cls = (id: number, name: string, ownFigures = false) => ({
 const model = (
   dbAssetClasses: ReturnType<typeof cls>[],
   savedAssetOverrides: { id: number; stdDev: number }[] = [],
-) => ({ dbAssetClasses, savedAssetOverrides });
+  classesFrom: ReturnSource = "history",
+) => ({ classesFrom, dbAssetClasses, savedAssetOverrides });
 
 describe("where the asset class figures come from", () => {
   it("names market history when every class holds it", () => {
@@ -89,6 +92,12 @@ describe("where the asset class figures come from", () => {
       hasAssetClassOverrides: false,
       classFigures: { published: CLASS_HISTORY_MIX_SOURCE, own: [] },
     });
+  });
+
+  it("names Vanguard's forecast when the profile's classes come from it", () => {
+    expect(
+      classFigures(model([cls(1, "Stocks")], [], "forecast")).classFigures,
+    ).toEqual({ published: CLASS_FORECAST_SOURCE, own: [] });
   });
 
   it("names a class whose row has no source, and one a saved or a run's change touches", () => {

@@ -155,6 +155,7 @@ describe("a profile's growth model, on two classes of the household's own", () =
       glidePath: "moneyGuy",
     });
     expect(picked.glidePath).toBe("moneyGuy");
+    expect(picked.returns.unusedBecause).toBe("ownRates");
     expect(picked.notes).toEqual([]);
     expect(picked.rows).toEqual(balanced.rows);
     expect(picked.customRows).not.toEqual(picked.rows);
@@ -210,6 +211,20 @@ describe("a profile's growth model, on two classes of the household's own", () =
           glidePath: "conservative",
         }),
       ).resolves.toMatchObject({ glidePath: "conservative" });
+      await expect(
+        viewer.caller.growthModel.setReturnSource({
+          retirementProfileId: otherId,
+          returnSource: "forecast",
+        }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(
+        planner.caller.growthModel.setReturnSource({
+          retirementProfileId: own,
+          returnSource: "forecast",
+        }),
+      ).resolves.toMatchObject({
+        returns: { source: "forecast", unusedBecause: null },
+      });
     } finally {
       viewer.cleanup();
       planner.cleanup();

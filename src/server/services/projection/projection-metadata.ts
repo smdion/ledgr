@@ -29,8 +29,8 @@ import { projectionContributions } from "@/server/services/projection/projection
 import {
   growthAboveShipped,
   growthRateSource,
+  simulationGrowth,
 } from "@/server/services/simulation/growth-model";
-import { simulationGrowth } from "@/server/services/simulation/simulation-centre";
 
 type Run = Awaited<ReturnType<typeof prepareProjectionRun>>;
 /** A built payload (not null), notConfigured or ready. */

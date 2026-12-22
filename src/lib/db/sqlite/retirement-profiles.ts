@@ -52,8 +52,8 @@ export const retirementProfiles = sqliteTable(
       .notNull()
       .default("default")
       .$type<SimulationPresetKey>(),
-    /** Where the Simulation takes the shipped classes' growth above inflation. Closed set:
-     *  RETURN_SOURCES. */
+    /** Where the profile's Simulation takes its shipped asset classes from: market history as
+     *  stored, or Vanguard's forecast above inflation (loadGrowthModel). Closed set: RETURN_SOURCES. */
     returnSource: text("return_source")
       .notNull()
       .default("history")

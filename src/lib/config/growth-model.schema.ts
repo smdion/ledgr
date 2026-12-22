@@ -5,6 +5,7 @@ import { z } from "zod/v4";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { SYSTEM_GLIDE_PATH_KEYS } from "@/lib/constants/glide-path";
 import { GROWTH_RATE_SOURCES } from "@/lib/constants/growth-choice";
+import { RETURN_SOURCES } from "@/lib/constants/return-source";
 import type { MixSource } from "./published-mix";
 import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 
@@ -152,8 +153,20 @@ export const profileGrowthModelSchema = z.object({
    *  screen says so. */
   notes: z.array(z.string()),
   revision: z.string(),
+  /** The profile's return source, and why the run doesn't take it: a pick that grows at its own
+   *  rates, or a run centred on the growth rates; null while it does. */
+  returns: z.object({
+    source: z.enum(RETURN_SOURCES),
+    unusedBecause: z.enum(["ownRates", "centred"]).nullable(),
+  }),
 });
 export type ProfileGrowthModel = z.infer<typeof profileGrowthModelSchema>;
+
+/** Input of growthModel.setReturnSource. */
+export const setReturnSourceInputSchema = z.object({
+  retirementProfileId: zId,
+  returnSource: z.enum(RETURN_SOURCES),
+});
 
 /** Input of growthModel.setGlidePath. Custom is refused unless the profile has valid Custom
  *  rows; saveCustomGlidePath picks Custom itself. */

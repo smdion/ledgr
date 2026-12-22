@@ -11,9 +11,12 @@ import {
 } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
 import { classFigures, correlationSources } from "./class-figures";
-import { growthRateSource, type GrowthModel } from "./growth-model";
+import {
+  growthRateSource,
+  simulationGrowth,
+  type GrowthModel,
+} from "./growth-model";
 import type { AssetClassOverride } from "./household-assumptions";
-import { simulationGrowth } from "./simulation-centre";
 
 type Rates = readonly { label: string; rate: number }[];
 
