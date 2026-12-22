@@ -1931,7 +1931,7 @@
         "authority": "Arithmetic: the shown figures are the trials' own mean and deviation at today's age. The holdings' expected return compounds at the mix's median rate, the log-normal median of those moments. The Simulation's fixed-return line always runs at the household's growth rate table (SIM-31); centred (SIM-28, the household's setting) the shown figures are the mix's moments moved to the table's level. The Investments holdings' expected return is the median rate of the classes the active profile's Simulation draws from, weighted by the money in each class, with the plan's inflation on top; never the table. With no plan it has none",
         "status": "Arithmetic",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "None"
+        "gaps": "Fund fees (expense ratios) are not taken off growth: the returns are before fees. The Retirement page's \"doesn't include\" list says so"
       },
       {
         "id": "SIM-20",
@@ -2076,6 +2076,15 @@
         "status": "Ledgr's own rule",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
         "gaps": "The retirement age is the plan's: the primary person's age in the year the last earner retires, not each person's own setting. A plan retiring at or before 20 reads 10% below its retirement age and 5.5% from it. Each rate is rounded to the table's 6 decimals. The Strategy analysis's \"retire later\" lever draws the line at its later age: the lever's success rate and its fixed-return line both read that line. A typed table and growth from the glide path keep their rates"
+      },
+      {
+        "id": "SIM-37",
+        "section": "Simulation",
+        "computes": "The rate a typical Simulation run compounds at from now to the plan's last year: each age's typical rate, compounded as (Π(1 + rate))^(1/years) − 1 over the plan's ages inclusive",
+        "authority": "Arithmetic: the compound rate of the yearly typical rates; every year counts the same, whatever the balance",
+        "status": "Arithmetic",
+        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "gaps": "The yearly rates are the Simulation's median rates, not the balance-weighted rate a portfolio earns. A plan whose last year is before its first counts its first year only"
       },
       {
         "id": "HH-01",
@@ -3409,7 +3418,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 306 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 307 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3424,14 +3433,14 @@
       "heading": "Ledgr’s own rules",
       "text": [
         "- 159 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
-        "- 41 more are plain arithmetic on the other figures, such as a total.",
+        "- 42 more are plain arithmetic on the other figures, such as a total.",
         "- 79 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 426 pass and 10 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 123 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 124 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

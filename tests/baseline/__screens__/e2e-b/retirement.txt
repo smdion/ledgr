@@ -382,4 +382,5 @@ A Roth employer match: the match always goes in pre-tax.
 Growth by each person's age: the Money Guy rule and the built-in mixes use the primary person's age. They count the household as retired when the last earner retires.
 Each spouse's own family HSA limit with three or more people: until you choose the spouses in Settings → People, each spouse gets the full family limit.
 Brokerage cost basis by lot: a sale's gain is its share of the account's whole gain (average cost), and losses aren't realized.
+Fund fees (expense ratios): returns are index returns before fees, so a fund's yearly fee lowers real results. A 0.05% fee takes about 1.5% off the balance over 30 years, and 0.5% about 14%.
 Estimates from the figures and assumptions you entered. Not financial, tax or legal advice.

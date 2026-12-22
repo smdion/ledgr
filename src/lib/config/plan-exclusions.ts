@@ -44,4 +44,6 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Each spouse's own family HSA limit with three or more people: until you choose the spouses in Settings → People, each spouse gets the full family limit.",
   // ENG-20 Gaps: average cost.
   "Brokerage cost basis by lot: a sale's gain is its share of the account's whole gain (average cost), and losses aren't realized.",
+  // SIM-18 Gaps: growth is before fund fees.
+  "Fund fees (expense ratios): returns are index returns before fees, so a fund's yearly fee lowers real results. A 0.05% fee takes about 1.5% off the balance over 30 years, and 0.5% about 14%.",
 ];
