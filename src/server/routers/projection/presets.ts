@@ -7,10 +7,8 @@ import { z } from "zod/v4";
 import { createTRPCRouter, scenarioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { upsertSetting } from "@/server/data/settings";
-import {
-  SIMULATION_TAX_MODES,
-  SIMULATION_TRIAL_CHOICES,
-} from "@/lib/pure/simulation/run-settings";
+import { SIMULATION_TRIAL_CHOICES } from "@/lib/pure/simulation/run-settings";
+import { SIMULATION_TAX_MODES } from "@/lib/constants/simulation-tax-modes";
 import { saveSimulationRunSettings } from "@/server/services/simulation/simulation-run";
 
 export const presetsRouter = createTRPCRouter({

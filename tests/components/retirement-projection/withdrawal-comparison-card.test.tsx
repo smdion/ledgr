@@ -124,6 +124,7 @@ function baseProps({
       retirementAge: 65,
       notes,
       planStart: { year: 2045, yearShareLeft: 1 },
+      run: { taxMode: "advanced" },
     },
     dollarMode: "nominal" as const,
     people: [
@@ -228,6 +229,7 @@ describe("WithdrawalComparisonCard", () => {
     setQuery(ANALYZE, {
       strategyLabel: "Fixed Withdrawal",
       baseline: { successRate: 0.9, stabilityRate: 0.8 },
+      run: { taxMode: "advanced" },
       recommendations: [
         {
           label: "Withdrawal Rate",
@@ -267,15 +269,52 @@ describe("WithdrawalComparisonCard", () => {
     );
   });
 
-  it("names the saved Tax Mode the comparison runs in", () => {
+  it("names the Tax Mode its own response ran in, whatever the settings query holds", () => {
+    // A stale settings read says Simple; the response ran on Advanced.
     setQuery("settings.appSettings.list", [
       { key: SK_SIMULATION_RUN_SETTINGS, value: { taxMode: "simple" } },
     ]);
-    render(<WithdrawalComparisonCard {...baseProps()} />);
+    const props = baseProps({ analyzerInput: { snapshotId: 1 } });
+    const { rerender } = render(<WithdrawalComparisonCard {...props} />);
+    expect(
+      screen.getByText(
+        /· Success % via simulation, 200 trials each, Advanced Tax Mode$/,
+      ),
+    ).toBeInTheDocument();
+
+    const simple = { ...props.comparison, run: { taxMode: "simple" as const } };
+    rerender(<WithdrawalComparisonCard {...props} comparison={simple} />);
     expect(
       screen.getByText(
         /· Success % via simulation, 200 trials each, Simple Tax Mode$/,
       ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Success")).toHaveAttribute(
+      "title",
+      "Every retirement year funded through the end of the projection (200 trials each, Simple Tax Mode)",
+    );
+
+    // The analysis names its own run, not the comparison's or the settings'.
+    setQuery(ANALYZE, {
+      strategyLabel: "Fixed Withdrawal",
+      diagnosis: null,
+      baseline: { successRate: 0.9, stabilityRate: 0.8 },
+      run: { taxMode: "advanced" },
+      recommendations: [
+        {
+          label: "Withdrawal Rate",
+          currentValue: "4%",
+          adjustedValue: "3.5%",
+          successRate: 0.95,
+          successDelta: 0.05,
+          stabilityRate: 0.85,
+          stabilityDelta: 0.05,
+        },
+      ],
+    });
+    fireEvent.click(screen.getByText("Analyze My Strategy →"));
+    expect(
+      screen.getByText(/200 trials each, Advanced Tax Mode\.$/),
     ).toBeInTheDocument();
   });
 
@@ -294,6 +333,7 @@ describe("WithdrawalComparisonCard", () => {
       strategyLabel: "Fixed Withdrawal",
       diagnosis: null,
       baseline: { successRate: 0.896, stabilityRate: 0.8 },
+      run: { taxMode: "advanced" },
       recommendations: [
         {
           label: "Withdrawal Rate",

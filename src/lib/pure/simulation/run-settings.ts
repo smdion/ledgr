@@ -2,12 +2,13 @@
  *  Coast FIRE runs and the readings. An install that never saved one reads the defaults. */
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { SK_SIMULATION_RUN_SETTINGS } from "@/lib/constants/settings-keys";
+import {
+  SIMULATION_TAX_MODES,
+  type SimulationTaxMode,
+} from "@/lib/constants/simulation-tax-modes";
 
 /** The trial counts the Trials setting offers. */
 export const SIMULATION_TRIAL_CHOICES = [500, 1000, 2500, 5000] as const;
-/** Simple: retirement money as one tax-free pot. Advanced: every account, taxed. */
-export const SIMULATION_TAX_MODES = ["simple", "advanced"] as const;
-export type SimulationTaxMode = (typeof SIMULATION_TAX_MODES)[number];
 
 export type SimulationRunSettings = {
   numTrials: number;

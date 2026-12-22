@@ -20,6 +20,16 @@ export type ComparisonRun = Pick<
   "simpleTaxMode"
 > & { data: Parameters<typeof simulationRun>[0] };
 
+/** A plan's engine input in the saved Tax Mode, and the run as the response reports it: the mode
+ *  the comparison's fixed trials run in. The comparison's card and the analysis's note name it. */
+export function comparisonRunOn(
+  run: ComparisonRun,
+  planInput: MonteCarloInput["engineInput"],
+) {
+  const { taxMode, engineInput } = simulationRun(run.data, run, planInput);
+  return { engineInput, run: { taxMode } };
+}
+
 /** A strategy's compared run under one growth model: the comparison's trials and seed, and the
  *  saved Tax Mode, behind the page's own Simulation. */
 export function compareSimulation(
@@ -29,7 +39,7 @@ export function compareSimulation(
   signal: AbortSignal | undefined,
 ) {
   const simulation = simulationInputsOf(growthModel);
-  const { engineInput } = simulationRun(run.data, run, planInput);
+  const { engineInput } = comparisonRunOn(run, planInput);
   return runMonteCarloOffThread(
     {
       engineInput,

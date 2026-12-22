@@ -6,6 +6,7 @@ import {
 } from "@/lib/constants";
 import { STABILITY_FLOOR } from "@/lib/config/strategy-guide-text";
 import { formatPercent } from "@/lib/utils/percent";
+import type { SimulationTaxMode } from "@/lib/constants/simulation-tax-modes";
 import {
   SIMULATION_RUN_FIELD_NAMES,
   SIMULATION_RUN_SETTINGS_LABELS,
@@ -34,9 +35,7 @@ export const LIFETIME_STABILITY_TIPS = [
 
 /** The strategy comparison's and analysis's own run: its fixed trials, apart from the Trials
  *  setting, in the saved Tax Mode. */
-export const comparisonRunWords = (
-  taxMode: keyof (typeof SIMULATION_RUN_SETTINGS_LABELS)["taxModes"],
-) =>
+export const comparisonRunWords = (taxMode: SimulationTaxMode) =>
   `${DEFAULT_SIMULATION.comparisonTrials} trials each, ${SIMULATION_RUN_SETTINGS_LABELS.taxModes[taxMode]} ${SIMULATION_RUN_FIELD_NAMES.taxMode}`;
 
 /** The strategy comparison's stability column's help. */

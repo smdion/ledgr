@@ -2,7 +2,7 @@
  * `computeSimulation` plus the mutation that edits its clamp (`updateClampBounds`).
  */
 import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys";
-import { SIMULATION_TAX_MODES } from "@/lib/pure/simulation/run-settings";
+import { SIMULATION_TAX_MODES } from "@/lib/constants/simulation-tax-modes";
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import {

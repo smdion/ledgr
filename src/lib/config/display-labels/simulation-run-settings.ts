@@ -1,4 +1,5 @@
 // The Retirement page's Trials and Tax Mode: saved for the household, read by every Simulation.
+import type { SimulationTaxMode } from "@/lib/constants/simulation-tax-modes";
 import { PERMISSION_LABELS } from "./remedy";
 
 /** Each saved field by the box that shows it: the boxes' labels and the help that points at them. */
@@ -7,12 +8,16 @@ export const SIMULATION_RUN_FIELD_NAMES = {
   taxMode: "Tax Mode",
 } as const;
 const FIELD_NAMES = SIMULATION_RUN_FIELD_NAMES;
+const TAX_MODE_NAMES: Record<SimulationTaxMode, string> = {
+  simple: "Simple",
+  advanced: "Advanced",
+};
 
 export const SIMULATION_RUN_SETTINGS_LABELS = {
   /** The Trials box's hover. */
   trialsTitle: `${FIELD_NAMES.numTrials} for every Simulation, Coast FIRE's included. Saved for the household.`,
   /** The Tax Mode's two picks. */
-  taxModes: { simple: "Simple", advanced: "Advanced" },
+  taxModes: TAX_MODE_NAMES,
   /** Both boxes' hover for someone who can't change them. */
   readOnly: `Saved for the household. Changing it needs the ${PERMISSION_LABELS.scenario} permission.`,
   /** A saved value this version can't read, named; it runs the default until a new pick. */

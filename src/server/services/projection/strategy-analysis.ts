@@ -1,6 +1,10 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import { compareSimulation, type StrategyScope } from "./strategy-compare-run";
+import {
+  compareSimulation,
+  comparisonRunOn,
+  type StrategyScope,
+} from "./strategy-compare-run";
 import {
   planEndAge as planEndAgeOf,
   planWithdrawalsStartAge as withdrawalsStartAgeOf,
@@ -15,7 +19,6 @@ import { calculateProjection, spendingYears } from "@/lib/pure/engine";
 import { yearlyDraw, yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
-import { simulationRunSettingsFrom } from "@/lib/pure/simulation/run-settings";
 import { simulationEngineInput } from "@/server/services/simulation/simulation-engine-input";
 import { roundToCents, safeDivide } from "@/lib/utils/math";
 import {
@@ -74,14 +77,7 @@ export async function computeStrategyComparison(
     };
   const { growthModel } = payload;
   const simulation = simulationInputsOf(growthModel);
-  const {
-    mcAssetClasses,
-    mcCorrelations,
-    mcGlidePath,
-    effectiveInflationRisk,
-    preset,
-    notConfigured,
-  } = simulation;
+  const { mcGlidePath, preset, notConfigured } = simulation;
 
   const { settings, distributionTaxRates, baseEngineInput } = payload;
   const mcBaseEngineInput = await simulationEngineInput(
@@ -103,6 +99,11 @@ export async function computeStrategyComparison(
     distributionTaxRates,
     settingNotes,
   );
+  const compared = comparisonRunOn(run, {
+    ...mcBaseEngineInput,
+    decumulationDefaults: baseDecumulationDefaults,
+    ...saved,
+  });
   // Outside the cache: its key can't see a dropped name or the pick run, and a row can predate planStart.
   const uncached = {
     presetLabel: preset.label,
@@ -117,20 +118,20 @@ export async function computeStrategyComparison(
     strategies: Awaited<ReturnType<typeof buildStrategyResults>>;
     activeStrategy: WithdrawalStrategyType;
     retirementAge: number;
+    run: typeof compared.run;
   };
-  // The hash holds each setting a run reads (the strategy, its params, the RMD, QCD and routing
-  // settings, the saved Changes by year and Tax Mode), so a change to one misses the cache.
+  // The hash holds each setting a run reads, its input in the saved Tax Mode included.
   const inputHash = hashEngineInput("strategyComparison", {
     baseEngineInput,
     mcBaseEngineInput,
-    taxMode: simulationRunSettingsFrom(data.allAppSettings).taxMode,
+    simulationInput: compared.engineInput,
     savedOverrides: saved,
     decumulationDefaults: baseDecumulationDefaults,
     hasMcData,
-    mcAssetClasses,
-    mcCorrelations,
+    mcAssetClasses: simulation.mcAssetClasses,
+    mcCorrelations: simulation.mcCorrelations,
     mcGlidePath,
-    inflationRisk: effectiveInflationRisk,
+    inflationRisk: simulation.effectiveInflationRisk,
     returnClampMin: preset.returnClampMin,
     returnClampMax: preset.returnClampMax,
     centreRates: simulation.centreRatesFor(mcBaseEngineInput),
@@ -241,6 +242,7 @@ export async function computeStrategyComparison(
     activeStrategy,
     notConfigured,
     retirementAge: payload.planWithdrawalsStartAge,
+    run: compared.run,
   };
   await writeProjectionCache(ctx.db, inputHash, result, null);
   return { ...result, ...uncached };
@@ -544,10 +546,8 @@ export async function analyzeStrategy(
   }
 
   return {
-    baseline: {
-      successRate: baseline.successRate,
-      stabilityRate: baseline.stabilityRate,
-    },
+    baseline,
+    run: comparisonRunOn(run, simulationBaseEngineInput).run,
     diagnosis: primaryGoal,
     strategyLabel: strategyMeta.label,
     recommendations: rankStrategyLevers(recommendations),

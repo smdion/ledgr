@@ -24,7 +24,7 @@ import { centreRatesFor } from "./simulation-centre";
 import { simulationEngineInput } from "./simulation-engine-input";
 import { retirementSpendingGrowth } from "@/lib/pure/engine";
 import { sumBy } from "@/lib/utils/math";
-import type { SimulationTaxMode } from "@/lib/pure/simulation/run-settings";
+import type { SimulationTaxMode } from "@/lib/constants/simulation-tax-modes";
 import { simulationRun } from "./simulation-run";
 import {
   prepareEngineInput,

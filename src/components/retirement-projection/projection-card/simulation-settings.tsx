@@ -5,7 +5,7 @@ import { useUser, hasPermission } from "@/lib/context/user-context";
 import { SIMULATION_RUN_SETTINGS_LABELS as LABELS } from "@/lib/config/display-labels/simulation-run-settings";
 import { PillBtn, LabeledPillGroup } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
-import type { SimulationTaxMode } from "@/lib/pure/simulation/run-settings";
+import type { SimulationTaxMode } from "@/lib/constants/simulation-tax-modes";
 import { TrialsSelect } from "./trials-select";
 
 export function SimulationSettings({ state }: { state: ProjectionState }) {

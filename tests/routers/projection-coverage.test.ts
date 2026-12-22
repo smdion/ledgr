@@ -43,6 +43,7 @@ import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
 import { ruleRateAtAge } from "@/lib/pure/simulation/growth-rule";
 import { interpolateAllocations } from "@/lib/pure/simulation/random";
+import * as simpleTaxModule from "@/lib/pure/tax/simple-tax-mode";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 
 const createTestCaller = createTestCallerFor({
@@ -1612,6 +1613,42 @@ describe("projection router — computeStrategyComparison cache", () => {
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(2);
     } finally {
+      cleanup();
+    }
+  }, 30000);
+
+  it("in Simple, a change to the Simple input alone misses the cache, and the response names its run", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    const real = simpleTaxModule.toSimpleTaxMode;
+    const spy = vi.spyOn(simpleTaxModule, "toSimpleTaxMode");
+    try {
+      seedFullProjectionData(db);
+      seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
+      await caller.projection.updateSimulationRunSettings({
+        taxMode: "simple",
+      });
+
+      const first = await caller.projection.computeStrategyComparison();
+      assert("run" in first);
+      expect(first.run).toEqual({ taxMode: "simple" });
+      // The plan's own input is unchanged; only Simple's pot is $1,000 larger.
+      spy.mockImplementation((input, parts) =>
+        real(input, {
+          ...parts,
+          retirementBuckets: {
+            ...parts.retirementBuckets,
+            preTax: parts.retirementBuckets.preTax + 1000,
+          },
+        }),
+      );
+      await caller.projection.computeStrategyComparison();
+
+      const rows = db.select().from(schema.projectionCache).all();
+      expect(rows).toHaveLength(2);
+    } finally {
+      spy.mockRestore();
       cleanup();
     }
   }, 30000);
