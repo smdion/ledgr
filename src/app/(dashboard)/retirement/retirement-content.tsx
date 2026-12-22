@@ -98,6 +98,23 @@ function useProfileBandGrowth(
   );
 }
 
+/** The projection, with the Profile panel under its cards. When the projection fails to render,
+ *  the panel still shows under the error card; a change to its inputs (`resetKeys`) tries again. */
+function ProjectionWithProfile({
+  resetKeys,
+  ...props
+}: ComponentProps<typeof ProjectionCard> & { resetKeys: readonly unknown[] }) {
+  return (
+    <CardBoundary
+      title="Retirement Projection"
+      afterFallback={props.profile}
+      resetKeys={resetKeys}
+    >
+      <ProjectionCard {...props} />
+    </CardBoundary>
+  );
+}
+
 /** The tabs that show the Profile panel (and the projection). */
 function showsProfileBand(pageTab: FocusStateValue<"retirementTab">) {
   return pageTab !== "planHealth" && pageTab !== "comparison";
@@ -300,34 +317,31 @@ export function RetirementContent() {
         )
       ) : (
         <>
-          <CardBoundary title="Retirement Projection">
-            <ProjectionCard
-              profile={
-                <ProfileBand
-                  settings={settings}
-                  perPersonSettings={perPersonSettings}
-                  profiles={retirementProfiles}
-                  activeProfileId={effectiveRetirementProfileId}
-                  onActivate={(id) => {
-                    setActiveRetirementId(id);
-                    utils.projection.invalidate();
-                  }}
-                  admin={admin}
-                  growth={bandGrowth}
-                />
-              }
-              people={peopleLookup}
-              parentCategoryFilter={RETIREMENT_PAGE_PARENT}
-              contributionProfileId={
-                effectiveContributionProfileId ?? undefined
-              }
-              salaryProfileId={effectiveSalaryProfileId ?? undefined}
-              retirementProfileId={effectiveRetirementProfileId ?? undefined}
-              snapshotId={snapshotId ?? undefined}
-              dollarMode={dollarMode}
-              onDollarModeChange={setDollarMode}
-            />
-          </CardBoundary>
+          <ProjectionWithProfile
+            resetKeys={[data, snapshotId, dollarMode]}
+            profile={
+              <ProfileBand
+                settings={settings}
+                perPersonSettings={perPersonSettings}
+                profiles={retirementProfiles}
+                activeProfileId={effectiveRetirementProfileId}
+                onActivate={(id) => {
+                  setActiveRetirementId(id);
+                  utils.projection.invalidate();
+                }}
+                admin={admin}
+                growth={bandGrowth}
+              />
+            }
+            people={peopleLookup}
+            parentCategoryFilter={RETIREMENT_PAGE_PARENT}
+            contributionProfileId={effectiveContributionProfileId ?? undefined}
+            salaryProfileId={effectiveSalaryProfileId ?? undefined}
+            retirementProfileId={effectiveRetirementProfileId ?? undefined}
+            snapshotId={snapshotId ?? undefined}
+            dollarMode={dollarMode}
+            onDollarModeChange={setDollarMode}
+          />
           <PlanExclusions />
         </>
       )}

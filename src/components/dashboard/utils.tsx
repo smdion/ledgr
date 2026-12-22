@@ -78,16 +78,26 @@ function ErrorCard({ title, message }: { title: string; message: string }) {
 export function CardBoundary({
   title,
   held,
+  afterFallback,
+  resetKeys,
   children,
 }: {
   title: string;
   held?: HeldPart;
+  /** Shown under the error card when the card fails: a part the card holds that must stay usable. */
+  afterFallback?: ReactNode;
+  /** After a failure, a change to any of these renders the card again (`ErrorBoundary`). */
+  resetKeys?: readonly unknown[];
   children: ReactNode;
 }) {
   return (
     <ErrorBoundary
+      resetKeys={resetKeys}
       fallback={
-        <ErrorCard title={title} message="This card encountered an error" />
+        <>
+          <ErrorCard title={title} message="This card encountered an error" />
+          {afterFallback}
+        </>
       }
     >
       {held ? (

@@ -13,10 +13,12 @@ import {
 // appear (rendered via the mocked ProjectionCard), and tab switching works.
 // Child components are stubbed so we don't pull in recharts or hit the engine.
 
+const projection = vi.hoisted(() => ({ throws: false }));
 vi.mock("@/components/retirement-projection", () => ({
-  ProjectionCard: ({ profile }: { profile?: ReactNode }) => (
-    <div data-testid="projection-card">{profile}</div>
-  ),
+  ProjectionCard: ({ profile }: { profile?: ReactNode }) => {
+    if (projection.throws) throw new Error("projection render");
+    return <div data-testid="projection-card">{profile}</div>;
+  },
 }));
 
 vi.mock("@/components/retirement-projection/withdrawal-comparison", () => ({
@@ -48,12 +50,6 @@ vi.mock("@/components/retirement/profile-settings-band", () => ({
 
 vi.mock("@/lib/hooks/use-active-retirement-profile", () => ({
   useActiveRetirementProfile: () => [null, vi.fn()],
-}));
-
-vi.mock("@/components/dashboard/utils", () => ({
-  CardBoundary: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
 }));
 
 vi.mock("@/components/ui/card", () => ({
@@ -248,6 +244,36 @@ describe("RetirementContent smoke", () => {
         "profile-settings-band",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the Profile panel when the projection fails to render", async () => {
+    const { RetirementContent } =
+      await import("@/app/(dashboard)/retirement/retirement-content");
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    projection.throws = true;
+    try {
+      const { rerender } = render(<RetirementContent />);
+      expect(screen.queryByTestId("projection-card")).toBeNull();
+      expect(
+        screen.getByText("This card encountered an error"),
+      ).toBeInTheDocument();
+      expect(screen.getByTestId("profile-settings-band")).toBeInTheDocument();
+      // A saved setting reloads the profile's settings: the projection tries again.
+      projection.throws = false;
+      const saved: unknown = {
+        ...mockProjectionData,
+        settings: { ...mockProjectionData.settings },
+      };
+      setQuery(
+        "projection.getProjectionMetadata",
+        saved as MockOutput<"projection.getProjectionMetadata">,
+      );
+      rerender(<RetirementContent />);
+      expect(screen.getByTestId("projection-card")).toBeInTheDocument();
+    } finally {
+      projection.throws = false;
+      quiet.mockRestore();
+    }
   });
 
   it("renders the 3 main tabs", async () => {

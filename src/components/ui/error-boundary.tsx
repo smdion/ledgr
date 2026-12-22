@@ -5,6 +5,8 @@ import { Component, type ReactNode } from "react";
 type Props = {
   children: ReactNode;
   fallback?: ReactNode;
+  /** After an error, a change to any of these (by identity) renders the children again. */
+  resetKeys?: readonly unknown[];
 };
 
 type State = {
@@ -19,6 +21,15 @@ export class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(): State {
     return { hasError: true };
+  }
+
+  componentDidUpdate(previous: Props) {
+    const before = previous.resetKeys ?? [];
+    const now = this.props.resetKeys ?? [];
+    const changed =
+      before.length !== now.length ||
+      now.some((key, index) => !Object.is(key, before[index]));
+    if (this.state.hasError && changed) this.setState({ hasError: false });
   }
 
   render() {
