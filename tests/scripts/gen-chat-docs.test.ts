@@ -340,6 +340,19 @@ describe("the extract", () => {
     expect(() => figureChecks(noTested)).toThrow(/Tested column/);
   });
 
+  it("reads the Methodology parts kept in their own files", () => {
+    const simulation = methodologyExcerpts().filter(
+      (e) => e.page === "Simulation Methodology",
+    );
+    const figures = simulation.find(
+      (e) => e.heading === "Asset class parameters",
+    );
+    expect(figures?.text.join(" ")).toContain(
+      "Market history is Ledgr's own calculation from public market data",
+    );
+    expect(figures?.text.join(" ")).toContain("Vanguard's 30-year forecasts");
+  });
+
   it("reads every register row, and the Methodology pages without their examples", () => {
     const built = chatDocs(root);
     expect(built.calculations.rows.length).toBeGreaterThan(200);

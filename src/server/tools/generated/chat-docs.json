@@ -3184,6 +3184,18 @@
     {
       "page": "Simulation Methodology",
       "section": "How It Works",
+      "heading": "The glide paths",
+      "text": [
+        "A glide path is only a mix of asset classes by age, with no return figures of its own. Settings links each built-in one's source:",
+        "- More stocks — Vanguard's Target Retirement Growth Trusts.",
+        "- Balanced — Vanguard's standard Target Retirement Funds. Both follow your retirement age.",
+        "- Fewer stocks — John C. Bogle's rough guide that your share in bonds equals your age, but never with more stocks than Balanced.",
+        "Money Guy is not a mix of its own. Money Guy publishes yearly growth rates, not shares of stocks and bonds. A typical run grows at those rates, and its swings come from Balanced. The rates are Money Guy's own, not Vanguard's forecasts."
+      ]
+    },
+    {
+      "page": "Simulation Methodology",
+      "section": "How It Works",
       "heading": "Sequence of returns risk",
       "text": [
         "Sequence of returns risk is the biggest threat to a retirement portfolio. Two retirees can have the same average return over 30 years but wildly different outcomes depending on when the bad years occur. A bear market in years 1-3 of retirement forces withdrawals from a shrinking portfolio — locking in losses and reducing the base that would benefit from future recoveries. The same bear market in years 25-27 has far less impact because the portfolio had decades of growth first.",
@@ -3203,6 +3215,29 @@
     {
       "page": "Simulation Methodology",
       "section": "Technical Details",
+      "heading": "Return sampling",
+      "text": [
+        "Annual returns are sampled from a multivariate log-normal distribution. Each asset class has a compounded return and a volatility. The draws use the yearly average that compounds at that return. Returns are correlated using Cholesky decomposition of the asset class correlation matrix — when US equities drop, international equities tend to drop too, while US bonds move mostly on their own, as they have since 1961.",
+        "By default a typical run compounds at the glide path's own median rate. When the Simulation is centred on the growth rate table, each year's blended return is scaled so that a typical run compounds at the table's rate, as the fixed-return plan does. On the Money Guy mix it is always scaled this way, to Money Guy's own yearly rates. The fixed-return plan always grows at the table."
+      ]
+    },
+    {
+      "page": "Simulation Methodology",
+      "section": "Technical Details",
+      "heading": "How the classes move together",
+      "text": [
+        "Ledgr worked these out from market history, 1961 to 2026. Sources:",
+        "- Federal Reserve Board",
+        "- Kenneth R. French",
+        "- Deutsche Bundesbank",
+        "- Ministry of Finance, Japan (Public Data License 1.0)",
+        "- US Bureau of Labor Statistics",
+        "Ledgr's own calculation from these publishers' data; none of them made or checked it."
+      ]
+    },
+    {
+      "page": "Simulation Methodology",
+      "section": "Technical Details",
       "heading": "Glide path interpolation",
       "text": [
         "The glide path defines target allocations at key ages. Between them, allocations are linearly interpolated. Each year of the simulation, the portfolio is rebalanced to the target allocation for that age. All asset classes must sum to 100% at every age."
@@ -3214,6 +3249,14 @@
       "heading": "Stochastic inflation",
       "text": [
         "Inflation is not fixed — each year draws from a normal distribution centred on the plan's inflation rates, with a 1.2% std dev by default, the same for every glide path. Returns are growth above inflation, and each year's inflation goes on top, so a higher rate raises spending and returns alike. A run centred on growth rates, Money Guy's included, keeps those rates, which include inflation."
+      ]
+    },
+    {
+      "page": "Simulation Methodology",
+      "section": "Technical Details",
+      "heading": "Asset class parameters",
+      "text": [
+        "Market history is Ledgr's own calculation from public market data, 1961 to 2026: each class's compounded growth above US consumer prices. It is the default. Vanguard's 30-year forecasts, October 31, 2026, are the more cautious choice. Half of Vanguard's simulated futures did better, half worse. Vanguard publishes them including 2.0% inflation, and Ledgr takes that out first. Either way your plan's own inflation goes on top. Each Retirement Profile picks one under Returns, beside its Mix. Your values are in Simulation Assumptions on the Retirement page."
       ]
     },
     {
