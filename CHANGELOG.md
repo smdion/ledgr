@@ -174,6 +174,8 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
   - fund fees (expense ratios): over 30 years, about 1.5% off the balance at 0.05% a year, and about 14% at 0.5%.
 - **The Coast FIRE card leads with the simulated rate of the year it found.** Today's rate follows on a second line.
 - **The Simulation bar names the profile's Returns pick,** for example "Returns: Market history (1961–2026)". Under Money Guy, or when centred on your growth rates, it names those instead.
+- **Two Retirement cards say what their figures are.** Under a simulated figure, Nest Egg and End Balance read "Fixed-return plan (your growth rates)". Coast FIRE reads "first-year withdrawal vs spending", not "sustainable vs expenses".
+- **Year one's withdrawal has one name, "First-year withdrawal", on every screen and in the chat.** The Dashboard, Compare Plans and the printed report called it "Sustainable withdrawal (before tax)".
 - **Performance states a gain that differs from its row's other figures on a quiet line,** not as a warning. Update Performance keeps a difference you accepted.
 - **The plan report, Recommendations and the chat give the Spending raise and what your Retirement budget will buy for every strategy.** Before, only the strategies that use the raise had them.
 - **For a household already retired, Retirement's balance card is named "Portfolio at Year End",** which is what it shows.
@@ -186,6 +188,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 
 - **Retirement, Profiles and Net Worth Comparison fit phone and tablet screens.** On tablets, Budget puts its profile list above the budget. One Retirement table row could not be read in the dark theme.
 - **The Simulation bar is easier to read.** Its top line says what was run: the mix, the returns, the tax mode, the trials and when. Each figure below has a name, a larger number and one short note.
+- **The Retirement page shows its headline cards first.** Your profile's settings follow in a Profile panel like Simulation, Compute and Display, in three rows: When, Spending and Growth.
 - **Budget, Profiles and the Dashboard load less code,** and much of the code behind every page was tidied with no change you can see.
 
 ### Removed
