@@ -118,7 +118,7 @@ describe("ProfileGrowthCard", () => {
       "grows at Money Guy's yearly rates: 10.0% up to age 20, sliding evenly to 5.5% when the plan retires, and 5.5% after. On this profile that is 7.8% a year now, at age 40. The slide ends at age 60.",
     );
     expect(mix).toHaveTextContent(
-      "These rates are Money Guy's own, not a forecast. On Vanguard's forecasts, the Balanced mix would grow at about 6.6% a year now and 6.1% at age 60.",
+      "These rates are Money Guy's own, not a forecast. On market history, the Balanced mix would grow at about 6.6% a year now and 6.1% at age 60.",
     );
     expect(mix).toHaveTextContent("swings from year to year come from");
     expect(mix).toHaveTextContent(

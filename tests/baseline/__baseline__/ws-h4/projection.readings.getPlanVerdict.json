@@ -1,1 +1,1 @@
-{"asOf":{"age":33,"year":2026},"baseline":{"endYear":2088},"simulated":{"bar":0.9,"failure":{"ages":[{"age":94}],"year":2087},"successRate":0.9},"today":{"ages":[{"age":33}],"year":2026}}
+{"asOf":{"age":33,"year":2026},"baseline":{"endYear":2088},"simulated":{"bar":0.9,"successRate":1},"today":{"ages":[{"age":33}],"year":2026}}

@@ -1,10 +1,10 @@
 /**
- * What the Simulation says about its asset class figures (classFigures): the published forecast
- * while any class still holds it, and the classes with the household's own numbers, stored, saved
+ * What the Simulation says about its asset class figures (classFigures): market history while any
+ * class still holds it, and the classes with the household's own numbers, stored, saved
  * or sent with one run.
  */
 import { describe, expect, it } from "vitest";
-import { CLASS_FORECAST_SOURCE } from "@/lib/config/class-forecasts";
+import { CLASS_HISTORY_MIX_SOURCE } from "@/lib/config/class-history";
 import {
   CORRELATION_ESTIMATE_SOURCE,
   CORRELATION_HISTORY_SOURCE,
@@ -84,10 +84,10 @@ const model = (
 ) => ({ dbAssetClasses, savedAssetOverrides });
 
 describe("where the asset class figures come from", () => {
-  it("names the published forecast when every class holds it", () => {
+  it("names market history when every class holds it", () => {
     expect(classFigures(model([cls(1, "Stocks"), cls(2, "Cash")]))).toEqual({
       hasAssetClassOverrides: false,
-      classFigures: { published: CLASS_FORECAST_SOURCE, own: [] },
+      classFigures: { published: CLASS_HISTORY_MIX_SOURCE, own: [] },
     });
   });
 
@@ -102,7 +102,7 @@ describe("where the asset class figures come from", () => {
     ).toMatchObject({
       hasAssetClassOverrides: true,
       classFigures: {
-        published: CLASS_FORECAST_SOURCE,
+        published: CLASS_HISTORY_MIX_SOURCE,
         own: ["Stocks", "Cash"],
       },
     });

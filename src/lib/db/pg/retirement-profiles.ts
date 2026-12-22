@@ -16,6 +16,7 @@ import { people } from "./people";
 import { budgetProfiles } from "./budget";
 import type { SimulationPresetKey } from "@/lib/constants";
 import type { GrowthChoice } from "@/lib/constants/growth-choice";
+import type { ReturnSource } from "@/lib/constants/return-source";
 import {
   FI_SPENDING_DEFAULT,
   type FiSpendingMode,
@@ -55,6 +56,12 @@ export const retirementProfiles = pgTable(
       .notNull()
       .default("default")
       .$type<SimulationPresetKey>(),
+    /** The profile's return source. Stored, never read: every run takes the stored classes.
+     *  Closed set: RETURN_SOURCES. */
+    returnSource: varchar("return_source", { length: 10 })
+      .notNull()
+      .default("history")
+      .$type<ReturnSource>(),
     /** Stored, never read: no figure takes a per-profile growth choice. Closed set:
      *  GROWTH_CHOICES. */
     growth: varchar("growth", { length: 10 })

@@ -348,20 +348,21 @@ describe("answer key: the plan judge and today's dollars", () => {
 
   describe("sim/K11 [SIM-13] today's dollars at the end of the row", () => {
     // SP-27, D3. Retired, Roth 1,000,000, spending 40,000 drawn at the
-    // start of the year, 5% return, 3% inflation, no spread, as of
-    // January 1 2026. 2026 row: (1,000,000 − 40,000) × 1.05 = 1,008,000
-    // nominal, a balance measured on December 31, one year from the as-of
-    // date. In today's dollars by its own date (decision F3):
-    // 1,008,000 / 1.03 = 978,640.78.
-    it("sim/K11 [SIM-13] the 2026 close reads 978,640.78 in today's dollars", () => {
+    // start of the year, a class at 5% above inflation, 3% inflation, no
+    // spread, as of January 1 2026. The year's return is 1.05 × 1.03 − 1 =
+    // 8.15% (the plan's inflation goes on top). 2026 row: (1,000,000 −
+    // 40,000) × 1.0815 = 1,038,240 nominal, a balance measured on December
+    // 31, one year from the as-of date. In today's dollars by its own date
+    // (decision F3): 1,038,240 / 1.03 = 1,008,000.
+    it("sim/K11 [SIM-13] the 2026 close reads 1,008,000 in today's dollars", () => {
       const r = calculateMonteCarlo(
         flatSimulation(
           { start: 1_000_000, spend: 40_000, years: 30, inflation: 0.03 },
           0.05,
         ),
       );
-      expect(r.percentileBands[0]!.p50).toBe(1_008_000);
-      expect(r.today.percentileBands[0]!.p50).toBe(978_640.78);
+      expect(r.percentileBands[0]!.p50).toBe(1_038_240);
+      expect(r.today.percentileBands[0]!.p50).toBe(1_008_000);
     });
   });
 });
@@ -656,38 +657,39 @@ describe('answer key: "vs budget" compares delivered spending', () => {
 describe("answer key: the shipped presets", () => {
   const presets = readSimulationPresetsFile();
 
-  describe("sim/SM5 [SIM-06] every class from Vanguard's 30-year forecasts", () => {
-    // Vanguard Capital Markets Model, run of October 31, 2026, 30-year table: the 50th
-    // percentile (annualized, so compounded) and the median volatility. The yearly average is
-    // worked by hand from them: A² = (G² + √(G⁴ + 4G²σ²)) / 2 with G = 1 + median, mean A − 1.
-    const FORECASTS = [
+  describe("sim/SM5 [SIM-06] every class from market history, 1961 to 2026", () => {
+    // Ledgr's own calculation from public market history, July 1961 to October 2026 (DESIGN §
+    // Simulation): each class's compounded growth above US consumer prices and the deviation of
+    // its 12-month return. The yearly average is worked by hand from them:
+    // A² = (G² + √(G⁴ + 4G²σ²)) / 2 with G = 1 + median, mean A − 1.
+    const HISTORY = [
       {
-        id: "sim/SM5-us-stocks [SIM-06] US stocks alone compound at 6.0%",
-        figures: ["US Equities", 0.06, 0.168, 0.072916],
+        id: "sim/SM5-us-stocks [SIM-06] US stocks alone compound at 6.6% above inflation",
+        figures: ["US Equities", 0.066, 0.167, 0.078699],
       },
       {
-        id: "sim/SM5-intl-stocks [SIM-06] international stocks alone compound at 7.3%",
-        figures: ["International Equities", 0.073, 0.207, 0.092104],
+        id: "sim/SM5-intl-stocks [SIM-06] international stocks alone compound at 2.4% above inflation",
+        figures: ["International Equities", 0.024, 0.176, 0.038599],
       },
       {
-        id: "sim/SM5-us-bonds [SIM-06] US bonds alone compound at 4.8%",
-        figures: ["US Bonds", 0.048, 0.064, 0.049945],
+        id: "sim/SM5-us-bonds [SIM-06] US bonds alone compound at 2.4% above inflation",
+        figures: ["US Bonds", 0.024, 0.088, 0.027747],
       },
       {
-        id: "sim/SM5-intl-bonds [SIM-06] international bonds alone compound at 4.4%",
-        figures: ["International Bonds", 0.044, 0.054, 0.045392],
+        id: "sim/SM5-intl-bonds [SIM-06] international bonds alone compound at 1.6% above inflation",
+        figures: ["International Bonds", 0.016, 0.055, 0.017483],
       },
       {
-        id: "sim/SM5-tips [SIM-06] TIPS alone compound at 3.7%",
-        figures: ["TIPS", 0.037, 0.051, 0.03825],
+        id: "sim/SM5-tips [SIM-06] TIPS alone compound at 1.7% above inflation",
+        figures: ["TIPS", 0.017, 0.079, 0.020045],
       },
       {
-        id: "sim/SM5-cash [SIM-06] cash alone compounds at 3.3%",
-        figures: ["Cash", 0.033, 0.015, 0.033109],
+        id: "sim/SM5-cash [SIM-06] cash alone compounds at 0.6% above inflation",
+        figures: ["Cash", 0.006, 0.025, 0.00631],
       },
     ] as const;
 
-    for (const { id, figures } of FORECASTS)
+    for (const { id, figures } of HISTORY)
       it(id, () => {
         const [name, median, volatility, average] = figures;
         const row = presets.asset_class_params.find((c) => c.name === name)!;
@@ -696,7 +698,11 @@ describe("answer key: the shipped presets", () => {
           volatility,
           "compounded",
         ]);
-        expect(row.source).toContain("October 31, 2026");
+        expect([row.source, row.first_year, row.last_year]).toEqual([
+          "Ledgr, from public market history, 1961 to 2026",
+          1961,
+          2026,
+        ]);
         const mean = arithmeticMean(row.mean_return, row.std_dev);
         expect(mean).toBeCloseTo(average, 6);
         const alone = [{ id: 1, meanReturn: mean, stdDev: row.std_dev }];

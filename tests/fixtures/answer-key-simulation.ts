@@ -97,6 +97,16 @@ export const BONDS: AssetClass = {
   meanReturn: 0.05,
   stdDev: 0.07,
 };
+/** A class stated with inflation, restated above a fixed inflation rate: (1 + mean) and the
+ *  deviation divided by (1 + inflation). The Simulation puts the plan's inflation back on top,
+ *  so at that plan rate each draw returns what the stated class draws. */
+export function aboveInflation(c: AssetClass, inflation: number): AssetClass {
+  return {
+    ...c,
+    meanReturn: (1 + c.meanReturn) / (1 + inflation) - 1,
+    stdDev: c.stdDev / (1 + inflation),
+  };
+}
 /** Simple-return correlation 0.05 mapped to normal (log) space, the space
  *  Ledgr's correlations are applied in (§ 8): 0.05037. */
 export const STOCK_BOND_CORRELATION = 0.05037;
@@ -113,7 +123,8 @@ export const ALL_IN_ONE: MonteCarloInput["glidePath"] = [
 export const NO_CLAMP = { returnClampMin: -0.999999, returnClampMax: 1000 };
 
 /** P2 (§ 11.7): 60/40, fixed 3% inflation, 4% of the start balance a year
- *  indexed to inflation, 30 years, start 1,000,000. */
+ *  indexed to inflation, 30 years, start 1,000,000. The spec's returns
+ *  include its 3%, so the classes are restated above it. */
 export function p2(numTrials: number, seed: number): MonteCarloInput {
   return {
     engineInput: retiree({
@@ -124,7 +135,7 @@ export function p2(numTrials: number, seed: number): MonteCarloInput {
     }),
     numTrials,
     seed,
-    assetClasses: [STOCKS, BONDS],
+    assetClasses: [aboveInflation(STOCKS, 0.03), aboveInflation(BONDS, 0.03)],
     correlations: [
       { classAId: 1, classBId: 2, correlation: STOCK_BOND_CORRELATION },
     ],

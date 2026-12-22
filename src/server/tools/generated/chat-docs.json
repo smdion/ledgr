@@ -1819,11 +1819,11 @@
       {
         "id": "SIM-06",
         "section": "Simulation",
-        "computes": "Return and volatility of each asset class",
-        "authority": "Set out in Ledgr's developer docs.",
-        "status": "Verified",
+        "computes": "Return and volatility of each asset class, above inflation",
+        "authority": "Ledgr's own calculation from public market history, 1961 to October 2026, with the series and the Stambaugh (1997) join of SIM-03: each class's compounded growth above US consumer prices (CPI-U, not seasonally adjusted) and the standard deviation of its 12-month return above them.",
+        "status": "Arithmetic",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "Vanguard's forecasts assume 2.0% inflation. A plan keeps its own rate, so a plan above 2.0% gets a lower real return than Vanguard's forecast implies"
+        "gaps": "International stocks start in July 1990, international bonds in 1972 and TIPS in 1999: their figures lean on the US classes through the join. The bonds are government bonds; Ledgr's bond classes also hold company bonds. Developed markets only, no emerging ones"
       },
       {
         "id": "SIM-07",
@@ -2008,11 +2008,11 @@
       {
         "id": "SIM-28",
         "section": "Simulation",
-        "computes": "A Simulation year's return centred on the household's return table: the blended gross return scaled by k = (1 + the table's rate at the age) / (1 + the mix's median compounding rate), so a typical run compounds at the table's rate",
+        "computes": "A Simulation year's return: the mix's draw above inflation combined with the year's inflation, (1 + R)(1 + i) − 1, where i is the plan's rate or, with inflation risk on, the trial's drawn rate. Centred on the household's return table, the gross return is also scaled by k = (1 + the table's rate at the age) / ((1 + the mix's median compounding rate) (1 + the plan's rate)), so a typical run compounds at the table's rate",
         "authority": "Arithmetic (log-normal identity: scaling the blended 1 + R by k scales its mean and deviation by k, so its relative volatility and median compounding shape hold; with weights summing to 100% it adds ln k to every class's log-mean and leaves log-volatility and correlations)",
         "status": "Arithmetic",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "on, centred on the growth rate table. A profile on the Money Guy mix is always centred, on the Money Guy rule's line to its plan's retirement age, whatever the setting or a typed table says. Its swings come from Balanced's mix. A typed table with no rate at today's age still stops its Simulation, because the run also draws the fixed-return line. Centred on the unclamped mix, so a tight clamp lifts a typical run above the table (SIM-08). A table rate of -100% or below holds k at 0, so every year lands on the clamp floor (-50% by default), not at the table's rate"
+        "gaps": "on, centred on the growth rate table. A profile on the Money Guy mix is always centred, on the Money Guy rule's line to its plan's retirement age, whatever the setting or a typed table says. Its swings come from Balanced's mix. A typed table with no rate at today's age still stops its Simulation, because the run also draws the fixed-return line. Centred on the unclamped mix, so a tight clamp lifts a typical run above the table (SIM-08). A table rate of -100% or below holds k at 0, so every year lands on the clamp floor (-50% by default), not at the table's rate. With inflation risk on, a year's return moves with that trial's inflation, so a hot year also earns more: inflation risk costs less than when returns ignored it"
       },
       {
         "id": "SIM-29",
@@ -3380,8 +3380,8 @@
     {
       "heading": "Tested against outside sources",
       "text": [
-        "- 99 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 594 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 588 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3389,8 +3389,8 @@
       "heading": "Ledgr’s own rules",
       "text": [
         "- 159 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
-        "- 40 more are plain arithmetic on the other figures, such as a total.",
-        "- 78 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 412 pass and 10 are known to fail today."
+        "- 41 more are plain arithmetic on the other figures, such as a total.",
+        "- 79 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 418 pass and 10 are known to fail today."
       ]
     },
     {

@@ -1,10 +1,11 @@
 /**
- * Centring the Simulation on a line of yearly rates: each year's blended gross return is
- * scaled by k = (1 + the line's rate) / (1 + the mix's median compounding rate), so a typical
- * run compounds at the line's rate. Log-volatility and correlations are unchanged.
+ * A year's return as the Simulation runs it. The classes' draws are above inflation; the year's
+ * inflation goes on top. Centred on a line of yearly rates, the gross return is also scaled by
+ * k = (1 + the line's rate) / ((1 + the mix's median rate) (1 + the plan's inflation)).
  */
 import { planEndAge } from "@/lib/pure/household/household-timeline";
 import type { MonteCarloInput, TrialSetup } from "./monte-carlo.types";
+import { clampInflationRate, withInflation } from "./inflation-rate";
 import {
   blendedReturnStats,
   interpolateAllocations,
@@ -27,8 +28,11 @@ export function centredReturnScales(args: {
   correlationMatrix: number[][];
   glidePath: GlidePathEntry[];
   returnRates: readonly { label: string; rate: number }[];
+  /** The plan's own inflation rate: the table's rates include it. */
+  inflationRate: number;
 }): number[] {
   const table = returnRatesByAge(args.returnRates);
+  const inflation = clampInflationRate(args.inflationRate);
   return args.ages.map((age) => {
     const rate = returnRateAtAge(table, age);
     if (rate === null || !Number.isFinite(rate)) return 1;
@@ -37,24 +41,34 @@ export function centredReturnScales(args: {
       args.correlationMatrix,
       interpolateAllocations(args.glidePath, age),
     );
-    return Math.max(0, (1 + rate) / (1 + mixRate));
+    return Math.max(0, (1 + rate) / (1 + withInflation(mixRate, inflation)));
   });
 }
 
-/** A year's blended mean and deviation after the scale: k(1 + E) - 1 and k·V. */
+/** A year's blended mean and deviation with the year's inflation and the scale:
+ *  k(1 + E)(1 + i) - 1 and k(1 + i)·V. */
 export function centredStats(
   stats: { expectedReturn: number; volatility: number },
   scale: number,
+  inflation: number,
 ): { expectedReturn: number; volatility: number } {
+  const factor = scale * (1 + inflation);
   return {
-    expectedReturn: scale * (1 + stats.expectedReturn) - 1,
-    volatility: scale * stats.volatility,
+    expectedReturn: factor * (1 + stats.expectedReturn) - 1,
+    volatility: factor * stats.volatility,
   };
 }
 
-/** A year's blended return after the scale (a scale of exactly 1 changes nothing). */
-export function centredReturn(annualReturn: number, scale: number): number {
-  return scale === 1 ? annualReturn : scale * (1 + annualReturn) - 1;
+/** A year's blended return with the year's inflation and the scale (a scale of exactly 1 and no
+ *  inflation change nothing). */
+export function centredReturn(
+  annualReturn: number,
+  scale: number,
+  inflation: number,
+): number {
+  return scale === 1 && inflation === 0
+    ? annualReturn
+    : scale * (1 + annualReturn) * (1 + inflation) - 1;
 }
 
 /** The run's scales by year index from the plan's first age, or undefined when not centred. */
@@ -74,32 +88,49 @@ export function planReturnScales(
     correlationMatrix,
     glidePath: input.glidePath,
     returnRates: centreRates,
+    inflationRate: engineInput.inflationRate,
   });
 }
 
-/** One year's draw as a trial takes it: correlated log-normal classes blended by the age's
- *  glide path, scaled when centred, then clamped (extreme returns are cut). */
-export function trialYearReturn(
+/** A trial's draws above inflation, one a year from the plan's first age: correlated log-normal
+ *  classes blended by the age's glide path. The trial adds its own inflation (trialYearReturns). */
+export function trialYearDraws(
   rng: ReturnType<typeof createPRNG>,
   setup: TrialSetup,
-  yearIndex: number,
-  age: number,
-): number {
-  const draw = sampleBlendedReturn(
-    rng,
-    setup.assetClasses,
-    setup.choleskyL,
-    setup.glidePath,
-    age,
-  );
-  const scale = setup.returnScales?.[yearIndex] ?? 1;
-  return Math.min(
-    Math.max(centredReturn(draw, scale), setup.clampMin),
-    setup.clampMax,
+  numYears: number,
+): number[] {
+  const startAge = setup.engineInput.currentAge;
+  return Array.from({ length: numYears }, (_, yearIndex) =>
+    sampleBlendedReturn(
+      rng,
+      setup.assetClasses,
+      setup.choleskyL,
+      setup.glidePath,
+      startAge + yearIndex,
+    ),
   );
 }
 
-/** A year's blended mean and deviation as the trial draws them (centred when it is). */
+/** Each year's return as the trial runs it: the draw with `inflationAt` the year (the rate of
+ *  the prices at its close), scaled when centred, then clamped (extreme returns are cut). */
+export function trialYearReturns(
+  setup: TrialSetup,
+  draws: readonly number[],
+  inflationAt: (yearIndex: number) => number,
+): { label: string; rate: number }[] {
+  const startAge = setup.engineInput.currentAge;
+  return draws.map((draw, yearIndex) => {
+    const scale = setup.returnScales?.[yearIndex] ?? 1;
+    const rate = centredReturn(draw, scale, inflationAt(yearIndex));
+    return {
+      label: `Age ${startAge + yearIndex}`,
+      rate: Math.min(Math.max(rate, setup.clampMin), setup.clampMax),
+    };
+  });
+}
+
+/** A year's blended mean and deviation as the trial draws them, at the plan's own inflation
+ *  (centred when it is). */
 export function trialYearStats(
   setup: TrialSetup,
   yearIndex: number,
@@ -111,6 +142,7 @@ export function trialYearStats(
     setup.glidePath,
     age,
   );
-  const scale = setup.returnScales?.[yearIndex];
-  return stats && scale !== undefined ? centredStats(stats, scale) : stats;
+  const scale = setup.returnScales?.[yearIndex] ?? 1;
+  const inflation = clampInflationRate(setup.engineInput.inflationRate);
+  return stats && centredStats(stats, scale, inflation);
 }

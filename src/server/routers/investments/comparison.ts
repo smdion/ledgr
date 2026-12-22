@@ -35,7 +35,7 @@ import {
   type YearReturnRangesMissing,
 } from "@/lib/pure/simulation/year-return-range";
 import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
-import { loadActiveGrowthModel } from "@/server/services/simulation/growth-model";
+import { loadActiveGrowthModel } from "@/server/services/simulation/active-growth-model";
 import { pastYearRates } from "@/server/services/simulation/simulation-centre";
 import { effectiveFacts } from "@/lib/pure/investments/fund-facts";
 import {
@@ -157,6 +157,7 @@ export const investmentComparisonRouter = createTRPCRouter({
       });
       if (simulation.notConfigured) return none(simulation.notConfigured);
       if (!person) return none("no_primary_person");
+      if (model.inflationRate === null) return none("no_plan");
       const birthYear = calendarYear(person.dateOfBirth);
       const ranges = yearReturnRanges({
         ages: input.years.map((y) => y - birthYear),
@@ -166,6 +167,7 @@ export const investmentComparisonRouter = createTRPCRouter({
         clampMin: simulation.preset.returnClampMin,
         clampMax: simulation.preset.returnClampMax,
         returnRates: pastYearRates(model),
+        inflationRate: model.inflationRate,
       });
       return {
         presetLabel: simulation.preset.label,

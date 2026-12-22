@@ -20,9 +20,9 @@ const FIXED_RATES: Record<GrowthRateSource, string> = {
 
 /** Whose returns a run on the mix draws from, by today's asset classes. */
 const mixReturns = (classes: { published: boolean; own: boolean }) => {
-  if (!classes.own) return "from Vanguard's forecasts";
+  if (!classes.own) return "from market history";
   return classes.published
-    ? "from Vanguard's forecasts and your own asset class figures"
+    ? "from market history and your own asset class figures"
     : "from your own asset class figures";
 };
 

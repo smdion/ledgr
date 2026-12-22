@@ -15,6 +15,7 @@ import { people } from "./people";
 import { budgetProfiles } from "./budget";
 import type { SimulationPresetKey } from "@/lib/constants";
 import type { GrowthChoice } from "@/lib/constants/growth-choice";
+import type { ReturnSource } from "@/lib/constants/return-source";
 import {
   FI_SPENDING_DEFAULT,
   type FiSpendingMode,
@@ -51,6 +52,12 @@ export const retirementProfiles = sqliteTable(
       .notNull()
       .default("default")
       .$type<SimulationPresetKey>(),
+    /** Where the Simulation takes the shipped classes' growth above inflation. Closed set:
+     *  RETURN_SOURCES. */
+    returnSource: text("return_source")
+      .notNull()
+      .default("history")
+      .$type<ReturnSource>(),
     /** Stored, never read: no figure takes a per-profile growth choice. Closed set:
      *  GROWTH_CHOICES. */
     growth: text("growth").notNull().default("table").$type<GrowthChoice>(),

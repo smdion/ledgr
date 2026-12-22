@@ -221,6 +221,33 @@ export function squashCases(db: SquashDatabase): void {
       },
     );
 
+    it("a v0.11.3 install's classes at Vanguard's forecast move to market history; a typed one stays", async () => {
+      await install(lineHashes);
+      const vanguard =
+        "Vanguard Capital Markets Model, 30-year forecasts, October 31, 2026";
+      await db.exec(
+        `INSERT INTO "asset_class_params" ("id", "name", "mean_return", "std_dev", "source", "kind") VALUES (1, 'US Equities', '0.060000', '0.168000', '${vanguard}', 'compounded'), (2, 'Cash', '0.040000', '0.015000', NULL, 'compounded')`,
+      );
+      const stored = async () =>
+        (
+          await db.rows(
+            `SELECT "id", "mean_return", "std_dev", "source" FROM "asset_class_params" ORDER BY "id"`,
+          )
+        ).map((r) => [
+          Number(r["mean_return"]),
+          Number(r["std_dev"]),
+          r["source"],
+        ]);
+      const after = [
+        [0.066, 0.167, "Ledgr, from public market history, 1961 to 2026"],
+        [0.04, 0.015, null],
+      ];
+      await db.migrate();
+      expect(await stored()).toEqual(after);
+      await db.migrate();
+      expect(await stored()).toEqual(after);
+    });
+
     it("a v0.11.3 install moves onto the journal, backed up, every row kept; a second start changes nothing", async () => {
       await install(lineHashes);
       const before = await dump();

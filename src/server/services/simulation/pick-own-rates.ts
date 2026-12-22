@@ -3,20 +3,20 @@
 import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import { ownRatesSource } from "@/lib/config/display-labels/growth";
 import type { PickOwnRates } from "@/lib/config/growth-model.schema";
-import {
-  planWithdrawalsStartAge,
-  type PlanYears,
-} from "@/lib/pure/household/household-timeline";
+import { planWithdrawalsStartAge } from "@/lib/pure/household/household-timeline";
 import { ruleRateAtAge } from "@/lib/pure/simulation/growth-rule";
 import { geometricMean } from "@/lib/pure/simulation/random";
 import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
+import type { ProfilePlan } from "@/server/services/profiles/plan-ages";
 import { classFigures } from "./class-figures";
 import type { GrowthModel } from "./growth-model";
 
-/** What a run on the pick's mix compounds at when nothing centres it. */
-function mixRateAt(model: GrowthModel, age: number): number {
+/** What a run on the pick's mix compounds at when nothing centres it, with the plan's own
+ *  inflation, as the rule's rates include it. */
+function mixRateAt(model: GrowthModel, age: number, inflationRate: number) {
   const { expectedReturn, volatility } = shownReturnStats({
+    inflationRate,
     age,
     assetClasses: model.assetClasses,
     correlations: model.correlations,
@@ -27,7 +27,7 @@ function mixRateAt(model: GrowthModel, age: number): number {
 
 export function pickOwnRates(
   model: GrowthModel,
-  plan: PlanYears | null,
+  plan: ProfilePlan | null,
 ): PickOwnRates | undefined {
   if (GLIDE_PATH_PICKS[model.glidePath].growsAt !== "rule") return undefined;
   const { startAge, startRate, endRate } = model.rule;
@@ -46,8 +46,12 @@ export function pickOwnRates(
             mixRates: model.notConfigured
               ? null
               : {
-                  now: mixRateAt(model, plan.currentAge),
-                  atRetirement: mixRateAt(model, retirementAge),
+                  now: mixRateAt(model, plan.currentAge, plan.inflationRate),
+                  atRetirement: mixRateAt(
+                    model,
+                    retirementAge,
+                    plan.inflationRate,
+                  ),
                 },
           }
         : null,

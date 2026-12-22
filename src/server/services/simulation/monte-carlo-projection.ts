@@ -228,7 +228,7 @@ export async function computeMonteCarloProjection(
         age,
         assetClasses: mcAssetClasses,
         centreRates,
-        returnRates: mcEngineInput.returnRates,
+        plan: mcEngineInput,
         overrides: input.assetClassOverrides,
       }),
       correlations: mcCorrelations,

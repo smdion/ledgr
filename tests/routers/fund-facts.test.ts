@@ -39,6 +39,7 @@ vi.mock("@/server/services/investments/sec-facts", () => ({
 import {
   createTestCallerFor,
   createViewerSessionWithPermissions,
+  seedProfilePlan,
 } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import { investmentsRouter } from "@/server/routers/investments";
@@ -86,13 +87,14 @@ describe("fund facts", () => {
       })
       .returning()
       .get().id;
-    void person;
-    // The target: the active Retirement Profile's own Custom glide path.
+    // The target: the active Retirement Profile's own Custom glide path. Its plan's 3%
+    // inflation goes on top of the mix's return.
     id.profile = db
       .insert(sqliteSchema.retirementProfiles)
       .values({ name: "Example Plan", glidePath: "custom" })
       .returning()
       .get().id;
+    await seedProfilePlan(db, id.profile, person, "0.03");
     db.insert(sqliteSchema.retirementProfileGlidePaths)
       .values(
         [
@@ -285,13 +287,18 @@ describe("fund facts", () => {
     expect(o.cost.coveredShare).toBeCloseTo(5000 / 6000);
     // Every class here is 7% ± 15% with no correlation stored: the mix's
     // deviation is 15% × √Σw², and it compounds at that blend's median rate,
-    // above one class's own (diversification lowers the drag).
+    // above one class's own (diversification lowers the drag). The plan's 3% goes on top.
     const held = o.allocation.rows.map((r) => r.value);
     const total = held.reduce((s, v) => s + v, 0);
     const spread =
       0.15 * Math.sqrt(held.reduce((s, v) => s + (v / total) ** 2, 0));
-    expect(o.expectedReturn).toBeCloseTo(geometricMean(0.07, spread), 10);
-    expect(o.expectedReturn!).toBeGreaterThan(geometricMean(0.07, 0.15));
+    expect(o.expectedReturn).toBeCloseTo(
+      (1 + geometricMean(0.07, spread)) * 1.03 - 1,
+      10,
+    );
+    expect(o.expectedReturn!).toBeGreaterThan(
+      (1 + geometricMean(0.07, 0.15)) * 1.03 - 1,
+    );
   });
 
   it("leaves money linked to an inactive class out of the mix's return, and names it", async () => {
@@ -310,7 +317,10 @@ describe("fund facts", () => {
         bucket: "us_bond",
         value: expect.any(Number),
       });
-      expect(o.expectedReturn).toBeCloseTo(geometricMean(0.07, 0.15), 10);
+      expect(o.expectedReturn).toBeCloseTo(
+        (1 + geometricMean(0.07, 0.15)) * 1.03 - 1,
+        10,
+      );
     } finally {
       setBondsActive(true);
     }

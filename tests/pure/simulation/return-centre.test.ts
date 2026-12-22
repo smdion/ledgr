@@ -57,6 +57,7 @@ const scalesFor = (
     correlationMatrix: corr,
     glidePath: CURRENT_GLIDE_PATH,
     returnRates,
+    inflationRate: 0,
   });
 
 describe("centredReturnScales and centredStats", () => {
@@ -69,7 +70,7 @@ describe("centredReturnScales and centredStats", () => {
         CURRENT_GLIDE_PATH,
         age,
       )!;
-      const centred = centredStats(base, scales[i]!);
+      const centred = centredStats(base, scales[i]!, 0);
       const median = geometricMean(centred.expectedReturn, centred.volatility);
       expect(median).toBeCloseTo(tableAt(age), 12);
       // Relative volatility is unchanged: V / (1 + E).
@@ -136,11 +137,54 @@ describe("centredReturnScales and centredStats", () => {
   it("a rate of -100% or below holds the scale at 0, never NaN", () => {
     for (const rate of [-1, -1.5])
       expect(scalesFor([{ label: "Age 35", rate }], [40, 80])).toEqual([0, 0]);
-    expect(centredReturn(0.12, 0)).toBe(-1);
+    expect(centredReturn(0.12, 0, 0.03)).toBe(-1);
   });
 
-  it("a scale of exactly 1 returns the draw as it is", () => {
-    expect(centredReturn(0.123456789, 1)).toBe(0.123456789);
+  it("a scale of exactly 1 and no inflation return the draw as it is", () => {
+    expect(centredReturn(0.123456789, 1, 0)).toBe(0.123456789);
+  });
+
+  it("a year's inflation goes on top of the draw above inflation", () => {
+    expect(centredReturn(0.05, 1, 0.03)).toBeCloseTo(1.05 * 1.03 - 1, 15);
+    expect(centredReturn(-0.2, 1, 0.04)).toBeCloseTo(0.8 * 1.04 - 1, 15);
+  });
+
+  it("centred, the median rate is the table's at any plan inflation: the table includes it", () => {
+    for (const inflationRate of [0, 0.025, 0.04]) {
+      const [k] = centredReturnScales({
+        ages: [50],
+        assetClasses: ASSET_CLASSES,
+        correlationMatrix: corr,
+        glidePath: CURRENT_GLIDE_PATH,
+        returnRates: [{ label: "Age 35", rate: 0.07 }],
+        inflationRate,
+      });
+      const base = blendedReturnStats(
+        ASSET_CLASSES,
+        corr,
+        CURRENT_GLIDE_PATH,
+        50,
+      )!;
+      const c = centredStats(base, k!, inflationRate);
+      expect(geometricMean(c.expectedReturn, c.volatility)).toBeCloseTo(
+        0.07,
+        12,
+      );
+    }
+  });
+
+  it("uncentred, the median rate is the mix's above inflation combined with the plan's", () => {
+    const base = blendedReturnStats(
+      ASSET_CLASSES,
+      corr,
+      CURRENT_GLIDE_PATH,
+      50,
+    )!;
+    const c = centredStats(base, 1, 0.03);
+    expect(geometricMean(c.expectedReturn, c.volatility)).toBeCloseTo(
+      (1 + geometricMean(base.expectedReturn, base.volatility)) * 1.03 - 1,
+      12,
+    );
   });
 });
 
@@ -170,6 +214,7 @@ describe("centred draws", () => {
           age,
         ),
         scale!,
+        0,
       );
       expect(Math.log(1 + centred) - Math.log(1 + raw)).toBeCloseTo(
         Math.log(scale!),
@@ -186,9 +231,10 @@ describe("centred draws", () => {
       correlationMatrix: corr,
       glidePath: off,
       returnRates: [{ label: "Age 35", rate: 0.05 }],
+      inflationRate: 0,
     });
     const base = blendedReturnStats(ASSET_CLASSES, corr, off, 40)!;
-    const c = centredStats(base, k!);
+    const c = centredStats(base, k!, 0);
     expect(geometricMean(c.expectedReturn, c.volatility)).toBeCloseTo(0.05, 12);
   });
 
@@ -200,6 +246,7 @@ describe("centred draws", () => {
       glidePath: CURRENT_GLIDE_PATH,
       clampMin: -0.5,
       clampMax: 1,
+      inflationRate: 0,
     };
     const plain = yearReturnRanges(common)[0]!;
     const centred = yearReturnRanges({
@@ -248,6 +295,7 @@ describe("the three shipped glide paths, centred", { timeout: 60_000 }, () => {
       correlationMatrix: shippedCorr,
       glidePath,
       returnRates,
+      inflationRate: 0,
     });
   /** One centred draw, unclamped. */
   const centredDraw = (
@@ -259,6 +307,7 @@ describe("the three shipped glide paths, centred", { timeout: 60_000 }, () => {
     centredReturn(
       sampleBlendedReturn(rng, classes, choleskyL, glidePath, age),
       scale,
+      0,
     );
   const MIXES = [
     ["More stocks", "aggressive"],
@@ -285,6 +334,7 @@ describe("the three shipped glide paths, centred", { timeout: 60_000 }, () => {
         const exactMean = centredStats(
           blendedReturnStats(classes, shippedCorr, glidePath, age)!,
           scales[i]!,
+          0,
         ).expectedReturn;
         const rng = createPRNG(11 + age);
         const draws = Array.from({ length: n }, () =>
@@ -452,5 +502,62 @@ describe("the centre line on the Simulation's input", () => {
     const gb = geometricMean(b.expectedReturn, b.volatility);
     const ga = geometricMean(a.expectedReturn, a.volatility);
     expect(gb).toBeCloseTo(ga, 12);
+  });
+});
+
+describe("a trial's returns include its own inflation", () => {
+  const horizon = trinityHorizon(30);
+  const inputAt = (inflationRate: number) =>
+    makeMCInput(
+      makeTrinityInput({ currentAge: 35, ...horizon, inflationRate }),
+      { numTrials: 20 },
+    );
+  const draws = (input: ReturnType<typeof inputAt>) =>
+    runTrials(trialSetup(input, []), undefined).returnsByYear;
+
+  it("at the plan's rate: every unclamped year is the same draw with the rate on top", () => {
+    const flat = draws(inputAt(0));
+    const hot = draws(inputAt(0.04));
+    const setup = trialSetup(inputAt(0.04), []);
+    flat.forEach((year, yi) =>
+      year.forEach((r, t) => {
+        const want = (1 + r) * 1.04 - 1;
+        if (want <= setup.clampMin || want >= setup.clampMax) return;
+        expect(hot[yi]![t]!).toBeCloseTo(want, 12);
+      }),
+    );
+  });
+
+  it("with inflation risk: each year's return moves with that trial's inflation at the year's close", () => {
+    const input = {
+      ...inputAt(0.03),
+      inflationRisk: { meanRate: 0.03, stdDev: 0.012 },
+    };
+    const records = runTrials(trialSetup(input, []), undefined);
+    const flat = draws(inputAt(0));
+    const byYear = records.inflationRatesByYear;
+    byYear
+      .slice(1)
+      .forEach((rates, yi) =>
+        rates.forEach((rate, t) =>
+          expect(records.returnsByYear[yi]![t]!).toBeCloseTo(
+            (1 + flat[yi]![t]!) * (1 + rate) - 1,
+            12,
+          ),
+        ),
+      );
+    expect(byYear.length).toBeGreaterThan(1);
+  });
+
+  it("the bands' assumptions are the mix's above inflation, with the plan's rate on top", () => {
+    const flat = calculateMonteCarlo(inputAt(0)).percentileBands[0]!
+      .assumptions!;
+    const hot = calculateMonteCarlo(inputAt(0.03)).percentileBands[0]!
+      .assumptions!;
+    expect(1 + hot.expectedReturn).toBeCloseTo(
+      (1 + flat.expectedReturn) * 1.03,
+      12,
+    );
+    expect(hot.volatility).toBeCloseTo(flat.volatility * 1.03, 12);
   });
 });

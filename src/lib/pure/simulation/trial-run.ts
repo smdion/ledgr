@@ -6,7 +6,7 @@ import { calculateProjection } from "../engine";
 import { runPhases, stabilityReading, yearRatio } from "./stability-reading";
 import { runInflationPath } from "../engine/inflation-path";
 import { createPRNG, sampleNormalMeanStd } from "./random";
-import { trialYearReturn } from "./return-centre";
+import { trialYearDraws, trialYearReturns } from "./return-centre";
 import { deepestCut } from "./spending-cuts";
 import type { TrialRange, TrialSetup } from "./monte-carlo.types";
 import type { ProjectionInput } from "../engine/types";
@@ -85,15 +85,8 @@ export function runTrials(
     }
     const rng = createPRNG(setup.seed + trial);
 
-    // Generate randomized return rates for this trial
-    const trialReturnRates: { label: string; rate: number }[] = [];
-    for (let yearIndex = 0; yearIndex < numYears; yearIndex++) {
-      const age = startAge + yearIndex;
-      const annualReturn = trialYearReturn(rng, setup, yearIndex, age);
-
-      trialReturnRates.push({ label: `Age ${age}`, rate: annualReturn });
-      returnsByYear[yearIndex]!.push(annualReturn);
-    }
+    // This trial's draws above inflation; its inflation goes on below.
+    const draws = trialYearDraws(rng, setup, numYears);
 
     // Optional inflation risk: one shock per year around the household's inflation (the engine
     // reads the same path; here only its price levels). No spread = the plan's exact rates.
@@ -121,6 +114,10 @@ export function runTrials(
           raisesByYear[yearIndex]!.push(trialInflation.postRate(yearIndex));
       }
     const pvDeflator = todayDeflator(phases.sustainableIndex);
+    const trialReturnRates = trialYearReturns(setup, draws, (i) =>
+      trialInflation.rate(i + 1),
+    );
+    trialReturnRates.forEach((r, i) => returnsByYear[i]!.push(r.rate));
 
     // Build modified engine input for this trial.
     const trialInput: ProjectionInput = {

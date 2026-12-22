@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0007_v0114_correlation_source`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0008_v0114_return_source`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                            | PostgreSQL | SQLite |
 | ---- | ------------------------------- | ---------- | ------ |
@@ -18,6 +18,7 @@
 | 0005 | v0114_unknown_gross_income      | yes        | yes    |
 | 0006 | v0114_property_tax_years        | yes        | yes    |
 | 0007 | v0114_correlation_source        | yes        | yes    |
+| 0008 | v0114_return_source             | yes        | yes    |
 
 ## Relations
 
@@ -606,6 +607,7 @@ erDiagram
     integer retirement_budget_column
     numeric_14_2 retirement_budget_amount
     varchar_20 glide_path
+    varchar_10 return_source
     varchar_10 growth
     numeric_8_6 fi_rate
     text fi_spending
@@ -1837,6 +1839,7 @@ erDiagram
 | retirement_budget_column     | integer                  |          |                   |                                              |
 | retirement_budget_amount     | numeric(14, 2)           |          |                   |                                              |
 | glide_path                   | varchar(20)              | yes      | `'default'`       |                                              |
+| return_source                | varchar(10)              | yes      | `'history'`       |                                              |
 | growth                       | varchar(10)              | yes      | `'table'`         |                                              |
 | fi_rate                      | numeric(8, 6)            |          |                   |                                              |
 | fi_spending                  | text                     | yes      | `'todays_budget'` |                                              |

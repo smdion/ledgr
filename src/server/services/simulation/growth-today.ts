@@ -17,18 +17,20 @@ import { simulationGrowth } from "./simulation-centre";
 
 type Rates = readonly { label: string; rate: number }[];
 
-/** `assetClasses` as the trials draw them; `returnRates`, the Fixed-return plan's own. */
+/** `assetClasses` as the trials draw them; the plan's `returnRates`, the Fixed-return plan's own,
+ *  and its `inflationRate`, which the trials' draws include. */
 export function growthToday(
   model: GrowthModel,
   run: {
     age: number;
     assetClasses: GrowthModel["assetClasses"];
     centreRates: Rates | undefined;
-    returnRates: Rates;
+    plan: { returnRates: Rates; inflationRate: number };
     overrides: readonly AssetClassOverride[] | undefined;
   },
 ) {
   const { age, assetClasses, centreRates, overrides } = run;
+  const { inflationRate } = run.plan;
   const currentAllocation = interpolateAllocations(model.mix, age);
   // A configured run is never null.
   const shown = shownReturnStats({
@@ -37,12 +39,16 @@ export function growthToday(
     correlations: model.correlations,
     glidePath: model.mix,
     centreRates,
+    inflationRate,
   });
   const blendedMedianRate = geometricMean(
     shown.expectedReturn,
     shown.volatility,
   );
-  const fixedRate = returnRateAtAge(returnRatesByAge(run.returnRates), age);
+  const fixedRate = returnRateAtAge(
+    returnRatesByAge(run.plan.returnRates),
+    age,
+  );
   const held = classFigures(
     {
       ...model,

@@ -744,7 +744,8 @@ describe("projection router — computeSimulation", () => {
     // .0033229; the pair's covariance 1.1 × 1.04 × (e^(−.2 × .0093705) − 1)
     // = −.0021420; variance .55184 × .0324 + .066122 × .0036 + 2 × .74286 ×
     // .25714 × −.0021420 = .017299, so 13.153%. Not Σ w·σ at the next
-    // waypoint (.4 × 18% + .6 × 6% = 10.8%).
+    // waypoint (.4 × 18% + .6 × 6% = 10.8%). Both are above inflation; the screen adds the plan's
+    // 3%: 1.08457 × 1.03 − 1 = 11.711%, and 1.03 × 13.153% = 13.548%.
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
@@ -759,8 +760,8 @@ describe("projection router — computeSimulation", () => {
       const shown = response.simulationInputs!;
       expect(shown.currentAge).toBe(35);
       expect(shown.currentAllocation[1]).toBeCloseTo(0.742857, 5);
-      expect(shown.blendedReturn).toBeCloseTo(0.084571, 5);
-      expect(shown.blendedVol).toBeCloseTo(0.13153, 4);
+      expect(shown.blendedReturn).toBeCloseTo(1.084571 * 1.03 - 1, 5);
+      expect(shown.blendedVol).toBeCloseTo(0.13153 * 1.03, 4);
     } finally {
       cleanup();
     }

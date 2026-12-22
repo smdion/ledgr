@@ -1,5 +1,5 @@
-// The forecast the shipped asset class figures come from, as the pages state it. The figures are
-// the ones reference-data/simulation-presets.json seeds; a test holds the two equal.
+// Vanguard's forecast, as the pages state it. The shipped classes seed market history
+// (class-history.ts).
 import type { MixSource } from "./published-mix";
 
 export const CLASS_FORECAST_SOURCE: MixSource = {
@@ -11,8 +11,8 @@ export const CLASS_FORECAST_SOURCE: MixSource = {
   note: "They assume 2.0% inflation; your plan keeps its own rate.",
 };
 
-/** Each class's 50th percentile return (compounded) and median volatility, as fractions, and
- *  Vanguard's name for the class. */
+/** Each class's 50th percentile return (compounded, including inflation) and median volatility, as
+ *  fractions, and Vanguard's name for the class. */
 export const CLASS_FORECASTS = {
   "US Equities": {
     compounded: 0.06,

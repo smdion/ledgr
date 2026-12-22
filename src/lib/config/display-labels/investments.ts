@@ -37,6 +37,9 @@ export const COMPOSITION_BUCKET_LABELS: Record<CompositionBucket, string> = {
 /** Why the comparison shows no Plan's range for a household with no primary person. */
 export const NO_PRIMARY_PERSON_RANGE_MESSAGE =
   "No primary person: the glide path needs an age, so there is no range.";
+/** Why the comparison shows no Plan's range for a profile with no plan. */
+export const NO_PLAN_RANGE_MESSAGE =
+  "No retirement plan: the range needs the plan's inflation rate.";
 
 /** The sync warning for a feed out longer than SimpleFIN keeps its
  *  transactions; the dates come formatted. */

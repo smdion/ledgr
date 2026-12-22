@@ -8,31 +8,31 @@ RetireSam48Alex46Through?Sam95Alex95StrategyEndowmentSpending raiseFollow inflat
 Print Chart & Table
 Print Full Report
 Portfolio Survival?
-100%
-through 2073
+30%
+runs out ~2059
 Lifetime Stability?
-100%
+30%
 vs budget
 Portfolio at Year End
-$2,440,052.23
-Range $2,404,842.81 – $2,485,483.17
+$2,404,911.18
+Range $2,356,594.04 – $2,415,367.76
 Fixed-return plan: $2,290,416.67
 End Balance
-$2,289,700.21
-Range $1,067,602.46 – $4,656,641.00 in 2073
+$0.00
+Range $0.00 – $193,072.58 in 2073
 Fixed-return plan: $0.00
 Coast FIRE?
 Not reachable
 Already retired: the plan doesn't pass.
 Simulated: not run yet
 Run
-The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 5.8%, from Vanguard's forecasts.
+The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 3.8%, from market history.
 Simulation— what was run
 Balanced?Tax-aware?
-5.84%?
+3.76%?
 compound growth today
 a typical run
-8.39%?
+8.48%?
 volatility
 8–19%
 $119,500.00?
@@ -129,7 +129,7 @@ $200,000.00
 $40,000.00
 $1,400,416.67
 $2,290,416.67
-$2,440,052.23
+$2,404,911.18
 2030
 DRAW
 ---
@@ -143,7 +143,7 @@ $200,000.00
 $40,000.00
 $949,155.77
 $1,839,155.77
-$2,392,715.97
+$2,146,790.54
 2035
 DRAW
 ---
@@ -157,7 +157,7 @@ $200,000.00
 $40,000.00
 $518,955.77
 $1,301,405.77
-$2,680,041.11
+$2,073,443.58
 ~$8,410.00 tax (7.8% eff.)
 2040
 DRAW
@@ -172,7 +172,7 @@ $200,000.00
 $40,000.00
 $518,955.77
 $763,655.77
-$2,829,721.80
+$1,827,975.10
 ~$8,410.00 tax (7.8% eff.)
 2045
 DRAW
@@ -187,7 +187,7 @@ $0.00
 $40,000.00
 $185,905.77
 $225,905.77
-$2,460,419.30
+$1,376,689.83
 2048
 DRAW
 ---
@@ -201,7 +201,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$2,499,893.56
+$1,198,295.61
 1 warning
 2050
 DRAW
@@ -216,7 +216,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$2,557,543.45
+$1,090,023.88
 1 warning
 2055
 DRAW
@@ -231,7 +231,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$2,817,732.53
+$790,719.05
 1 warning
 2060
 DRAW
@@ -246,7 +246,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$2,779,848.07
+$370,001.32
 1 warning
 2065
 DRAW
@@ -261,7 +261,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$2,715,928.86
+$0.00
 1 warning
 2070
 DRAW
@@ -276,7 +276,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$2,404,261.96
+$0.00
 1 warning
 2073
 DRAW
@@ -291,7 +291,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$2,289,700.21
+$0.00
 1 warning
 Lifetime Tax Paid (Retirement)$54,097.63(2.3% effective)
 How contributions & distributions are projected

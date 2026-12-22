@@ -24,8 +24,16 @@ import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput, type FixtureInput } from "../fixtures/engine-input";
+import { aboveInflation } from "../../fixtures/answer-key-simulation";
 
 const AS_OF = new Date("2025-03-07");
+/** makeInput's inflation. The pinned classes are stated with it and restated above it, so at
+ *  this rate each draw returns what the stated class draws. */
+const PLAN_INFLATION = 0.025;
+const STOCKS_AND_BONDS = [
+  { id: 1, name: "US Stocks", meanReturn: 0.1, stdDev: 0.18 },
+  { id: 2, name: "US Bonds", meanReturn: 0.04, stdDev: 0.06 },
+].map((c) => aboveInflation(c, PLAN_INFLATION));
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -130,7 +138,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       },
       annualExpenses: 72000,
       decumulationAnnualExpenses: 72000,
-      inflationRate: 0.025,
+      inflationRate: PLAN_INFLATION,
       returnRates: [{ label: "7%", rate: 0.07 }],
       socialSecurityAnnual: 36000,
       ssStartAge: 67,
@@ -186,10 +194,7 @@ describe("monte carlo integration", () => {
       engineInput,
       numTrials: 50,
       seed: 42,
-      assetClasses: [
-        { id: 1, name: "US Stocks", meanReturn: 0.1, stdDev: 0.18 },
-        { id: 2, name: "US Bonds", meanReturn: 0.04, stdDev: 0.06 },
-      ],
+      assetClasses: STOCKS_AND_BONDS,
       correlations: [{ classAId: 1, classBId: 2, correlation: 0.2 }],
       glidePath: [
         { age: 35, allocations: { 1: 0.8, 2: 0.2 } },
@@ -220,10 +225,7 @@ describe("monte carlo integration", () => {
       engineInput,
       numTrials: 50,
       seed: 42,
-      assetClasses: [
-        { id: 1, name: "US Stocks", meanReturn: 0.1, stdDev: 0.18 },
-        { id: 2, name: "US Bonds", meanReturn: 0.04, stdDev: 0.06 },
-      ],
+      assetClasses: STOCKS_AND_BONDS,
       correlations: [{ classAId: 1, classBId: 2, correlation: 0.2 }],
       glidePath: [
         { age: 35, allocations: { 1: 0.8, 2: 0.2 } },
@@ -241,7 +243,7 @@ describe("monte carlo integration", () => {
     // around the 3% inflation-risk mean, floored at 0%, and two
     // inflation-heavy trials ran out at 87–88).
     expect(result.successRate).toBe(1);
-    expect(result.medianEndBalance).toBeCloseTo(29936401.835, 1);
+    expect(result.medianEndBalance).toBeCloseTo(30484847.48, 1);
     expect(extractSummary(result)).toMatchSnapshot();
   });
 
@@ -256,10 +258,7 @@ describe("monte carlo integration", () => {
       engineInput,
       numTrials: 50,
       seed: 42,
-      assetClasses: [
-        { id: 1, name: "US Stocks", meanReturn: 0.1, stdDev: 0.18 },
-        { id: 2, name: "US Bonds", meanReturn: 0.04, stdDev: 0.06 },
-      ],
+      assetClasses: STOCKS_AND_BONDS,
       correlations: [{ classAId: 1, classBId: 2, correlation: 0.2 }],
       glidePath: [
         { age: 35, allocations: { 1: 0.4, 2: 0.6 } },
@@ -315,10 +314,7 @@ describe("monte carlo integration", () => {
       engineInput,
       numTrials: 50,
       seed: 42,
-      assetClasses: [
-        { id: 1, name: "US Stocks", meanReturn: 0.1, stdDev: 0.18 },
-        { id: 2, name: "US Bonds", meanReturn: 0.04, stdDev: 0.06 },
-      ],
+      assetClasses: STOCKS_AND_BONDS,
       correlations: [{ classAId: 1, classBId: 2, correlation: 0.2 }],
       glidePath: [
         { age: 60, allocations: { 1: 0.5, 2: 0.5 } },
@@ -451,10 +447,7 @@ describe("monte carlo integration", () => {
     const baseMcInput: Omit<MonteCarloInput, "seed"> = {
       engineInput,
       numTrials: 30,
-      assetClasses: [
-        { id: 1, name: "US Stocks", meanReturn: 0.1, stdDev: 0.18 },
-        { id: 2, name: "US Bonds", meanReturn: 0.04, stdDev: 0.06 },
-      ],
+      assetClasses: STOCKS_AND_BONDS,
       correlations: [{ classAId: 1, classBId: 2, correlation: 0.2 }],
       glidePath: [
         { age: 65, allocations: { 1: 0.5, 2: 0.5 } },
@@ -617,7 +610,10 @@ describe("monte carlo integration", () => {
       numTrials: 40,
       seed: 7,
       assetClasses: [
-        { id: 1, name: "US Stocks", meanReturn: 0.06, stdDev: 0.22 },
+        aboveInflation(
+          { id: 1, name: "US Stocks", meanReturn: 0.06, stdDev: 0.22 },
+          PLAN_INFLATION,
+        ),
       ],
       correlations: [],
       glidePath: [{ age: 64, allocations: { 1: 1.0 } }],

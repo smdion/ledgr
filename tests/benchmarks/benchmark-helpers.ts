@@ -12,7 +12,7 @@ import type { ProjectionInput } from "@/lib/pure/engine/types";
 import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 import { arithmeticMean } from "@/lib/pure/simulation/random";
 import { CLASS_CORRELATIONS } from "@/lib/config/class-correlations";
-import { CLASS_FORECASTS } from "@/lib/config/class-forecasts";
+import { CLASS_HISTORY } from "@/lib/config/class-history";
 import { capsFromBaseLimits, withCapsAge } from "../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../helpers/tax-data";
 import { onePerson } from "../fixtures/engine-people";
@@ -348,12 +348,12 @@ export function makeStandardInput(
 // Monte Carlo helpers
 // ---------------------------------------------------------------------------
 
-/** The shipped asset classes (class-forecasts.ts), International Bonds aside, as the engine takes
- *  them: each compounds at Vanguard's published 30-year median. */
+/** The shipped asset classes (class-history.ts), International Bonds aside, as the engine takes
+ *  them: each compounds at its market history's growth above inflation. */
 export const ASSET_CLASSES = (
   ["US Equities", "International Equities", "US Bonds", "TIPS", "Cash"] as const
 ).map((name, i) => {
-  const { compounded, volatility: stdDev } = CLASS_FORECASTS[name];
+  const { compounded, volatility: stdDev } = CLASS_HISTORY[name];
   return {
     id: i + 1,
     name,

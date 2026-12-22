@@ -41,7 +41,7 @@ export const OWN_RATES_TEXT = {
     mixRates: { now: number; atRetirement: number },
     onForecasts: boolean,
   ) =>
-    `These rates are Money Guy's own, not a forecast. ${onForecasts ? "On Vanguard's forecasts" : "On your asset class figures"}, the Balanced mix would grow at about ${percent(mixRates.now)} a year now${plan.age < plan.retirementAge ? ` and ${percent(mixRates.atRetirement)} at age ${plan.retirementAge}` : ""}.`,
+    `These rates are Money Guy's own, not a forecast. ${onForecasts ? "On market history" : "On your asset class figures"}, the Balanced mix would grow at about ${percent(mixRates.now)} a year now${plan.age < plan.retirementAge ? ` and ${percent(mixRates.atRetirement)} at age ${plan.retirementAge}` : ""}.`,
   swings: "The swings from year to year come from the Balanced mix below.",
   typedTable: "Your growth rate table sets only the Fixed-return plan.",
 } as const;

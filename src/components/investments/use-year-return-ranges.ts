@@ -1,11 +1,15 @@
 import { trpc } from "@/lib/trpc";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import type { YearReturnRangesMissing } from "@/lib/pure/simulation/year-return-range";
-import { NO_PRIMARY_PERSON_RANGE_MESSAGE } from "@/lib/config/display-labels";
+import {
+  NO_PLAN_RANGE_MESSAGE,
+  NO_PRIMARY_PERSON_RANGE_MESSAGE,
+} from "@/lib/config/display-labels";
 
 const MISSING_MESSAGE: Record<YearReturnRangesMissing, string> = {
   ...SIMULATION_NOT_CONFIGURED_MESSAGE,
   no_primary_person: NO_PRIMARY_PERSON_RANGE_MESSAGE,
+  no_plan: NO_PLAN_RANGE_MESSAGE,
 };
 
 /** What the Simulation expects of one year's return, for the years shown: each year's range,

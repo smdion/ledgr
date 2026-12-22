@@ -78,6 +78,8 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/v0114-drops.ts",
         "src/lib/db/migrate/v0114-property-tax-years.ts",
         "src/lib/db/migrate/v0114-correlation-source.ts",
+        "src/lib/db/migrate/v0114-return-source.ts",
+        "src/lib/db/migrate/v0114-converters.ts",
         "src/lib/db/migrate/v0113-fi-rate.ts",
         "src/lib/db/migrate/v0113-published-mixes.ts",
         "src/lib/db/migrate/shipped-built-in-mixes.ts",

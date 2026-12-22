@@ -10,6 +10,7 @@ import {
   type GlidePathEntry,
 } from "./random";
 import { centredReturn, centredReturnScales } from "./return-centre";
+import { clampInflationRate } from "./inflation-rate";
 import type { SimulationNotConfigured } from "./not-configured";
 import { COMPARISON_SEED } from "../../constants";
 
@@ -20,9 +21,10 @@ const HIGH_SHARE = 0.95;
 
 export type YearReturnRange = { age: number; low: number; high: number };
 
-/** Why no range is given: the Simulation can't run, or no primary person sets the age. */
+/** Why no range is given: the Simulation can't run, no primary person sets the age, or no plan
+ *  sets the inflation rate. */
 export type YearReturnRangesMissing =
-  SimulationNotConfigured | "no_primary_person";
+  SimulationNotConfigured | "no_primary_person" | "no_plan";
 
 export function yearReturnRanges(args: {
   ages: readonly number[];
@@ -33,11 +35,14 @@ export function yearReturnRanges(args: {
   clampMax: number;
   /** The pick's own line of yearly rates: given, each year's draws are centred on it. */
   returnRates?: readonly { label: string; rate: number }[];
+  /** The plan's own inflation rate, added to each draw above inflation. */
+  inflationRate: number;
 }): YearReturnRange[] {
   const { assetClasses, correlations, glidePath, clampMin, clampMax } = args;
   if (assetClasses.length === 0 || glidePath.length === 0) return [];
   const correlationMatrix = buildCorrelationMatrix(assetClasses, correlations);
   const choleskyL = choleskyDecomposition(correlationMatrix);
+  const inflation = clampInflationRate(args.inflationRate);
   const scales = args.returnRates
     ? centredReturnScales({
         ages: args.ages,
@@ -45,6 +50,7 @@ export function yearReturnRanges(args: {
         correlationMatrix,
         glidePath,
         returnRates: args.returnRates,
+        inflationRate: inflation,
       })
     : undefined;
   return args.ages.map((age, index) => {
@@ -57,6 +63,7 @@ export function yearReturnRanges(args: {
           centredReturn(
             sampleBlendedReturn(rng, assetClasses, choleskyL, glidePath, age),
             scales?.[index] ?? 1,
+            inflation,
           ),
         ),
       ),

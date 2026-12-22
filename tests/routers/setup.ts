@@ -371,6 +371,28 @@ export async function seedRetirementProfilePerson(
   return result.id;
 }
 
+/** A plan for one person in a Retirement Profile: their settings row at `annualInflation` and
+ *  their per-person row, the two a plan's ages and inflation rate are read from. */
+export async function seedProfilePlan(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+  profileId: number,
+  personId: number,
+  annualInflation: string,
+): Promise<void> {
+  db.insert(sqliteSchema.retirementSettings)
+    .values({
+      profileId,
+      personId,
+      returnAfterRetirement: "0.05",
+      annualInflation,
+      spendingRaise: "0.025",
+      withdrawalStrategy: "fixed",
+      filingStatus: "MFJ",
+    })
+    .run();
+  await seedRetirementProfilePerson(db, profileId, personId);
+}
+
 /**
  * Seed a budget profile with optional items.
  */

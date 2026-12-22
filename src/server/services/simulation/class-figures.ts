@@ -1,6 +1,6 @@
-/** Where a run's asset class figures come from, as the screen says it: the published forecast, and
- *  the classes that hold the household's own numbers instead. */
-import { CLASS_FORECAST_SOURCE } from "@/lib/config/class-forecasts";
+/** Where a run's asset class figures come from, as the screen says it: market history, and the
+ *  classes that hold the household's own numbers instead. */
+import { CLASS_HISTORY_MIX_SOURCE } from "@/lib/config/class-history";
 import {
   CLASS_CORRELATIONS,
   CORRELATION_ESTIMATE_SOURCE,
@@ -39,7 +39,7 @@ export function classFigures(
   return {
     hasAssetClassOverrides: changed.size > 0,
     classFigures: {
-      published: own.length < classes.length ? CLASS_FORECAST_SOURCE : null,
+      published: own.length < classes.length ? CLASS_HISTORY_MIX_SOURCE : null,
       own: own.map((c) => c.name),
     },
   };

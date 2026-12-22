@@ -12,10 +12,13 @@ import {
   SIMULATION_PRESET_TABLES,
 } from "@/lib/db/migrate/reference-reconcile-core";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
+import { CLASS_FORECASTS } from "@/lib/config/class-forecasts";
 import {
-  CLASS_FORECAST_SOURCE,
-  CLASS_FORECASTS,
-} from "@/lib/config/class-forecasts";
+  CLASS_HISTORY,
+  CLASS_HISTORY_SOURCE,
+  HISTORY_FIRST_YEAR,
+  HISTORY_LAST_YEAR,
+} from "@/lib/config/class-history";
 import {
   CLASS_CORRELATIONS,
   CORRELATION_YEARS,
@@ -289,11 +292,11 @@ describe("the shipped bucket links", () => {
 describe("the shipped presets match what the pages state", () => {
   const file = readSimulationPresetsFile();
 
-  it("asset class figures: the forecast both methodology pages read, from the run they date", () => {
+  it("asset class figures: market history above inflation, from the years it names", () => {
     expect(
       file.asset_class_params.map((c) => [c.name, c.mean_return, c.std_dev]),
     ).toEqual(
-      Object.entries(CLASS_FORECASTS).map(([name, c]) => [
+      Object.entries(CLASS_HISTORY).map(([name, c]) => [
         name,
         c.compounded,
         c.volatility,
@@ -301,8 +304,16 @@ describe("the shipped presets match what the pages state", () => {
     );
     for (const c of file.asset_class_params) {
       expect(c.kind, c.name).toBe("compounded");
-      expect(c.source, c.name).toContain(CLASS_FORECAST_SOURCE.date);
+      expect(c.source, c.name).toBe(CLASS_HISTORY_SOURCE);
+      expect([c.first_year, c.last_year]).toEqual([
+        HISTORY_FIRST_YEAR,
+        HISTORY_LAST_YEAR,
+      ]);
     }
+  });
+
+  it("Vanguard's forecast names the same classes", () => {
+    expect(Object.keys(CLASS_FORECASTS)).toEqual(Object.keys(CLASS_HISTORY));
   });
 
   it("correlations: the values the methodology page lists, from the years it names", () => {

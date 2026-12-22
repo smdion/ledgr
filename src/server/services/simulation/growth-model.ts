@@ -11,10 +11,6 @@ import type { GrowthRateSource } from "@/lib/constants/growth-choice";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import * as stored from "@/server/data/asset-class-correlations";
-import type { Reads } from "@/server/data/request-scope";
-import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
-import { listAppSettings } from "@/server/data/settings";
-import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import {
   planEndAge,
   planWithdrawalsStartAge,
@@ -136,7 +132,7 @@ async function loadCustomMix(db: Db, profileId: number | null) {
 }
 
 /** The mix a pick draws from: a built-in's for this plan, or the profile's own Custom rows. */
-async function loadPickMix(
+export async function loadPickMix(
   db: Db,
   key: GlidePathKey,
   profileId: number | null,
@@ -242,56 +238,6 @@ export async function loadGrowthModel(
       ...(pick.pickNote === null ? [] : [pick.pickNote]),
       ...assumptions.unreadable,
     ],
-  };
-}
-
-/** The active Retirement Profile and the plan's retirement age under it (null with no profile or
- *  no plan). */
-async function activeProfilePlan(db: Db, asOf: Date, reads: Reads) {
-  const profile = await loadActiveRetirementProfile(reads);
-  const plan = profile && (await profilePlanAges(db, asOf, profile.id, reads));
-  return { profile, retirementAge: plan && planWithdrawalsStartAge(plan) };
-}
-
-/** The active Retirement Profile's growth model: the one Investments reads. */
-export async function loadActiveGrowthModel(
-  db: Db,
-  asOf: Date,
-  reads: Reads,
-): Promise<GrowthModel> {
-  const { profile, retirementAge } = await activeProfilePlan(db, asOf, reads);
-  return loadGrowthModel(db, profile?.id ?? null, retirementAge, {
-    allAppSettings: await reads.load(listAppSettings),
-  });
-}
-
-/** The active Retirement Profile (id and name) and its glide path alone, for a reader that needs
- *  no rates or class figures (Benchmarks' target): its pick, name, mix and source, why the mix
- *  can't run, the note on a pick this version can't read, and the plan's retirement age. */
-export async function loadActiveMix(
-  db: Db,
-  asOf: Date,
-  reads: Reads,
-  activeClasses: readonly { id: number; name: string }[],
-) {
-  const { profile, retirementAge } = await activeProfilePlan(db, asOf, reads);
-  const { glidePath, pickNote } = readPick(profile ?? undefined);
-  const { mix, mixIssue, source } = await loadPickMix(
-    db,
-    glidePath,
-    profile?.id ?? null,
-    retirementAge,
-    activeClasses,
-  );
-  return {
-    profile: profile && { id: profile.id, name: profile.name },
-    glidePath,
-    label: SIMULATION_PRESET_LABELS[glidePath],
-    mix,
-    mixIssue,
-    source,
-    pickNote,
-    retirementAge,
   };
 }
 

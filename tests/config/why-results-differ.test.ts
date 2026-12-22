@@ -14,15 +14,15 @@ const line = (over: Partial<Args> = {}) =>
   });
 
 describe("why the two results differ", () => {
-  it("typed growth rates against Vanguard's forecasts", () => {
+  it("typed growth rates against market history", () => {
     expect(line()).toBe(
-      "The Fixed-return plan grows at your growth rates, about 8.1% a year. A typical Simulation run grows at about 6.6%, from Vanguard's forecasts.",
+      "The Fixed-return plan grows at your growth rates, about 8.1% a year. A typical Simulation run grows at about 6.6%, from market history.",
     );
   });
 
   it("no typed growth rates: the plan grows at Money Guy's", () => {
     expect(line({ fixed: { rate: 0.08, source: "rule" } })).toBe(
-      "The Fixed-return plan grows at Money Guy's yearly rates, about 8.0% a year. A typical Simulation run grows at about 6.6%, from Vanguard's forecasts.",
+      "The Fixed-return plan grows at Money Guy's yearly rates, about 8.0% a year. A typical Simulation run grows at about 6.6%, from market history.",
     );
   });
 
@@ -31,7 +31,7 @@ describe("why the two results differ", () => {
       /about 6\.6%, from your own asset class figures\.$/,
     );
     expect(line({ classes: { published: true, own: true } })).toMatch(
-      /about 6\.6%, from Vanguard's forecasts and your own asset class figures\.$/,
+      /about 6\.6%, from market history and your own asset class figures\.$/,
     );
   });
 
