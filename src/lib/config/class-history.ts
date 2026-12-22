@@ -8,9 +8,6 @@ import type { MixSource } from "./published-mix";
 export const HISTORY_FIRST_YEAR = 1961;
 export const HISTORY_LAST_YEAR = 2026;
 
-/** The source a stored class holds when its figures are these. */
-export const CLASS_HISTORY_SOURCE = `Ledgr, from public market history, ${HISTORY_FIRST_YEAR} to ${HISTORY_LAST_YEAR}`;
-
 /** The shipped classes' source as the pages state it. */
 export const CLASS_HISTORY_MIX_SOURCE: MixSource = {
   publisher: "Ledgr",

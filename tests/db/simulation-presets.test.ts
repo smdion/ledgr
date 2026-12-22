@@ -15,7 +15,6 @@ import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import { CLASS_FORECASTS } from "@/lib/config/class-forecasts";
 import {
   CLASS_HISTORY,
-  CLASS_HISTORY_SOURCE,
   HISTORY_FIRST_YEAR,
   HISTORY_LAST_YEAR,
 } from "@/lib/config/class-history";
@@ -304,7 +303,9 @@ describe("the shipped presets match what the pages state", () => {
     );
     for (const c of file.asset_class_params) {
       expect(c.kind, c.name).toBe("compounded");
-      expect(c.source, c.name).toBe(CLASS_HISTORY_SOURCE);
+      expect(c.source, c.name).toBe(
+        `Ledgr, from public market history, ${HISTORY_FIRST_YEAR} to ${HISTORY_LAST_YEAR}`,
+      );
       expect([c.first_year, c.last_year]).toEqual([
         HISTORY_FIRST_YEAR,
         HISTORY_LAST_YEAR,
