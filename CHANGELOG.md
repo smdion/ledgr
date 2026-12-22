@@ -53,12 +53,11 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 
 **The Simulation's returns**
 
-- **The Simulation's returns now come from market history, 1961 to 2026.** Ledgr worked them out from the same public data as the correlations. Each asset class grows at its history's rate above inflation, and your plan's own inflation goes on top. Before, Ledgr used Vanguard's forecast, which includes 2% inflation, while your plan raised prices at its own rate. So a plan at 3% inflation lost about a point of growth a year. Success rates rise: a 60/40 retiree spending 4% a year goes from 79% to 91%.
-- **Your inflation setting now changes prices only, not growth above inflation.** At 4% inflation the same retiree reads 91%, as at 3% (it read 65%).
-- **A plan set to 0% inflation now reads lower.** Vanguard's figures carried 2% inflation inside them, so such a plan used to get 2% a year of growth it no longer gets.
-- **With inflation risk on, a year of high inflation also brings higher returns that year,** so inflation risk costs less than before.
-- **Each Retirement Profile can pick its returns:** "Market history (1961–2026)", the default, or "Vanguard's forecast (more cautious)". Vanguard's figures are taken back to growth above inflation first, so inflation is never counted twice. The pick sits beside the Mix on the Retirement page and in Profiles → Retirement. Money Guy, and a Simulation centred on your growth rates, don't use it.
-- **Each return % says whether it includes inflation.** The asset-class figures are above inflation. The Simulation's growth, the Fixed-return plan's growth rates, Money Guy's rates and the Investments page's expected return include it.
+- **The Simulation's returns come from market history, 1961 to 2026, as growth above inflation.** Your plan's inflation goes on top. Before, Vanguard's forecast already held 2% inflation, and your plan added its own. A 60/40 retiree spending 4% goes from 79% to 91%.
+- **Your inflation setting changes prices only.** At 4% inflation the same retiree reads 91%, as at 3% (it read 65%).
+- **A plan set to 0% inflation reads lower.** It no longer gets the 2% a year inside Vanguard's figures.
+- **With inflation risk on, a year of high inflation also brings higher returns.** Inflation risk costs less than before.
+- **Investments' expected return follows your profile's Returns pick and your saved asset-class figures.** It read market history and left your saved figures out. One US stocks class at 3% inflation on Vanguard's forecast reads 7.0%, not 9.8%.
 
 **The Simulation's correlations**
 
@@ -107,6 +106,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
   - Category totals are always the sum of their accounts. To change one, correct the account in Update Performance.
 - **Historical keeps the year that just ended until you close it,** marked "Not closed yet". From January 1, that year had no row. Its account balances are the year's own. Its cash, home value and other debts are what Ledgr has now, until you close it. The year needs accounts on Performance to appear.
 - **A year's gross income can be left unknown.** The Wealth Score, AAW Score and contribution rates that need it show a dash, and Net Worth names the year. An admin can blank a past year's gross income on Historical. Years stored with $0 stay at $0.
+- **Each Retirement Profile picks its returns,** beside its Mix: "Market history (1961–2026)", the default, or "Vanguard's forecast (more cautious)". Money Guy, and a Simulation centred on your growth rates, don't use it.
 - **Savings advice that names a monthly amount says whether it fits your budget.** For example: "Fits your monthly budget, which leaves $1,500.00 before savings goals." If it doesn't fit, the note says how much you are short. It shows on Recommendations, Milestones and Contributions. A contribution you pay from the bank counts only if your budget has a line for it.
 
 ### Changed
@@ -125,6 +125,8 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **The plan report, Recommendations and the chat give the Spending raise and what your Retirement budget will buy** for every strategy, not only those that use the raise.
 - **For a household already retired, Retirement's balance card is named "Portfolio at Year End",** which is what it shows.
 - **A year's unmet need says "(before tax)" when it is counted before tax.** That happens when your strategy sizes the year's withdrawal from your balance: the unmet need is then the withdrawal Ledgr couldn't make. The chart's year box, the table's tips and notices and the chat say so. No amount changes.
+- **Each return % says whether it includes inflation.** The asset class table shows each class's return twice: above inflation, and with your plan's inflation.
+- **Methodology names market history as the Simulation's default source,** and Vanguard's forecast as the choice beside it.
 - **Under the Simulation's correlation table, a line says where the values come from:** market history, Ledgr's older estimates, or your own numbers. Methodology lists the sources.
 
 ### Fixed
@@ -167,6 +169,8 @@ This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists toda
 - `retirement.retirementSettings` no longer returns or stores `withdrawalRate`. Set the FI rate on the Retirement Profile.
 - Simulation, Coast FIRE and strategy comparison answers no longer have `spendingStabilityRate`.
 - `projection.computeSimulation`'s `simulationInputs` gains `correlationSources`: `history` (the years, or null), `estimate`, and `own` (pairs of class names).
+- Each class in `projection.computeSimulation`'s `simulationInputs.assetClasses` gains `compoundedWithInflation`, its `compoundedReturn` with the plan's inflation on top.
+- `growthModel.setReturnSource` is new: a Retirement Profile's returns, `history` or `forecast`. `growthModel.get` gains `returns`.
 - `projectionByYear[].gapDraw.warnings` is gone from `projection.computeProjection` and from each Simulation or Coast FIRE run's `deterministicProjection`. Read the year's `warnings`, which held the same notes.
 - `projectionByYear[]` in the same answers gains `unmetNeedBasis`: `"before_tax"` or `"after_tax"`, set with `unmetNeed`.
 - `projection.computeRelocationAnalysis` renames `current.savingsRate` and `relocation.savingsRate` to `leftOverRate`, and `savingsRateDrop` to `leftOverRateDrop`. They hold what is left after spending, not a savings rate. The values are unchanged.
