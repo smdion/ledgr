@@ -14,8 +14,8 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/format";
 import {
-  SUSTAINABLE_WITHDRAWAL_LABEL,
-  SUSTAINABLE_WITHDRAWAL_TIP,
+  FIRST_YEAR_WITHDRAWAL_LABEL,
+  FIRST_YEAR_WITHDRAWAL_TIP,
 } from "@/lib/config/display-labels/withdrawal";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { useConfirmApplyPlan, usePlans } from "@/lib/hooks/use-plans";
@@ -144,8 +144,8 @@ function PlanColumn({
         <FieldRow
           label={
             <>
-              {SUSTAINABLE_WITHDRAWAL_LABEL}
-              <HelpTip text={SUSTAINABLE_WITHDRAWAL_TIP} />
+              {FIRST_YEAR_WITHDRAWAL_LABEL}
+              <HelpTip text={FIRST_YEAR_WITHDRAWAL_TIP} />
             </>
           }
         >

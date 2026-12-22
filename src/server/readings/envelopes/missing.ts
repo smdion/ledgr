@@ -1,6 +1,7 @@
 /** What a retirement reading can't give yet: the Projection's setup, the Simulation's run. */
 import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
 import { NO_SPENDING_YEAR } from "@/lib/config/display-labels/coast-fire-sentences";
+import { FIRST_YEAR_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import type { Missing } from "@/lib/pure/readings/reading-state";
 import {
@@ -48,7 +49,7 @@ export function projectionMissing(
 export function noSpendingYearMissing(): Missing<LedgrText> {
   return {
     key: "sustainableWithdrawal",
-    label: ledgr("First-year withdrawal and spending"),
+    label: ledgr(`${FIRST_YEAR_WITHDRAWAL_LABEL} and spending`),
     status: "unavailable",
     says: ledgr(NO_SPENDING_YEAR),
     enterOn: RETIREMENT_PROFILE_CARD,

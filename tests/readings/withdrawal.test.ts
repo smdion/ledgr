@@ -7,7 +7,7 @@ import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement-projection";
 import { RETIREMENT_CARD_TEXT } from "@/lib/config/display-labels/dashboard";
-import { SUSTAINABLE_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
+import { FIRST_YEAR_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
 import {
   withdrawalReadingOf,
   type WithdrawalBaseline,
@@ -55,7 +55,7 @@ const byKey = (envelope: Envelope) =>
 
 describe("retirement_withdrawal meets the reading contract", () => {
   it("names year 1's withdrawal as the Dashboard row does", () => {
-    expect(RETIREMENT_CARD_TEXT.withdrawal).toBe(SUSTAINABLE_WITHDRAWAL_LABEL);
+    expect(RETIREMENT_CARD_TEXT.withdrawal).toBe(FIRST_YEAR_WITHDRAWAL_LABEL);
   });
 
   it("leads with year 1's withdrawal, and the Simulation's median follows", async () => {
@@ -81,7 +81,7 @@ describe("retirement_withdrawal meets the reading contract", () => {
         value: 32_000,
         display: "$32,000.00",
         dollars: { today: true },
-        label: SUSTAINABLE_WITHDRAWAL_LABEL,
+        label: FIRST_YEAR_WITHDRAWAL_LABEL,
       },
       "withdrawal.yearOneNominal": {
         value: 40_000,
@@ -90,7 +90,7 @@ describe("retirement_withdrawal meets the reading contract", () => {
       "withdrawal.simulatedMedian": {
         value: 36_500,
         basis: "simulation",
-        label: "Simulated sustainable withdrawal (median, before tax)",
+        label: "Simulated first-year withdrawal (median)",
         shownOn: { page: "printed report", card: "Executive Summary" },
       },
       "withdrawal.lastRun": {

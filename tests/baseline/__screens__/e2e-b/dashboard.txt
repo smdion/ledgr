@@ -109,7 +109,7 @@ HSA$28,000.00
 Contributions$28,000.00/yr(+ $10,100.00 match)
 Tax-advantaged room$29,750.00/yr
 Retirement budget$62,400.00/yr
-Sustainable withdrawal (before tax)?$92,892.68/yr(Variable Percentage (VPW), varies)
+First-year withdrawal?$92,892.68/yr(Variable Percentage (VPW), varies)
 Coast FIRE?Fixed-return plan: 2033 (Jordan 49, Riley 47)(simulated: not run yet)
 DurationLasts to 97+
 Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.

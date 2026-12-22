@@ -1,22 +1,16 @@
-// The names of year 1's withdrawal, and the withdrawal reading's words.
+// The name of year 1's withdrawal, and the withdrawal reading's words.
 
 /** The plan's first year of withdrawals: the Retirement timeline, the printed report and the
  *  plan settings reading. */
 export const WITHDRAWALS_START_LABEL = "Withdrawals start";
 
-/** The name of year 1's withdrawal from retirement accounts: the Dashboard row, Compare
- *  Plans and the withdrawal reading all read it. */
-export const SUSTAINABLE_WITHDRAWAL_LABEL =
-  "Sustainable withdrawal (before tax)";
+/** The one name of year 1's withdrawal from retirement accounts: the Dashboard row, Compare
+ *  Plans, the Coast FIRE card and the chat's readings all read it. */
+export const FIRST_YEAR_WITHDRAWAL_LABEL = "First-year withdrawal";
 
-/** Year 1's withdrawal as the Coast FIRE card and its chat figure name it: the plan's own first
- *  draw, spending plus its tax. Elsewhere it is `SUSTAINABLE_WITHDRAWAL_LABEL`. */
-export const FIRST_YEAR_WITHDRAWAL_LABEL =
-  "First-year withdrawal (spending + tax)";
-
-/** What year 1's withdrawal is: before tax, in today's dollars, from the Retirement projection. */
-export const SUSTAINABLE_WITHDRAWAL_TIP =
-  "The first retirement year's withdrawal before tax, in today's dollars (from the Retirement projection).";
+/** What year 1's withdrawal is, in plain words. */
+export const FIRST_YEAR_WITHDRAWAL_TIP =
+  "Your first retirement year's withdrawal from retirement accounts, in today's dollars: that year's spending less Social Security, plus the tax on the withdrawal. It is not a safe-withdrawal rate, and it shows even when the plan fails. Later years can differ.";
 
 /** The name of the first retirement year's draw as a share of the balance carried into it
  *  (yearOneRate): the Projection Health table's column, the plan settings reading and the
@@ -45,8 +39,7 @@ export const YEAR_WITHDRAWAL_LABEL = "Withdrawal (before tax)";
 
 /** The name of the median of the Simulation's year 1 withdrawals: the report and the chat
  *  both read it. */
-export const SIMULATED_SPENDING_LABEL =
-  "Simulated sustainable withdrawal (median, before tax)";
+export const SIMULATED_SPENDING_LABEL = `Simulated ${FIRST_YEAR_WITHDRAWAL_LABEL.toLowerCase()} (median)`;
 
 /** Why the withdrawal figures are missing. */
 export const WITHDRAWAL_ABSENT = {

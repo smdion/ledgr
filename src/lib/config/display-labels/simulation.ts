@@ -15,7 +15,11 @@ import {
   glidePathName,
 } from "./retirement-projection";
 import { SIMULATION_BANDS } from "./simulation-runs";
-import { ANCHOR_RATE_LABEL, ANCHOR_RATE_TIP } from "./withdrawal";
+import {
+  ANCHOR_RATE_LABEL,
+  ANCHOR_RATE_TIP,
+  FIRST_YEAR_WITHDRAWAL_LABEL,
+} from "./withdrawal";
 
 /** The pick grows at its own yearly rates (Money Guy's), not at its mix's returns. */
 const growsAtOwnRates = (preset: SimulationPresetKey) =>
@@ -52,8 +56,8 @@ export const OUTCOME_DISTRIBUTION = {
   title: (basis: DollarBasis) =>
     `Outcome Distribution (${basis === "real" ? "today's $" : "nominal $"})`,
   withdrawalRow: {
-    label: `First retirement year's withdrawal (${MIDDLE_HALF.toLowerCase()}, today's $)`,
-    tip: "The first year that spends, before tax. Under strategies that start from your budget, every run starts from your budget.",
+    label: `${FIRST_YEAR_WITHDRAWAL_LABEL} (${MIDDLE_HALF.toLowerCase()}, today's $)`,
+    tip: "The first year that spends: its spending less Social Security, plus the tax on the withdrawal. Under strategies that start from your budget, every run starts from your budget.",
   },
 } as const;
 

@@ -18,7 +18,7 @@ Range $578,059.53 – $1,365,505.49 in 2081
 Fixed-return plan (your growth rates): $674,483.74
 Coast FIRE?
 Fixed-return plan: 2033 (Jordan 49, Riley 47)
-$67,497.86 first-year withdrawal (spending + tax)
+$67,497.86 first-year withdrawal
 vs $63,763.17 spending
 Simulated: not run yet
 Run

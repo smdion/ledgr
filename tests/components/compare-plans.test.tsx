@@ -37,8 +37,8 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 import {
-  SUSTAINABLE_WITHDRAWAL_LABEL,
-  SUSTAINABLE_WITHDRAWAL_TIP,
+  FIRST_YEAR_WITHDRAWAL_LABEL,
+  FIRST_YEAR_WITHDRAWAL_TIP,
 } from "@/lib/config/display-labels/withdrawal";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import { ComparePlans } from "@/components/plans/compare-plans";
@@ -167,9 +167,9 @@ describe("ComparePlans", () => {
     });
     figures();
     const { container } = render(<ComparePlans />);
-    expect(screen.getByText(SUSTAINABLE_WITHDRAWAL_LABEL)).toBeInTheDocument();
+    expect(screen.getByText(FIRST_YEAR_WITHDRAWAL_LABEL)).toBeInTheDocument();
     expect(
-      container.querySelector(`[data-tip="${SUSTAINABLE_WITHDRAWAL_TIP}"]`),
+      container.querySelector(`[data-tip="${FIRST_YEAR_WITHDRAWAL_TIP}"]`),
     ).not.toBeNull();
   });
   it("a Plan that falls short names every person's age that year on hover", () => {

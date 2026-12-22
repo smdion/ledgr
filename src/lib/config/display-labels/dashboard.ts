@@ -1,11 +1,11 @@
 // The dashboard Retirement card's words for its retirement figures, apart from the
 // display-labels index so the other pages don't bundle them.
 import { THE_FIXED_RETURN_PLAN } from "./retirement-projection";
-import { SUSTAINABLE_WITHDRAWAL_LABEL } from "./withdrawal";
+import { FIRST_YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
 import { SIMULATION_RUN_LABELS } from "./simulation-runs";
 
 export const RETIREMENT_CARD_TEXT = {
-  withdrawal: SUSTAINABLE_WITHDRAWAL_LABEL,
+  withdrawal: FIRST_YEAR_WITHDRAWAL_LABEL,
   lastRun: SIMULATION_RUN_LABELS.lastRun,
   withdrawalHelp: (strategy: string, varies: boolean) =>
     varies

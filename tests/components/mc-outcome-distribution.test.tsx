@@ -44,9 +44,7 @@ describe("OutcomeDistributionPanel dollar basis", () => {
   it("keeps the withdrawal range in today's dollars on either switch", () => {
     show("nominal");
     expect(
-      screen.getByText(
-        "First retirement year's withdrawal (middle 50% of runs, today's $)",
-      ),
+      screen.getByText("First-year withdrawal (middle 50% of runs, today's $)"),
     ).toBeTruthy();
   });
 });

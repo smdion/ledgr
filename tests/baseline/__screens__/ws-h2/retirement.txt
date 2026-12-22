@@ -18,7 +18,7 @@ Range $445,456.41 – $1,820,491.47 in 2080
 Fixed-return plan (your growth rates): $403,000.55
 Coast FIRE?
 Fixed-return plan: 2030 (Taylor 42)
-$45,792.15 first-year withdrawal (spending + tax)
+$45,792.15 first-year withdrawal
 vs $43,800.00 spending
 Simulated: not run yet
 Run

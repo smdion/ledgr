@@ -9,6 +9,7 @@ export const CALCULATION_ALIASES: Readonly<Record<string, readonly string[]>> =
     "plan holds": ["SIM-10", "ENG-24"],
     "runs out": ["SIM-10", "ENG-27"],
     "retirement money": ["ENG-22"],
+    "first-year withdrawal": ["ENG-26", "WDR-06"],
     "sustainable withdrawal": ["ENG-26", "WDR-06"],
     "retirement budget": ["ENG-09", "ENG-23", "ENG-05"],
     "spending raise": ["WDR-07", "ENG-09"],
