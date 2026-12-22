@@ -45,8 +45,8 @@ export function SimulationSettings({ state }: { state: ProjectionState }) {
           />
         }
       >
-        {pill("simple", "Simple")}
-        {pill("advanced", "Advanced")}
+        {pill("simple", LABELS.taxModes.simple)}
+        {pill("advanced", LABELS.taxModes.advanced)}
       </LabeledPillGroup>
       <button
         type="button"

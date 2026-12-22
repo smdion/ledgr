@@ -5,7 +5,7 @@ import {
   yourRateNote,
 } from "@/lib/config/display-labels/simulation";
 import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
-
+import { SIMULATION_RUN_SETTINGS_LABELS } from "@/lib/config/display-labels/simulation-run-settings";
 export type AssumptionsOverviewProps = {
   activeOverrides: string[];
   fanBandRange: "off" | "p25-p75" | "p10-p90" | "p5-p95";
@@ -40,7 +40,7 @@ export function AssumptionsOverview({
         }`}
       >
         <span className="text-caption font-bold tracking-wider uppercase">
-          {inputs.taxMode === "simple" ? "Simple" : "Advanced"}
+          {SIMULATION_RUN_SETTINGS_LABELS.taxModes[inputs.taxMode]}
         </span>
         <span className="mx-1.5">&mdash;</span>
         {inputs.taxMode === "simple"

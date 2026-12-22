@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ComponentProps } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { WithdrawalComparisonCard } from "@/components/retirement-projection/withdrawal-comparison";
+import { SK_SIMULATION_RUN_SETTINGS } from "@/lib/constants/settings-keys";
 import { resetTrpcMock, setQuery, setQueryState } from "../trpc-mock";
 
 // Smoke test for WithdrawalComparisonCard. Follows the leaf-component smoke
@@ -248,18 +249,34 @@ describe("WithdrawalComparisonCard", () => {
       screen.getByText("Strategy Analysis — Fixed Withdrawal"),
     ).toBeInTheDocument();
     expect(screen.getByText(/Withdrawal Rate: 4% → 3.5%/)).toBeInTheDocument();
-    expect(screen.getByText(/200 trials each\.$/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/200 trials each, Advanced Tax Mode\.$/),
+    ).toBeInTheDocument();
   });
 
   it("says the comparison runs its own 200 trials, apart from the Trials setting", () => {
     render(<WithdrawalComparisonCard {...baseProps()} />);
     expect(
-      screen.getByText(/· Success % via simulation, 200 trials each$/),
+      screen.getByText(
+        /· Success % via simulation, 200 trials each, Advanced Tax Mode$/,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("Success")).toHaveAttribute(
       "title",
-      "Every retirement year funded through the end of the projection (200 trials)",
+      "Every retirement year funded through the end of the projection (200 trials each, Advanced Tax Mode)",
     );
+  });
+
+  it("names the saved Tax Mode the comparison runs in", () => {
+    setQuery("settings.appSettings.list", [
+      { key: SK_SIMULATION_RUN_SETTINGS, value: { taxMode: "simple" } },
+    ]);
+    render(<WithdrawalComparisonCard {...baseProps()} />);
+    expect(
+      screen.getByText(
+        /· Success % via simulation, 200 trials each, Simple Tax Mode$/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("prints a success rate below the bar rounded down, in the table and the analyzer", () => {

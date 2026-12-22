@@ -12,10 +12,8 @@ import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";
 import { simulationToneClass } from "@/lib/config/simulation-bar";
-import {
-  COMPARISON_TRIALS,
-  STABILITY_TIP,
-} from "@/lib/config/display-labels/simulation-results";
+import { STABILITY_TIP } from "@/lib/config/display-labels/simulation-results";
+import { useComparisonRunWords } from "@/lib/hooks/use-simulation-run-settings";
 import {
   strategyChartRows,
   type ChartMetric,
@@ -61,6 +59,7 @@ export function WithdrawalComparisonCard({
   const [chartMetric, setChartMetric] =
     useState<ChartMetric>("retirementBalance");
   const [analyzerEnabled, setAnalyzerEnabled] = useState(false);
+  const comparisonRun = useComparisonRunWords();
   const analyzerQuery = trpc.projection.computeStrategyAnalysis.useQuery(
     analyzerInput ?? {},
     { enabled: analyzerEnabled && !!analyzerInput },
@@ -69,13 +68,12 @@ export function WithdrawalComparisonCard({
   if (strategies.length === 0) return null;
 
   const deflate = viewDeflator(dollarMode, { ...comparison, annualInflation });
-
   const chartData = strategyChartRows(strategies, chartMetric, deflate);
 
   return (
     <Card
       title="Withdrawal Strategy Comparison"
-      subtitle={`Comparing ${strategies.length} strategies from ${strategies[0]?.yearByYear[0]?.year ?? "retirement"} · ${notConfigured ? SIMULATION_NOT_CONFIGURED_MESSAGE[notConfigured] : `Success % via simulation, ${COMPARISON_TRIALS} each`}`}
+      subtitle={`Comparing ${strategies.length} strategies from ${strategies[0]?.yearByYear[0]?.year ?? "retirement"} · ${notConfigured ? SIMULATION_NOT_CONFIGURED_MESSAGE[notConfigured] : `Success % via simulation, ${comparisonRun}`}`}
       className="mb-6"
       isCollapsible
       isDefaultOpen={true}
@@ -107,7 +105,7 @@ export function WithdrawalComparisonCard({
                 </th>
                 <th className="px-2 py-1.5 text-right font-medium">
                   <span
-                    title={`Every retirement year funded through the end of the projection (${COMPARISON_TRIALS})`}
+                    title={`Every retirement year funded through the end of the projection (${comparisonRun})`}
                   >
                     Success
                   </span>

@@ -2,8 +2,7 @@ import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-con
 import { MEANINGFUL_CHANGE } from "@/lib/pure/retirement/strategy-levers";
 import type { RouterOutputs } from "@/lib/trpc";
 import { formatSuccessPercent } from "@/lib/utils/format";
-import { COMPARISON_TRIALS } from "@/lib/config/display-labels/simulation-results";
-
+import { useComparisonRunWords } from "@/lib/hooks/use-simulation-run-settings";
 type StrategyAnalyzerProps = {
   analyzerEnabled: boolean;
   setAnalyzerEnabled: (enabled: boolean) => void;
@@ -20,6 +19,7 @@ export function StrategyAnalyzer({
   analyzerQuery,
 }: StrategyAnalyzerProps) {
   const { data } = analyzerQuery;
+  const comparisonRun = useComparisonRunWords();
   return (
     <div className="mt-4 border-t pt-3">
       {!analyzerEnabled ? (
@@ -112,7 +112,7 @@ export function StrategyAnalyzer({
           </div>
           <p className="text-caption text-faint mt-3">
             Full engine assumptions used with only the stated change.{" "}
-            {COMPARISON_TRIALS} each.
+            {comparisonRun}.
           </p>
         </div>
       ) : analyzerQuery.data?.diagnosis === "healthy" ? (

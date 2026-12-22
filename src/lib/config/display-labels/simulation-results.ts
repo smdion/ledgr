@@ -6,6 +6,10 @@ import {
 } from "@/lib/constants";
 import { STABILITY_FLOOR } from "@/lib/config/strategy-guide-text";
 import { formatPercent } from "@/lib/utils/percent";
+import {
+  SIMULATION_RUN_FIELD_NAMES,
+  SIMULATION_RUN_SETTINGS_LABELS,
+} from "./simulation-run-settings";
 import { RAISE_WORDS, spendingRaiseText } from "./retirement-projection";
 
 /** The Simulation card's inflation tile tip: where each trial's inflation draw goes, and how
@@ -28,8 +32,12 @@ export const LIFETIME_STABILITY_TIPS = [
   `Fixed spends your Retirement budget, so a year falls short only when the money you can draw runs out. Forgo, Guardrails and Spending Decline can spend less than it by design. Balance-based strategies (RMD-Based from the RMD age, Constant %, Endowment, Vanguard, VPW) follow the balance. For them, "vs budget" shows how often every year reaches ${STABILITY_FLOOR} of your Retirement budget.`,
 ] as const;
 
-/** The strategy comparison's and analysis's own run count, apart from the Trials setting. */
-export const COMPARISON_TRIALS = `${DEFAULT_SIMULATION.comparisonTrials} trials`;
+/** The strategy comparison's and analysis's own run: its fixed trials, apart from the Trials
+ *  setting, in the saved Tax Mode. */
+export const comparisonRunWords = (
+  taxMode: keyof (typeof SIMULATION_RUN_SETTINGS_LABELS)["taxModes"],
+) =>
+  `${DEFAULT_SIMULATION.comparisonTrials} trials each, ${SIMULATION_RUN_SETTINGS_LABELS.taxModes[taxMode]} ${SIMULATION_RUN_FIELD_NAMES.taxMode}`;
 
 /** The strategy comparison's stability column's help. */
 export const STABILITY_TIP = `% of scenarios where the spending each year delivered never drops below ${STABILITY_FLOOR} of your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation. Measures whether your needs are met.`;

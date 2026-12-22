@@ -2066,7 +2066,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "The strategy comparison runs its own 200 trials on Advanced. A saved value this version can't read runs the default, with a note at the Trials box"
+        "gaps": "The strategy comparison runs its own 200 trials, in the saved Tax Mode. A saved value this version can't read runs the default, with a note at the Trials box"
       },
       {
         "id": "SIM-34",

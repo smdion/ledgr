@@ -1,5 +1,6 @@
 "use client";
 
+import { comparisonRunWords } from "@/lib/config/display-labels/simulation-results";
 import { trpc } from "@/lib/trpc";
 import { simulationRunSettingsFrom } from "@/lib/pure/simulation/run-settings";
 
@@ -10,4 +11,9 @@ export function useSimulationRunSettings() {
     staleTime: 60_000,
   });
   return simulationRunSettingsFrom(data ?? []);
+}
+
+/** The strategy comparison's own run in words: its fixed trials in the saved Tax Mode. */
+export function useComparisonRunWords() {
+  return comparisonRunWords(useSimulationRunSettings().taxMode);
 }

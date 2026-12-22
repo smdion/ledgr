@@ -11,6 +11,8 @@ const FIELD_NAMES = SIMULATION_RUN_FIELD_NAMES;
 export const SIMULATION_RUN_SETTINGS_LABELS = {
   /** The Trials box's hover. */
   trialsTitle: `${FIELD_NAMES.numTrials} for every Simulation, Coast FIRE's included. Saved for the household.`,
+  /** The Tax Mode's two picks. */
+  taxModes: { simple: "Simple", advanced: "Advanced" },
   /** Both boxes' hover for someone who can't change them. */
   readOnly: `Saved for the household. Changing it needs the ${PERMISSION_LABELS.scenario} permission.`,
   /** A saved value this version can't read, named; it runs the default until a new pick. */

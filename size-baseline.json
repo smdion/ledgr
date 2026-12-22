@@ -196,7 +196,7 @@
     "src/components/retirement-projection/use-projection-derived.ts": 529,
     "src/components/retirement-projection/use-projection-queries.ts": 642,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
-    "src/components/retirement-projection/withdrawal-comparison.tsx": 257,
+    "src/components/retirement-projection/withdrawal-comparison.tsx": 255,
     "src/components/retirement/profile-settings-band.tsx": 231,
     "src/components/retirement/sections/taxes.tsx": 395,
     "src/components/savings/api-sync-section.tsx": 575,
