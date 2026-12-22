@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { HELD_HEIGHT_PX, heldMarker } from "@/components/ui/held-heights";
 import type { ProjectionState } from "../projection-table-types";
@@ -7,51 +8,49 @@ import { HeroKpisPanel } from "./hero-panel";
 import { ComputeControls } from "./compute-controls";
 import { DisplayControls } from "./display-controls";
 import { ChartArea } from "./chart-area";
+import { PrintLinks } from "./print-links";
 import type { useProjectionReport } from "./use-projection-report";
 
+/** The headline cards, the Profile panel and the print links, then the Simulation bar, the
+ *  Compute and Display zones and the chart. */
 export function ProjectionResults({
   report,
   state,
   people,
   dollarMode,
   setDollarMode,
+  profile,
 }: {
   report: ReturnType<typeof useProjectionReport>;
   state: ProjectionState;
   people: { id: number; name: string }[] | undefined;
   dollarMode: DollarBasis;
   setDollarMode: (mode: DollarBasis) => void;
+  /** The Profile panel, shown under the headline cards whatever the engine's state. */
+  profile?: ReactNode;
 }) {
-  const {
-    engineQuery,
-    result,
-    engineSettings,
-    mcAutoloadEnabled,
-    mcPrefetchQuery,
-    runMonteCarlo,
-    chartView,
-    setChartView,
-    mcChartPending,
-  } = state;
+  const { engineQuery, result, engineSettings, chartView, setChartView } =
+    state;
+  const shown = engineQuery.isLoading || !!result;
   return (
-    <>
-      {(engineQuery.isLoading || !!result) && (
-        <div className="space-y-4">
-          {/* Hero KPIs (headline numbers) — always shown on screen;
-                  print-visible only in the "advisor" report tier (basic
-                  tier prints just the chart+table). */}
-          <HeroKpisPanel
-            reportMode={report.reportMode}
-            engineQuery={engineQuery}
-            state={state}
-          />
-
-          {/* MC auto-load disabled notice — only when real data */}
+    <div className="space-y-4">
+      {/* Headline cards: on screen always, in print only in the advisor tier. */}
+      {shown && (
+        <HeroKpisPanel
+          reportMode={report.reportMode}
+          engineQuery={engineQuery}
+          state={state}
+        />
+      )}
+      {profile}
+      <PrintLinks state={state} report={report} />
+      {shown && (
+        <>
           <SimulationOffNotice
             result={result}
-            mcAutoloadEnabled={mcAutoloadEnabled}
-            mcPrefetchQuery={mcPrefetchQuery}
-            runMonteCarlo={runMonteCarlo}
+            mcAutoloadEnabled={state.mcAutoloadEnabled}
+            mcPrefetchQuery={state.mcPrefetchQuery}
+            runMonteCarlo={state.runMonteCarlo}
           />
 
           {/* The Simulation bar; it holds its place while the engine loads */}
@@ -59,8 +58,8 @@ export function ProjectionResults({
             <McResultsSection state={state} />
           </div>
 
-          {/* The toolbar: Compute (what to run) and Display (how to show it), outside
-              the chart; a skeleton at its loaded height while the engine loads. */}
+          {/* Compute (what to run) and Display (how to show it); a skeleton at their
+              loaded height while the engine loads. */}
           {engineQuery.isLoading ? (
             <div
               className="bg-surface-sunken animate-pulse rounded-lg [animation-duration:1.8s]"
@@ -73,19 +72,12 @@ export function ProjectionResults({
               className="space-y-2 print:hidden"
               {...heldMarker("retirementToolbar")}
             >
-              {/* COMPUTE zone — decisions that change what gets calculated.
-                          Scenario is primary; everything else is secondary,
-                          below the dashed rule. */}
               <ComputeControls
                 state={state}
                 result={result}
                 engineSettings={engineSettings}
                 people={people}
               />
-
-              {/* DISPLAY zone — lenses on results already computed. Chart
-                          type is primary, with Dollars beside it; everything
-                          else is secondary. */}
               <DisplayControls
                 chartView={chartView}
                 setChartView={setChartView}
@@ -96,18 +88,16 @@ export function ProjectionResults({
             </div>
           )}
 
-          {/* Chart area — engine skeleton, then real chart (with MC skeleton
-                  while MC is pending). Hidden in print for "advisor" mode,
-                  which renders its own document. */}
+          {/* The chart; hidden in print in the advisor tier, which prints its own document. */}
           <ChartArea
             reportMode={report.reportMode}
             engineQuery={engineQuery}
             chartView={chartView}
             state={state}
-            mcChartPending={mcChartPending}
+            mcChartPending={state.mcChartPending}
           />
-        </div>
+        </>
       )}
-    </>
+    </div>
   );
 }

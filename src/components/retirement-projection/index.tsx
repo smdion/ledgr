@@ -1,7 +1,7 @@
 "use client";
 
 /** Top-level ProjectionCard component — orchestrates the projection state hook and delegates to sub-components. */
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { ChangesByYearPanel } from "./overrides/changes-by-year-panel";
 import { EngineNotices } from "./projection-card/engine-notices";
@@ -16,10 +16,6 @@ import { TableArea } from "./projection-card/table-area";
 import { useProjectionState } from "./use-projection-state";
 import type { EngineContributionRate } from "./use-projection-state.types";
 
-// ---------------------------------------------------------------------------
-// Main Component
-// ---------------------------------------------------------------------------
-
 type ProjectionCardProps = {
   people?: { id: number; name: string; birthYear: number }[];
   onContributionRates?: (rates: EngineContributionRate[]) => void;
@@ -29,13 +25,15 @@ type ProjectionCardProps = {
   parentCategoryFilter?: string;
   contributionProfileId?: number;
   salaryProfileId?: number;
-  /** The Retirement Profile the ProfileSettingsBand above shows, threaded to
+  /** The Retirement Profile the Profile panel shows, threaded to
    *  every engine query so the chart and table agree with it. */
   retirementProfileId?: number | null;
   snapshotId?: number;
   /** The page's Dollars choice, shared with its other tabs. */
   dollarMode: DollarBasis;
   onDollarModeChange: (mode: DollarBasis) => void;
+  /** The Profile panel, placed under the headline cards. */
+  profile?: ReactNode;
 };
 
 export function ProjectionCard(props: ProjectionCardProps) {
@@ -95,6 +93,7 @@ export function ProjectionCard(props: ProjectionCardProps) {
             people={people}
             dollarMode={dollarMode}
             setDollarMode={setDollarMode}
+            profile={props.profile}
           />
 
           {/* LOADER — full skeleton card during engine loading / action state;

@@ -90,21 +90,27 @@ describe("ProfileSettingsBand", () => {
     expect(chip("SS Start Age")).toBe(`SS Start Age${age}`);
   });
 
-  it("orders ages, spending, rates and mix, then Social Security", () => {
+  it("groups ages and Social Security, then spending, then growth, each under its row label", () => {
     locked = true;
     const { container } = band([ALEX, SAM]);
     const text = container.textContent!;
     const at = [
+      "Profile",
+      "what you planned",
+      "Plan",
+      "When",
       "Retire",
       "Through",
-      "Strategy",
-      "Spending raise",
-      "Bracket Ceiling",
-      "Inflation",
-      "Mix",
       "Alex's SS",
       "Sam's SS",
       "SS Start Age",
+      "Spending",
+      "Strategy",
+      "Spending raise",
+      "Bracket Ceiling",
+      "Growth",
+      "Inflation",
+      "Mix",
     ].map((label) => text.indexOf(label));
     expect(at).not.toContain(-1);
     expect(at).toEqual([...at].sort((a, b) => a - b));

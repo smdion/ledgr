@@ -779,10 +779,10 @@ describe("McResultsSection", () => {
 });
 
 // ---------------------------------------------------------------------------
-// ReportControls
+// PrintLinks
 // ---------------------------------------------------------------------------
 
-describe("ReportControls", () => {
+describe("PrintLinks", () => {
   const report = {
     reportMode: "basic",
     gateFailure: null,
@@ -791,10 +791,10 @@ describe("ReportControls", () => {
     handlePrintAdvisor: vi.fn(),
   };
   async function renderControls(state: ReturnType<typeof baseMockState>) {
-    const { ReportControls } =
-      await import("@/components/retirement-projection/projection-card/report-controls");
+    const { PrintLinks } =
+      await import("@/components/retirement-projection/projection-card/print-links");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    render(<ReportControls state={state} report={report as any} />);
+    render(<PrintLinks state={state} report={report as any} />);
   }
 
   it("holds the print row, disabled, while the engine loads", async () => {
@@ -812,6 +812,45 @@ describe("ReportControls", () => {
 
   it("shows no print row with no result and no engine load", async () => {
     await renderControls(baseMockState());
+    expect(screen.queryByText("Print Full Report")).not.toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ProjectionResults: the page's top order
+// ---------------------------------------------------------------------------
+
+describe("ProjectionResults", () => {
+  const report = { reportMode: "basic", handlePrint: vi.fn() };
+  async function renderResults(state: ReturnType<typeof baseMockState>) {
+    const { ProjectionResults } =
+      await import("@/components/retirement-projection/projection-card/projection-results");
+    return render(
+      <ProjectionResults
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        report={report as any}
+        state={state}
+        people={[]}
+        dollarMode="real"
+        setDollarMode={vi.fn()}
+        profile={<div data-testid="profile-panel" />}
+      />,
+    );
+  }
+
+  it("puts the headline cards first, then the Profile panel, then the print links", async () => {
+    const { container } = await renderResults(
+      baseMockState({ engineQuery: { isLoading: true, error: null } }),
+    );
+    const parts = [...container.firstElementChild!.children];
+    expect(parts[0]?.textContent).not.toContain("Print");
+    expect(parts[1]).toBe(screen.getByTestId("profile-panel"));
+    expect(parts[2]?.textContent).toContain("Print Chart & Table");
+  });
+
+  it("keeps the Profile panel when the engine has no result to show", async () => {
+    await renderResults(baseMockState());
+    expect(screen.getByTestId("profile-panel")).toBeInTheDocument();
     expect(screen.queryByText("Print Full Report")).not.toBeInTheDocument();
   });
 });

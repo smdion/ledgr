@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import {
   holdMutation,
   resetTrpcMock,
@@ -13,7 +14,9 @@ import {
 // Child components are stubbed so we don't pull in recharts or hit the engine.
 
 vi.mock("@/components/retirement-projection", () => ({
-  ProjectionCard: () => <div data-testid="projection-card" />,
+  ProjectionCard: ({ profile }: { profile?: ReactNode }) => (
+    <div data-testid="projection-card">{profile}</div>
+  ),
 }));
 
 vi.mock("@/components/retirement-projection/withdrawal-comparison", () => ({
@@ -239,6 +242,12 @@ describe("RetirementContent smoke", () => {
     setQueryState("growthModel.get", { isError: true, error: new Error("x") });
     render(<RetirementContent />);
     expect(screen.getByTestId("projection-card")).toBeInTheDocument();
+    // The Profile panel sits inside the projection, under its headline cards.
+    expect(
+      within(screen.getByTestId("projection-card")).getByTestId(
+        "profile-settings-band",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("renders the 3 main tabs", async () => {

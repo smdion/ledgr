@@ -62,7 +62,7 @@ function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
   );
 }
 
-/** The Profile settings band, with the shown profile's Growth chip. */
+/** The Profile panel, with the shown profile's Mix and Returns chips. */
 function ProfileBand({
   growth,
   ...props
@@ -98,7 +98,7 @@ function useProfileBandGrowth(
   );
 }
 
-/** The tabs that show the Profile settings band (and the projection). */
+/** The tabs that show the Profile panel (and the projection). */
 function showsProfileBand(pageTab: FocusStateValue<"retirementTab">) {
   return pageTab !== "planHealth" && pageTab !== "comparison";
 }
@@ -300,22 +300,22 @@ export function RetirementContent() {
         )
       ) : (
         <>
-          <ProfileBand
-            settings={settings}
-            perPersonSettings={perPersonSettings}
-            profiles={retirementProfiles}
-            activeProfileId={effectiveRetirementProfileId}
-            onActivate={(id) => {
-              setActiveRetirementId(id);
-              utils.projection.invalidate();
-            }}
-            admin={admin}
-            growth={bandGrowth}
-          />
-
-          {/* Contribution / Distribution Engine — primary view */}
           <CardBoundary title="Retirement Projection">
             <ProjectionCard
+              profile={
+                <ProfileBand
+                  settings={settings}
+                  perPersonSettings={perPersonSettings}
+                  profiles={retirementProfiles}
+                  activeProfileId={effectiveRetirementProfileId}
+                  onActivate={(id) => {
+                    setActiveRetirementId(id);
+                    utils.projection.invalidate();
+                  }}
+                  admin={admin}
+                  growth={bandGrowth}
+                />
+              }
               people={peopleLookup}
               parentCategoryFilter={RETIREMENT_PAGE_PARENT}
               contributionProfileId={

@@ -27,6 +27,24 @@ export function SettingChip({
   );
 }
 
+/** One labelled row of Profile settings chips: the label at the left, above them when narrow. */
+export function SettingRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-3">
+      <span className="text-caption text-faint w-20 shrink-0 font-medium tracking-wide uppercase sm:pt-1">
+        {label}
+      </span>
+      <div className="flex flex-wrap items-center gap-1.5">{children}</div>
+    </div>
+  );
+}
+
 /** One value per person, with a line between people. Names show only for two or more. */
 export function ChipPeople<P extends { personId: number; name: string }>({
   people,

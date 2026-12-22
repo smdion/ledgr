@@ -1973,11 +1973,6 @@
       "count": 2
     }
   },
-  "src/components/retirement-projection/projection-card/projection-results.tsx": {
-    "ratchet/no-abbreviation": {
-      "count": 3
-    }
-  },
   "src/components/retirement-projection/projection-card/recalculating-banner.tsx": {
     "ratchet/no-abbreviation": {
       "count": 2
@@ -1986,9 +1981,6 @@
   "src/components/retirement-projection/projection-card/report-controls.tsx": {
     "ratchet/no-abbreviation": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
     }
   },
   "src/components/retirement-projection/projection-card/simulation-settings.tsx": {

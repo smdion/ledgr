@@ -175,9 +175,13 @@ export const spendingRaiseHelp = (
 export const inflationRangeText = (inflation: number, spread: number) =>
   `2 years in 3: ${formatPercent(inflation - spread, 1)}–${formatPercent(inflation + spread, 1)}`;
 
-/** The strip above the Retirement Projection and Roth & conversions that lists the active
- *  Retirement Profile's own settings, under its name. */
-export const PROFILE_SETTINGS_TITLE = "Profile settings";
+/** The panel on the Retirement Projection and Roth & conversions that lists the active
+ *  Retirement Profile's own settings, under its name, in three labelled rows. */
+export const PROFILE_PANEL_LABELS = {
+  title: "Profile",
+  why: "what you planned",
+  rows: { when: "When", spending: "Spending", growth: "Growth" },
+} as const;
 
 /** The fixed-return Projection's name, beside the Simulation's: every screen, note and chat
  *  meaning names it with these. Inside a sentence it is `THE_FIXED_RETURN_PLAN`. */
