@@ -241,7 +241,7 @@ export function makeTrinityInput(
       },
       annualExpenses: startingBalance * withdrawalRate,
       decumulationAnnualExpenses: startingBalance * withdrawalRate,
-      inflationRate: 0.03,
+      inflationRate: BENCHMARK_INFLATION,
       returnRates: [{ label: "7%", rate: 0.07 }],
       socialSecurityAnnual: 0,
       ssStartAge: 99,
@@ -362,13 +362,24 @@ export const ASSET_CLASSES = (
   };
 });
 
-/** Historical returns for the Trinity Study and cFIREsim comparisons: stocks
- *  from Damodaran's histretSP (S&P 500 incl. dividends, 1928-2025, arithmetic
- *  mean and sample SD), bonds a Ledgr estimate. */
-export const HISTORICAL_CLASSES = [
+/** The inflation the Trinity and cFIREsim scenarios run at. */
+export const BENCHMARK_INFLATION = 0.03;
+
+/** Historical returns for the Trinity Study and cFIREsim comparisons, as published:
+ *  stocks from Damodaran's histretSP (S&P 500 incl. dividends, 1928-2025, arithmetic
+ *  mean and sample SD), bonds a Ledgr estimate. Both include inflation. */
+const PUBLISHED_HISTORICAL = [
   { id: 1, name: "US Equities", meanReturn: 0.118547, stdDev: 0.194034 },
   { id: 3, name: "US Bonds", meanReturn: 0.055, stdDev: 0.05 },
 ];
+
+/** The same classes above the scenarios' inflation, as the engine reads a class figure:
+ *  it adds the plan's inflation once (the restatement `classesAtReturnSource` applies). */
+export const HISTORICAL_CLASSES = PUBLISHED_HISTORICAL.map((c) => ({
+  ...c,
+  meanReturn: (1 + c.meanReturn) / (1 + BENCHMARK_INFLATION) - 1,
+  stdDev: c.stdDev / (1 + BENCHMARK_INFLATION),
+}));
 
 /** The shipped correlations (class-correlations.ts) between those classes. */
 export const CORRELATIONS = CLASS_CORRELATIONS.flatMap(
