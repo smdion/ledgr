@@ -35,6 +35,8 @@ export type RawContrib = {
   cap?: CappedContribution;
   /** The most this row can be set to on its own, in its own terms. */
   maxValue?: number;
+  /** One unit of the value as money this year (the cap pass's). */
+  yearUnit?: number;
   othersInGroup?: number;
   employerMatchType: string;
   /** The stored match type is outside the set (read as no match). */

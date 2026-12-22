@@ -32,12 +32,21 @@ describe("rowRooms", () => {
     expect(roomOf(rows[1]!)).toEqual({
       othersInGroup: 23_000,
       room: 1_500,
+      yearUnit: 600,
       maxValue: 2.5,
     });
   });
 
+  it("carries the unit, so a value times it is the money put in this year", () => {
+    expect(roomOf(rows[1]!).yearUnit! * 7).toBe(4_200);
+  });
+
   it("can read below 0, and has no most in its own terms with no unit", () => {
-    expect(roomOf(rows[2]!)).toEqual({ othersInGroup: 26_000, room: -1_500 });
+    expect(roomOf(rows[2]!)).toEqual({
+      othersInGroup: 26_000,
+      room: -1_500,
+      yearUnit: 0,
+    });
   });
 
   it("gives nothing to a row with no bound", () => {

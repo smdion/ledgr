@@ -11,6 +11,9 @@ export type RowRoom = {
   room?: number;
   /** The most this row can be set to on its own (the room, at least 0), in its own terms. */
   maxValue?: number;
+  /** One unit of the row's value as money this year: the row's value times this is what it puts
+   *  in from now to the year's end (the pay still to come, in its own terms). */
+  yearUnit?: number;
 };
 
 type RoomRow = Pick<CapRow, "id" | "personId" | "accountType">;
@@ -45,6 +48,7 @@ export function rowRooms<R extends RoomRow>(
     return {
       othersInGroup: all.get(key(c))! - annual,
       room,
+      yearUnit: unit,
       ...(unit > 0 && { maxValue: Math.max(0, room) / unit }),
     };
   };
