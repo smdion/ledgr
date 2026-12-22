@@ -43,6 +43,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **RMD Smoothing sizes Roth conversions by the spending strategy you picked.** It grew your need by the Spending raise under every strategy, so it often converted too much. If you use it, conversions can change, usually downward. An early retiree's plan that held can now run short, because less money is reachable before 59½. It is off unless you turned it on.
 - **RMD Smoothing's limit can be "Same as Bracket Ceiling".** It also uses that limit until you pick a rate. With no limit saved, it used 24%. A limit you already have stays as it is, even one Ledgr filled in when you switched smoothing on.
 - **On Portfolio, a brokerage contribution that follows your pay and continues after you retire keeps its raises.** It dropped back in the first retired year. No balance reads this figure.
+- **Coast FIRE runs your saved number of trials, 500 unless you pick more.** It always ran 1,000. An age can move by a year, and a search takes about half as long.
 
 **The Simulation's correlations**
 
@@ -95,6 +96,11 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 
 ### Changed
 
+- **Trials and Tax Mode on Retirement are saved, and every Simulation follows them:** the page's run, Coast FIRE, the Dashboard and the chat. Without the Plan permission they show but can't be changed.
+- **The strategy comparison says what it runs:** 200 trials each, in your saved Tax Mode.
+- **"Today" under Stop saving runs one Simulation,** not the whole Coast FIRE search. An age already checked isn't run again, and Re-run no longer repeats the Coast FIRE search.
+- **While Coast FIRE runs, the banner names the year and step it is checking.**
+- **A Simulation that fails shows its error and the Run button.** It is no longer sent again on its own.
 - **The Simulation's ranges are named by percent of runs:** "Middle 50% of runs", "Middle 80% of runs" and "Middle 90% of runs", not "half", "four-fifths" and "nine-tenths".
 - **The Retirement page's "doesn't include" list names more of what Ledgr leaves out:** money put in this year at an employer you haven't entered, the IRA deduction phase-out, the required Roth catch-up for high earners, the 403(b) 15-year catch-up, the Saver's Match, a Roth employer match, whose age drives growth, and the family HSA limit when the spouses aren't chosen.
 - **Retirement shows one stability measure, "vs budget".** "vs strategy" is gone, because it repeated Portfolio Survival.
