@@ -732,7 +732,7 @@
       "ProjectionChart": 624
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 276
+      "ProjectionHeroKpis": 275
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 243

@@ -183,6 +183,9 @@ export const PROFILE_SETTINGS_TITLE = "Profile settings";
  *  meaning names it with these. Inside a sentence it is `THE_FIXED_RETURN_PLAN`. */
 export const FIXED_RETURN_PLAN = "Fixed-return plan";
 export const THE_FIXED_RETURN_PLAN = "the fixed-return plan";
+/** A fixed-return figure under a simulated one, named for the Growth rates it grows at. */
+export const fixedReturnFigure = (amount: string) =>
+  `${FIXED_RETURN_PLAN} (your growth rates): ${amount}`;
 
 /** The answers a reading weighs, by basis, as the chat's fixed answer names them beside a
  *  label the two share ("End Balance (Simulation)"). */

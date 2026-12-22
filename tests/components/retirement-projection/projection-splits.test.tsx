@@ -510,7 +510,9 @@ describe("ProjectionHeroKpis", () => {
       render(<ProjectionHeroKpis state={s} />);
       // Both cards, Nest Egg and End Balance.
       expect(
-        screen.getAllByText(/^Fixed-return plan(: \$| in |$)/),
+        screen.getAllByText(
+          /^Fixed-return plan( \(your growth rates\): \$| in |$)/,
+        ),
       ).toHaveLength(2);
     },
   );

@@ -6,7 +6,10 @@ import { FocusLink } from "@/components/ui/focus-link";
 import { focusHref } from "@/lib/config/focus-topics";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { SIMULATION_TONE_CLASS } from "@/lib/config/simulation-tones";
-import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels/retirement-projection";
+import {
+  FIXED_RETURN_PLAN,
+  fixedReturnFigure,
+} from "@/lib/config/display-labels/retirement-projection";
 
 type PlanVerdict = RouterOutputs["projection"]["readings"]["getPlanVerdict"];
 
@@ -29,8 +32,8 @@ export function NestEggFigure({
           />
           <div className="text-caption text-faint mt-1 leading-tight">
             Range {formatCurrency(nestEggDisplay.low)} –{" "}
-            {formatCurrency(nestEggDisplay.high)} · {FIXED_RETURN_PLAN}:{" "}
-            {formatCurrency(nestEggDisplay.baseline)}
+            {formatCurrency(nestEggDisplay.high)} ·{" "}
+            {fixedReturnFigure(formatCurrency(nestEggDisplay.baseline))}
           </div>
         </>
       ) : (
@@ -122,21 +125,18 @@ export function ContributionsRow({
 }
 
 export function TaxRoomRow({ taxAdvSpace }: { taxAdvSpace: number }) {
+  if (taxAdvSpace <= 0) return null;
   return (
-    <>
-      {taxAdvSpace > 0 && (
-        <div className="flex justify-between">
-          <span className="text-muted">Tax-advantaged room</span>
-          <FocusLink
-            focus={{ topic: "contributionElections" }}
-            className="text-amber-600 hover:underline"
-            title="See contribution elections on Paycheck"
-          >
-            {formatCurrency(taxAdvSpace)}/yr
-          </FocusLink>
-        </div>
-      )}
-    </>
+    <div className="flex justify-between">
+      <span className="text-muted">Tax-advantaged room</span>
+      <FocusLink
+        focus={{ topic: "contributionElections" }}
+        className="text-amber-600 hover:underline"
+        title="See contribution elections on Paycheck"
+      >
+        {formatCurrency(taxAdvSpace)}/yr
+      </FocusLink>
+    </div>
   );
 }
 

@@ -1,4 +1,4 @@
-// The withdrawal reading's words.
+// The names of year 1's withdrawal, and the withdrawal reading's words.
 
 /** The plan's first year of withdrawals: the Retirement timeline, the printed report and the
  *  plan settings reading. */
@@ -8,6 +8,11 @@ export const WITHDRAWALS_START_LABEL = "Withdrawals start";
  *  Plans and the withdrawal reading all read it. */
 export const SUSTAINABLE_WITHDRAWAL_LABEL =
   "Sustainable withdrawal (before tax)";
+
+/** Year 1's withdrawal as the Coast FIRE card and its chat figure name it: the plan's own first
+ *  draw, spending plus its tax. Elsewhere it is `SUSTAINABLE_WITHDRAWAL_LABEL`. */
+export const FIRST_YEAR_WITHDRAWAL_LABEL =
+  "First-year withdrawal (spending + tax)";
 
 /** What year 1's withdrawal is: before tax, in today's dollars, from the Retirement projection. */
 export const SUSTAINABLE_WITHDRAWAL_TIP =

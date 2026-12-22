@@ -112,8 +112,11 @@ describe("CoastFireCard", () => {
       screen.getByText("Fixed-return plan: 2032 (Alex 52, Sam 49)"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/^\$40,000.*\/yr sustainable$/),
+      screen.getByText(
+        /^\$40,000.* first-year withdrawal \(spending \+ tax\)$/,
+      ),
     ).toBeInTheDocument();
+    expect(screen.getByText(/^vs \$45,000.* spending$/)).toBeInTheDocument();
   });
 
   it("after the run, words the combined year and when the simulation last ran", () => {

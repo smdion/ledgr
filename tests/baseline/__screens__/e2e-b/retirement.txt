@@ -16,15 +16,15 @@ vs budget
 Nest Egg at Retirement
 $2,564,642.02
 Range $2,275,331.17 – $2,786,598.62
-Fixed-return plan: $2,062,131.60
+Fixed-return plan (your growth rates): $2,062,131.60
 End Balance
 $788,721.26
 Range $578,059.53 – $1,365,505.49 in 2081
-Fixed-return plan: $674,483.74
+Fixed-return plan (your growth rates): $674,483.74
 Coast FIRE?
 Fixed-return plan: 2033 (Jordan 49, Riley 47)
-$67,497.86/yr sustainable
-vs $63,763.17 expenses
+$67,497.86 first-year withdrawal (spending + tax)
+vs $63,763.17 spending
 Simulated: not run yet
 Run
 The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about 7.9%, from market history. Both include inflation.

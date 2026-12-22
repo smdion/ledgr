@@ -86,7 +86,7 @@ export function CoastFireCard({
   );
 }
 
-/** The headline worded: one big line, then the sustainable lines or a short reason. Before the
+/** The headline worded: one big line, then the first-year lines or a short reason. Before the
  *  run, the fixed-return plan's answer is marked as its own, in a neutral color. */
 function Headline({ reading }: { reading: CoastFireReading }) {
   const { verdict: headline, when } = reading;
@@ -106,7 +106,7 @@ function Headline({ reading }: { reading: CoastFireReading }) {
           <div className="text-secondary text-xl font-bold tabular-nums">
             {coastFireBaselineOnly(when, headline.answer)}
           </div>
-          <SustainableLines sustainable={headline.sustainable} />
+          <FirstYearLines sustainable={headline.sustainable} />
         </>
       );
     case "already":
@@ -121,7 +121,7 @@ function Headline({ reading }: { reading: CoastFireReading }) {
               ? whenLabel
               : COAST_FIRE_RUN_LABELS.passing[headline.kind]}
           </div>
-          <SustainableLines sustainable={headline.sustainable} />
+          <FirstYearLines sustainable={headline.sustainable} />
         </>
       );
     case "stopTodayFails":
@@ -140,8 +140,8 @@ function Headline({ reading }: { reading: CoastFireReading }) {
   }
 }
 
-/** Baseline's sustainable withdrawal against its expenses, under a headline. */
-function SustainableLines({
+/** The plan's first-year withdrawal against its spending, under a headline. */
+function FirstYearLines({
   sustainable,
 }: {
   sustainable: { withdrawalToday: number; expensesToday: number } | null;
@@ -150,10 +150,10 @@ function SustainableLines({
   return (
     <>
       <div className="text-caption text-faint mt-1 leading-tight">
-        {formatCurrency(sustainable.withdrawalToday)}/yr sustainable
+        {COAST_FIRE_RUN_LABELS.firstYear.draw(sustainable.withdrawalToday)}
       </div>
       <div className="text-caption text-faint leading-tight">
-        vs {formatCurrency(sustainable.expensesToday)} expenses
+        {COAST_FIRE_RUN_LABELS.firstYear.spending(sustainable.expensesToday)}
       </div>
     </>
   );

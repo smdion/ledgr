@@ -1,6 +1,6 @@
 // The Coast FIRE card's and Stop saving group's labels and help, apart from the display-labels
 // index so the pages that read other retirement labels don't bundle them.
-import { formatPercent } from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import {
   FIXED_RETURN_PLAN,
@@ -8,6 +8,7 @@ import {
   RETIRED_PLAN_HOLDS,
   THE_FIXED_RETURN_PLAN,
 } from "./retirement-projection";
+import { FIRST_YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
 import { RETIREMENT_AUTO_RUN_LABELS } from "./retirement-auto-run";
 import { SIMULATION_RUN_FIELD_NAMES } from "./simulation-run-settings";
 import { SIMULATION_RUN_LABELS } from "./simulation-runs";
@@ -48,6 +49,12 @@ export const COAST_FIRE_RUN_LABELS = {
     retired: "Retired, success rate: ",
   },
   stopAtPickedAge: "At an age I pick",
+  /** The card's two lines under a headline: the plan's first-year withdrawal, then spending. */
+  firstYear: {
+    draw: (amount: number) =>
+      `${formatCurrency(amount)} ${FIRST_YEAR_WITHDRAWAL_LABEL.toLowerCase()}`,
+    spending: (amount: number) => `vs ${formatCurrency(amount)} spending`,
+  },
   /** The card's headline while stopping today fails and no shortfall figure is shown. */
   stopTodayOnVariance: `Stopping today fails on real variance, not ${THE_FIXED_RETURN_PLAN}'s math`,
   /** The card's help on the two answers it weighs, at the saved Trials. */

@@ -6,9 +6,9 @@ import {
   RETIRED_BASELINE_HOLDS,
 } from "./retirement-projection";
 
-/** Why a plan with no year of withdrawals gives no sustainable withdrawal and no spending. */
+/** Why a plan with no year of withdrawals gives no first-year withdrawal and no spending. */
 export const NO_SPENDING_YEAR =
-  "No sustainable withdrawal or spending in retirement: the plan has no year of withdrawals to measure them in.";
+  "No first-year withdrawal or spending in retirement: the plan has no year of withdrawals to measure them in.";
 
 /** The card's Coast FIRE answer as one sentence: `when` is "today" or "in <year>". */
 export const COAST_FIRE_SENTENCES = {

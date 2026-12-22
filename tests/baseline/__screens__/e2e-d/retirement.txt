@@ -16,11 +16,11 @@ vs budget
 Portfolio at Year End
 $2,404,911.18
 Range $2,356,594.04 – $2,415,367.76
-Fixed-return plan: $2,290,416.67
+Fixed-return plan (your growth rates): $2,290,416.67
 End Balance
 $0.00
 Range $0.00 – $193,072.58 in 2073
-Fixed-return plan: $0.00
+Fixed-return plan (your growth rates): $0.00
 Coast FIRE?
 Not reachable
 Already retired: the plan doesn't pass.

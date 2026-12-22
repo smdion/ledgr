@@ -20,6 +20,7 @@ import { CoastFireCard } from "@/components/retirement-projection/coast-fire-car
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import {
   FIXED_RETURN_PLAN,
+  fixedReturnFigure,
   glidePathName,
 } from "@/lib/config/display-labels/retirement-projection";
 
@@ -146,7 +147,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           lastYear={lastYear?.year}
         />
 
-        {/* Card 2: Lifetime Stability */}
+        {/* Lifetime Stability */}
         <KpiCard
           label="Lifetime Stability"
           tooltip={[...LIFETIME_STABILITY_TIPS]}
@@ -161,7 +162,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           </div>
         </KpiCard>
 
-        {/* Card 3: Nest Egg at Retirement */}
+        {/* Nest Egg at Retirement */}
         <KpiCard
           reading="nestEgg"
           label={
@@ -187,7 +188,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {presetNote}
               </div>
               <div className="text-caption text-faint leading-tight">
-                {FIXED_RETURN_PLAN}: {formatCurrency(nestEggDisplay.baseline)}
+                {fixedReturnFigure(formatCurrency(nestEggDisplay.baseline))}
               </div>
             </>
           ) : (
@@ -198,7 +199,6 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           )}
         </KpiCard>
 
-        {/* Card 4: End Balance */}
         <KpiCard label="End Balance">
           <div className="text-primary text-xl font-bold tabular-nums">
             {formatCurrency(
@@ -214,7 +214,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {formatCurrency(endDisplay.high)} in {lastYear?.year ?? "?"}
               </div>
               <div className="text-caption text-faint leading-tight">
-                {FIXED_RETURN_PLAN}: {formatCurrency(endDisplay.baseline)}
+                {fixedReturnFigure(formatCurrency(endDisplay.baseline))}
               </div>
             </>
           ) : (
@@ -225,7 +225,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           )}
         </KpiCard>
 
-        {/* Card 5: Coast FIRE */}
+        {/* Coast FIRE */}
         <CoastFireCard
           input={debouncedBaseInput}
           coastFireSimulationLoading={coastFireSimulationQuery.isFetching}

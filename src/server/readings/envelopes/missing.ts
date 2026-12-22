@@ -44,11 +44,11 @@ export function projectionMissing(
   };
 }
 
-/** A plan with no year of withdrawals has no sustainable withdrawal to compare with spending. */
+/** A plan with no year of withdrawals has no first-year withdrawal to compare with spending. */
 export function noSpendingYearMissing(): Missing<LedgrText> {
   return {
     key: "sustainableWithdrawal",
-    label: ledgr("Sustainable withdrawal and spending"),
+    label: ledgr("First-year withdrawal and spending"),
     status: "unavailable",
     says: ledgr(NO_SPENDING_YEAR),
     enterOn: RETIREMENT_PROFILE_CARD,
