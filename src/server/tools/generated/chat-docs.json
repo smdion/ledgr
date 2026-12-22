@@ -1922,7 +1922,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The ranges cover past years only (Investments), before the return table's first age, so they stay on the asset classes' own returns and are not centred (SIM-28). On the Money Guy mix they centre on its rule's line from age 0 to the plan's retirement age, 65 with no plan"
+        "gaps": "The ranges cover past years only (Investments), before the return table's first age, so they are the asset classes' own draws with the plan's inflation on top, not centred (SIM-28). On the Money Guy mix they centre on its rule's line from age 0 to the plan's retirement age. With no plan there is no range, and the card names the reason"
       },
       {
         "id": "SIM-18",
@@ -3213,15 +3213,7 @@
       "section": "Technical Details",
       "heading": "Stochastic inflation",
       "text": [
-        "Inflation is not fixed — each year draws from a normal distribution centred on the plan's inflation rates, with a 1.2% std dev by default, the same for every glide path. Returns are nominal, so a higher inflation rate raises spending but not returns."
-      ]
-    },
-    {
-      "page": "Simulation Methodology",
-      "section": "Technical Details",
-      "heading": "Asset class parameters",
-      "text": [
-        "These are Vanguard's 30-year forecasts, October 31, 2026. Half of Vanguard's simulated futures did better, half worse. They assume 2.0% inflation. Your plan keeps its own inflation rate, so a higher one lowers what these returns buy. Your values are in Simulation Assumptions on the Retirement page."
+        "Inflation is not fixed — each year draws from a normal distribution centred on the plan's inflation rates, with a 1.2% std dev by default, the same for every glide path. Returns are held as growth above inflation, and each year's inflation goes on top. So a higher inflation rate raises spending and returns alike, and what the money buys stays the same."
       ]
     },
     {

@@ -23857,7 +23857,7 @@
    "presetLabel": "Balanced",
    "spendingRaiseSet": false,
    "taxMode": "advanced",
-   "whyResultsDiffer": "The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about 7.8%, from market history.",
+   "whyResultsDiffer": "The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about 7.8%, from market history. Both include inflation.",
    "withdrawalStrategy": "guyton_klinger"
   }
  }

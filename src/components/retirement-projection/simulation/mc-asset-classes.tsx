@@ -35,7 +35,7 @@ export function AssetClassTable({
                 Asset Class
               </th>
               <th className="text-muted px-1.5 py-1 text-right font-medium">
-                Return
+                Return above inflation
               </th>
               <th className="text-muted px-1.5 py-1 text-right font-medium">
                 Vol
@@ -82,7 +82,7 @@ export function AssetClassTable({
         <div className="space-y-1">
           <div className="text-caption text-faint grid grid-cols-[1fr_80px_80px] gap-1 px-0.5 font-medium">
             <span>Asset Class</span>
-            <span className="text-center">Return %</span>
+            <span className="text-center">Return % above inflation</span>
             <span className="text-center">Vol %</span>
           </div>
           {inputs.assetClasses.map((ac) => (

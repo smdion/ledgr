@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.11.4] - 2026-12-21
 
-v0.11.4 adds one window that closes a year, and keeps last year on Historical until you close it. It also corrects figures on Contributions, Budget, Savings, Relocation, Net Worth, House and Retirement. The Simulation's correlations now come from market history, so most success rates fall a little. **It upgrades from v0.11.3 only.** If you run an older version, start v0.11.3 once first. Read Upgrading, at the end of this section, before you update.
+v0.11.4 adds one window that closes a year, and keeps last year on Historical until you close it. It also corrects figures on Contributions, Budget, Savings, Relocation, Net Worth, House and Retirement. The Simulation's returns and correlations now come from market history, 1961 to 2026, and your plan's inflation goes on top of each return. Most success rates rise. Each Retirement Profile can pick Vanguard's forecast instead. **It upgrades from v0.11.3 only.** If you run an older version, start v0.11.3 once first. Read Upgrading, at the end of this section, before you update.
 
 ### Changed figures
 
@@ -50,6 +50,15 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **RMD Smoothing's limit can be "Same as Bracket Ceiling".** It also uses that limit until you pick a rate. With no limit saved, it used 24%. A limit you already have stays as it is, even one Ledgr filled in when you switched smoothing on.
 - **On Portfolio, a brokerage contribution that follows your pay and continues after you retire keeps its raises.** It dropped back in the first retired year. No balance reads this figure.
 - **Coast FIRE runs your saved number of trials, 500 unless you pick more.** It always ran 1,000. An age can move by a year, and a search takes about half as long.
+
+**The Simulation's returns**
+
+- **The Simulation's returns now come from market history, 1961 to 2026.** Ledgr worked them out from the same public data as the correlations. Each asset class grows at its history's rate above inflation, and your plan's own inflation goes on top. Before, Ledgr used Vanguard's forecast, which includes 2% inflation, while your plan raised prices at its own rate. So a plan at 3% inflation lost about a point of growth a year. Success rates rise: a 60/40 retiree spending 4% a year goes from 79% to 91%.
+- **Your inflation setting now changes prices only, not growth above inflation.** At 4% inflation the same retiree reads 91%, as at 3% (it read 65%).
+- **A plan set to 0% inflation now reads lower.** Vanguard's figures carried 2% inflation inside them, so such a plan used to get 2% a year of growth it no longer gets.
+- **With inflation risk on, a year of high inflation also brings higher returns that year,** so inflation risk costs less than before.
+- **Each Retirement Profile can pick its returns:** "Market history (1961–2026)", the default, or "Vanguard's forecast (more cautious)". Vanguard's figures are taken back to growth above inflation first, so inflation is never counted twice. The pick sits beside the Mix on the Retirement page and in Profiles → Retirement. Money Guy, and a Simulation centred on your growth rates, don't use it.
+- **Each return % says whether it includes inflation.** The asset-class figures are above inflation. The Simulation's growth, the Fixed-return plan's growth rates, Money Guy's rates and the Investments page's expected return include it.
 
 **The Simulation's correlations**
 
@@ -178,8 +187,9 @@ This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists toda
 
 1. **Check your property tax on the House page.** Look for notes that say "now added together" (tag 0006). If you had typed the same bill once for each mortgage, that year is still doubled. Click the row to correct it.
 2. **A saved Simulation runs again once.** The first time you open it takes longer.
+3. **If you typed your own asset-class returns, check them: they now count as growth above inflation.** Ledgr doesn't change them, because it can't tell whether they included inflation.
 
-**What each step does.** Seven database steps run on start, in one go. If one fails, nothing is changed.
+**What each step does.** Eight database steps run on start, in one go. If one fails, nothing is changed.
 
 - **Tag 0001:** removes a lock flag on closed Performance years that nothing used. No figure changes.
 - **Tag 0002:** removes the old retirement scenarios table, which nothing used. No figure changes.
@@ -189,6 +199,7 @@ This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists toda
 - **Tag 0006: each year's property tax becomes one entry.** If a year has more than one, the upgrade adds them together, so the year's total doesn't change. The entry's note lists each amount and assessed value, and keeps your old notes. The assessed value stays only if every entry had the same one. Otherwise it is blank, and so is that year's rate. Years you have already closed keep the property tax they were closed with.
   - If a tax amount in such a year isn't a number, the upgrade stops and names the entry. Start v0.11.3, correct or delete the entry on the House page, and upgrade again.
 - **Tag 0007: each correlation between asset classes records where it comes from.** A pair still at Ledgr's old estimate moves to the new value (Changed figures). A pair you changed in the database keeps your value. If your own values don't fit with the new ones, every pair keeps its value, and the Simulation says it runs on Ledgr's older estimates.
+- **Tag 0008: each Retirement Profile records where its returns come from,** market history to start. An asset class still at Vanguard's shipped forecast moves to market history's figures (Changed figures). Classes with your own figures, and changes you saved, keep their values.
 
 **To go back to v0.11.3:** stop Ledgr, restore the dump or copy you made, then start v0.11.3. On SQLite, first remove any `-wal` or `-shm` file the upgraded database left. v0.11.3 can't run on an upgraded database. It refuses it, and its message names v0.8.15 by mistake.
 

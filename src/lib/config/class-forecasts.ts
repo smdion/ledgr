@@ -8,7 +8,7 @@ export const CLASS_FORECAST_SOURCE: MixSource = {
   document: "Vanguard's forecasts of asset class performance",
   date: "October 31, 2026",
   url: "https://corporate.vanguard.com/content/corporatesite/us/en/corp/vemo/vemo-return-forecasts.html",
-  note: "They assume 2.0% inflation; your plan keeps its own rate.",
+  note: "Published including 2.0% inflation. Ledgr takes that out, and your plan's inflation goes on top.",
 };
 
 /** The inflation Vanguard's figures include, taken out before a run so the plan's own goes on top. */

@@ -253,7 +253,7 @@ export function ValidationContent() {
       <ProseSection title="Institutional Asset Assumptions">
         <p>
           Vanguard&apos;s 30-year forecasts, {CLASS_FORECAST_SOURCE.date},
-          returns compounded. The five below are inside the published range:
+          compounded, inflation included. Each is in the published range:
         </p>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs">

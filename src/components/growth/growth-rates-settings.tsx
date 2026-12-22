@@ -323,7 +323,7 @@ function RateTable({
               Age Range
             </th>
             <th className="text-secondary px-4 py-2 text-right font-medium">
-              Growth Rate (%)
+              Growth Rate (%), including inflation
             </th>
             {canDelete && (
               <th className="text-secondary w-20 px-4 py-2 text-right font-medium">

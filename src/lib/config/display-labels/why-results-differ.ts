@@ -43,5 +43,5 @@ export function whyResultsDiffer({
     simulated.growth === "mix"
       ? mixReturns(classes)
       : `on ${FIXED_RATES[simulated.growth]}`;
-  return `The ${FIXED_RETURN_PLAN} grows at ${FIXED_RATES[fixed.source]}, about ${percent(fixed.rate)} a year. A typical Simulation run grows at about ${percent(simulated.rate)}, ${from}.`;
+  return `The ${FIXED_RETURN_PLAN} grows at ${FIXED_RATES[fixed.source]}, about ${percent(fixed.rate)} a year. A typical Simulation run grows at about ${percent(simulated.rate)}, ${from}. Both include inflation.`;
 }

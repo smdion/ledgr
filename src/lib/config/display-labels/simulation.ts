@@ -65,7 +65,7 @@ export const blendedReturnRow = (run: {
   centred: boolean;
 }) => ({
   label: GROWTH_RATE_TODAY.label,
-  tip: `${GROWTH_RATE_TODAY.means} At today's mix a typical run compounds at about ${formatPercent(run.blendedMedianRate, 1)} a year. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).${centredText(run)}`,
+  tip: `${GROWTH_RATE_TODAY.means} At today's mix a typical run compounds at about ${formatPercent(run.blendedMedianRate, 1)} a year, including your plan's inflation. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).${centredText(run)}`,
 });
 
 const centredText = (run: { preset: SimulationPresetKey; centred: boolean }) =>
@@ -84,7 +84,7 @@ export const BLENDED_RETURN_TILE = {
   caption: "compound growth today",
   unit: "a typical run",
   tipHead: (yearlyAverage: number) => [
-    "What a typical run compounds at a year, at today's mix. Yearly swings cost growth, so it is below the yearly average.",
+    "What a typical run compounds at a year, including your plan's inflation, at today's mix. Yearly swings cost growth, so it is below the yearly average.",
     `${GROWTH_RATE_TODAY.label}, the yearly average: ${formatPercent(yearlyAverage, 2)}. Its typical range is 5-10%.`,
     `${GROWTH_RATE_TODAY.means} Today's mix:`,
   ],

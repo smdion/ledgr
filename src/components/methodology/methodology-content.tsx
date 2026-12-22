@@ -1,15 +1,10 @@
 "use client";
 
 import { ProseSection } from "@/components/ui/prose-section";
-import { MethodologyTableHead } from "./methodology-table";
 import { GlidePathSourcesText } from "./glide-path-sources-text";
 import { ReturnSamplingText } from "./return-sampling-text";
-import {
-  CLASS_FORECAST_SOURCE,
-  CLASS_FORECASTS,
-} from "@/lib/config/class-forecasts";
+import { AssetClassFiguresText } from "./asset-class-figures-text";
 import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/retirement-projection";
-import { formatPercent } from "@/lib/utils/percent";
 
 export function MethodologyContent() {
   return (
@@ -153,43 +148,13 @@ export function MethodologyContent() {
           Inflation is not fixed — each year draws from a normal distribution
           centred on the plan&apos;s inflation rates, with a{" "}
           {SIMULATION_METHOD_FIGURES.inflationSpread} std dev by default, the
-          same for every glide path. Returns are nominal, so a higher inflation
-          rate raises spending but not returns.
+          same for every glide path. Returns are held as growth above inflation,
+          and each year&apos;s inflation goes on top. So a higher inflation rate
+          raises spending and returns alike, and what the money buys stays the
+          same.
         </p>
 
-        <h4 className="text-secondary mt-4 font-semibold">
-          Asset class parameters
-        </h4>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs">
-            <MethodologyTableHead
-              headers={[
-                "Asset Class",
-                "Return a year, compounded",
-                "Volatility",
-                "Vanguard's name for it",
-              ]}
-            />
-            <tbody className="divide-y">
-              {Object.entries(CLASS_FORECASTS).map(([name, c]) => (
-                <tr key={name}>
-                  <td className="py-1.5 pr-3">{name}</td>
-                  <td className="pr-3">{formatPercent(c.compounded, 1)}</td>
-                  <td className="pr-3">{formatPercent(c.volatility, 1)}</td>
-                  <td>{c.publishedAs}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="text-faint mt-1 text-xs">
-          These are Vanguard&apos;s 30-year forecasts,{" "}
-          {CLASS_FORECAST_SOURCE.date}. Half of Vanguard&apos;s simulated
-          futures did better, half worse. They assume 2.0% inflation. Your plan
-          keeps its own inflation rate, so a higher one lowers what these
-          returns buy. Your values are in Simulation Assumptions on the
-          Retirement page.
-        </p>
+        <AssetClassFiguresText />
 
         <h4 className="text-secondary mt-4 font-semibold">
           Tax gross-up (Advanced mode)

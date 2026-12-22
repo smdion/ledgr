@@ -229,7 +229,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
     expect(Math.abs(median(own) - 0.07)).toBeGreaterThan(0.005);
     // The page says why the two results differ, at the rate its growth tile shows.
     expect(own.simulationInputs!.whyResultsDiffer).toBe(
-      `The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about ${(median(own) * 100).toFixed(1)}%, from market history.`,
+      `The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about ${(median(own) * 100).toFixed(1)}%, from market history. Both include inflation.`,
     );
     db.insert(schema.appSettings).values({ key, value: true }).run();
     const centred = await simulate(customProfile);

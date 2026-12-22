@@ -8,7 +8,11 @@ import {
   CLASS_FORECASTS,
   FORECAST_INFLATION,
 } from "@/lib/config/class-forecasts";
-import { classesAtReturnSource } from "@/lib/pure/simulation/return-source";
+import { CLASS_HISTORY } from "@/lib/config/class-history";
+import {
+  classesAtReturnSource,
+  returnSourceRows,
+} from "@/lib/pure/simulation/return-source";
 
 const shipped = (name: string, ownFigures = false) => ({
   id: 1,
@@ -36,6 +40,16 @@ describe("classesAtReturnSource", () => {
     expect(((1 + (us?.storedReturn ?? 0)) * 1.02 - 1).toFixed(6)).toBe(
       CLASS_FORECASTS["US Equities"].compounded.toFixed(6),
     );
+  });
+
+  it("Methodology's rows: every class Vanguard covers, its market history, and Vanguard above inflation", () => {
+    const rows = returnSourceRows();
+    expect(rows.map((r) => r.name)).toEqual(Object.keys(CLASS_FORECASTS));
+    const us = rows.find((r) => r.name === "US Equities");
+    expect(us?.history).toEqual(CLASS_HISTORY["US Equities"]);
+    // 6.0% as published, including 2.0% inflation: 1.06 / 1.02 - 1 = 3.92% above it.
+    expect(us?.forecastAbove).toBeCloseTo(0.039216, 6);
+    expect(us?.forecast.compounded).toBe(0.06);
   });
 
   it("keeps a class with the household's own figures, and one Vanguard doesn't cover", () => {

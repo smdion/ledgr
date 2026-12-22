@@ -16,28 +16,28 @@ const line = (over: Partial<Args> = {}) =>
 describe("why the two results differ", () => {
   it("typed growth rates against market history", () => {
     expect(line()).toBe(
-      "The Fixed-return plan grows at your growth rates, about 8.1% a year. A typical Simulation run grows at about 6.6%, from market history.",
+      "The Fixed-return plan grows at your growth rates, about 8.1% a year. A typical Simulation run grows at about 6.6%, from market history. Both include inflation.",
     );
   });
 
   it("no typed growth rates: the plan grows at Money Guy's", () => {
     expect(line({ fixed: { rate: 0.08, source: "rule" } })).toBe(
-      "The Fixed-return plan grows at Money Guy's yearly rates, about 8.0% a year. A typical Simulation run grows at about 6.6%, from market history.",
+      "The Fixed-return plan grows at Money Guy's yearly rates, about 8.0% a year. A typical Simulation run grows at about 6.6%, from market history. Both include inflation.",
     );
   });
 
   it("asset class figures of the household's own, all or some", () => {
     expect(line({ classes: { published: false, own: true } })).toMatch(
-      /about 6\.6%, from your own asset class figures\.$/,
+      /about 6\.6%, from your own asset class figures\. Both include inflation\.$/,
     );
     expect(line({ classes: { published: true, own: true } })).toMatch(
-      /about 6\.6%, from market history and your own asset class figures\.$/,
+      /about 6\.6%, from market history and your own asset class figures\. Both include inflation\.$/,
     );
   });
 
   it("the Money Guy mix against typed growth rates", () => {
     expect(line({ simulated: { rate: 0.07, growth: "rule" } })).toBe(
-      "The Fixed-return plan grows at your growth rates, about 8.1% a year. A typical Simulation run grows at about 7.0%, on Money Guy's yearly rates.",
+      "The Fixed-return plan grows at your growth rates, about 8.1% a year. A typical Simulation run grows at about 7.0%, on Money Guy's yearly rates. Both include inflation.",
     );
   });
 
