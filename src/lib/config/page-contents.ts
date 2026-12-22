@@ -156,7 +156,7 @@ export const PAGE_CONTENTS = [
     shows:
       "The Projection at fixed returns, the Simulation's success rate, Coast FIRE and withdrawal strategies.",
     cards: [
-      "Profile settings",
+      "Profile",
       "Retirement Projection",
       "Portfolio Survival",
       "Coast FIRE",
@@ -185,7 +185,7 @@ export const PAGE_CONTENTS = [
     shows:
       "When Roth conversions pay off, and which withdrawal order costs the least tax over a lifetime.",
     cards: [
-      "Profile settings",
+      "Profile",
       "Roth conversion explorer",
       "Withdrawal-strategy comparison",
       "Medicare (IRMAA) surcharge exposure",
