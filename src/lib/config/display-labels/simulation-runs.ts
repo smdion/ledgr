@@ -6,7 +6,7 @@
 export const WORST_RUNS = "the worst tenth of Simulation runs";
 
 /** When the Simulation last ran, or that it hasn't: the Dashboard row, the Coast FIRE card,
- *  the Simulation tiles (`short`, under the time) and the chat's Simulation readings read it. */
+ *  the Simulation bar (`short`, before the time) and the chat's Simulation readings read it. */
 export const SIMULATION_RUN_LABELS = {
   lastRun: "Simulated, last run",
   short: "last run",

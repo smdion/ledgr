@@ -89,8 +89,8 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the fields the tile reads
         si={inputs("future_strategy") as any}
         dollarMode="real"
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the fields the tile reads
-        mcr={{ numTrials: 1000 } as any}
+        rate={null}
+        anchors={false}
       />,
     );
     expect(tips()).toContain("ACTIVE withdrawal strategy (Fixed Real)");

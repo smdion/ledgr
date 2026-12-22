@@ -77,12 +77,15 @@ const centredText = (run: { preset: SimulationPresetKey; centred: boolean }) =>
           : "your growth rate table, so a typical run compounds at its rate, as the fixed-return plan does."
       } Every asset class moves by the same amount, which changes with age.`;
 
-/** The Simulation card's growth tile: the rate a typical run compounds at today, its two lines
- *  under the figure, and the tip's two ends around the mix lines. The tip names the yearly
- *  average, the growth rate today (rates are fractions). */
+/** The note under both growth figures: a typical run's rate counts the plan's inflation. */
+const INFLATION_INCLUDED = "inflation included";
+
+/** The Simulation bar's growth figure: the rate a typical run compounds at today, its name and
+ *  note, and the tip's two ends around the mix lines. The tip names the yearly average, the
+ *  growth rate today (rates are fractions). */
 export const BLENDED_RETURN_TILE = {
-  caption: "compound growth today",
-  unit: "a typical run",
+  name: "Growth today",
+  note: INFLATION_INCLUDED,
   tipHead: (yearlyAverage: number) => [
     "What a typical run compounds at a year, including your plan's inflation, at today's mix. Yearly swings cost growth, so it is below the yearly average.",
     `${GROWTH_RATE_TODAY.label}, the yearly average: ${formatPercent(yearlyAverage, 2)}. Its typical range is 5-10%.`,
@@ -92,12 +95,11 @@ export const BLENDED_RETURN_TILE = {
     "Same for every trial and every withdrawal strategy: strategies decide how much gets spent, not how the portfolio itself performs.",
 } as const;
 
-/** The growth tile for the whole plan: the typical run's yearly rates compounded from now to the
+/** The growth figure for the whole plan: the typical run's yearly rates compounded from now to the
  *  plan's last year (a plan-wide year, with every person's age in the tip). */
 export const LIFETIME_RETURN_TILE = {
-  caption: (lastYear: number | null) =>
-    `compound growth, now to ${lastYear ?? "plan end"}`,
-  unit: "a typical run",
+  name: (lastYear: number | null) => `Growth to ${lastYear ?? "plan end"}`,
+  note: INFLATION_INCLUDED,
   tip: (lastYear: string | null) => [
     `What a typical run compounds at a year from now to ${lastYear ?? "the plan's last year"}, including your plan's inflation.`,
     "It compounds each year's typical rate, and every year counts the same, whatever the balance. Today's growth rate beside it is this year's alone.",
@@ -142,6 +144,21 @@ export const RETURNS_PICK_LABELS = {
     centred:
       "Not used: the Simulation centres on your growth rates (Settings).",
   },
+  /** What the Simulation bar names instead while the run doesn't take the pick. */
+  centredOn: {
+    ownRates: "Centred on Money Guy's yearly rates",
+    centred: "Centred on your growth rates",
+  },
+} as const;
+
+/** The Simulation bar: the mix's name, the trial count and each figure's name and note. */
+export const SIMULATION_BAR_LABELS = {
+  mix: (name: string) => `${name} mix`,
+  trials: (count: number) =>
+    `${count.toLocaleString()} ${count === 1 ? "trial" : "trials"}`,
+  swings: { name: "Swings", note: "typical 8–19%" },
+  inflation: { name: "Inflation", note: "typical 2–3%" },
+  balanceNote: "of your balance",
 } as const;
 
 /** The panel's row under Guardrails: the range the runs anchored on (rates are fractions). */

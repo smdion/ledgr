@@ -1887,9 +1887,6 @@
   "src/components/retirement-projection/simulation/mc-summary-tiles.tsx": {
     "ratchet/no-abbreviation": {
       "count": 2
-    },
-    "ratchet/no-raw-button": {
-      "count": 3
     }
   },
   "src/components/retirement-projection/overrides/override-field-parts.tsx": {

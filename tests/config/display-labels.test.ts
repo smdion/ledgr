@@ -191,8 +191,8 @@ describe("the Simulation's blended return says it is today's", () => {
   });
 
   it("the tile leads with the compounding rate and names the yearly average in its tip", () => {
-    expect(BLENDED_RETURN_TILE.caption).toMatch(/today/i);
-    expect(BLENDED_RETURN_TILE.caption).not.toBe(growthRateToday());
+    expect(BLENDED_RETURN_TILE.name).toMatch(/today/i);
+    expect(BLENDED_RETURN_TILE.name.toLowerCase()).not.toBe(growthRateToday());
     const head = BLENDED_RETURN_TILE.tipHead(0.0895).join(" ");
     expect(head).toContain(GROWTH_RATE_TODAY.label);
     expect(head).toContain("8.95%");
