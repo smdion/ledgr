@@ -152,6 +152,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **Historical keeps the year that just ended until you close it,** marked "Not closed yet". From January 1, that year had no row. Its account balances are the year's own. Its cash, home value and other debts are what Ledgr has now, until you close it. The year needs accounts on Performance to appear.
 - **A year's gross income can be left unknown.** The Wealth Score, AAW Score and contribution rates that need it show a dash, and Net Worth names the year. An admin can blank a past year's gross income on Historical. Years stored with $0 stay at $0.
 - **Each Retirement Profile picks its returns,** beside its Mix: "Market history (1961–2026)", the default, or "Vanguard's forecast (more cautious)". Money Guy, and a Simulation centred on your growth rates, don't use it.
+- **The Simulation bar shows growth from now to your plan's last year,** beside today's growth. It compounds a typical run's rate for each year, so a mix that shifts to bonds reads lower.
 - **Savings advice that names a monthly amount says whether it fits your budget.** For example: "Fits your monthly budget, which leaves $1,500.00 before savings goals." If it doesn't fit, the note says how much you are short. It shows on Recommendations, Milestones and Contributions. A contribution you pay from the bank counts only if your budget has a line for it.
 
 ### Changed
@@ -169,7 +170,10 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
   - the IRA deduction phase-out, the required Roth catch-up for high earners, and the 403(b) 15-year catch-up;
   - the Saver's Match and a Roth employer match;
   - whose age drives growth;
-  - the family HSA limit when the spouses aren't chosen.
+  - the family HSA limit when the spouses aren't chosen;
+  - fund fees (expense ratios): over 30 years, about 1.5% off the balance at 0.05% a year, and about 14% at 0.5%.
+- **The Coast FIRE card leads with the simulated rate of the year it found.** Today's rate follows on a second line.
+- **The Simulation bar names the profile's Returns pick,** for example "Returns: Market history (1961–2026)". Under Money Guy, or when centred on your growth rates, it names those instead.
 - **Performance states a gain that differs from its row's other figures on a quiet line,** not as a warning. Update Performance keeps a difference you accepted.
 - **The plan report, Recommendations and the chat give the Spending raise and what your Retirement budget will buy for every strategy.** Before, only the strategies that use the raise had them.
 - **For a household already retired, Retirement's balance card is named "Portfolio at Year End",** which is what it shows.
@@ -181,6 +185,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 ### Improved
 
 - **Retirement, Profiles and Net Worth Comparison fit phone and tablet screens.** On tablets, Budget puts its profile list above the budget. One Retirement table row could not be read in the dark theme.
+- **The Simulation bar is easier to read.** Its top line says what was run: the mix, the returns, the tax mode, the trials and when. Each figure below has a name, a larger number and one short note.
 - **Budget, Profiles and the Dashboard load less code,** and much of the code behind every page was tidied with no change you can see.
 
 ### Removed
