@@ -391,20 +391,18 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         db.insert(schema.appSettings).values({ key, value: true }).run();
         const ratesOn = async (
           glidePath: "default" | "moneyGuy",
-          retirementAge: number | null,
+          retirementAge: number,
         ) => {
           pick(glidePath);
           return pastYearRates(
             await loadGrowthModel(rawDb, moderateProfile, retirementAge),
+            retirementAge,
           );
         };
         expect(await ratesOn("default", 60)).toBeUndefined();
         const line = await ratesOn("moneyGuy", 60);
         expect(line![0]).toEqual({ label: "Age 0", rate: 0.1 });
         expect(line!.at(-1)).toEqual({ label: "Age 60", rate: 0.055 });
-        // No plan: the age the published mixes assume.
-        const noPlan = await ratesOn("moneyGuy", null);
-        expect(noPlan!.at(-1)).toEqual({ label: "Age 65", rate: 0.055 });
       });
     });
   });

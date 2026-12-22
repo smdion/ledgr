@@ -157,7 +157,8 @@ export const investmentComparisonRouter = createTRPCRouter({
       });
       if (simulation.notConfigured) return none(simulation.notConfigured);
       if (!person) return none("no_primary_person");
-      if (model.inflationRate === null) return none("no_plan");
+      if (model.inflationRate === null || model.retirementAge === null)
+        return none("no_plan");
       const birthYear = calendarYear(person.dateOfBirth);
       const ranges = yearReturnRanges({
         ages: input.years.map((y) => y - birthYear),
@@ -166,7 +167,7 @@ export const investmentComparisonRouter = createTRPCRouter({
         glidePath: simulation.mcGlidePath,
         clampMin: simulation.preset.returnClampMin,
         clampMax: simulation.preset.returnClampMax,
-        returnRates: pastYearRates(model),
+        returnRates: pastYearRates(model, model.retirementAge),
         inflationRate: model.inflationRate,
       });
       return {

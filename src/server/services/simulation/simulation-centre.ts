@@ -1,9 +1,8 @@
-/** What a profile's Simulation grows at and the rates its runs centre on (return-centre.ts), for
- *  every kind of run and every label. */
+/** The rates a profile's Simulation runs centre on (return-centre.ts), and the line past years'
+ *  return ranges centre on. */
 import type { PlanYears } from "@/lib/pure/household/household-timeline";
 import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import { ruleLine } from "@/lib/pure/simulation/growth-rule";
-import { ASSUMED_RETIREMENT_AGE } from "@/lib/pure/simulation/published-mix";
 import {
   planGrowthRates,
   ratesOnLine,
@@ -23,11 +22,10 @@ export const centreRatesFor = (model: GrowthModel) => (plan: PlanYears) => {
 };
 
 /** The line past years' return ranges centre on, from age 0: a pick's own line only. Every other
- *  pick's range stays on its mix's own returns, whatever the switch says. With no plan the line
- *  slides to the age its mix assumes. */
-export function pastYearRates(model: GrowthModel) {
+ *  pick's range stays on its mix's own returns, whatever the switch says. The line slides to the
+ *  plan's retirement age. */
+export function pastYearRates(model: GrowthModel, retirementAge: number) {
   if (GLIDE_PATH_PICKS[model.glidePath].growsAt !== "rule") return undefined;
-  const retirementAge = model.retirementAge ?? ASSUMED_RETIREMENT_AGE;
   return ruleLine(model.rule, retirementAge).map((r) => ({
     label: `Age ${r.age}`,
     rate: r.rate,
