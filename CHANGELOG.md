@@ -16,6 +16,11 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 
 **Contributions and the savings rate**
 
+- **Auto Maximize counts the money already put in this year,** at a job that ended, at a second job held now, and in your own accounts. Say $20,000 went into an old job's 401(k) by May, and a $120,000 job starts July 1: it suggested 20%, $7,500 over the limit, and now suggests 7%.
+- **The plan's first year counts money an ended job already put in.** $16,000 at one job through May, then $2,000 a month at the next, is held to the $24,500 limit, not $30,000.
+- **The Roth IRA check counts every job you hold this year.** A side job, or a job starting later this year, was left out. Someone earning $120,000 plus $40,000 was told $7,500, where the law allows $4,000.
+- **Taxes and the Dashboard count a second job held at the same time** in this year's income, tax and withholding so far.
+
 - **After a job change, the money in the old job's account counts.** An old 401(k) that nobody pays into now was on no card. It has its own line, marked "(ended job)", and the savings rate counts its money and that job's pay. Say $3,000 went in through your new job and $1,500 through the old one: the rate so far read 65% and now reads 39%.
 - **Someone with no current job who pays into their own account now counts.** At $500 a month, their planned year showed nothing and now shows $6,000. The savings rate includes it.
 - **Year to date shows the money that went in, not the plan:**
@@ -113,6 +118,8 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 
 ### Fixed
 
+- **"Set it to at most …" on an over-limit contribution, and the employer match available, no longer take an ended job's money off twice.**
+- **The Taxes note about a second job names the jobs it counts.**
 - **A year closed in January no longer takes January's balances.** Update Performance uses that year's last snapshot. SimpleFIN doesn't fill in a balance for a year that is over. A snapshot dated in an earlier year takes no balances from YNAB or Actual Budget, and sends them none. Other pages show a closed or corrected year without a reload.
 - **"Today" is your household's day on every page.** Some pages used the browser's day, so near midnight or New Year they could show or save the wrong one. It also holds for the first pages after a restart, and right after you restore a backup.
 - **Milestones no longer shows a mortgage that ends on December 31 as paid off a year late.** This affected time zones 12 or more hours ahead of UTC.
