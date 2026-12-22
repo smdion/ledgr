@@ -20,6 +20,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **The plan's first year counts money an ended job already put in.** $16,000 at one job through May, then $2,000 a month at the next, is held to the $24,500 limit, not $30,000.
 - **The Roth IRA check counts every job you hold this year.** A side job, or a job starting later this year, was left out. Someone earning $120,000 plus $40,000 was told $7,500, where the law allows $4,000.
 - **Taxes and the Dashboard count a second job held at the same time** in this year's income, tax and withholding so far.
+- **A savings goal paid from your brokerage while you work is taxed at that year's rate,** with the 3.8% net investment income tax where it applies, and the Social Security its gain makes taxable. A couple on $260,000 of pay now sells $11,037.52 for a $10,000 goal; before, Ledgr showed no tax.
 
 - **After a job change, the money in the old job's account counts.** An old 401(k) that nobody pays into now was on no card. It has its own line, marked "(ended job)", and the savings rate counts its money and that job's pay. Say $3,000 went in through your new job and $1,500 through the old one: the rate so far read 65% and now reads 39%.
 - **Someone with no current job who pays into their own account now counts.** At $500 a month, their planned year showed nothing and now shows $6,000. The savings rate includes it.
