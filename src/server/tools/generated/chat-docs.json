@@ -851,7 +851,7 @@
         "authority": "Ledgr's own rule (reads LIM-06, LIM-28)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The room is the cap pass's over every job held this year: money already in at an ended job, a second job held now, the person's own rows, a spouse's on a family HSA and 415(c)'s pay bound all count. The target is sized on the row's money this year, so a job started mid-year gets its room over its own checks ($4,500 left on $60,000 still paid: 7%). The card's \"/yr\" figures are a whole year at that rate. Money at an employer not entered isn't counted. A stored target isn't re-sized until the toggle is set again"
+        "gaps": "The room is the cap pass's over every job held this year: money already in at an ended job, a second job held now, the person's own rows, a spouse's on a family HSA and 415(c)'s pay bound all count. The target is sized on the row's money this year, so a job started mid-year gets its room over its own checks ($4,500 left on $60,000 still paid: 7%). The card's money figures are what the value puts in this year: the row's value times the pass's unit. Money at an employer not entered isn't counted. A stored target isn't re-sized until the toggle is set again"
       },
       {
         "id": "RET-01",
