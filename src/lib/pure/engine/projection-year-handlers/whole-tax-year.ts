@@ -86,23 +86,32 @@ const retiredPart = (
   saleGains,
 });
 
-/** A retirement year's whole tax year (`income`, its own cliff checks read it) and its IRMAA tax
- *  year, both recorded for later years. A year with no whole year records none, and its own
- *  checks read its months left. */
-export function recordRetiredTaxYear(
+/** A retirement year's whole tax year (`income`). A year with no whole year (`whole` false) keeps
+ *  its months left. */
+export function retiredWholeYear(
   ctx: Pick<ProjectionContext, "input">,
-  state: Pick<ProjectionLoopState, "taxYears">,
-  thisYear: Pick<DecumulationYear, "year" | "setup">,
+  thisYear: Pick<DecumulationYear, "setup">,
   flow: Pick<PricedFlow, "rmd" | "priced" | "need"> & {
     repriced: { income: YearIncome; saleGains: number };
   },
-) {
+): { income: YearIncome; whole: boolean } {
   const { income, saleGains } = flow.repriced;
   const part = retiredPart(thisYear, flow, saleGains);
   const whole = wholeTaxYear(income, part, ctx.input.filingStatus);
-  const { year } = thisYear;
-  if (!whole) return { income, taxYear: irmaaTaxYear(year, income) };
-  return { income: whole, taxYear: recordTaxYear(state, year, whole) };
+  return whole ? { income: whole, whole: true } : { income, whole: false };
+}
+
+/** A retirement year's income (its own cliff checks read it) and its IRMAA tax year; a whole year
+ *  is recorded for later years, and a year with no whole year records none. */
+export function recordRetiredTaxYear(
+  state: Pick<ProjectionLoopState, "taxYears">,
+  year: number,
+  { income, whole }: ReturnType<typeof retiredWholeYear>,
+) {
+  const taxYear = whole
+    ? recordTaxYear(state, year, income)
+    : irmaaTaxYear(year, income);
+  return { income, taxYear };
 }
 
 /** Records any year's whole tax year for later years (the next year's senior

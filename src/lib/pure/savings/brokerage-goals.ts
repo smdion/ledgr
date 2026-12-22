@@ -4,11 +4,7 @@
 
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { isRetirementMoney, tracksCostBasis } from "@/lib/config/account-types";
-import type {
-  BrokerageDraw,
-  EngineAccumulationYear,
-  EngineYearProjection,
-} from "../engine/types";
+import type { BrokerageDraw, EngineYearProjection } from "../engine/types";
 
 // --- Input ---
 
@@ -109,22 +105,24 @@ type BrokerageGoalsResult = {
 
 // --- Calculator ---
 
-/** A working year's draws as the page lists them: each goal's, and each
- *  planned withdrawal's under its label. */
-function yearDraws(y: EngineAccumulationYear) {
+/** A year's draws as the page lists them: each goal's, and each planned
+ *  withdrawal's under its label (a working year's only). */
+function yearDraws(y: EngineYearProjection) {
   const view = (d: BrokerageDraw) => ({
     amount: d.amount,
     basisPortion: d.basisPortion,
     gainsPortion: d.gainsPortion,
     taxCost: d.taxCost,
   });
+  const planned =
+    y.phase === "accumulation" ? (y.brokerageWithdrawals ?? []) : [];
   return {
-    goalWithdrawals: y.brokerageGoalWithdrawals.map((gw) => ({
+    goalWithdrawals: (y.brokerageGoalWithdrawals ?? []).map((gw) => ({
       goalId: gw.goalId,
       name: gw.name,
       ...view(gw),
     })),
-    plannedWithdrawals: (y.brokerageWithdrawals ?? []).map((w) => ({
+    plannedWithdrawals: planned.map((w) => ({
       name: w.label ?? "Planned withdrawal",
       ...view(w),
     })),
@@ -169,6 +167,7 @@ export function calculateBrokerageGoals(
 
   // Extract brokerage-focused view from engine years
   const projectionByYear: BrokerageGoalYear[] = [];
+  let lastAfterTax: number | undefined;
 
   for (const yearRow of engineYears) {
     const portfolio = portfolioOf(yearRow);
@@ -195,34 +194,32 @@ export function calculateBrokerageGoals(
       roundToCents(sumBy(portfolio, (slice) => slice[field] ?? 0));
     const overflow = stated("overflowContribution");
     const ramp = stated("rampContribution");
-    let goalWithdrawals: BrokerageGoalWithdrawal[] = [];
-    let plannedWithdrawals: BrokeragePlannedWithdrawal[] = [];
-    let totalWithdrawal = 0;
-    let totalTaxCost = 0;
-    let proRateFraction: number | null = null;
+    const proRateFraction =
+      yearRow.phase === "accumulation" ? yearRow.proRateFraction : null;
+    const { goalWithdrawals, plannedWithdrawals } = yearDraws(yearRow);
+    const draws = [...plannedWithdrawals, ...goalWithdrawals];
+    const totalWithdrawal = roundToCents(sumBy(draws, (gw) => gw.amount));
+    const totalTaxCost = roundToCents(sumBy(draws, (gw) => gw.taxCost));
+    // A working year draws after its growth; a retirement year draws first, from the year before's
+    // end (year 0: an estimate, the year's end plus the draw, so it holds the year's growth).
+    const drawnFrom = (amount: number) =>
+      yearRow.phase === "decumulation" && lastAfterTax !== undefined
+        ? lastAfterTax
+        : roundToCents(afterTax + amount);
 
-    if (yearRow.phase === "accumulation") {
-      const accumulationYear = yearRow as EngineAccumulationYear;
-      proRateFraction = accumulationYear.proRateFraction;
-
-      ({ goalWithdrawals, plannedWithdrawals } = yearDraws(accumulationYear));
-      const draws = [...plannedWithdrawals, ...goalWithdrawals];
-      totalWithdrawal = roundToCents(sumBy(draws, (gw) => gw.amount));
-      totalTaxCost = roundToCents(sumBy(draws, (gw) => gw.taxCost));
-
-      // Update goal statuses
-      for (const gw of accumulationYear.brokerageGoalWithdrawals) {
-        const status = goalStatusMap.get(gw.goalId);
-        if (!status) continue;
-        status.projectedBalance = roundToCents(afterTax + gw.amount);
-        status.actualWithdrawal = gw.amount;
-        status.shortfall = roundToCents(
-          Math.max(0, status.targetAmount - (gw.amount - gw.taxCost)),
-        );
-        status.funded = status.shortfall === 0;
-        status.taxCost = gw.taxCost;
-      }
+    // Update goal statuses
+    for (const gw of yearRow.brokerageGoalWithdrawals ?? []) {
+      const status = goalStatusMap.get(gw.goalId);
+      if (!status) continue;
+      status.projectedBalance = drawnFrom(gw.amount);
+      status.actualWithdrawal = gw.amount;
+      status.shortfall = roundToCents(
+        Math.max(0, status.targetAmount - (gw.amount - gw.taxCost)),
+      );
+      status.funded = status.shortfall === 0;
+      status.taxCost = gw.taxCost;
     }
+    lastAfterTax = afterTax;
 
     // Build per-account breakdown for tooltips — Portfolio accounts only
     const filteredAccounts = yearRow.individualAccountBalances.filter(

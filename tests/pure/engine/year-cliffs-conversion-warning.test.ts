@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { yearCliffChecks } from "@/lib/pure/engine/projection-year-handlers/year-cliffs";
 import { yearStartIrmaaCharge } from "@/lib/pure/engine/projection-year-handlers/irmaa-charge";
+import { recordRetiredTaxYear } from "@/lib/pure/engine/projection-year-handlers/whole-tax-year";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 import { noteTexts } from "../../helpers/note-texts";
 import { shippedTaxTables } from "../../helpers/tax-data";
@@ -60,7 +61,6 @@ function run2028(
   } as never;
   const result = yearCliffChecks(
     ctx,
-    state,
     thisYear,
     {
       route: { routeWarnings },
@@ -79,6 +79,10 @@ function run2028(
       },
     } as never,
     yearStartIrmaaCharge(ctx, state, thisYear),
+    recordRetiredTaxYear(state, 2028, {
+      income: income(thisYearsConversion),
+      whole: true,
+    }),
   );
   return {
     irmaaCost: result.irmaa.cost,

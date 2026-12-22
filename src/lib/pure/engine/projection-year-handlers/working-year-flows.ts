@@ -5,7 +5,8 @@ import type {
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
-import { brokerageGoalDraws, yearGapDraw } from "./goal-draws";
+import { brokerageGoalDraws } from "./goal-draws";
+import { yearGapDraw } from "../gap-year-draw";
 import type { sizeYearContributions } from "./year-contributions";
 import {
   creditYearLumpSums,
@@ -18,7 +19,7 @@ import { growYear } from "./year-growth";
 import { shareOfYearReturn } from "./stated-need";
 import { yearTaxRates } from "../bracket-growth";
 import { growYearTaxTables } from "./year-tax-tables";
-import { yearSlotRates } from "./work-pay";
+import { gainsYearOf } from "./work-pay";
 
 /** The year's contributions credited and spread to each account, the gap
  *  year's draw, the year's growth and the brokerage withdrawals and goals. */
@@ -107,18 +108,22 @@ export function runWorkingYearFlows(
 
   // The sales' gains are taxed on the year's income, and its record holds them whole.
   const rates = ctx.input.decumulationDefaults.distributionTaxRates;
-  const pricedOn = () => ({
-    income: income ?? workingYearIncome(0),
-    filingStatus: ctx.input.filingStatus,
-    taxRates: yearSlotRates({
-      taxRates: yearTaxRates(rates, year),
-      tables: growYearTaxTables(ctx, state, year, setup.age),
-    }),
-  });
+  const pricedOn = () =>
+    gainsYearOf(
+      ctx,
+      {
+        taxRates: yearTaxRates(rates, year),
+        tables: growYearTaxTables(ctx, state, year, setup.age),
+      },
+      income ?? workingYearIncome(0),
+    );
+  const planned = (ctx.input.brokerageWithdrawals ?? []).filter(
+    (w) => w.year === year,
+  );
   const sold = brokerageGoalDraws(
     ctx,
     state,
-    { year, pricedOn },
+    { year, planned, pricedOn },
     routeWarnings,
   );
   const { goalWithdrawals, brokerageWithdrawals } = sold;

@@ -21,6 +21,7 @@ import { yearDrawNeed } from "./expense-need";
 import { growYearTaxTables } from "./year-tax-tables";
 import { decumulationPortfolioContributions } from "./portfolio-contributions";
 import { yearCliffChecks } from "./year-cliffs";
+import { retiredGoalDraws } from "./retired-goal-draws";
 import { yearStartIrmaaCharge } from "./irmaa-charge";
 import { creditWorkMonths, yearIncomeBesideDraw } from "./year-start";
 import { closeDecumulationYear } from "./year-end";
@@ -44,9 +45,8 @@ export function runDecumulationYear(
 
   const config = decumulationYearConfig(ctx, year);
 
-  // Each account's penalty-free/locked split this year, computed once for
-  // both routeForMode sites (the solver's estimate and the real draw), from
-  // the running Roth basis the UI shows.
+  // Each account's penalty-free/locked split this year, computed once for both routeForMode sites
+  // (the solver's estimate and the real draw), from the running Roth basis the UI shows.
   const eligibility = ctx.holdsRealAccount
     ? computeWithdrawalEligibility({
         year,
@@ -76,8 +76,7 @@ export function runDecumulationYear(
   const start = { ...worked, taxRates, tables, ssIncome };
   const { setup, pay } = yearIncomeBesideDraw(ctx, state, start, rmds);
 
-  // This year's retirement withdrawals' basis ratio: the Retirement
-  // brokerages' own (start of year), for the estimate, ranking and tax.
+  // The retirement draws' basis ratio: the Retirement brokerages' own (start of year).
   const retirementBasisRatio = retirementBrokerageBasisRatio(
     indAccounts,
     indKey,
@@ -85,9 +84,8 @@ export function runDecumulationYear(
     brokBasis,
   );
 
-  // Retirement money only (PreYearSetup.retirementBalance): Portfolio-
-  // parented Traditional money is never withdrawn for spending, so it can't
-  // be part of the estimate.
+  // Retirement money only (PreYearSetup.retirementBalance): Portfolio-parented Traditional money
+  // is never withdrawn for spending, so it can't be part of the estimate.
   const retirementPreTax =
     balances.preTax - sumBy(Object.values(setup.nonRetirement.trad), (v) => v);
   const estTraditionalPortion =
@@ -120,7 +118,8 @@ export function runDecumulationYear(
   const drawnFlow = { need, ...takeYearDraw(ctx, state, thisYear, need, rmds) };
   const taxed = settleYearTax(ctx, state, thisYear, drawnFlow);
   const flow = { ...drawnFlow, ...taxed };
-  const cliffs = yearCliffChecks(ctx, state, thisYear, flow, irmaa);
+  const goals = retiredGoalDraws(ctx, state, thisYear, flow);
+  const cliffs = yearCliffChecks(ctx, thisYear, flow, irmaa, goals);
   const shortfall = fundingShortfallForYear(state, thisYear, flow, cliffs);
   const settle = reinvestYearSurplus(ctx, state, flow, shortfall);
   const contributions = decumulationPortfolioContributions(ctx, state, {
@@ -131,8 +130,8 @@ export function runDecumulationYear(
   const yearFlow = { ...flow, contributions, saving: worked.saving };
   const closed = closeDecumulationYear(ctx, state, thisYear, yearFlow);
 
-  state.projectionByYear.push(
-    decumulationYearRow(ctx, state, thisYear, yearFlow, {
+  state.projectionByYear.push({
+    ...decumulationYearRow(ctx, state, thisYear, yearFlow, {
       owed,
       qcd,
       settle,
@@ -140,5 +139,6 @@ export function runDecumulationYear(
       cliffs,
       closed,
     }),
-  );
+    ...goals.onRow,
+  });
 }

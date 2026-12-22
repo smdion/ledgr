@@ -1279,11 +1279,11 @@
       {
         "id": "ENG-14",
         "section": "Engine",
-        "computes": "Brokerage goal draws and planned withdrawals in working years",
-        "authority": "IRC § 1(h) (Schedule D Tax Worksheet), § 1411; Ledgr's own rule: a goal's target is after tax, so its draw is the least sale in cents that nets it",
+        "computes": "Brokerage goal draws in any year, and planned withdrawals in working years",
+        "authority": "IRC § 1(h) (Schedule D Tax Worksheet), § 1411; Ledgr's own rule: a goal's target is after tax, so its draw is the least sale in cents that nets it; a goal in a retirement year is drawn from Portfolio money in that year",
         "status": "Ledgr's own rule",
-        "tests": "5 test cases worked out by hand pass.",
-        "gaps": "A goal draw's tax leaves the brokerage with the draw; a planned withdrawal's tax is reported, never paid. A sale's gain is taxed at its year's rate: stacked on the year's wages, gap-year draw and earlier sales for the long-term gains rate, plus the NIIT the sale adds and the ordinary tax on the Social Security it makes taxable (Pub 915). Without a filing status the rate is the flat brokerage rate. A planned withdrawal draws every Portfolio brokerage by balance, not the account it names, and one in a retirement year isn't drawn (the Brokerage page names it). A goal in a retirement year isn't drawn either"
+        "tests": "13 test cases worked out by hand pass.",
+        "gaps": "A goal draw's tax leaves the brokerage with the draw; a planned withdrawal's tax is reported, never paid. A sale's gain is taxed at its year's rate: stacked on the year's wages, gap-year draw and earlier sales for the long-term gains rate, plus the NIIT the sale adds and the ordinary tax on the Social Security it makes taxable (Pub 915). Without a filing status the rate is the flat brokerage rate. A planned withdrawal draws every Portfolio brokerage by balance, not the account it names, and one in a retirement year isn't drawn (the Brokerage page names it). A goal in a retirement year is drawn at the year's start, after the year's own draw and tax and before its growth; a working year draws after growth. Retirement money never pays the goal or its tax: Portfolio money short of the goal is drawn whole and the goal warns. The goal's gain stacks last, so the retirement draw's tax isn't repriced. Its gain still raises the year's modified adjusted gross income: the IRMAA it causes, then or two years on, and the next year's senior-deduction phase-out are paid from Retirement money. A Roth conversion is sized before the goal, so its IRMAA cap and bracket fill don't see the goal's gain"
       },
       {
         "id": "ENG-15",
@@ -3425,7 +3425,7 @@
       "text": [
         "- 159 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 41 more are plain arithmetic on the other figures, such as a total.",
-        "- 79 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 418 pass and 10 are known to fail today."
+        "- 79 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 426 pass and 10 are known to fail today."
       ]
     },
     {

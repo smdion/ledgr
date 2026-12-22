@@ -4,7 +4,10 @@ import {
   saleForNet,
   sellAtCost,
 } from "../brokerage-basis";
-import type { BrokerageDraw } from "../types/year-overrides";
+import type {
+  BrokerageDraw,
+  PlannedBrokerageWithdrawal,
+} from "../types/year-overrides";
 import { roundToCents } from "../../../utils/math";
 import type { ProjectionReason } from "../../../config/projection-notes";
 import { withSaleGains, yearGainsTax, type GainsYear } from "../year-gains-tax";
@@ -13,22 +16,8 @@ import {
   goalFundingAccounts,
   goalFundingBalance,
 } from "../individual-accounts/withdrawals";
-import { runGapYearDraw } from "../gap-year-draw";
-import type { GapYearNeed } from "../gap-year-need";
 import { refreshViews } from "./settle";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
-
-/** A gap year's spending and any year's RMDs, drawn from the accounts before growth. */
-export function yearGapDraw(
-  ctx: ProjectionContext,
-  state: ProjectionLoopState,
-  gapNeed: GapYearNeed | null,
-  routeWarnings: ProjectionReason[],
-) {
-  const gapRun = gapNeed ? runGapYearDraw(ctx, state, gapNeed) : null;
-  if (gapRun) routeWarnings.push(...gapRun.warnings);
-  return { gapRun, gapDraw: gapRun?.draw ?? null };
-}
 
 /** One draw from the Portfolio brokerages after growth: at most what they hold, priced at their
  *  basis, its gain taxed on the year's income so far (`yearGainsTax`), which then holds it. A
@@ -61,16 +50,19 @@ function drawPortfolioBrokerage(
   return { amount: drawAmount, basisPortion, gainsPortion, taxCost };
 }
 
-/** This working year's planned brokerage withdrawals, then each goal's draw by priority, from
- *  Portfolio money, priced on the year `pricedOn` builds when one draws. `income` holds the gains. */
+/** The year's `planned` brokerage withdrawals (a working year's), then each goal's draw by
+ *  priority, from Portfolio money, priced on the year `pricedOn` builds. `income` holds the gains. */
 export function brokerageGoalDraws(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  terms: { year: number; pricedOn: () => GainsYear },
+  terms: {
+    year: number;
+    planned: PlannedBrokerageWithdrawal[];
+    pricedOn: () => GainsYear;
+  },
   routeWarnings: ProjectionReason[],
 ) {
-  const all = ctx.input.brokerageWithdrawals ?? [];
-  const planned = all.filter((w) => w.year === terms.year);
+  const { planned } = terms;
   const yearGoals = ctx.brokerageGoalsByYear.get(terms.year) ?? [];
   if (planned.length + yearGoals.length === 0)
     return { goalWithdrawals: [], brokerageWithdrawals: [] };

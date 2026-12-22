@@ -361,3 +361,15 @@ function besideWages(
     socialSecurity: { gross, taxable: taxableSS },
   };
 }
+
+/** A gap year's spending and any year's RMDs, drawn from the accounts before growth. */
+export function yearGapDraw(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  gapNeed: GapYearNeed | null,
+  routeWarnings: ProjectionReason[],
+) {
+  const gapRun = gapNeed ? runGapYearDraw(ctx, state, gapNeed) : null;
+  if (gapRun) routeWarnings.push(...gapRun.warnings);
+  return { gapRun, gapDraw: gapRun?.draw ?? null };
+}

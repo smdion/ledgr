@@ -10,6 +10,8 @@ import {
   wagesBeforePlan,
 } from "./working-year-wages";
 import { otherWagesOn } from "./other-wages";
+import type { GainsYear } from "../year-gains-tax";
+import type { YearIncome } from "@/lib/pure/tax/year-income";
 import type {
   EngineDecumulationYear,
   ProjectionInput,
@@ -151,6 +153,17 @@ export function yearSlotRates(
     standardDeduction: tables.grownStandardDeduction,
     ltcgBrackets: tables.grownLtcgBrackets,
   };
+}
+
+/** The year a Portfolio sale is priced in (`yearGainsTax`): its income, the return's filing status
+ *  and the year's rates with its tables grown to it. */
+export function gainsYearOf(
+  ctx: Pick<ProjectionContext, "input">,
+  thisYear: Pick<DecumulationYear, "taxRates" | "tables">,
+  income: YearIncome,
+): GainsYear {
+  const { filingStatus } = ctx.input;
+  return { income, filingStatus, taxRates: yearSlotRates(thisYear) };
 }
 
 /** The tax ordinary income owes alone, with no draw, unrounded: the year's grown brackets and

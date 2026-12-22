@@ -503,12 +503,10 @@ export type EngineDecumulationYear = YearRowBase & {
   // --- Spending strategy fields ---
   /** Strategy action taken this year (e.g. 'increase', 'decrease', 'skip_inflation', 'floor_applied'). */
   strategyAction: string | null;
-  // --- NIIT (Net Investment Income Tax, 3.8% surtax) ---
   /** The year's NIIT (3.8% × min(gains, MAGI − threshold)), in `taxCost` + `rothConversionTaxCost`. */
   niitAmount: number;
   // --- IRMAA fields ---
-  /** Annual IRMAA surcharge, for everyone 65+ together (already multiplied
-   *  by that count). 0 below tier 1, or with no filing status (Simple mode). */
+  /** The IRMAA surcharge for everyone 65+ (times that count); 0 below tier 1 or with no filing status. */
   irmaaCost: number;
   /** What of `irmaaCost` is charged on top of the budget (a part the year can't pay is in `unmetNeed`); absent when none. */
   irmaaPaid?: number;
@@ -518,6 +516,8 @@ export type EngineDecumulationYear = YearRowBase & {
   acaSubsidyPreserved: boolean;
   /** MAGI headroom below ACA cliff ($0 if not applicable). */
   acaMagiHeadroom: number;
+  /** The year's savings goals, drawn from Portfolio money (`retiredGoalDraws`); absent with none. */
+  brokerageGoalWithdrawals?: BrokerageGoalDraw[];
   /** Per-year notes (cap hits, RMDs, ACA); never the year's unmet need (`unmetNeed`). */
   warnings: ProjectionNote[];
 };

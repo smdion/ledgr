@@ -27,6 +27,7 @@ import { describe, expect, it } from "vitest";
 import { cents, xfail } from "../../fixtures/answer-key";
 import { calculateProjection, firstSpendingYear } from "@/lib/pure/engine";
 import { meetsFirstYearNeed } from "@/lib/pure/retirement/coast-fire";
+import { calculateBrokerageGoals } from "@/lib/pure/savings/brokerage-goals";
 import type {
   ContributionSpec,
   EngineYearProjection,
@@ -2381,6 +2382,156 @@ describe("answer key: a working year's sale taxed at that year's rate (IRC § 1(
       { roof: roof!.taxCost, deck: deck!.taxCost },
       { roof: 750, deck: 940 },
     );
+  });
+});
+
+describe("answer key: a savings goal in a retirement year (owner, Q-V0114-LATE)", () => {
+  // A goal whose year is a retirement year is drawn from the Portfolio brokerages in that year,
+  // its gain stacked on the year's income (IRC § 1(h)); Retirement money never pays for it. The
+  // Portfolio brokerage holds `balance` with half of it basis, so half of any sale is gain.
+  // Returns are 0%, so balances read straight. The fixture has no ordinary brackets or deduction:
+  // a Traditional draw is taxed at the flat 20%, and all of it is the year's ordinary taxable income.
+  const brokerage = (balance = 100_000) => ({
+    ...acct("Ann brokerage", "brokerage", balance, 1, "afterTax"),
+    parentCategory: "Portfolio",
+    startingBasis: balance / 2,
+  });
+  const boat = (targetYear: number) => ({
+    id: 1,
+    name: "Boat",
+    targetAmount: 10_000,
+    targetYear,
+    priority: 1,
+  });
+  const ira = () => acct("Traditional IRA", "ira", 2_000_000, 1);
+  const run = (
+    overrides: Parameters<typeof household>[1],
+    accounts: ReturnType<typeof IRA>,
+  ) => years({ decumulationAnnualExpenses: 100_000, ...overrides }, accounts);
+  /** Year `year`'s goal draw, and what it took from the Portfolio brokerage and the Retirement
+   *  money: each at the year's end against the same household with no goal. */
+  const drawn = (
+    overrides: Parameters<typeof household>[1],
+    accounts: () => ReturnType<typeof IRA>,
+    year: number,
+  ) => {
+    const ys = run({ ...overrides, brokerageGoals: [boat(year)] }, accounts());
+    const y = retiredRow(ys, year);
+    const without = retiredRow(run(overrides, accounts()), year);
+    const draw = y.brokerageGoalWithdrawals?.[0];
+    const fell = (read: (row: typeof y) => number) => read(without) - read(y);
+    return {
+      figures: {
+        amount: draw?.amount ?? 0,
+        taxCost: draw?.taxCost ?? 0,
+        brokerage: fell((row) => row.balanceByTaxType.afterTax),
+        retirement: fell((row) => row.retirementBalance),
+      },
+      ys,
+      warnings: y.warnings,
+    };
+  };
+
+  // Ann works until 2028; Roth money pays for her retirement, so 2028 has no taxable income and
+  // the 5,000 gain sits in the 0% bracket: the goal sells 10,000 with no tax. Before, the goal
+  // wasn't drawn.
+  it("engine/GL3 [ENG-14] a goal in the first retirement year is drawn from the Portfolio brokerage", () => {
+    const accounts = () => [
+      acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"),
+      brokerage(),
+    ];
+    const working = { ...WORKING, retirementYear: 2028 };
+    cents(drawn(working, accounts, 2028).figures, {
+      amount: 10_000,
+      taxCost: 0,
+      brokerage: 10_000,
+      retirement: 0,
+    });
+  });
+
+  // Ann and Bo retired in 2013, with 2,000,000 in a Traditional IRA, and spend 100,000 a year.
+  // The year's draw is 100,000 ÷ 0.8 = 125,000 (above its RMD, 1,895,833.34 ÷ 23.2 = 81,716.95).
+  // That ordinary income is above the 0% gains ceiling (98,900 MFJ, 49,450 single), and with the
+  // gain its MAGI stays under the NIIT threshold (250,000 MFJ, 200,000 single). So every gain
+  // dollar pays 15%: the goal sells 10,000 ÷ (1 − 0.5 × 15%) = 10,810.81, its tax 810.81. Year 0
+  // draws 83,333.33 ÷ 0.8 = 104,166.66, also above 98,900. No Retirement money moves.
+  const taxed = {
+    amount: 10_810.81,
+    taxCost: 810.81,
+    brokerage: 10_810.81,
+    retirement: 0,
+  };
+  const accounts = () => [ira(), brokerage()];
+  it("engine/GL4 [ENG-14] MFJ: a goal in a later retirement year pays the year's 15%", () => {
+    cents(drawn({}, accounts, 2027).figures, taxed);
+  });
+
+  // The Brokerage page reads the same draw: funded, nothing short, and drawn from 2026's
+  // year-end 100,000 (a retirement year draws before its growth).
+  it("engine/GL9 [ENG-14] the Brokerage page shows the retirement-year goal funded", () => {
+    const [status] = calculateBrokerageGoals({
+      goals: [boat(2027)],
+      engineYears: drawn({}, accounts, 2027).ys,
+    }).goals;
+    expect(status).toMatchObject({ funded: true, shortfall: 0 });
+    cents(
+      {
+        projectedBalance: status!.projectedBalance,
+        taxCost: status!.taxCost,
+      },
+      { projectedBalance: 100_000, taxCost: 810.81 },
+    );
+  });
+
+  it("engine/GL5 [ENG-14] single: a goal in a later retirement year pays the year's 15%", () => {
+    cents(drawn({ filingStatus: "Single" }, accounts, 2027).figures, taxed);
+  });
+
+  // Year 0 of a retired household spends 10 months, but the goal is drawn whole, as above.
+  it("engine/GL6 [ENG-14] a goal in a retired household's year 0 is drawn whole", () => {
+    cents(drawn({}, accounts, 2026).figures, taxed);
+  });
+
+  // A brokerage of 6,000 (basis 3,000) can't cover the goal: it sells all 6,000, gain 3,000, tax
+  // 450, so the goal gets 5,550 and warns. No Retirement money moves.
+  it("engine/GL7 [ENG-14] too little Portfolio money: the goal draws what it holds, never Retirement money", () => {
+    const short = drawn({}, () => [ira(), brokerage(6_000)], 2027);
+    cents(short.figures, {
+      amount: 6_000,
+      taxCost: 450,
+      brokerage: 6_000,
+      retirement: 0,
+    });
+    expect(short.warnings).toContainEqual({
+      kind: "brokerage-goal-short",
+      goal: "Boat",
+      partFunded: true,
+    });
+  });
+
+  // The same couple spending 40,000: the year's draw is its RMD, Pub 590-B Table II (Bo is over
+  // 10 years younger). Year 0 draws 2,000,000 ÷ 24.1 = 82,987.55, so 2027's is 1,917,012.45 ÷
+  // 23.2 = 82,629.85. Ordinary income plus the 5,000 gain is 87,629.85, under the 98,900 MFJ
+  // ceiling, so the gain pays 0%: the goal sells 10,000 with no tax.
+  it("engine/GL10 [ENG-14] MFJ: a gain under the 0% ceiling pays no tax", () => {
+    const low = drawn({ decumulationAnnualExpenses: 40_000 }, accounts, 2027);
+    cents(low.figures, {
+      amount: 10_000,
+      taxCost: 0,
+      brokerage: 10_000,
+      retirement: 0,
+    });
+  });
+
+  // No brokerage: the goal draws nothing and warns; no balance moves.
+  it("engine/GL8 [ENG-14] no brokerage: the goal draws nothing and warns", () => {
+    const none = drawn({}, () => [ira()], 2027);
+    cents(none.figures, { amount: 0, taxCost: 0, brokerage: 0, retirement: 0 });
+    expect(none.warnings).toContainEqual({
+      kind: "brokerage-goal-short",
+      goal: "Boat",
+      partFunded: false,
+    });
   });
 });
 
