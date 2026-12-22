@@ -54,6 +54,7 @@ function baseState(overrides: Partial<ProjectionState> = {}): ProjectionState {
           inflationRisk: { meanRate: 0.025, stdDev: 0.01 },
           assetClasses: [],
           currentAllocation: {},
+          returns: { source: "history", unusedBecause: null },
           computedAt: null,
         },
       },

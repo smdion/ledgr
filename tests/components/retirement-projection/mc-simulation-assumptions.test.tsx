@@ -71,6 +71,7 @@ function baseInputs(
     centred: false,
     presetLabel: "Default",
     presetDescription: "Baseline assumptions",
+    returns: { source: "history" as const, unusedBecause: null },
     blendedReturn: 0.08,
     blendedMedianRate: 0.075,
     blendedVol: 0.15,

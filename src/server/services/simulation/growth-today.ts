@@ -14,6 +14,7 @@ import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
 import { classFigures, correlationSources } from "./class-figures";
 import {
   growthRateSource,
+  returnsOf,
   simulationGrowth,
   type GrowthModel,
 } from "./growth-model";
@@ -71,6 +72,8 @@ export function growthToday(
       withCompoundedReturn(c, inflationRate),
     ),
     currentAllocation,
+    /** The profile's Returns pick, and why this run doesn't take it. */
+    returns: returnsOf(model),
     blendedReturn: shown.expectedReturn,
     blendedMedianRate,
     blendedVol: shown.volatility,

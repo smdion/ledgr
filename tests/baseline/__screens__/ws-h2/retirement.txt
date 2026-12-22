@@ -29,7 +29,7 @@ Simulated: not run yet
 Run
 The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about 8.1%, from market history. Both include inflation.
 Simulation— what was run
-Balanced?Tax-aware?
+BalancedReturns: Market history (1961–2026)?Tax-aware?
 8.06%?
 compound growth today
 a typical run

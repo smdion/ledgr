@@ -9799,6 +9799,9 @@
    "preset": "default",
    "presetDescription": "Balanced glide path: a mix of asset classes by age.",
    "presetLabel": "Balanced",
+   "returns": {
+    "source": "history"
+   },
    "spendingRaiseSet": false,
    "taxMode": "advanced",
    "whyResultsDiffer": "The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 3.9%, from market history. Both include inflation.",

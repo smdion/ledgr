@@ -1,6 +1,7 @@
 /** The Simulation bar: what was run, its stat tiles and its run controls. */
 import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { RETURNS_PICK_LABELS } from "@/lib/config/display-labels/simulation";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { ControlZone } from "../pill-btn";
@@ -105,6 +106,12 @@ export function SimulationBar({
           >
             {si.presetLabel}
           </span>
+          {si.returns.unusedBecause === null && (
+            <span className="text-caption text-muted">
+              {RETURNS_PICK_LABELS.returns}:{" "}
+              {RETURNS_PICK_LABELS.sources[si.returns.source]}
+            </span>
+          )}
           <HelpTip
             maxWidth={280}
             text={`${si.presetDescription} Every trial in this simulation draws from these same return/volatility/inflation assumptions — the withdrawal strategy below (${runningStrategyConfig(si.withdrawalStrategy).label}) only decides how much gets spent each year, not what the market does.`}

@@ -12,6 +12,7 @@ import type {
   GrowthRateSource,
   SimulationGrowth,
 } from "@/lib/constants/growth-choice";
+import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import * as stored from "@/server/data/asset-class-correlations";
@@ -274,6 +275,17 @@ export const simulationGrowth = (
     ? "rule"
     : growthRateSource(model);
 };
+
+/** The profile's return source, and why its run doesn't take it (simulationGrowth): a pick
+ *  that grows at its own rates, or a run centred on the growth rates; null while it does. */
+export function returnsOf(model: GrowthModel): ProfileGrowthModel["returns"] {
+  const growsAt = simulationGrowth(model);
+  const ownRates = GLIDE_PATH_PICKS[model.glidePath].growsAt === "rule";
+  return {
+    source: model.returnSource,
+    unusedBecause: growsAt === "mix" ? null : ownRates ? "ownRates" : "centred",
+  };
+}
 
 /** The fixed rates' breakpoints for this plan: the typed table, or the shipped rule's line
  *  sliding to the plan's retirement age. */

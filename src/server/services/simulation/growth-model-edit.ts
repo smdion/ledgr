@@ -36,12 +36,7 @@ import type { RequestScope } from "@/server/data/request-scope";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import { planWithdrawalsStartAge } from "@/lib/pure/household/household-timeline";
 import { publishedLimit } from "./built-in-mix";
-import {
-  growthModelView,
-  loadGrowthModel,
-  simulationGrowth,
-  type GrowthModel,
-} from "./growth-model";
+import { growthModelView, loadGrowthModel, returnsOf } from "./growth-model";
 import { pickOwnRates } from "./pick-own-rates";
 
 /** What a read needs of the request: its database and scope. */
@@ -128,16 +123,6 @@ const profileRevision = (
   row: { glidePath: string },
   custom: readonly WireMixRow[],
 ) => revisionOf({ glidePath: row.glidePath, custom });
-
-/** The profile's return source, and why its run doesn't take it (simulationGrowth). */
-function returnsOf(model: GrowthModel): ProfileGrowthModel["returns"] {
-  const growsAt = simulationGrowth(model);
-  const ownRates = GLIDE_PATH_PICKS[model.glidePath].growsAt === "rule";
-  return {
-    source: model.returnSource,
-    unusedBecause: growsAt === "mix" ? null : ownRates ? "ownRates" : "centred",
-  };
-}
 
 /** The profile's growth model as its screen reads it. */
 export async function getProfileGrowthModel(

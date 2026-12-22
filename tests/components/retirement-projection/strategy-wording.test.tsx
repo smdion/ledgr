@@ -32,6 +32,7 @@ const inputs = (withdrawalStrategy: string) => ({
   preset: "default",
   presetLabel: "Default",
   presetDescription: "Baseline assumptions.",
+  returns: { source: "history", unusedBecause: null },
   taxMode: "simple",
   hasAssetClassOverrides: false,
   assetClasses: [{ id: 1, name: "US Stock", meanReturn: 0.08, stdDev: 0.15 }],
