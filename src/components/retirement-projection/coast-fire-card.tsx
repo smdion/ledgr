@@ -2,12 +2,7 @@
 
 /** Coast FIRE hero KPI card: words the shared reading, which a finished run refreshes. */
 import { trpc, type RouterOutputs } from "@/lib/trpc";
-import {
-  formatCurrency,
-  formatPercent,
-  formatRelativeTime,
-  formatSuccessPercent,
-} from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
   COAST_FIRE_NOT_REACHABLE,
   coastFireBaselineOnly,
@@ -18,6 +13,7 @@ import {
 } from "@/lib/config/display-labels/coast-fire-run";
 import { useSimulationRunSettings } from "@/lib/hooks/use-simulation-run-settings";
 import { CoastFireRunLine } from "./coast-fire-run-line";
+import { SimulatedDetail } from "./coast-fire-detail";
 import { KpiCard } from "./kpi-card";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 
@@ -83,7 +79,7 @@ export function CoastFireCard({
           onRunSimulation && <CoastFireRunLine onRun={onRunSimulation} />
         )}
         {ran && reading && (
-          <SimulatedDetail mc={ran} answer={reading.simulatedAnswer} />
+          <SimulatedDetail simulated={ran} answer={reading.simulatedAnswer} />
         )}
       </div>
     </KpiCard>
@@ -174,48 +170,5 @@ function NotReachable({ why }: { why: string | null }) {
         <div className="text-caption text-faint mt-1 leading-tight">{why}</div>
       )}
     </>
-  );
-}
-
-/** The simulated detail line: stopping today's simulated rate (retired: the plan's), plus
- *  the age needed for the confidence threshold if there's a gap. */
-function SimulatedDetail({
-  mc,
-  answer,
-}: {
-  mc: Extract<CoastFireReading["simulated"], { ranAt: unknown }>;
-  answer: CoastFireReading["simulatedAnswer"];
-}) {
-  const threshold = mc.confidenceThreshold;
-  // The answer decides passing: a rate can reach the bar while the first-year need fails.
-  const passes = answer === "today" || answer === "retiredPlanHolds";
-  const retired =
-    answer === "retiredPlanHolds" || answer === "retiredPlanFails";
-  const stopNowColor = passes
-    ? "text-green-500"
-    : mc.stopNowSuccessRate >= 0.7
-      ? "text-yellow-500"
-      : "text-red-500";
-  let tail = passes ? "✓" : "";
-  if (answer === "retiredPlanFails") tail = "— plan doesn't pass";
-  else if (answer === "unreachable") tail = "— not reachable";
-  else if (answer && typeof answer !== "string")
-    tail = `— needs ${answer.label}${mc.stopNowSuccessRate < threshold ? ` for ${formatPercent(threshold, 0)}` : ""}`;
-
-  return (
-    <div className="text-caption leading-tight">
-      <span className="text-faint">
-        {retired ? "Retired, success rate: " : "Stopping today: "}
-      </span>
-      <span className={`font-semibold ${stopNowColor}`}>
-        {formatSuccessPercent(mc.stopNowSuccessRate)} simulated
-      </span>
-      <span className="text-faint ml-1">{tail}</span>
-      {mc.ranAt && (
-        <div className="text-faint mt-0.5">
-          {COAST_FIRE_RUN_LABELS.lastRun(formatRelativeTime(mc.ranAt))}
-        </div>
-      )}
-    </div>
   );
 }

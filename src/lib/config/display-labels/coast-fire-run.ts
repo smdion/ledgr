@@ -40,6 +40,13 @@ export const COAST_FIRE_RUN_LABELS = {
   stopAtRetirement: (retired: boolean) =>
     retired ? "Already retired" : "At retirement",
   stopToday: "Today",
+  /** The card's detail lines, each leading its simulated rate: the found year first, then
+   *  today's (a retiree's reads "Retired, success rate"). */
+  rateLeads: {
+    year: (label: string) => `Stopping in ${label}: `,
+    today: "Stopping today: ",
+    retired: "Retired, success rate: ",
+  },
   stopAtPickedAge: "At an age I pick",
   /** The card's headline while stopping today fails and no shortfall figure is shown. */
   stopTodayOnVariance: `Stopping today fails on real variance, not ${THE_FIXED_RETURN_PLAN}'s math`,

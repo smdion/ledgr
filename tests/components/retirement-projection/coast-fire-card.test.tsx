@@ -126,9 +126,17 @@ describe("CoastFireCard", () => {
     });
     render(<CoastFireCard input={baseInput} onRunSimulation={() => {}} />);
     expect(screen.getByText("2035 (Alex 55, Sam 52)")).toBeInTheDocument();
-    expect(
-      screen.getByText(/needs 2035 \(Alex 55, Sam 52\) for 90%/),
-    ).toBeInTheDocument();
+    const found = screen.getByText("92% simulated");
+    expect(found).toHaveClass("text-green-500");
+    expect(found.parentElement).toHaveTextContent(
+      "Stopping in 2035 (Alex 55, Sam 52): 92% simulated✓",
+    );
+    const today = screen.getByText("60% simulated");
+    expect(today).toHaveClass("text-red-500");
+    expect(today.parentElement).toHaveTextContent(
+      "Stopping today: 60% simulated",
+    );
+    expect(today.parentElement).not.toHaveTextContent("✓");
     expect(screen.getByText(/Simulated, last run/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Run" })).toBeNull();
   });
@@ -210,10 +218,10 @@ describe("CoastFireCard", () => {
     });
     render(<CoastFireCard input={baseInput} />);
     expect(screen.getByText(/95% simulated/)).not.toHaveClass("text-green-500");
+    expect(screen.queryByText(/— needs/)).toBeNull();
     expect(
-      screen.getByText(/— needs 2035 \(Alex 55, Sam 52\)$/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("✓")).toBeNull();
+      screen.getByText("95% simulated").parentElement,
+    ).not.toHaveTextContent("✓");
   });
 
   it("a retiree whose plan passes reads so, with no stopping or today", () => {
