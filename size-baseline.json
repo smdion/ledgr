@@ -165,7 +165,7 @@
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 304,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 98,
-    "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 116,
+    "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 114,
     "src/components/retirement-projection/simulation/mc-assumptions-overview.tsx": 92,
     "src/components/retirement-projection/simulation/mc-assumptions-toggle.tsx": 40,
     "src/components/retirement-projection/simulation/mc-bounds.tsx": 176,
@@ -436,7 +436,7 @@
     "src/server/services/projection/strategy-analysis.ts": 555,
     "src/server/services/savings/summary.ts": 327,
     "src/server/services/simulation/mc-inputs.ts": 20,
-    "src/server/services/simulation/monte-carlo-projection.ts": 240,
+    "src/server/services/simulation/monte-carlo-projection.ts": 238,
     "src/server/services/simulation/simulation-engine-input.ts": 18,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
     "src/server/services/sync/budget-api-push.ts": 405,
@@ -1027,7 +1027,7 @@
       "computeSavingsSummary": 305
     },
     "src/server/services/simulation/monte-carlo-projection.ts": {
-      "computeMonteCarloProjection": 199
+      "computeMonteCarloProjection": 198
     },
     "src/server/services/sync/budget-api-push.ts": {
       "pushSnapshotToBudgetApi": 234

@@ -4,6 +4,7 @@ import type {
 } from "./mc-simulation-types";
 import { DraftPercentInput } from "./draft-percent-input";
 import { formatPercent } from "@/lib/utils/format";
+import { CLASS_TABLE_HEADERS } from "@/lib/config/display-labels/simulation";
 import type { Dispatch, SetStateAction } from "react";
 
 export type AssetClassTableProps = {
@@ -34,23 +35,23 @@ export function AssetClassTable({
               <th className="text-muted py-1 pr-2 text-left font-medium">
                 Asset Class
               </th>
-              <th className="text-muted px-1.5 py-1 text-right font-medium">
-                Return above inflation
-              </th>
-              <th className="text-muted px-1.5 py-1 text-right font-medium">
-                Vol
-              </th>
-              <th className="text-muted px-1.5 py-1 text-right font-medium">
-                Alloc
-              </th>
+              {CLASS_TABLE_HEADERS.map((header) => (
+                <th
+                  key={header}
+                  className="text-muted px-1.5 py-1 text-right font-medium"
+                >
+                  {header}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {inputs.assetClasses.map((ac) => {
-              const override = assetClassOverrides?.find((o) => o.id === ac.id);
-              const isOverridden = override !== undefined;
+              const isOverridden =
+                assetClassOverrides?.some((o) => o.id === ac.id) ?? false;
               const allocationPercent =
                 (inputs.currentAllocation[ac.id] ?? 0) * 100;
+              const figure = `px-1.5 py-0.5 text-right font-medium tabular-nums ${isOverridden ? "text-amber-800" : "text-primary"}`;
               return (
                 <tr key={ac.id} className="border-subtle border-b">
                   <td
@@ -58,16 +59,13 @@ export function AssetClassTable({
                   >
                     {ac.name}
                   </td>
-                  <td
-                    className={`px-1.5 py-0.5 text-right font-medium tabular-nums ${isOverridden ? "text-amber-800" : "text-primary"}`}
-                  >
+                  <td className={figure}>
                     {formatPercent(ac.compoundedReturn, 1)}
                   </td>
-                  <td
-                    className={`px-1.5 py-0.5 text-right font-medium tabular-nums ${isOverridden ? "text-amber-800" : "text-primary"}`}
-                  >
-                    {formatPercent(ac.stdDev, 1)}
+                  <td className="text-muted px-1.5 py-0.5 text-right tabular-nums">
+                    {formatPercent(ac.compoundedWithInflation, 1)}
                   </td>
+                  <td className={figure}>{formatPercent(ac.stdDev, 1)}</td>
                   <td className="text-muted px-1.5 py-0.5 text-right tabular-nums">
                     {allocationPercent > 0
                       ? formatPercent(allocationPercent / 100)

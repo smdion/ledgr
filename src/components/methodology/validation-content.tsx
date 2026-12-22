@@ -261,7 +261,7 @@ export function ValidationContent() {
               headers={[
                 "Asset Class",
                 "Published Range",
-                "Our Value",
+                "Vanguard's value",
                 "Range Sources",
               ]}
             />

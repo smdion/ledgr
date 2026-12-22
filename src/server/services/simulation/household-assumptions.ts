@@ -20,6 +20,7 @@ import { readStoredSetting } from "@/lib/db/stored-setting";
 import type { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 import type { SavedInflationOverrides } from "@/lib/pure/simulation/inflation-risk";
 import { arithmeticMean, geometricMean } from "@/lib/pure/simulation/random";
+import { withInflation } from "@/lib/pure/simulation/inflation-rate";
 import type { ReturnFigureKind } from "@/lib/config/enum-values";
 import { toNumber } from "@/lib/utils/numbers";
 import { mergeSettingAtomically } from "@/server/data/settings";
@@ -176,12 +177,21 @@ export const storedAssetClass = (
   ownFigures: row.source === null,
 });
 
-/** An engine class with the rate it compounds at: the return a screen shows, as forecasts state it. */
+/** An engine class with the rate it compounds at above inflation, as forecasts state it, and that
+ *  rate with the plan's `inflation` on top: the two returns the class table shows. */
 export const withCompoundedReturn = <
   T extends { meanReturn: number; stdDev: number },
 >(
   c: T,
-) => ({ ...c, compoundedReturn: geometricMean(c.meanReturn, c.stdDev) });
+  inflation: number,
+) => {
+  const compoundedReturn = geometricMean(c.meanReturn, c.stdDev);
+  return {
+    ...c,
+    compoundedReturn,
+    compoundedWithInflation: withInflation(compoundedReturn, inflation),
+  };
+};
 
 /** The engine's classes: each stored class with the household's saved changes, then the run's,
  *  on top. A compounded return becomes an arithmetic mean here, at the volatility in effect. */

@@ -10,7 +10,6 @@ import type { accumulationOverrideArraySchema } from "@/server/services/projecti
 import {
   applyAssetClassOverrides,
   loadHouseholdAssumptions,
-  withCompoundedReturn,
   type AssetClassOverride,
 } from "@/server/services/simulation/household-assumptions";
 import { assertActiveAssetClasses } from "./asset-class-overrides";
@@ -210,7 +209,6 @@ export async function computeMonteCarloProjection(
       spendingRaiseRate: retirementSpendingGrowth(mcEngineInput),
       spendingRaiseSet: mcEngineInput.postRetirementRaise !== undefined,
       salary: totalCompensation,
-      assetClasses: mcAssetClasses.map(withCompoundedReturn),
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
       preset: model.glidePath,

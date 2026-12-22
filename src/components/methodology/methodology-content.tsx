@@ -18,11 +18,11 @@ export function MethodologyContent() {
         <p>
           The Simulation runs {SIMULATION_METHOD_FIGURES.trials} possible
           futures for the portfolio by default. Instead of assuming one fixed
-          return every year, each trial draws random annual returns from a
-          statistical model built on Vanguard&apos;s 30-year forecasts. The
-          result is a <strong>fan chart</strong> showing the range of outcomes
-          and a <strong>success rate</strong> — the percentage of trials where
-          your portfolio lasted through retirement.
+          return every year, each trial draws random annual returns from a model
+          built on market history, or Vanguard&apos;s forecasts if a profile
+          picks them. The result is a <strong>fan chart</strong> showing the
+          range of outcomes and a <strong>success rate</strong> — the percentage
+          of trials where your portfolio lasted through retirement.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -115,9 +115,9 @@ export function MethodologyContent() {
           Data) use <strong>historical sequence returns</strong> — each trial
           replays an actual 30+ year historical period. We use{" "}
           <strong>parametric log-normal returns</strong> — each trial draws from
-          a distribution built on Vanguard&apos;s 30-year forecasts. This means
-          our engine can generate return sequences that never actually occurred,
-          which may slightly differ in tail risk behavior.
+          a distribution built on market history or Vanguard&apos;s forecasts.
+          This means our engine can generate return sequences that never
+          actually occurred, which may slightly differ in tail risk behavior.
         </p>
         <p>
           Additionally, in Advanced mode, our tax-aware withdrawal engine adds
@@ -148,10 +148,10 @@ export function MethodologyContent() {
           Inflation is not fixed — each year draws from a normal distribution
           centred on the plan&apos;s inflation rates, with a{" "}
           {SIMULATION_METHOD_FIGURES.inflationSpread} std dev by default, the
-          same for every glide path. Returns are held as growth above inflation,
-          and each year&apos;s inflation goes on top. So a higher inflation rate
-          raises spending and returns alike, and what the money buys stays the
-          same.
+          same for every glide path. Returns are growth above inflation, and
+          each year&apos;s inflation goes on top, so a higher rate raises
+          spending and returns alike. A run centred on growth rates, Money
+          Guy&apos;s included, keeps those rates, which include inflation.
         </p>
 
         <AssetClassFiguresText />

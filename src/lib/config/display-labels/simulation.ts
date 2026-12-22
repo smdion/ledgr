@@ -109,6 +109,14 @@ export const MIX_CHIP_LABELS = {
   builtInEditedInSettings: "Built-in mixes are edited in Settings",
 } as const;
 
+/** The asset class table's figure columns, after the class's name. */
+export const CLASS_TABLE_HEADERS = [
+  "Return above inflation",
+  "With your plan's inflation",
+  "Vol",
+  "Alloc",
+] as const;
+
 /** The profile's Returns pick, beside its Mix: where the Simulation takes each class's growth. */
 export const RETURNS_PICK_LABELS = {
   returns: "Returns",

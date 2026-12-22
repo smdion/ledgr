@@ -60,6 +60,7 @@ function baseInputs(
         name: "US Stock",
         meanReturn: 0.08,
         compoundedReturn: 0.0697,
+        compoundedWithInflation: 0.0964,
         stdDev: 0.15,
       },
     ],
@@ -338,6 +339,7 @@ describe("what Apply sends of the asset class editor", () => {
           name: "US Stock",
           meanReturn: 0.1,
           compoundedReturn: 0.0847,
+          compoundedWithInflation: 0.1118,
           stdDev: 0.18,
         },
         {
@@ -345,6 +347,7 @@ describe("what Apply sends of the asset class editor", () => {
           name: "Cash",
           meanReturn: 0.0331,
           compoundedReturn: 0.033,
+          compoundedWithInflation: 0.0588,
           stdDev: 0.015,
         },
       ],

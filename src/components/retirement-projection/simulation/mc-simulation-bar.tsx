@@ -92,7 +92,7 @@ export function SimulationBar({
     .map((ac) => {
       const w = si.currentAllocation[ac.id] ?? 0;
       return w > 0
-        ? `${formatPercent(w, 0)} ${ac.name} (${formatPercent(ac.compoundedReturn, 1)} a year compounded, ${formatPercent(ac.stdDev, 1)} volatility)`
+        ? `${formatPercent(w, 0)} ${ac.name} (${formatPercent(ac.compoundedReturn, 1)} a year above inflation, compounded, ${formatPercent(ac.stdDev, 1)} volatility)`
         : null;
     })
     .filter((l): l is string => l !== null);

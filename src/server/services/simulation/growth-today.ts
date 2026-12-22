@@ -1,5 +1,6 @@
-/** A Simulation run's growth at today's age, as the screen shows it: the mix, what a trial draws,
- *  where the class figures come from, and why the run differs from the Fixed-return plan. */
+/** A Simulation run's growth at today's age, as the screen shows it: the mix and each class's
+ *  return, what a trial draws, where the class figures come from, and why the run differs from the
+ *  Fixed-return plan. */
 import { whyResultsDiffer } from "@/lib/config/display-labels/why-results-differ";
 import {
   geometricMean,
@@ -16,7 +17,11 @@ import {
   simulationGrowth,
   type GrowthModel,
 } from "./growth-model";
-import type { AssetClassOverride } from "./household-assumptions";
+import {
+  withCompoundedReturn,
+  type AssetClassOverride,
+} from "./household-assumptions";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 
 type Rates = readonly { label: string; rate: number }[];
 
@@ -33,7 +38,7 @@ export function growthToday(
   },
 ) {
   const { age, assetClasses, centreRates, overrides } = run;
-  const { inflationRate } = run.plan;
+  const inflationRate = clampInflationRate(run.plan.inflationRate);
   const currentAllocation = interpolateAllocations(model.mix, age);
   // A configured run is never null.
   const shown = shownReturnStats({
@@ -62,6 +67,9 @@ export function growthToday(
     overrides,
   ).classFigures;
   return {
+    assetClasses: assetClasses.map((c) =>
+      withCompoundedReturn(c, inflationRate),
+    ),
     currentAllocation,
     blendedReturn: shown.expectedReturn,
     blendedMedianRate,

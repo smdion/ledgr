@@ -1928,7 +1928,7 @@
         "id": "SIM-18",
         "section": "Simulation",
         "computes": "Return and volatility shown for the mix, and the fixed-return line",
-        "authority": "Arithmetic: the shown figures are the trials' own mean and deviation at today's age. The holdings' expected return compounds at the mix's median rate, the log-normal median of those moments. The Simulation's fixed-return line always runs at the household's growth rate table (SIM-31); centred (SIM-28, the household's setting) the shown figures are the mix's moments moved to the table's level. The Investments holdings' expected return stays on the preset mix's median rate, not the table",
+        "authority": "Arithmetic: the shown figures are the trials' own mean and deviation at today's age. The holdings' expected return compounds at the mix's median rate, the log-normal median of those moments. The Simulation's fixed-return line always runs at the household's growth rate table (SIM-31); centred (SIM-28, the household's setting) the shown figures are the mix's moments moved to the table's level. The Investments holdings' expected return is the median rate of the classes the active profile's Simulation draws from, weighted by the money in each class, with the plan's inflation on top; never the table. With no plan it has none",
         "status": "Arithmetic",
         "tests": "2 test cases worked out by hand pass.",
         "gaps": "None"
@@ -3153,7 +3153,7 @@
       "section": "How It Works",
       "heading": null,
       "text": [
-        "The Simulation runs 500 possible futures for the portfolio by default. Instead of assuming one fixed return every year, each trial draws random annual returns from a statistical model built on Vanguard's 30-year forecasts. The result is a fan chart showing the range of outcomes and a success rate — the percentage of trials where your portfolio lasted through retirement."
+        "The Simulation runs 500 possible futures for the portfolio by default. Instead of assuming one fixed return every year, each trial draws random annual returns from a model built on market history, or Vanguard's forecasts if a profile picks them. The result is a fan chart showing the range of outcomes and a success rate — the percentage of trials where your portfolio lasted through retirement."
       ]
     },
     {
@@ -3196,7 +3196,7 @@
       "section": "How It Works",
       "heading": "Why our numbers differ from other tools",
       "text": [
-        "Most retirement calculators (cFIREsim, FireCalc, FICalc, Engaging Data) use historical sequence returns — each trial replays an actual 30+ year historical period. We use parametric log-normal returns — each trial draws from a distribution built on Vanguard's 30-year forecasts. This means our engine can generate return sequences that never actually occurred, which may slightly differ in tail risk behavior.",
+        "Most retirement calculators (cFIREsim, FireCalc, FICalc, Engaging Data) use historical sequence returns — each trial replays an actual 30+ year historical period. We use parametric log-normal returns — each trial draws from a distribution built on market history or Vanguard's forecasts. This means our engine can generate return sequences that never actually occurred, which may slightly differ in tail risk behavior.",
         "Additionally, in Advanced mode, our tax-aware withdrawal engine adds realistic drag that single-balance models don't capture. Use Simple mode for the closest apples-to-apples comparison with tools like cFIREsim and FireCalc."
       ]
     },
@@ -3213,7 +3213,7 @@
       "section": "Technical Details",
       "heading": "Stochastic inflation",
       "text": [
-        "Inflation is not fixed — each year draws from a normal distribution centred on the plan's inflation rates, with a 1.2% std dev by default, the same for every glide path. Returns are held as growth above inflation, and each year's inflation goes on top. So a higher inflation rate raises spending and returns alike, and what the money buys stays the same."
+        "Inflation is not fixed — each year draws from a normal distribution centred on the plan's inflation rates, with a 1.2% std dev by default, the same for every glide path. Returns are growth above inflation, and each year's inflation goes on top, so a higher rate raises spending and returns alike. A run centred on growth rates, Money Guy's included, keeps those rates, which include inflation."
       ]
     },
     {
