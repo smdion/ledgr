@@ -101,6 +101,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 
 ### Changed
 
+- **Auto Maximize shows the money its rate puts in this year,** not a whole year: "7% ($4,200 this year)" where it read "7% ($8,400/yr)". For a job that has already ended, it shows no amount.
 - **Trials and Tax Mode on Retirement are saved, and every Simulation follows them:** the page's run, Coast FIRE, the Dashboard and the chat. Without the Plan permission they show but can't be changed.
 - **The strategy comparison says what it runs:** 200 trials each, in your saved Tax Mode.
 - **"Today" under Stop saving runs one Simulation,** not the whole Coast FIRE search. An age already checked isn't run again, and Re-run no longer repeats the Coast FIRE search.
