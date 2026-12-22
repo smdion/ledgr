@@ -153,7 +153,7 @@ export function AutoMax({
           Already at max — no change needed
         </p>
       )}
-      {c.autoMaximize && (
+      {c.autoMaximize && c.yearUnit !== 0 && (
         <p className="text-caption mt-1 text-green-600">
           {autoMaxedLine(
             c.contributionMethod,

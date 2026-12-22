@@ -183,6 +183,22 @@ describe("ContribCard", () => {
     ).toBeInTheDocument();
   });
 
+  it("hides the auto-maxed line for a job that has already ended this year", () => {
+    render(
+      <ContributionCard
+        {...defaultProps}
+        contrib={{
+          ...baseContrib,
+          autoMaximize: true,
+          maxValue: undefined,
+          yearUnit: 0,
+        }}
+      />,
+    );
+    expect(screen.getByText("Auto-max")).toBeInTheDocument();
+    expect(screen.queryByText(/^Set to /)).not.toBeInTheDocument();
+  });
+
   it("names a per-paycheck amount per paycheck, in the preview and once auto-maxed", () => {
     const perPaycheck = {
       ...baseContrib,
