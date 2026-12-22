@@ -13,6 +13,8 @@ import {
   readPick,
   type GrowthModel,
 } from "./growth-model";
+import { householdAssumptionsFrom } from "./household-assumptions";
+import { runAssetClasses } from "./run-asset-classes";
 
 /** The active Retirement Profile and the plan's retirement age and inflation rate under it (null
  *  with no profile or no plan). */
@@ -45,20 +47,29 @@ export async function loadActiveGrowthModel(
 }
 
 /** The active Retirement Profile (id and name) and its glide path alone, for Benchmarks' target:
- *  its pick, name, mix and source, why the mix can't run, a pick this version can't read, and the
- *  plan's retirement age and inflation rate. */
+ *  its pick, name, mix and source, why the mix can't run, a pick this version can't read, the
+ *  plan's retirement age and inflation rate, and the asset classes its Simulation draws from. */
 export async function loadActiveMix(
   db: Db,
   asOf: Date,
   reads: Reads,
-  activeClasses: readonly { id: number; name: string }[],
+  activeClasses: Parameters<typeof runAssetClasses>[0]["activeClasses"],
 ) {
-  const { profile, retirementAge, inflationRate } = await activeProfilePlan(
-    db,
-    asOf,
-    reads,
-  );
+  const [{ profile, retirementAge, inflationRate }, settings] =
+    await Promise.all([
+      activeProfilePlan(db, asOf, reads),
+      reads.load(listAppSettings),
+    ]);
   const { glidePath, pickNote } = readPick(profile ?? undefined);
+  const { centreOnRateTable, savedAssetOverrides } =
+    householdAssumptionsFrom(settings);
+  const { assetClasses } = runAssetClasses({
+    profile: profile ?? undefined,
+    glidePath,
+    centreOnRateTable,
+    activeClasses,
+    savedAssetOverrides,
+  });
   const { mix, mixIssue, source } = await loadPickMix(
     db,
     glidePath,
@@ -76,5 +87,6 @@ export async function loadActiveMix(
     pickNote,
     retirementAge,
     inflationRate,
+    assetClasses,
   };
 }

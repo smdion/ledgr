@@ -1,17 +1,13 @@
 /** A Retirement Profile's growth model: its glide path (a system one or its own Custom rows),
  *  which the Simulation draws from; the growth rate table, which the Fixed-return plan grows at;
- *  and the household-wide asset-class figures, spread, clamp and centring switch. */
+ *  its asset classes at its return source; and the household-wide spread, clamp and centring. */
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import { GLIDE_PATH_KEYS, type GlidePathKey } from "@/lib/constants/glide-path";
-import {
-  RETURN_SOURCES,
-  type ReturnSource,
-} from "@/lib/constants/return-source";
-import { classesAtReturnSource } from "@/lib/pure/simulation/return-source";
+import type { ReturnSource } from "@/lib/constants/return-source";
 import type {
   GrowthRateSource,
   SimulationGrowth,
@@ -51,13 +47,12 @@ import { firstRow } from "@/lib/utils/first-row";
 import { toNumber } from "@/lib/utils/numbers";
 import { loadBuiltInMix, type LoadedMix } from "./built-in-mix";
 import {
-  applyAssetClassOverrides,
   householdAssumptionsFrom,
   loadHouseholdAssumptions,
-  storedAssetClass,
   type AssetClassOverride,
   type StoredAssetClass,
 } from "./household-assumptions";
+import { growsAtMix, runAssetClasses } from "./run-asset-classes";
 
 /** The app settings the request has already read (the engine payload's name), so the model reads
  *  its household assumptions from them and not again. */
@@ -66,7 +61,6 @@ export type GrowthReads = {
 };
 
 const glidePathKey = z.enum(GLIDE_PATH_KEYS);
-const returnSourceKey = z.enum(RETURN_SOURCES);
 
 type AssetClass = {
   id: number;
@@ -136,17 +130,6 @@ export function readPick(profile: { glidePath: string } | undefined) {
   return {
     glidePath: pick.data ?? DEFAULT_SIMULATION.preset,
     pickNote,
-  };
-}
-
-/** Reads the profile's return source as the code knows it. */
-function readReturnSource(profile: { returnSource: string } | undefined) {
-  const read = returnSourceKey.safeParse(profile?.returnSource ?? "history");
-  return {
-    returnSource: read.data ?? "history",
-    sourceNote: read.success
-      ? null
-      : `This profile's returns "${profile?.returnSource}" are not a choice this version knows, so it uses market history.`,
   };
 }
 
@@ -228,21 +211,19 @@ export async function loadGrowthModel(
     activeClasses,
   );
   const correlations = stored.enginePairs(sourcedCorrelations);
-  const { returnSource, sourceNote } = readReturnSource(profile);
-  const growsAt = simulationGrowth({
-    ...fixedRates,
+  const {
+    returnSource,
+    sourceNote,
+    classesFrom,
+    dbAssetClasses,
+    assetClasses,
+  } = runAssetClasses({
+    profile,
     glidePath: pick.glidePath,
     centreOnRateTable,
-  });
-  const classesFrom = growsAt === "mix" ? returnSource : "history";
-  const dbAssetClasses = classesAtReturnSource(
-    activeClasses.map(storedAssetClass),
-    classesFrom,
-  );
-  const assetClasses = applyAssetClassOverrides(
-    dbAssetClasses,
+    activeClasses,
     savedAssetOverrides,
-  );
+  });
   return {
     ...fixedRates,
     profileId: profile?.id ?? null,
@@ -288,8 +269,10 @@ export const growthRateSource = (model: FixedRates): GrowthRateSource =>
 export const simulationGrowth = (
   model: FixedRates & Pick<GrowthModel, "glidePath" | "centreOnRateTable">,
 ): SimulationGrowth => {
-  if (GLIDE_PATH_PICKS[model.glidePath].growsAt === "rule") return "rule";
-  return model.centreOnRateTable ? growthRateSource(model) : "mix";
+  if (growsAtMix(model)) return "mix";
+  return GLIDE_PATH_PICKS[model.glidePath].growsAt === "rule"
+    ? "rule"
+    : growthRateSource(model);
 };
 
 /** The fixed rates' breakpoints for this plan: the typed table, or the shipped rule's line

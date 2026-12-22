@@ -326,6 +326,67 @@ describe("fund facts", () => {
     }
   });
 
+  it("takes the mix's return from the classes the profile's Simulation draws from", async () => {
+    const classes = sqliteSchema.assetClassParams;
+    const settings = sqliteSchema.appSettings;
+    const profiles = sqliteSchema.retirementProfiles;
+    const overridesKey = "mc_asset_class_overrides";
+    const setBondsActive = (isActive: boolean) =>
+      ctx.db
+        .update(classes)
+        .set({ isActive })
+        .where(eq(classes.id, id.bonds!))
+        .run();
+    const setStocks = (values: Partial<typeof classes.$inferInsert>) =>
+      ctx.db
+        .update(classes)
+        .set(values)
+        .where(eq(classes.id, id.stocks!))
+        .run();
+    const setReturns = (returnSource: "history" | "forecast") =>
+      ctx.db
+        .update(profiles)
+        .set({ returnSource })
+        .where(eq(profiles.id, id.profile!))
+        .run();
+    // Stocks alone, as a shipped class Vanguard covers: one class compounds at its own rate.
+    setBondsActive(false);
+    setStocks({
+      name: "US Equities",
+      meanReturn: "0.066",
+      kind: "compounded",
+      source: "Ledgr, market history",
+    });
+    try {
+      const history = await ctx.caller.investments.getHoldingsOverview();
+      expect(history.expectedReturn).toBeCloseTo(1.066 * 1.03 - 1, 8);
+      // Vanguard's 6.0% includes 2.0% inflation: 1.06 / 1.02 above it, then the plan's 3%.
+      setReturns("forecast");
+      const forecast = await ctx.caller.investments.getHoldingsOverview();
+      expect(forecast.expectedReturn).toBeCloseTo((1.06 / 1.02) * 1.03 - 1, 8);
+      // The household's saved change to the class wins, as in the Simulation.
+      ctx.db
+        .insert(settings)
+        .values({
+          key: overridesKey,
+          value: [{ id: id.stocks!, compoundedReturn: 0.05 }],
+        })
+        .run();
+      const changed = await ctx.caller.investments.getHoldingsOverview();
+      expect(changed.expectedReturn).toBeCloseTo(1.05 * 1.03 - 1, 8);
+    } finally {
+      ctx.db.delete(settings).where(eq(settings.key, overridesKey)).run();
+      setReturns("history");
+      setStocks({
+        name: "Example Stocks",
+        meanReturn: "0.07",
+        kind: null,
+        source: null,
+      });
+      setBondsActive(true);
+    }
+  });
+
   it("checks a suggested stand-in's filings at most hourly, unless the last check failed", async () => {
     const setPreview = (checkedAt: Date, error: string | null) =>
       ctx.db

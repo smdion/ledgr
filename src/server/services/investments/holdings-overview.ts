@@ -45,10 +45,6 @@ import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { loadMarkedPrimaryPerson } from "@/server/data/people";
 import { loadActiveMix } from "@/server/services/simulation/active-growth-model";
-import {
-  applyAssetClassOverrides,
-  storedAssetClass,
-} from "@/server/services/simulation/household-assumptions";
 import type { Db } from "@/lib/db";
 import type { Reads } from "@/server/data/request-scope";
 
@@ -93,7 +89,7 @@ async function targetByAssetClass(
   db: Db,
   asOf: Date,
   reads: Reads,
-  activeClasses: readonly { id: number; name: string }[],
+  activeClasses: Parameters<typeof loadActiveMix>[3],
 ) {
   const [person, model] = await Promise.all([
     loadMarkedPrimaryPerson(reads),
@@ -113,6 +109,7 @@ async function targetByAssetClass(
   return {
     target: age === null ? {} : interpolateAllocations(usable, age),
     inflationRate: model.inflationRate,
+    assetClasses: model.assetClasses,
     pick,
     chart: {
       age,
@@ -214,17 +211,16 @@ function uninvestedCash(
 }
 
 /** The mix's expected return including the active plan's inflation: its median compounding rate
- *  (portfolioMedianRate), each class weighted by the money in it; what the compounded fund cost
- *  grows at. Null: no money, or no plan to give the inflation rate. */
+ *  (portfolioMedianRate) on the classes the profile's Simulation draws from, each weighted by the
+ *  money in it; what the compounded fund cost grows at. Null: no money, or no plan. */
 async function mixMedianRate(
   db: Db,
-  rows: readonly Parameters<typeof storedAssetClass>[0][],
+  classes: Awaited<ReturnType<typeof loadActiveMix>>["assetClasses"],
   byClass: ReadonlyMap<number, number>,
   inflationRate: number | null,
 ) {
   const classTotal = sumBy([...byClass.values()], (v) => v);
   if (classTotal <= 0 || inflationRate === null) return null;
-  const classes = applyAssetClassOverrides(rows.map(storedAssetClass));
   const correlations = await listCorrelationPairs(db);
   const aboveInflation = portfolioMedianRate(
     classes,
@@ -274,7 +270,7 @@ export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
   const { byClass, unlinked } = valueByClass(buckets, links);
   const expectedReturn = await mixMedianRate(
     db,
-    assetClasses,
+    target.assetClasses,
     byClass,
     target.inflationRate,
   );
