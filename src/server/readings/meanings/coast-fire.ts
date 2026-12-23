@@ -1,7 +1,10 @@
 /** What each figure of the chat's Coast FIRE tool means, in the Retirement
  *  page's words. */
 import { THE_FIXED_RETURN_PLAN } from "@/lib/config/display-labels/retirement-projection";
-import { FIRST_YEAR_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
+import {
+  FIRST_YEAR_WITHDRAWAL_BASIS,
+  FIRST_YEAR_WITHDRAWAL_LABEL,
+} from "@/lib/config/display-labels/withdrawal";
 import type { Meaning } from "@/server/tools/figures";
 
 export const COAST_MEANINGS = {
@@ -45,7 +48,7 @@ export const COAST_MEANINGS = {
   },
   sustainableWithdrawal: {
     label: `${FIRST_YEAR_WITHDRAWAL_LABEL}, Coast FIRE run`,
-    means: `The first retirement year's withdrawal from retirement accounts in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run: spending less Social Security, plus the tax on the withdrawal. Given only when the plan has a year of withdrawals.`,
+    means: `The first retirement year's withdrawal from retirement accounts in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run: ${FIRST_YEAR_WITHDRAWAL_BASIS}. Given only when the plan has a year of withdrawals.`,
     calculation: "ENG-30",
   },
   spending: {
