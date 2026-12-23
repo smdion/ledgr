@@ -352,7 +352,7 @@ describe("RetirementProfileTab smoke", () => {
       await import("@/components/profiles/retirement/retirement-profile-tab");
     render(<RetirementProfileTab locked={false} />);
     // Withdrawal Strategy select (retirementSettings.upsert-backed).
-    const strategySelect = screen.getByDisplayValue("Fixed Real");
+    const strategySelect = screen.getByDisplayValue("Fixed");
     expect(strategySelect).toBeDisabled();
     // Filing-status select inside TaxesSection is also upsert-backed.
     for (const btn of screen.getAllByRole("button", { name: "Off" })) {
@@ -441,7 +441,7 @@ describe("RetirementProfileTab smoke", () => {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
     render(<RetirementProfileTab locked />);
-    expect(screen.getByDisplayValue("Fixed Real")).toBeDisabled();
+    expect(screen.getByDisplayValue("Fixed")).toBeDisabled();
   });
 });
 

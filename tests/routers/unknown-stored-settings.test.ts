@@ -82,7 +82,7 @@ describe("a stored withdrawal strategy this version doesn't know", () => {
   let ctx: Ctx;
   let personId: number;
   const NOTE =
-    'The saved spending strategy "bucket" isn\'t one this version knows, so the projection uses Fixed Real. Update Ledgr or pick a strategy.';
+    'The saved spending strategy "bucket" isn\'t one this version knows, so the projection uses Fixed. Update Ledgr or pick a strategy.';
 
   beforeAll(async () => {
     ({ ctx, personId } = await householdWith({ withdrawalStrategy: "bucket" }));

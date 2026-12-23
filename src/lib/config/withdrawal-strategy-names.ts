@@ -3,7 +3,7 @@
 
 /** Each strategy's part that a name needs; WITHDRAWAL_STRATEGY_CONFIG spreads it into its entry. */
 export const WITHDRAWAL_STRATEGY_NAMES = {
-  fixed: { label: "Fixed Real", noSpendingRule: true },
+  fixed: { label: "Fixed", noSpendingRule: true },
   forgo_inflation_after_loss: { label: "Forgo Inflation After Loss" },
   rmd_spending: { label: "RMD-Based Spending" },
   guyton_klinger: { label: "Guardrails (Guyton-Klinger)" },

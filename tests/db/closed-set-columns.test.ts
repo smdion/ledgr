@@ -395,7 +395,7 @@ describe("the follow-up defaults and refusals", () => {
 
 describe("the stored-strategy lookup", () => {
   it("finds a current key and nothing for an Object member's name", () => {
-    expect(storedStrategyConfig("fixed")?.label).toBe("Fixed Real");
+    expect(storedStrategyConfig("fixed")?.label).toBe("Fixed");
     for (const key of [
       "constructor",
       "toString",

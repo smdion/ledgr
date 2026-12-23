@@ -1,7 +1,7 @@
 /**
  * The Simulation bar, its tiles and the withdrawal routing panel name the
  * strategy a stored key runs as (`runningStrategyConfig`): a key no current
- * strategy has runs as Fixed Real and is worded as Fixed Real.
+ * strategy has runs as Fixed and is worded as Fixed.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
@@ -58,7 +58,7 @@ const firstSpendingYear = {
 describe("a stored strategy key is worded as the strategy it runs as", () => {
   it.each([
     ["guyton_klinger", "Guardrails (Guyton-Klinger)"],
-    ["future_strategy", "Fixed Real"],
+    ["future_strategy", "Fixed"],
   ])("the Simulation bar names %s as %s", (key, label) => {
     render(
       <SimulationBar
@@ -80,7 +80,7 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
     expect(tips()).toContain(`the withdrawal strategy below (${label})`);
   });
 
-  it("the first-year spending tile names an unknown key as Fixed Real", () => {
+  it("the first-year spending tile names an unknown key as Fixed", () => {
     render(
       <SimulationRunTiles
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the year's fields the tile reads
@@ -93,7 +93,7 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
         anchors={false}
       />,
     );
-    expect(tips()).toContain("ACTIVE withdrawal strategy (Fixed Real)");
+    expect(tips()).toContain("ACTIVE withdrawal strategy (Fixed)");
   });
 
   it.each([
@@ -120,7 +120,7 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
         activeSpendingStrategy={key}
       />,
     );
-    // Fixed Real spends the Retirement budget as set: no strategy line.
+    // Fixed spends the Retirement budget as set: no strategy line.
     expect(
       screen.queryAllByText(/This section picks the accounts that pay/).length >
         0,

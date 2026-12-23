@@ -110,13 +110,13 @@ const metadataWith = (withdrawalStrategy: string) => ({
 });
 
 const NOTE =
-  "Your saved strategy (retired_strategy) isn't one Ledgr has now, so the plan runs Fixed Real. Pick one.";
+  "Your saved strategy (retired_strategy) isn't one Ledgr has now, so the plan runs Fixed. Pick one.";
 
 /** The select holding the strategy options. */
 function strategySelect(): HTMLSelectElement {
   const select = screen
     .getAllByRole<HTMLSelectElement>("combobox")
-    .find((s) => within(s).queryByRole("option", { name: /Fixed Real/ }));
+    .find((s) => within(s).queryByRole("option", { name: /^Fixed$/ }));
   if (!select) throw new Error("no strategy select");
   return select;
 }

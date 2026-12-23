@@ -214,7 +214,7 @@ describe("the chat's tools", () => {
       value: 0.06,
     });
     expect(figureOf(settings, "planSettings.strategy")).toMatchObject({
-      display: "Fixed Real",
+      display: "Fixed",
     });
     // The Spending raise never reads as a second inflation rate.
     expect(text).not.toMatch(

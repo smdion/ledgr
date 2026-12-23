@@ -16,6 +16,7 @@ export const CALCULATION_ALIASES: Readonly<Record<string, readonly string[]>> =
     inflation: ["ENG-09", "SIM-07", "SIM-24"],
     "return rate": ["ENG-06", "ENG-07"],
     "fixed real": ["WDR-07"],
+    "fixed strategy": ["WDR-07"],
     guardrails: ["WDR-08", "WDR-09"],
     "withdrawal rate": ["HH-26", "ENG-38"],
     "coast fire": ["ENG-30", "ENG-31"],

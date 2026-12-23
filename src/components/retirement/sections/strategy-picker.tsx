@@ -80,7 +80,7 @@ export function StrategyPickerSection({
         <span className="text-muted">
           Strategy
           <HelpTip
-            text={`How annual spending is determined during retirement. Fixed Real: perfectly predictable income that never changes based on market performance. The others decide each year by their own rule — some adjust after market moves, Spending Decline steps down on a schedule — so your income varies year to year. ${STRATEGY_LASTING_NOTE} For every strategy, 'vs budget' compares spending with your Retirement budget. See Full Methodology for detailed guidance on when to use each strategy.`}
+            text={`How annual spending is determined during retirement. ${getStrategyMeta("fixed").label}: perfectly predictable income that never changes based on market performance. The others decide each year by their own rule — some adjust after market moves, Spending Decline steps down on a schedule — so your income varies year to year. ${STRATEGY_LASTING_NOTE} For every strategy, 'vs budget' compares spending with your Retirement budget. See Full Methodology for detailed guidance on when to use each strategy.`}
           />
         </span>
         <div className="font-medium">

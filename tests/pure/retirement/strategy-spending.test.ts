@@ -38,7 +38,7 @@ describe("retirementBudgetUse", () => {
 });
 
 describe("spendingGrowsByRaise", () => {
-  it("holds for Fixed Real, Forgo Inflation After Loss and Guardrails only", () => {
+  it("holds for Fixed, Forgo Inflation After Loss and Guardrails only", () => {
     expect(
       WITHDRAWAL_STRATEGY_VALUES.filter((key) =>
         spendingGrowsByRaise(getStrategyMeta(key).spendingRule),

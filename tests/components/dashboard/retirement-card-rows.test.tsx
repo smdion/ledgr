@@ -22,9 +22,9 @@ describe("the baseline withdrawal row's strategy", () => {
     ).toBeTruthy();
   });
 
-  it("names Fixed Real, not a varying strategy, for a key no strategy has", () => {
+  it("names Fixed, not a varying strategy, for a key no strategy has", () => {
     rowFor("retired_strategy");
-    expect(screen.getByText(/\(Fixed Real\)/)).toBeTruthy();
+    expect(screen.getByText(/\(Fixed\)/)).toBeTruthy();
     expect(screen.queryByText(/varies/)).toBeNull();
   });
 });

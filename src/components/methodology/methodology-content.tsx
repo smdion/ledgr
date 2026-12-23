@@ -180,8 +180,8 @@ export function MethodologyContent() {
           (draw from accounts in a fixed priority order), and{" "}
           <strong>percentage</strong> (draw from each account type in fixed
           proportions). On top of any routing mode, nine spending strategies are
-          available — from <strong>Fixed Real</strong> (the Retirement budget,
-          raised each year) to dynamic methods like{" "}
+          available — from <strong>Fixed</strong> (the Retirement budget, raised
+          each year) to dynamic methods like{" "}
           <strong>Guyton-Klinger guardrails</strong>,{" "}
           <strong>Constant Percentage</strong>, <strong>Endowment</strong>, and{" "}
           <strong>Vanguard Dynamic</strong> (based on Morningstar&apos;s 2025

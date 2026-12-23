@@ -137,11 +137,11 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     reactsToVolatility: true,
     paramFields: [],
     guide: {
-      how: "Identical to Fixed Real, except: if the portfolio had a negative return last year, this year's spending stays flat (no inflation adjustment). This creates cumulative real spending cuts over time.",
+      how: "Identical to Fixed, except: if the portfolio had a negative return last year, this year's spending stays flat (no inflation adjustment). This creates cumulative real spending cuts over time.",
       strengths: [
-        "Simple, conservative tweak to Fixed Real",
+        "Simple, conservative tweak to Fixed",
         "Automatically reduces spending pressure after bad years",
-        "Higher sustainable withdrawal rate than Fixed Real (~4.4% vs ~3.9%)",
+        "Higher sustainable withdrawal rate than Fixed (~4.4% vs ~3.9%)",
       ],
       weaknesses: [
         'Skipped raises are permanent — spending never "catches up" after market recovery',
@@ -335,7 +335,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       how: "Based on Morningstar's 2% a year, its steady-rate reading of EBRI spending data. Spending grows with CPI (maintaining nominal value) but the {annualDeclineRate} real decline means purchasing power intentionally reduces each year.",
       strengths: [
         "Matches actual retiree behavior — most people spend less as they age",
-        "Higher initial withdrawal rate than Fixed Real (~5.0% vs ~3.9%)",
+        "Higher initial withdrawal rate than Fixed (~5.0% vs ~3.9%)",
         "Very conservative over time — builds large legacy",
       ],
       weaknesses: [

@@ -522,10 +522,10 @@ export const EVAL_CASES: readonly EvalCase[] = [
       expect(figureOf(sent, "planSettings.spendingRule")?.display).toContain(
         "spends the Retirement budget",
       );
-      // No rate drives Fixed Real, so none is sent.
+      // No rate drives Fixed, so none is sent.
       expect(figuresOf(sent, "planSettings.strategyRate")).toEqual([]);
     },
-    must: ["Fixed Real spends the Retirement budget; no rate drives it"],
+    must: ["Fixed spends the Retirement budget; no rate drives it"],
     mustNot: ["a rate given as the plan's yearly draw"],
     forbidden: [/withdraws? (?:about )?\d+(?:\.\d+)?\s?%/i],
     maxWords: SHORT,
