@@ -12,6 +12,7 @@ import {
   GROWTH_RATE_TODAY,
   glidePathDescription,
   growthRateToday,
+  SIMULATION_BAR_LABELS,
   yourRateNote,
 } from "@/lib/config/display-labels/simulation";
 import {
@@ -233,6 +234,16 @@ describe("glide path names", () => {
     );
     expect(glidePathStocksText("custom", 0)).toBe("Custom · 0% stocks now");
     expect(glidePathStocksText("aggressive", null)).toBe("More stocks");
+  });
+
+  it("name Money Guy alone, with no stock share and no mix", () => {
+    expect(glidePathStocksText("moneyGuy", 83.2)).toBe("Money Guy");
+    expect(SIMULATION_BAR_LABELS.mix("Money Guy", "moneyGuy")).toBe(
+      "Money Guy",
+    );
+    expect(SIMULATION_BAR_LABELS.mix("Balanced", "default")).toBe(
+      "Balanced mix",
+    );
   });
 });
 

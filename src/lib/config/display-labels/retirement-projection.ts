@@ -11,7 +11,10 @@ import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
 import type { BudgetUse } from "@/lib/config/withdrawal-strategies";
-import { SIMULATION_PRESET_LABELS } from "./glide-path-names";
+import {
+  SIMULATION_PRESET_LABELS,
+  pickHasNoMixOfItsOwn,
+} from "./glide-path-names";
 import { RAISE_WORDS } from "./spending-raise";
 import { NO_RAISE_WORDS } from "./strategy-spending";
 import { formatList } from "@/lib/utils/format-list";
@@ -25,12 +28,12 @@ export const stocksNowText = (stockPercent: number) =>
   `${Math.round(stockPercent)}% stocks now`;
 
 /** A glide path's name with its stock share, e.g. "Balanced · 63% stocks now". A null share (no
- *  class mapped) gives the name alone. */
+ *  class mapped) gives the name alone, and so does a pick with no mix of its own (Money Guy). */
 export const glidePathStocksText = (
   key: SimulationPresetKey,
   stockPercent: number | null,
 ) =>
-  stockPercent === null
+  stockPercent === null || pickHasNoMixOfItsOwn(key)
     ? SIMULATION_PRESET_LABELS[key]
     : `${SIMULATION_PRESET_LABELS[key]} · ${stocksNowText(stockPercent)}`;
 

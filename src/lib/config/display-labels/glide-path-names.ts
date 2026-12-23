@@ -20,3 +20,8 @@ export const glidePathName = (key: SimulationPresetKey) => {
     ? `${name} glide path`
     : `${name} (${SIMULATION_PRESET_LABELS[mixFrom]} glide path)`;
 };
+
+/** The pick grows at its own yearly rates (Money Guy's) and has no mix of its own to name or
+ *  size, so a surface shows its name alone, no stock share and no "mix". */
+export const pickHasNoMixOfItsOwn = (key: SimulationPresetKey) =>
+  GLIDE_PATH_PICKS[key].growsAt === "rule";

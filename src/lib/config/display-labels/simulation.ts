@@ -2,7 +2,7 @@
 // panel don't bundle them.
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { formatPercent } from "@/lib/utils/percent";
-import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
+import { pickHasNoMixOfItsOwn } from "./glide-path-names";
 import {
   HISTORY_FIRST_YEAR,
   HISTORY_LAST_YEAR,
@@ -22,8 +22,7 @@ import {
 } from "./withdrawal";
 
 /** The pick grows at its own yearly rates (Money Guy's), not at its mix's returns. */
-const growsAtOwnRates = (preset: SimulationPresetKey) =>
-  GLIDE_PATH_PICKS[preset].growsAt === "rule";
+const growsAtOwnRates = pickHasNoMixOfItsOwn;
 
 /** Why "Your rate" and the Simulation's return differ, said once in the Simulation panel. */
 export const yourRateNote = (preset: SimulationPresetKey) =>
@@ -157,7 +156,8 @@ export const RETURNS_PICK_LABELS = {
 
 /** The Simulation bar: the mix's name, the trial count and each figure's name and note. */
 export const SIMULATION_BAR_LABELS = {
-  mix: (name: string) => `${name} mix`,
+  mix: (name: string, key: SimulationPresetKey) =>
+    pickHasNoMixOfItsOwn(key) ? name : `${name} mix`,
   trials: (count: number) =>
     `${count.toLocaleString()} ${count === 1 ? "trial" : "trials"}`,
   swings: { name: "Swings", note: "typical 8–19%" },

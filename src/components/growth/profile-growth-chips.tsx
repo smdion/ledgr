@@ -8,6 +8,7 @@ import {
   glidePathStocksText,
   stocksNowText,
 } from "@/lib/config/display-labels/retirement-projection";
+import { pickHasNoMixOfItsOwn } from "@/lib/config/display-labels/glide-path-names";
 import {
   MIX_CHIP_LABELS,
   RETURNS_PICK_LABELS,
@@ -90,9 +91,10 @@ export function ProfileGrowthChips({
               disabled={writes.pending || growth.isPlaceholderData}
               onChange={writes.pick}
             />
-            {data.stocksNowPercent !== null && (
-              <span>· {stocksNowText(data.stocksNowPercent)}</span>
-            )}
+            {data.stocksNowPercent !== null &&
+              !pickHasNoMixOfItsOwn(data.glidePath) && (
+                <span>· {stocksNowText(data.stocksNowPercent)}</span>
+              )}
           </>
         ) : (
           <span>

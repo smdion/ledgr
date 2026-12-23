@@ -92,7 +92,7 @@ export function SimulationBar({
             <span
               className={`rounded-md px-2 py-0.5 font-semibold shadow-sm ${MIX_PILL[si.preset]}`}
             >
-              {SIMULATION_BAR_LABELS.mix(si.presetLabel)}
+              {SIMULATION_BAR_LABELS.mix(si.presetLabel, si.preset)}
             </span>
             <HelpTip
               maxWidth={280}
