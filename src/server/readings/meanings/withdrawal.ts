@@ -6,7 +6,7 @@ import {
 } from "@/lib/config/display-labels/withdrawal";
 import type { Meaning } from "@/server/tools/figures";
 
-const YEAR_ONE = `The first retirement year's withdrawal from retirement accounts: ${FIRST_YEAR_WITHDRAWAL_BASIS}, as a whole year's amount. Not a safe-withdrawal-rate figure; given even when the plan fails. The first year only: under a strategy whose spending varies, later years' withdrawals differ.`;
+const YEAR_ONE = `The first retirement year's withdrawal from retirement accounts: ${FIRST_YEAR_WITHDRAWAL_BASIS}. It is a whole year's amount. Not a safe-withdrawal-rate figure; given even when the plan fails. The first year only: under a strategy whose spending varies, later years' withdrawals differ.`;
 
 export const WITHDRAWAL_MEANINGS = {
   yearOne: {
@@ -27,7 +27,7 @@ export const WITHDRAWAL_MEANINGS = {
   },
   simulatedMedian: {
     label: SIMULATED_SPENDING_LABEL,
-    means: `The median of the first retirement year's withdrawal from retirement accounts, over the trials of the last run for today's saved settings. Each trial's withdrawal is ${FIRST_YEAR_WITHDRAWAL_BASIS}, as a whole year's amount in its trial's today's dollars. It is not a tested amount: it says nothing about whether that spending lasts, and failing trials count too. With a fixed budget it stays close to the first year's figure.`,
+    means: `The median of the first retirement year's withdrawal from retirement accounts, over the trials of the last run for today's saved settings. In each trial the withdrawal is a whole year's amount in its trial's today's dollars, ${FIRST_YEAR_WITHDRAWAL_BASIS}. It is not a tested amount: it says nothing about whether that spending lasts, and failing trials count too. With a fixed budget it stays close to the first year's figure.`,
     calculation: "ENG-26",
   },
 } satisfies Record<string, Meaning>;
