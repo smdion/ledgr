@@ -32,6 +32,17 @@ export function InflationChip({
         type="number"
         isEditable={editable}
       />
+      <InflationHeldNote settings={settings} />
     </SettingChip>
+  );
+}
+
+/** The note when the stored rate is outside the engine's limits, so the plan runs the limit. */
+export function InflationHeldNote({ settings }: { settings: Settings }) {
+  if (!settings.inflationHeld) return null;
+  return (
+    <span className="text-caption block basis-full text-amber-600">
+      {settings.inflationHeld.notes.join(" ")}
+    </span>
   );
 }

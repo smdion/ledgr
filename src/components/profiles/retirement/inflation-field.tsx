@@ -5,6 +5,7 @@
 import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { storedInflationPercent } from "@/components/retirement/sections/helpers";
+import { InflationHeldNote } from "@/components/retirement/sections/inflation-chip";
 import type { Settings } from "@/components/retirement/sections/types";
 import { formatPercent } from "@/lib/utils/format";
 
@@ -33,11 +34,7 @@ export function InflationField({
           isEditable={isEditable}
         />
       </div>
-      {settings.inflationHeld && (
-        <p className="text-caption text-amber-600">
-          {settings.inflationHeld.notes}
-        </p>
-      )}
+      <InflationHeldNote settings={settings} />
     </div>
   );
 }
