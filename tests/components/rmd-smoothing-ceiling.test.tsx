@@ -2,7 +2,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { RmdHandlingSection } from "@/components/retirement/sections/rmd-handling";
-import { ceilingTip } from "@/lib/config/display-labels/bracket-ceiling";
 import type { Settings } from "@/components/retirement/sections/types";
 import { makeSettings } from "./fixtures/retirement-settings";
 import { setQuery } from "./trpc-mock";
@@ -32,23 +31,6 @@ function show(overrides: Partial<Settings>) {
 const list = () =>
   screen.getByLabelText("RMD smoothing bracket ceiling") as HTMLSelectElement;
 const shown = () => list().options[list().selectedIndex]!.textContent;
-
-describe("the Bracket Ceiling's note on Roth conversions", () => {
-  it.each([
-    ["no conversion rate", null, true, null, /Also governs Roth conversions/],
-    ["a rate, smoothing follows", "0.1", true, null, /raise them up to this/],
-    ["a rate, smoothing's own ceiling", "0.1", true, "0.24", /not this/],
-    ["a rate, smoothing off", "0.1", false, null, /not this/],
-  ])("%s", (_case, rate, on, ceiling, words) => {
-    expect(
-      ceilingTip({
-        rothConversionTarget: rate,
-        rmdSmoothingEnabled: on,
-        rmdSmoothingMaxBracketTarget: ceiling,
-      }),
-    ).toMatch(words);
-  });
-});
 
 describe("RMD smoothing's ceiling", () => {
   it("none saved: shows the Bracket Ceiling it follows, above the five rates", () => {

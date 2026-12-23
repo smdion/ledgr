@@ -36,6 +36,7 @@ import { WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS } from "@/lib/config/withdrawal-ro
 import { RoutingModeOptions } from "./routing-mode-options";
 import { WithdrawalSplitsEditor } from "./withdrawal-splits";
 import { CeilingOptions } from "./rate-options";
+import { ceilingEffectTip } from "@/lib/config/display-labels/bracket-ceiling";
 import { RothControls } from "./roth-controls";
 
 type Props = {
@@ -64,6 +65,7 @@ export function TaxesSection({
     (settings.withdrawalOrder as AccountCategory[] | null) ??
     getDefaultDecumulationOrder();
   const routingMode = settings.withdrawalRoutingMode;
+  const ceiling = rothTargetOf(settings.rothBracketTarget);
 
   // Shown beside the Bracket Ceiling whatever the toggles: it also sets routing
   // under bracket filling. An unset smoothing ceiling follows it, so none is saved.
@@ -229,12 +231,12 @@ export function TaxesSection({
         <div>
           <label htmlFor={`${id}-ceiling`} className="text-muted">
             Bracket Ceiling
-            <HelpTip text="Fill traditional (pre-tax) withdrawals up to this bracket, then use Roth for the rest. Keeps taxable income in cheaper brackets." />
+            <HelpTip text={ceilingEffectTip(settings, ceiling)} />
           </label>
           <div className="font-medium">
             <select
               id={`${id}-ceiling`}
-              value={String(rothTargetOf(settings.rothBracketTarget))}
+              value={String(ceiling)}
               onChange={(e) => {
                 upsertSettings.mutate(
                   buildSettingsPatch(settings, {
@@ -245,10 +247,7 @@ export function TaxesSection({
               disabled={!isEditable}
               className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <CeilingOptions
-                saved={rothTargetOf(settings.rothBracketTarget)}
-                withIncome
-              />
+              <CeilingOptions saved={ceiling} withIncome />
             </select>
             <EngineWarnings warnings={optimizer?.notes ?? []} />
             {recommendedTarget != null && (
@@ -345,7 +344,7 @@ export function TaxesSection({
           <span className="text-muted text-xs font-medium tracking-wide uppercase">
             Withdrawal Order
           </span>
-          <HelpTip text="Your saved default account draw order. Waterfall mode drains accounts in exactly this sequence; Bracket Filling uses the 401k/403b/IRA part of it to decide which Traditional account fills the bracket first. RMDs are enforced regardless of order. The Retirement page's Configure toggle can change this for one session without changing what's saved here." />
+          <HelpTip text="Your saved default account draw order. Waterfall mode drains accounts in exactly this sequence while the Roth Bracket Overlay is off; Bracket Filling uses the 401k/403b/IRA part of it to decide which Traditional account fills the bracket first. RMDs are enforced regardless of order. The Retirement page's Configure toggle can change this for one session without changing what's saved here." />
         </div>
         <WithdrawalOrderEditor
           order={persistedOrder}
@@ -385,8 +384,7 @@ export function TaxesSection({
 /** The active strategy sizes the portfolio withdrawal with Social Security
  *  on top (its "comes out of this amount" switch off) — nothing is grossed
  *  up then. */
-function withdrawalSized(settings: Settings | undefined): boolean {
-  if (!settings) return false;
+function withdrawalSized(settings: Settings): boolean {
   const meta = runningStrategyConfig(settings.withdrawalStrategy);
   const field = meta.paramFields.find((f) => f.key === "ssInAmount");
   if (!field) return false;
