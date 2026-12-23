@@ -157,6 +157,8 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 
 ### Changed
 
+- **The Profile panel's help is shorter and correct.** Every setting has a tip. Vanguard's forecast drops "more cautious": it is lower for US stocks and higher for international stocks, bonds and cash. A Spending raise reads "(in place of inflation)", not "(in dollars)". The profile padlock says it unlocks profile editing on every page.
+- **The Fixed Real strategy is now Fixed.** Its spending grows by your Spending raise, not always by inflation.
 - **Money Guy shows no stock mix.** It sets growth only, so the Profile panel, the Simulation bar and Strategy Comparison name it alone.
 - **Auto Maximize shows the money its rate puts in this year,** not a whole year: "7% ($4,200 this year)" where it read "7% ($8,400/yr)". For a job that has already ended, it shows no amount.
 - **Trials and Tax Mode on Retirement are saved, and every Simulation follows them:** the page's run, Coast FIRE, the Dashboard and the chat. Without the Plan permission they show but can't be changed.
