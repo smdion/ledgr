@@ -28,8 +28,8 @@ import {
   SettingChip,
   SettingRow,
   chipSelectCls,
-} from "@/components/retirement/sections/setting-chip";
-import { ControlZone } from "@/components/retirement-projection/pill-btn";
+} from "@/components/ui/setting-chip";
+import { ControlZone } from "@/components/ui/control-zone";
 import { ProfilePicker } from "./profile-picker";
 import { PROFILE_PANEL_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import { SS_CLAIMING_AGES } from "@/lib/config/social-security";

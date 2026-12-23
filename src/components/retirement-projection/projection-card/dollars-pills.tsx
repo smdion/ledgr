@@ -1,7 +1,7 @@
 /** The Dollars toggle and its help, on every page with a Today's $ view. */
 import { HelpTip } from "@/components/ui/help-tip";
 import type { DollarBasis } from "@/lib/config/enum-values";
-import { PillBtn, LabeledPillGroup } from "../pill-btn";
+import { PillBtn, LabeledPillGroup } from "@/components/ui/pill-btn";
 
 export function DollarsPills({
   dollarMode,

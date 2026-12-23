@@ -1,6 +1,6 @@
 /** The Simulation bar's figures, its trial count and its run controls. */
-import type { ReactNode } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { SimulationFigure } from "@/components/ui/figure-tile";
 import { Button } from "@/components/ui/button";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
@@ -38,32 +38,6 @@ type SimulationInputs = NonNullable<
     { simulationInputs: unknown }
   >["simulationInputs"]
 >;
-
-/** One figure of the bar: its name and "?" above, the figure, and one short note under it. */
-function SimulationFigure({
-  name,
-  tip,
-  note,
-  children,
-}: {
-  name: string;
-  tip: ReactNode;
-  note: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="min-w-[7rem]">
-      <div className="text-caption text-faint flex items-center gap-0.5 font-medium tracking-wide uppercase">
-        {name}
-        {tip}
-      </div>
-      <div className="text-primary text-lg leading-7 font-semibold tabular-nums">
-        {children}
-      </div>
-      <div className="text-caption text-muted">{note}</div>
-    </div>
-  );
-}
 
 export type SimulationRateTilesProps = {
   si: SimulationInputs;

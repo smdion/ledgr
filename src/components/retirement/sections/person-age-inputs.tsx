@@ -3,7 +3,11 @@
 import { Fragment } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { PROFILE_PANEL_LABELS } from "@/lib/config/display-labels/retirement-projection";
-import { ChipEdit, ChipPeople, SettingChip } from "./setting-chip";
+import {
+  ChipEdit,
+  ChipPeople,
+  SettingChip,
+} from "@/components/ui/setting-chip";
 
 type AgeField = "retirementAge" | "endAge" | "ssStartAge";
 

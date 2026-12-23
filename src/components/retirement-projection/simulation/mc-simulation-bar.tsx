@@ -8,7 +8,7 @@ import {
 import type { PlanYear } from "@/lib/utils/plan-year";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
-import { ControlZone } from "../pill-btn";
+import { ControlZone } from "@/components/ui/control-zone";
 import { formatPercent } from "@/lib/utils/format";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import { firstSpendingYear } from "@/lib/pure/engine";

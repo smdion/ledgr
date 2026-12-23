@@ -9,8 +9,8 @@ import {
   PillBtn,
   OnOffPills,
   LabeledPillGroup,
-  ZoneSecondaryRow,
-} from "../pill-btn";
+} from "@/components/ui/pill-btn";
+import { ZoneSecondaryRow } from "@/components/ui/control-zone";
 import type { ProjectionState } from "../projection-table-types";
 import { NO_ACCOUNTS_NOTE } from "../no-rows-note";
 

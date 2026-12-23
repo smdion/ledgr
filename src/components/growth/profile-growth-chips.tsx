@@ -15,10 +15,7 @@ import {
 } from "@/lib/config/display-labels/simulation";
 import { RETURN_SOURCES } from "@/lib/constants/return-source";
 import { GROWTH_CARD_HREF } from "@/lib/config/growth-links";
-import {
-  SettingChip,
-  chipSelectCls,
-} from "@/components/retirement/sections/setting-chip";
+import { SettingChip, chipSelectCls } from "@/components/ui/setting-chip";
 import { useProfileGrowthWrites } from "./use-profile-growth-writes";
 
 /** A chip's picker over a closed set of keys, in the band's select look. */

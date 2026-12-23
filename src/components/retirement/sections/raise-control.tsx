@@ -9,7 +9,7 @@ import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { buildSettingsPatch } from "./settings-patch";
 import { buildPercentPatch, raiseRateField } from "./helpers";
-import { ChipEdit, SettingChip } from "./setting-chip";
+import { ChipEdit, SettingChip } from "@/components/ui/setting-chip";
 import type { Settings, UpsertSettingsMutation } from "./types";
 
 type RaiseProps = {

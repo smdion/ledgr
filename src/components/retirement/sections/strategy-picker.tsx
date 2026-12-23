@@ -17,7 +17,7 @@ import { PROFILE_PANEL_LABELS } from "@/lib/config/display-labels/retirement-pro
 import { recommendWithdrawalStrategy } from "@/lib/pure/retirement/withdrawal-strategy-recommendation";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
-import { SettingChip, chipSelectCls } from "./setting-chip";
+import { SettingChip, chipSelectCls } from "@/components/ui/setting-chip";
 
 /** A restored backup can carry a strategy key Ledgr doesn't have. */
 function UnknownStrategyNote({ storedKey }: { storedKey: string }) {

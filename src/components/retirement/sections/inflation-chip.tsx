@@ -8,7 +8,7 @@ import type {
   UpsertSettingsMutation,
 } from "@/components/retirement/sections/types";
 import { PROFILE_PANEL_LABELS } from "@/lib/config/display-labels/retirement-projection";
-import { ChipEdit, SettingChip } from "./setting-chip";
+import { ChipEdit, SettingChip } from "@/components/ui/setting-chip";
 
 /** The Inflation chip: shows the rate and saves an edit. A negative rate is valid. */
 export function InflationChip({
