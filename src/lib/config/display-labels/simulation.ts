@@ -2,7 +2,7 @@
 // panel don't bundle them.
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { formatPercent } from "@/lib/utils/percent";
-import { pickHasNoMixOfItsOwn } from "./glide-path-names";
+import { glidePathMixName, pickHasNoMixOfItsOwn } from "./glide-path-names";
 import {
   HISTORY_FIRST_YEAR,
   HISTORY_LAST_YEAR,
@@ -157,8 +157,7 @@ export const RETURNS_PICK_LABELS = {
 
 /** The Simulation bar: the mix's name, the trial count and each figure's name and note. */
 export const SIMULATION_BAR_LABELS = {
-  mix: (name: string, key: SimulationPresetKey) =>
-    pickHasNoMixOfItsOwn(key) ? name : `${name} mix`,
+  mix: glidePathMixName,
   trials: (count: number) =>
     `${count.toLocaleString()} ${count === 1 ? "trial" : "trials"}`,
   swings: { name: "Swings", note: "typical 8–19%" },

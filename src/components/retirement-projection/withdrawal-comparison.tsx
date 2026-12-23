@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { strategyRunNote } from "@/lib/config/display-labels/glide-path-names";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";
@@ -91,8 +92,7 @@ export function WithdrawalComparisonCard({
     >
       {presetLabel && (
         <p className="text-caption text-faint mb-1">
-          Success and stability use the {presetLabel} mix, the one the
-          Simulation runs on.
+          {strategyRunNote(presetLabel, comparison.presetKey)}
         </p>
       )}
       <EngineWarnings warnings={notes} />

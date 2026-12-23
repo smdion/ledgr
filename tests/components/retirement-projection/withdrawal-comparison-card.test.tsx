@@ -120,6 +120,7 @@ function baseProps({
       strategies: comparedStrategies,
       activeStrategy: "fixed",
       presetLabel: "",
+      presetKey: "default" as const,
       notConfigured: null,
       retirementAge: 65,
       notes,

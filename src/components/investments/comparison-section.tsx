@@ -18,6 +18,7 @@ import {
 } from "recharts";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useYearReturnRanges } from "./use-year-return-ranges";
+import { glidePathMixName } from "@/lib/config/display-labels/glide-path-names";
 import { Card } from "@/components/ui/card";
 import {
   axisProps,
@@ -314,10 +315,10 @@ export function ComparisonSection() {
                 You vs {primary.label}
               </th>
             )}
-            {plan.presetLabel && (
+            {plan.presetLabel && plan.presetKey && (
               <th
                 className="py-1 text-right font-medium"
-                title={`The middle 90% of one year's return in your Simulation (${plan.presetLabel} mix), at your age that year. It uses that mix and today's assumptions, not your actual holdings then.`}
+                title={`The middle 90% of one year's return in your Simulation (${glidePathMixName(plan.presetLabel, plan.presetKey)}), at your age that year. It uses that mix and today's assumptions, not your actual holdings then.`}
               >
                 Plan&apos;s range
               </th>

@@ -21,6 +21,7 @@ export function useYearReturnRanges(years: number[]) {
   );
   return {
     presetLabel: data?.presetLabel ?? null,
+    presetKey: data?.presetKey ?? null,
     missingReason: data?.notConfigured
       ? MISSING_MESSAGE[data.notConfigured]
       : null,

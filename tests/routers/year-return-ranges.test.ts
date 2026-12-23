@@ -64,6 +64,7 @@ describe("computeYearReturnRanges", () => {
     const after = await ctx.caller.investments.computeYearReturnRanges(input);
     expect(after).toEqual({
       presetLabel: null,
+      presetKey: null,
       ranges: [],
       notConfigured: "no_asset_classes",
     });

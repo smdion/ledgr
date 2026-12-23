@@ -16,6 +16,10 @@ import {
   yourRateNote,
 } from "@/lib/config/display-labels/simulation";
 import {
+  glidePathMixName,
+  strategyRunNote,
+} from "@/lib/config/display-labels/glide-path-names";
+import {
   glidePathName,
   glidePathStocksText,
   SIMULATION_PRESET_LABELS,
@@ -238,6 +242,13 @@ describe("glide path names", () => {
 
   it("name Money Guy alone, with no stock share and no mix", () => {
     expect(glidePathStocksText("moneyGuy", 83.2)).toBe("Money Guy");
+    expect(glidePathMixName("Money Guy", "moneyGuy")).toBe("Money Guy");
+    expect(strategyRunNote("Money Guy", "moneyGuy")).toBe(
+      "Success and stability use the Money Guy, the one the Simulation runs on.",
+    );
+    expect(strategyRunNote("Balanced", "default")).toBe(
+      "Success and stability use the Balanced mix, the one the Simulation runs on.",
+    );
     expect(SIMULATION_BAR_LABELS.mix("Money Guy", "moneyGuy")).toBe(
       "Money Guy",
     );

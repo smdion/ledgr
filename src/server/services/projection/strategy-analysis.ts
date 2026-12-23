@@ -78,7 +78,6 @@ export async function computeStrategyComparison(
   const { growthModel } = payload;
   const simulation = simulationInputsOf(growthModel);
   const { mcGlidePath, preset, notConfigured } = simulation;
-
   const { settings, distributionTaxRates, baseEngineInput } = payload;
   const mcBaseEngineInput = await simulationEngineInput(
     ctx.db,
@@ -107,6 +106,7 @@ export async function computeStrategyComparison(
   // Outside the cache: its key can't see a dropped name or the pick run, and a row can predate planStart.
   const uncached = {
     presetLabel: preset.label,
+    presetKey: preset.key,
     notes: setupNotes([baseEngineInput], settingNotes),
     planStart: planStartOf(baseEngineInput.asOfDate),
   };

@@ -152,6 +152,7 @@ export const investmentComparisonRouter = createTRPCRouter({
       const simulation = simulationInputsOf(model);
       const none = (notConfigured: YearReturnRangesMissing) => ({
         presetLabel: null,
+        presetKey: null,
         ranges: [],
         notConfigured,
       });
@@ -172,6 +173,7 @@ export const investmentComparisonRouter = createTRPCRouter({
       });
       return {
         presetLabel: simulation.preset.label,
+        presetKey: simulation.preset.key,
         ranges: ranges.map((r) => ({
           year: r.age + birthYear,
           low: r.low,

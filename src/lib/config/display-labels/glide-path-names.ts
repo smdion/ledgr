@@ -25,3 +25,12 @@ export const glidePathName = (key: SimulationPresetKey) => {
  *  size, so a surface shows its name alone, no stock share and no "mix". */
 export const pickHasNoMixOfItsOwn = (key: SimulationPresetKey) =>
   GLIDE_PATH_PICKS[key].growsAt === "rule";
+
+/** A pick's name as a mix: "<name> mix", or the name alone for a pick with no mix of its own.
+ *  The Simulation bar and Strategy Comparison say it. */
+export const glidePathMixName = (name: string, key: SimulationPresetKey) =>
+  pickHasNoMixOfItsOwn(key) ? name : `${name} mix`;
+
+/** Strategy Comparison's note on what its Success and stability columns run on. */
+export const strategyRunNote = (name: string, key: SimulationPresetKey) =>
+  `Success and stability use the ${glidePathMixName(name, key)}, the one the Simulation runs on.`;

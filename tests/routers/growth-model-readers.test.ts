@@ -353,6 +353,8 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         const moneyGuy = await named("moneyGuy");
         expect(balanced.presetLabel).toBe("Balanced");
         expect(moneyGuy.presetLabel).toBe("Money Guy");
+        expect(balanced.presetKey).toBe("default");
+        expect(moneyGuy.presetKey).toBe("moneyGuy");
         expect(moneyGuy.strategies).toEqual(balanced.strategies);
       });
     });

@@ -762,7 +762,7 @@
       "useProjectionQueries": 603
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
-      "WithdrawalComparisonCard": 203
+      "WithdrawalComparisonCard": 202
     },
     "src/components/retirement/sections/income.tsx": {
       "IncomeSection": 156
