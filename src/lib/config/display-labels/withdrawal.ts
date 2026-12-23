@@ -8,9 +8,13 @@ export const WITHDRAWALS_START_LABEL = "Withdrawals start";
  *  Plans, the Coast FIRE card and the chat's readings all read it. */
 export const FIRST_YEAR_WITHDRAWAL_LABEL = "First-year withdrawal";
 
+/** What year 1's withdrawal is, for every help text that says it: the amount the plan sets, not
+ *  each way the engine sizes it (year-need.ts). One clause, so a caller can append to it. */
+export const FIRST_YEAR_WITHDRAWAL_BASIS =
+  "that year's spending less Social Security, plus the tax when the plan grosses up for taxes, or the amount your strategy sets from your balance when Social Security comes on top of it";
+
 /** What year 1's withdrawal is, in plain words. */
-export const FIRST_YEAR_WITHDRAWAL_TIP =
-  "Your first retirement year's withdrawal from retirement accounts, in today's dollars: that year's spending less Social Security, plus the tax on the withdrawal. It is not a safe-withdrawal rate, and it shows even when the plan fails. Later years can differ.";
+export const FIRST_YEAR_WITHDRAWAL_TIP = `Your first retirement year's withdrawal from retirement accounts, in today's dollars: ${FIRST_YEAR_WITHDRAWAL_BASIS}. It is not a safe-withdrawal rate, and it shows even when the plan fails. Later years can differ.`;
 
 /** The name of the first retirement year's draw as a share of the balance carried into it
  *  (yearOneRate): the Projection Health table's column, the plan settings reading and the

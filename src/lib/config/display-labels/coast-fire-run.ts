@@ -49,7 +49,8 @@ export const COAST_FIRE_RUN_LABELS = {
     retired: "Retired, success rate: ",
   },
   stopAtPickedAge: "At an age I pick",
-  /** The card's two lines under a headline: the plan's first-year withdrawal, then spending. */
+  /** The card's two lines under a headline: the first-year withdrawal of the Coast FIRE run
+   *  (coast-fire.ts resultFrom, not the plan's own run), then spending. */
   firstYear: {
     draw: (amount: number) =>
       `${formatCurrency(amount)} ${FIRST_YEAR_WITHDRAWAL_LABEL.toLowerCase()}`,

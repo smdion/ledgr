@@ -18,6 +18,7 @@ import { SIMULATION_BANDS } from "./simulation-runs";
 import {
   ANCHOR_RATE_LABEL,
   ANCHOR_RATE_TIP,
+  FIRST_YEAR_WITHDRAWAL_BASIS,
   FIRST_YEAR_WITHDRAWAL_LABEL,
 } from "./withdrawal";
 
@@ -56,7 +57,7 @@ export const OUTCOME_DISTRIBUTION = {
     `Outcome Distribution (${basis === "real" ? "today's $" : "nominal $"})`,
   withdrawalRow: {
     label: `${FIRST_YEAR_WITHDRAWAL_LABEL} (${MIDDLE_HALF.toLowerCase()}, today's $)`,
-    tip: "The first year that spends: its spending less Social Security, plus the tax on the withdrawal. Under strategies that start from your budget, every run starts from your budget.",
+    tip: `The first year that spends: ${FIRST_YEAR_WITHDRAWAL_BASIS}. Under strategies that start from your budget, every run starts from your budget.`,
   },
 } as const;
 
