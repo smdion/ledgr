@@ -33,4 +33,6 @@ export const glidePathMixName = (name: string, key: SimulationPresetKey) =>
 
 /** Strategy Comparison's note on what its Success and stability columns run on. */
 export const strategyRunNote = (name: string, key: SimulationPresetKey) =>
-  `Success and stability use the ${glidePathMixName(name, key)}, the one the Simulation runs on.`;
+  pickHasNoMixOfItsOwn(key)
+    ? `Success and stability use ${name}, as the Simulation does.`
+    : `Success and stability use the ${glidePathMixName(name, key)}, the one the Simulation runs on.`;

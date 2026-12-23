@@ -244,7 +244,7 @@ describe("glide path names", () => {
     expect(glidePathStocksText("moneyGuy", 83.2)).toBe("Money Guy");
     expect(glidePathMixName("Money Guy", "moneyGuy")).toBe("Money Guy");
     expect(strategyRunNote("Money Guy", "moneyGuy")).toBe(
-      "Success and stability use the Money Guy, the one the Simulation runs on.",
+      "Success and stability use Money Guy, as the Simulation does.",
     );
     expect(strategyRunNote("Balanced", "default")).toBe(
       "Success and stability use the Balanced mix, the one the Simulation runs on.",
