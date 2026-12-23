@@ -28,7 +28,7 @@ View only — unlock to edit
 When
 Retire?65Through?92SS Benefit?$2,000.00/moSS Start Age?67
 Spending
-Strategy?Spending DeclineSpending raiseFollow inflationBracket Ceiling?12%
+Strategy?Spending DeclineSpending raise?Follow inflationBracket Ceiling?12%
 Growth
 Inflation?3.00%
 Print Chart & Table

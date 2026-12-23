@@ -27,7 +27,7 @@ View only — unlock to edit
 When
 Retire?Sam48Alex46Through?Sam95Alex95Sam's SS?$2,400.00/moAlex's SS?$1,900.00/moSS Start Age?Sam67Alex67
 Spending
-Strategy?EndowmentSpending raiseFollow inflationBracket Ceiling?12%
+Strategy?EndowmentSpending raise?Follow inflationBracket Ceiling?12%
 Growth
 Inflation?0.00%
 Print Chart & Table

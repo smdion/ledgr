@@ -163,6 +163,13 @@ export const SOCIAL_SECURITY_NOT_SET = "Not set";
 /** What the spending raise grows under every strategy. */
 const RAISE_GROWS_BUDGET = `Under every strategy it grows the Retirement budget that "vs budget" measures against.`;
 
+/** A strategy whose spending skips the raise: how it grows instead, and the budget it grows. */
+const noRaiseHelp = (
+  strategyLabel: string,
+  use: Exclude<BudgetUse, "year_one_and_later">,
+) =>
+  `${strategyLabel}'s spending ${NO_RAISE_WORDS[use]}, not by this raise. ${RAISE_GROWS_BUDGET}`;
+
 /** The spending raise's help for the running strategy: how its spending meets inflation by the
  *  raise, with the plan's rate, or how it grows spending instead; then the budget it grows. */
 export const spendingRaiseHelp = (
@@ -170,11 +177,15 @@ export const spendingRaiseHelp = (
   strategyLabel: string,
   use: BudgetUse,
 ) =>
-  `${
-    use === "year_one_and_later"
-      ? `Your retirement spending grows by this much each year, in dollars, in place of inflation. Below inflation (${formatPercent(inflation, 2)}), your buying power falls each year; Follow inflation keeps it level. In the Simulation it moves with each year's inflation draw, so the gap holds. Typical: at or a little below inflation.`
-      : `${strategyLabel}'s spending ${NO_RAISE_WORDS[use]}, not by this raise.`
-  } ${RAISE_GROWS_BUDGET}`;
+  use === "year_one_and_later"
+    ? `Your retirement spending grows by this much each year, in dollars, in place of inflation. Below inflation (${formatPercent(inflation, 2)}), your buying power falls each year; Follow inflation keeps it level. In the Simulation it moves with each year's inflation draw, so the gap holds. Typical: at or a little below inflation. ${RAISE_GROWS_BUDGET}`
+    : noRaiseHelp(strategyLabel, use);
+
+/** The Spending raise chip's tip: spendingRaiseHelp, short for a strategy on the raise. */
+export const spendingRaiseChipTip = (strategyLabel: string, use: BudgetUse) =>
+  use === "year_one_and_later"
+    ? "How much spending grows each year once you retire, in place of Inflation. Below Inflation, buying power falls each year."
+    : noRaiseHelp(strategyLabel, use);
 
 /** Inflation's middle range of yearly draws in a Simulation run: the rate ± one spread. */
 export const inflationRangeText = (inflation: number, spread: number) =>

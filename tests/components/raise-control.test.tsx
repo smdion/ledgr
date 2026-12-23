@@ -9,6 +9,8 @@ import { SpendingRaiseSection } from "@/components/retirement/sections/spending-
 import { simulationSpendingRaise } from "@/components/retirement-projection/simulation/simulation-raise";
 import {
   inflationRangeText,
+  spendingRaiseChipTip,
+  spendingRaiseHelp,
   spendingRaiseText,
 } from "@/lib/config/display-labels/retirement-projection";
 import { inflationTileTip } from "@/lib/config/display-labels/simulation-results";
@@ -80,6 +82,20 @@ describe("Spending raise control", () => {
     fireEvent.change(input, { target: { value: "2.25" } });
     fireEvent.blur(input);
     expect(mutate.mock.calls[0]![0]).toMatchObject({ spendingRaise: "0.0225" });
+  });
+});
+
+describe("the Spending raise chip's tip", () => {
+  it("says what the raise does on the raise, and what the strategy does off it", () => {
+    expect(spendingRaiseChipTip("Fixed", "year_one_and_later")).toBe(
+      "How much spending grows each year once you retire, in place of Inflation. Below Inflation, buying power falls each year.",
+    );
+    expect(spendingRaiseChipTip("VPW", "reference")).toBe(
+      spendingRaiseHelp(0.03, "VPW", "reference"),
+    );
+    expect(spendingRaiseChipTip("VPW", "reference")).toMatch(
+      /^VPW's spending is sized from your balance, not by this raise\. Under every strategy/,
+    );
   });
 });
 

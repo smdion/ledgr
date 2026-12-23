@@ -28,7 +28,7 @@ View only — unlock to edit
 When
 Retire?Jordan60Riley60Through?Jordan95Riley95Jordan's SS?$3,200.00/moRiley's SS?$2,200.00/moSS Start Age?Jordan67Riley67
 Spending
-Strategy?Variable Percentage (VPW)Spending raiseFollow inflationBracket Ceiling?12%
+Strategy?Variable Percentage (VPW)Spending raise?Follow inflationBracket Ceiling?12%
 Growth
 Inflation?3.00%
 Print Chart & Table
