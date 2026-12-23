@@ -23,14 +23,14 @@ vs $43,800.00 spending
 Simulated: not run yet
 Run
 The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about 8.1%, from market history. Both include inflation.
-Profile— what you planned·Current Retirement
+Profile— your saved settings·Current Retirement
 View only — unlock to edit
 When
-Retire65Through?92SS Benefit$2,000.00/moSS Start Age67
+Retire?65Through?92SS Benefit?$2,000.00/moSS Start Age?67
 Spending
-StrategySpending DeclineSpending raiseFollow inflationBracket Ceiling?12%
+Strategy?Spending DeclineSpending raiseFollow inflationBracket Ceiling?12%
 Growth
-Inflation3.00%
+Inflation?3.00%
 Print Chart & Table
 Print Full Report
 Simulation— what was run

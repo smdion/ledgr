@@ -23,7 +23,7 @@ import { BudgetPushYnabModal } from "@/components/budget/budget-push-ynab-modal"
 import { BudgetPullYnabModal } from "@/components/budget/budget-pull-ynab-modal";
 import { BudgetSummaryBar } from "@/components/budget/budget-summary-bar";
 import { ExtraPaycheckBudgetNote } from "@/components/budget/extra-paycheck-budget-note";
-import { EditLockToggle } from "@/components/ui/edit-lock-toggle";
+import { ProfileLockToggle } from "@/components/ui/edit-lock-toggle";
 import { useBudgetProfileMutations } from "@/components/budget/use-budget-profile-mutations";
 import {
   useActiveBudgetColumn,
@@ -295,7 +295,7 @@ export function BudgetContent() {
             </>
           }
         >
-          <EditLockToggle
+          <ProfileLockToggle
             locked={!editMode}
             onToggle={toggleEditMode}
             disabled={!canEdit || updateBatch.isPending}

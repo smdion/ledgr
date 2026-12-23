@@ -126,7 +126,7 @@ export function readPick(profile: { glidePath: string } | undefined) {
   const pick = glidePathKey.safeParse(stored);
   const pickNote =
     profile && !pick.success
-      ? `This profile's glide path "${stored}" is not one this version knows, so it uses ${SIMULATION_PRESET_LABELS[DEFAULT_SIMULATION.preset]}.`
+      ? `This profile's glide path "${stored}" is not one this version knows, so it runs on ${SIMULATION_PRESET_LABELS[DEFAULT_SIMULATION.preset]}.`
       : null;
   return {
     glidePath: pick.data ?? DEFAULT_SIMULATION.preset,

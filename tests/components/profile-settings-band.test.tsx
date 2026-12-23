@@ -12,7 +12,7 @@ let locked = false;
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 vi.mock("@/components/ui/edit-lock-toggle", () => ({
   EDIT_LOCK_KEYS: { profileEditLocked: "profile-edit-locked" },
-  EditLockToggle: () => null,
+  ProfileLockToggle: () => null,
   useEditLock: () => [locked, vi.fn()],
 }));
 vi.mock("@/lib/trpc", async () => ({
@@ -96,7 +96,7 @@ describe("ProfileSettingsBand", () => {
     const text = container.textContent!;
     const at = [
       "Profile",
-      "what you planned",
+      "your saved settings",
       "Plan",
       "When",
       "Retire",

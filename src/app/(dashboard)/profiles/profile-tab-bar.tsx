@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { EditLockToggle } from "@/components/ui/edit-lock-toggle";
+import { ProfileLockToggle } from "@/components/ui/edit-lock-toggle";
 import { Tabs } from "@/components/ui/tabs";
 import {
   PROFILE_TABS,
@@ -34,7 +34,7 @@ export function ProfileTabBar({
         ).map((t) => ({ value: t.key, label: t.label }))}
       />
       {activeTab !== "whatif" && activeTab !== "plans" && (
-        <EditLockToggle
+        <ProfileLockToggle
           className="ml-auto"
           locked={locked}
           onToggle={onToggleLock}

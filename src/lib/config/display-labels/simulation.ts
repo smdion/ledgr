@@ -122,7 +122,7 @@ export const glidePathDescription = (preset: SimulationPresetKey) =>
  *  its tip and the link to Custom's rows. */
 export const MIX_CHIP_LABELS = {
   mix: "Mix",
-  tip: "Your glide path: the mix of investments by age. The Simulation draws each year's returns from this mix. The Money Guy pick grows at Money Guy's yearly rates and takes its swings from Balanced. The Fixed-return plan grows at your growth rate table.",
+  tip: "Your glide path: how your money is split among investments at each age. The Simulation draws each year's returns from it. Money Guy grows at Money Guy's rates, with Balanced's swings. The Fixed-return plan grows at your Growth rates.",
   editCustom: "Edit Custom glide path",
   builtInEditedInSettings: "Built-in mixes are edited in Settings",
 } as const;
@@ -138,15 +138,15 @@ export const CLASS_TABLE_HEADERS = [
 /** The profile's Returns pick, beside its Mix: where the Simulation takes each class's growth. */
 export const RETURNS_PICK_LABELS = {
   returns: "Returns",
-  tip: "Where the Simulation takes each asset class's growth above inflation. Your plan's inflation goes on top.",
+  tip: "Where the Simulation gets each asset class's growth and swings, above inflation. Vanguard expects less from US stocks and more from international stocks, bonds and cash. The Fixed-return plan doesn't use this.",
   sources: {
     history: `Market history (${HISTORY_FIRST_YEAR}–${HISTORY_LAST_YEAR})`,
-    forecast: "Vanguard's forecast (more cautious)",
+    forecast: "Vanguard's forecast",
   } satisfies Record<ReturnSource, string>,
   unusedBecause: {
-    ownRates: "Not used: Money Guy uses its own growth rates.",
+    ownRates: "Not used: Money Guy grows at its own rates.",
     centred:
-      "Not used: the Simulation centres on your growth rates (Settings).",
+      "Not used: the Simulation is centred on your Growth rates (Settings → Growth and glide paths).",
   },
   /** What the Simulation bar names instead while the run doesn't take the pick. */
   centredOn: {

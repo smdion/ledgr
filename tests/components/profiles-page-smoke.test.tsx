@@ -91,7 +91,9 @@ describe("Profiles page", () => {
     ["retirement", "scenario"],
   ] as const)("locks %s to the %s permission", async (tab, permission) => {
     const unlock = () =>
-      screen.queryAllByRole("button", { name: "Unlock to edit" }).length;
+      screen.queryAllByRole("button", {
+        name: "Unlock profile editing on every page",
+      }).length;
     const others: Permission[] = ["budget", "brokerage"];
     await open(tab, others);
     expect(unlock()).toBe(0);
@@ -104,18 +106,24 @@ describe("Profiles page", () => {
     await open(tab);
     const bar = screen.getAllByRole("tablist")[0]!.parentElement!;
     expect(
-      within(bar).queryByRole("button", { name: "Unlock to edit" }),
+      within(bar).queryByRole("button", {
+        name: "Unlock profile editing on every page",
+      }),
     ).toBeNull();
   });
 
   it("keeps the padlock's state in the browser", async () => {
     await open("salary");
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Unlock to edit" })[0]!,
+      screen.getAllByRole("button", {
+        name: "Unlock profile editing on every page",
+      })[0]!,
     );
     expect(localStorage.getItem("ledgr:budget:locked")).toBe("false");
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Lock editing" })[0]!,
+      screen.getAllByRole("button", {
+        name: "Lock profile editing on every page",
+      })[0]!,
     );
     expect(localStorage.getItem("ledgr:budget:locked")).toBe("true");
   });

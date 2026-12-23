@@ -52,12 +52,12 @@ export function AssetClassFiguresText() {
         {HISTORY_FIRST_YEAR} to {HISTORY_LAST_YEAR}: each class&apos;s
         compounded growth above US consumer prices. It is the default.
         Vanguard&apos;s 30-year forecasts, {CLASS_FORECAST_SOURCE.date}, are the
-        more cautious choice. Half of Vanguard&apos;s simulated futures did
-        better, half worse. Vanguard publishes them including 2.0% inflation,
-        and Ledgr takes that out first. Either way your plan&apos;s own
-        inflation goes on top. Each Retirement Profile picks one under Returns,
-        beside its Mix. Your values are in Simulation Assumptions on the
-        Retirement page.
+        other choice. They are lower for US stocks and higher for most other
+        classes. Half of Vanguard&apos;s simulated futures did better, half
+        worse. Vanguard publishes them including 2.0% inflation, and Ledgr takes
+        that out first. Either way your plan&apos;s own inflation goes on top.
+        Each Retirement Profile picks one under Returns, beside its Mix. Your
+        values are in Simulation Assumptions on the Retirement page.
       </p>
     </>
   );

@@ -44,7 +44,11 @@ describe("Budget page", () => {
   it("opens editing with the padlock, and adds a category", async () => {
     await page.mount();
     expect(screen.queryByRole("button", { name: "+ New Category" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Unlock to edit" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Unlock profile editing on every page",
+      }),
+    );
     expect(localStorage.getItem("ledgr:budget:locked")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "+ New Category" }));
     fireEvent.change(screen.getByLabelText("New category name"), {

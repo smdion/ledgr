@@ -50,7 +50,7 @@ import { useUpdatePlannedTx } from "@/components/savings/use-update-planned-tx";
 import { buildSavingsPool } from "@/lib/pure/savings/savings-capacity";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import {
-  EditLockToggle,
+  ProfileLockToggle,
   EDIT_LOCK_KEYS,
   useEditLock,
 } from "@/components/ui/edit-lock-toggle";
@@ -382,7 +382,7 @@ export function SavingsContent() {
                   />
                   {editTab === "allocations" && (
                     <div className="ml-auto pr-2">
-                      <EditLockToggle
+                      <ProfileLockToggle
                         locked={savingsAllocationsLocked}
                         onToggle={toggleSavingsAllocationsLocked}
                         disabled={!canEdit}

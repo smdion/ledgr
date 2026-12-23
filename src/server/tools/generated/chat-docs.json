@@ -3265,7 +3265,7 @@
       "section": "Technical Details",
       "heading": "Asset class parameters",
       "text": [
-        "Market history is Ledgr's own calculation from public market data, 1961 to 2026: each class's compounded growth above US consumer prices. It is the default. Vanguard's 30-year forecasts, October 31, 2026, are the more cautious choice. Half of Vanguard's simulated futures did better, half worse. Vanguard publishes them including 2.0% inflation, and Ledgr takes that out first. Either way your plan's own inflation goes on top. Each Retirement Profile picks one under Returns, beside its Mix. Your values are in Simulation Assumptions on the Retirement page."
+        "Market history is Ledgr's own calculation from public market data, 1961 to 2026: each class's compounded growth above US consumer prices. It is the default. Vanguard's 30-year forecasts, October 31, 2026, are the other choice. They are lower for US stocks and higher for most other classes. Half of Vanguard's simulated futures did better, half worse. Vanguard publishes them including 2.0% inflation, and Ledgr takes that out first. Either way your plan's own inflation goes on top. Each Retirement Profile picks one under Returns, beside its Mix. Your values are in Simulation Assumptions on the Retirement page."
       ]
     },
     {

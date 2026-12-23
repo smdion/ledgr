@@ -2,6 +2,7 @@
 
 import { Fragment } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { PROFILE_PANEL_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import { ChipEdit, ChipPeople, SettingChip } from "./setting-chip";
 
 type AgeField = "retirementAge" | "endAge" | "ssStartAge";
@@ -45,12 +46,9 @@ export function PersonAgeInputs<F extends AgeField>({
   ));
 }
 
-/** The same ages as one Profile settings chip. */
-export function PersonAgeChip<F extends AgeField>({
-  label,
-  tip,
-  ...age
-}: AgeProps<F> & { label: string; tip?: string }) {
+/** The same ages as one Profile settings chip, named and explained by its field. */
+export function PersonAgeChip<F extends AgeField>(age: AgeProps<F>) {
+  const { label, tip } = PROFILE_PANEL_LABELS.ages[age.field];
   return (
     <SettingChip label={label} tip={tip}>
       <ChipPeople people={age.people}>

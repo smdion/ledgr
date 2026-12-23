@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
 import {
-  EditLockToggle,
+  ProfileLockToggle,
   EDIT_LOCK_KEYS,
   useEditLock,
 } from "@/components/ui/edit-lock-toggle";
@@ -139,7 +139,7 @@ export function ProfileSettingsBand({
       <ControlZone
         tone="profile"
         title={PROFILE_PANEL_LABELS.title}
-        why={PROFILE_PANEL_LABELS.why}
+        why={PROFILE_PANEL_LABELS.why[editable ? "editing" : "viewing"]}
         name={
           <ProfilePicker
             profiles={profiles}
@@ -150,7 +150,7 @@ export function ProfileSettingsBand({
           />
         }
         aside={
-          <EditLockToggle
+          <ProfileLockToggle
             locked={locked}
             onToggle={toggleLock}
             disabled={!admin}
@@ -159,7 +159,6 @@ export function ProfileSettingsBand({
       >
         <SettingRow label={PROFILE_PANEL_LABELS.rows.when}>
           <PersonAgeChip
-            label="Retire"
             people={people}
             field="retirementAge"
             onSave={(personId, retirementAge) =>
@@ -168,8 +167,6 @@ export function ProfileSettingsBand({
             isEditable={editable}
           />
           <PersonAgeChip
-            label="Through"
-            tip="How long your money needs to last. Higher = more safety margin."
             people={people}
             field="endAge"
             onSave={(personId, endAge) =>
@@ -181,6 +178,7 @@ export function ProfileSettingsBand({
             <SettingChip
               key={p.personId}
               label={people.length > 1 ? `${p.name}'s SS` : "SS Benefit"}
+              tip={PROFILE_PANEL_LABELS.tips.socialSecurity}
             >
               <ChipEdit
                 value={p.socialSecurityMonthly ?? ""}
@@ -200,7 +198,6 @@ export function ProfileSettingsBand({
             </SettingChip>
           ))}
           <PersonAgeChip
-            label="SS Start Age"
             people={people}
             field="ssStartAge"
             onSave={(personId, ssStartAge) =>

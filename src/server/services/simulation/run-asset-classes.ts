@@ -29,7 +29,7 @@ function readReturnSource(profile: { returnSource: string } | undefined) {
     returnSource: read.data ?? "history",
     sourceNote: read.success
       ? null
-      : `This profile's returns "${profile?.returnSource}" are not a choice this version knows, so it uses market history.`,
+      : `This profile's returns "${profile?.returnSource}" are not a choice this version knows, so it runs on market history.`,
   };
 }
 

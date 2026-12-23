@@ -31,7 +31,7 @@ import { ContributionSnapshot } from "@/components/contributions/contribution-sn
 import type { RawDeduction, RawContrib } from "@/components/paycheck/types";
 import { usePaycheckPersonViews } from "@/lib/hooks/use-paycheck-person-views";
 import {
-  EditLockToggle,
+  ProfileLockToggle,
   EDIT_LOCK_KEYS,
   useEditLock,
 } from "@/components/ui/edit-lock-toggle";
@@ -276,7 +276,7 @@ export function PaycheckContent() {
               .join(" and ")}
           </span>
         )}
-        <EditLockToggle
+        <ProfileLockToggle
           locked={profileLocked}
           onToggle={toggleProfileLock}
           disabled={!canEditProfiles && !isAdmin(user)}

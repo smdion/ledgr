@@ -167,7 +167,7 @@ describe("ProfileGrowthCard", () => {
     const view = render(card(model));
     const returns = screen.getByRole("radiogroup", { name: "Returns" });
     expect(returns).toHaveTextContent("Market history (1961–2026)");
-    fireEvent.click(screen.getByText("Vanguard's forecast (more cautious)"));
+    fireEvent.click(screen.getByText("Vanguard's forecast"));
     expect(onPickReturns).toHaveBeenCalledWith("forecast");
     view.rerender(
       card({
@@ -177,10 +177,10 @@ describe("ProfileGrowthCard", () => {
       }),
     );
     expect(
-      screen.getByText("Not used: Money Guy uses its own growth rates."),
+      screen.getByText("Not used: Money Guy grows at its own rates."),
     ).toBeTruthy();
     onPickReturns.mockClear();
-    fireEvent.click(screen.getByText("Vanguard's forecast (more cautious)"));
+    fireEvent.click(screen.getByText("Vanguard's forecast"));
     expect(onPickReturns).not.toHaveBeenCalled();
   });
 

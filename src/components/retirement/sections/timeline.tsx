@@ -9,6 +9,7 @@ import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Toggle } from "@/components/ui/toggle";
 import { WITHDRAWALS_START_LABEL } from "@/lib/config/display-labels/withdrawal";
+import { PROFILE_PANEL_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import { planYear } from "@/lib/utils/plan-year";
 import { PersonAgeInputs } from "./person-age-inputs";
 import type { Settings, PerPersonSettings, IsEditable } from "./types";
@@ -128,7 +129,7 @@ export function TimelineSection({
         <div>
           <span className="text-muted">
             Projection Through
-            <HelpTip text="How long your money needs to last. Higher = more safety margin." />
+            <HelpTip text={PROFILE_PANEL_LABELS.ages.endAge.tip} />
           </span>
           <div className="flex flex-wrap items-baseline gap-x-1 font-medium">
             <PersonAgeInputs

@@ -9,6 +9,8 @@ import {
 } from "@/lib/constants";
 import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
+import { SS_CLAIMING_AGES } from "@/lib/config/social-security";
+import { WITHDRAWAL_STRATEGY_NAMES } from "@/lib/config/withdrawal-strategy-names";
 import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
 import type { BudgetUse } from "@/lib/config/withdrawal-strategies";
 import {
@@ -182,8 +184,33 @@ export const inflationRangeText = (inflation: number, spread: number) =>
  *  Retirement Profile's own settings, under its name, in three labelled rows. */
 export const PROFILE_PANEL_LABELS = {
   title: "Profile",
-  why: "what you planned",
+  /** Each chip saves as it is edited: no draft, no Save. */
+  why: {
+    viewing: "your saved settings",
+    editing: "your saved settings; each change saves at once",
+  },
   rows: { when: "When", spending: "Spending", growth: "Growth" },
+  /** Each person's age chips, by the field each edits. */
+  ages: {
+    retirementAge: {
+      label: "Retire",
+      tip: "The age each person stops working. Withdrawals start when the last person with a job stops.",
+    },
+    endAge: {
+      label: "Through",
+      tip: "The age your money must last to. The plan runs until everyone has reached theirs. A later age is safer.",
+    },
+    ssStartAge: {
+      label: "SS Start Age",
+      tip: `The age each benefit starts, ${SS_CLAIMING_AGES.min} to ${SS_CLAIMING_AGES.max}. With a PIA set, a later start pays more. Without one, your typed amount isn't adjusted for age.`,
+    },
+  },
+  tips: {
+    socialSecurity: `Monthly benefit in today's dollars, from ssa.gov. It grows with Inflation. With a PIA set on ${RETIREMENT_PROFILE_PLACE}, the PIA sets the benefit instead.`,
+    strategy: `How each year's spending is set. ${WITHDRAWAL_STRATEGY_NAMES.fixed.label} spends your Retirement budget, grown by the Spending raise. Each other strategy sets spending by its own rule: a cut after losses, a share of your balance, or a step down with age.`,
+    inflation:
+      "Prices rise this much a year: spending, tax brackets and Social Security grow with it. A Spending raise replaces it for the Retirement budget. The Simulation draws each year's rate around it.",
+  },
 } as const;
 
 /** The fixed-return Projection's name, beside the Simulation's: every screen, note and chat
@@ -220,7 +247,7 @@ export const YEAR_READING_LABELS = {
     return: "Return",
     inflation: "Inflation",
     salaryRaise: RAISE_WORDS.salary,
-    spendingRaise: `${RAISE_WORDS.spending} ${RAISE_WORDS.inDollars}`,
+    spendingRaise: `${RAISE_WORDS.spending} ${RAISE_WORDS.inPlaceOfInflation}`,
   },
   exampleRuns: {
     low: `Example run: ${RUN_ENDS.low}`,

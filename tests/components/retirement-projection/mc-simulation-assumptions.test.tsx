@@ -157,7 +157,7 @@ describe("SimulationAssumptions — the anchor rate under Guardrails", () => {
 
 describe("SimulationAssumptions — the Spending raise in the Stochastic Inflation tip", () => {
   it.each([
-    [true, /moves with it: 3\.0% a year \(in dollars\)\./],
+    [true, /moves with it: 3\.0% a year \(in place of inflation\)\./],
     [false, /moves with it: Follow inflation\./],
   ])("raise set %s", (spendingRaiseSet, text) => {
     render(

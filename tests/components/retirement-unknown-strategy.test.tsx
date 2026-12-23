@@ -38,7 +38,7 @@ vi.mock("@/components/dashboard/utils", () => ({
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 vi.mock("@/components/ui/edit-lock-toggle", () => ({
   EDIT_LOCK_KEYS: { profileEditLocked: "profile-edit-locked" },
-  EditLockToggle: () => null,
+  ProfileLockToggle: () => null,
   useEditLock: () => [false, vi.fn()],
 }));
 vi.mock("@/lib/hooks/use-debounced-value", () => ({
@@ -110,7 +110,7 @@ const metadataWith = (withdrawalStrategy: string) => ({
 });
 
 const NOTE =
-  "Your saved strategy (retired_strategy) isn't one Ledgr has now; pick one.";
+  "Your saved strategy (retired_strategy) isn't one Ledgr has now, so the plan runs Fixed Real. Pick one.";
 
 /** The select holding the strategy options. */
 function strategySelect(): HTMLSelectElement {

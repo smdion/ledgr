@@ -2,29 +2,47 @@
 
 import { Lock, LockOpen } from "lucide-react";
 import { useLocalBoolean } from "@/lib/hooks/use-local-storage";
+import {
+  EDIT_LOCK_STATE_WORDS,
+  EDIT_LOCK_WORDS,
+  type EditLockWords,
+} from "@/lib/config/display-labels/edit-lock";
 
-/**
- * The padlock edit lock shared by every in-place-editable table/panel. Locked is the default: a
- * panel opens read-only until the user unlocks it.
- */
-export function EditLockToggle({
-  locked,
-  onToggle,
-  disabled,
-  className = "",
-}: {
+type ToggleProps = {
   locked: boolean;
   onToggle: () => void;
   /** Pass `!canEdit`: renders a static lock with a tooltip explaining why, not the toggle. */
   disabled?: boolean;
   /** Placement classes from the parent. */
   className?: string;
-}) {
+};
+
+/** A panel's own padlock: it locks only what it sits on. */
+export const EditLockToggle = (props: ToggleProps) => (
+  <LockToggle {...props} words={EDIT_LOCK_WORDS.own} />
+);
+
+/** The padlock of EDIT_LOCK_KEYS.profileEditLocked, on every page that edits profiles. */
+export const ProfileLockToggle = (props: ToggleProps) => (
+  <LockToggle {...props} words={EDIT_LOCK_WORDS.profileEditLocked} />
+);
+
+/**
+ * The padlock edit lock of every in-place-editable table/panel, in its lock's words. Locked is
+ * the default: a panel opens read-only until the user unlocks it.
+ */
+function LockToggle({
+  locked,
+  onToggle,
+  disabled,
+  className = "",
+  words,
+}: ToggleProps & { words: EditLockWords }) {
   if (disabled) {
     return (
       <span
-        title="Only admins can edit — you can still view everything"
-        aria-label="Only admins can edit"
+        title={EDIT_LOCK_STATE_WORDS.noPermission}
+        aria-label={EDIT_LOCK_STATE_WORDS.noPermission}
         className={`text-faint shrink-0 ${className}`}
       >
         <Lock className="h-3.5 w-3.5" />
@@ -37,8 +55,8 @@ export function EditLockToggle({
     <button
       type="button"
       onClick={onToggle}
-      title={locked ? "Unlock to edit" : "Lock editing"}
-      aria-label={locked ? "Unlock to edit" : "Lock editing"}
+      title={locked ? words.unlock : words.lock}
+      aria-label={locked ? words.unlock : words.lock}
       className={`text-caption inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 whitespace-nowrap transition-colors ${className} ${
         locked
           ? "text-faint hover:text-primary"
@@ -50,7 +68,11 @@ export function EditLockToggle({
       ) : (
         <LockOpen className="h-3.5 w-3.5" />
       )}
-      <span>{locked ? "View only — unlock to edit" : "Editing"}</span>
+      <span>
+        {locked
+          ? EDIT_LOCK_STATE_WORDS.viewOnly
+          : EDIT_LOCK_STATE_WORDS.editing}
+      </span>
     </button>
   );
 }

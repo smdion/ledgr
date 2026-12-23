@@ -66,7 +66,7 @@ export const PLAN_SETTINGS_MEANINGS = {
     calculation: "ENG-09",
   },
   spendingRaise: {
-    label: `${RAISE_WORDS.spending} ${RAISE_WORDS.inDollars}`,
+    label: `${RAISE_WORDS.spending} ${RAISE_WORDS.inPlaceOfInflation}`,
     means:
       "How fast the Retirement budget grows each year in retirement, in dollars, in place of inflation. Not an inflation rate. Spending itself grows by it only under a strategy that raises the year before's spending by the Spending raise. Under any other strategy, the budget is what that spending is measured against. \"follows inflation\": the budget grows with the plan's inflation.",
     calculation: "ENG-09",

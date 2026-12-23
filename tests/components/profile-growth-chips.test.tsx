@@ -71,9 +71,11 @@ describe("ProfileGrowthChips", () => {
     expect(screen.getByText("Mix")).toBeTruthy();
     const [mixTip, returnsTip] = screen.getAllByTestId("tip");
     expect(mixTip).toHaveTextContent(
-      "The Fixed-return plan grows at your growth rate table.",
+      "The Fixed-return plan grows at your Growth rates.",
     );
-    expect(returnsTip).toHaveTextContent("Your plan's inflation goes on top.");
+    expect(returnsTip).toHaveTextContent(
+      "The Fixed-return plan doesn't use this.",
+    );
     expect(screen.getByText("Market history (1961–2026)")).toBeTruthy();
     expect(
       screen.getByText(`${name.conservative} · 63% stocks now`),
@@ -139,10 +141,7 @@ describe("ProfileGrowthChips while editing", () => {
     expect(returns).toHaveValue("history");
     expect(
       Array.from(returns.querySelectorAll("option")).map((o) => o.textContent),
-    ).toEqual([
-      "Market history (1961–2026)",
-      "Vanguard's forecast (more cautious)",
-    ]);
+    ).toEqual(["Market history (1961–2026)", "Vanguard's forecast"]);
     fireEvent.change(returns, { target: { value: "forecast" } });
     expect(mutationCalls("growthModel.setReturnSource")).toEqual([
       { retirementProfileId: 3, returnSource: "forecast" },
@@ -155,7 +154,7 @@ describe("ProfileGrowthChips while editing", () => {
     edit();
     expect(screen.getByRole("combobox", { name: "Returns" })).toBeDisabled();
     expect(
-      screen.getByText(/the Simulation centres on your growth rates/),
+      screen.getByText(/the Simulation is centred on your Growth rates/),
     ).toBeTruthy();
   });
 

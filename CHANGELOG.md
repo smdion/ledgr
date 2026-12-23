@@ -151,7 +151,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
   - If Ledgr refuses to close the year, the review shows why. The message was hidden behind the window.
 - **Historical keeps the year that just ended until you close it,** marked "Not closed yet". From January 1, that year had no row. Its account balances are the year's own. Its cash, home value and other debts are what Ledgr has now, until you close it. The year needs accounts on Performance to appear.
 - **A year's gross income can be left unknown.** The Wealth Score, AAW Score and contribution rates that need it show a dash, and Net Worth names the year. An admin can blank a past year's gross income on Historical. Years stored with $0 stay at $0.
-- **Each Retirement Profile picks its returns,** beside its Mix: "Market history (1961–2026)", the default, or "Vanguard's forecast (more cautious)". Money Guy, and a Simulation centred on your growth rates, don't use it.
+- **Each Retirement Profile picks its returns,** beside its Mix: "Market history (1961–2026)", the default, or "Vanguard's forecast". Money Guy, and a Simulation centred on your growth rates, don't use it.
 - **The Simulation bar shows growth from now to your plan's last year,** beside today's growth. It compounds a typical run's rate for each year, so a mix that shifts to bonds reads lower.
 - **Savings advice that names a monthly amount says whether it fits your budget.** For example: "Fits your monthly budget, which leaves $1,500.00 before savings goals." If it doesn't fit, the note says how much you are short. It shows on Recommendations, Milestones and Contributions. A contribution you pay from the bank counts only if your budget has a line for it.
 
