@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.11
 
-## [0.11.4] - 2026-12-21
+## [0.11.4] - 2026-12-24
 
 v0.11.4 adds one window that closes a year, and keeps last year on Historical until you close it. It also corrects figures on Contributions, Budget, Savings, Relocation, Net Worth, House and Retirement. The Simulation's returns and correlations now come from market history, 1961 to 2026. Your plan's inflation goes on top of each return. Most success rates rise. Each Retirement Profile can pick Vanguard's forecast instead. **It upgrades from v0.11.3 only.** If you run an older version, start v0.11.3 once first. Read Upgrading, just below, before you update.
 
