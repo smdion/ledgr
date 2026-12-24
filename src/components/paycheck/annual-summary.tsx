@@ -2,7 +2,7 @@
 
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
-import { PAYCHECK_TIPS } from "@/lib/config/display-labels/pay";
+import { PAYCHECK_TIPS } from "@/lib/config/display-labels/pay-help";
 import { FieldRow } from "@/components/ui/field-row";
 import { SectionHeader } from "./section-header";
 import type { PaycheckResult, ViewMode } from "./types";

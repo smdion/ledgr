@@ -35,7 +35,7 @@ import {
   UnreadableNote,
 } from "./integrations/connection-card";
 import { SyncBehaviorSettings } from "./integrations/sync-behavior";
-import { SERVICE_CREDENTIAL_FIELDS } from "@/lib/config/display-labels/budget-api";
+import { SERVICE_CREDENTIAL_FIELDS } from "@/lib/config/display-labels/integrations";
 
 function ServiceCard({
   service,

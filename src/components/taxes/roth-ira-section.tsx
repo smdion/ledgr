@@ -13,10 +13,12 @@ import { useRothIra } from "@/lib/hooks/use-roth-ira";
 import type { PaycheckSummaryQuery } from "@/lib/hooks/use-household-income-summary";
 import {
   filingStatusLabel,
-  ROTH_IRA_INCOME_BASIS_TEXT as BASIS_TEXT,
   UNTIL_FILING_DEADLINE,
-  WAGE_AGI_TIP,
 } from "@/lib/config/display-labels";
+import {
+  ROTH_IRA_INCOME_BASIS_TEXT as BASIS_TEXT,
+  WAGE_AGI_TIP,
+} from "@/lib/config/display-labels/contribution-help";
 import { ROTH_IRA_MFS_PHASEOUT } from "@/lib/config/tax-params";
 import { rothIraAdvice } from "@/lib/pure/contributions/roth-ira-advice";
 import { OtherJobsNotes } from "@/components/taxes/other-jobs-note";

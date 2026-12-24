@@ -9,7 +9,7 @@ import {
   DEDUCTION_PRESETS,
   deductionPresetFor,
 } from "@/lib/config/paycheck-presets";
-import { DEDUCTION_ACRONYMS } from "@/lib/config/display-labels/pay";
+import { DEDUCTION_ACRONYMS } from "@/lib/config/display-labels/pay-help";
 
 export const deductionDisplayName = (name: string) =>
   DEDUCTION_ACRONYMS[name.toLowerCase()] ?? name;

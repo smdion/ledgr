@@ -8,7 +8,7 @@
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
-import { PERFORMANCE_TIPS } from "@/lib/config/display-labels/performance";
+import { PERFORMANCE_TIPS } from "@/lib/config/display-labels/performance-tips";
 import { formatPercent } from "@/lib/utils/format";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { realizedVsAssumed } from "@/lib/pure/investments/realized-vs-assumed";

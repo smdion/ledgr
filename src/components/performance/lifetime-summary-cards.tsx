@@ -5,7 +5,7 @@ import React from "react";
 import { Card, Metric } from "@/components/ui/card";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
-import { PERFORMANCE_TIPS } from "@/lib/config/display-labels/performance";
+import { PERFORMANCE_TIPS } from "@/lib/config/display-labels/performance-tips";
 import type { LifetimeTotals } from "./types";
 
 type LifetimeSummaryCardsProps = {

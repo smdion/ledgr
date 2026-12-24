@@ -5,10 +5,10 @@ import { useRothIra } from "@/lib/hooks/use-roth-ira";
 import { useHouseholdIncomeSummary } from "@/lib/hooks/use-household-income-summary";
 import { rothIraAdvice } from "@/lib/pure/contributions/roth-ira-advice";
 import {
-  ROTH_IRA_SHORT_VERDICTS as SHORT_VERDICT,
   ROTH_IRA_STEP_SHORT_LABELS,
   UNTIL_FILING_DEADLINE,
 } from "@/lib/config/display-labels";
+import { ROTH_IRA_SHORT_VERDICTS as SHORT_VERDICT } from "@/lib/config/display-labels/contribution-help";
 
 /**
  * One line for the Household Income card: Roth IRA MAGI and, in a few words,

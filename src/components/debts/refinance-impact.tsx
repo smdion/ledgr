@@ -5,7 +5,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
 import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import { HelpTip } from "@/components/ui/help-tip";
-import { LOAN_TIPS } from "@/lib/config/display-labels/debts";
+import { LOAN_TIPS } from "@/lib/config/display-labels/debt-help";
 import type { LoanSummary, LoanHistoryEntry } from "./types";
 
 function formatDuration(months: number): string {

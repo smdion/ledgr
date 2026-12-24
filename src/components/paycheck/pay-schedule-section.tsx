@@ -3,7 +3,7 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { FieldRow } from "@/components/ui/field-row";
 import { HelpTip } from "@/components/ui/help-tip";
-import { PAY_SCHEDULE_TIPS } from "@/lib/config/display-labels/pay";
+import { PAY_SCHEDULE_TIPS } from "@/lib/config/display-labels/pay-help";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   PAY_WEEK_LABELS,

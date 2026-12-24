@@ -1,28 +1,6 @@
-// Budget API labels: the connected provider's name in sync messages and its credential form.
+// Budget API labels: the connected provider's name in sync messages.
 
 import { BUDGET_SERVICES, isBudgetApiService } from "../budget-apps";
-
-/** Credential-form field labels/placeholders per service (the forms themselves differ). */
-export const SERVICE_CREDENTIAL_FIELDS = {
-  ynab: {
-    token: { label: "Personal Access Token", placeholder: "Enter YNAB token" },
-    budget: { label: "Budget" },
-  },
-  actual: {
-    url: {
-      label: "Server URL",
-      placeholder: "https://actual.example.com",
-      help: "The address Ledgr's server uses to call the Actual API directly — often an internal/LAN address, and commonly different from what you'd type in a browser (reverse proxy, SSO, etc. can sit in front of the public one).",
-    },
-    apiKey: { label: "API Key", placeholder: "Enter API key" },
-    budgetSyncId: { label: "Budget Sync ID", placeholder: "Budget sync UUID" },
-    externalUrl: {
-      label: "External URL (optional)",
-      placeholder: "e.g. https://actual.mydomain.com",
-      help: "The address you'd actually open in a browser to view Actual — used for the nav link to your budget.",
-    },
-  },
-} as const;
 
 /** Display label for a budget API service, so sync toasts name the connected
  *  provider. */

@@ -5,7 +5,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { FieldRow } from "@/components/ui/field-row";
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
-import { PAYCHECK_TIPS } from "@/lib/config/display-labels/pay";
+import { PAYCHECK_TIPS } from "@/lib/config/display-labels/pay-help";
 import { SectionHeader } from "./section-header";
 import { W4_FILING_STATUS_VALUES } from "@/lib/config/filing-status";
 import { FILING_STATUS_LABELS } from "@/lib/config/display-labels";

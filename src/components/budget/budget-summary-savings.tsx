@@ -2,7 +2,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
-import { BUDGET_TIPS } from "@/lib/config/display-labels/budget-profiles";
+import { BUDGET_TIPS } from "@/lib/config/display-labels/budget-help";
 import { RowToggle } from "./budget-summary-row-toggle";
 import type { PayrollBreakdown, ColumnResult, SinkingFundLine } from "./types";
 import { computeTotalSinking, computeUnallocated } from "./helpers";

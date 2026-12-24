@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { HelpTip } from "@/components/ui/help-tip";
-import { PAYCHECK_TIPS } from "@/lib/config/display-labels/pay";
+import { PAYCHECK_TIPS } from "@/lib/config/display-labels/pay-help";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency } from "@/lib/utils/format";
 import {

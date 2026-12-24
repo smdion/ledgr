@@ -4,7 +4,7 @@ import { COST_KINDS } from "@/lib/config/performance-help";
 import React from "react";
 import { Lock, LockOpen } from "lucide-react";
 import { HelpTip } from "@/components/ui/help-tip";
-import { PERFORMANCE_TABLE_TIPS } from "@/lib/config/display-labels/performance";
+import { PERFORMANCE_TABLE_TIPS } from "@/lib/config/display-labels/performance-tips";
 import { EDIT_LOCK_WORDS } from "@/lib/config/display-labels/edit-lock";
 import { YearRow } from "./year-row";
 import type {

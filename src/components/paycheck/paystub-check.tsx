@@ -5,7 +5,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import {
   PAYCHECK_TIPS,
   PAYSTUB_STATUS_LABELS,
-} from "@/lib/config/display-labels/pay";
+} from "@/lib/config/display-labels/pay-help";
 import { useToday } from "@/lib/hooks/use-today";
 import { formatCurrency } from "@/lib/utils/format";
 import { payCalendarDay, payCalendarDayOf } from "@/lib/utils/date";

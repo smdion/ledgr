@@ -6,7 +6,7 @@ import { formatCurrency, formatDate, formatNumber } from "@/lib/utils/format";
 import { loanPaidOffNote } from "@/lib/config/display-labels";
 import { compareRefinance } from "@/lib/pure/debts/refinance";
 import { HelpTip } from "@/components/ui/help-tip";
-import { LOAN_TIPS } from "@/lib/config/display-labels/debts";
+import { LOAN_TIPS } from "@/lib/config/display-labels/debt-help";
 import { DEFAULT_REFI_CLOSING_COSTS } from "@/lib/constants";
 import type { LoanSummary } from "./types";
 

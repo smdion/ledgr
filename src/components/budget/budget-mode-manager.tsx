@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { HelpTip } from "@/components/ui/help-tip";
-import { BUDGET_TIPS } from "@/lib/config/display-labels/budget-profiles";
+import { BUDGET_TIPS } from "@/lib/config/display-labels/budget-help";
 import { confirm } from "@/components/ui/confirm-dialog";
 
 type BudgetModeManagerProps = {

@@ -3,7 +3,7 @@
 import React from "react";
 import { Card, Metric } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
-import { PERFORMANCE_TIPS } from "@/lib/config/display-labels/performance";
+import { PERFORMANCE_TIPS } from "@/lib/config/display-labels/performance-tips";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { DEFAULT_INFLATION_RATE, DEFAULT_RETURN_RATE } from "@/lib/constants";
 import type { ChainedReturn } from "@/lib/pure/investments/returns";

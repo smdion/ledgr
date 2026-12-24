@@ -3,7 +3,7 @@
 import { Card, ProgressBar } from "@/components/ui/card";
 import { formatCurrency, formatNumber } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
-import { LOAN_TIPS } from "@/lib/config/display-labels/debts";
+import { LOAN_TIPS } from "@/lib/config/display-labels/debt-help";
 import { Badge } from "@/components/ui/badge";
 import { AmortizationTable } from "./amortization-table";
 import type { LoanSummary } from "./types";

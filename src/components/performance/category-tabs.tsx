@@ -5,7 +5,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import {
   PERFORMANCE_CATEGORY_HELP as CATEGORY_HELP,
   PERFORMANCE_TIPS,
-} from "@/lib/config/display-labels/performance";
+} from "@/lib/config/display-labels/performance-tips";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { RetirementUnsplitNote } from "./retirement-unsplit-note";
 import { PERFORMANCE_TAB_LABEL } from "@/lib/config/display-labels";

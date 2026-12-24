@@ -12,7 +12,7 @@ import { useToday } from "@/lib/hooks/use-today";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
-import { BONUS_TIPS } from "@/lib/config/display-labels/pay";
+import { BONUS_TIPS } from "@/lib/config/display-labels/pay-help";
 import { SectionHeader } from "./section-header";
 import type { BonusDestination } from "@/lib/config/enum-values";
 import { percentFromRate, rateToStore } from "@/lib/utils/match-rate";

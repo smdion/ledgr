@@ -5,7 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
-import { LOAN_TIPS } from "@/lib/config/display-labels/debts";
+import { LOAN_TIPS } from "@/lib/config/display-labels/debt-help";
 import { confirm } from "@/components/ui/confirm-dialog";
 import type { WhatIfResultRow, WhatIfScenarioRow } from "./types";
 

@@ -9,7 +9,7 @@ import type { LatestContribution } from "@/lib/pure/investments/deposit-check";
 import {
   CONTRIBUTION_PACE_TEXT as STATUS_TEXT,
   CONTRIBUTION_PACE_TITLES as STATUS_TITLE,
-} from "@/lib/config/display-labels/contributions";
+} from "@/lib/config/display-labels/contribution-help";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 
 const STATUS_CLASS: Record<PaceStatus, string> = {
