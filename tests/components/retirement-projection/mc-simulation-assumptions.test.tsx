@@ -46,6 +46,7 @@ function baseInputs(
     seed: null,
     computedAt: null,
     withdrawalStrategy: "fixed",
+    guardrails: null,
     currentAge: 45,
     retirementAge: 65,
     endAge: 95,

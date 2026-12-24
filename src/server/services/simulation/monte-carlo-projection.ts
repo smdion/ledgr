@@ -30,7 +30,7 @@ import {
   prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
 import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
-import { gkAnchorRangeOf } from "@/lib/pure/simulation/anchor-range";
+import { gkAnchorRangeOf, gkBandOf } from "@/lib/pure/simulation/anchor-range";
 import { glidePathDescription } from "@/lib/config/display-labels/simulation";
 import {
   hashEngineInput,
@@ -98,8 +98,7 @@ export async function computeMonteCarloProjection(
     model.savedAssetOverrides,
     input.assetClassOverrides,
   );
-  const mcGlidePath = model.mix;
-  const mcCorrelations = model.correlations;
+  const { mix: mcGlidePath, correlations: mcCorrelations } = model;
   // Nothing to draw returns from: say so rather than run on 0%.
   const notConfigured = simulationNotConfigured(
     { found: model.found },
@@ -219,6 +218,7 @@ export async function computeMonteCarloProjection(
       inflationRisk: effectiveInflationRisk,
       gkAnchorRange: gkAnchorRangeOf(result?.percentileBands),
       withdrawalStrategy: settings.withdrawalStrategy,
+      guardrails: gkBandOf(mcEngineInput.decumulationDefaults),
       decumulationExpenseOverride: payload.retirementBudget.annualExpenses,
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,
       taxMode: run.taxMode,

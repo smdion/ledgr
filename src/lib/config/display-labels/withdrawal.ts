@@ -1,4 +1,6 @@
 // The name of year 1's withdrawal, and the withdrawal reading's words.
+import { formatPercent } from "@/lib/utils/percent";
+import { formatParamValue } from "../param-value-format";
 
 /** The plan's first year of withdrawals: the Retirement timeline, the printed report and the
  *  plan settings reading. */
@@ -34,6 +36,25 @@ export const ANCHOR_RATE_LABEL = "Anchor rate";
 /** What the anchor rate is. */
 export const ANCHOR_RATE_TIP =
   "The rate your strategy defends with guardrails. In the first retirement year the portfolio pays, it is that year's spending less Social Security, over the balance as the year starts.";
+
+/** The rates an anchor's guardrails sit at, and the moves past them (fractions). */
+export type GuardrailRails = {
+  low: number;
+  high: number;
+  raise: number;
+  cut: number;
+};
+
+/** The Simulation bar's Anchor rate under Guardrails: the band it defends, and what each rail does. */
+export function anchorRateBand(rails: GuardrailRails) {
+  const low = formatPercent(rails.low, 2);
+  const high = formatPercent(rails.high, 2);
+  const move = (share: number) => formatParamValue({ type: "percent" }, share);
+  return {
+    note: `spending ÷ balance · guardrails ${low.slice(0, -1)}–${high}`,
+    tip: `Your first-year spending, less Social Security, as a share of your balance. Guardrails keep you near it: above ${high} spending is cut ${move(rails.cut)} (not in the Projection's final 15 years), below ${low} it's raised ${move(rails.raise)}.`,
+  };
+}
 
 /** The name of the first retirement year's spending under the active strategy: the
  *  Simulation's tile. */

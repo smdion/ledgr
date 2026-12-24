@@ -19,11 +19,13 @@ import { SIMULATION_RUN_LABELS } from "@/lib/config/display-labels/simulation-ru
 import {
   ANCHOR_RATE_LABEL,
   ANCHOR_RATE_TIP,
+  anchorRateBand,
   FIRST_YEAR_RATE_LABEL,
   FIRST_YEAR_RATE_TIP,
   FIRST_YEAR_SPENDING_LABEL,
 } from "@/lib/config/display-labels/withdrawal";
 import { simulationSpendingRaise, simulationSpread } from "./simulation-raise";
+import { gkRailsOf } from "@/lib/pure/simulation/anchor-range";
 import {
   formatCurrency,
   formatPercent,
@@ -202,20 +204,38 @@ export function SimulationRunTiles({
         </SimulationFigure>
       )}
       {rate != null && (
-        <SimulationFigure
-          name={anchors ? ANCHOR_RATE_LABEL : FIRST_YEAR_RATE_LABEL}
-          note={SIMULATION_BAR_LABELS.balanceNote}
-          tip={
-            <HelpTip
-              maxWidth={260}
-              text={anchors ? ANCHOR_RATE_TIP : FIRST_YEAR_RATE_TIP}
-            />
-          }
-        >
-          {formatPercent(rate, 2)}
-        </SimulationFigure>
+        <RateFigure rate={rate} anchors={anchors} band={si.guardrails} />
       )}
     </>
+  );
+}
+
+/** The withdrawal-rate figure: under Guardrails the anchor and the band it defends. */
+function RateFigure({
+  rate,
+  anchors,
+  band,
+}: {
+  rate: number;
+  anchors: boolean;
+  band: SimulationInputs["guardrails"];
+}) {
+  const worded = anchors && band ? anchorRateBand(gkRailsOf(rate, band)) : null;
+  return (
+    <SimulationFigure
+      name={anchors ? ANCHOR_RATE_LABEL : FIRST_YEAR_RATE_LABEL}
+      note={worded?.note ?? SIMULATION_BAR_LABELS.balanceNote}
+      tip={
+        <HelpTip
+          maxWidth={260}
+          text={
+            worded?.tip ?? (anchors ? ANCHOR_RATE_TIP : FIRST_YEAR_RATE_TIP)
+          }
+        />
+      }
+    >
+      {formatPercent(rate, 2)}
+    </SimulationFigure>
   );
 }
 

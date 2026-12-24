@@ -1639,11 +1639,11 @@
       {
         "id": "WDR-09",
         "section": "Strategies",
-        "computes": "First-year rate: the first retirement year's draw a year over the balance carried in; the Simulation's anchor rate range, from each run's Guardrails anchor",
+        "computes": "First-year rate: the first retirement year's draw a year over the balance carried in; the Simulation's anchor rate range, from each run's Guardrails anchor; the band the Simulation bar shows around the anchor",
         "authority": "Ledgr's own rule (GLOSSARY: Guyton-Klinger)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The stress test's and the plan settings reading's First-year rate read it too. A withdrawal-sized year's draw is its whole withdrawal, tax included; any other year's draw is spending less Social Security, before tax. The anchor rate range reads the engine's own Guardrails anchor as first captured, never rescaled. That is the first year the portfolio pays: its spending less Social Security, over the balance it starts with. A first year that Social Security covers sets no anchor, so the anchor comes from a later year"
+        "gaps": "The stress test's and the plan settings reading's First-year rate read it too. A withdrawal-sized year's draw is its whole withdrawal, tax included; any other year's draw is spending less Social Security, before tax. The anchor rate range reads the engine's own Guardrails anchor as first captured, never rescaled. That is the first year the portfolio pays: its spending less Social Security, over the balance it starts with. A first year that Social Security covers sets no anchor, so the anchor comes from a later year. The band is the Fixed-return plan's anchor times the saved Upper and Lower Guardrail factors (WDR-08)"
       },
       {
         "id": "WDR-23",
