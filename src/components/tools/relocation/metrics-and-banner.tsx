@@ -16,6 +16,7 @@ import {
   relocationReasonText,
 } from "@/lib/config/display-labels/relocation";
 import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
+import { gainLossTextColor, overUnderTextColor } from "@/lib/utils/colors";
 import { RELOCATION_COVERED_ARM } from "@/lib/config/display-labels";
 import type { RelocationEngineResult, RelocationResult } from "./types";
 
@@ -102,7 +103,7 @@ export function RelocationMetricsAndBanner({
             <HelpTip text={RELOCATION_METRIC_TIPS.leftOver} />
           </div>
           <div
-            className={`text-lg font-bold ${r.leftOverRateDrop > 0 ? "text-red-600" : "text-green-600"}`}
+            className={`text-lg font-bold ${overUnderTextColor(r.leftOverRateDrop, "good")}`}
           >
             {r.leftOverRateDrop > 0 ? "−" : "+"}
             {formatPercent(Math.abs(r.leftOverRateDrop))}
@@ -120,12 +121,11 @@ export function RelocationMetricsAndBanner({
               <HelpTip text={RELOCATION_METRIC_TIPS.balanceAtRetirementMove} />
             </div>
             <div
-              className={`text-lg font-bold ${
-                blended.balanceAtRetirement <
-                engineResult.currentBalanceAtRetirement
-                  ? "text-red-600"
-                  : "text-green-600"
-              }`}
+              className={`text-lg font-bold ${gainLossTextColor(
+                blended.balanceAtRetirement -
+                  engineResult.currentBalanceAtRetirement,
+                "good",
+              )}`}
             >
               {blended.balanceAtRetirement >=
               engineResult.currentBalanceAtRetirement
@@ -154,7 +154,7 @@ export function RelocationMetricsAndBanner({
             ) : (
               <>
                 <div
-                  className={`text-lg font-bold ${engineResult.relocationBalanceAtRetirement < engineResult.currentBalanceAtRetirement ? "text-red-600" : "text-green-600"}`}
+                  className={`text-lg font-bold ${gainLossTextColor(engineResult.relocationBalanceAtRetirement - engineResult.currentBalanceAtRetirement, "good")}`}
                 >
                   {engineResult.relocationBalanceAtRetirement >=
                   engineResult.currentBalanceAtRetirement
@@ -369,7 +369,7 @@ function NestEggCard({
         <HelpTip text={RELOCATION_METRIC_TIPS.additionalNestEgg} />
       </div>
       <div
-        className={`text-lg font-bold ${additionalNestEggNeeded > 0 ? "text-red-600" : "text-green-600"}`}
+        className={`text-lg font-bold ${overUnderTextColor(additionalNestEggNeeded, "good")}`}
       >
         {additionalNestEggNeeded > 0 ? "+" : ""}
         {formatCurrency(additionalNestEggNeeded)}

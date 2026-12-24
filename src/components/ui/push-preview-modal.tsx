@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { CHANGE_DETECTION_THRESHOLD } from "@/lib/constants";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { Button } from "./button";
 import { Modal, ModalCancel } from "./modal";
 import {
@@ -96,7 +97,7 @@ function PreviewRow({
         {formatValue(item.newValue)}
       </td>
       <td
-        className={`py-1.5 text-right font-medium tabular-nums ${delta >= 0 ? "text-green-600" : "text-red-600"}`}
+        className={`py-1.5 text-right font-medium tabular-nums ${gainLossTextColor(delta, "good")}`}
       >
         {unread ? "—" : `${delta >= 0 ? "+" : ""}${formatValue(delta)}`}
       </td>

@@ -12,6 +12,7 @@ import {
   personDisplayName,
 } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { calendarYear } from "@/lib/utils/date";
 import { useToday } from "@/lib/hooks/use-today";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
@@ -479,9 +480,7 @@ export function NewSnapshotForm({
                   </span>
                   {instPrev > 0 && instDelta !== 0 && (
                     <span
-                      className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${
-                        instDelta > 0 ? "text-green-600" : "text-red-600"
-                      }`}
+                      className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${gainLossTextColor(instDelta, "bad")}`}
                     >
                       {instDelta > 0 ? (
                         <TrendingUp className="h-3 w-3 flex-shrink-0" />
@@ -516,9 +515,7 @@ export function NewSnapshotForm({
                         </span>
                         {groupPrev > 0 && groupDelta !== 0 && (
                           <span
-                            className={`text-caption inline-flex items-center gap-0.5 font-medium tabular-nums ${
-                              groupDelta > 0 ? "text-green-600" : "text-red-600"
-                            }`}
+                            className={`text-caption inline-flex items-center gap-0.5 font-medium tabular-nums ${gainLossTextColor(groupDelta, "bad")}`}
                           >
                             {groupDelta > 0 ? (
                               <TrendingUp className="h-3 w-3 flex-shrink-0" />
@@ -606,9 +603,7 @@ export function NewSnapshotForm({
           </span>
           {prevTotal > 0 && totalDelta !== 0 && (
             <span
-              className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${
-                totalDelta > 0 ? "text-green-600" : "text-red-600"
-              }`}
+              className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${gainLossTextColor(totalDelta, "bad")}`}
             >
               {totalDelta > 0 ? (
                 <TrendingUp className="h-3 w-3 flex-shrink-0" />

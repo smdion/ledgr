@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { NET_WORTH_TIPS } from "@/lib/config/display-labels/net-worth";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { withNetWorthChanges } from "@/lib/pure/net-worth/year-end-change";
 import type { HistoryRow } from "./types";
 
@@ -90,9 +91,7 @@ export function YoYTable({
                   <td
                     className={`px-3 py-2 text-right text-xs ${
                       dollarChange !== null
-                        ? dollarChange >= 0
-                          ? "text-green-600"
-                          : "text-red-600"
+                        ? gainLossTextColor(dollarChange, "good")
                         : "text-faint"
                     }`}
                   >
@@ -103,9 +102,7 @@ export function YoYTable({
                   <td
                     className={`py-2 pl-3 text-right text-xs ${
                       percentChange !== null
-                        ? percentChange >= 0
-                          ? "text-green-600"
-                          : "text-red-600"
+                        ? gainLossTextColor(percentChange, "good")
                         : "text-faint"
                     }`}
                   >

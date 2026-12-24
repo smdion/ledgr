@@ -40,7 +40,7 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 321,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
     "src/app/(dashboard)/tools/tools-content.tsx": 501,
-    "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 507,
+    "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 506,
     "src/app/(dashboard)/versions/versions-content.tsx": 287,
     "src/components/budget/budget-summary-table.tsx": 565,
     "src/components/contributions/contrib-account-form.tsx": 592,
@@ -72,7 +72,7 @@
     "src/components/methodology/decumulation-content.tsx": 854,
     "src/components/methodology/methodology-content.tsx": 482,
     "src/components/methodology/validation-content.tsx": 521,
-    "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": 461,
+    "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": 456,
     "src/components/onboarding/admin-step.tsx": 111,
     "src/components/onboarding/done-step.tsx": 38,
     "src/components/onboarding/income-job-list.tsx": 42,
@@ -87,10 +87,10 @@
     "src/components/onboarding/wizard-state.ts": 32,
     "src/components/paycheck/person-paycheck.tsx": 438,
     "src/components/performance/update-performance-form.tsx": 847,
-    "src/components/performance/year-row.tsx": 717,
-    "src/components/portfolio/account-live-data.tsx": 346,
-    "src/components/portfolio/new-snapshot-form.tsx": 677,
-    "src/components/portfolio/portfolio-chart.tsx": 460,
+    "src/components/performance/year-row.tsx": 713,
+    "src/components/portfolio/account-live-data.tsx": 343,
+    "src/components/portfolio/new-snapshot-form.tsx": 672,
+    "src/components/portfolio/portfolio-chart.tsx": 457,
     "src/components/profiles/contribution/contribution-profile-manager.tsx": 154,
     "src/components/profiles/contribution/inline-account-cells.tsx": 228,
     "src/components/profiles/contribution/inline-deduction-cells.tsx": 173,
@@ -652,8 +652,8 @@
       "SpreadsheetView": 185
     },
     "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": {
-      "SpreadsheetYearOverYearTable": 293,
-      "SpreadsheetYearOverYearTable.map()": 187
+      "SpreadsheetYearOverYearTable": 287,
+      "SpreadsheetYearOverYearTable.map()": 181
     },
     "src/components/paycheck/other-pay-section.tsx": {
       "OtherPaySection": 209
@@ -687,14 +687,14 @@
       "YearRangePicker": 158
     },
     "src/components/performance/year-row.tsx": {
-      "YearRow": 687,
-      "YearRow.map()": 365
+      "YearRow": 682,
+      "YearRow.map()": 362
     },
     "src/components/portfolio/new-snapshot-form.tsx": {
-      "NewSnapshotForm": 557
+      "NewSnapshotForm": 551
     },
     "src/components/portfolio/portfolio-chart.tsx": {
-      "PortfolioChart": 260
+      "PortfolioChart": 256
     },
     "src/components/portfolio/portfolio-quick-look-stats.ts": {
       "derivePortfolioQuickLookStats": 265
@@ -804,7 +804,7 @@
       "FundMiniChart": 186
     },
     "src/components/savings/fund-timeline-detail.tsx": {
-      "FundTimelineDetail": 157
+      "FundTimelineDetail": 155
     },
     "src/components/savings/fund-transaction-list.tsx": {
       "FundTransactionList": 170,
@@ -888,7 +888,7 @@
       "RelocationLargePurchases": 194
     },
     "src/components/tools/relocation/metrics-and-banner.tsx": {
-      "RelocationMetricsAndBanner": 157
+      "RelocationMetricsAndBanner": 156
     },
     "src/components/tools/relocation/projection-table.tsx": {
       "ComparisonTable": 214

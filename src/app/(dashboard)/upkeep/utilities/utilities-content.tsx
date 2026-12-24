@@ -21,7 +21,7 @@ import {
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { UtilityFeedCard } from "@/components/upkeep/utility-feed-card";
 import { AddUtilityForm } from "@/components/upkeep/add-utility-form";
-import { CHART_COLORS } from "@/lib/utils/colors";
+import { CHART_COLORS, overUnderTextColor } from "@/lib/utils/colors";
 import { ChevronDown, ChevronRight, Lock, LockOpen } from "lucide-react";
 
 // Code-split Recharts — keep its payload out of the utilities page chunk.
@@ -57,9 +57,8 @@ function capitalize(s: string): string {
 /** Small green/red YoY pill (down = good for cost). */
 function YoYTag({ pct }: { pct: number | null }) {
   if (pct == null) return <span className="text-faint">—</span>;
-  const good = pct <= 0;
   return (
-    <span className={good ? "text-green-600" : "text-red-600"}>
+    <span className={overUnderTextColor(pct, "good")}>
       {pct >= 0 ? "↑" : "↓"} {formatPercent(Math.abs(pct), 1)}
     </span>
   );

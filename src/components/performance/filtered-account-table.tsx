@@ -2,6 +2,7 @@
 
 import React from "react";
 import { formatCurrency } from "@/lib/utils/format";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { ReturnFigure } from "./return-figure";
 import { rollupFlows } from "@/lib/pure/investments/return-capital";
 
@@ -55,9 +56,7 @@ export function FilteredAccountTable({ rows }: { rows: FilteredYearRow[] }) {
                 {formatCurrency(r.contribs)}
               </td>
               <td
-                className={`py-1.5 pr-3 text-right font-medium tabular-nums ${
-                  r.gainLoss >= 0 ? "text-green-600" : "text-red-600"
-                }`}
+                className={`py-1.5 pr-3 text-right font-medium tabular-nums ${gainLossTextColor(r.gainLoss, "good")}`}
               >
                 {formatCurrency(r.gainLoss)}
               </td>
@@ -68,9 +67,7 @@ export function FilteredAccountTable({ rows }: { rows: FilteredYearRow[] }) {
                 className={`py-1.5 text-right font-medium tabular-nums ${
                   r.returnPct === null
                     ? "text-faint"
-                    : r.returnPct >= 0
-                      ? "text-green-600"
-                      : "text-red-600"
+                    : gainLossTextColor(r.returnPct, "good")
                 }`}
               >
                 <ReturnFigure

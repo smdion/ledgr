@@ -22,6 +22,7 @@ import { UncountedNote } from "./uncounted-note";
 import { ReturnFigure } from "./return-figure";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import type { AccountRow, YearRowProps } from "./types";
 
 /** A row whose account carries Roth basis for at least one person. */
@@ -48,7 +49,7 @@ export function YearRow({
   canEdit = true,
   onOpenNotes,
 }: YearRowProps) {
-  const gainColor = row.yearlyGainLoss >= 0 ? "text-green-600" : "text-red-600";
+  const gainColor = gainLossTextColor(row.yearlyGainLoss, "good");
   // Per account, never by category (Brokerage mixes after-tax sub-types). Not on
   // rollups: they blend discount and match employer money, needing a labeled toggle.
   const discountAccountsForYear = accounts.filter((a) =>
@@ -330,9 +331,7 @@ export function YearRow({
             className={`px-4 py-3 text-right font-medium ${
               costBasisAccountsForYear.length === 0
                 ? ""
-                : yearUnrealized >= 0
-                  ? "text-green-600"
-                  : "text-red-600"
+                : gainLossTextColor(yearUnrealized, "good")
             }`}
           >
             {costBasisAccountsForYear.length > 0
@@ -341,7 +340,7 @@ export function YearRow({
           </td>
         )}
         <td
-          className={`px-4 py-3 text-right font-medium ${row.annualReturnPct !== null ? (row.annualReturnPct >= 0 ? "text-green-600" : "text-red-600") : ""}`}
+          className={`px-4 py-3 text-right font-medium ${row.annualReturnPct !== null ? gainLossTextColor(row.annualReturnPct, "good") : ""}`}
         >
           {!onlyBasis && <ReturnFigure row={row} />}
         </td>
@@ -350,8 +349,7 @@ export function YearRow({
         accounts.map((a, index) => {
           const accountEditable = row.isCurrentYear && canEdit;
           const figuresEditable = canEdit; // any year: a past year's change is previewed first
-          const accountGainColor =
-            a.yearlyGainLoss >= 0 ? "text-green-600" : "text-red-600";
+          const accountGainColor = gainLossTextColor(a.yearlyGainLoss, "good");
           const isHistoricalDivider =
             activeAccountCount !== undefined &&
             index === activeAccountCount &&
@@ -696,15 +694,13 @@ export function YearRow({
                     <td className="text-faint px-4 py-2 text-right">—</td>
                   ) : (
                     <td
-                      className={`px-4 py-2 text-right font-medium ${
-                        unrealized >= 0 ? "text-green-600" : "text-red-600"
-                      }`}
+                      className={`px-4 py-2 text-right font-medium ${gainLossTextColor(unrealized, "good")}`}
                     >
                       {formatCurrency(unrealized)}
                     </td>
                   ))}
                 <td
-                  className={`px-4 py-2 text-right font-medium ${a.annualReturnPct !== null ? (a.annualReturnPct >= 0 ? "text-green-600" : "text-red-600") : "text-muted"}`}
+                  className={`px-4 py-2 text-right font-medium ${a.annualReturnPct !== null ? gainLossTextColor(a.annualReturnPct, "good") : "text-muted"}`}
                 >
                   {!onlyBasis && <ReturnFigure row={a} linked={false} />}
                 </td>

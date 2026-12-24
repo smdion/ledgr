@@ -28,6 +28,7 @@ import {
   CHART_COLORS,
   chartLinePalette,
   FUND_COLORS,
+  gainLossTextColor,
 } from "@/lib/utils/colors";
 import { useToday } from "@/lib/hooks/use-today";
 import { useTheme } from "@/lib/hooks/use-theme";
@@ -178,7 +179,7 @@ export function PortfolioChart({
       headerRight={
         <div className="flex items-center gap-3">
           <span
-            className={`text-sm font-medium ${isPositive ? "text-green-600" : "text-red-600"}`}
+            className={`text-sm font-medium ${gainLossTextColor(totalChange, "good")}`}
           >
             {isPositive ? "+" : ""}
             {formatCurrency(totalChange)}
@@ -278,11 +279,7 @@ export function PortfolioChart({
                       </div>
                     )}
                     {p.change !== null && (
-                      <div
-                        className={
-                          p.change >= 0 ? "text-green-600" : "text-red-600"
-                        }
-                      >
+                      <div className={gainLossTextColor(p.change, "good")}>
                         {p.change >= 0 ? "+" : ""}
                         {formatCurrency(p.change)}
                         {p.changePercent !== null && (

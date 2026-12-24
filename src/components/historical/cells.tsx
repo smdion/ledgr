@@ -6,6 +6,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
 import { useClickOutside } from "@/lib/hooks/use-click-outside";
 import { RATE_8_6, rateNumberToStore } from "@/lib/utils/match-rate";
+import { gainLossTextColor } from "@/lib/utils/colors";
 
 export type HIItem = {
   id: number;
@@ -19,8 +20,7 @@ export type OAItem = { name: string; value: number; note: string | null };
 const STICKY_COL_W = 80; // px per sticky-left column
 
 export function changeColor(value: number | null): string {
-  if (value === null) return "text-faint";
-  return value >= 0 ? "text-green-600" : "text-red-600";
+  return value === null ? "text-faint" : gainLossTextColor(value, "good");
 }
 
 // ---------------------------------------------------------------------------

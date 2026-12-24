@@ -28,7 +28,7 @@ import {
   tooltipProps,
   yAxisProps,
 } from "@/components/charts/chart-defaults";
-import { CHART_COLORS } from "@/lib/utils/colors";
+import { CHART_COLORS, gainLossTextColor } from "@/lib/utils/colors";
 import { useToday } from "@/lib/hooks/use-today";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { comparisonSummary } from "./comparison-section.summary";
@@ -87,8 +87,7 @@ function chartPoints(
 
 /** A year's gap to the primary index, in points. */
 function DiffCell({ diff }: { diff: number | null }) {
-  const tone =
-    diff == null ? "text-faint" : diff >= 0 ? "text-green-600" : "text-red-600";
+  const tone = diff == null ? "text-faint" : gainLossTextColor(diff, "good");
   return (
     <td className={`py-1 text-right ${tone}`}>
       {diff == null ? "—" : `${diff >= 0 ? "+" : ""}${formatPercent(diff, 1)}`}

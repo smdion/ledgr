@@ -28,3 +28,27 @@ describe("overUnderTextColor — over budget is bad (red), opposite polarity", (
     }
   });
 });
+
+describe("a zero that reads as good or bad", () => {
+  it("gainLossTextColor: good is `>= 0 ? green : red`, bad is `> 0 ? green : red`", () => {
+    for (const n of [-5, 0, -0, 5, Number.NaN]) {
+      expect(gainLossTextColor(n, "good")).toBe(
+        n >= 0 ? "text-green-600" : "text-red-600",
+      );
+      expect(gainLossTextColor(n, "bad")).toBe(
+        n > 0 ? "text-green-600" : "text-red-600",
+      );
+    }
+  });
+
+  it("overUnderTextColor: good is `> 0 ? red : green`, bad is `< 0 ? green : red`", () => {
+    for (const n of [-5, 0, -0, 5, Number.NaN]) {
+      expect(overUnderTextColor(n, "good")).toBe(
+        n > 0 ? "text-red-600" : "text-green-600",
+      );
+      expect(overUnderTextColor(n, "bad")).toBe(
+        n < 0 ? "text-green-600" : "text-red-600",
+      );
+    }
+  });
+});

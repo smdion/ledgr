@@ -8,6 +8,7 @@ import { FULL_SHARE, NEGLIGIBLE_SHARE } from "@/lib/constants";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
 import {
   COMPOSITION_BUCKET_VALUES,
@@ -103,9 +104,7 @@ function SinceSnapshot({
       <span className="text-muted">
         Since your {day(s.snapshotDate)} snapshot:{" "}
       </span>
-      <span
-        className={`font-medium ${s.change >= 0 ? "text-green-600" : "text-red-600"}`}
-      >
+      <span className={`font-medium ${gainLossTextColor(s.change, "good")}`}>
         {signed(s.change)}
       </span>
       <span className="text-muted"> — {parts.join(", ")}</span>
@@ -145,9 +144,7 @@ function SinceSnapshotSummary({
         Since your {day(rows[0]!.snapshotDate)} snapshot, across {rows.length}{" "}
         linked account{rows.length === 1 ? "" : "s"}:{" "}
       </span>
-      <span
-        className={`font-semibold ${change >= 0 ? "text-green-600" : "text-red-600"}`}
-      >
+      <span className={`font-semibold ${gainLossTextColor(change, "good")}`}>
         {signed(change)}
       </span>
       <span className="text-muted">

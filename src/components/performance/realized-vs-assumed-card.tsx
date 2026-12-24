@@ -13,6 +13,7 @@ import { formatPercent } from "@/lib/utils/format";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { realizedVsAssumed } from "@/lib/pure/investments/realized-vs-assumed";
 import { calendarYear } from "@/lib/utils/date";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { useToday } from "@/lib/hooks/use-today";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { useActiveGrowthModel } from "@/lib/hooks/use-active-growth-model";
@@ -59,9 +60,7 @@ export function RealizedVsAssumedCard() {
         <span className="text-muted"> a year; the projection assumes </span>
         <span className="font-semibold">{pct(assumedAnnual)}</span>
         <span className="text-muted"> for those ages — </span>
-        <span
-          className={`font-semibold ${gap >= 0 ? "text-green-600" : "text-red-600"}`}
-        >
+        <span className={`font-semibold ${gainLossTextColor(gap, "good")}`}>
           {gap >= 0 ? "+" : "−"}
           {Math.abs(gap * 100).toFixed(1)} points
         </span>
@@ -96,9 +95,7 @@ export function RealizedVsAssumedCard() {
                   <td className="text-muted py-1 pr-3">{r.age}</td>
                   <td className="py-1 pr-3">{pct(r.realized)}</td>
                   <td className="text-muted py-1 pr-3">{pct(r.assumed)}</td>
-                  <td
-                    className={`py-1 ${d >= 0 ? "text-green-600" : "text-red-600"}`}
-                  >
+                  <td className={`py-1 ${gainLossTextColor(d, "good")}`}>
                     {d >= 0 ? "+" : "−"}
                     {Math.abs(d * 100).toFixed(1)}
                   </td>

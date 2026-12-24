@@ -111,18 +111,18 @@ const LOSS = "text-red-600";
 const NEUTRAL_VALUE = "text-muted";
 
 /** Gain/loss framing: positive is green, negative is red (portfolio delta,
- *  investment growth, contribution-vs-plan delta). Zero → neutral. */
-export function gainLossTextColor(value: number): string {
-  if (value > 0) return GAIN;
-  if (value < 0) return LOSS;
+ *  investment growth, plan delta). Zero → neutral, or the colour `zero` names. */
+export function gainLossTextColor(value: number, zero?: "good" | "bad") {
+  if (value > 0 || (zero === "good" && value === 0)) return GAIN;
+  if (value < 0 || zero) return LOSS;
   return NEUTRAL_VALUE;
 }
 
-/** Budget framing: over (positive delta) is red, under is green — the
- *  opposite polarity from gainLossTextColor. Zero → neutral. */
-export function overUnderTextColor(delta: number): string {
-  if (delta > 0) return LOSS;
-  if (delta < 0) return GAIN;
+/** Budget framing: over (positive delta) is red, under is green — the opposite
+ *  polarity. Zero → neutral, or the colour `zero` names. */
+export function overUnderTextColor(delta: number, zero?: "good" | "bad") {
+  if (delta < 0 || (zero === "good" && !(delta > 0))) return GAIN;
+  if (delta > 0 || zero) return LOSS;
   return NEUTRAL_VALUE;
 }
 

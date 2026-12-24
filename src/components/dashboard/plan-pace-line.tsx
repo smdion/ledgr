@@ -9,6 +9,7 @@ import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { yearSaving } from "@/lib/pure/retirement/year-saving";
 import { planExpectedNow, yearFraction } from "@/lib/pure/retirement/plan-pace";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { gainLossTextColor } from "@/lib/utils/colors";
 
 export function PlanPaceLine({
   actual,
@@ -56,7 +57,7 @@ export function PlanPaceLine({
       </span>
       <span className="whitespace-nowrap">
         {formatCurrency(expected, 0)} ·{" "}
-        <span className={gap >= 0 ? "text-green-600" : "text-red-600"}>
+        <span className={gainLossTextColor(gap, "good")}>
           {formatCurrency(Math.abs(gap), 0)} {gap >= 0 ? "ahead" : "behind"}
         </span>
       </span>

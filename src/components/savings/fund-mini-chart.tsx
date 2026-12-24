@@ -14,7 +14,7 @@ import {
   compactCurrency,
   MONTH_NAMES_SHORT,
 } from "@/lib/utils/format";
-import { CHART_COLORS } from "@/lib/utils/colors";
+import { CHART_COLORS, gainLossTextColor } from "@/lib/utils/colors";
 import { CHART_FONT } from "@/components/charts/chart-defaults";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { fundMiniSummary } from "./fund-mini-chart.summary";
@@ -142,7 +142,7 @@ export function FundMiniChart({
                   {point.events?.map((ev) => (
                     <p
                       key={ev.id}
-                      className={`text-caption ${ev.amount < 0 ? "text-red-600" : "text-green-600"}`}
+                      className={`text-caption ${gainLossTextColor(ev.amount, "good")}`}
                     >
                       {ev.description}: {ev.amount >= 0 ? "+" : ""}
                       {formatCurrency(ev.amount)}
