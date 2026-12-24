@@ -2,9 +2,10 @@
 
 /** Every saved version, newest first, with its size and its Preview, Restore and Delete. */
 
-import type { RouterOutputs } from "@/lib/trpc";
+import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { formatDate } from "@/lib/utils/format";
 
 function formatBytes(bytes: number | null): string {
@@ -17,8 +18,6 @@ function formatBytes(bytes: number | null): string {
 type VersionListProps = {
   /** The `version` permission: Preview, Restore and Delete are versionProcedures. */
   canManage: boolean;
-  versions: RouterOutputs["version"]["list"] | undefined;
-  isLoading: boolean;
   /** The version whose preview is open. */
   previewVersionId: number | null;
   setPreviewVersionId: (id: number | null) => void;
@@ -28,19 +27,25 @@ type VersionListProps = {
 
 export function VersionList({
   canManage,
-  versions,
-  isLoading,
   previewVersionId,
   setPreviewVersionId,
   setRestoreTarget,
   setDeleteTarget,
 }: VersionListProps) {
+  const versionsQuery = trpc.version.list.useQuery();
+  const { data: versions } = versionsQuery;
   return (
     <Card title="All Versions">
-      {isLoading ? (
-        <div className="text-muted animate-pulse py-8 text-center text-sm">
-          Loading versions...
-        </div>
+      {queryPending(versionsQuery) ? (
+        <QueryBoundary
+          query={versionsQuery}
+          what="the versions"
+          fallback={
+            <div className="text-muted animate-pulse py-8 text-center text-sm">
+              Loading versions...
+            </div>
+          }
+        />
       ) : !versions || versions.length === 0 ? (
         <EmptyState
           message="No versions yet"

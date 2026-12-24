@@ -41,7 +41,7 @@
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
     "src/app/(dashboard)/tools/tools-content.tsx": 501,
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 506,
-    "src/app/(dashboard)/versions/versions-content.tsx": 287,
+    "src/app/(dashboard)/versions/versions-content.tsx": 284,
     "src/components/budget/budget-summary-table.tsx": 565,
     "src/components/contributions/contrib-account-form.tsx": 592,
     "src/components/contributions/contrib-card.tsx": 352,
@@ -519,7 +519,7 @@
       "UtilityCard.map()": 186
     },
     "src/app/(dashboard)/versions/versions-content.tsx": {
-      "VersionsContent": 236
+      "VersionsContent": 233
     },
     "src/app/login/login-form.tsx": {
       "LoginForm": 162

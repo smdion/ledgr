@@ -11,7 +11,12 @@ import "../baseline/mocks";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
-import { mutationCalls, setQuery } from "./trpc-mock";
+import {
+  mutationCalls,
+  queryRefetch,
+  setQuery,
+  setQueryState,
+} from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -33,6 +38,20 @@ describe("Versions page", () => {
     expect(screen.getByText("Auto Schedule")).toBeTruthy();
     expect(screen.getByText("Backup / Restore")).toBeTruthy();
     expect(screen.getByText("No versions yet")).toBeTruthy();
+  });
+
+  it("names a failed version list and offers Retry", async () => {
+    await page.mount();
+    setQueryState("version.list", { error: new Error("boom") });
+    // Any state change redraws the page with the state above.
+    fireEvent.click(screen.getByRole("button", { name: "Create Version" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(
+      screen.getByText("Couldn't load the versions. Try again."),
+    ).toBeTruthy();
+    expect(screen.queryByText("No versions yet")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(queryRefetch("version.list")).toHaveBeenCalled();
   });
 
   it("creates a version from the dialog", async () => {
