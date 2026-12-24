@@ -4,7 +4,7 @@ import { ProseSection } from "@/components/ui/prose-section";
 import { GlidePathSourcesText } from "./glide-path-sources-text";
 import { ReturnSamplingText } from "./return-sampling-text";
 import { AssetClassFiguresText } from "./asset-class-figures-text";
-import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/retirement-projection";
+import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/simulation-method-figures";
 
 export function MethodologyContent() {
   return (

@@ -7,11 +7,6 @@ import {
   MONEY_GUY_PICK_SENTENCE,
   pickHasNoMixOfItsOwn,
 } from "./glide-path-names";
-import {
-  HISTORY_FIRST_YEAR,
-  HISTORY_LAST_YEAR,
-} from "@/lib/config/class-history";
-import type { ReturnSource } from "@/lib/constants/return-source";
 import type { SimulationPresetKey } from "@/lib/constants";
 import {
   FIXED_RETURN_PLAN,
@@ -121,15 +116,6 @@ export const glidePathDescription = (preset: SimulationPresetKey) =>
     ? `${glidePathName(preset)}: a typical run grows at Money Guy's yearly rates, and the swings come from that mix.`
     : `${glidePathName(preset)}: a mix of asset classes by age.`;
 
-/** The Profile settings band's Mix chip: the profile's glide path with its stock share today,
- *  its tip and the link to Custom's rows. */
-export const MIX_CHIP_LABELS = {
-  mix: "Mix",
-  tip: `Your glide path: how your money is split among investments at each age. The Simulation draws each year's returns from it. ${MONEY_GUY_PICK_SENTENCE} The Fixed-return plan grows at your Growth rates.`,
-  editCustom: "Edit Custom glide path",
-  builtInEditedInSettings: "Built-in mixes are edited in Settings",
-} as const;
-
 /** The asset class table's figure columns, after the class's name. */
 export const CLASS_TABLE_HEADERS = [
   "Return above inflation",
@@ -137,26 +123,6 @@ export const CLASS_TABLE_HEADERS = [
   "Vol",
   "Alloc",
 ] as const;
-
-/** The profile's Returns pick, beside its Mix: where the Simulation takes each class's growth. */
-export const RETURNS_PICK_LABELS = {
-  returns: "Returns",
-  tip: "Where the Simulation gets each asset class's growth and swings, above inflation. Vanguard expects less from US stocks and more from international stocks, bonds and cash. The Fixed-return plan doesn't use this.",
-  sources: {
-    history: `Market history (${HISTORY_FIRST_YEAR}–${HISTORY_LAST_YEAR})`,
-    forecast: "Vanguard's forecast",
-  } satisfies Record<ReturnSource, string>,
-  unusedBecause: {
-    ownRates: "Not used: Money Guy grows at its own rates.",
-    centred:
-      "Not used: the Simulation is centred on your Growth rates (Settings → Growth and glide paths).",
-  },
-  /** What the Simulation bar names instead while the run doesn't take the pick. */
-  centredOn: {
-    ownRates: "Centred on Money Guy's yearly rates",
-    centred: "Centred on your growth rates",
-  },
-} as const;
 
 /** The Simulation bar: the mix's name, the trial count and each figure's name and note. */
 export const SIMULATION_BAR_LABELS = {

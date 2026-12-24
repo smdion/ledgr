@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
-import { TAX_BY_DECADE_TIP } from "@/lib/config/display-labels/retirement-help";
+import { TAX_BY_DECADE_TIP } from "@/lib/config/display-labels/projection-table-help";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { KpiCard } from "../kpi-card";
 import type { ProjectionState } from "../projection-table-types";

@@ -5,7 +5,7 @@ import {
 } from "@/lib/pure/retirement/plan-outcome";
 import React from "react";
 import { HelpTip } from "@/components/ui/help-tip";
-import { METHODOLOGY_TIPS } from "@/lib/config/display-labels/retirement-help";
+import { METHODOLOGY_TIPS } from "@/lib/config/display-labels/projection-table-help";
 import { accountColor, taxTypeTextColor } from "@/lib/utils/colors";
 import {
   formatCurrency,

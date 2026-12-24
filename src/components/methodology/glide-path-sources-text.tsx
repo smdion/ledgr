@@ -1,4 +1,4 @@
-import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/retirement-projection";
+import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/simulation-method-figures";
 const { presets } = SIMULATION_METHOD_FIGURES;
 
 /** What each mix a profile can pick is based on. */

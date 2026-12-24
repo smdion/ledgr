@@ -7,7 +7,7 @@ import {
   CLASS_FORECASTS,
   type ForecastClass,
 } from "@/lib/config/class-forecasts";
-import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/retirement-projection";
+import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/simulation-method-figures";
 import {
   SIMULATION_STATISTICS,
   successRateCases,
