@@ -44,7 +44,7 @@ export function ValidationContent() {
               headers={[
                 "Scenario",
                 "Trinity Published",
-                "Our Engine",
+                "Test accepts",
                 "Tolerance",
               ]}
             />
@@ -88,20 +88,20 @@ export function ValidationContent() {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs">
             <MethodologyTableHead
-              headers={["Scenario", "cFIREsim", "Our Engine", "Trials"]}
+              headers={["Scenario", "cFIREsim", "Test accepts", "Trials"]}
             />
             <tbody className="divide-y">
               <tr>
                 <td className="py-1.5 pr-3">4% SWR, 75/25, 30yr</td>
                 <td className="pr-3">~95&ndash;96%</td>
-                <td className="pr-3">87&ndash;103%</td>
+                <td className="pr-3">87&ndash;100%</td>
                 <td>10,000</td>
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">3.25% SWR, 75/25, 40yr</td>
                 <td className="pr-3">~96&ndash;98%</td>
                 <td className="pr-3">&gt;88%</td>
-                <td>5,000</td>
+                <td>10,000</td>
               </tr>
             </tbody>
           </table>
@@ -123,7 +123,7 @@ export function ValidationContent() {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs">
             <MethodologyTableHead
-              headers={["SWR", "cFIREsim", "Engine Range"]}
+              headers={["SWR", "cFIREsim", "Test accepts"]}
             />
             <tbody className="divide-y">
               <tr>
@@ -134,7 +134,7 @@ export function ValidationContent() {
               <tr>
                 <td className="py-1.5 pr-3">4.0%</td>
                 <td className="pr-3">~95&ndash;96%</td>
-                <td>87&ndash;103%</td>
+                <td>87&ndash;100%</td>
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">5.0%</td>
@@ -289,7 +289,7 @@ export function ValidationContent() {
         </p>
       </ProseSection>
 
-      <ProseSection title="29 Mathematical Invariants">
+      <ProseSection title="Mathematical Invariants">
         <p>
           Using <strong>property-based testing</strong> (fast-check), we
           generate hundreds of random valid inputs and prove that mathematical
@@ -381,7 +381,10 @@ export function ValidationContent() {
               <tr>
                 <td className="py-1.5 pr-3">Convergence</td>
                 <td className="pr-3">1k vs 5k trials &lt; 3pp</td>
-                <td>5,000 trials is sufficient for stable estimates</td>
+                <td>
+                  Results settle as trials grow;{" "}
+                  {SIMULATION_METHOD_FIGURES.trials} is the default
+                </td>
               </tr>
             </tbody>
           </table>
@@ -415,17 +418,13 @@ export function ValidationContent() {
       </ProseSection>
 
       <ProseSection title="Test Coverage Summary">
-        <p>
-          The engine is backed by <strong>362 automated tests</strong> across 26
-          test files:
-        </p>
+        <p>The engine is backed by automated tests. These suites check it:</p>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs">
-            <MethodologyTableHead headers={["Suite", "Tests", "Purpose"]} />
+            <MethodologyTableHead headers={["Suite", "Purpose"]} />
             <tbody className="divide-y">
               <tr>
                 <td className="py-1.5 pr-3">Calculator unit tests</td>
-                <td className="pr-3">~100</td>
                 <td>
                   Budget, paycheck, tax, mortgage, savings, contributions, net
                   worth
@@ -433,27 +432,20 @@ export function ValidationContent() {
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Engine snapshots</td>
-                <td className="pr-3">62</td>
-                <td>
-                  Byte-identical output across 62 diverse scenarios after
-                  refactoring
-                </td>
+                <td>Byte-identical output across varied scenarios</td>
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Engine invariants</td>
-                <td className="pr-3">29 &times; 20</td>
                 <td>Property-based proofs with randomly generated inputs</td>
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Benchmark tests</td>
-                <td className="pr-3">~50</td>
                 <td>
                   Trinity Study, cFIREsim, tax accuracy, asset assumptions
                 </td>
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Edge cases</td>
-                <td className="pr-3">~40</td>
                 <td>
                   Zero income, empty portfolio, boundary dates across all
                   calculators
@@ -461,7 +453,6 @@ export function ValidationContent() {
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Config tests</td>
-                <td className="pr-3">~30</td>
                 <td>Account type configuration completeness</td>
               </tr>
             </tbody>

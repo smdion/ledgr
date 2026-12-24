@@ -232,7 +232,7 @@ function BlendedBanner({
         <span className="text-green-700">
           Switching to the relocation budget in {moveYear} leaves you with{" "}
           <strong>{formatCurrency(blendedBalance)}</strong> at age{" "}
-          {r.retirementAge} — your portfolio sustains retirement on the
+          {r.retirementAge} — your money lasts through retirement on the
           relocation budget.
         </span>
       </div>
@@ -245,12 +245,12 @@ function BlendedBanner({
         Move in {moveYear} falls short:
       </span>{" "}
       <span className="text-amber-700">
-        Switching to the relocation budget in {moveYear} does not sustain
-        retirement by age {r.retirementAge}.
+        On the relocation budget from {moveYear}, your money runs out or a
+        year&apos;s spending goes unmet.
         {engineResult.earliestRelocateYear != null &&
         engineResult.earliestRelocateYear > moveYear
           ? ` The earliest viable move year is ${engineResult.earliestRelocateYear}.`
-          : " Consider reducing relocation expenses or increasing contributions."}
+          : " Spend less, save more, or retire later."}
       </span>
     </div>
   );
@@ -292,7 +292,7 @@ function RecommendationBanner({
           <strong>
             {formatCurrency(engineResult.recommendedPortfolioToRelocate)}
           </strong>{" "}
-          and the relocation budget, you are projected to retire comfortably at
+          and the relocation budget, your money lasts through retirement, from
           age {r.retirementAge}.
         </span>
       </div>
@@ -309,8 +309,8 @@ function RecommendationBanner({
           <strong>
             {formatCurrency(engineResult.recommendedPortfolioToRelocate)}
           </strong>{" "}
-          can sustain retirement at age {r.retirementAge} on the relocation
-          budget.
+          lasts through retirement, from age {r.retirementAge}, on the
+          relocation budget.
         </span>
       </div>
     );
@@ -319,9 +319,8 @@ function RecommendationBanner({
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
       <span className="font-semibold text-amber-800">Warning:</span>{" "}
       <span className="text-amber-700">
-        With the relocation budget, the portfolio may not sustain retirement by
-        age {r.retirementAge}. Consider reducing expenses, increasing
-        contributions, or adjusting your timeline.
+        On the relocation budget, your money runs out or a year&apos;s spending
+        goes unmet. Spend less, save more, or retire later.
       </span>
     </div>
   );
@@ -344,8 +343,8 @@ function EarliestViableHint({
         {engineResult.earliestRelocateYear}
       </span>{" "}
       — portfolio of{" "}
-      {formatCurrency(engineResult.recommendedPortfolioToRelocate)} sustains
-      retirement on the relocation budget.
+      {formatCurrency(engineResult.recommendedPortfolioToRelocate)} lasts
+      through retirement on the relocation budget.
     </div>
   );
 }

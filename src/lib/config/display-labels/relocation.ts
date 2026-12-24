@@ -132,9 +132,9 @@ export const RELOCATION_PICKER_TIPS = {
   relocationBudget:
     "Budget profile for projected expenses after relocating. Use the custom field to enter a monthly amount.",
   currentContributions:
-    "Salary and contribution profile for your current scenario. Managed on the Profiles page.",
+    "The Contribution Profile for your current scenario. Pay on both sides is the active Salary Profile. Managed on the Profiles page.",
   relocationContributions:
-    "Salary and contribution profile for the relocation scenario. Create profiles on the Profiles page.",
+    "The Contribution Profile for the relocation scenario. Pay is the active Salary Profile, as on the current side. Create profiles on the Profiles page.",
 };
 
 /** The relocation tool's large purchase tips. */
