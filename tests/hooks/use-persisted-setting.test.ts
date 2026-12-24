@@ -27,6 +27,10 @@ vi.mock("@/lib/trpc", async () => ({
 const UPSERT = "settings.appSettings.upsert";
 const list = (rows: { key: string; value: unknown }[] | undefined) =>
   setQuery("settings.appSettings.list", rows);
+/** A tRPC client error as the server's permission gate sends it. */
+const FORBIDDEN = Object.assign(new Error("Forbidden"), {
+  data: { code: "FORBIDDEN" },
+});
 
 vi.mock("@/lib/hooks/use-toast", () => ({
   toast: { error: vi.fn() },
@@ -238,7 +242,7 @@ describe("usePersistedSetting", () => {
    * user must be told, not left with a silently false "activated" state.
    */
   it("reverts the optimistic value and shows an error toast when writeVia rejects", async () => {
-    const writeVia = vi.fn().mockRejectedValue(new Error("FORBIDDEN"));
+    const writeVia = vi.fn().mockRejectedValue(FORBIDDEN);
     const { result } = renderHook(() =>
       usePersistedSetting<string>("my_key", "default-value", { writeVia }),
     );
@@ -284,10 +288,40 @@ describe("usePersistedSetting", () => {
     expect(result.current[0]).toBe("new-value");
 
     act(() => {
-      settleMutation(UPSERT, { error: new Error("FORBIDDEN") });
+      settleMutation(UPSERT, { error: FORBIDDEN });
     });
 
     expect(result.current[0]).toBe("default-value");
     expect(toast.error).toHaveBeenCalled();
   });
+
+  // The app-wide mutation toast names a network failure; blaming permission
+  // there would be wrong.
+  it.each([
+    ["writeVia", true],
+    ["the default upsert path", false],
+  ])(
+    "reverts with no permission toast when %s fails with no tRPC code",
+    async (_path, viaWrite) => {
+      const network = new Error("Failed to fetch");
+      const writeVia = vi.fn().mockRejectedValue(network);
+      const { result } = renderHook(() =>
+        usePersistedSetting<string>(
+          "my_key",
+          "default-value",
+          viaWrite ? { writeVia } : undefined,
+        ),
+      );
+
+      await act(async () => {
+        result.current[1]("new-value");
+        if (!viaWrite) settleMutation(UPSERT, { error: network });
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(result.current[0]).toBe("default-value");
+      expect(toast.error).not.toHaveBeenCalled();
+    },
+  );
 });

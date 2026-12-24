@@ -4,6 +4,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/lib/hooks/use-toast";
 import { readBrowserJson, type StoredFits } from "@/lib/hooks/browser-storage";
+import { isForbiddenError } from "@/lib/utils/mutation-error";
 
 /** A seed the hook can hold: a setting is one string, number, boolean or
  *  null. A narrower T (a key union, a profile id) isn't checked here: the
@@ -98,11 +99,14 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
           setWriting(false);
         }
       };
-      const revert = () => {
+      // The app-wide mutation toast already names the cause; this one adds
+      // only that a refused change was undone, never on a network failure.
+      const revert = (err: unknown) => {
         if (myGeneration !== writeGeneration.current) return;
         setLocalValue(priorValue);
         localStorage.setItem(`setting:${key}`, JSON.stringify(priorValue));
-        toast.error("Change didn't save — you may not have permission.");
+        if (isForbiddenError(err))
+          toast.error("Change didn't save — you may not have permission.");
       };
 
       if (writeVia) {
@@ -112,7 +116,7 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
           .then(() => utils.settings.appSettings.list.invalidate())
           .then(settle, (err) => {
             settle();
-            revert();
+            revert(err);
             if (process.env.NODE_ENV !== "production") {
               console.warn(`usePersistedSetting(${key}) write failed`, err);
             }
@@ -125,7 +129,7 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
         {
           onSettled: settle,
           onError: (err) => {
-            revert();
+            revert(err);
             if (process.env.NODE_ENV !== "production") {
               console.warn(`usePersistedSetting(${key}) write failed`, err);
             }

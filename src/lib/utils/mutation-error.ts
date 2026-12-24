@@ -48,6 +48,10 @@ function shapeOf(error: unknown): TrpcClientErrorShape {
 export const isGoneError = (error: unknown) =>
   shapeOf(error).data?.code === "NOT_FOUND";
 
+/** Whether a save was refused for lack of permission (not a network failure). */
+export const isForbiddenError = (error: unknown) =>
+  shapeOf(error).data?.code === "FORBIDDEN";
+
 /**
  * The one failure rule for loads and saves: the sentence the
  * server wrote for the user when it wrote one, a failed service's
