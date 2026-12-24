@@ -9,6 +9,7 @@ import {
   type RetirementBridge as Bridge,
 } from "@/lib/pure/retirement/retirement-bridge";
 import type { EngineYearProjection } from "@/lib/pure/engine/types/index";
+import { runDeflator, type PlanPrices } from "@/lib/pure/simulation/dollars";
 import { compactCurrency, formatCurrency } from "@/lib/utils/format";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 
@@ -78,12 +79,15 @@ function detailLines(
 export function RetirementBridge({
   projection,
   people,
+  prices,
 }: {
   projection: readonly EngineYearProjection[];
   /** Whose ages an opening year names. */
   people: readonly PlanPerson[];
+  /** The run's start and inflation, for today's dollars. */
+  prices: PlanPrices;
 }) {
-  const b = retirementBridge(projection);
+  const b = retirementBridge(projection, runDeflator(prices));
   if (b.status === "unknown") return null;
   if (b.status === "nothingLocked")
     return b.age < BRIDGE_RELEVANT_BEFORE_AGE ? (

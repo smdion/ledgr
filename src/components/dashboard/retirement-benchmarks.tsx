@@ -289,6 +289,7 @@ export function RetirementBenchmarks(props: {
       <RetirementBridge
         projection={props.data.result.projectionByYear}
         people={props.data.people}
+        prices={props.data.settings}
       />
     </div>
   );

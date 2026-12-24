@@ -58,12 +58,17 @@ const PEOPLE = [
   { name: "Pat", birthYear: 1989 },
   { name: "Sam", birthYear: 1991 },
 ];
+const NO_INFLATION = {
+  planStart: { year: 2026, yearShareLeft: 0.5 },
+  annualInflation: 0,
+};
 
 describe("RetirementBridge", () => {
   it("covered: the years, the verdict, where the money is and when locked money opens", () => {
     render(
       <RetirementBridge
         people={PEOPLE}
+        prices={NO_INFLATION}
         projection={
           [
             year(2044, [brokerage, locked]),
@@ -90,6 +95,7 @@ describe("RetirementBridge", () => {
     render(
       <RetirementBridge
         people={PEOPLE}
+        prices={NO_INFLATION}
         projection={
           [
             year(2044, [locked], {
@@ -108,10 +114,29 @@ describe("RetirementBridge", () => {
     expect(screen.getByText(/^Money is locked: retire later/)).toBeTruthy();
   });
 
+  it("shows the amounts in today's dollars, by the run's inflation", () => {
+    render(
+      <RetirementBridge
+        people={PEOPLE}
+        prices={{
+          planStart: { year: 2042, yearShareLeft: 0 },
+          annualInflation: 0.1,
+        }}
+        projection={[year(2044, [brokerage, locked])] as never}
+      />,
+    );
+    // 2044's $240k left ÷ 1.1² and the $300k reachable at 2043's close ÷ 1.1.
+    expect(screen.getByText("Tightest: 2044, $198k to spare")).toBeTruthy();
+    expect(screen.getByTestId("tip").textContent).toMatch(
+      /Reachable in 2044: Brokerage \$273k/,
+    );
+  });
+
   it("nothing to show without the engine's eligibility figures", () => {
     const { container } = render(
       <RetirementBridge
         people={PEOPLE}
+        prices={NO_INFLATION}
         projection={
           [year(2044, [], { penaltyLockedStillExcluded: undefined })] as never
         }
