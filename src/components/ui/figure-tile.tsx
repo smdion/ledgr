@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** One figure tile: its name and "?" above, the figure, and one short note under it. */
-export function SimulationFigure({
+export function FigureTile({
   name,
   tip,
   note,

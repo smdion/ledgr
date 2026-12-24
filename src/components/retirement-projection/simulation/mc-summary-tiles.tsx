@@ -1,6 +1,6 @@
 /** The Simulation bar's figures, its trial count and its run controls. */
 import { HelpTip } from "@/components/ui/help-tip";
-import { SimulationFigure } from "@/components/ui/figure-tile";
+import { FigureTile } from "@/components/ui/figure-tile";
 import { Button } from "@/components/ui/button";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
@@ -56,7 +56,7 @@ export function SimulationRateTiles({
     mixLines.length > 0 ? mixLines : ["(no asset-class weights available)"];
   return (
     <>
-      <SimulationFigure
+      <FigureTile
         name={BLENDED_RETURN_TILE.name}
         note={BLENDED_RETURN_TILE.note}
         tip={
@@ -71,8 +71,8 @@ export function SimulationRateTiles({
         }
       >
         {formatPercent(si.blendedMedianRate, 2)}
-      </SimulationFigure>
-      <SimulationFigure
+      </FigureTile>
+      <FigureTile
         name={LIFETIME_RETURN_TILE.name(lastYear?.year ?? null)}
         note={LIFETIME_RETURN_TILE.note}
         tip={
@@ -83,8 +83,8 @@ export function SimulationRateTiles({
         }
       >
         {formatPercent(si.lifetimeMedianRate, 2)}
-      </SimulationFigure>
-      <SimulationFigure
+      </FigureTile>
+      <FigureTile
         name={SIMULATION_BAR_LABELS.swings.name}
         note={SIMULATION_BAR_LABELS.swings.note}
         tip={
@@ -99,7 +99,7 @@ export function SimulationRateTiles({
         }
       >
         {formatPercent(si.blendedVol, 2)}
-      </SimulationFigure>
+      </FigureTile>
     </>
   );
 }
@@ -125,7 +125,7 @@ export function SimulationRunTiles({
 }: SimulationRunTilesProps) {
   return (
     <>
-      <SimulationFigure
+      <FigureTile
         name={SIMULATION_BAR_LABELS.inflation.name}
         note={SIMULATION_BAR_LABELS.inflation.note}
         tip={
@@ -149,9 +149,9 @@ export function SimulationRunTiles({
         }
       >
         {formatPercent(si.inflationRate, 2)}
-      </SimulationFigure>
+      </FigureTile>
       {firstDecumYear && (
-        <SimulationFigure
+        <FigureTile
           name={FIRST_YEAR_SPENDING_LABEL}
           // A unit label, not an amount.
           note={
@@ -175,7 +175,7 @@ export function SimulationRunTiles({
               firstDecumYear.year,
             ),
           )}
-        </SimulationFigure>
+        </FigureTile>
       )}
       {rate != null && (
         <RateFigure rate={rate} anchors={anchors} band={si.guardrails} />
@@ -196,7 +196,7 @@ function RateFigure({
 }) {
   const worded = anchors && band ? anchorRateBand(gkRailsOf(rate, band)) : null;
   return (
-    <SimulationFigure
+    <FigureTile
       name={anchors ? ANCHOR_RATE_LABEL : FIRST_YEAR_RATE_LABEL}
       note={worded?.note ?? SIMULATION_BAR_LABELS.balanceNote}
       tip={
@@ -209,7 +209,7 @@ function RateFigure({
       }
     >
       {formatPercent(rate, 2)}
-    </SimulationFigure>
+    </FigureTile>
   );
 }
 

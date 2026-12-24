@@ -25,7 +25,7 @@ import {
   UnreadableNote,
 } from "./integrations/connection-card";
 
-function SettingRow({
+function ChatOptionRow({
   title,
   description,
   children,
@@ -117,7 +117,7 @@ function ModelSettings({
           ))}
         </div>
       </fieldset>
-      <SettingRow title="Model" description="The Claude model that answers.">
+      <ChatOptionRow title="Model" description="The Claude model that answers.">
         <select
           aria-label="Model"
           className={SELECT_CLASS}
@@ -131,8 +131,8 @@ function ModelSettings({
             </option>
           ))}
         </select>
-      </SettingRow>
-      <SettingRow
+      </ChatOptionRow>
+      <ChatOptionRow
         title="Effort"
         description="How hard the model works on an answer. Higher levels take longer and cost more."
       >
@@ -154,7 +154,7 @@ function ModelSettings({
             ))}
           </select>
         )}
-      </SettingRow>
+      </ChatOptionRow>
       <FormError
         error={setAllowed.error ?? setModel.error ?? setEffort.error}
       />
@@ -258,7 +258,7 @@ export function ChatCard() {
 
         {settings && (
           <div className="border-subtle space-y-3 border-t pt-3">
-            <SettingRow
+            <ChatOptionRow
               title="Chat on"
               description="Shows the chat button when a key is saved."
             >
@@ -267,9 +267,9 @@ export function ChatCard() {
                 isChecked={settings.enabled}
                 onChange={(on) => save(SK_CHAT_ENABLED, on)}
               />
-            </SettingRow>
+            </ChatOptionRow>
             <ModelSettings settings={settings} keySet={keySet} />
-            <SettingRow
+            <ChatOptionRow
               title="Questions a day"
               description="Each person's limit, reset at midnight in the household's time zone."
             >
@@ -279,8 +279,8 @@ export function ChatCard() {
                 value={String(settings.dailyQuestionCap)}
                 onSave={saveCount(SK_CHAT_DAILY_QUESTION_CAP)}
               />
-            </SettingRow>
-            <SettingRow
+            </ChatOptionRow>
+            <ChatOptionRow
               title="Lookups a question"
               description="At this many, the chat answers with what it has."
             >
@@ -290,7 +290,7 @@ export function ChatCard() {
                 value={String(settings.toolCallCap)}
                 onSave={saveCount(SK_CHAT_TOOL_CALL_CAP)}
               />
-            </SettingRow>
+            </ChatOptionRow>
             <FormError error={upsert.error} />
           </div>
         )}
