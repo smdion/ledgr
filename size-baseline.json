@@ -870,7 +870,7 @@
       "SavingsSection": 240
     },
     "src/components/settings/rbac-groups.tsx": {
-      "RbacGroupsSettings": 182
+      "RbacGroupsSettings": 160
     },
     "src/components/settings/tax-brackets.tsx": {
       "TaxBracketsSettings": 295

@@ -6,10 +6,14 @@ import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import { Badge } from "@/components/ui/badge";
-import { PERMISSION_LABELS } from "@/lib/config/display-labels";
+import {
+  PERMISSION_LABELS,
+  PERMISSION_SCOPES,
+} from "@/lib/config/display-labels";
 import {
   DEFAULT_ADMIN_GROUP,
   DEFAULT_PERMISSION_GROUPS,
+  PERMISSIONS,
   type Permission,
 } from "@/lib/config/permissions";
 
@@ -80,7 +84,10 @@ export function RbacGroupsSettings() {
             <strong>Plan</strong> and <strong>Portfolio</strong> groups can
             manage both. A group that several permissions name grants them all.
           </li>
-          <li>Users not in any group are read-only viewers.</li>
+          <li>
+            People in no group can view most pages and try a demo profile, but
+            can&apos;t change your data.
+          </li>
           <li>
             Group name changes below take effect on next user login (existing
             sessions keep their current permissions).
@@ -90,37 +97,12 @@ export function RbacGroupsSettings() {
           <strong>Permission scope:</strong>
         </div>
         <ul className="mt-1 ml-2 list-inside list-disc space-y-0.5 text-xs text-blue-700">
-          <li>
-            <strong>Plan</strong> &mdash; Create, edit, delete and apply Plans
-          </li>
-          <li>
-            <strong>Portfolio</strong> &mdash; Create and delete portfolio
-            snapshots
-          </li>
-          <li>
-            <strong>Performance</strong> &mdash; Manage performance accounts and
-            annual entries
-          </li>
-          <li>
-            <strong>Budget</strong> &mdash; Edit budget items, columns, and
-            modes
-          </li>
-          <li>
-            <strong>Savings</strong> &mdash; Manage savings goals, allocations,
-            and planned transactions
-          </li>
-          <li>
-            <strong>Brokerage</strong> &mdash; Manage brokerage goals and
-            planned transactions
-          </li>
-          <li>
-            <strong>Version</strong> &mdash; Create, restore, and delete data
-            versions; import/export backups
-          </li>
-          <li>
-            <strong>ContributionProfile</strong> &mdash; Create, edit, and
-            delete contribution profiles (what-if salary/contribution scenarios)
-          </li>
+          {PERMISSIONS.map((permission) => (
+            <li key={permission}>
+              <strong>{PERMISSION_LABELS[permission]}</strong> &mdash;{" "}
+              {PERMISSION_SCOPES[permission]}
+            </li>
+          ))}
         </ul>
       </div>
 

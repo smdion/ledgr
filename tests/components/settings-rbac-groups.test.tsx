@@ -35,6 +35,11 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 import { RbacGroupsSettings } from "@/components/settings/rbac-groups";
+import {
+  PERMISSION_LABELS,
+  PERMISSION_SCOPES,
+} from "@/lib/config/display-labels";
+import { PERMISSIONS } from "@/lib/config/permissions";
 import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
 
 describe("RbacGroupsSettings smoke", () => {
@@ -73,6 +78,23 @@ describe("RbacGroupsSettings smoke", () => {
     expect(labels).toEqual(
       expect.arrayContaining(["Plan", "Budget", "Contribution Profile"]),
     );
+  });
+
+  it("lists every permission with what it allows, Sync included", () => {
+    render(<RbacGroupsSettings />);
+    const items = [...document.querySelectorAll("li strong")].map(
+      (el) => el.textContent,
+    );
+    expect(items).toEqual(
+      expect.arrayContaining(PERMISSIONS.map((p) => PERMISSION_LABELS[p])),
+    );
+    for (const permission of PERMISSIONS) {
+      expect(
+        screen.getByText(PERMISSION_SCOPES[permission], { exact: false }),
+      ).toBeInTheDocument();
+    }
+    expect(items).toContain("Sync");
+    expect(screen.queryByText("ContributionProfile")).not.toBeInTheDocument();
   });
 
   it("flags a permission row as custom when isCustom is true", () => {
