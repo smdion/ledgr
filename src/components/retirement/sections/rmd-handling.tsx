@@ -139,15 +139,12 @@ export function RmdHandlingSection({
             Maximize QCD
             <HelpTip
               text={
-                "Qualified Charitable Distribution — a direct IRA-to-charity " +
-                "transfer that satisfies part of your RMD without counting as " +
-                "taxable income. When on, automatically applies the largest QCD " +
-                "your situation allows each year (capped by the IRS annual " +
-                "per-person limit and your IRA-only Traditional balance — an " +
-                "approximation, not exact IRS per-account-type RMD math; see " +
-                "the Decumulation Methodology page). The gift sits on top of your " +
-                "Retirement budget; it is not paid out of it. Only takes effect once " +
-                "RMDs are active."
+                "Qualified Charitable Distribution: a gift straight from a " +
+                "Traditional IRA to charity. Each retirement year, from the year " +
+                "a person turns 70½, Ledgr gives the IRS per-person limit from " +
+                "their IRAs. A smaller balance gives all it holds. The gift isn't " +
+                "taxable and counts toward any required withdrawal (RMD). It sits " +
+                "on top of your Retirement budget; it is not paid out of it."
               }
             />
           </span>

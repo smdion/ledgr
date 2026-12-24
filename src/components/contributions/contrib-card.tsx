@@ -128,7 +128,7 @@ export function ContributionCard({
           {c.jobId === null && (
             <span
               className="text-caption rounded bg-indigo-50 px-0.5 leading-tight font-semibold text-indigo-600"
-              title="Also tracked as a budget item. Values are independent — editing here won't change the budget."
+              title="Not tied to a job, so a budget item can link to it. A linked budget item follows this amount. With no link, your budget leaves it out."
             >
               BG
             </span>
