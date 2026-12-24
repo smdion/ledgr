@@ -302,6 +302,20 @@ describe("TaxesSection — Withdrawal Routing (persisted default)", () => {
     expect(select.value).toBe("waterfall");
   });
 
+  it.each([
+    ["waterfall", "Waterfall: Drain accounts"],
+    ["percentage", "Percentage: Split withdrawals"],
+    ["bracket_filling", "Bracket Filling: Tax-optimal"],
+    ["a_newer_mode", "Bracket Filling: Tax-optimal"],
+  ])("words its tip by the saved mode (%s)", (saved, says) => {
+    renderTaxesSection({ withdrawalRoutingMode: saved });
+    const tips = screen
+      .getAllByTestId("help-tip")
+      .map((t) => t.getAttribute("title") ?? "");
+    const tip = tips.find((t) => t.startsWith("Which accounts fund"));
+    expect(tip).toContain(says);
+  });
+
   it("saves the chosen mode via upsertSettings, scoped to this profile", () => {
     const { mutate, settings } = renderTaxesSection({
       withdrawalRoutingMode: "bracket_filling",

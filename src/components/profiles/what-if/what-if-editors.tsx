@@ -190,7 +190,7 @@ export function WhatIfPinnedCell({
         title={
           isPinned
             ? `Fixed for this preview. Live value: ${liveValue}`
-            : "Follows the picked Salary Profile / job record"
+            : "Follows the picked Salary Profile"
         }
         className={`${width} bg-surface-primary rounded border px-1.5 py-0.5 text-right text-xs tabular-nums ${
           isPinned

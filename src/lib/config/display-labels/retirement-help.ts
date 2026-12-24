@@ -1,5 +1,7 @@
 // Retirement help: the "?" tips of the Retirement settings sections and the
 // projection's panels.
+import { SS_TAX_TIER2_INCLUSION_RATE } from "@/lib/config/ss-tax";
+import { formatPercent } from "@/lib/utils/format";
 
 /** The Timeline section's tips. */
 export const TIMELINE_TIPS = {
@@ -52,10 +54,15 @@ export const INCOME_TIPS = {
     "Annual salary raise % during working years. Affects future contributions and employer match.",
   salaryCap: "Growth stops at this amount. Leave blank for no cap.",
   salaryProfile:
-    "Which Salary Profile the salaries in this projection come from. Each profile sets every person to either follow their job record or a fixed amount. Independent of the Contribution Profile beside it — the two are separate selections. This selection is saved as your active Salary Profile and applies on every page until you change it back; it is not a one-off preview.",
+    "The Salary Profile this projection reads pay from. Picking one here makes it the active Salary Profile on every page.",
   contributionProfile:
-    "Which Contribution Profile the contribution assumptions in this projection come from. Salary is a separate selection — see Salary Profile. This selection is saved as your active Contribution Profile and applies on every page until you change it back; it is not a one-off preview.",
+    "The Contribution Profile this projection reads contributions from. Picking one here makes it the active Contribution Profile on every page.",
 };
+
+const SS_TOP_SHARE = formatPercent(SS_TAX_TIER2_INCLUSION_RATE, 0);
+
+/** The Social Security section's Taxable Portion figure: the most federal tax can count (IRC §86). */
+export const SS_TAXABLE_SHARE = `Up to ${SS_TOP_SHARE}`;
 
 /** The Social Security section's tips. */
 export const SOCIAL_SECURITY_TIPS = {
@@ -63,13 +70,12 @@ export const SOCIAL_SECURITY_TIPS = {
     "Estimated benefit in today's dollars (find yours at ssa.gov). It grows with your Inflation rate each year, as Social Security's cost-of-living adjustment.",
   pia: "Primary Insurance Amount — the benefit at Full Retirement Age, from your SSA statement. Entering it lets the app adjust for early/delayed claiming and compare claiming ages below. Leave blank to keep using the flat Monthly Benefit above unadjusted.",
   startAge: "62 = earliest (reduced), 67 = full, 70 = max (+8%/yr for delay).",
-  taxablePortion:
-    "Percentage subject to federal tax. Most retirees with other income hit the 85% threshold.",
+  taxablePortion: `Federal tax counts up to ${SS_TOP_SHARE} of the benefit. The share depends on your other income, so the projection works it out each year.`,
 };
 
 /** The claiming age explorer's tip. */
 export const CLAIMING_AGE_EXPLORER_TIP =
-  "Runs your real projection at every claiming age from 62 to 70 and compares ending net worth. Excludes any age that would run out the portfolio entirely.";
+  "Runs your real projection at every claiming age from 62 to 70 and compares the money left at the end. An age where the money falls short is never recommended.";
 
 /** The projection methodology panels' tips. */
 export const METHODOLOGY_TIPS = {

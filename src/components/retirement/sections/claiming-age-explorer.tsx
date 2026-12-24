@@ -89,7 +89,7 @@ export function ClaimingAgeExplorer({
                 <tr className="text-muted">
                   <th className="pr-3 font-medium">Age</th>
                   <th className="pr-3 font-medium">Annual Benefit</th>
-                  <th className="pr-3 font-medium">Ending Net Worth</th>
+                  <th className="pr-3 font-medium">Money left at the end</th>
                   <th className="font-medium" />
                 </tr>
               </thead>
@@ -124,10 +124,9 @@ export function ClaimingAgeExplorer({
             </table>
           )}
           <p className="text-caption text-faint mt-2">
-            Compares your real projection at each claiming age, holding
-            everything else (withdrawal strategy, budget) the same — it
-            doesn&apos;t weigh health, other income, or survivor needs, and
-            isn&apos;t a substitute for advice specific to your situation.
+            Compares your real projection at each claiming age, with everything
+            else the same. It doesn&apos;t weigh health, other income or
+            survivor needs. It isn&apos;t advice for your situation.
           </p>
           <Disclaimer className="mt-1" />
         </div>

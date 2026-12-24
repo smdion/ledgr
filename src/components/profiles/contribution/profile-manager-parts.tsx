@@ -162,7 +162,7 @@ export function ProfileList({
   return (
     <div className="space-y-1.5">
       <ProfileSidebarHeader
-        help="A Contribution Profile sets what each person contributes and has deducted. Create more to compare contribution strategies, then use them in the Relocation tool. Each budget mode can link its own (see the mode's settings)."
+        help="A Contribution Profile sets what each person puts into each account, and what comes out of pay. Make more to compare them, here or in the Relocation tool."
         onCreate={
           canEdit
             ? () => {
@@ -219,8 +219,8 @@ export function ProfileList({
 
       {profiles.length <= 1 && (
         <p className="text-caption text-faint px-2 py-3 italic">
-          Only one profile so far. Create another to model a different
-          contribution strategy.
+          Only one profile so far. Make another to compare a different set of
+          contributions.
         </p>
       )}
       <FormError

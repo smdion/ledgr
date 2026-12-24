@@ -45,3 +45,10 @@ export const WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS: Record<
   waterfall: "Drain accounts in a fixed priority order you set.",
   percentage: "Split withdrawals by fixed percentages across accounts.",
 };
+
+/** The Profiles Withdrawal Routing tip, worded by the saved mode: one this version doesn't know
+ *  runs as the default (`readStoredRoutingMode`), so the tip describes that one. */
+export function savedRoutingTip(stored: string): string {
+  const mode = knownRoutingMode(stored) ?? DEFAULT_WITHDRAWAL_ROUTING_MODE;
+  return `Which accounts fund a year's withdrawal. Your spending strategy above decides how much. ${WITHDRAWAL_ROUTING_MODE_LABELS[mode]}: ${WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS[mode]} This is your saved setting. The Retirement page's Configure toggle can change it for one session without changing what's saved here.`;
+}

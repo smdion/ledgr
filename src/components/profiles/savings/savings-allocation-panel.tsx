@@ -95,7 +95,7 @@ export function SavingsAllocationPanel({
       list={
         <div className="space-y-1.5">
           <ProfileSidebarHeader
-            help="Savings allocations follow your Budget Profiles. Rename, duplicate or delete one on the Budget page. 'Unspent' is take-home pay minus that profile's own budgeted spending and its savings allocations. Take-home uses each budget mode's own Contribution and Salary Profiles (and the active Plan's, if any). A weighted profile blends pay and spending across its modes. For the one mode you're viewing, see the Live pool line."
+            help="Savings allocations follow your Budget Profiles. Rename, duplicate or delete one on the Budget page. 'Unspent' is take-home pay minus that profile's own budgeted spending and its savings allocations. Take-home comes from your active Salary and Contribution Profiles (and the active Plan's, if any). A weighted profile blends spending across its columns. For the one column you're viewing, see the Live pool line."
             onCreate={
               canEditProfiles
                 ? () => promptNewBudgetProfile(createAndView)
@@ -306,7 +306,7 @@ function SavingsAllocationTable({
               </span>
             </span>
             {renderStoredTotal(livePoolEstimate, rows)}
-            <HelpTip text="Live pool is take-home pay minus budgeted expenses for the active mode, right now. The %/$ table below is what's stored per goal for this profile — 'Pull In New Pay' recomputes it from the live pool." />
+            <HelpTip text="Live pool is take-home pay minus budgeted expenses for the active column, right now. The %/$ table below is what's stored per goal for this profile. The Savings page's Pull In New Pay recalculates it." />
           </>
         )}
         {!sandbox && canEdit && !locked && (

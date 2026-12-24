@@ -32,7 +32,7 @@ import { EngineWarnings } from "@/components/retirement-projection/engine-warnin
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 import { rothTargetOf } from "./helpers";
-import { WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS } from "@/lib/config/withdrawal-routing";
+import { savedRoutingTip } from "@/lib/config/withdrawal-routing";
 import { RoutingModeOptions } from "./routing-mode-options";
 import { WithdrawalSplitsEditor } from "./withdrawal-splits";
 import { CeilingOptions } from "./rate-options";
@@ -314,9 +314,7 @@ export function TaxesSection({
         <div>
           <label htmlFor={`${id}-routing`} className="text-muted">
             Withdrawal Routing
-            <HelpTip
-              text={`WHICH accounts fund a year's withdrawal (separate from your spending strategy above, which decides HOW MUCH). ${WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS.bracket_filling} This is your saved default — the Retirement page's Configure toggle can change it for one session without changing what's saved here.`}
-            />
+            <HelpTip text={savedRoutingTip(settings.withdrawalRoutingMode)} />
           </label>
           <div className="font-medium">
             <select

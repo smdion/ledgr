@@ -5,7 +5,10 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
-import { SOCIAL_SECURITY_TIPS } from "@/lib/config/display-labels/retirement-help";
+import {
+  SOCIAL_SECURITY_TIPS,
+  SS_TAXABLE_SHARE,
+} from "@/lib/config/display-labels/retirement-help";
 import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency } from "@/lib/utils/format";
@@ -240,7 +243,7 @@ export function SocialSecuritySection({
             Taxable Portion
             <HelpTip text={SOCIAL_SECURITY_TIPS.taxablePortion} />
           </span>
-          <div className="text-muted font-medium">~85%</div>
+          <div className="text-muted font-medium">{SS_TAXABLE_SHARE}</div>
         </div>
       </div>
       {peopleWithPia.length > 0 && (
