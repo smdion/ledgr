@@ -5,7 +5,7 @@ import { computeRelocationAnalysis } from "@/server/services/projection/relocati
 export const relocationAnalysisProcedures = {
   /**
    * The Relocation tool: the current and the relocation budget and contribution choices compared,
-   * with expenses, savings rate, FI target and age, and the earliest safe move age.
+   * with expenses, what is left over after spending, and each FI target.
    */
   computeRelocationAnalysis: protectedProcedure
     .input(relocationQuerySchema)

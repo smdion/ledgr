@@ -417,7 +417,7 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     expect(r).toHaveProperty("additionalNestEggNeeded");
     expect(r).toHaveProperty("warnings");
     // The year-by-year figures are the FI projection's (computeRelocationFiProjection).
-    for (const gone of ["projectionByYear", "fiAgeDelay"])
+    for (const gone of ["projectionByYear", "fiAgeDelay", "current.fiAge"])
       expect(r).not.toHaveProperty(gone);
   });
 
@@ -912,32 +912,10 @@ describe("projection.computeRelocationAnalysis -- large purchases", () => {
 
     expect(resultWithout.result).not.toBeNull();
     expect(resultWith.result).not.toBeNull();
-    expect(resultWith.result!.totalLargePurchasePortfolioHit).toBeGreaterThan(
-      0,
-    );
     // Steady-state monthly cost from purchase
     expect(resultWith.result!.steadyStateMonthlyFromPurchases).toBeGreaterThan(
       0,
     );
-  });
-
-  it("large purchase with sale proceeds reduces portfolio hit", async () => {
-    const result = await caller.projection.computeRelocationAnalysis({
-      currentProfileId: profileId,
-      currentBudgetColumn: 0,
-      relocationProfileId: profileId,
-      relocationBudgetColumn: 0,
-      largePurchases: [
-        {
-          name: "New Car",
-          purchasePrice: 40000,
-          purchaseYear: 2027,
-          saleProceeds: 15000,
-        },
-      ],
-    });
-    // Net hit = 40000 - 15000 = 25000
-    expect(result.result!.totalLargePurchasePortfolioHit).toBe(25000);
   });
 
   it("a financed purchase with a loan term of 0 counts as paid in full in its year, with a note", async () => {
@@ -958,7 +936,6 @@ describe("projection.computeRelocationAnalysis -- large purchases", () => {
       ],
     });
     const r = result.result!;
-    expect(r.totalLargePurchasePortfolioHit).toBe(30000);
     expect(r.steadyStateMonthlyFromPurchases).toBe(0);
     expect(r.warnings).toContainEqual({
       kind: "large-purchase-no-loan-term",
@@ -992,8 +969,6 @@ describe("projection.computeRelocationAnalysis -- large purchases", () => {
       await run({ ...purchase, downPaymentPercent: 0, saleProceeds: 0 })
     ).result!;
 
-    // Fully financed: no down payment and no proceeds leave the portfolio.
-    expect(stored.totalLargePurchasePortfolioHit).toBe(0);
     expect(stored.steadyStateMonthlyFromPurchases).toBe(
       read.steadyStateMonthlyFromPurchases,
     );

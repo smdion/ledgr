@@ -224,7 +224,7 @@
     "src/components/settings/integrations/portfolio-mapping-lists.tsx": 334,
     "src/components/settings/integrations/portfolio-section.tsx": 333,
     "src/components/tools/relocation/large-purchase-fields.tsx": 214,
-    "src/components/tools/relocation/projection-table.tsx": 398,
+    "src/components/tools/relocation/projection-table.tsx": 383,
     "src/lib/budget-api/actual-client.ts": 537,
     "src/lib/budget-api/actual-mappers.ts": 162,
     "src/lib/budget-api/ynab-client.ts": 292,
@@ -349,7 +349,7 @@
     "src/lib/pure/paycheck/year-schedule.ts": 187,
     "src/lib/pure/retirement/parent-category-filter.ts": 165,
     "src/lib/pure/retirement/relocation-earliest-move.ts": 46,
-    "src/lib/pure/retirement/relocation.ts": 352,
+    "src/lib/pure/retirement/relocation.ts": 165,
     "src/lib/pure/simulation/inflation-risk.ts": 21,
     "src/lib/pure/simulation/monte-carlo.ts": 227,
     "src/lib/pure/simulation/stress-test-run.ts": 57,
@@ -431,8 +431,8 @@
     "src/server/services/projection/engine-payload/load.ts": 121,
     "src/server/services/projection/engine-payload/profile-switches.ts": 295,
     "src/server/services/projection/projection-cache.ts": 183,
-    "src/server/services/projection/relocation-analysis.ts": 311,
-    "src/server/services/projection/relocation-projection.ts": 319,
+    "src/server/services/projection/relocation-analysis.ts": 296,
+    "src/server/services/projection/relocation-projection.ts": 314,
     "src/server/services/projection/strategy-analysis.ts": 555,
     "src/server/services/savings/summary.ts": 327,
     "src/server/services/simulation/mc-inputs.ts": 20,
@@ -881,13 +881,13 @@
       "RelocationBudgetSelectors": 291
     },
     "src/components/tools/relocation/large-purchases.tsx": {
-      "RelocationLargePurchases": 194
+      "RelocationLargePurchases": 193
     },
     "src/components/tools/relocation/metrics-and-banner.tsx": {
       "RelocationMetricsAndBanner": 156
     },
     "src/components/tools/relocation/projection-table.tsx": {
-      "ComparisonTable": 212
+      "ComparisonTable": 201
     },
     "src/components/tools/relocation/year-adjustments.tsx": {
       "RelocationYearAdjustments": 228
@@ -952,9 +952,6 @@
     "src/lib/pure/paycheck/per-check.ts": {
       "calculatePaycheck": 196
     },
-    "src/lib/pure/retirement/relocation.ts": {
-      "calculateRelocation": 241
-    },
     "src/lib/pure/simulation/trial-run.ts": {
       "runTrials": 214
     },
@@ -1010,10 +1007,10 @@
       "buildProfileSwitches": 212
     },
     "src/server/services/projection/relocation-analysis.ts": {
-      "computeRelocationAnalysis": 258
+      "computeRelocationAnalysis": 245
     },
     "src/server/services/projection/relocation-projection.ts": {
-      "computeRelocationFiProjection": 278
+      "computeRelocationFiProjection": 276
     },
     "src/server/services/projection/strategy-analysis.ts": {
       "analyzeStrategy": 305,

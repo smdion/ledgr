@@ -36,14 +36,10 @@ export type RelocationLargePurchase = {
   purchaseYear: number;
 };
 
-/** One scenario's spending and saving today, as the calculation reads them. */
+/** One scenario's spending and pay today, as the calculation reads them. */
 export type RelocationScenarioInput = {
   /** Monthly spending: its typed amount, else its Budget Profile's column. */
   monthlyExpenses: number;
-  /** Total annual employee contributions. */
-  annualContributions: number;
-  /** Total annual employer match. */
-  employerContributions: number;
   /** Combined annual salary. */
   combinedSalary: number;
 };
@@ -53,21 +49,9 @@ export type RelocationInput = {
   relocation: RelocationScenarioInput;
   /** Large purchases tied to the relocation (home, car, etc.). */
   largePurchases: RelocationLargePurchase[];
-  /** Current age of primary person. */
-  currentAge: number;
   retirementAge: number;
-  /** Current total portfolio value. */
-  currentPortfolio: number;
-
-  /** Salary growth rate, the same in both scenarios. */
-  salaryGrowthRate: number;
-
   /** The Retirement Profile's FI rate, which sets the FI target (e.g. 0.04). */
   withdrawalRate: number;
-  inflationRate: number;
-  /** Average nominal return rate from now to retirement, from the return-rate table. */
-  nominalReturnRate: number;
-  asOfDate: Date;
   /** The spending the FI targets cover (each arm's spending in Today's Budget mode). */
   fiSpending: FiSpending;
 };
@@ -80,10 +64,6 @@ export type RelocationScenarioResult = {
   /** computeFiTarget's: null when Social Security covers the scenario, which counts as needing
    *  no portfolio in additionalNestEggNeeded. */
   fiTarget: number | null;
-  /** Age when the portfolio crosses the FI target during accumulation. */
-  fiAge: number | null;
-  /** Calendar year FI is reached — use this to derive display age. */
-  fiYear: number | null;
 };
 
 export type RelocationResult = {
@@ -96,15 +76,6 @@ export type RelocationResult = {
   leftOverRateDrop: number;
   additionalNestEggNeeded: number;
 
-  /** Recommended minimum portfolio before relocating. */
-  recommendedPortfolioToRelocate: number;
-  /** Earliest age where relocating still reaches relocation FI target by retirement. */
-  earliestRelocateAge: number | null;
-  /** Calendar year corresponding to earliestRelocateAge — use to derive display age. */
-  earliestRelocateYear: number | null;
-
-  /** Total one-time portfolio hit from all large purchases (cash outlays minus sale proceeds). */
-  totalLargePurchasePortfolioHit: number;
   /** Steady-state monthly cost added by large purchases (ongoing costs + loan payments for active loans). */
   steadyStateMonthlyFromPurchases: number;
 

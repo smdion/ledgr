@@ -1,36 +1,21 @@
 /**
- * Relocation calculator: current vs relocation budget — expense and left-over impact, FI target
- * and age per scenario, portfolio needed and earliest safe move age. Large purchases hit
- * relocation only.
+ * Relocation calculator: current vs relocation budget — expense and left-over impact, the FI
+ * target per scenario and the added nest egg, and the large purchases' monthly cost. The year by
+ * year figures come from the FI projection (relocation-projection.ts).
  */
 import type {
   RelocationInput,
   RelocationLargePurchase,
   RelocationResult,
 } from "./relocation.types";
-import type { RelocationReason } from "@/lib/config/relocation-reasons";
 import {
   roundToCents,
   calculateLoanMonthlyPayment,
   safeDivide,
 } from "../../utils/math";
-import { planStartOf } from "../household/household-timeline";
-import { pricesAt } from "@/lib/pure/simulation/dollars";
 import { fiTargetNeed, relocationFiTargets } from "../net-worth/fi-target";
-import { purchasesOfMove } from "./relocation-move-purchases";
 
-/**
- * A single year's growth: the balance at year-end after contributions and growth.
- */
-function growOneYear(
-  balance: number,
-  annualContrib: number,
-  returnRate: number,
-): number {
-  return (balance + annualContrib / 2) * (1 + returnRate) + annualContrib / 2;
-}
-
-/** Pre-computed per-purchase data used during the year-by-year loop. */
+/** Pre-computed per-purchase data, read a year at a time. */
 type PurchasePrecomputed = {
   cashOutlay: number; // withdrawn from portfolio in purchase year
   saleProceeds: number; // added back to portfolio in purchase year
@@ -110,22 +95,8 @@ export function steadyStateMonthly(pcs: PurchasePrecomputed[]): number {
 }
 
 export function calculateRelocation(input: RelocationInput): RelocationResult {
-  const reasons: RelocationReason[] = [];
-  const {
-    current,
-    relocation,
-    largePurchases,
-    currentAge,
-    retirementAge,
-    currentPortfolio,
-    salaryGrowthRate,
-    withdrawalRate,
-    nominalReturnRate,
-    asOfDate,
-  } = input;
-  // Each year's closing balance is judged against the FI target at that December's prices.
-  const planStart = planStartOf(asOfDate);
-  const plan = { planStart, annualInflation: input.inflationRate };
+  const { current, relocation, largePurchases, retirementAge, withdrawalRate } =
+    input;
   const currentAnnual = roundToCents(current.monthlyExpenses * 12);
   const relocationAnnual = roundToCents(relocation.monthlyExpenses * 12);
   const annualDelta = roundToCents(relocationAnnual - currentAnnual);
@@ -135,10 +106,8 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
   // A decimal fraction (0.40 = 40%), as every *Percent/*Rate field in the engine.
   const percentIncrease = safeDivide(annualDelta, currentAnnual, 0);
 
-  const purchaseData = precomputePurchases(largePurchases);
-
   // Steady-state ongoing monthly cost from purchases (for FI target adjustment)
-  const ssMonthly = steadyStateMonthly(purchaseData);
+  const ssMonthly = steadyStateMonthly(precomputePurchases(largePurchases));
 
   // Left over after spending, as a share of salary (not a savings rate)
   const currentLeftOverRate =
@@ -169,184 +138,28 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
   const toCents = (t: number | null) => (t === null ? null : roundToCents(t));
   const currentFiTarget = toCents(fiTargets.current);
   const relocationFiTarget = toCents(fiTargets.relocation);
-  const currentNeed = fiTargetNeed(currentFiTarget);
-  const relocationNeed = fiTargetNeed(relocationFiTarget);
-  const additionalNestEgg = roundToCents(relocationNeed - currentNeed);
-
-  // Per-scenario base contribution rates (total contributions as % of salary)
-  const currentBaseContributionRate =
-    current.combinedSalary > 0
-      ? (current.annualContributions + current.employerContributions) /
-        current.combinedSalary
-      : 0;
-  const relocBaseContributionRate =
-    relocation.combinedSalary > 0
-      ? (relocation.annualContributions + relocation.employerContributions) /
-        relocation.combinedSalary
-      : 0;
-
-  const yearsToProject = Math.max(0, retirementAge - currentAge);
-
-  // Pass 1: the current scenario's balances, where each simulated move starts.
-  const currentBalanceByYear: number[] = [];
-  {
-    let balance = currentPortfolio;
-    let salary = current.combinedSalary;
-    for (let y = 0; y < yearsToProject; y++) {
-      if (y > 0) salary = roundToCents(salary * (1 + salaryGrowthRate));
-      const saved = roundToCents(salary * currentBaseContributionRate);
-      balance = roundToCents(growOneYear(balance, saved, nominalReturnRate));
-      currentBalanceByYear.push(balance);
-    }
-  }
-
-  // Pass 2: the earliest age whose move still reaches the relocation's FI target by retirement.
-  let recommendedPortfolio = 0;
-  let earliestRelocateAge: number | null = null;
-  let earliestRelocateYear: number | null = null;
-
-  if (yearsToProject > 0) {
-    for (let startY = 0; startY < yearsToProject; startY++) {
-      const startAge = currentAge + startY;
-      const startingBalance =
-        startY === 0 ? currentPortfolio : currentBalanceByYear[startY - 1]!;
-
-      let simBalance = startingBalance;
-      let simRelocSalary =
-        relocation.combinedSalary * Math.pow(1 + salaryGrowthRate, startY);
-      let reachesFi = false;
-
-      for (let y2 = startY; y2 < yearsToProject; y2++) {
-        const year2 = asOfDate.getFullYear() + y2;
-        if (y2 > startY)
-          simRelocSalary = roundToCents(
-            simRelocSalary * (1 + salaryGrowthRate),
-          );
-        simBalance = roundToCents(
-          growOneYear(
-            simBalance,
-            roundToCents(simRelocSalary * relocBaseContributionRate),
-            nominalReturnRate,
-          ),
-        );
-        const simPurchaseImpact = purchasePortfolioImpactForYear(
-          year2,
-          purchaseData,
-        );
-        if (simPurchaseImpact !== 0)
-          simBalance = roundToCents(simBalance + simPurchaseImpact);
-        const inflatedTarget = roundToCents(
-          relocationNeed * pricesAt(plan, year2, "end"),
-        );
-        if (simBalance >= inflatedTarget) {
-          reachesFi = true;
-          break;
-        }
-      }
-
-      if (reachesFi) {
-        earliestRelocateAge = startAge;
-        earliestRelocateYear = asOfDate.getFullYear() + startY;
-        recommendedPortfolio = roundToCents(startingBalance);
-        break;
-      }
-    }
-
-    if (earliestRelocateAge === null) {
-      reasons.push({ kind: "fi-not-reached-by-retirement" });
-      recommendedPortfolio = relocationNeed;
-    }
-  }
-
-  // Pass 3: the recommended path: current inputs before the move year, relocation inputs from it,
-  // as the FI projection splits. With no safe move year it shows why "move today" doesn't work.
-  const moveYear = earliestRelocateYear ?? asOfDate.getFullYear();
-  const made = purchasesOfMove(purchaseData, moveYear, asOfDate.getFullYear());
-
-  let currentBalance = currentPortfolio;
-  let hybridBalance = currentPortfolio;
-  let currentFiAge: number | null = null;
-  let relocationFiAge: number | null = null;
-  let currentFiYear: number | null = null;
-  let relocationFiYear: number | null = null;
-  let curSalary = current.combinedSalary;
-  let relocSalary = relocation.combinedSalary;
-  let totalPurchaseHit = 0;
-
-  for (let y = 0; y < yearsToProject; y++) {
-    const age = currentAge + y;
-    const year = asOfDate.getFullYear() + y;
-
-    if (y > 0) {
-      curSalary = roundToCents(curSalary * (1 + salaryGrowthRate));
-      relocSalary = roundToCents(relocSalary * (1 + salaryGrowthRate));
-    }
-
-    // Current scenario
-    const currentContribution = roundToCents(
-      curSalary * currentBaseContributionRate,
-    );
-    currentBalance = roundToCents(
-      growOneYear(currentBalance, currentContribution, nominalReturnRate),
-    );
-
-    if (year < moveYear) {
-      // Pre-move: mirror current exactly
-      hybridBalance = currentBalance;
-    } else {
-      // Post-move: relocation inputs take over
-      const purchaseImpact = purchasePortfolioImpactForYear(year, made);
-      const relocationContribution = roundToCents(
-        relocSalary * relocBaseContributionRate,
-      );
-      hybridBalance = roundToCents(
-        growOneYear(hybridBalance, relocationContribution, nominalReturnRate),
-      );
-      if (purchaseImpact !== 0) {
-        hybridBalance = roundToCents(hybridBalance + purchaseImpact);
-        totalPurchaseHit = roundToCents(totalPurchaseHit - purchaseImpact);
-      }
-    }
-
-    const closePrices = pricesAt(plan, year, "end");
-    const inflatedCurrentFi = roundToCents(currentNeed * closePrices);
-    const inflatedRelocFi = roundToCents(relocationNeed * closePrices);
-    if (currentFiAge === null && currentBalance >= inflatedCurrentFi) {
-      currentFiAge = age;
-      currentFiYear = year;
-    }
-    if (relocationFiAge === null && hybridBalance >= inflatedRelocFi) {
-      relocationFiAge = age;
-      relocationFiYear = year;
-    }
-  }
+  const additionalNestEgg = roundToCents(
+    fiTargetNeed(relocationFiTarget) - fiTargetNeed(currentFiTarget),
+  );
 
   return {
     current: {
       annualExpenses: currentAnnual,
       leftOverRate: currentLeftOverRate,
       fiTarget: currentFiTarget,
-      fiAge: currentFiAge,
-      fiYear: currentFiYear,
     },
     relocation: {
       annualExpenses: relocationAnnual,
       leftOverRate: relocationLeftOverRate,
       fiTarget: relocationFiTarget,
-      fiAge: relocationFiAge,
-      fiYear: relocationFiYear,
     },
     annualExpenseDelta: annualDelta,
     monthlyExpenseDelta: monthlyDelta,
     percentExpenseIncrease: percentIncrease,
     leftOverRateDrop,
     additionalNestEggNeeded: additionalNestEgg,
-    recommendedPortfolioToRelocate: recommendedPortfolio,
-    earliestRelocateAge,
-    earliestRelocateYear,
-    totalLargePurchasePortfolioHit: totalPurchaseHit,
     steadyStateMonthlyFromPurchases: ssMonthly,
     retirementAge,
-    reasons,
+    reasons: [],
   };
 }

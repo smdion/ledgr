@@ -23,11 +23,9 @@ import { fetchContributionProfile } from "@/server/services/contributions/profil
 import { resolveProfile } from "@/server/services/contributions/profile";
 import type { ContribRowWithActiveFields } from "@/server/services/contributions/profile";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
 import {
-  isRetirementMoney,
   isRetirementParent,
   type AccountCategory,
 } from "@/lib/config/account-types";
@@ -138,13 +136,6 @@ export async function computeRelocationAnalysis(
     : ctx.scope.asOf;
   const year = referenceDate.getFullYear();
   const age = ageInYearOf(primaryPerson.dateOfBirth, year);
-
-  // Portfolio — only retirement-category accounts from latest balance snapshot
-  let portfolioTotal = 0;
-  if (snapshotData) {
-    for (const a of snapshotData.accounts)
-      if (isRetirementMoney(a.parentCategory)) portfolioTotal += a.amount;
-  }
 
   const heldJobs = filterActiveJobs(allJobs, referenceDate);
   const { salaryMap, notes: salaryNotes } =
@@ -282,14 +273,8 @@ export async function computeRelocationAnalysis(
       ...relocContributions.calculated,
     },
     largePurchases: typed.largePurchases,
-    currentAge: age,
     retirementAge,
-    currentPortfolio: portfolioTotal,
-    salaryGrowthRate: raise.rate,
     withdrawalRate: fi.fiRate,
-    inflationRate: toNumber(settings.annualInflation),
-    nominalReturnRate: growth.rate,
-    asOfDate: referenceDate,
     fiSpending: fi.spending,
   });
   const notes = [...typed.notes, ...(settings.inflationHeld?.notes ?? [])];

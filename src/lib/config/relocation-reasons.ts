@@ -30,6 +30,8 @@ export type RelocationReason =
     }
   | { kind: "year-adjustment-gap"; year: number; gap: YearAdjustmentGap }
   | { kind: "fi-not-reached-by-retirement" }
+  /** A planned move year after retirement starts: the run keeps today's Retirement budget. */
+  | { kind: "move-after-retirement"; moveYear: number }
   /** A purchase year past the projection's last year: its net cash is in no balance. */
   | {
       kind: "large-purchase-left-out";

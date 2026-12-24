@@ -447,6 +447,7 @@ export function ToolsContent() {
 
             <RelocationLargePurchases
               result={relocQuery.data.result}
+              purchaseHit={relocFi?.purchaseHit ?? null}
               relocLargePurchases={relocLargePurchases}
               setRelocLargePurchases={setRelocLargePurchases}
               purchaseForm={purchaseForm}
@@ -464,7 +465,6 @@ export function ToolsContent() {
             />
 
             <RelocationProjectionTable
-              result={relocQuery.data.result}
               showRelocAllYears={showRelocAllYears}
               setShowRelocAllYears={setShowRelocAllYears}
               relocYearAdjustments={relocYearAdjustments}

@@ -30,15 +30,14 @@ const projectionRows: Engine["projectionRows"] = years.map((year) => ({
 }));
 
 const ADJUSTED = 2028;
+const EARLIEST = 2027;
 
-const table = (moveYear: number | null, adjusted = false) => (
+const table = (
+  moveYear: number | null,
+  adjusted = false,
+  engine: Partial<Engine> = {},
+) => (
   <RelocationProjectionTable
-    result={
-      {
-        current: { fiAge: null },
-        relocation: { fiAge: null },
-      } as Props["result"]
-    }
     showRelocAllYears
     setShowRelocAllYears={() => {}}
     relocYearAdjustments={[]}
@@ -59,7 +58,13 @@ const table = (moveYear: number | null, adjusted = false) => (
           ...r,
           hasAdjustment: adjusted && r.year === ADJUSTED,
         })),
-        earliestRelocateYear: null,
+        earliestRelocateYear: EARLIEST,
+        move:
+          moveYear === null
+            ? { year: EARLIEST, source: "earliest" }
+            : { year: moveYear, source: "planned" },
+        currentFiYear: null,
+        relocationFiYear: null,
         annualInflation: 0.03,
         planStart: { year: 2026, yearShareLeft: 1 },
         blended:
@@ -80,6 +85,7 @@ const table = (moveYear: number | null, adjusted = false) => (
                 balanceAtRetirement: 100000,
                 succeeds: true,
               },
+        ...engine,
       } as Engine
     }
     moveYear={moveYear}
@@ -138,5 +144,23 @@ describe("RelocationProjectionTable", () => {
     // A move after the adjustment's year never makes it.
     rerender(table(2030, true));
     expect(shown()).toEqual({ blue: false, star: false });
+  });
+
+  const rowOf = (year: number) =>
+    screen.getByRole("cell", { name: String(year) }).closest("tr")!;
+
+  it("MOVE marks the move the projection names: the planned year, else the earliest move", () => {
+    const { rerender } = render(table(null));
+    expect(within(rowOf(EARLIEST)).queryByText("MOVE")).not.toBeNull();
+    rerender(table(2030));
+    expect(within(rowOf(2030)).queryByText("MOVE")).not.toBeNull();
+    expect(within(rowOf(EARLIEST)).queryByText("MOVE")).toBeNull();
+  });
+
+  it("marks each side's FI year from the projection", () => {
+    render(table(2027, false, { currentFiYear: 2030, relocationFiYear: 2031 }));
+    expect(within(rowOf(2030)).queryByText("Retire")).not.toBeNull();
+    expect(within(rowOf(2031)).queryByText("Retire (reloc)")).not.toBeNull();
+    expect(within(rowOf(2031)).queryByText("No retire date")).toBeNull();
   });
 });

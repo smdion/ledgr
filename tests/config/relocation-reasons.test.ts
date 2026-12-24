@@ -79,6 +79,10 @@ describe("relocationReasonText", () => {
       "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.",
     ],
     [
+      { kind: "move-after-retirement", moveYear: 2060 } as const,
+      "A move in 2060 comes after retirement starts, so the projection keeps today's Retirement budget and counts only the move's large purchases.",
+    ],
+    [
       leftOut(["Hut"], 2070, -500),
       `Large purchase "Hut": its $500.00 cash paid in 2070 isn't in the FI projection's balances, because 2070 is past the projection's last year.`,
     ],

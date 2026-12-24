@@ -26,6 +26,8 @@ export type { PurchaseFormState } from "./large-purchase-fields";
 
 type Props = {
   result: RelocationResult;
+  /** The move path's purchases' net cash out (RelocationEngineResult); null with no projection. */
+  purchaseHit: number | null;
   relocLargePurchases: LargePurchaseRow[];
   setRelocLargePurchases: React.Dispatch<
     React.SetStateAction<LargePurchaseRow[]>
@@ -40,8 +42,13 @@ function typedRate(typed: string, defaultPercent: number): number {
   return rateNumberToStore(Number.isFinite(percent) ? percent : defaultPercent);
 }
 
+/** Money out reads "−", a net gain "+"; with no projection, "—". */
+const hitText = (hit: number | null) =>
+  hit === null ? "—" : `${hit > 0 ? "−" : "+"}${formatCurrency(Math.abs(hit))}`;
+
 export function RelocationLargePurchases({
   result: r,
+  purchaseHit,
   relocLargePurchases,
   setRelocLargePurchases,
   purchaseForm,
@@ -50,7 +57,6 @@ export function RelocationLargePurchases({
   const [showPurchaseForm, setShowPurchaseForm] = useState(false);
   return (
     <>
-      {/* Large purchase summary KPIs (only when purchases exist) */}
       {relocLargePurchases.length > 0 && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
           <div className="rounded-lg bg-orange-50 p-3">
@@ -59,8 +65,7 @@ export function RelocationLargePurchases({
               <HelpTip text={LARGE_PURCHASE_TIPS.portfolioHit} />
             </div>
             <div className="text-lg font-bold text-orange-700">
-              {r.totalLargePurchasePortfolioHit > 0 ? "−" : "+"}
-              {formatCurrency(Math.abs(r.totalLargePurchasePortfolioHit))}
+              {hitText(purchaseHit)}
             </div>
           </div>
           <div className="rounded-lg bg-orange-50 p-3">

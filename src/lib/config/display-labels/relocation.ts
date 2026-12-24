@@ -114,6 +114,8 @@ export function relocationReasonText(reason: RelocationReason): string {
       return yearAdjustmentGapText(reason.year, reason.gap);
     case "fi-not-reached-by-retirement":
       return "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.";
+    case "move-after-retirement":
+      return `A move in ${reason.moveYear} comes after retirement starts, so the projection keeps today's Retirement budget and counts only the move's large purchases.`;
     case "large-purchase-left-out":
       return largePurchaseLeftOutNote(reason);
     case "large-purchase-before-move":

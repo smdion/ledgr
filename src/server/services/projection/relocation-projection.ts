@@ -21,10 +21,7 @@ import {
 } from "@/lib/pure/retirement/relocation";
 import type * as Relocation from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "@/lib/pure/retirement/relocation-earliest-move";
-import {
-  blendedPath,
-  comparisonRows,
-} from "@/lib/pure/retirement/relocation-move";
+import { relocationMove } from "@/lib/pure/retirement/relocation-move";
 import { cachedEarliestMove } from "@/server/services/projection/earliest-move-cache";
 import {
   relocationExpenseSchedule,
@@ -246,13 +243,6 @@ export async function computeRelocationFiProjection(
   const adjustmentYears = new Set(resolved.adjustments.map((a) => a.year));
   const largePurchaseImpactByYear = purchaseImpactByYear(purchasePrecomp);
 
-  const projectionRows = comparisonRows(
-    currentAccRows,
-    relocAccRows,
-    adjustmentYears,
-    largePurchaseImpactByYear,
-  );
-
   // The search never reads input.moveYear, so it is cached by every value it reads
   // (moveRun's and the current run's inputs): a new move year reruns only the blend.
   const {
@@ -288,15 +278,21 @@ export async function computeRelocationFiProjection(
         currentPayload,
       ),
   );
-  const skipped = cash.skippedBy(input.moveYear, earliestRelocateYear);
-
-  const blend = (moveYear: number) =>
-    blendedPath(
-      moveRun(moveYear),
-      moveYear,
-      adjustmentYears,
-      largePurchaseImpactByYear,
-    );
+  const planStart = planStartOf(relocBase.asOfDate);
+  const annualInflation = toNumber(currentPayload.settings.annualInflation);
+  const { reasons: moved, ...move } = relocationMove({
+    plannedYear: input.moveYear,
+    earliestYear: earliestRelocateYear,
+    run: currentBase,
+    yearZero: engineBaseYear,
+    moveRun,
+    accumulation: { current: currentAccRows, relocation: relocAccRows },
+    adjustmentYears,
+    purchaseImpactByYear: largePurchaseImpactByYear,
+    skippedBy: cash.skippedBy,
+    fiTargets: { current: currentFiTarget, relocation: relocationFiTarget },
+    prices: { planStart, annualInflation },
+  });
 
   // What building the two scenarios' inputs left out, each named once.
   const setup = setupNotes([currentBase, relocBase], settingNotes);
@@ -309,11 +305,10 @@ export async function computeRelocationFiProjection(
     earliestRelocateAge,
     earliestRelocateYear,
     recommendedPortfolioToRelocate,
-    projectionRows,
-    blended: input.moveYear === null ? null : blend(input.moveYear),
-    annualInflation: toNumber(currentPayload.settings.annualInflation),
-    planStart: planStartOf(relocPayload.baseEngineInput.asOfDate),
+    ...move,
+    annualInflation,
+    planStart,
     notes: [...setup, ...typed.notes],
-    reasons: [...typed.reasons, ...resolved.reasons, ...leftOut, ...skipped],
+    reasons: [...typed.reasons, ...resolved.reasons, ...leftOut, ...moved],
   };
 }

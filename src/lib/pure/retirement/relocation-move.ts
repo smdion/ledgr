@@ -1,10 +1,19 @@
-/** The Relocation FI projection's two tables: the move-now comparison and the path that moves
- *  in a year. */
+/** The relocation move the page shows: the year its move path switches (the planned move year, else
+ *  the earliest safe move), and the figures read from the runs its table's columns show. */
+import type { RelocationReason } from "@/lib/config/relocation-reasons";
+import { firstProjectedYear } from "@/lib/pure/advice/milestones/milestones.shared";
+import { isWorkingYear } from "@/lib/pure/engine";
 import type {
   EngineAccumulationYear,
+  ProjectionInput,
   ProjectionResult,
 } from "@/lib/pure/engine/types";
+import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { pricesAt, type PlanPrices } from "@/lib/pure/simulation/dollars";
+import { roundToCents, sumBy } from "@/lib/utils/math";
+
+export type RelocationMoveSource = "planned" | "earliest";
 
 type AccumulationRow = Pick<
   EngineAccumulationYear,
@@ -74,4 +83,129 @@ export function blendedPath(
   const balanceAtRetirement = accRows.at(-1)?.retirementBalance ?? 0;
   const succeeds = assessPlan(run).succeeded;
   return { rows: blendedRows, balanceAtRetirement, succeeds };
+}
+
+type Year = { year: number; age: number };
+
+/** The first working year whose closing balance meets a target in today's dollars, at that
+ *  December's prices; year 0 counts, so the search starts after the year before it. */
+function yearAtTarget(
+  years: readonly (Year & { balance: number })[],
+  target: number | null,
+  prices: PlanPrices,
+): number | null {
+  const need = fiTargetNeed(target);
+  return (
+    firstProjectedYear(
+      years,
+      prices.planStart.year - 1,
+      (y) => y.balance >= need * pricesAt(prices, y.year, "end"),
+    )?.year ?? null
+  );
+}
+
+/** The move, each side's FI year, the purchases' net cash on the move path and why the path reads
+ *  as it does. The move path is the planned move's run, else the move-now relocation run. Both read
+ *  working years only, so cash after retirement isn't in the purchases' figure. */
+export function relocationMoveFigures(input: {
+  plannedYear: number | null;
+  earliestYear: number | null;
+  run: { yearZero: number; retirementYear: number };
+  rows: readonly (Year & {
+    currentBalance: number;
+    relocationBalance: number;
+    largePurchaseImpact: number;
+  })[];
+  blendedRows:
+    | readonly (Year & {
+        balance: number;
+        largePurchaseImpact: number;
+      })[]
+    | null;
+  fiTargets: { current: number | null; relocation: number | null };
+  prices: PlanPrices;
+}) {
+  const { plannedYear, earliestYear, rows, fiTargets, prices } = input;
+  const move: { year: number; source: RelocationMoveSource } | null =
+    plannedYear !== null
+      ? { year: plannedYear, source: "planned" }
+      : earliestYear !== null
+        ? { year: earliestYear, source: "earliest" }
+        : null;
+  const movePath =
+    input.blendedRows ??
+    rows.map((r) => ({ ...r, balance: r.relocationBalance }));
+  const currentPath = rows.map((r) => ({ ...r, balance: r.currentBalance }));
+  const relocationFiYear = yearAtTarget(movePath, fiTargets.relocation, prices);
+  const reasons: RelocationReason[] = [];
+  if (movePath.length > 0 && relocationFiYear === null)
+    reasons.push({ kind: "fi-not-reached-by-retirement" });
+  // A move by year 0 runs on the relocation run from its first year, so only a later one is late.
+  if (
+    plannedYear !== null &&
+    plannedYear > input.run.yearZero &&
+    !isWorkingYear(input.run, plannedYear)
+  )
+    reasons.push({ kind: "move-after-retirement", moveYear: plannedYear });
+  return {
+    move,
+    currentFiYear: yearAtTarget(currentPath, fiTargets.current, prices),
+    relocationFiYear,
+    purchaseHit: roundToCents(sumBy(movePath, (y) => -y.largePurchaseImpact)),
+    reasons,
+  };
+}
+
+/** The FI projection's tables and the move's figures, from its runs: the current run's and the
+ *  move-now run's working years, and the run of a move in a year (`moveRun`). The reasons name
+ *  each purchase the planned or the earliest move leaves out (`skippedBy`). */
+export function relocationMove(input: {
+  plannedYear: number | null;
+  earliestYear: number | null;
+  run: Pick<ProjectionInput, "retirementYear">;
+  yearZero: number;
+  moveRun: (moveYear: number) => Pick<ProjectionResult, "projectionByYear">;
+  accumulation: {
+    current: readonly AccumulationRow[];
+    relocation: readonly AccumulationRow[];
+  };
+  adjustmentYears: ReadonlySet<number>;
+  purchaseImpactByYear: ReadonlyMap<number, number>;
+  skippedBy: (...moveYears: (number | null)[]) => RelocationReason[];
+  fiTargets: { current: number | null; relocation: number | null };
+  prices: PlanPrices;
+}) {
+  const { plannedYear, earliestYear, adjustmentYears } = input;
+  const impact = input.purchaseImpactByYear;
+  const projectionRows = comparisonRows(
+    input.accumulation.current,
+    input.accumulation.relocation,
+    adjustmentYears,
+    impact,
+  );
+  const blended =
+    plannedYear === null
+      ? null
+      : blendedPath(
+          input.moveRun(plannedYear),
+          plannedYear,
+          adjustmentYears,
+          impact,
+        );
+  const figures = relocationMoveFigures({
+    plannedYear,
+    earliestYear,
+    run: { yearZero: input.yearZero, retirementYear: input.run.retirementYear },
+    rows: projectionRows,
+    blendedRows: blended?.rows ?? null,
+    fiTargets: input.fiTargets,
+    prices: input.prices,
+  });
+  const skipped = input.skippedBy(plannedYear, earliestYear);
+  return {
+    projectionRows,
+    blended,
+    ...figures,
+    reasons: [...skipped, ...figures.reasons],
+  };
 }

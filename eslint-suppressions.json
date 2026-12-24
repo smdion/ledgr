@@ -4390,15 +4390,6 @@
     }
   },
   "src/lib/pure/retirement/relocation.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-guarded-division": {
-      "count": 2
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 4
     }
