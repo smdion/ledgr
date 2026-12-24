@@ -15,7 +15,13 @@ type Selection = Partial<
   Pick<RouterInputs["projection"]["computeRothConversionWhatIf"], "selection">
 >;
 
-export function RothExplorer({ selection }: { selection: Selection }) {
+type RothExplorerProps = {
+  selection: Selection;
+  /** The profile's Roth conversions switch: off, the ceiling moves draws only and a schedule adds none. */
+  conversionsOn: boolean;
+};
+
+export function RothExplorer({ selection, conversionsOn }: RothExplorerProps) {
   const [targetPercent, setTargetPercent] = useState(22);
   const [startYear, setStartYear] = useState<number | "">("");
 
@@ -49,30 +55,18 @@ export function RothExplorer({ selection }: { selection: Selection }) {
       {/* Optimize */}
       <div className="bg-surface-sunken/40 rounded border p-3 text-xs">
         <p className="text-muted">
-          The engine can search your own real marginal brackets for the
-          conversion ceiling that minimises lifetime tax.
+          Ledgr tries each tax bracket as your Bracket Ceiling and adds up
+          lifetime tax.
+          {conversionsOn && " Roth conversions move with it."}
         </p>
         {optimize.isLoading ? (
           <Skeleton className="mt-2 h-5 w-64" />
-        ) : recommended != null ? (
-          <p className="mt-1">
-            Recommended conversion ceiling:{" "}
-            <span className="font-semibold">
-              {formatPercent(recommended, 0)} marginal rate
-            </span>
-            {current != null && (
-              <span className="text-muted">
-                {" "}
-                (your profile is at {formatPercent(current, 0)})
-              </span>
-            )}
-          </p>
         ) : (
-          <p className="text-muted mt-1">
-            {current != null
-              ? `Your configured ${formatPercent(current, 0)} ceiling already scores best of the candidates below.`
-              : "Your profile has no configured conversion ceiling — the candidates below are scored against converting nothing."}
-          </p>
+          <BestCeiling
+            recommended={recommended}
+            current={current}
+            allDeplete={candidates[0]?.depleted === true}
+          />
         )}
 
         {candidates.length > 0 && (
@@ -175,9 +169,16 @@ export function RothExplorer({ selection }: { selection: Selection }) {
           </label>
         </div>
 
+        {!conversionsOn && (
+          <p className="text-muted text-xs">
+            Roth conversions are off on this profile, so this schedule adds
+            none. Turn them on in Profiles → Retirement.
+          </p>
+        )}
         {startYear === "" ? (
           <p className="text-muted text-xs">
-            Pick a start year to model an explicit conversion schedule.
+            From this year on, convert up to this bracket. Earlier years keep
+            your profile&apos;s conversions.
           </p>
         ) : explicit.isLoading ? (
           <Skeleton className="h-40 w-full" />
@@ -246,6 +247,42 @@ export function RothExplorer({ selection }: { selection: Selection }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** The search's answer: the bracket with the lowest lifetime tax, or why none is recommended. */
+function BestCeiling({
+  recommended,
+  current,
+  allDeplete,
+}: {
+  recommended: number | null;
+  current: number | null;
+  allDeplete: boolean;
+}) {
+  if (recommended != null)
+    return (
+      <p className="mt-1">
+        Lowest lifetime tax:{" "}
+        <span className="font-semibold">
+          Bracket Ceiling at {formatPercent(recommended, 0)}
+        </span>
+        {current != null && (
+          <span className="text-muted">
+            {" "}
+            (yours is {formatPercent(current, 0)})
+          </span>
+        )}
+      </p>
+    );
+  return (
+    <p className="text-muted mt-1">
+      {allDeplete
+        ? "Every bracket below runs out of money before the plan ends, so none is recommended."
+        : current != null
+          ? `Your Bracket Ceiling at ${formatPercent(current, 0)} already scores best of the brackets below.`
+          : "Your profile has no Bracket Ceiling set."}
+    </p>
   );
 }
 

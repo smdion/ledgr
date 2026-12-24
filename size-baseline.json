@@ -879,7 +879,7 @@
       "TaxDataSettings": 195
     },
     "src/components/tax-optimization/roth-explorer.tsx": {
-      "RothExplorer": 233
+      "RothExplorer": 228
     },
     "src/components/tools/relocation/budget-selectors.tsx": {
       "RelocationBudgetSelectors": 291

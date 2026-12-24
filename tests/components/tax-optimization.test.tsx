@@ -119,7 +119,7 @@ describe("IrmaaCliffAlert", () => {
 });
 
 describe("RothExplorer", () => {
-  it("shows the engine's recommended conversion ceiling", () => {
+  it("names the Bracket Ceiling with the lowest lifetime tax", () => {
     setQuery(ROTH, {
       mode: "optimize",
       result: {
@@ -128,11 +128,49 @@ describe("RothExplorer", () => {
         candidates: [],
       },
     });
-    render(<RothExplorer selection={{}} />);
+    render(<RothExplorer selection={{}} conversionsOn />);
+    expect(screen.getByText(/Lowest lifetime tax/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bracket Ceiling at 24%/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Recommended conversion ceiling/i),
+      screen.getByText(/Roth conversions move with it/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/24% marginal rate/)).toBeInTheDocument();
+  });
+
+  it("with conversions off, says the schedule adds none and the ceiling moves alone", () => {
+    setQuery(ROTH, {
+      mode: "optimize",
+      result: { recommendedTarget: 0.24, currentTarget: 0.22, candidates: [] },
+    });
+    render(<RothExplorer selection={{}} conversionsOn={false} />);
+    expect(screen.queryByText(/Roth conversions move with it/)).toBeNull();
+    expect(
+      screen.getByText(/Roth conversions are off on this profile/),
+    ).toBeInTheDocument();
+  });
+
+  it("recommends nothing when every bracket runs out", () => {
+    setQuery(ROTH, {
+      mode: "optimize",
+      result: {
+        recommendedTarget: null,
+        currentTarget: 0.22,
+        candidates: [
+          {
+            target: 0.22,
+            netCost: 1,
+            lifetimeTax: 1,
+            traditionalEnd: 0,
+            shortfallScore: 5,
+            depleted: true,
+          },
+        ],
+      },
+    });
+    render(<RothExplorer selection={{}} conversionsOn />);
+    expect(
+      screen.getByText(/Every bracket below runs out of money/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/already scores best/)).toBeNull();
   });
 
   it("renders the bracket-ceiling comparison and marks best + current", () => {
@@ -169,7 +207,7 @@ describe("RothExplorer", () => {
         ],
       },
     });
-    render(<RothExplorer selection={{}} />);
+    render(<RothExplorer selection={{}} conversionsOn />);
     expect(screen.getByText("best")).toBeInTheDocument();
     expect(screen.getByText("your setting")).toBeInTheDocument();
     expect(screen.getByText("depletes")).toBeInTheDocument();

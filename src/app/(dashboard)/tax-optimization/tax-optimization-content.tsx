@@ -154,7 +154,10 @@ export function TaxOptimizationContent() {
         />
         <div className="p-3" {...tabPanelProps("tax-optimization", tab)}>
           {tab === "roth" ? (
-            <RothExplorer selection={selection} />
+            <RothExplorer
+              selection={selection}
+              conversionsOn={meta.settings.enableRothConversions}
+            />
           ) : (
             <WithdrawalComparison selection={selection} people={meta.people} />
           )}
