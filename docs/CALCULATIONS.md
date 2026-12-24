@@ -57,7 +57,7 @@ A new tax year needs more than new figures: deductions, credits, phase-outs, sun
 
 ## Tax
 
-Two tax models, on purpose. The Taxes page figures this year's return from the published 1040 brackets (`calculateHouseholdTax`). The Projection prices each future year from the withholding-table shape of the same brackets, grown forward (`lib/pure/engine/tax-estimation.ts`). They must agree on the same year and income; where they can't, the row says so.
+Two tax models, on purpose. The Taxes page figures this year's return from the published 1040 brackets (`calculateHouseholdTax`). The Projection prices each future year from the withholding-table shape of the same brackets, grown forward (`lib/pure/engine/tax-estimation.ts`). They should agree on the same year and income; where they can't, the row says so.
 
 | Id | Computes | Function | Authority | Status | Checked for | Test | Tested | Gaps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
