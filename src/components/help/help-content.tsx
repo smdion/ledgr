@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ProseSection } from "@/components/ui/prose-section";
 import { SettingsLink } from "@/components/ui/settings-link";
+import { DEMO_PROFILE_SLUGS } from "@/lib/demo/slugs";
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
@@ -38,8 +39,8 @@ export function HelpContent() {
         <p>
           Ledgr is a self-hosted personal finance dashboard. It brings together
           your income, budgets, investments, savings, and retirement planning
-          into one place so you can see your full financial picture and run
-          what-if scenarios on your own server.
+          into one place so you can see your full financial picture and try
+          what-ifs on your own server.
         </p>
         <p>Click any section below to learn how that part of the app works.</p>
       </div>
@@ -158,7 +159,7 @@ export function HelpContent() {
           </li>
           <li>
             <strong>Switch</strong> with the header&apos;s pickers — every page
-            then uses that profile.
+            then reads that profile.
           </li>
           <li>
             <strong>A Plan</strong> saves a set of profiles (one of each kind).
@@ -220,9 +221,8 @@ export function HelpContent() {
         </p>
         <ul className="ml-2 list-inside list-disc space-y-1">
           <li>
-            <strong>Profiles</strong> &mdash; Choose from several pre-built
-            financial scenarios (early retirement, single income, debt payoff,
-            dual income family).
+            <strong>Profiles</strong> &mdash; Pick one of{" "}
+            {DEMO_PROFILE_SLUGS.length} sample households.
           </li>
           <li>
             <strong>Read-only</strong> &mdash; Demo mode data cannot be
@@ -231,7 +231,7 @@ export function HelpContent() {
           </li>
           <li>
             <strong>Switch profiles</strong> &mdash; Use the sidebar&rsquo;s
-            &ldquo;Switch Profile&rdquo; button to try different scenarios.
+            &ldquo;Switch Profile&rdquo; button to try another household.
           </li>
         </ul>
       </ProseSection>
@@ -263,8 +263,8 @@ export function HelpContent() {
           <li>
             <strong>Versions before big changes</strong> &mdash; Visit{" "}
             <NavLink href="/versions">Versions</NavLink> and create a version
-            before making significant data changes. You can always restore if
-            something goes wrong.
+            before big data changes; you can restore it later. Ledgr also makes
+            versions on the schedule set there: daily unless you pick another.
           </li>
           <li>
             <strong>Keyboard navigation</strong> &mdash; The app includes a
