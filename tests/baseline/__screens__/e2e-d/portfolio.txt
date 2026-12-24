@@ -45,4 +45,4 @@ Snapshot History
 (1 snapshot)
 Account & Contribution Settings
 ?(3 accounts)
-Holding history
+Holding History

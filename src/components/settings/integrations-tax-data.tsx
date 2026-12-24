@@ -32,7 +32,7 @@ export function TaxDataSyncCard() {
   const last = status?.lastCheck;
 
   return (
-    <Card title="Tax data updates">
+    <Card title="Tax Data Updates">
       <div className="space-y-4">
         <p className="text-muted text-xs">
           New tax figures (IRS limits, brackets, Medicare and poverty levels)

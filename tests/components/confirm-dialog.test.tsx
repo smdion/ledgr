@@ -17,6 +17,7 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import {
   ConfirmDialog,
   confirm,
+  confirmWithDiff,
   promptText,
 } from "@/components/ui/confirm-dialog";
 
@@ -182,6 +183,18 @@ describe("ConfirmDialog — unmount cleanup", () => {
         confirm("Anything?");
       });
     }).not.toThrow();
+  });
+});
+
+describe("confirmWithDiff()", () => {
+  it("titles the dialog with its action's words", () => {
+    render(<ConfirmDialog />);
+    act(() => {
+      void confirmWithDiff("Merge these?", ["One line"], "Merge");
+    });
+    expect(screen.getAllByText("Merge")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Merge" })).toBeInTheDocument();
+    expect(screen.getByText("One line")).toBeInTheDocument();
   });
 });
 

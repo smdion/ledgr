@@ -24,7 +24,7 @@ const COUNT_ORDER = [
   "behind",
 ] as const;
 
-/** Where you stand, wins first: how many reached, what's been reached and
+/** Where You Stand, wins first: how many reached, what's been reached and
  *  when, what's next, and the year's progress. What needs doing lives on
  *  Recommendations. */
 export function MilestonesHero({
@@ -43,7 +43,7 @@ export function MilestonesHero({
     n: counted.filter((r) => r.status === status).length,
   })).filter((c) => c.n > 0);
   return (
-    <Card title="Where you stand">
+    <Card title="Where You Stand">
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         {counts.map((c) => (
           <span key={c.status} className="flex items-center gap-1.5">

@@ -27,4 +27,4 @@ Snapshot History
 (1 snapshot)
 Account & Contribution Settings
 ?(1 account)
-Holding history
+Holding History

@@ -153,6 +153,12 @@ export function ConfirmDialog() {
   }, [state]);
 
   if (!state) return null;
+  const action =
+    state.mode === "confirm"
+      ? "Confirm"
+      : state.mode === "confirmDiff"
+        ? (state.confirmLabel ?? "Switch anyway")
+        : "OK";
 
   return (
     <Modal
@@ -163,6 +169,9 @@ export function ConfirmDialog() {
         state.mode === "confirmDiff" ? "max-w-md" : "max-w-sm"
       }`}
     >
+      {state.mode === "confirmDiff" && (
+        <p className="text-primary mb-1.5 text-base font-semibold">{action}</p>
+      )}
       <p id="confirm-dialog-message" className="text-secondary mb-4 text-sm">
         {state.message}
       </p>
@@ -203,11 +212,7 @@ export function ConfirmDialog() {
           variant={state.mode === "confirm" ? "danger" : "primary"}
           onClick={handleConfirm}
         >
-          {state.mode === "confirm"
-            ? "Confirm"
-            : state.mode === "confirmDiff"
-              ? (state.confirmLabel ?? "Switch anyway")
-              : "OK"}
+          {action}
         </Button>
       </div>
     </Modal>
