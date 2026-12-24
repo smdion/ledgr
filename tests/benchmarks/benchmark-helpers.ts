@@ -17,6 +17,12 @@ import { capsFromBaseLimits, withCapsAge } from "../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../helpers/tax-data";
 import { onePerson } from "../fixtures/engine-people";
 import { engineInput, type FixtureInput } from "../pure/fixtures/engine-input";
+import { expect } from "vitest";
+import type {
+  AcceptedRange,
+  BenchmarkDraw,
+  BenchmarkRun,
+} from "@/lib/config/validation-benchmarks";
 
 export const AS_OF = new Date("2026-03-01");
 
@@ -39,8 +45,6 @@ export function trinityHorizon(years: number) {
 // ---------------------------------------------------------------------------
 
 export const TOLERANCES = {
-  /** ±8 percentage points for MC success rates (log-normal vs historical divergence). */
-  successRate: 0.08,
   /** ±15% for large balance comparisons. */
   balancePercent: 0.15,
   /** ±$50k absolute for large balances. */
@@ -449,4 +453,127 @@ export function makeMCInput(
     glidePath: opts.glidePath ?? CURRENT_GLIDE_PATH,
     inflationRisk: opts.inflationRisk,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Benchmark cases (src/lib/config/validation-benchmarks.ts)
+// ---------------------------------------------------------------------------
+
+/** Stocks and bonds in the historical runs: slightly opposed. */
+export const STOCK_BOND_CORRELATIONS = [
+  { classAId: 1, classBId: 3, correlation: -0.1 },
+];
+
+/** A waterfall at `withdrawalRate`: brokerage alone, or split across the
+ *  accounts with Traditional preferred; no tax on the draws themselves. */
+function drawDefaults(
+  draw: Exclude<BenchmarkDraw, "default">,
+  withdrawalRate: number,
+): FixtureInput["decumulationDefaults"] {
+  return {
+    withdrawalRate,
+    withdrawalRoutingMode: "waterfall",
+    withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+    withdrawalSplits:
+      draw === "brokerageOnly"
+        ? { "401k": 0, "403b": 0, ira: 0, brokerage: 1, hsa: 0 }
+        : { "401k": 0.35, "403b": 0, ira: 0.25, brokerage: 0.3, hsa: 0.1 },
+    withdrawalTaxPreference:
+      draw === "brokerageOnly"
+        ? {}
+        : { "401k": "traditional", ira: "traditional" },
+    distributionTaxRates: {
+      rothBracketOverlay: true,
+      ...shippedTaxTables(),
+      traditionalFallbackRate: 0,
+      roth: 0,
+      hsa: 0,
+      brokerage: 0,
+    },
+  };
+}
+
+/** A start of `balance` in one brokerage account at `age`. */
+function brokerageStart({ age, balance }: { age: number; balance: number }) {
+  return {
+    currentAge: age,
+    startingBalances: {
+      preTax: 0,
+      taxFree: 0,
+      hsa: 0,
+      afterTax: balance,
+      afterTaxBasis: balance,
+    },
+    startingAccountBalances: {
+      "401k": {
+        structure: "roth_traditional" as const,
+        traditional: 0,
+        roth: 0,
+      },
+      "403b": {
+        structure: "roth_traditional" as const,
+        traditional: 0,
+        roth: 0,
+      },
+      hsa: { structure: "single_bucket" as const, balance: 0 },
+      ira: { structure: "roth_traditional" as const, traditional: 0, roth: 0 },
+      brokerage: {
+        structure: "basis_tracking" as const,
+        balance,
+        basis: balance,
+      },
+    },
+  };
+}
+
+/** The engine input of a benchmark run: a Trinity-style retiree spending
+ *  `withdrawalRate` of the start in year one. */
+export function benchmarkEngineInput(run: BenchmarkRun): ProjectionInput {
+  const spending = (run.start?.balance ?? 1_000_000) * run.withdrawalRate;
+  return makeTrinityInput({
+    ...(run.start ? brokerageStart(run.start) : {}),
+    ...trinityHorizon(run.years),
+    ...(run.draw === "default"
+      ? {}
+      : { decumulationDefaults: drawDefaults(run.draw, run.withdrawalRate) }),
+    annualExpenses: spending,
+    decumulationAnnualExpenses: spending,
+  });
+}
+
+/** The seeded Simulation input of a benchmark run. */
+export function benchmarkMCInput(run: BenchmarkRun): MonteCarloInput {
+  const { returns } = run;
+  const historical = returns.kind === "historical";
+  return makeMCInput(benchmarkEngineInput(run), {
+    numTrials: run.trials,
+    seed: 42,
+    assetClasses: historical ? HISTORICAL_CLASSES : ASSET_CLASSES,
+    correlations: historical ? STOCK_BOND_CORRELATIONS : CORRELATIONS,
+    glidePath: !historical
+      ? CURRENT_GLIDE_PATH
+      : returns.stockShare === 0.5
+        ? make5050GlidePath()
+        : make7525GlidePath(),
+    inflationRisk: run.inflationRisk ?? undefined,
+  });
+}
+
+/** A benchmark run's name in a test title: "4% SWR, 50/50, 30yr". */
+export function benchmarkRunName(run: BenchmarkRun): string {
+  const mix =
+    run.returns.kind === "historical"
+      ? `${run.returns.stockShare * 100}/${100 - run.returns.stockShare * 100}`
+      : "shipped mix";
+  return `${run.withdrawalRate * 100}% SWR, ${mix}, ${run.years}yr`;
+}
+
+/** Asserts `value` meets every limit of `range`. */
+export function expectWithin(value: number, range: AcceptedRange): void {
+  if (range.above !== undefined) expect(value).toBeGreaterThan(range.above);
+  if (range.atLeast !== undefined)
+    expect(value).toBeGreaterThanOrEqual(range.atLeast);
+  if (range.below !== undefined) expect(value).toBeLessThan(range.below);
+  if (range.atMost !== undefined)
+    expect(value).toBeLessThanOrEqual(range.atMost);
 }

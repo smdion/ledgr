@@ -16,11 +16,10 @@ import {
   HISTORICAL_CLASSES,
   make7525GlidePath,
   trinityHorizon,
+  STOCK_BOND_CORRELATIONS,
+  expectWithin,
 } from "./benchmark-helpers";
-
-const STOCK_BOND_CORRELATIONS = [
-  { classAId: 1, classBId: 3, correlation: -0.1 },
-];
+import { SIMULATION_STATISTICS as STATS } from "@/lib/config/validation-benchmarks";
 
 // Thousands of trials a test: load-sensitive, so a timeout of its own
 // (a timeout is "unknown", never a pass; CI lists it apart).
@@ -29,7 +28,7 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
     it("mean terminal balance > median terminal balance", () => {
       const engine = makeTrinityInput();
       const mc = makeMCInput(engine, {
-        numTrials: 3000,
+        numTrials: STATS.distributionTrials,
         seed: 42,
         assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
@@ -45,7 +44,7 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
     it("terminal balance: p5 < p10 < p25 < median < p75 < p90 < p95", () => {
       const engine = makeTrinityInput();
       const mc = makeMCInput(engine, {
-        numTrials: 3000,
+        numTrials: STATS.distributionTrials,
         seed: 42,
         assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
@@ -87,10 +86,10 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
   });
 
   describe("Spread factor", () => {
-    it("p90/p10 ratio for 30yr projection is 3-30×", () => {
+    it(`p90/p10 ratio for 30yr projection is ${STATS.spread.atLeast}-${STATS.spread.atMost}×`, () => {
       const engine = makeTrinityInput();
       const mc = makeMCInput(engine, {
-        numTrials: 3000,
+        numTrials: STATS.distributionTrials,
         seed: 42,
         assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
@@ -102,11 +101,9 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
 
       // p10 might be 0 (portfolio depleted) — skip ratio if so
       if (d.p10 > 0) {
-        const ratio = d.p90 / d.p10;
-        expect(ratio).toBeGreaterThanOrEqual(3);
         // With decumulation withdrawals, spread can be very wide (depleted p10 vs
         // growing p90); stocks' 19.4% volatility puts it near 28×.
-        expect(ratio).toBeLessThanOrEqual(30);
+        expectWithin(d.p90 / d.p10, STATS.spread);
       }
     });
   });
@@ -147,17 +144,17 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
   });
 
   describe("Trial count convergence", () => {
-    it("success rate converges: |5000 trials - 1000 trials| < 3pp", () => {
+    it("success rate converges between fewer and more trials", () => {
       const engine = makeTrinityInput();
       const mc1000 = makeMCInput(engine, {
-        numTrials: 1000,
+        numTrials: STATS.convergence.fewer,
         seed: 42,
         assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });
       const mc5000 = makeMCInput(engine, {
-        numTrials: 5000,
+        numTrials: STATS.convergence.more,
         seed: 42,
         assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
@@ -167,9 +164,10 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
       const result1000 = calculateMonteCarlo(mc1000);
       const result5000 = calculateMonteCarlo(mc5000);
 
-      expect(
+      expectWithin(
         Math.abs(result5000.successRate - result1000.successRate),
-      ).toBeLessThan(0.03);
+        STATS.convergence.gap,
+      );
     });
   });
 
