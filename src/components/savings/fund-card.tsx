@@ -39,9 +39,9 @@ import {
 } from "./fund-card-sub-goals";
 import { FundApiSyncPanel, FundSummaryRow } from "./fund-card-summary";
 import { GoalProjection, PlannedTxForm, NewFundForm, RawGoal } from "./types";
-import type { EfundCardFigures } from "./types";
+import type { EfundCardFigures, SavingsGoalSummary } from "./types";
 import type { SyncedFund } from "./goal-target-preview";
-import { useGoalStatus, type SavingsGoalSummary } from "./use-goal-status";
+import { useGoalStatus } from "./use-goal-status";
 import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
 import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
 
@@ -172,13 +172,7 @@ export function FundCard({
   const [reassigningChildId, setReassigningChildId] = useState<number | null>(
     null,
   );
-  const status = useGoalStatus(
-    savingsGoal,
-    rawGoal,
-    projection,
-    transactions,
-    efundResult,
-  );
+  const status = useGoalStatus(projection, monthDates);
   // E-fund uses Ledgr-computed progress (balanceWithRepay / target); others use raw balance
   const progress =
     rawGoal.isEmergencyFund && efundResult
