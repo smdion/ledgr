@@ -152,6 +152,7 @@ export function ProfilesContent() {
 
       {activeTab === "retirement" && (
         <RetirementProfileManager
+          locked={locked}
           viewingProfileId={viewingRetirementProfileId}
           onViewingProfileChange={setViewingRetirementProfileId}
         >

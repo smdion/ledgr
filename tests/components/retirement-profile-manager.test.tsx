@@ -39,12 +39,13 @@ beforeEach(() => {
   ]);
 });
 
-function renderManager(role: "admin" | "viewer" = "admin") {
+function renderManager(role: "admin" | "viewer" = "admin", locked = false) {
   const onViewingProfileChange = vi.fn();
   render(
     <UserProvider user={{ name: "Alex", role, permissions: [] }}>
       <TooltipProvider>
         <RetirementProfileManager
+          locked={locked}
           viewingProfileId={2}
           onViewingProfileChange={onViewingProfileChange}
         >
@@ -100,6 +101,12 @@ describe("RetirementProfileManager", () => {
     expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
       { id: 2, taxParamsYear: 2025 },
     ]);
+  });
+
+  it("the profile tabs' padlock locks the bar's tax-law picker", () => {
+    renderManager("admin", true);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByText("Latest (auto)")).toBeInTheDocument();
   });
 
   it("a non-admin can change nothing", () => {

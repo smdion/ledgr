@@ -90,6 +90,25 @@ describe("ProfileSettingsBand", () => {
     expect(chip("SS Start Age")).toBe(`SS Start Age${age}`);
   });
 
+  it("the shared padlock locks every control in the band (form controls; buttons aren't counted)", () => {
+    locked = true;
+    band([ALEX, SAM]);
+    const open = [
+      "combobox",
+      "textbox",
+      "spinbutton",
+      "checkbox",
+      "radio",
+      "switch",
+    ]
+      .flatMap((role) => screen.queryAllByRole(role))
+      .filter((c) => !c.matches(":disabled"));
+    expect(open).toEqual([]);
+    locked = false;
+    band([ALEX, SAM]);
+    expect(screen.getAllByRole("combobox").length).toBeGreaterThan(0);
+  });
+
   it("groups ages and Social Security, then spending, then growth, each under its row label", () => {
     locked = true;
     const { container } = band([ALEX, SAM]);

@@ -45,6 +45,8 @@ type Props = {
   salaryProfiles: { id: number; name: string }[];
   salaryProfileId: number | null;
   setSalaryProfileId: (id: number | null) => void;
+  /** The two profile picks: their own permission (`contributionProfile`), behind the padlock. */
+  canPickProfiles: boolean;
   isEditable: IsEditable;
 };
 
@@ -63,6 +65,7 @@ export function IncomeSection({
   salaryProfiles,
   salaryProfileId,
   setSalaryProfileId,
+  canPickProfiles,
   isEditable,
 }: Props) {
   const id = useId();
@@ -152,54 +155,69 @@ export function IncomeSection({
             />
           </div>
         </div>
-        <div>
-          <label htmlFor={`${id}-salary`} className="text-muted">
-            Salary Profile
-            <HelpTip text={INCOME_TIPS.salaryProfile} />
-          </label>
-          <div className="font-medium">
-            <select
-              id={`${id}-salary`}
-              className="bg-surface-primary w-full rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-              value={salaryProfileId ?? ""}
-              onChange={(e) =>
-                setSalaryProfileId(
-                  e.target.value ? Number(e.target.value) : null,
-                )
-              }
-            >
-              {salaryProfiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div>
-          <label htmlFor={`${id}-contrib`} className="text-muted">
-            Contribution Profile
-            <HelpTip text={INCOME_TIPS.contributionProfile} />
-          </label>
-          <div className="font-medium">
-            <select
-              id={`${id}-contrib`}
-              className="bg-surface-primary w-full rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-              value={contributionProfileId ?? ""}
-              onChange={(e) =>
-                setContributionProfileId(
-                  e.target.value ? Number(e.target.value) : null,
-                )
-              }
-            >
-              {contributionProfiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <ProfilePick
+          id={`${id}-salary`}
+          label="Salary Profile"
+          tip={INCOME_TIPS.salaryProfile}
+          profiles={salaryProfiles}
+          value={salaryProfileId}
+          onPick={setSalaryProfileId}
+          enabled={canPickProfiles}
+        />
+        <ProfilePick
+          id={`${id}-contrib`}
+          label="Contribution Profile"
+          tip={INCOME_TIPS.contributionProfile}
+          profiles={contributionProfiles}
+          value={contributionProfileId}
+          onPick={setContributionProfileId}
+          enabled={canPickProfiles}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** A pick of which Salary or Contribution profile is active. */
+function ProfilePick({
+  id,
+  label,
+  tip,
+  profiles,
+  value,
+  onPick,
+  enabled,
+}: {
+  id: string;
+  label: string;
+  tip: string;
+  profiles: { id: number; name: string }[];
+  value: number | null;
+  onPick: (id: number | null) => void;
+  enabled: boolean;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="text-muted">
+        {label}
+        <HelpTip text={tip} />
+      </label>
+      <div className="font-medium">
+        <select
+          id={id}
+          disabled={!enabled}
+          className="bg-surface-primary w-full rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+          value={value ?? ""}
+          onChange={(e) =>
+            onPick(e.target.value ? Number(e.target.value) : null)
+          }
+        >
+          {profiles.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
       </div>
     </div>
   );

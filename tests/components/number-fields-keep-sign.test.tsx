@@ -58,6 +58,7 @@ const income = (
     combinedSalary={100_000}
     upsertSettings={{ mutate: vi.fn() }}
     isEditable
+    canPickProfiles
     handleSettingPercentUpdate={save}
     handlePerPersonRaiseRate={save}
     contributionProfiles={[]}

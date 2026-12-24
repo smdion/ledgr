@@ -103,6 +103,7 @@ const TABS: [string, ReactElement][] = [
     "Retirement",
     <RetirementProfileManager
       key="r"
+      locked={false}
       viewingProfileId={null}
       onViewingProfileChange={vi.fn()}
     >
@@ -147,6 +148,46 @@ describe.each([
     expect(screen.getByRole("heading", { name: "Today" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "activate" })).toBeVisible();
   });
+});
+
+/** Every form control on the page that isn't disabled. */
+const openControls = () =>
+  ["combobox", "textbox", "spinbutton", "checkbox", "radio", "switch"]
+    .flatMap((role) => screen.queryAllByRole(role))
+    .filter((c) => !c.matches(":disabled"));
+
+describe("the profile tabs' padlock", () => {
+  it.each([
+    ["Salary", <SalaryProfileManager key="s" canEdit locked />],
+    ["Contributions", <ContributionProfileManager key="c" canEdit locked />],
+    [
+      "Retirement",
+      <RetirementProfileManager
+        key="r"
+        locked
+        viewingProfileId={null}
+        onViewingProfileChange={vi.fn()}
+      >
+        <p>The assumptions</p>
+      </RetirementProfileManager>,
+    ],
+    ["Savings", savingsTab({ locked: true })],
+  ] satisfies [string, ReactElement][])(
+    "locks every control on %s",
+    (_name, tab) => {
+      setQuery("savings.goalProfileAllocations.list", [
+        {
+          goalId: 5,
+          name: "Roof",
+          isEmergencyFund: false,
+          allocationPercent: null,
+          monthlyContribution: 100,
+        },
+      ]);
+      renderTab(tab);
+      expect(openControls()).toEqual([]);
+    },
+  );
 });
 
 describe.each(TABS)("%s create panel", (_name, tab) => {

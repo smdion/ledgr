@@ -24,10 +24,13 @@ import { useInvalidateRetirement } from "./use-invalidate-retirement";
  * copy of one the household picks.
  */
 export function RetirementProfileManager({
+  locked,
   viewingProfileId,
   onViewingProfileChange,
   children,
 }: {
+  /** The profile tabs' shared padlock; locked shows the bar's tax-law year as text. */
+  locked: boolean;
   /** Local "view without activating" selection, owned by the parent so it
    *  can be threaded into RetirementProfileTab's `profileId` prop too. */
   viewingProfileId: number | null;
@@ -103,7 +106,11 @@ export function RetirementProfileManager({
       }
       figures={
         viewed && (
-          <TaxLawYear profile={viewed} canEdit={admin} onError={setError} />
+          <TaxLawYear
+            profile={viewed}
+            canEdit={admin && !locked}
+            onError={setError}
+          />
         )
       }
       help="Tax law is the tax year whose figures (brackets, limits, LTCG, IRMAA, FPL) price this profile's projections. Latest (auto) follows the newest data as it's added each year. Choose a year to keep this profile's numbers the same after a newer year is added."

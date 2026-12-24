@@ -2,8 +2,8 @@
 
 /**
  * Retirement Profile tab panel ("Projection Assumptions"): writes via `retirementSettings.upsert`
- * and, for the Retirement budget and FI rate, `retirementProfiles.update`. Edits are admin-only, but
- * the growth card's, which follow the growth model's procedures; the profile tabs' padlock locks all.
+ * and, for the Retirement budget and FI rate, `retirementProfiles.update`. Edits are admin-only but
+ * the growth card's and the profile picks', which follow their own procedures; the padlock locks all.
  */
 import { useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
@@ -12,7 +12,7 @@ import { useToday } from "@/lib/hooks/use-today";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { useUser, isAdmin } from "@/lib/context/user-context";
+import { useUser, isAdmin, hasPermission } from "@/lib/context/user-context";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { RunBadge } from "@/components/retirement/run-badge";
 import { InflationField } from "./inflation-field";
@@ -62,6 +62,7 @@ export function RetirementProfileTab({
   const currentYear = useToday().getFullYear();
   const user = useUser();
   const editable = isAdmin(user) && !locked;
+  const canPick = hasPermission(user, "contributionProfile") && !locked;
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
   const irsLimitGrowthRow = appSettings?.find(
     (s) => s.key === SK_IRS_LIMIT_GROWTH_RATE,
@@ -76,8 +77,7 @@ export function RetirementProfileTab({
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
   const contributionProfiles = contributionProfilesQuery.data ?? [];
   const [salaryProfileId, setSalaryProfileId] = useActiveSalaryProfile();
-  const salaryProfilesQuery = trpc.salaryProfile.list.useQuery();
-  const salaryProfiles = salaryProfilesQuery.data ?? [];
+  const { data: salaryProfiles = [] } = trpc.salaryProfile.list.useQuery();
 
   const { profileId: effectiveContributionProfileId } = useEffectiveProfileId(
     "contribution",
@@ -222,9 +222,7 @@ export function RetirementProfileTab({
     );
   }
 
-  if (!data || !("settings" in data)) {
-    return <RetirementSetup />;
-  }
+  if (!data || !("settings" in data)) return <RetirementSetup />;
 
   const { settings, perPersonSettings } = data;
 
@@ -269,6 +267,7 @@ export function RetirementProfileTab({
                 salaryProfiles={salaryProfiles}
                 salaryProfileId={salaryProfileId}
                 setSalaryProfileId={setSalaryProfileId}
+                canPickProfiles={canPick}
                 isEditable={editable}
               />
             </div>

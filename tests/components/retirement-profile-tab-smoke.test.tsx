@@ -24,12 +24,15 @@ import {
 // values read-only. Child components stubbed so we don't pull in recharts
 // or hit the engine — same pattern as retirement-content-smoke.test.tsx.
 
-let currentRole: "admin" | "viewer" = "admin";
+// "picker": a viewer holding only the contributionProfile permission.
+let currentRole: "admin" | "viewer" | "picker" = "admin";
 
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
   isAdmin: (u: { role: string }) => u.role === "admin",
-  hasPermission: (u: { role: string }) => u.role === "admin",
+  hasPermission: (u: { role: string }, permission: string) =>
+    u.role === "admin" ||
+    (u.role === "picker" && permission === "contributionProfile"),
 }));
 
 vi.mock("@/components/retirement/strategy-guide-panel", () => ({
@@ -360,6 +363,47 @@ describe("RetirementProfileTab smoke", () => {
     }
     // Values remain visible — read-only, not hidden.
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
+  });
+
+  it.each([
+    [false, true],
+    [true, false],
+  ])(
+    "the Salary and Contribution Profile picks follow their own permission (locked %s: enabled %s)",
+    async (locked, enabled) => {
+      currentRole = "picker";
+      const { RetirementProfileTab } =
+        await import("@/components/profiles/retirement/retirement-profile-tab");
+      render(<RetirementProfileTab locked={locked} />);
+      for (const name of ["Salary Profile", "Contribution Profile"]) {
+        const pick = screen.getByRole("combobox", { name });
+        if (enabled) expect(pick).toBeEnabled();
+        else expect(pick).toBeDisabled();
+      }
+      // The admin-only settings stay read-only for this viewer.
+      expect(screen.getByDisplayValue("Fixed")).toBeDisabled();
+    },
+  );
+
+  // Form controls only: a button that opens an edit isn't counted here.
+  it("the profile tabs' padlock locks every control on the tab", async () => {
+    currentRole = "admin";
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    render(<RetirementProfileTab locked />);
+    const controls = [
+      "combobox",
+      "textbox",
+      "spinbutton",
+      "checkbox",
+      "radio",
+      "switch",
+    ].flatMap((role) => screen.queryAllByRole(role));
+    expect(controls.length).toBeGreaterThan(0);
+    const open = controls
+      .filter((c) => !c.matches(":disabled"))
+      .map((c) => c.getAttribute("aria-label") ?? c.id);
+    expect(open).toEqual([]);
   });
 
   it("holds the profile's growth card: its glide path pick, editable by permission", async () => {

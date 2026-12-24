@@ -541,6 +541,7 @@ describe("IncomeSection smoke", () => {
     combinedSalary: 250000,
     upsertSettings: { mutate: vi.fn() },
     isEditable: true,
+    canPickProfiles: true,
     handleSettingPercentUpdate: vi.fn(),
     contributionProfiles: [],
     contributionProfileId: null,

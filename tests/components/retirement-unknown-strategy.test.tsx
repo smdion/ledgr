@@ -26,6 +26,7 @@ let currentRole: "admin" | "viewer" = "admin";
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
   isAdmin: (u: { role: string }) => u.role === "admin",
+  hasPermission: (u: { role: string }) => u.role === "admin",
 }));
 vi.mock("@/components/retirement/strategy-guide-panel", () => ({
   StrategyGuideButton: () => null,
