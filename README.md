@@ -34,7 +34,7 @@ A self-hosted personal finance dashboard for tracking income, budgets, investmen
 
 ### Platform
 
-- **Tax engine** — Federal tax with 2025/2026 brackets verified against IRS Publication 15-T and Rev. Proc. 2025-32, FICA, Additional Medicare Tax, LTCG graduated rates (progressive stacking), NIIT surtax, SECURE 2.0 super catch-up contributions, and Social Security taxation. Contribution limits, tax brackets, LTCG brackets, IRMAA brackets, and Federal Poverty Level figures live in the database with year and filing-status versioning, editable from Settings. A CI freshness check fails the build if the calendar year moves past the latest pinned tax year without a deliberate override.
+- **Tax engine** — Federal tax with each shipped year's brackets (2025 to 2027) checked against the IRS's published figures (Publication 15-T and the year's Rev. Proc.), FICA, Additional Medicare Tax, LTCG graduated rates (progressive stacking), NIIT surtax, SECURE 2.0 super catch-up contributions, and Social Security taxation. Contribution limits, tax brackets, LTCG brackets, IRMAA brackets, and Federal Poverty Level figures live in the database with year and filing-status versioning, editable from Settings. A CI freshness check fails the build if the calendar year moves past the latest pinned tax year without a deliberate override.
 - **Credential encryption at rest** — YNAB, Actual Budget, and SimpleFIN tokens are encrypted with AES-256-GCM before being stored. Rows stored as plaintext by older versions are encrypted by the upgrade's migration.
 - **SSRF protection** — YNAB, SimpleFIN, Tiingo and SEC requests must be `https` to a public host, checked both before sending and at the address connected (RFC1918, loopback, link-local and single-label hosts are refused). The Actual Budget server URL is used as entered, LAN addresses and Docker service names included, so only an admin can save or test a budget connection (YNAB or Actual): it can point Ledgr's requests at a host on its network. Redirects stay on the same host for every service, so credentials never reach another one.
 - **RBAC** — Role-based access control via Authentik OIDC with granular viewer permissions, plus a standalone local-admin table for deployments without an identity provider. Only an admin sets up an integration (YNAB, Actual Budget, SimpleFIN, Tiingo, SEC) and its account links and mappings; a viewer with the `sync` permission can run a sync from the header, push a portfolio snapshot again, and refresh SEC fund facts.
@@ -169,7 +169,7 @@ YNAB, Actual Budget, SimpleFIN and Tiingo credentials and the SEC contact are **
 **Key design decisions** (the full list: [docs/DECISIONS.md](docs/DECISIONS.md)):
 
 - **End-to-end type safety** — TypeScript strict mode from the database schema (Drizzle) through the API (tRPC) to the UI (React).
-- **Data-driven design** — Account-type behavior is declared in one config record; adding an account type is one entry, not code changes. Tax tables and limits are data, versioned by year.
+- **Data-driven design** — Account-type behavior is declared in one config record. The target is that a new account type is one entry, not code changes; [RULES § Known Gaps](docs/RULES.md#known-gaps) lists what isn't there yet. Tax tables and limits are data, versioned by year.
 - **Single source of truth for schema** — `src/lib/db/pg/*.ts` (re-exported by `schema-pg.ts`) define the model; `schema-sqlite.ts` is generated from it. Each release line starts from a squashed baseline; later migrations are incremental.
 - **Self-hosted** — No external SaaS dependencies. SQLite by default, PostgreSQL supported. Budget-provider sync is optional.
 
@@ -177,7 +177,7 @@ YNAB, Actual Budget, SimpleFIN and Tiingo credentials and the SEC contact are **
 
 ### Prerequisites
 
-- Node.js 26+
+- Node.js 26 (`.nvmrc` and `package.json` pin the exact version)
 - pnpm (`npm install -g pnpm`)
 - PostgreSQL 16+ _(optional — SQLite is used by default)_
 
@@ -283,7 +283,7 @@ Sign-in runs on `next-auth` **5.0.0-beta.32**, a pre-release of Auth.js v5, pinn
 
 ## Testing
 
-6,000+ tests across 530+ Vitest files plus 15 Playwright end-to-end specs — covering the financial calculators, retirement benchmarks, server and router logic, UI components, database migrations and backup transforms, theme-token regressions, and full browser flows. CI enforces coverage thresholds of 85% statements / 70% branches / 80% functions / 85% lines, and also runs the lint/type-check, a file-size guard, a tax-parameter freshness check, a migration safety check, and a documentation-freshness check.
+Vitest unit and integration tests plus Playwright end-to-end specs cover the financial calculators, retirement benchmarks, server and router logic, UI components, database migrations and backup transforms, theme-token regressions, and full browser flows ([docs/TESTING.md](docs/TESTING.md) lists the suites). CI enforces coverage thresholds on the calculation code (`src/lib/pure/`, the engine included) of 90% statements / 80% branches / 90% functions / 90% lines, and also runs the lint/type-check, a file-size guard, a tax-parameter freshness check, a migration safety check, and a documentation-freshness check.
 
 ```bash
 pnpm test          # Run once
