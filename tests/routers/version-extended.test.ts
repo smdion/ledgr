@@ -582,6 +582,50 @@ describe("version router — schedule edge cases", () => {
     }
   });
 
+  it("refuses a cron line it can't read, and keeps the saved one", async () => {
+    const ctx = await createTestCaller();
+    try {
+      await ctx.caller.version.setSchedule({
+        schedule: "custom",
+        cronExpression: "0 3 * * 1",
+      });
+      await expect(
+        ctx.caller.version.setSchedule({
+          schedule: "custom",
+          cronExpression: "every night",
+        }),
+      ).rejects.toThrow(/Not a cron line Ledgr reads/);
+      const sched = await ctx.caller.version.getSchedule();
+      expect(sched.cronExpression).toBe("0 3 * * 1");
+      expect(sched.notes).toEqual([
+        expect.stringMatching(/^Ledgr checks once an hour/),
+      ]);
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
+  it("reads a stored line it can't read as Daily, with a note, and says when no CRON_SECRET makes versions", async () => {
+    const ctx = await createTestCaller();
+    const secret = process.env.CRON_SECRET;
+    try {
+      delete process.env.CRON_SECRET;
+      // A line saved before saves were checked.
+      seedAppSetting(ctx.db, "version_auto_cron", "every night");
+      await ctx.caller.version.setSchedule({ schedule: "custom" });
+      const sched = await ctx.caller.version.getSchedule();
+      expect(sched.schedule).toBe("custom");
+      expect(sched.notes).toEqual([
+        'The saved cron line "every night" can\'t be read, so versions are made daily. Save a valid line to use it.',
+      ]);
+      expect(sched.automatic).toBe(false);
+    } finally {
+      if (secret === undefined) delete process.env.CRON_SECRET;
+      else process.env.CRON_SECRET = secret;
+      ctx.cleanup();
+    }
+  });
+
   it("rejects invalid schedule enum", async () => {
     const ctx = await createTestCaller();
     try {

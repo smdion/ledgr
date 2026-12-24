@@ -3,7 +3,8 @@ Full-database versioning with automatic and manual save points
 Create Version
 Auto Schedule
 [Daily]
-Automatic versions are created by a cron job on the configured schedule.
+Ledgr makes automatic versions itself, on the schedule chosen here.
+No automatic version is made: the server has no CRON_SECRET (32 characters or more).
 Retention
 30auto versions kept
 Edit
