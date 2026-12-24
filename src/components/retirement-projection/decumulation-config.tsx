@@ -19,8 +19,8 @@ import {
 import {
   WITHDRAWAL_ROUTING_MODE_LABELS,
   WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS,
-  DEFAULT_WITHDRAWAL_ROUTING_MODE,
   knownRoutingMode,
+  runningRoutingMode,
   type WithdrawalRoutingMode,
 } from "@/lib/config/withdrawal-routing";
 import { WithdrawalOrderEditor } from "@/components/retirement/withdrawal-order-editor";
@@ -130,8 +130,7 @@ export function DecumulationConfig({
   const knownMode = knownRoutingMode(persistedWithdrawalRoutingMode);
   const persistedModeLabel =
     knownMode && WITHDRAWAL_ROUTING_MODE_LABELS[knownMode];
-  const persistedMode: WithdrawalRoutingMode =
-    knownMode ?? DEFAULT_WITHDRAWAL_ROUTING_MODE;
+  const persistedMode = runningRoutingMode(persistedWithdrawalRoutingMode);
   // What this panel shows: the plan default until the user clicks a mode this session, then
   // their choice (the untouched `withdrawalRoutingMode` is a seed literal and could show the
   // wrong editor). Display only; what's sent is gated on `touched` in use-projection-queries.ts.

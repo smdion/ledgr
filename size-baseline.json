@@ -131,7 +131,7 @@
     "src/components/profiles/what-if/what-if-step.tsx": 59,
     "src/components/profiles/what-if/what-if-tab.tsx": 550,
     "src/components/retirement-projection/coast-fire-card.tsx": 174,
-    "src/components/retirement-projection/decumulation-config.tsx": 424,
+    "src/components/retirement-projection/decumulation-config.tsx": 423,
     "src/components/retirement-projection/index.tsx": 131,
     "src/components/retirement-projection/overrides/override-field-parts.tsx": 117,
     "src/components/retirement-projection/overrides/override-forms.tsx": 376,
@@ -719,7 +719,7 @@
       "WhatIfTab": 511
     },
     "src/components/retirement-projection/decumulation-config.tsx": {
-      "DecumulationConfig": 321
+      "DecumulationConfig": 320
     },
     "src/components/retirement-projection/lump-sum-form.tsx": {
       "LumpSumForm": 155

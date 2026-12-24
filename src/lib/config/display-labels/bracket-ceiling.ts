@@ -1,9 +1,8 @@
 // The Bracket Ceiling tip, apart from the display-labels index so the pages without the band
 // don't bundle it.
 import {
-  DEFAULT_WITHDRAWAL_ROUTING_MODE,
   WITHDRAWAL_ROUTING_MODE_LABELS,
-  knownRoutingMode,
+  runningRoutingMode,
   type WithdrawalRoutingMode,
 } from "@/lib/config/withdrawal-routing";
 
@@ -65,9 +64,7 @@ export function ceilingEffectTip(
   saved: CeilingTipSettings,
   ceiling: number,
 ): string {
-  const mode =
-    knownRoutingMode(saved.withdrawalRoutingMode) ??
-    DEFAULT_WITHDRAWAL_ROUTING_MODE;
+  const mode = runningRoutingMode(saved.withdrawalRoutingMode);
   return [
     drawsSentence(mode, saved.rothBracketOverlay),
     conversionsSentence(saved, ceiling),

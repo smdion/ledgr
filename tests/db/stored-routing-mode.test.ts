@@ -2,7 +2,10 @@
  *  doesn't know runs as the default, with a note, and is logged once. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readStoredRoutingMode } from "@/lib/db/stored-routing-mode";
-import { knownRoutingMode } from "@/lib/config/withdrawal-routing";
+import {
+  knownRoutingMode,
+  runningRoutingMode,
+} from "@/lib/config/withdrawal-routing";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -30,5 +33,13 @@ describe("knownRoutingMode", () => {
     expect(knownRoutingMode("waterfall")).toBe("waterfall");
     for (const other of ["constructor", "toString", "Waterfall", "", null, 3])
       expect(knownRoutingMode(other)).toBeNull();
+  });
+});
+
+describe("runningRoutingMode", () => {
+  it("runs a known mode as itself and anything else as the default", () => {
+    expect(runningRoutingMode("percentage")).toBe("percentage");
+    for (const other of ["glide_path", "constructor", "", null, undefined])
+      expect(runningRoutingMode(other)).toBe("bracket_filling");
   });
 });

@@ -25,6 +25,11 @@ export function knownRoutingMode(
   return WITHDRAWAL_ROUTING_MODES.find((mode) => mode === stored) ?? null;
 }
 
+/** The mode a stored one runs as: one this version doesn't know runs as the default. */
+export function runningRoutingMode(stored: unknown): WithdrawalRoutingMode {
+  return knownRoutingMode(stored) ?? DEFAULT_WITHDRAWAL_ROUTING_MODE;
+}
+
 export const WITHDRAWAL_ROUTING_MODE_LABELS: Record<
   WithdrawalRoutingMode,
   string
