@@ -103,7 +103,7 @@ export function RelocationProjectionTable({
         />
       </div>
 
-      <Legend isBlended={false} />
+      <Legend isBlended={moveYear !== null} />
     </div>
   );
 }
@@ -236,8 +236,7 @@ function ComparisonTable({
         {displayRows.map((row) => {
           const isLastRow = row.year === lastProjectedYear;
           const isPlannedMoveYear = moveYear != null && row.year === moveYear;
-          // Only show earliest-viable badge when no explicit move year is set;
-          // when moveYear is set, that hint already appears below the banner.
+          // With a move year, the earliest move is named in the hint below the banner.
           const isEarliestMoveYear =
             moveYear == null && row.year === engineResult?.earliestRelocateYear;
 
@@ -249,12 +248,13 @@ function ComparisonTable({
           const moveExpenses = blended?.expenses ?? row.relocationExpenses;
           const { largePurchaseImpact } = blended ?? row;
           const gap = moveBalance - row.currentBalance;
+          const { hasAdjustment } = blended ?? row;
 
           return (
             <tr
               key={row.year}
               className={`border-subtle border-b ${
-                row.hasAdjustment ? "bg-blue-50 dark:bg-blue-900/20" : ""
+                hasAdjustment ? "bg-blue-50 dark:bg-blue-900/20" : ""
               } ${row.age === r.current.fiAge ? "bg-green-50 dark:bg-green-900/20" : ""} ${
                 row.age === r.relocation.fiAge
                   ? "bg-purple-50 dark:bg-purple-900/20"
@@ -307,9 +307,7 @@ function ComparisonTable({
               </td>
               <td className="py-1 text-right font-mono">
                 {formatCurrency(moveExpenses / 12)}/mo
-                {row.hasAdjustment && blended?.phase === "relocation" && (
-                  <span className="ml-1 text-blue-500">*</span>
-                )}
+                {hasAdjustment && <span className="ml-1 text-blue-500">*</span>}
                 {largePurchaseImpact !== 0 && (
                   <span
                     className="ml-1 text-orange-500"
@@ -334,32 +332,28 @@ function ComparisonTable({
 function Legend({ isBlended }: { isBlended: boolean }) {
   return (
     <div className="text-caption text-faint mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
-      {!isBlended && (
-        <>
-          <span className="flex items-center gap-1">
-            <span className="inline-block h-2 w-2 shrink-0 rounded bg-green-200 dark:bg-green-800/60" />
-            <span className="font-medium text-green-600">Retire</span>
-            <span>Portfolio meets current expense target</span>
-            <HelpTip
-              lines={[
-                `First year the portfolio balance meets or exceeds the FI target, inflated each year. ${FI_TARGET_RULE}`,
-                "This is a simple threshold — it does not simulate full retirement sustainability. Use the banner recommendation for the engine-backed answer.",
-              ]}
-            />
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="inline-block h-2 w-2 shrink-0 rounded bg-purple-200 dark:bg-purple-800/60" />
-            <span className="font-medium text-purple-600">Retire (reloc)</span>
-            <span>Portfolio meets relocation expense target</span>
-            <HelpTip
-              lines={[
-                "Same threshold calculation using relocation expenses. A cheaper move lowers the target; a more expensive one raises it.",
-                "This is a simple threshold — it does not simulate full retirement sustainability. Use the banner recommendation for the engine-backed answer.",
-              ]}
-            />
-          </span>
-        </>
-      )}
+      <span className="flex items-center gap-1">
+        <span className="inline-block h-2 w-2 shrink-0 rounded bg-green-200 dark:bg-green-800/60" />
+        <span className="font-medium text-green-600">Retire</span>
+        <span>Portfolio meets current expense target</span>
+        <HelpTip
+          lines={[
+            `First year the portfolio balance meets or exceeds the FI target, inflated each year. ${FI_TARGET_RULE}`,
+            "This is a simple threshold — it does not simulate full retirement sustainability. Use the banner recommendation for the engine-backed answer.",
+          ]}
+        />
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="inline-block h-2 w-2 shrink-0 rounded bg-purple-200 dark:bg-purple-800/60" />
+        <span className="font-medium text-purple-600">Retire (reloc)</span>
+        <span>Portfolio meets relocation expense target</span>
+        <HelpTip
+          lines={[
+            "Same threshold calculation using relocation expenses. A cheaper move lowers the target; a more expensive one raises it.",
+            "This is a simple threshold — it does not simulate full retirement sustainability. Use the banner recommendation for the engine-backed answer.",
+          ]}
+        />
+      </span>
       <span className="flex items-center gap-1">
         <span className="inline-block h-2 w-2 shrink-0 rounded bg-cyan-200 dark:bg-cyan-800/60" />
         <span className="font-medium text-cyan-600">MOVE</span>
