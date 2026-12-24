@@ -4049,9 +4049,6 @@
   "src/lib/pure/engine/roth-conversion.ts": {
     "ratchet/no-abbreviation": {
       "count": 1
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
     }
   },
   "src/lib/pure/engine/spending-strategies/constant-percentage.ts": {

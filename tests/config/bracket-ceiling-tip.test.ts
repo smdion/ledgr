@@ -75,17 +75,22 @@ describe("the Bracket Ceiling tip's Roth conversions", () => {
       "",
     ],
     [
-      "off, smoothing's own ceiling below this one: smoothing still reaches it",
+      "off, smoothing's own ceiling below this one: smoothing stops at its own",
       saved({
         rmdSmoothingEnabled: true,
         rmdSmoothingMaxBracketTarget: "0.12",
       }),
+      "",
+    ],
+    [
+      "off, a higher rate still saved: smoothing still follows this one",
+      saved({ rothConversionTarget: "0.24", rmdSmoothingEnabled: true }),
       " RMD smoothing can convert up to this bracket.",
     ],
     [
-      "off, a higher rate still saved: smoothing tops out at the rate's bracket",
-      saved({ rothConversionTarget: "0.24", rmdSmoothingEnabled: true }),
-      "",
+      "off, a lower rate still saved: smoothing still follows this one",
+      saved({ rothConversionTarget: "0.12", rmdSmoothingEnabled: true }),
+      " RMD smoothing can convert up to this bracket.",
     ],
     [
       "a rate of 0 stops smoothing's conversions too",

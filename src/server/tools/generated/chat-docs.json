@@ -940,8 +940,8 @@
         "computes": "Roth conversion amount",
         "authority": "Ledgr's own rule for the size (the conversion and the benefits it and its tax sale's gains make taxable fill the target band); IRC § 408A(d)(3) for the tax; IRC § 86 and Pub 915 (2025) Worksheet 1 line 3 for the benefits a conversion makes taxable",
         "status": "Ledgr's own rule",
-        "tests": "17 test cases worked out by hand pass.",
-        "gaps": "The IRMAA cap counts the gains the conversion's tax sale realizes, and the benefits they make taxable, in the conversion's modified adjusted gross income. The band fill and RMD smoothing fit the conversion and the benefits it and the sale's gains make taxable under the band's top; the gains are taxed as gains, above the band. In a part year 0 the IRMAA cap reads the whole tax year, the year IRMAA two years on reads; the conversion's size, room and tax read the months left. RMD smoothing raises the target up to its own saved ceiling, else up to the year's Bracket Ceiling"
+        "tests": "41 test cases worked out by hand pass.",
+        "gaps": "The IRMAA cap counts the gains the conversion's tax sale realizes, and the benefits they make taxable, in the conversion's modified adjusted gross income. The band fill and RMD smoothing fit the conversion and the benefits it and the sale's gains make taxable under the band's top; the gains are taxed as gains, above the band. In a part year 0 the IRMAA cap reads the whole tax year, the year IRMAA two years on reads; the conversion's size, room and tax read the months left. RMD smoothing converts its target up to its own saved ceiling, else up to the year's Bracket Ceiling. A saved conversion rate never lifts it, except that a rate of 0 stops it. With conversions on, the household's own conversion is the floor under it"
       },
       {
         "id": "RET-11",
@@ -3434,7 +3434,7 @@
       "text": [
         "- 159 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 79 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 426 pass and 10 are known to fail today."
+        "- 79 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 450 pass and 10 are known to fail today."
       ]
     },
     {

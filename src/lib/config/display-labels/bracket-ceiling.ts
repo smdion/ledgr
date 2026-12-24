@@ -5,6 +5,7 @@ import {
   runningRoutingMode,
   type WithdrawalRoutingMode,
 } from "@/lib/config/withdrawal-routing";
+import { rmdSmoothingCeiling } from "@/lib/config/rmd-smoothing-ceiling";
 
 /** The saved settings the tip reads. */
 type CeilingTipSettings = {
@@ -33,7 +34,7 @@ function drawsSentence(
 
 /** What the ceiling does to Roth conversions, or null when it does nothing to them. A saved rate of
  *  0 stops every conversion (`conversionOff`); with no rate, they fill to the ceiling. Smoothing
- *  converts up to the higher of that and its own ceiling, the switch off too (`conversionRoomFor`). */
+ *  converts up to its own ceiling (`rmdSmoothingCeiling`), the switch off too. */
 function conversionsSentence(
   saved: CeilingTipSettings,
   ceiling: number,
@@ -42,12 +43,12 @@ function conversionsSentence(
   const rate = stored == null ? null : Number(stored);
   if (rate === 0) return null;
   const smoothingCeiling = saved.rmdSmoothingMaxBracketTarget;
-  const smoothingTop = Math.max(
-    rate ?? ceiling,
-    smoothingCeiling == null ? ceiling : Number(smoothingCeiling),
-  );
   const smoothingReaches =
-    saved.rmdSmoothingEnabled && smoothingTop === ceiling;
+    saved.rmdSmoothingEnabled &&
+    rmdSmoothingCeiling(
+      smoothingCeiling == null ? null : Number(smoothingCeiling),
+      ceiling,
+    ) === ceiling;
   if (!saved.enableRothConversions)
     return smoothingReaches
       ? "RMD smoothing can convert up to this bracket."

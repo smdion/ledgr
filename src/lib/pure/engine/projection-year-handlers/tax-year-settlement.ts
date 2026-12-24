@@ -6,7 +6,7 @@ import { followInflows } from "../brokerage-basis";
 import { reinvestRmdExcess, trackDepletions } from "../balance-deduction";
 import { floorParts } from "../category-slices";
 import { performRothConversion } from "../roth-conversion";
-import { conversionRate } from "../conversion-room";
+import { conversionRate, type RmdSmoothingTerms } from "../conversion-room";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import { computeRmdSmoothingTargets } from "../rmd-smoothing";
 import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
@@ -154,7 +154,7 @@ export function yearRothConversion(
   const { taxableSS, taxFromSlots, standardDeduction } = flow.priced;
   const share = thisYear.setup.spendingShare; // none past mid-December in year 0
   // RMD-aware conversion smoothing (rmd-smoothing.ts): per owner, so tracked accounts only.
-  let rmdSmoothingTarget: number | undefined;
+  let rmdSmoothing: RmdSmoothingTerms | undefined;
   if (config.rmdSmoothingEnabled && perOwnerRmds(ctx) && share > 0) {
     const smoothingPeople = Array.from(rmdStartAgeByPerson.entries()).map(
       ([personId, { startAge, birthYear }]) => {
@@ -178,7 +178,7 @@ export function yearRothConversion(
     );
     // A year's draw, not spending (Social Security covers part of spending), part year's ÷ share.
     const need = yearlyRate(targetWithdrawal, share);
-    rmdSmoothingTarget = computeRmdSmoothingTargets({
+    const target = computeRmdSmoothingTargets({
       enabled: true,
       people: smoothingPeople,
       spouses: soleBeneficiarySpouseAges(
@@ -193,6 +193,7 @@ export function yearRothConversion(
       currentProjectedAnnualSpendingNeed: need,
       laterNeed: laterNeedOf(ctx, state, thisYear, need, nonRetirement),
     }).householdSmoothingTarget;
+    rmdSmoothing = { target, ceiling: config.rmdSmoothingMaxBracketTarget };
   }
 
   const converted = performRothConversion({
@@ -223,8 +224,7 @@ export function yearRothConversion(
       rothBasis: state.indBasis,
       year,
     },
-    rmdSmoothingTarget,
-    rmdSmoothingMaxBracketTarget: config.rmdSmoothingMaxBracketTarget,
+    rmdSmoothing,
     taxTerms: onTop,
   });
   return { ...converted, saleGainsOf: onTop.saleGainsOf };

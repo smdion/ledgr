@@ -72,14 +72,21 @@ interface ConversionRoomInput {
   saleGainsAt: ((conversion: number) => number) | undefined;
   taxBrackets: WithholdingBracket[];
   standardDeduction?: number;
-  /** This year's RMD-smoothing minimum; positive raises the target up to the ceiling. */
-  rmdSmoothingTarget?: number;
-  rmdSmoothingMaxBracketTarget?: number;
+  /** RMD smoothing, when its target is positive this year. */
+  rmdSmoothing: RmdSmoothingTerms | undefined;
+}
+
+/** A year's RMD smoothing: what it converts and the rate it converts up to. */
+export interface RmdSmoothingTerms {
+  /** This year's household minimum (`computeRmdSmoothingTargets`). */
+  target: number;
+  /** Smoothing's ceiling (`rmdSmoothingCeiling`). */
+  ceiling: number;
 }
 
 /** The conversion that fills the target's room, in cents (≥ 0); with smoothing, the smoothing
- *  target within that room, or the household's own room when larger. Null when there is no
- *  target at all. */
+ *  target within its own ceiling's room, or the household's own room when larger. Null when
+ *  there is no target at all. */
 export function conversionRoomFor(input: ConversionRoomInput): number | null {
   const {
     yearTaxableIncome,
@@ -87,18 +94,17 @@ export function conversionRoomFor(input: ConversionRoomInput): number | null {
     saleGainsAt,
     taxBrackets,
     standardDeduction,
-    rmdSmoothingTarget,
-    rmdSmoothingMaxBracketTarget,
+    rmdSmoothing,
   } = input;
   const ordinaryAdded = (c: number) =>
     income.ordinary(c, saleGainsAt ? saleGainsAt(c) : 0);
   const ownTarget = input.configTarget ?? input.rothBracketTarget;
   let conversionTarget = ownTarget;
-  if (rmdSmoothingTarget !== undefined && rmdSmoothingTarget > 0) {
+  if (rmdSmoothing) {
     // The lowest marginal rate whose cap fits this year's income plus the
     // smoothing target (incomeCapForMarginalRate over each bracket, in
     // order). The top bracket's cap is Infinity, so some rate always fits.
-    const neededIncome = yearTaxableIncome + ordinaryAdded(rmdSmoothingTarget);
+    const neededIncome = yearTaxableIncome + ordinaryAdded(rmdSmoothing.target);
     let minimumRateNeeded: number | undefined;
     for (const b of taxBrackets) {
       if (
@@ -109,19 +115,10 @@ export function conversionRoomFor(input: ConversionRoomInput): number | null {
         break;
       }
     }
-    if (minimumRateNeeded != null) {
-      // Can only RAISE the effective ceiling above whatever the household
-      // already configured, never lower it -- a household already above
-      // rmdSmoothingMaxBracketTarget keeps their own higher target.
-      const effectiveCeiling = Math.max(
-        conversionTarget ?? -Infinity,
-        rmdSmoothingMaxBracketTarget ?? -Infinity,
-      );
-      conversionTarget = Math.min(
-        Math.max(conversionTarget ?? -Infinity, minimumRateNeeded),
-        effectiveCeiling,
-      );
-    }
+    // Smoothing's own target stops at its own ceiling; the household's own conversion is the
+    // floor under it (`ownRoom`), never a higher ceiling for it.
+    if (minimumRateNeeded != null)
+      conversionTarget = Math.min(minimumRateNeeded, rmdSmoothing.ceiling);
   }
   if (conversionTarget == null) return null;
 
@@ -140,11 +137,11 @@ export function conversionRoomFor(input: ConversionRoomInput): number | null {
     return largestUnder(alone, ordinaryAdded, limit);
   };
   const room = roomUnder(conversionTarget);
-  if (rmdSmoothingTarget === undefined || rmdSmoothingTarget <= 0) return room;
+  if (!rmdSmoothing) return room;
   // Smoothing converts its own target, up to income + target in a raised
   // bracket (never that bracket's top); a household converting on its own
   // keeps its own room as the floor.
   const ownRoom =
     input.enableRothConversions && ownTarget != null ? roomUnder(ownTarget) : 0;
-  return Math.max(ownRoom, Math.min(rmdSmoothingTarget, room));
+  return Math.max(ownRoom, Math.min(rmdSmoothing.target, room));
 }

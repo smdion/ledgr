@@ -193,8 +193,8 @@ export const retirementSettings = pgTable(
     rmdSmoothingEnabled: boolean("rmd_smoothing_enabled")
       .notNull()
       .default(false),
-    /** How far smoothing may raise the effective conversion target above `rothBracketTarget` /
-     *  `rothConversionTarget`; never lowers it. Null = follows the year's `rothBracketTarget`. */
+    /** The rate RMD smoothing converts up to; with conversions on, their own room stays the floor.
+     *  Null = follows the year's `rothBracketTarget`. */
     rmdSmoothingMaxBracketTarget: decimal("rmd_smoothing_max_bracket_target", {
       precision: 8,
       scale: 6,

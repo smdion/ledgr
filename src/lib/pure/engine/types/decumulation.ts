@@ -170,8 +170,8 @@ export type DecumulationDefaults = {
   rmdSmoothingEnabled?: boolean;
 
   /**
-   * How far smoothing may raise the effective conversion target rate (never lowers a configured
-   * one). Unset follows the year's `rothBracketTarget`.
+   * The rate RMD smoothing converts up to (`rmdSmoothingCeiling`); with conversions on, their own
+   * room stays the floor. Unset follows the year's `rothBracketTarget`.
    */
   rmdSmoothingMaxBracketTarget?: number;
 };

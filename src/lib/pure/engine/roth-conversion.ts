@@ -21,6 +21,7 @@ import {
   conversionOff,
   conversionRoomFor,
   convertiblePreTax,
+  type RmdSmoothingTerms,
 } from "./conversion-room";
 import {
   conversionSaleGains,
@@ -63,12 +64,9 @@ export interface RothConversionInput {
   nonRetirement: NonRetirementExclusion;
   /** The account parts the conversion and its tax move, their balances and basis. */
   parts: ConversionParts;
-  /** This year's household RMD-smoothing minimum (`computeRmdSmoothingTargets`). When positive it
-   *  runs even with `enableRothConversions` off and may raise the target rate up to
-   *  `rmdSmoothingMaxBracketTarget`; a conversion rate of 0 still wins. */
-  rmdSmoothingTarget?: number;
-  /** The rate smoothing may raise the target to; resolved whenever `rmdSmoothingTarget` is. */
-  rmdSmoothingMaxBracketTarget?: number;
+  /** RMD smoothing, when on. A positive target runs even with `enableRothConversions` off; a
+   *  conversion rate of 0 still wins. */
+  rmdSmoothing?: RmdSmoothingTerms;
   /** The whole tax and its sale's gains (`conversionTaxOnTop`); absent, the ordinary tax alone. */
   taxTerms?: ConversionTaxTerms;
 }
@@ -79,7 +77,7 @@ interface RothConversionResult {
   rothConversionTaxCost: number;
   /** The year's taxable benefits with the conversion and its tax sale's gains. */
   taxableSSWithConversion: number;
-  /** Part of a positive `rmdSmoothingTarget` not converted this year (ceiling, IRMAA cap or
+  /** Part of a positive smoothing target not converted this year (ceiling, IRMAA cap or
    *  balance ran out). Set only when a target was supplied. */
   rmdSmoothingShortfall?: number;
   /** True when the IRMAA cap (`irmaa`) reduced this year's conversion; absent
@@ -104,14 +102,15 @@ export function performRothConversion(
     accountBalance,
     nonRetirement,
     parts,
-    rmdSmoothingTarget,
-    rmdSmoothingMaxBracketTarget,
   } = input;
   // The isOverflowTarget category (brokerage today): the tax's capacity gate and payer.
   const overflowCat = overflowTargetCategory();
   // Smoothing is its own reason to proceed (no enableRothConversions needed);
   // `zero()` carries rmdSmoothingShortfall on every early return.
-  const smoothingActive = (rmdSmoothingTarget ?? 0) > 0;
+  const smoothing =
+    input.rmdSmoothing && input.rmdSmoothing.target > 0
+      ? input.rmdSmoothing
+      : undefined;
   // Set at the IRMAA-cliff clamp below; `zero()` carries it on every later early
   // return (a conversion clamped to exactly $0 of headroom exits through it).
   let irmaaCapped = false;
@@ -121,12 +120,12 @@ export function performRothConversion(
     rothConversionAmount: 0,
     rothConversionTaxCost: 0,
     taxableSSWithConversion: taxableSS,
-    ...(smoothingActive ? { rmdSmoothingShortfall: rmdSmoothingTarget } : {}),
+    ...(smoothing ? { rmdSmoothingShortfall: smoothing.target } : {}),
     ...(irmaaCapped ? { rothConversionIrmaaCapped: true } : {}),
   });
 
   if (
-    (!enableRothConversions && !smoothingActive) ||
+    (!enableRothConversions && !smoothing) ||
     !taxBrackets ||
     taxBrackets.length === 0 ||
     balances.preTax <= 0
@@ -154,8 +153,7 @@ export function performRothConversion(
     saleGainsAt,
     taxBrackets,
     standardDeduction,
-    rmdSmoothingTarget,
-    rmdSmoothingMaxBracketTarget,
+    rmdSmoothing: smoothing,
   });
   if (conversionRoom == null || conversionRoom <= 0) return zero();
 
@@ -203,10 +201,10 @@ export function performRothConversion(
     rothConversionAmount: conversion,
     rothConversionTaxCost: taxCostOfConversion,
     taxableSSWithConversion: income.taxableSS(conversion + paid.saleGains),
-    ...(smoothingActive
+    ...(smoothing
       ? {
           rmdSmoothingShortfall: roundToCents(
-            Math.max(0, rmdSmoothingTarget! - conversion),
+            Math.max(0, smoothing.target - conversion),
           ),
         }
       : {}),

@@ -21,6 +21,7 @@ import {
 } from "../../config/account-types";
 import { DEFAULT_ROTH_BRACKET_TARGET } from "../../constants";
 import { storedRothOverlay } from "../../config/roth-bracket-overlay";
+import { rmdSmoothingCeiling } from "../../config/rmd-smoothing-ceiling";
 
 /**
  * Appends any engine category missing from `withdrawalOrder` (the schema allows partial arrays,
@@ -227,10 +228,11 @@ export function resolveDecumulationConfig(
   return {
     ...config,
     withdrawalOrder: ensureCompleteWithdrawalOrder(config.withdrawalOrder),
-    rmdSmoothingMaxBracketTarget:
-      config.rmdSmoothingMaxBracketTarget ??
+    rmdSmoothingMaxBracketTarget: rmdSmoothingCeiling(
+      config.rmdSmoothingMaxBracketTarget,
       config.rothBracketTarget ??
-      defaults.distributionTaxRates.rothBracketTarget ??
-      DEFAULT_ROTH_BRACKET_TARGET,
+        defaults.distributionTaxRates.rothBracketTarget ??
+        DEFAULT_ROTH_BRACKET_TARGET,
+    ),
   };
 }

@@ -925,8 +925,7 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
         enableRothConversions: false,
         rothBracketTarget: undefined,
         rothConversionTarget: undefined,
-        rmdSmoothingTarget: 50000,
-        rmdSmoothingMaxBracketTarget: 0.24,
+        rmdSmoothing: { target: 50000, ceiling: 0.24 },
       }),
     );
     expect(result.rothConversionAmount).toBeGreaterThan(0);
@@ -937,15 +936,14 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
       makeRothInput({
         enableRothConversions: true,
         rothConversionTarget: 0,
-        rmdSmoothingTarget: 50000,
-        rmdSmoothingMaxBracketTarget: 0.24,
+        rmdSmoothing: { target: 50000, ceiling: 0.24 },
       }),
     );
     expect(result.rothConversionAmount).toBe(0);
     expect(result.rmdSmoothingShortfall).toBe(50000);
   });
 
-  it("byte-identical to omitting smoothing entirely when rmdSmoothingTarget is 0/undefined", () => {
+  it("byte-identical to omitting smoothing entirely when its target is 0 or it is absent", () => {
     const withUndefined = performRothConversion(
       makeRothInput({
         balances: makeTaxBuckets(),
@@ -956,7 +954,7 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
       makeRothInput({
         balances: makeTaxBuckets(),
         accountBalance: makeAccountBalances(),
-        rmdSmoothingTarget: 0,
+        rmdSmoothing: { target: 0, ceiling: 0.24 },
       }),
     );
     expect(withUndefined.rothConversionAmount).toBe(
@@ -992,8 +990,8 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
         accountBalance: { ...acctBal },
         rothBracketTarget: 0.32,
         rothConversionTarget: undefined,
-        rmdSmoothingTarget: 1000, // small -- shouldn't need MORE than 32% already provides
-        rmdSmoothingMaxBracketTarget: 0.12, // lower than the household's own 0.32
+        // A small target under smoothing's own 12%, lower than the household's own 32%.
+        rmdSmoothing: { target: 1000, ceiling: 0.12 },
       }),
     );
     // The household's own 32% ceiling must still apply -- not reduced to 12%.
@@ -1015,8 +1013,7 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
         enableRothConversions: false,
         totalTraditionalWithdrawal: 10000,
         socialSecurity: { gross: 0, taxable: 0 },
-        rmdSmoothingTarget: 20000,
-        rmdSmoothingMaxBracketTarget: 0.12,
+        rmdSmoothing: { target: 20000, ceiling: 0.12 },
       }),
     );
     // 10% bracket cap is 16550; 20000 needed pushes into the 12% bracket
@@ -1033,14 +1030,13 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
     // Q-smoothing filled to that top (151,550); now it converts the
     // target, 46,175.01. A target of exactly 46,175 fits the household's
     // own bracket and converts its own room, as before.
-    const at = (rmdSmoothingTarget: number) =>
+    const at = (target: number) =>
       performRothConversion(
         makeRothInput({
           balances: makeTaxBuckets(),
           accountBalance: makeAccountBalances(),
           rothBracketTarget: 0.12,
-          rmdSmoothingTarget,
-          rmdSmoothingMaxBracketTarget: 0.24,
+          rmdSmoothing: { target, ceiling: 0.24 },
         }),
       ).rothConversionAmount;
     expect(at(46_175.01)).toBe(46_175.01);
@@ -1059,8 +1055,7 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
           accountBalance: makeAccountBalances(),
           enableRothConversions,
           rothBracketTarget: 0.22,
-          rmdSmoothingTarget: 1_000,
-          rmdSmoothingMaxBracketTarget: 0.24,
+          rmdSmoothing: { target: 1_000, ceiling: 0.24 },
         }),
       ).rothConversionAmount;
     expect(at(false)).toBe(1_000);
@@ -1075,8 +1070,8 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
         enableRothConversions: false,
         totalTraditionalWithdrawal: 10000,
         socialSecurity: { gross: 0, taxable: 0 },
-        rmdSmoothingTarget: 1_000_000, // far more than even the 12% bracket allows
-        rmdSmoothingMaxBracketTarget: 0.12,
+        // Far more than even the 12% bracket allows.
+        rmdSmoothing: { target: 1_000_000, ceiling: 0.12 },
       }),
     );
     expect(result.rmdSmoothingShortfall).toBeGreaterThan(0);
@@ -1095,8 +1090,7 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
         accountBalance: makeAccountBalances(),
         enableRothConversions: false,
         rothBracketTarget: undefined,
-        rmdSmoothingTarget: 50_000,
-        rmdSmoothingMaxBracketTarget: 0.24,
+        rmdSmoothing: { target: 50_000, ceiling: 0.24 },
         nonRetirement: {
           total: { "401k": 500000, "403b": 0, ira: 0, hsa: 0, brokerage: 0 },
           trad: { "401k": 500000, "403b": 0, ira: 0, hsa: 0, brokerage: 0 },
@@ -1124,8 +1118,8 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
         enableRothConversions: false,
         totalTraditionalWithdrawal: 0,
         socialSecurity: { gross: 0, taxable: 0 },
-        rmdSmoothingTarget: 400000,
-        rmdSmoothingMaxBracketTarget: 0.37, // top bracket -- plenty of room by rate
+        // The top bracket: plenty of room by rate.
+        rmdSmoothing: { target: 400000, ceiling: 0.37 },
         nonRetirement: {
           total: { "401k": 0, "403b": 0, ira: 0, hsa: 0, brokerage: 0 },
           trad: { "401k": 400000, "403b": 0, ira: 0, hsa: 0, brokerage: 0 }, // only 100000 Retirement-only
