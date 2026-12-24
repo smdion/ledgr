@@ -443,11 +443,6 @@
       "count": 1
     }
   },
-  "src/app/(dashboard)/savings/use-pool-inputs.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "src/app/(dashboard)/tax-buckets/page.tsx": {
     "ratchet/no-unregistered-fallback": {
       "count": 1
@@ -924,7 +919,7 @@
   },
   "src/components/dashboard/savings-goals-card.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
+      "count": 3
     },
     "max-lines-per-function": {
       "count": 1
@@ -3316,6 +3311,11 @@
   "src/lib/hooks/use-persisted-setting.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
+    }
+  },
+  "src/lib/hooks/use-pool-inputs.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
     }
   },
   "src/lib/hooks/use-theme.ts": {

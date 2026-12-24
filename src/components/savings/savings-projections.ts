@@ -1,4 +1,4 @@
-/** The Savings page's projections: the monthly pool each year, and each fund's months ahead. */
+/** The savings goals' projections: the monthly pool each year, and each fund's months ahead. */
 
 import type { RouterOutputs } from "@/lib/trpc";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";

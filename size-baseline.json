@@ -30,7 +30,7 @@
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 100,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
-    "src/app/(dashboard)/savings/savings-content.tsx": 565,
+    "src/app/(dashboard)/savings/savings-content.tsx": 563,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
@@ -58,7 +58,7 @@
     "src/components/dashboard/retirement-card-rows.tsx": 87,
     "src/components/dashboard/retirement-card-stats.tsx": 195,
     "src/components/dashboard/retirement-card.tsx": 154,
-    "src/components/dashboard/savings-goals-card.tsx": 383,
+    "src/components/dashboard/savings-goals-card.tsx": 263,
     "src/components/debts/debts-card.tsx": 513,
     "src/components/debts/loan-form-fields.tsx": 262,
     "src/components/debts/mortgage-settings.tsx": 545,
@@ -510,7 +510,7 @@
       "RetirementContent": 230
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 494
+      "SavingsContent": 491
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
       "ToolsContent": 444
@@ -584,7 +584,7 @@
       "LivingCostsCardImpl": 498
     },
     "src/components/dashboard/savings-goals-card.tsx": {
-      "SavingsGoalsCardImpl": 359
+      "SavingsGoalsCardImpl": 234
     },
     "src/components/debts/debts-card.tsx": {
       "DebtsCard": 452

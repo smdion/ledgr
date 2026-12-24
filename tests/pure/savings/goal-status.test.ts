@@ -133,9 +133,13 @@ describe("goalStatus: other goal shapes", () => {
 
   it("the emergency fund reads its need after repay", () => {
     expect(status({ efundNeeded: 0 })).toEqual({ kind: "efundFunded" });
-    expect(status({ efundNeeded: 800 })).toEqual({ kind: "efundBuilding" });
+    expect(status({ efundNeeded: 800 })).toEqual({
+      kind: "efundBuilding",
+      needed: 800,
+    });
     expect(status({ efundNeeded: 800, monthlyAllocation: 0 })).toEqual({
       kind: "efundNotFunded",
+      needed: 800,
     });
   });
 

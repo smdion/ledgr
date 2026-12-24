@@ -1,6 +1,6 @@
 /**
  * A savings goal's standing, judged on its own projection (`projectGoalBalances`): the one rule
- * the fund card and the Fund Tracker chip word. A fixed goal is on track only when the money in
+ * the Savings page's fund cards and Fund Tracker and the Dashboard's Savings Goals card word. A fixed goal is on track only when the money in
  * its target month, before that month's own spending, reaches the target.
  */
 import { efundNeedKind } from "@/lib/config/display-labels/savings";
@@ -83,12 +83,13 @@ export function goalStatus(
   if (p.targetMode === "bucket") return { kind: "bucket" };
 
   // With $0 essentials the emergency fund has no target, and reads as a fund with none below.
-  const efundNeed = efundNeedKind(p.efundNeeded);
+  const needed = p.efundNeeded;
+  const efundNeed = efundNeedKind(needed);
   if (efundNeed === "funded") return { kind: "efundFunded" };
-  if (efundNeed === "short")
+  if (efundNeed === "short" && needed !== null)
     return p.monthlyAllocation > 0
-      ? { kind: "efundBuilding" }
-      : { kind: "efundNotFunded" };
+      ? { kind: "efundBuilding", needed }
+      : { kind: "efundNotFunded", needed };
 
   if (p.targetMode === "fixed" && p.target > 0)
     return fixedGoalStatus(p, monthDates, today);

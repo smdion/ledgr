@@ -1,5 +1,5 @@
-// A savings goal's status (`goalStatus` in lib/pure/savings), as the fund card and the Fund
-// Tracker word it.
+// A savings goal's status (`goalStatus` in lib/pure/savings), as the Savings page and the
+// Dashboard's Savings Goals card word it.
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 
 export type GoalStatus =
@@ -7,8 +7,9 @@ export type GoalStatus =
   | { kind: "overdrawn"; monthIndex: number }
   | { kind: "bucket" }
   | { kind: "efundFunded" }
-  | { kind: "efundBuilding" }
-  | { kind: "efundNotFunded" }
+  /** The emergency fund still needs `needed`, after repay. */
+  | { kind: "efundBuilding"; needed: number }
+  | { kind: "efundNotFunded"; needed: number }
   | { kind: "funded" }
   /** Under target with no target date, or the date has come. */
   | { kind: "behind" }
