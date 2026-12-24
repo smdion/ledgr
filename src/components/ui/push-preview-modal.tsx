@@ -5,7 +5,14 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { CHANGE_DETECTION_THRESHOLD } from "@/lib/constants";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import { Button } from "./button";
+import { Callout } from "./callout";
 import { Modal, ModalCancel } from "./modal";
+import {
+  TABLE_CELL,
+  TABLE_HEAD_CELL,
+  TABLE_ROW,
+  TableFrame,
+} from "./table-frame";
 import {
   PUSH_SKIP_REASONS,
   PUSH_SKIP_WHY,
@@ -74,9 +81,9 @@ function PreviewRow({
           ? SYNC_UNKNOWN_LABEL[item.currentReason]
           : formatValue(item.currentYnab);
   return (
-    <tr className="border-subtle border-b">
+    <tr className={TABLE_ROW}>
       <td
-        className="text-secondary max-w-[140px] truncate py-1.5 pr-2"
+        className={`text-secondary max-w-[140px] truncate ${TABLE_CELL}`}
         title={item.name}
       >
         {item.name}
@@ -89,15 +96,17 @@ function PreviewRow({
           </span>
         )}
       </td>
-      <td className="text-muted py-1.5 pr-2">{item.field}</td>
-      <td className="text-muted py-1.5 pr-2 text-right tabular-nums">
+      <td className={`text-muted ${TABLE_CELL}`}>{item.field}</td>
+      <td className={`text-muted text-right tabular-nums ${TABLE_CELL}`}>
         {current}
       </td>
-      <td className="text-primary py-1.5 pr-2 text-right font-medium tabular-nums">
+      <td
+        className={`text-primary text-right font-medium tabular-nums ${TABLE_CELL}`}
+      >
         {formatValue(item.newValue)}
       </td>
       <td
-        className={`py-1.5 text-right font-medium tabular-nums ${gainLossTextColor(delta, "good")}`}
+        className={`text-right font-medium tabular-nums ${TABLE_CELL} ${gainLossTextColor(delta, "good")}`}
       >
         {unread ? "—" : `${delta >= 0 ? "+" : ""}${formatValue(delta)}`}
       </td>
@@ -217,29 +226,27 @@ export function PushPreviewModal({
       </p>
 
       {direction === "push" && staleItems.length > 0 && (
-        <p className="mb-3 rounded border border-amber-200 bg-amber-50 px-2 py-1.5 text-xs text-amber-600">
-          ⚠ {staleItems.length} percentage-based goal
+        <Callout tone="warn" className="mb-3">
+          {staleItems.length} percentage-based goal
           {staleItems.length !== 1 ? "s" : ""} below{" "}
           {staleItems.length !== 1 ? "don't" : "doesn't"} match current income —
           go to Savings and hit Recalculate first if you want the latest amount
           pushed.
-        </p>
+        </Callout>
       )}
 
       <div className="mb-4 flex-1 overflow-auto">
         {changed.length > 0 && (
-          <table className="w-full text-xs">
+          <TableFrame>
             <thead>
-              <tr className="text-muted border-b text-left">
-                <th className="py-1.5 pr-2 font-medium">Item</th>
-                <th className="py-1.5 pr-2 font-medium">Field</th>
-                <th className="py-1.5 pr-2 text-right font-medium">
+              <tr className="text-left">
+                <th className={TABLE_HEAD_CELL}>Item</th>
+                <th className={TABLE_HEAD_CELL}>Field</th>
+                <th className={`${TABLE_HEAD_CELL} text-right`}>
                   {beforeColumnLabel}
                 </th>
-                <th className="py-1.5 pr-2 text-right font-medium">
-                  New Value
-                </th>
-                <th className="py-1.5 text-right font-medium">Change</th>
+                <th className={`${TABLE_HEAD_CELL} text-right`}>New Value</th>
+                <th className={`${TABLE_HEAD_CELL} text-right`}>Change</th>
               </tr>
             </thead>
             <tbody>
@@ -251,7 +258,7 @@ export function PushPreviewModal({
                 />
               ))}
             </tbody>
-          </table>
+          </TableFrame>
         )}
 
         {unchanged.length > 0 && (

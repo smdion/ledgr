@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Card, ProgressBar } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { formatCurrency, formatNumber } from "@/lib/utils/format";
 import {
   milestoneTimeline,
@@ -57,9 +58,9 @@ export function MilestonesHero({
 
       {timeline.length > 0 && (
         <div className="mb-4">
-          <h3 className="text-caption text-muted mb-1.5 font-medium tracking-wide uppercase">
+          <SectionHeading as="h3" className="mb-1.5">
             Reached so far · {timeline.length}
-          </h3>
+          </SectionHeading>
           <ol className="flex flex-wrap gap-1.5">
             {timeline.map((t) => (
               <li
@@ -76,9 +77,9 @@ export function MilestonesHero({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <section>
-            <h3 className="text-caption text-muted mb-1.5 font-medium tracking-wide uppercase">
+            <SectionHeading as="h3" className="mb-1.5">
               Next up
-            </h3>
+            </SectionHeading>
             {/* Ties the dates to the plan they come from. */}
             <p className="text-caption text-muted mb-2">
               &ldquo;On pace for&rdquo; dates come from your retirement
@@ -125,9 +126,9 @@ export function MilestonesHero({
         </div>
 
         <section className="lg:border-subtle lg:border-l lg:pl-4">
-          <h3 className="text-caption text-muted mb-1.5 font-medium tracking-wide uppercase">
+          <SectionHeading as="h3" className="mb-1.5">
             {since ? `Since ${since.fromYear}` : "This year"}
-          </h3>
+          </SectionHeading>
           {since ? (
             <dl className="space-y-1.5 text-sm">
               <div className="flex justify-between gap-2">

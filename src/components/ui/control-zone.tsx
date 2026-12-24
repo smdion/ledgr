@@ -31,10 +31,10 @@ export function ControlZone({
         >
           {title}
         </span>
-        <span className="text-caption text-faint">— {why}</span>
+        <span className="text-caption text-muted">— {why}</span>
         {name && (
           <>
-            <span className="text-caption text-faint">·</span>
+            <span className="text-caption text-muted">·</span>
             {name}
           </>
         )}
