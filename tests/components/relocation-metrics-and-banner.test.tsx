@@ -165,7 +165,7 @@ describe("RelocationMetricsAndBanner", () => {
         }}
         engineResult={{
           ...engineResult,
-          reasons: [{ kind: "fi-not-reached-by-retirement" }],
+          reasons: [{ kind: "fi-not-reached-by-retirement", moveYear: null }],
           notes: ["An engine note", { ...noTerm }],
         }}
         moveYear={null}
@@ -173,7 +173,7 @@ describe("RelocationMetricsAndBanner", () => {
     );
     const notes = [...container.querySelectorAll(".text-amber-600")];
     expect(notes.map((n) => n.textContent?.slice(0, 20))).toEqual([
-      "With the relocation ",
+      "Moving now, the port",
       "A raise note",
       'Large purchase "Boat',
       "A rate note",

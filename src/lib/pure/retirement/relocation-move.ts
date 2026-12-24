@@ -139,7 +139,10 @@ export function relocationMoveFigures(input: {
   const relocationFiYear = yearAtTarget(movePath, fiTargets.relocation, prices);
   const reasons: RelocationReason[] = [];
   if (movePath.length > 0 && relocationFiYear === null)
-    reasons.push({ kind: "fi-not-reached-by-retirement" });
+    reasons.push({
+      kind: "fi-not-reached-by-retirement",
+      moveYear: plannedYear,
+    });
   // A move by year 0 runs on the relocation run from its first year, so only a later one is late.
   if (
     plannedYear !== null &&

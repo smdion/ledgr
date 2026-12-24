@@ -141,7 +141,18 @@ describe("relocationMoveFigures", () => {
       fiTargets: { current: 1000, relocation: 5000 },
     });
     expect(figures.relocationFiYear).toBeNull();
-    expect(figures.reasons).toEqual([{ kind: "fi-not-reached-by-retirement" }]);
+    // It names the move it judges: here move now; a planned move by its year.
+    expect(figures.reasons).toEqual([
+      { kind: "fi-not-reached-by-retirement", moveYear: null },
+    ]);
+    const planned = relocationMoveFigures({
+      ...base,
+      plannedYear: 2028,
+      blendedRows: base.rows.map((r) => blendedRow(r.year, 0)),
+    });
+    expect(planned.reasons).toEqual([
+      { kind: "fi-not-reached-by-retirement", moveYear: 2028 },
+    ]);
     expect(relocationMoveFigures({ ...base, rows: [] }).reasons).toEqual([]);
   });
 
