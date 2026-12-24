@@ -5,6 +5,7 @@ import React from "react";
 import { Card, Metric } from "@/components/ui/card";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import { PERFORMANCE_TIPS } from "@/lib/config/display-labels/performance";
 import type { LifetimeTotals } from "./types";
 
 type LifetimeSummaryCardsProps = {
@@ -22,7 +23,7 @@ export function LifetimeSummaryCards({
         title={
           <>
             Portfolio Value
-            <HelpTip text="Current portfolio total from the latest snapshot. This may differ from the performance table's Ending balance, which reflects the last time performance data was manually updated." />
+            <HelpTip text={PERFORMANCE_TIPS.portfolioValue} />
           </>
         }
       >
@@ -39,7 +40,7 @@ export function LifetimeSummaryCards({
         title={
           <>
             Lifetime Gains
-            <HelpTip text="Total investment growth (or loss) across all years, separate from your contributions" />
+            <HelpTip text={PERFORMANCE_TIPS.lifetimeGains} />
           </>
         }
       >

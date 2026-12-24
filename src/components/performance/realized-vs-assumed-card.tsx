@@ -8,6 +8,7 @@
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { PERFORMANCE_TIPS } from "@/lib/config/display-labels/performance";
 import { formatPercent } from "@/lib/utils/format";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { realizedVsAssumed } from "@/lib/pure/investments/realized-vs-assumed";
@@ -44,7 +45,7 @@ export function RealizedVsAssumedCard() {
       title={
         <>
           Realized vs assumed returns{" "}
-          <HelpTip text="Your actual yearly return on all investments (this page's All accounts return) next to the return your projections assume for the primary person's age that year: the active retirement profile's growth rate. Both compound into one yearly figure over the same years. Display only — projections keep their own assumptions." />
+          <HelpTip text={PERFORMANCE_TIPS.realizedVsAssumed} />
         </>
       }
       className="mt-6"

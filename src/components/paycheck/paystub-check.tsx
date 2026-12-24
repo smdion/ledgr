@@ -2,6 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import {
+  PAYCHECK_TIPS,
+  PAYSTUB_STATUS_LABELS,
+} from "@/lib/config/display-labels/pay";
 import { useToday } from "@/lib/hooks/use-today";
 import { formatCurrency } from "@/lib/utils/format";
 import { payCalendarDay, payCalendarDayOf } from "@/lib/utils/date";
@@ -35,11 +39,6 @@ const STATUS_STYLE: Record<PaystubFinding["status"], string> = {
   match: "text-green-600 dark:text-green-400",
   off: "text-amber-600 dark:text-amber-400",
   skipped: "text-faint",
-};
-const STATUS_TEXT: Record<PaystubFinding["status"], string> = {
-  match: "Matches",
-  off: "Off",
-  skipped: "Not compared",
 };
 
 /**
@@ -201,7 +200,7 @@ export function PaystubCheck({
             {result.findings.length === 0 ? (
               <p className="text-faint">
                 Enter a figure from your stub to compare.
-                <HelpTip text="Ledgr compares each figure with its own for the same check, and says what most likely explains a difference — a deduction taxed differently, a taxable benefit, or the W-4." />
+                <HelpTip text={PAYCHECK_TIPS.stubCheck} />
               </p>
             ) : (
               <>
@@ -218,7 +217,7 @@ export function PaystubCheck({
                         <span
                           className={`text-caption font-medium ${STATUS_STYLE[f.status]}`}
                         >
-                          {STATUS_TEXT[f.status]}
+                          {PAYSTUB_STATUS_LABELS[f.status]}
                         </span>
                       </div>
                       <div className="text-caption text-faint tabular-nums">

@@ -3,6 +3,7 @@
 import React from "react";
 import { Card, Metric } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { PERFORMANCE_TIPS } from "@/lib/config/display-labels/performance";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { DEFAULT_INFLATION_RATE, DEFAULT_RETURN_RATE } from "@/lib/constants";
 import type { ChainedReturn } from "@/lib/pure/investments/returns";
@@ -61,7 +62,7 @@ export function FilteredSummary({
         title={
           <>
             Cumulative Return
-            <HelpTip text="Total percentage growth across the selected years, chain-linked from each year's return." />
+            <HelpTip text={PERFORMANCE_TIPS.cumulativeReturn} />
           </>
         }
       >

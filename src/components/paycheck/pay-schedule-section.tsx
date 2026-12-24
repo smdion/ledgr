@@ -3,6 +3,7 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { FieldRow } from "@/components/ui/field-row";
 import { HelpTip } from "@/components/ui/help-tip";
+import { PAY_SCHEDULE_TIPS } from "@/lib/config/display-labels/pay";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   PAY_WEEK_LABELS,
@@ -83,7 +84,7 @@ export function PayScheduleSection({
           label={
             <>
               A known payday
-              <HelpTip text="Any real payday. It sets which months get a third biweekly paycheck. Blank uses the job's start date." />
+              <HelpTip text={PAY_SCHEDULE_TIPS.knownPayday} />
             </>
           }
         >
@@ -99,7 +100,7 @@ export function PayScheduleSection({
           label={
             <>
               Salary ÷
-              <HelpTip text="What each check divides the salary by. Pay periods: the schedule's usual number, so a year with an extra payday pays an extra check. Year's paydays: this year's own count, so the year's pay stays the salary. It matters only in a year with more paydays than usual." />
+              <HelpTip text={PAY_SCHEDULE_TIPS.salaryDivisor} />
             </>
           }
         >
@@ -115,7 +116,7 @@ export function PayScheduleSection({
           label={
             <>
               Paychecks per month in the budget
-              <HelpTip text="How many paychecks a month the budget counts on. Blank uses the usual number for the pay schedule." />
+              <HelpTip text={PAY_SCHEDULE_TIPS.budgetPaychecks} />
             </>
           }
           hint={

@@ -8,6 +8,14 @@ export const CLOSE_YEAR_STEPS = [
   "Review and close",
 ] as const;
 
+/** Step 3's boxes, by their field. */
+export const CLOSE_YEAR_FIELD_LABELS = {
+  cash: "Cash",
+  houseValue: "Home value",
+  otherLiabilities: "Other debts",
+  grossIncome: "Household gross income",
+} as const;
+
 export const closeYearHelp = (year: number) =>
   `Records ${year}'s year-end figures and starts ${year + 1} from them. You can still correct a closed year in the Performance table.`;
 

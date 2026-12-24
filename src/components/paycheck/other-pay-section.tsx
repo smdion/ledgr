@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { HelpTip } from "@/components/ui/help-tip";
+import { PAYCHECK_TIPS } from "@/lib/config/display-labels/pay";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency } from "@/lib/utils/format";
 import {
@@ -222,7 +223,7 @@ export function OtherPaySection({
               className="text-caption text-blue-600 hover:underline dark:text-blue-400"
             >
               + Add
-              <HelpTip text="Lines on your stub's earnings side besides salary. A taxable benefit that isn't paid (e.g. group life insurance over $50k) adds to your taxes but not your take-home." />
+              <HelpTip text={PAYCHECK_TIPS.otherPay} />
             </button>
           ))}
       </div>

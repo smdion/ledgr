@@ -10,6 +10,7 @@ import { FormField, FormInput } from "@/components/forms";
 import { formatCurrency } from "@/lib/utils/format";
 import {
   cashSourceNote,
+  CLOSE_YEAR_FIELD_LABELS as LABELS,
   FIGURE_NOTES,
   figuresIntro,
   incomeLabel,
@@ -18,12 +19,6 @@ import {
 } from "@/lib/config/close-year-words";
 
 type ClosingFigures = RouterOutputs["performance"]["getYearCloseFigures"];
-const LABELS = {
-  cash: "Cash",
-  houseValue: "Home value",
-  otherLiabilities: "Other debts",
-  grossIncome: "Household gross income",
-} as const;
 type FieldKey = keyof typeof LABELS;
 /** The four boxes as text: what was typed, else what Ledgr has. */
 export type TypedFigures = Record<FieldKey, string>;

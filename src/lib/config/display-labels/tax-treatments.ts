@@ -52,6 +52,12 @@ export const BROKERAGE_GAINS_RATE_LABEL = "Varies with income";
 export const BROKERAGE_GAINS_RATE_TIP =
   "In retirement years, gains are taxed by bracket, on top of that year's other income.";
 
+/** A saved Roth basis figure's name in the note below, by its field. */
+export const BASIS_FIELD_TEXT = {
+  contributionBasis: "contribution basis",
+  conversionBasis: "conversion basis",
+} as const;
+
 /** The note for saved Roth basis figures below zero (each one "contribution
  *  basis -$500.00"), which count as $0. */
 export function basisBelowZeroNote(figures: string[]): string {

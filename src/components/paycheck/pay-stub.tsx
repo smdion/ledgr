@@ -2,6 +2,7 @@
 
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import { PAY_STUB_TIPS } from "@/lib/config/display-labels/pay";
 import { FieldRow } from "@/components/ui/field-row";
 import { SectionHeader } from "./section-header";
 import { ActionSlot, DeductionRow, splitLineLabel } from "./deduction-row";
@@ -146,7 +147,7 @@ export function PayStub({
           label={
             <span className="font-medium">
               Gross pay
-              <HelpTip text="Your total pay before any deductions or taxes are taken out" />
+              <HelpTip text={PAY_STUB_TIPS.grossPay} />
             </span>
           }
         >
@@ -171,7 +172,7 @@ export function PayStub({
             label={
               <span className="text-muted">
                 Federal taxable
-                <HelpTip text="Gross pay minus before-tax deductions — what federal income tax is figured on" />
+                <HelpTip text={PAY_STUB_TIPS.federalTaxable} />
               </span>
             }
           >
@@ -187,7 +188,7 @@ export function PayStub({
             label={
               <span className="text-muted">
                 Federal withholding
-                <HelpTip text="Federal income tax withheld based on your W-4 filing status and salary. This is your per-job withholding election — retirement projections use a separate filing status setting." />
+                <HelpTip text={PAY_STUB_TIPS.federalWithholding} />
               </span>
             }
           >
@@ -199,7 +200,7 @@ export function PayStub({
             label={
               <span className="text-muted">
                 Social Security
-                <HelpTip text="6.2% of wages up to the annual wage base limit — stops once you hit the cap" />
+                <HelpTip text={PAY_STUB_TIPS.socialSecurity} />
               </span>
             }
           >
@@ -211,7 +212,7 @@ export function PayStub({
             label={
               <span className="text-muted">
                 Medicare
-                <HelpTip text="1.45% of all wages with no cap — an additional 0.9% applies above $200k/person. Note: MFJ filers' actual liability threshold is $250k combined, so you may receive a credit if household income is below that." />
+                <HelpTip text={PAY_STUB_TIPS.medicare} />
               </span>
             }
           >
@@ -237,7 +238,7 @@ export function PayStub({
             label={
               <span className="text-base font-semibold">
                 Net pay
-                <HelpTip text="Your actual take-home amount after all deductions and taxes" />
+                <HelpTip text={PAY_STUB_TIPS.netPay} />
               </span>
             }
           >

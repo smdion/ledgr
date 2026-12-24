@@ -9,10 +9,10 @@ import {
   DEDUCTION_PRESETS,
   deductionPresetFor,
 } from "@/lib/config/paycheck-presets";
+import { DEDUCTION_ACRONYMS } from "@/lib/config/display-labels/pay";
 
-const ACRONYMS: Record<string, string> = { hsa: "HSA", ira: "IRA", fsa: "FSA" };
 export const deductionDisplayName = (name: string) =>
-  ACRONYMS[name.toLowerCase()] ?? name;
+  DEDUCTION_ACRONYMS[name.toLowerCase()] ?? name;
 
 /**
  * Says which side a line is when its name is used both before and after tax (a 401(k) split

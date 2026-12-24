@@ -1,13 +1,12 @@
-import { basisBelowZeroNote } from "@/lib/config/display-labels";
+import {
+  basisBelowZeroNote,
+  BASIS_FIELD_TEXT as FIELD_TEXT,
+} from "@/lib/config/display-labels";
 import { formatCurrency } from "@/lib/utils/format";
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 
 const BASIS_FIELDS = ["contributionBasis", "conversionBasis"] as const;
 export type BasisField = (typeof BASIS_FIELDS)[number];
-const FIELD_TEXT: Record<BasisField, string> = {
-  contributionBasis: "contribution basis",
-  conversionBasis: "conversion basis",
-};
 
 /** The note naming saved Roth basis figures below zero, each with its field;
  *  they count as $0 (Tax Buckets and Performance). */

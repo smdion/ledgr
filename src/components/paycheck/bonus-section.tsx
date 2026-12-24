@@ -12,6 +12,7 @@ import { useToday } from "@/lib/hooks/use-today";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import { BONUS_TIPS } from "@/lib/config/display-labels/pay";
 import { SectionHeader } from "./section-header";
 import type { BonusDestination } from "@/lib/config/enum-values";
 import { percentFromRate, rateToStore } from "@/lib/utils/match-rate";
@@ -36,7 +37,7 @@ function BonusDestinationToggle({
       label={
         <>
           Goes to
-          <HelpTip text="Extra spending: the bonus isn't part of your budget. Living Costs shows its take-home as its own bar instead of counting it as unallocated." />
+          <HelpTip text={BONUS_TIPS.goesTo} />
         </>
       }
     >
@@ -123,7 +124,7 @@ export function BonusTerms({
             label={
               <>
                 Multiplier
-                <HelpTip text="Scales your bonus target — 1.0x means on-target, higher means exceeding expectations" />
+                <HelpTip text={BONUS_TIPS.multiplier} />
               </>
             }
           >
@@ -143,7 +144,7 @@ export function BonusTerms({
             label={
               <>
                 {year} actual
-                <HelpTip text="Lock in this year's actual bonus once it's paid out, instead of the calculated salary x percent x multiplier. Only affects this calendar year — next year's projections still use the full formula." />
+                <HelpTip text={BONUS_TIPS.actual} />
               </>
             }
             hint={
@@ -173,7 +174,7 @@ export function BonusTerms({
             label={
               <>
                 <span className="whitespace-nowrap">Paid on</span>
-                <HelpTip text="Date when bonus is typically paid. Helps model contribution timing and cash flow." />
+                <HelpTip text={BONUS_TIPS.paidOn} />
               </>
             }
             hint={paidOnHint}
@@ -318,7 +319,7 @@ export function BonusSection({
               label={
                 <>
                   Federal (supplemental)
-                  <HelpTip text="Bonuses use the flat supplemental withholding rate instead of your regular bracket. Bonus pay over $1,000,000 is withheld at the mandatory top rate." />
+                  <HelpTip text={BONUS_TIPS.federalSupplemental} />
                 </>
               }
               hint={`at ${formatPercent(fedRate, 0)}`}

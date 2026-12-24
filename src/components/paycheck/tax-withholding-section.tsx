@@ -5,6 +5,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { FieldRow } from "@/components/ui/field-row";
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import { PAYCHECK_TIPS } from "@/lib/config/display-labels/pay";
 import { SectionHeader } from "./section-header";
 import { W4_FILING_STATUS_VALUES } from "@/lib/config/filing-status";
 import { FILING_STATUS_LABELS } from "@/lib/config/display-labels";
@@ -56,7 +57,7 @@ export function TaxWithholdingSection({
           label={
             <>
               Extra withholding
-              <HelpTip text="W-4 Step 4(c) — a flat extra amount added to federal withholding each paycheck, on top of the bracket calculation." />
+              <HelpTip text={PAYCHECK_TIPS.extraWithholding} />
             </>
           }
         >

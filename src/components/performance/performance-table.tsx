@@ -4,6 +4,8 @@ import { COST_KINDS } from "@/lib/config/performance-help";
 import React from "react";
 import { Lock, LockOpen } from "lucide-react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { PERFORMANCE_TABLE_TIPS } from "@/lib/config/display-labels/performance";
+import { EDIT_LOCK_WORDS } from "@/lib/config/display-labels/edit-lock";
 import { YearRow } from "./year-row";
 import type {
   AnnualRow,
@@ -88,15 +90,15 @@ export function PerformanceTable({
                 </th>
                 <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
                   Employer Match
-                  <HelpTip text="Employer contributions matched during the year. For ESPP accounts this is the purchase discount — not a cash contribution, but tracked here for consistency." />
+                  <HelpTip text={PERFORMANCE_TABLE_TIPS.employerMatch} />
                 </th>
                 <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
                   Distributions
-                  <HelpTip text="Withdrawals or money taken out of accounts during the year. For ESPP this includes dividends kept in the ESPP account rather than wired out." />
+                  <HelpTip text={PERFORMANCE_TABLE_TIPS.distributions} />
                 </th>
                 <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
                   Rollovers
-                  <HelpTip text="Internal transfers between accounts. Positive = money rolled in, negative = money rolled out. For ESPP, negative rollovers are share sale proceeds wired to the brokerage. Should net to zero at Portfolio level." />
+                  <HelpTip text={PERFORMANCE_TABLE_TIPS.rollovers} />
                 </th>
                 <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
                   Fees
@@ -106,11 +108,11 @@ export function PerformanceTable({
                 </th>
                 <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
                   Gain/Loss
-                  <HelpTip text="Change in value after contributions, distributions, and fees. For ESPP accounts, this measures against the full market value at purchase — since shares are bought at a discount, your loss relative to what you actually paid is smaller than this figure alone shows." />
+                  <HelpTip text={PERFORMANCE_TABLE_TIPS.gainLoss} />
                 </th>
                 <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
                   Ending
-                  <HelpTip text="Balance based on tracked performance data. For in-progress years this may lag behind the Portfolio Value (which uses the latest snapshot)." />
+                  <HelpTip text={PERFORMANCE_TABLE_TIPS.ending} />
                 </th>
               </>
             )}
@@ -118,22 +120,22 @@ export function PerformanceTable({
               <>
                 <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
                   Cost Basis
-                  <HelpTip text="Cumulative contributions — your original invested dollars. Only gains above basis are taxable on withdrawal. Blank for accounts that don't track cost basis (Retirement, HSA)." />
+                  <HelpTip text={PERFORMANCE_TABLE_TIPS.costBasis} />
                 </th>
                 <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
                   Contribution Basis
-                  <HelpTip text="Roth contribution/rollover basis, per (account, owner, year) — always penalty-free and tax-free. Blank for accounts that don't track Roth basis (HSA, brokerage). Edit on the current year to update Tax buckets & basis too — same underlying figure." />
+                  <HelpTip text={PERFORMANCE_TABLE_TIPS.contributionBasis} />
                 </th>
                 <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
                   Conversion Basis
-                  <HelpTip text="Roth conversion basis — tax-free, but penalty-free only once its own 5-year clock has passed. See Tax buckets & basis for the accessible-now/locked split." />
+                  <HelpTip text={PERFORMANCE_TABLE_TIPS.conversionBasis} />
                 </th>
               </>
             )}
             {showUnrealized && (
               <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
                 Unrealized
-                <HelpTip text="Ending balance minus cost basis — the portion subject to capital gains tax if sold." />
+                <HelpTip text={PERFORMANCE_TABLE_TIPS.unrealized} />
               </th>
             )}
             <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
@@ -141,14 +143,14 @@ export function PerformanceTable({
                 {!onlyBasis && (
                   <>
                     Return
-                    <HelpTip text="Annual rate of return calculated from gains relative to average invested balance" />
+                    <HelpTip text={PERFORMANCE_TABLE_TIPS.return} />
                   </>
                 )}
                 {onToggleLock && (
                   <button
                     onClick={onToggleLock}
                     className="text-faint hover:text-primary ml-1 transition-colors"
-                    title={locked ? "Unlock to edit" : "Lock editing"}
+                    title={EDIT_LOCK_WORDS.own[locked ? "unlock" : "lock"]}
                   >
                     {locked ? (
                       <Lock className="h-3.5 w-3.5" />
