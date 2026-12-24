@@ -70,7 +70,7 @@ function PaycheckGrowthEditor({
           <div key={year} className="flex items-center gap-2">
             <span className="text-faint w-10 shrink-0">{year}</span>
             <SegmentedControl
-              look="tray-strong"
+              look="tray-sm"
               ariaLabel={`${year} growth in`}
               reselect
               value={entry?.type === "dollar" ? "dollar" : "pct"}

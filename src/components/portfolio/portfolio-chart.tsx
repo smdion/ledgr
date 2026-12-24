@@ -190,7 +190,7 @@ export function PortfolioChart({
           </span>
           {canStack && (
             <SegmentedControl
-              look="tray-label"
+              look="tray-md"
               ariaLabel="Chart view"
               value={mode}
               onChange={setMode}
@@ -198,7 +198,7 @@ export function PortfolioChart({
             />
           )}
           <SegmentedControl
-            look="tray-label"
+            look="tray-md"
             ariaLabel="Time frame"
             value={timeFrame}
             onChange={setTimeFrame}

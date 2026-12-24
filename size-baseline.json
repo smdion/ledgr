@@ -800,14 +800,14 @@
       "FundMiniChart": 186
     },
     "src/components/savings/fund-timeline-detail.tsx": {
-      "FundTimelineDetail": 155
+      "FundTimelineDetail": 151
     },
     "src/components/savings/fund-transaction-list.tsx": {
       "FundTransactionList": 170,
       "TransactionRow": 243
     },
     "src/components/savings/month-override-modal.tsx": {
-      "MonthOverrideModal": 333
+      "MonthOverrideModal": 329
     },
     "src/components/savings/pool-distribution-editor.tsx": {
       "PoolDistributionEditor": 278

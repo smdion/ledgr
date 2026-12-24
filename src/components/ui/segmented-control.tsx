@@ -2,12 +2,15 @@
 
 import { moveChoice, rovingTabIndex } from "./arrow-keys";
 
+const TRAY_ON = "bg-surface-primary text-primary font-medium shadow-sm";
+const TRAY_OFF = "text-muted hover:text-secondary";
+
 /**
- * Each look is the class set of one option group in the app. `bordered` is
- * the blue-filled box; the others are a tray with a raised chosen option.
+ * Three looks: `bordered`, a box with the chosen option filled, and the
+ * tray, a sunk strip with the chosen option raised, in two sizes.
  */
 const LOOKS = {
-  /** Bonus and extra-paycheck destinations, the contribution period. */
+  /** The Dashboard's contribution period; bonus and extra-paycheck destinations. */
   bordered: {
     group:
       "border-default text-caption inline-flex shrink-0 overflow-hidden rounded-md border",
@@ -16,63 +19,38 @@ const LOOKS = {
     on: "bg-solid-accent text-on-solid",
     off: "bg-surface-primary text-muted hover:text-primary",
   },
-  /** The dashboard's emergency-fund budget column. */
-  "tray-caption": {
+  /** A dense row or card (the Dashboard's emergency-fund budget column). */
+  "tray-sm": {
     group: "bg-surface-elevated flex rounded p-0.5",
     option: "text-caption rounded px-2 py-0.5 transition-colors",
-    on: "bg-surface-primary text-primary font-medium shadow-sm",
-    off: "text-muted hover:text-secondary",
+    on: TRAY_ON,
+    off: TRAY_OFF,
   },
-  /** A new fund's goal type: the options share the width. */
-  "tray-fill": {
-    group: "bg-surface-elevated flex rounded p-0.5",
-    option: "flex-1 rounded px-2 py-1 text-xs transition-colors",
-    on: "bg-surface-primary text-primary font-medium shadow-sm",
-    off: "text-muted hover:text-secondary",
-  },
-  /** Net pay growth's % or $ per year. */
-  "tray-strong": {
-    group: "bg-surface-elevated flex rounded p-0.5",
-    option: "text-caption rounded px-1.5 py-0.5",
-    on: "bg-surface-strong text-primary",
-    off: "text-faint hover:text-primary",
-  },
-  /** A savings transaction or transfer. */
-  "tray-sunken": {
-    group: "bg-surface-sunken flex w-fit items-center gap-1 rounded p-0.5",
+  /** A page's or a panel's own choice. */
+  "tray-md": {
+    group: "bg-surface-elevated inline-flex gap-0.5 rounded p-0.5",
     option: "rounded px-2.5 py-1 text-xs transition-colors",
-    on: "bg-surface-primary text-primary font-medium shadow-sm",
-    off: "text-faint hover:text-muted",
-  },
-  /** The portfolio chart's view and time frame. */
-  "tray-label": {
-    group: "bg-surface-elevated flex gap-0.5 rounded-md p-0.5",
-    option: "text-label rounded px-2 py-0.5 transition-colors",
-    on: "bg-surface-primary text-primary font-medium shadow-sm",
-    off: "text-muted hover:text-secondary",
-  },
-  /** The Contributions page's period. */
-  pill: {
-    group: "bg-surface-elevated flex gap-1 rounded-full p-0.5",
-    option: "rounded-full px-3 py-1 text-xs transition-colors",
-    on: "bg-solid-accent text-on-solid",
-    off: "text-muted hover:text-primary",
-  },
-  /** Performance's account categories. */
-  "tray-lg": {
-    group: "bg-surface-elevated flex gap-1 rounded-lg p-1",
-    option: "rounded-md px-4 py-1.5 text-sm transition-colors",
-    on: "bg-surface-primary text-primary font-medium shadow-sm",
-    off: "text-muted hover:text-primary",
+    on: TRAY_ON,
+    off: TRAY_OFF,
   },
 } as const;
 
 export type SegmentedLook = keyof typeof LOOKS;
 
-/** The classes a look gives its group and an option; tests compare them. */
-export function segmentedClasses(look: SegmentedLook, selected: boolean) {
+/**
+ * The classes a look gives its group and an option; tests compare them.
+ * `fill` spreads the options over the group's whole width.
+ */
+export function segmentedClasses(
+  look: SegmentedLook,
+  selected: boolean,
+  fill = false,
+) {
   const l = LOOKS[look];
-  return { group: l.group, option: `${l.option} ${selected ? l.on : l.off}` };
+  const option = `${l.option} ${selected ? l.on : l.off}`;
+  return fill
+    ? { group: `${l.group} w-full`, option: `flex-1 ${option}` }
+    : { group: l.group, option };
 }
 
 /**
@@ -87,6 +65,7 @@ export function SegmentedControl<T extends string | number>({
   disabled,
   ariaLabel,
   look = "bordered",
+  fill = false,
   reselect = false,
 }: {
   value: T;
@@ -95,12 +74,17 @@ export function SegmentedControl<T extends string | number>({
   disabled?: boolean;
   ariaLabel: string;
   look?: SegmentedLook;
+  fill?: boolean;
   reselect?: boolean;
 }) {
   const values = options.map((o) => o.value);
   const chosen = values.indexOf(value);
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={LOOKS[look].group}>
+    <div
+      role="radiogroup"
+      aria-label={ariaLabel}
+      className={segmentedClasses(look, false, fill).group}
+    >
       {options.map((o, i) => {
         const selected = o.value === value;
         return (
@@ -117,7 +101,7 @@ export function SegmentedControl<T extends string | number>({
               !disabled &&
               moveChoice(e, values, i, onChange, { vertical: true })
             }
-            className={segmentedClasses(look, selected).option}
+            className={segmentedClasses(look, selected, fill).option}
           >
             {o.label}
           </button>

@@ -1,35 +1,24 @@
 "use client";
 
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
-
-const variantStyles = {
-  primary:
-    "bg-solid-accent text-on-solid hover:bg-solid-accent-hover focus-visible:ring-2 focus-visible:ring-blue-500/50",
-  secondary:
-    "bg-surface-elevated text-secondary border border-default hover:bg-surface-strong focus-visible:ring-2 focus-visible:ring-blue-500/50",
-  ghost: "text-muted hover:text-primary hover:bg-surface-elevated",
-  danger:
-    "bg-solid-danger text-on-solid hover:bg-solid-danger-hover focus-visible:ring-2 focus-visible:ring-red-500/50",
-} as const;
-
-const sizeStyles = {
-  xs: "px-1.5 py-0.5 text-xs rounded",
-  sm: "px-3 py-1 text-sm rounded",
-  md: "px-3 py-1.5 text-sm rounded",
-} as const;
+import {
+  buttonClasses,
+  iconButtonClasses,
+  type ButtonSize,
+  type ButtonVariant,
+  type IconButtonSize,
+} from "./button-looks";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: keyof typeof variantStyles;
-  size?: keyof typeof sizeStyles;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   /** Icon rendered before the label. */
   icon?: ReactNode;
 };
 
 /**
- * Shared button component with consistent styling.
- *
- * Variants: primary (blue), secondary (outlined), ghost (text-only), danger (red).
- * Sizes: xs, sm, md.
+ * Shared button. Looks: primary, secondary, ghost, danger (a dialog's
+ * confirm) and danger-ghost (a row's Delete). Sizes: xs, sm, md.
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   function Button(
@@ -48,7 +37,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         disabled={disabled}
-        className={`inline-flex items-center justify-center gap-1.5 font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+        className={`${buttonClasses(variant, size)} ${className}`}
         {...props}
       >
         {icon}
@@ -57,3 +46,31 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     );
   },
 );
+
+type IconButtonProps = Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  "aria-label" | "children"
+> & {
+  /** The button's name: an icon alone has none a screen reader can read. */
+  "aria-label": string;
+  variant?: "ghost" | "danger-ghost";
+  size?: IconButtonSize;
+  children: ReactNode;
+};
+
+/** A square button holding one icon, such as a dialog's close "×". */
+export function IconButton({
+  variant = "ghost",
+  size = "sm",
+  className = "",
+  type = "button",
+  ...props
+}: IconButtonProps) {
+  return (
+    <button
+      type={type}
+      className={`${iconButtonClasses(variant, size)} ${className}`}
+      {...props}
+    />
+  );
+}

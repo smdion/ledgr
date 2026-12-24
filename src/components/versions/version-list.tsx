@@ -3,6 +3,7 @@
 /** Every saved version, newest first, with its size and its Preview, Restore and Delete. */
 
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
@@ -139,12 +140,13 @@ export function VersionList({
                         >
                           Restore
                         </button>
-                        <button
+                        <Button
+                          variant="danger-ghost"
+                          size="xs"
                           onClick={() => setDeleteTarget(v.id)}
-                          className="rounded px-1.5 py-0.5 text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
                         >
                           Delete
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   )}

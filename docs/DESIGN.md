@@ -74,7 +74,7 @@ Key concept → directory map:
 | tRPC routers                       | `src/server/routers/` (<!-- AUTO-GEN:primaryRouters -->31<!-- /AUTO-GEN --> primary + <!-- AUTO-GEN:settingsSubRouters -->4<!-- /AUTO-GEN --> settings sub-routers); the `net-worth/` folder is mounted as `netWorth`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Auth + tRPC middleware             | `src/server/auth.ts`, `src/server/trpc.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Pages (App Router)                 | `src/app/(dashboard)/` (<!-- AUTO-GEN:pages -->36<!-- /AUTO-GEN --> pages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Shared UI primitives               | `src/components/ui/` (<!-- AUTO-GEN:uiComponents -->48<!-- /AUTO-GEN --> components)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Shared UI primitives               | `src/components/ui/` (<!-- AUTO-GEN:uiComponents -->49<!-- /AUTO-GEN --> components)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Domain components                  | `src/components/{paycheck,budget,savings,net-worth,performance,debts,settings,profiles,contributions}/` — paycheck (<!-- AUTO-GEN:paycheckComponents -->16<!-- /AUTO-GEN -->), budget (<!-- AUTO-GEN:budgetComponents -->22<!-- /AUTO-GEN -->), savings (<!-- AUTO-GEN:savingsComponents -->30<!-- /AUTO-GEN -->), net-worth (<!-- AUTO-GEN:networthComponents -->15<!-- /AUTO-GEN -->), performance (<!-- AUTO-GEN:performanceComponents -->25<!-- /AUTO-GEN -->), debts (<!-- AUTO-GEN:mortgageComponents -->14<!-- /AUTO-GEN -->), settings (<!-- AUTO-GEN:settingsComponents -->36<!-- /AUTO-GEN -->); profiles (the Profiles page: contribution, salary, retirement, savings and What-If parts), contributions (contribution accounts and cards) |
 | Dashboard cards                    | `src/components/dashboard/` (<!-- AUTO-GEN:dashboardCards -->20<!-- /AUTO-GEN --> cards)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Budget API clients                 | `src/lib/budget-api/` (YNAB + Actual)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -1395,7 +1395,7 @@ and the status rows on Milestones, Recommendations and Settings.
 
 ### Component Catalog
 
-Run `ls src/components/ui/` for the live list (<!-- AUTO-GEN:uiComponents -->48<!-- /AUTO-GEN --> components). Each
+Run `ls src/components/ui/` for the live list (<!-- AUTO-GEN:uiComponents -->49<!-- /AUTO-GEN --> components). Each
 component exports a `*Props` type with the full prop contract — read the file
 directly rather than maintaining a duplicate table here.
 
@@ -1478,15 +1478,33 @@ the mobile sidebar's drawer backdrop is left.
 **Tabs and option groups:** a strip of tabs is `Tabs`
 (`components/ui/tabs.tsx`), a choice among a few options is
 `SegmentedControl` (`components/ui/segmented-control.tsx`). Both take a
-`look` naming today's class set for that strip or group (the look tables
-at the top of each file); a new strip picks an existing look, and a new
-look is a design decision (v0.13 picks one). Both are one Tab stop: arrow
+`look` (the look tables at the top of each file); a new strip picks an
+existing look, and a new look is a design decision. `SegmentedControl` has
+three. `bordered` fills the chosen option. The tray comes in two sizes:
+`tray-sm` for a dense row or card, `tray-md` for a page's or panel's own
+choice. `fill` spreads the options over the width. Both are one Tab stop: arrow
 keys, Home and End move the choice (`moveChoice`,
 `components/ui/arrow-keys.ts`). `Tabs` is a `tablist`; give it `id` when
 the chosen tab's content sits in one element, which spreads
 `tabPanelProps(id, value)`. `SegmentedControl` is a `radiogroup` and needs
 `ariaLabel`. `ratchet/no-raw-tablist` counts a hand-written `role="tab"`,
 `"tablist"` or `"radiogroup"` outside `components/ui`.
+
+**Buttons** (`components/ui/button.tsx`, the classes in `button-looks.ts`)
+have six looks, all `rounded`, in sizes xs, sm and md:
+
+| Look                       | Use                                                             |
+| -------------------------- | --------------------------------------------------------------- |
+| `primary`                  | The one main action of a form or panel                          |
+| `secondary`                | Other actions; its border is the input border                   |
+| `ghost`, `IconButton`      | Quiet actions; `IconButton` holds one icon and needs aria-label |
+| `danger`                   | Only the confirming button of a destructive dialog              |
+| `danger-ghost`             | Delete or Remove in a list or row; `TextAction` danger is it    |
+| `TextAction` link / muted  | A text-only action: blue (underlined on hover), or text-muted   |
+| Chip, Segmented, `PillBtn` | On/off and pick-one-of-N (`ChipToggle`, `SegmentedControl`)     |
+
+A link styled as a button is `ButtonLink` (`components/ui/button-link.tsx`);
+a plain `<a>` that needs a full page load takes `buttonClasses(look, size)`.
 
 **Charts:** every Recharts chart renders in `ChartFrame`
 (`components/charts/chart-frame.tsx`), named as an image and described by an
