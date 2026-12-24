@@ -196,7 +196,6 @@ export function ToolsContent() {
               : null,
             ...relocationArmInput,
             yearAdjustments: relocYearAdjustments,
-            contributionOverrides: [] as never[],
             largePurchases: relocLargePurchases,
             currentContributionProfileId: effectiveCurrentContributionProfileId,
             relocationContributionProfileId:

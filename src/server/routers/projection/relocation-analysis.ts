@@ -1,8 +1,6 @@
 import { protectedProcedure } from "../../trpc";
-import {
-  computeRelocationAnalysis,
-  zRelocationAnalysisInput,
-} from "@/server/services/projection/relocation-analysis";
+import { relocationQuerySchema } from "@/lib/db/shapes/relocation-scenario";
+import { computeRelocationAnalysis } from "@/server/services/projection/relocation-analysis";
 
 export const relocationAnalysisProcedures = {
   /**
@@ -10,6 +8,6 @@ export const relocationAnalysisProcedures = {
    * with expenses, savings rate, FI target and age, and the earliest safe move age.
    */
   computeRelocationAnalysis: protectedProcedure
-    .input(zRelocationAnalysisInput)
+    .input(relocationQuerySchema)
     .query(({ ctx, input }) => computeRelocationAnalysis(ctx, input)),
 };

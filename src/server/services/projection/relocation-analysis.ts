@@ -1,6 +1,5 @@
-/** computeRelocationAnalysis's input: the two budget/contribution scenarios. */
-import { z } from "zod/v4";
-import { zYear } from "@/lib/utils/zod-fields";
+/** The Relocation analysis card: the two budget/contribution scenarios compared. */
+import type { z } from "zod/v4";
 import { relocationQuerySchema } from "@/lib/db/shapes/relocation-scenario";
 import type { RequestScope } from "@/server/data/request-scope";
 import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
@@ -52,22 +51,9 @@ import {
 import type { Db } from "@/lib/db";
 import { loadProfileNotes as readNotes } from "@/server/services/contributions/active-field-notes";
 
-/** The Relocation queries' input, plus year-specific contribution rate overrides (% of salary, sticky forward). */
-export const zRelocationAnalysisInput = relocationQuerySchema.extend({
-  contributionOverrides: z
-    .array(
-      z.object({
-        year: zYear,
-        rate: z.number().min(0).max(1),
-        notes: z.string().optional(),
-      }),
-    )
-    .default([]),
-});
-
 export async function computeRelocationAnalysis(
   ctx: { db: Db; scope: RequestScope },
-  input: z.output<typeof zRelocationAnalysisInput>,
+  input: z.output<typeof relocationQuerySchema>,
 ) {
   const [
     people,
@@ -295,8 +281,6 @@ export async function computeRelocationAnalysis(
       monthlyExpenses: relocationMonthly,
       ...relocContributions.calculated,
     },
-    yearAdjustments: adjusted.adjustments,
-    contributionOverrides: input.contributionOverrides,
     largePurchases: typed.largePurchases,
     currentAge: age,
     retirementAge,

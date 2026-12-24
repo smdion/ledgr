@@ -110,27 +110,12 @@ const mockRelocData = {
     percentExpenseIncrease: 12,
     additionalNestEggNeeded: 150000,
     leftOverRateDrop: 0.02,
-    fiAgeDelay: 2,
     earliestRelocateAge: 45,
     recommendedPortfolioToRelocate: 800000,
     warnings: [],
     reasons: [],
     totalLargePurchasePortfolioHit: 0,
     steadyStateMonthlyFromPurchases: 0,
-    projectionByYear: [
-      {
-        year: 2026,
-        age: 40,
-        currentContribution: 20000,
-        currentBalance: 500000,
-        relocationContribution: 20000,
-        relocationBalance: 500000,
-        delta: 0,
-        relocationExpenses: 54000,
-        hasAdjustment: false,
-        largePurchaseImpact: 0,
-      },
-    ],
   },
 };
 

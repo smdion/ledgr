@@ -18,14 +18,6 @@ export type RelocationYearAdjustment = {
   notes?: string;
 };
 
-/** Year-specific contribution rate override for relocation analysis. */
-export type RelocationContributionOverride = {
-  year: number;
-  /** Contribution rate as decimal (e.g. 0.25 = 25% of salary). Applies from this year onward until the next override. */
-  rate: number;
-  notes?: string;
-};
-
 /** A large one-time or financed purchase tied to the relocation scenario (home, car, furniture, etc.). */
 export type RelocationLargePurchase = {
   name: string;
@@ -59,10 +51,6 @@ export type RelocationScenarioInput = {
 export type RelocationInput = {
   current: RelocationScenarioInput;
   relocation: RelocationScenarioInput;
-  /** Year-specific overrides to relocation expenses (phase-in, cost cuts, etc.). */
-  yearAdjustments: RelocationYearAdjustment[];
-  /** Year-specific contribution rate overrides (% of salary). Each applies from that year onward until the next override. */
-  contributionOverrides: RelocationContributionOverride[];
   /** Large purchases tied to the relocation (home, car, etc.). */
   largePurchases: RelocationLargePurchase[];
   /** Current age of primary person. */
@@ -82,31 +70,6 @@ export type RelocationInput = {
   asOfDate: Date;
   /** The spending the FI targets cover (each arm's spending in Today's Budget mode). */
   fiSpending: FiSpending;
-};
-
-export type RelocationYearProjection = {
-  year: number;
-  age: number;
-  /** Portfolio balance under current budget. */
-  currentBalance: number;
-  /** Portfolio balance under relocation budget. */
-  relocationBalance: number;
-  /** Gap: relocation - current (negative = behind). */
-  delta: number;
-  /** Annual expenses used in relocation scenario this year. */
-  relocationExpenses: number;
-  /** Annual contribution used in current scenario this year. */
-  currentContribution: number;
-  /** Annual contribution used in relocation scenario this year. */
-  relocationContribution: number;
-  /** Whether this year has an expense adjustment. */
-  hasAdjustment: boolean;
-  /** Whether this year has a contribution override. */
-  hasContributionOverride: boolean;
-  /** Net portfolio impact from large purchases this year (negative = withdrawal, positive = sale proceeds). */
-  largePurchaseImpact: number;
-  /** Total monthly loan + ongoing payments from large purchases active this year. */
-  monthlyPaymentFromPurchases: number;
 };
 
 /** One scenario's figures. */
@@ -132,7 +95,6 @@ export type RelocationResult = {
   percentExpenseIncrease: number;
   leftOverRateDrop: number;
   additionalNestEggNeeded: number;
-  fiAgeDelay: number | null;
 
   /** Recommended minimum portfolio before relocating. */
   recommendedPortfolioToRelocate: number;
@@ -147,7 +109,6 @@ export type RelocationResult = {
   steadyStateMonthlyFromPurchases: number;
 
   retirementAge: number;
-  projectionByYear: RelocationYearProjection[];
   /** Why the analysis reads the comparison differently from what was typed; the UI words them. */
   reasons: RelocationReason[];
 };

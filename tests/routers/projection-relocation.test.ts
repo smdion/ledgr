@@ -634,14 +634,6 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         1, // the engine's rows are whole cents
       );
 
-      const card = await caller.projection.computeRelocationAnalysis(input);
-      const cardRow = card.result!.projectionByYear.find(
-        (r) => r.year === nextYear,
-      )!;
-      // The card spends the same column for that year on its relocation path.
-      expect(cardRow.hasAdjustment).toBe(true);
-      expect(cardRow.relocationExpenses).toBe(1200 * 12);
-
       // A page opened before the upgrade sends the profile and column as two keys; both read alike.
       const stale = {
         ...input,
@@ -658,11 +650,6 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         await caller.projection.computeRelocationFiProjection(stale);
       assert(staleResult && !("notConfigured" in staleResult));
       expect(staleResult.projectionRows).toEqual(result.projectionRows);
-      const staleCard =
-        await caller.projection.computeRelocationAnalysis(stale);
-      expect(staleCard.result!.projectionByYear).toEqual(
-        card.result!.projectionByYear,
-      );
     } finally {
       cleanup();
     }
@@ -714,11 +701,6 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       expect(result.reasons).toEqual([gone]);
 
       const card = await caller.projection.computeRelocationAnalysis(input);
-      const cardRow = card.result!.projectionByYear.find(
-        (r) => r.year === nextYear,
-      )!;
-      expect(cardRow.hasAdjustment).toBe(false);
-      expect(cardRow.relocationExpenses).toBe(1500 * 12);
       expect(
         card.result!.reasons.filter((r) => r.kind === "year-adjustment-gap"),
       ).toEqual([gone]);

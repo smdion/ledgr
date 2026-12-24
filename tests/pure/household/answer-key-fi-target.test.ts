@@ -183,8 +183,6 @@ describe("household: Relocation's FI targets by FI-spending mode", () => {
       employerContributions: 8_000,
       combinedSalary: 220_000,
     },
-    yearAdjustments: [],
-    contributionOverrides: [],
     largePurchases: [],
     currentAge: 30,
     retirementAge: 60,

@@ -56,10 +56,7 @@ export type ContributionProfileListItem = {
   name: string;
 };
 
-/** Year-by-year engine projection row returned by `computeRelocationFiProjection`.
- *  Fields mirror `RelocationYearProjection` so the table can fall back to the
- *  old calculator rows when the engine result is unavailable.
- */
+/** Year-by-year engine projection row returned by `computeRelocationFiProjection`. */
 export type EngineProjectionRow = {
   year: number;
   age: number;

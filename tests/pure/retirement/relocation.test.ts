@@ -32,8 +32,6 @@ function makeInput({
       combinedSalary: 220000,
       ...relocation,
     },
-    yearAdjustments: [],
-    contributionOverrides: [],
     largePurchases: [],
     currentAge: 30,
     retirementAge: 60,
@@ -150,44 +148,6 @@ describe("calculateRelocation", () => {
     });
   });
 
-  describe("year-by-year projection", () => {
-    it("produces correct number of projection years", () => {
-      const result = calculateRelocation(makeInput());
-      // 60 - 30 = 30 years
-      expect(result.projectionByYear).toHaveLength(30);
-    });
-
-    it("starts at current age", () => {
-      const result = calculateRelocation(makeInput());
-      expect(result.projectionByYear[0]!.age).toBe(30);
-    });
-
-    it("has increasing current balance over time", () => {
-      const result = calculateRelocation(makeInput());
-      const balances = result.projectionByYear.map((p) => p.currentBalance);
-      for (let i = 1; i < balances.length; i++) {
-        expect(balances[i]!).toBeGreaterThan(balances[i - 1]!);
-      }
-    });
-
-    it("returns empty projection when currentAge >= retirementAge", () => {
-      const result = calculateRelocation(
-        makeInput({ currentAge: 65, retirementAge: 60 }),
-      );
-      expect(result.projectionByYear).toHaveLength(0);
-    });
-
-    it("tracks delta between scenarios", () => {
-      const result = calculateRelocation(makeInput());
-      for (const yr of result.projectionByYear) {
-        expect(yr.delta).toBeCloseTo(
-          yr.relocationBalance - yr.currentBalance,
-          0,
-        );
-      }
-    });
-  });
-
   describe("FI age detection", () => {
     it("detects current FI age when portfolio crosses target", () => {
       const result = calculateRelocation(makeInput());
@@ -205,109 +165,6 @@ describe("calculateRelocation", () => {
           result.current.fiAge,
         );
       }
-    });
-
-    it("computes fiAgeDelay when both ages are found", () => {
-      const result = calculateRelocation(makeInput());
-      if (result.current.fiAge !== null && result.relocation.fiAge !== null) {
-        expect(result.fiAgeDelay).toBe(
-          result.relocation.fiAge - result.current.fiAge,
-        );
-      }
-    });
-
-    it("returns null fiAgeDelay when an FI age is not reached", () => {
-      const result = calculateRelocation(
-        makeInput({
-          currentPortfolio: 0,
-          current: {
-            annualContributions: 1000,
-            employerContributions: 0,
-            combinedSalary: 40000,
-          },
-          relocation: {
-            annualContributions: 500,
-            employerContributions: 0,
-            combinedSalary: 45000,
-          },
-          retirementAge: 35,
-        }),
-      );
-      // With very low contributions and short timeline, may not reach FI
-      expect(
-        result.fiAgeDelay === null || typeof result.fiAgeDelay === "number",
-      ).toBe(true);
-    });
-  });
-
-  describe("contribution overrides (sticky)", () => {
-    it("applies override from the specified year onward", () => {
-      const _baseResult = calculateRelocation(makeInput());
-      const overrideResult = calculateRelocation(
-        makeInput({
-          contributionOverrides: [
-            { year: AS_OF_DATE.getFullYear() + 5, rate: 0.5 },
-          ],
-        }),
-      );
-      // First 5 years should be the same
-      for (let i = 0; i < 5; i++) {
-        expect(
-          overrideResult.projectionByYear[i]!.hasContributionOverride,
-        ).toBe(false);
-      }
-      // Year 5+ should have override
-      expect(overrideResult.projectionByYear[5]!.hasContributionOverride).toBe(
-        true,
-      );
-    });
-
-    it("later override replaces earlier one", () => {
-      const result = calculateRelocation(
-        makeInput({
-          contributionOverrides: [
-            { year: AS_OF_DATE.getFullYear() + 2, rate: 0.1 },
-            { year: AS_OF_DATE.getFullYear() + 5, rate: 0.5 },
-          ],
-        }),
-      );
-      // Years 2-4 should use 0.1 rate, years 5+ should use 0.5
-      const yr2Contrib = result.projectionByYear[2]!.currentContribution;
-      const yr5Contrib = result.projectionByYear[5]!.currentContribution;
-      // The 0.5 rate should produce much higher contributions than 0.1
-      expect(yr5Contrib).toBeGreaterThan(yr2Contrib);
-    });
-  });
-
-  describe("year adjustments", () => {
-    it("applies expense adjustment in specified year", () => {
-      const result = calculateRelocation(
-        makeInput({
-          yearAdjustments: [
-            {
-              year: AS_OF_DATE.getFullYear() + 3,
-              monthlyExpenses: 5500,
-            },
-          ],
-        }),
-      );
-      expect(result.projectionByYear[3]!.hasAdjustment).toBe(true);
-      expect(result.projectionByYear[3]!.relocationExpenses).toBe(5500 * 12);
-    });
-
-    it("uses base expenses for non-adjusted years", () => {
-      const result = calculateRelocation(
-        makeInput({
-          yearAdjustments: [
-            {
-              year: AS_OF_DATE.getFullYear() + 3,
-              monthlyExpenses: 5500,
-            },
-          ],
-        }),
-      );
-      expect(result.projectionByYear[0]!.hasAdjustment).toBe(false);
-      expect(result.projectionByYear[0]!.relocationExpenses).toBe(7000 * 12);
     });
   });
 
@@ -327,15 +184,6 @@ describe("calculateRelocation", () => {
         makeInput({ largePurchases: [homePurchase] }),
       );
       expect(result.totalLargePurchasePortfolioHit).toBeGreaterThan(0);
-    });
-
-    it("includes ongoing costs and loan payments in projection", () => {
-      const result = calculateRelocation(
-        makeInput({ largePurchases: [homePurchase] }),
-      );
-      const yr0 = result.projectionByYear[0]!;
-      expect(yr0.monthlyPaymentFromPurchases).toBeGreaterThan(0);
-      expect(yr0.largePurchaseImpact).toBeLessThan(0); // net withdrawal
     });
 
     it("sale proceeds offset cash outlay", () => {
@@ -411,7 +259,6 @@ describe("calculateRelocation", () => {
 
       it("each scenario reaches FI when its closing balance meets them", () => {
         const result = calculateRelocation(makeInput(byHand));
-        expect(result.projectionByYear[0]!.currentBalance).toBe(306_000);
         expect(result.current.fiYear).toBe(2026);
         expect(result.relocation.fiYear).toBe(2026);
       });
@@ -459,25 +306,8 @@ describe("calculateRelocation", () => {
         }),
       );
       expect(result.earliestRelocateYear).toBe(moveYear);
-      const impact = (year: number) =>
-        result.projectionByYear.find((r) => r.year === year)!
-          .largePurchaseImpact;
-      expect([impact(moveYear - 1), impact(moveYear)]).toEqual([0, -100]);
-      // One dated before the move isn't made, so its upkeep isn't spent; one already owned is.
-      const monthlyAtMove = (purchaseYear: number) => {
-        const home = { ...small("Home", purchaseYear), ongoingMonthlyCost: 1 };
-        const moved = calculateRelocation(
-          makeInput({ ...costly, largePurchases: [home] }),
-        );
-        expect(moved.earliestRelocateYear).toBe(moveYear);
-        return moved.projectionByYear.find((r) => r.year === moveYear)!
-          .monthlyPaymentFromPurchases;
-      };
-      expect(
-        [moveYear - 1, moveYear, AS_OF_DATE.getFullYear() - 1].map(
-          monthlyAtMove,
-        ),
-      ).toEqual([0, 1, 1]);
+      // The purchase dated before the move isn't made: only the $100 in it is drawn.
+      expect(result.totalLargePurchasePortfolioHit).toBe(100);
     });
 
     it("sets recommended portfolio", () => {
@@ -510,19 +340,6 @@ describe("calculateRelocation", () => {
     });
   });
 
-  describe("salary growth", () => {
-    it("grows both scenarios' saving at the one rate", () => {
-      const result = calculateRelocation(makeInput({ salaryGrowthRate: 0.06 }));
-      const [before, last] = result.projectionByYear.slice(-2);
-      expect(
-        last!.currentContribution / before!.currentContribution,
-      ).toBeCloseTo(1.06, 6);
-      expect(
-        last!.relocationContribution / before!.relocationContribution,
-      ).toBeCloseTo(1.06, 6);
-    });
-  });
-
   describe("zero salary edge case", () => {
     it("handles zero salary for both scenarios", () => {
       const noPay = {
@@ -535,10 +352,6 @@ describe("calculateRelocation", () => {
       );
       expect(result.current.leftOverRate).toBe(0);
       expect(result.relocation.leftOverRate).toBe(0);
-      // Portfolio should still grow from returns alone
-      expect(result.projectionByYear[0]!.currentBalance).toBeGreaterThan(
-        200000,
-      );
     });
   });
 
@@ -555,12 +368,7 @@ describe("calculateRelocation", () => {
       checkCents(target(result.current.fiTarget));
       checkCents(target(result.relocation.fiTarget));
       checkCents(result.additionalNestEggNeeded);
-
-      for (const yr of result.projectionByYear) {
-        checkCents(yr.currentBalance);
-        checkCents(yr.relocationBalance);
-        checkCents(yr.delta);
-      }
+      checkCents(result.totalLargePurchasePortfolioHit);
     });
   });
 });

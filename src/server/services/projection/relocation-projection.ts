@@ -19,7 +19,7 @@ import {
   precomputePurchases,
   steadyStateMonthly,
 } from "@/lib/pure/retirement/relocation";
-import type { RelocationInput } from "@/lib/pure/retirement/relocation.types";
+import type * as Relocation from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "@/lib/pure/retirement/relocation-earliest-move";
 import {
   blendedPath,
@@ -49,8 +49,8 @@ export async function computeRelocationFiProjection(
     relocationBudgetColumn: number;
     relocationContributionProfileId: number | null;
     salaryProfileId: number | null;
-    yearAdjustments: RelocationInput["yearAdjustments"];
-    largePurchases: RelocationInput["largePurchases"];
+    yearAdjustments: Relocation.RelocationYearAdjustment[];
+    largePurchases: Relocation.RelocationLargePurchase[];
     moveYear: number | null;
   },
 ) {

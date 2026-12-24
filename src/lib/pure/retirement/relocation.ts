@@ -1,14 +1,12 @@
 /**
  * Relocation calculator: current vs relocation budget — expense and left-over impact, FI target
- * and age per scenario, portfolio needed and earliest safe move age. Year expense adjustments and
- * sticky contribution overrides shift the timeline; large purchases hit relocation only.
+ * and age per scenario, portfolio needed and earliest safe move age. Large purchases hit
+ * relocation only.
  */
 import type {
-  RelocationContributionOverride,
   RelocationInput,
   RelocationLargePurchase,
   RelocationResult,
-  RelocationYearProjection,
 } from "./relocation.types";
 import type { RelocationReason } from "@/lib/config/relocation-reasons";
 import {
@@ -111,43 +109,11 @@ export function steadyStateMonthly(pcs: PurchasePrecomputed[]): number {
   return purchaseMonthlyForYear(maxYear, pcs, 1);
 }
 
-/**
- * Build a sorted array of contribution rate overrides so we can efficiently
- * look up the active rate for any given year via binary search.
- * Each override applies from its year onward until the next one.
- */
-function buildRateSchedule(
-  overrides: RelocationContributionOverride[],
-): { year: number; rate: number }[] {
-  return [...overrides].sort((a, b) => a.year - b.year);
-}
-
-/**
- * Get the active contribution rate for a given year.
- * Returns null if no override applies (use default rate).
- */
-function getActiveRate(
-  year: number,
-  schedule: { year: number; rate: number }[],
-): number | null {
-  let active: number | null = null;
-  for (const entry of schedule) {
-    if (entry.year <= year) {
-      active = entry.rate;
-    } else {
-      break;
-    }
-  }
-  return active;
-}
-
 export function calculateRelocation(input: RelocationInput): RelocationResult {
   const reasons: RelocationReason[] = [];
   const {
     current,
     relocation,
-    yearAdjustments,
-    contributionOverrides,
     largePurchases,
     currentAge,
     retirementAge,
@@ -207,12 +173,6 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
   const relocationNeed = fiTargetNeed(relocationFiTarget);
   const additionalNestEgg = roundToCents(relocationNeed - currentNeed);
 
-  const adjustmentMap = new Map<number, number>();
-  for (const adj of yearAdjustments)
-    adjustmentMap.set(adj.year, adj.monthlyExpenses);
-
-  const rateSchedule = buildRateSchedule(contributionOverrides);
-
   // Per-scenario base contribution rates (total contributions as % of salary)
   const currentBaseContributionRate =
     current.combinedSalary > 0
@@ -233,13 +193,9 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     let balance = currentPortfolio;
     let salary = current.combinedSalary;
     for (let y = 0; y < yearsToProject; y++) {
-      const year = asOfDate.getFullYear() + y;
       if (y > 0) salary = roundToCents(salary * (1 + salaryGrowthRate));
-      const rate =
-        getActiveRate(year, rateSchedule) ?? currentBaseContributionRate;
-      balance = roundToCents(
-        growOneYear(balance, roundToCents(salary * rate), nominalReturnRate),
-      );
+      const saved = roundToCents(salary * currentBaseContributionRate);
+      balance = roundToCents(growOneYear(balance, saved, nominalReturnRate));
       currentBalanceByYear.push(balance);
     }
   }
@@ -266,12 +222,10 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
           simRelocSalary = roundToCents(
             simRelocSalary * (1 + salaryGrowthRate),
           );
-        const overrideRate2 = getActiveRate(year2, rateSchedule);
-        const rate2 = overrideRate2 ?? relocBaseContributionRate;
         simBalance = roundToCents(
           growOneYear(
             simBalance,
-            roundToCents(simRelocSalary * rate2),
+            roundToCents(simRelocSalary * relocBaseContributionRate),
             nominalReturnRate,
           ),
         );
@@ -309,7 +263,6 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
   const moveYear = earliestRelocateYear ?? asOfDate.getFullYear();
   const made = purchasesOfMove(purchaseData, moveYear, asOfDate.getFullYear());
 
-  const projectionByYear: RelocationYearProjection[] = [];
   let currentBalance = currentPortfolio;
   let hybridBalance = currentPortfolio;
   let currentFiAge: number | null = null;
@@ -329,43 +282,23 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
       relocSalary = roundToCents(relocSalary * (1 + salaryGrowthRate));
     }
 
-    const overrideRate = getActiveRate(year, rateSchedule);
-    const hasContributionOverride = overrideRate !== null;
-
     // Current scenario
-    const currentRate = overrideRate ?? currentBaseContributionRate;
-    const currentContribution = roundToCents(curSalary * currentRate);
+    const currentContribution = roundToCents(
+      curSalary * currentBaseContributionRate,
+    );
     currentBalance = roundToCents(
       growOneYear(currentBalance, currentContribution, nominalReturnRate),
     );
 
-    // Hybrid scenario
-    let relocationContribution: number;
-    let totalRelocExpenses: number;
-    let hasAdjustment: boolean;
-    let purchaseImpact: number;
-    let purchaseMonthly: number;
-
     if (year < moveYear) {
       // Pre-move: mirror current exactly
       hybridBalance = currentBalance;
-      relocationContribution = currentContribution;
-      totalRelocExpenses = currentAnnual;
-      hasAdjustment = false;
-      purchaseImpact = 0;
-      purchaseMonthly = 0;
     } else {
       // Post-move: relocation inputs take over
-      const relocMonthly = adjustmentMap.has(year)
-        ? adjustmentMap.get(year)!
-        : relocation.monthlyExpenses;
-      const relocAnnualThisYear = roundToCents(relocMonthly * 12);
-      purchaseMonthly = purchaseMonthlyForYear(year, made, 1);
-      const purchaseAnnualCost = roundToCents(purchaseMonthly * 12);
-      purchaseImpact = purchasePortfolioImpactForYear(year, made);
-
-      const relocRate = overrideRate ?? relocBaseContributionRate;
-      relocationContribution = roundToCents(relocSalary * relocRate);
+      const purchaseImpact = purchasePortfolioImpactForYear(year, made);
+      const relocationContribution = roundToCents(
+        relocSalary * relocBaseContributionRate,
+      );
       hybridBalance = roundToCents(
         growOneYear(hybridBalance, relocationContribution, nominalReturnRate),
       );
@@ -373,10 +306,6 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
         hybridBalance = roundToCents(hybridBalance + purchaseImpact);
         totalPurchaseHit = roundToCents(totalPurchaseHit - purchaseImpact);
       }
-      totalRelocExpenses = roundToCents(
-        relocAnnualThisYear + purchaseAnnualCost,
-      );
-      hasAdjustment = adjustmentMap.has(year);
     }
 
     const closePrices = pricesAt(plan, year, "end");
@@ -390,27 +319,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
       relocationFiAge = age;
       relocationFiYear = year;
     }
-
-    projectionByYear.push({
-      year,
-      age,
-      currentBalance,
-      relocationBalance: hybridBalance,
-      delta: roundToCents(hybridBalance - currentBalance),
-      relocationExpenses: totalRelocExpenses,
-      currentContribution: currentContribution,
-      relocationContribution: relocationContribution,
-      hasAdjustment,
-      hasContributionOverride: hasContributionOverride,
-      largePurchaseImpact: purchaseImpact,
-      monthlyPaymentFromPurchases: purchaseMonthly,
-    });
   }
-
-  const fiAgeDelay =
-    currentFiAge !== null && relocationFiAge !== null
-      ? relocationFiAge - currentFiAge
-      : null;
 
   return {
     current: {
@@ -432,14 +341,12 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     percentExpenseIncrease: percentIncrease,
     leftOverRateDrop,
     additionalNestEggNeeded: additionalNestEgg,
-    fiAgeDelay,
     recommendedPortfolioToRelocate: recommendedPortfolio,
     earliestRelocateAge,
     earliestRelocateYear,
     totalLargePurchasePortfolioHit: totalPurchaseHit,
     steadyStateMonthlyFromPurchases: ssMonthly,
     retirementAge,
-    projectionByYear,
     reasons,
   };
 }
