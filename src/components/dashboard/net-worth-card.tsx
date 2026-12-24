@@ -5,6 +5,7 @@ import React, { useState, memo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { DASHBOARD_TIPS } from "@/lib/config/display-labels/dashboard";
 import { WarningBox } from "@/components/ui/warning-lines";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
@@ -59,7 +60,7 @@ function NetWorthCardImpl() {
       title={
         <>
           Net Worth
-          <HelpTip text="Total assets (portfolio, home equity, cash) minus liabilities (mortgage). Toggle Market/Cost Basis to see unrealized gains." />
+          <HelpTip text={DASHBOARD_TIPS.netWorth} />
         </>
       }
       href="/networth"

@@ -26,15 +26,15 @@ import {
 import { shortDay } from "@/lib/pure/net-worth/short-day";
 import { StaleFeedNotes } from "@/components/settings/simplefin-stale-feeds";
 import { CardQueryBoundary, queryPending } from "./utils";
+import {
+  FEED_CLOSE_BASIS_TEXT as BASIS_TEXT,
+  LINKED_BALANCE_ROLLUP_LABELS as ROLLUP_LABELS,
+  LINKED_BALANCE_TIP,
+} from "@/lib/config/display-labels/dashboard";
 
 /** How the breakdown groups balances; the button steps through them in order. */
 type Rollup = "category" | "institution" | "account";
 const ROLLUPS: readonly Rollup[] = ["category", "institution", "account"];
-const ROLLUP_LABELS: Record<Rollup, string> = {
-  category: "category",
-  institution: "institution",
-  account: "account",
-};
 
 // Only the latest day: the fallback total and the "first sync" state.
 const HISTORY_DAYS = 2;
@@ -114,13 +114,6 @@ const moveColor = (n: number | null) =>
 type CurrentData = RouterOutputs["investments"]["getCurrentBalances"];
 type CurrentFeed = CurrentData["feeds"][number];
 type CurrentBalanceRow = CurrentData["balances"][number];
-
-const BASIS_TEXT: Record<CurrentFeed["basis"], string> = {
-  proven: "close",
-  learned: "close (est.)",
-  assumed: "close (assumed)",
-  reported: "",
-};
 
 /** Hover detail, one line per feed: the close its data is from, then when
  *  it was reported. */
@@ -336,7 +329,7 @@ function LinkedBalanceCardImpl() {
       title={
         <>
           Current Balances
-          <HelpTip text="Each account at the latest market close: your snapshot, or an institution's report once it's from a later close, moved forward by each fund's own price where needed (an estimate; never saved). Daily moves are what each close's prices did to your funds — dated by the market close, not by when Ledgr synced — with money paid in or out shown beside them." />
+          <HelpTip text={LINKED_BALANCE_TIP} />
         </>
       }
       href="/settings"

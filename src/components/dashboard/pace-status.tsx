@@ -6,26 +6,11 @@
  */
 import type { PaceStatus } from "@/lib/pure/savings/savings-pace";
 import type { LatestContribution } from "@/lib/pure/investments/deposit-check";
+import {
+  CONTRIBUTION_PACE_TEXT as STATUS_TEXT,
+  CONTRIBUTION_PACE_TITLES as STATUS_TITLE,
+} from "@/lib/config/display-labels/contributions";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
-
-const STATUS_TEXT: Record<PaceStatus, string> = {
-  met: "Target met",
-  on_pace: "On pace",
-  differs: "Latest deposit differs",
-  no_recent: "No recent deposit",
-  estimated: "Estimated",
-  no_plan: "",
-};
-
-const STATUS_TITLE: Record<PaceStatus, string> = {
-  met: "Saved this year's full target already",
-  on_pace: "The latest contribution matches today's setup",
-  differs: "The latest contribution isn't what today's setup puts in",
-  no_recent: "No contribution arrived in the last few months",
-  estimated:
-    "The institution sends only a balance, so this year's contributions are estimated from your paycheck setup",
-  no_plan: "",
-};
 
 const STATUS_CLASS: Record<PaceStatus, string> = {
   met: "text-green-600 dark:text-green-400",

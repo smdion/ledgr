@@ -13,6 +13,10 @@ import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HelpTip } from "@/components/ui/help-tip";
+import {
+  HISTORICAL_COLUMN_GROUPS as COLUMN_GROUPS,
+  HISTORICAL_TIPS,
+} from "@/lib/config/display-labels/historical";
 import { Tooltip } from "@/components/ui/tooltip";
 // Code-split the recharts-heavy jobs settings panel.
 // JobsSettings renders salary trend charts so it carries the recharts payload;
@@ -57,17 +61,6 @@ const ALL_portfolioBreakdownCols = getAllCategories().map((cat) => ({
   key: cat,
   label: ACCOUNT_TYPE_CONFIG[cat].displayLabel,
 }));
-
-// Column group definitions — controls which columns are visible
-const COLUMN_GROUPS = {
-  netWorth: "Net Worth",
-  performance: "Performance",
-  portfolio: "Portfolio Breakdown",
-  assets: "Assets",
-  liabilities: "Liabilities",
-  incomeTax: "Income & Tax",
-  salary: "Salary",
-} as const;
 
 type ColumnGroup = keyof typeof COLUMN_GROUPS;
 
@@ -186,7 +179,7 @@ export function HistoricalContent() {
           title={
             <>
               Current Net Worth{" "}
-              <HelpTip text="Your most recent year-end or year-to-date net worth figure" />
+              <HelpTip text={HISTORICAL_TIPS.currentNetWorth} />
             </>
           }
         >
@@ -198,8 +191,7 @@ export function HistoricalContent() {
         <Card
           title={
             <>
-              Total Growth{" "}
-              <HelpTip text="The dollar change in net worth from the earliest year tracked to now" />
+              Total Growth <HelpTip text={HISTORICAL_TIPS.totalGrowth} />
             </>
           }
         >
@@ -215,8 +207,7 @@ export function HistoricalContent() {
         <Card
           title={
             <>
-              Years Tracked{" "}
-              <HelpTip text="Number of years in the table below, including the current year and a year not closed yet" />
+              Years Tracked <HelpTip text={HISTORICAL_TIPS.yearsTracked} />
             </>
           }
         >

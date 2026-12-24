@@ -11,22 +11,15 @@ import { formatCurrency } from "@/lib/utils/format";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useRothIra } from "@/lib/hooks/use-roth-ira";
 import type { PaycheckSummaryQuery } from "@/lib/hooks/use-household-income-summary";
-import type { InvestmentIncomeBasis } from "@/lib/pure/investments/investment-income";
 import {
   filingStatusLabel,
+  ROTH_IRA_INCOME_BASIS_TEXT as BASIS_TEXT,
   UNTIL_FILING_DEADLINE,
+  WAGE_AGI_TIP,
 } from "@/lib/config/display-labels";
 import { ROTH_IRA_MFS_PHASEOUT } from "@/lib/config/tax-params";
 import { rothIraAdvice } from "@/lib/pure/contributions/roth-ira-advice";
 import { OtherJobsNotes } from "@/components/taxes/other-jobs-note";
-
-const BASIS_TEXT: Record<InvestmentIncomeBasis, string> = {
-  actual: "the year's actual",
-  ytdPlusLastYear: "this year so far plus last year's rest of the year",
-  annualized:
-    "partly this year so far, annualized (no last-year history for some feeds — a December distribution would be missed)",
-  none: "no investment transactions stored for this year",
-};
 
 /** Built at render time so privacy mode masks its dollars. */
 const notCounted = () =>
@@ -47,10 +40,7 @@ export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
         <div className="flex justify-between text-sm">
           <span className="inline-flex items-center">
             AGI from wages (est.)
-            <HelpTip
-              text="Salary plus bonus, minus the money that comes out before tax (pre-tax 401k, payroll HSA, health insurance) and HSA money you pay in yourself. Investment income isn't included here, so treat it as a floor for things like Roth IRA limits."
-              maxWidth={280}
-            />
+            <HelpTip text={WAGE_AGI_TIP} maxWidth={280} />
           </span>
           <span>{formatCurrency(household.householdTax.wageAgi)}</span>
         </div>

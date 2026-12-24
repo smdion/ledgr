@@ -8,36 +8,13 @@ import {
   formatPercent,
   formatSavingsRate,
 } from "@/lib/utils/format";
-import { taxTypeLabel } from "@/lib/config/display-labels";
+import {
+  SAVINGS_LINE_HELP as LINE_HELP,
+  SAVINGS_LINE_LABELS as LINE_LABEL,
+  SAVINGS_VIEW_SUFFIX as VIEW_SUFFIX,
+} from "@/lib/config/display-labels/savings-rate-sentences";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
-import type {
-  HouseholdSavings,
-  SavingsTreatment,
-} from "@/lib/pure/contributions/savings-rate";
-
-const LINE_LABEL: Record<SavingsTreatment | "match", string> = {
-  preTax: taxTypeLabel("preTax"),
-  taxFree: taxTypeLabel("taxFree"),
-  afterTax: taxTypeLabel("afterTax"),
-  hsa: taxTypeLabel("hsa"),
-  match: "Employer match",
-};
-
-const LINE_HELP: Record<SavingsTreatment | "match", string> = {
-  preTax:
-    "Traditional contributions. Reduces taxable income now, taxed on withdrawal in retirement.",
-  taxFree:
-    "Roth contributions. No tax break now, but withdrawals in retirement are tax-free.",
-  afterTax: "Taxable/brokerage contributions (after-tax) within this group.",
-  hsa: "HSA contributions within this group. Triple tax-advantaged — not Traditional or Roth.",
-  match: "Employer contributions on top of your own.",
-};
-
-const VIEW_SUFFIX: Record<ViewMode, string> = {
-  projected: "/year",
-  blended: " est. this year",
-  ytd: " so far",
-};
+import type { HouseholdSavings } from "@/lib/pure/contributions/savings-rate";
 
 /**
  * The household savings rate's parts: dollars over compensation by goal group and tax

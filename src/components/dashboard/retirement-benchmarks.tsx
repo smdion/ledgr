@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import type { RouterOutputs } from "@/lib/trpc";
 import { ProgressBar } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { DASHBOARD_TIPS } from "@/lib/config/display-labels/dashboard";
 import { RetirementBridge } from "./retirement-bridge";
 import {
   formatCurrency,
@@ -232,7 +233,7 @@ function Growth({
       <span className="text-muted text-sm">
         Growth
         <HelpTip
-          text="What $1 invested today could be worth at retirement at your projection's average return — the longer it grows, the more compounding does."
+          text={DASHBOARD_TIPS.growth}
           learnMoreHref="/retirement/accumulation-methodology"
         />
       </span>

@@ -1,4 +1,33 @@
-// The savings rate reading's sentence for each verdict: which rate leads and why.
+// The savings rate reading's sentence for each verdict: which rate leads and why; and the
+// breakdown's line names, their tips and each view's suffix.
+import { taxTypeLabel } from "./tax-treatments";
+
+/** The savings rate breakdown's line names, by tax treatment. */
+export const SAVINGS_LINE_LABELS = {
+  preTax: taxTypeLabel("preTax"),
+  taxFree: taxTypeLabel("taxFree"),
+  afterTax: taxTypeLabel("afterTax"),
+  hsa: taxTypeLabel("hsa"),
+  match: "Employer match",
+};
+
+/** The savings rate breakdown's line tips, by tax treatment. */
+export const SAVINGS_LINE_HELP = {
+  preTax:
+    "Traditional contributions. Reduces taxable income now, taxed on withdrawal in retirement.",
+  taxFree:
+    "Roth contributions. No tax break now, but withdrawals in retirement are tax-free.",
+  afterTax: "Taxable/brokerage contributions (after-tax) within this group.",
+  hsa: "HSA contributions within this group. Triple tax-advantaged — not Traditional or Roth.",
+  match: "Employer contributions on top of your own.",
+};
+
+/** The savings rate's suffix in each view. */
+export const SAVINGS_VIEW_SUFFIX = {
+  projected: "/year",
+  blended: " est. this year",
+  ytd: " so far",
+} as const;
 
 /** In a savings rate's place, Year to date, before the first check of the year. */
 export const NO_PAY_YET = "No pay yet";

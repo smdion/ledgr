@@ -1,5 +1,5 @@
-// The dashboard Retirement card's words for its retirement figures, apart from the
-// display-labels index so the other pages don't bundle them.
+// The dashboard Retirement card's words for its retirement figures and the dashboard cards'
+// tips, apart from the display-labels index so the other pages don't bundle them.
 import {
   COAST_FIRE_ALREADY,
   THE_FIXED_RETURN_PLAN,
@@ -9,6 +9,39 @@ import {
   FIRST_YEAR_WITHDRAWAL_LABEL,
 } from "./withdrawal";
 import { SIMULATION_RUN_LABELS } from "./simulation-runs";
+
+/** The dashboard cards' tips. */
+export const DASHBOARD_TIPS = {
+  netWorth:
+    "Total assets (portfolio, home equity, cash) minus liabilities (mortgage). Toggle Market/Cost Basis to see unrealized gains.",
+  checkup:
+    "Key financial health indicators. Green means on track, yellow needs attention, red needs action.",
+  effectiveRate:
+    "Federal income tax as a share of AGI (salary + bonus minus pre-tax money) — the same way your tax history is figured. FICA isn't included; it's its own line.",
+  marginalRate:
+    "Tax rate on your next dollar of income. This is the bracket your top earnings fall into.",
+  growth:
+    "What $1 invested today could be worth at retirement at your projection's average return — the longer it grows, the more compounding does.",
+};
+
+/** The linked balances card's breakdown button, by how it groups balances. */
+export const LINKED_BALANCE_ROLLUP_LABELS = {
+  category: "category",
+  institution: "institution",
+  account: "account",
+} as const;
+
+/** What a feed's close date says about where it came from, by its basis. */
+export const FEED_CLOSE_BASIS_TEXT = {
+  proven: "close",
+  learned: "close (est.)",
+  assumed: "close (assumed)",
+  reported: "",
+} as const;
+
+/** The linked balances card's tip. */
+export const LINKED_BALANCE_TIP =
+  "Each account at the latest market close: your snapshot, or an institution's report once it's from a later close, moved forward by each fund's own price where needed (an estimate; never saved). Daily moves are what each close's prices did to your funds — dated by the market close, not by when Ledgr synced — with money paid in or out shown beside them.";
 
 export const RETIREMENT_CARD_TEXT = {
   withdrawal: FIRST_YEAR_WITHDRAWAL_LABEL,

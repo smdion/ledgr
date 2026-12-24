@@ -16,18 +16,7 @@ import {
   ConnectionStatusLine,
   ConnectionResultMessage,
 } from "./integrations/connection-card";
-
-/** The last check's result in words. */
-const RESULT: Record<string, string> = {
-  off: "Off",
-  current: "Tax data is up to date",
-  pending: "An update is waiting for review",
-  applied: "A newer release changed nothing here",
-  "needs-newer-ledgr": "A newer release needs a newer Ledgr",
-  invalid: "A newer release failed its checks and wasn't offered",
-  "rate-limited": "GitHub asked to slow down — trying again tomorrow",
-  error: "The check failed — trying again tomorrow",
-};
+import { TAX_DATA_SYNC_RESULTS as RESULT } from "@/lib/config/display-labels/integrations";
 
 export function TaxDataSyncCard() {
   const admin = isAdmin(useUser());
