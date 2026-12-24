@@ -468,8 +468,8 @@ describe("ProjectionHeroKpis", () => {
     verdict({ successRate: 0.6, tone: "red" });
     render(<ProjectionHeroKpis state={s} />);
     // Below 0.75 is red, from 0.75 amber, from 0.90 green (simulationRateTone).
-    expect(screen.getByText("60%")).toHaveClass("text-red-500");
-    expect(screen.getByText("95%")).toHaveClass("text-green-500");
+    expect(screen.getByText("60%")).toHaveClass("text-red-700");
+    expect(screen.getByText("95%")).toHaveClass("text-green-700");
     // One stability ring, against the budget.
     expect(screen.getAllByText(/^vs /).map((e) => e.textContent)).toEqual([
       "vs budget",

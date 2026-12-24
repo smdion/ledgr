@@ -106,8 +106,8 @@ export const STATUS_COLORS: Record<
 // Callers must pair the color with a non-color cue (+/- sign, ▲/▼, "over"/"under"):
 // color alone fails WCAG 1.4.1.
 
-const GAIN = "text-green-600";
-const LOSS = "text-red-600";
+const GAIN = "text-green-700";
+const LOSS = "text-red-700";
 const NEUTRAL_VALUE = "text-muted";
 
 /** Gain/loss framing: positive is green, negative is red (portfolio delta,

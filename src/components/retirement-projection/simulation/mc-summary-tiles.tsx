@@ -26,11 +26,7 @@ import {
 } from "@/lib/config/display-labels/withdrawal";
 import { simulationSpendingRaise, simulationSpread } from "./simulation-raise";
 import { gkRailsOf } from "@/lib/pure/simulation/anchor-range";
-import {
-  formatCurrency,
-  formatPercent,
-  formatRelativeTime,
-} from "@/lib/utils/format";
+import { formatPercent, formatRelativeTime } from "@/lib/utils/format";
 
 type SimulationInputs = NonNullable<
   Extract<
@@ -165,17 +161,14 @@ export function SimulationRunTiles({
               text={`Your ${firstDecumYear.year} retirement year's actual spending, as computed by your ACTIVE withdrawal strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) and any changes you set for that year -- not a flat rate applied to today's balance. Shown in ${dollarMode === "nominal" ? "future" : "today's"} dollars, matching the Dollars toggle above the chart.`}
             />
           }
-        >
-          {formatCurrency(
-            deflate(
-              yearlyRate(
-                strategySpending(firstDecumYear),
-                firstDecumYear.proRateFraction,
-              ),
-              firstDecumYear.year,
+          money={deflate(
+            yearlyRate(
+              strategySpending(firstDecumYear),
+              firstDecumYear.proRateFraction,
             ),
+            firstDecumYear.year,
           )}
-        </FigureTile>
+        />
       )}
       {rate != null && (
         <RateFigure rate={rate} anchors={anchors} band={si.guardrails} />
