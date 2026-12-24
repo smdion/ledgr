@@ -2,7 +2,7 @@ import { CHART_COLORS } from "@/lib/utils/colors";
 
 /**
  * The chart colour theme. A line that fails 3:1 on a dark card gets its
- * dark shade. Charts not on it yet still read CHART_COLORS (DESIGN.md lists them).
+ * dark shade. Charts not on it yet still read CHART_COLORS (tests/lint/chart-theme.test.ts).
  */
 export function chartTheme(dark: boolean) {
   const gain = dark ? "#4ade80" : "#16a34a"; // green-600, remapped in dark

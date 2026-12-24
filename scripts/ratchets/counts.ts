@@ -24,6 +24,8 @@ export const UNDOCUMENTED_FILE =
 export const WRITING_FILE = "scripts/ratchets/writing.json";
 /** scripts/check-page-work.ts's SQL statements and engine runs per page and pass. */
 export const PAGE_WORK_FILE = "scripts/ratchets/page-work.json";
+/** tests/lint/hand-colours.test.ts's counts of hand-written colours. */
+export const HAND_COLOURS_FILE = "scripts/ratchets/hand-colours.json";
 const FILE_LIMIT = 400;
 
 export type SizeBaseline = {
@@ -225,6 +227,7 @@ export const COUNT_FILES: Record<string, (key: string) => string> = {
       ? `"should" and "may" as modals`
       : "sentences over 25 words",
   [PAGE_WORK_FILE]: (key) => `page work ${key}`,
+  [HAND_COLOURS_FILE]: (key) => `hand-written colours: ${key}`,
 };
 
 /** No count rises; a file or a count the base doesn't have yet starts it. */

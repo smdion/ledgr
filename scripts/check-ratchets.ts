@@ -7,7 +7,8 @@
  *   tests/accessibility/axe-baseline.json (counts per page and rule),
  *   scripts/calculation-register-baseline.json (lists and risk labels),
  *   the counts files in ratchets/counts.ts's COUNT_FILES (copied code,
- *   procedures without a doc comment, the docs' long sentences and modals),
+ *   procedures without a doc comment, the docs' long sentences and modals,
+ *   page work, hand-written colours),
  *   the page budgets in scripts/check-bundle-size.ts, the coverage thresholds
  *   and excludes in vitest.config.ts, the known lists in
  *   tests/lint/violations.test.ts, tests/lint/procedure-verbs.test.ts and
