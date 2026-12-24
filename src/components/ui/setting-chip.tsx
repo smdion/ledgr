@@ -36,7 +36,11 @@ export function SettingRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-3">
+    <div
+      role="group"
+      aria-label={label}
+      className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-3"
+    >
       <span className="text-caption text-faint w-20 shrink-0 font-medium tracking-wide uppercase sm:pt-1">
         {label}
       </span>
