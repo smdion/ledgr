@@ -4,7 +4,6 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { skipToken } from "@tanstack/react-query";
-import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useToday } from "@/lib/hooks/use-today";
@@ -482,18 +481,8 @@ export function ToolsContent() {
               moveYear={relocMoveYear}
             />
           </div>
-        ) : relocQuery.isLoading ? (
-          <div className="space-y-3">
-            <Skeleton className="h-8 w-1/2" />
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <SkeletonChart height={80} />
-              <SkeletonChart height={80} />
-              <SkeletonChart height={80} />
-              <SkeletonChart height={80} />
-            </div>
-          </div>
         ) : (
-          <RelocationNotReady analysis={relocQuery.data} />
+          <RelocationNotReady query={relocQuery} />
         )}
       </Card>
     </div>

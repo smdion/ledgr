@@ -5,8 +5,10 @@ import {
   holdMutation,
   mutationCalls,
   queryCalls,
+  queryRefetch,
   resetTrpcMock,
   setQuery,
+  setQueryState,
 } from "./trpc-mock";
 
 // Smoke test for the Tools (Relocation Analysis) page. Asserts the main
@@ -241,6 +243,25 @@ describe("ToolsPage smoke", () => {
 
     expect(screen.getByText(/retirement settings/)).toBeTruthy();
     expect(screen.queryByText(/Create a budget profile first/i)).toBeNull();
+  });
+
+  it("names a failed relocation analysis and offers Retry", async () => {
+    setQuery("projection.computeRelocationAnalysis", undefined);
+    setQueryState("projection.computeRelocationAnalysis", {
+      error: new Error("boom"),
+    });
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    render(<ToolsContent />);
+
+    expect(
+      screen.getByText("Couldn't load the relocation analysis. Try again."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/This needs a budget profile/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(
+      queryRefetch("projection.computeRelocationAnalysis"),
+    ).toHaveBeenCalled();
   });
 
   it.each([
