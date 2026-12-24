@@ -192,6 +192,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 
 - **Retirement, Profiles and Net Worth Comparison fit phone and tablet screens.** On tablets, Budget puts its profile list above the budget. One Retirement table row could not be read in the dark theme.
 - **The Simulation bar is easier to read.** Its top line says what was run: the mix, the returns, the tax mode, the trials and when. Each figure below has a name, a larger number and one short note.
+- **Under Guardrails, the Simulation bar's Anchor rate shows the band it defends.** Above the band spending is cut; below it, spending is raised.
 - **The Retirement page shows its headline cards first.** Your profile's settings follow in a Profile panel like Simulation, Compute and Display, in three rows: When, Spending and Growth.
 - **Budget, Profiles and the Dashboard load less code,** and much of the code behind every page was tidied with no change you can see.
 
