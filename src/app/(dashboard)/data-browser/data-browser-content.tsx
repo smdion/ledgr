@@ -9,6 +9,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { SK_DATA_BROWSER_TABLE } from "@/lib/constants/settings-keys";
+import {
+  QueryBoundary,
+  queryPending,
+  type BoundaryQuery,
+} from "@/components/ui/query-boundary";
 
 function CellValue({ value }: { value: unknown }) {
   if (value === null || value === undefined) {
@@ -66,6 +71,29 @@ function TypeBadge({ type }: { type: string }) {
     <span className={`text-caption rounded px-1.5 py-0.5 font-mono ${color}`}>
       {type}
     </span>
+  );
+}
+
+/** The table list's load (inside the list's padding), or the failure and a Retry. */
+function TablesPending({ query }: { query: BoundaryQuery }) {
+  return (
+    <QueryBoundary
+      query={query}
+      what="the table list"
+      fallback={<div className="text-muted text-sm">Loading...</div>}
+      frame={(body) => <div className="p-3">{body}</div>}
+    />
+  );
+}
+
+/** A table's columns and rows while they load, or the failure and a Retry. */
+function RowsPending({ query }: { query: readonly BoundaryQuery[] }) {
+  return (
+    <QueryBoundary
+      query={query}
+      what="this table"
+      fallback={<div className="text-muted text-sm">Loading rows...</div>}
+    />
   );
 }
 
@@ -157,8 +185,8 @@ export function DataBrowserContent() {
             className="overflow-y-auto"
             style={{ maxHeight: "calc(100vh - 300px)" }}
           >
-            {tablesQuery.isLoading ? (
-              <div className="text-muted p-3 text-sm">Loading...</div>
+            {queryPending(tablesQuery) ? (
+              <TablesPending query={tablesQuery} />
             ) : (
               filteredTables.map((t) => (
                 <button
@@ -239,8 +267,8 @@ export function DataBrowserContent() {
               )}
 
               {/* Data table */}
-              {rowsQuery.isLoading ? (
-                <div className="text-muted text-sm">Loading rows...</div>
+              {queryPending([columnsQuery, rowsQuery]) ? (
+                <RowsPending query={[columnsQuery, rowsQuery]} />
               ) : rows.length === 0 ? (
                 <div className="text-muted rounded border p-4 text-center text-sm">
                   No rows in this table
