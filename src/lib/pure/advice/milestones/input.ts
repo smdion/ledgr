@@ -1,5 +1,5 @@
-/** Pure builders mapping app data (history, projection, contribution and holdings summaries)
- *  into the MilestoneInput that evaluateMilestones() judges. */
+/** Builds the MilestoneInput that evaluateMilestones() judges from the app's summaries. */
+import type { PlanStart } from "@/lib/pure/household/household-timeline";
 import type { RaiseYear } from "@/lib/pure/household/raise-history";
 import type {
   BuyingMonth,
@@ -8,13 +8,14 @@ import type {
 import {
   getAccountTypeConfig,
   getAllCategories,
+  getLimitGroup,
   isRetirementMoney,
   isRetirementParent,
   isTaxableCategory,
+  type AccountCategory,
 } from "@/lib/config/account-types";
 import { canSwitchFunds } from "@/lib/pure/investments/fund-findings";
 import { sharesHouseholdLimit } from "@/lib/pure/contributions/limit-coverage";
-import type { AccountCategory } from "@/lib/config/account-types";
 import {
   FUND_MAIN_BUCKET_SHARE,
   type SavingsTargetSource,
@@ -25,11 +26,12 @@ import { safeDivide, sumBy } from "@/lib/utils/math";
 import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import type { EFundResult } from "@/lib/pure/savings/efund.types";
 import { checkupMonthsOf } from "@/lib/pure/savings/efund";
+import { withCardsIn } from "@/lib/pure/contributions/ended-job-money";
 import {
+  countedPeople,
   householdSavings,
   householdTotalCompensation,
   isHighIncomeHousehold,
-  withCurrentJob,
   type SavingsRatePerson,
 } from "@/lib/pure/contributions/savings-rate";
 import type {
@@ -51,12 +53,12 @@ function configOf(key: string) {
     : null;
 }
 
-/** Calendar year of a payoff date. A date-only string's year is read as written (its first four
- *  digits), never via `new Date()`, which reads a Jan 1 date as the prior year west of UTC. */
+/** Calendar year of a payoff date, whatever the zone: a schedule date's UTC year (it is noon UTC
+ *  on its day), or a string's first four digits, as written. */
 function payoffYearOf(payoffDate: Date | string): number {
   return typeof payoffDate === "string"
     ? Number(payoffDate.slice(0, 4))
-    : payoffDate.getFullYear();
+    : payoffDate.getUTCFullYear();
 }
 
 // Input builders: pure mappings from what the app already computes.
@@ -73,11 +75,11 @@ export function milestoneYearFromHistory(row: {
   performanceByParentCategory: Record<string, { endingBalance: number }>;
   cash: number;
   /** The year's gross income — wealthFormulaIncome(row), not averaged. */
-  grossIncome: number;
+  grossIncome: number | null;
   perfContributions: number | null;
   perfEmployerMatch: number | null;
   perfGainLoss: number | null;
-  aawScoreMarket: number;
+  aawScoreMarket: number | null;
   fiProgress: number | null;
   mortgageBalance: number;
   otherLiabilities: number;
@@ -156,9 +158,8 @@ type LimitAccount = {
   hsaCoverageType?: string | null;
 };
 
-/** Contributions vs IRS limits per person per limit group; a household limit counts once only
- *  when shared (`sharesHouseholdLimit`). Employee money only unless `matchCountsTowardLimit`;
- *  "retirement" when any account is Retirement-parented. */
+/** Contributions vs IRS limits per limit group, a person's or the household's (`isHouseholds`). Only
+ *  employee money unless `matchCountsTowardLimit`; "retirement" when any is Retirement-parented. */
 export function milestoneLimits(
   people: readonly {
     name: string;
@@ -173,21 +174,18 @@ export function milestoneLimits(
   filingStatus = "", // the household's filing status (whether an HSA limit is shared)
 ): MilestoneLimit[] {
   const rows = new Map<string, MilestoneLimit>();
-  // Shared household limits, by limit group, from the spouses' and the joint accounts.
   const pool = people.filter((p) => p.spouse).flatMap((p) => p.accountTypes);
-  const all = [...pool, ...joint];
-  const shared = new Set(
-    all.flatMap((a) => {
-      const group = configOf(a.categoryKey)?.irsLimitGroup;
-      if (!group) return [];
-      const coverages = all
-        .filter((b) => configOf(b.categoryKey)?.irsLimitGroup === group)
-        .map((b) => b.hsaCoverageType ?? null);
-      return sharesHouseholdLimit(a.categoryKey, filingStatus, coverages)
-        ? [group]
-        : [];
-    }),
-  );
+  /** One household limit: a joint account's, with everyone's own money in it, or the spouses'. */
+  const isHouseholds = (a: LimitAccount) => {
+    const inGroup = (b: LimitAccount) =>
+      getLimitGroup(b.categoryKey) === getLimitGroup(a.categoryKey);
+    const coverage = pool.filter(inGroup).map((b) => b.hsaCoverageType ?? null);
+    return (
+      joint.some(inGroup) ||
+      (pool.includes(a) &&
+        sharesHouseholdLimit(a.categoryKey, filingStatus, coverage))
+    );
+  };
   // Through payroll or outside it, from where the money goes today.
   const route = (a: LimitAccount): boolean | null =>
     a.payrollDeductedContrib > 0
@@ -200,8 +198,7 @@ export function milestoneLimits(
     const config = configOf(a.categoryKey);
     // No limit found (IRS limits not entered yet): kept at 0, judged "not enough data".
     if (!config || !config.irsLimitGroup) return;
-    const pooled = shared.has(config.irsLimitGroup) && pool.includes(a);
-    const who = pooled ? "Household" : owner;
+    const who = isHouseholds(a) ? "Household" : owner;
     const key = `${who}|${config.irsLimitGroup}`;
     const contributed = config.matchCountsTowardLimit
       ? a.totalContrib
@@ -210,7 +207,9 @@ export function milestoneLimits(
     const existing = rows.get(key);
     if (existing) {
       existing.contributed += contributed;
-      existing.limit = Math.max(existing.limit, a.limit);
+      // A joint account (added last) brings the household's limit, whatever a person's reads.
+      if (joint.includes(a) || a.limit > existing.limit)
+        existing.limit = a.limit;
       existing.retirement ||= retirement;
       existing.payroll = existing.payroll ?? route(a);
     } else {
@@ -447,11 +446,10 @@ export function matchShortfalls(
   );
 }
 
-/** Everything the app already computes → the engine's input. The one place these figures are mapped:
- *  the page and the dashboard card both read "liquid", the savings rate and housing cost from it. */
+/** The one place the app's figures become a MilestoneInput: the page and the dashboard read it. */
 export function buildMilestoneInput(raw: {
   inputs: {
-    asOfYear: number;
+    asOf: PlanStart;
     years: MilestoneYear[];
     fiTarget: number | null;
     customGoals: CustomGoal[];
@@ -474,14 +472,13 @@ export function buildMilestoneInput(raw: {
       periodsPerYear?: number;
     })[];
     jointAccountTypes: MilestoneAccount[];
-    /** The year's IRS limits, by key. */
-    limits?: Record<string, number>;
+    limits?: Record<string, number>; // the year's IRS limits, by key
     filingStatus?: string; // with the return's `spouses`: whether an HSA limit is shared
     spouses: readonly number[];
   } | null;
   highIncomeThreshold: number;
-  /** SimpleFIN deposit months (investments.computeBuyingMonths). */
-  buyingMonths?: BuyingMonth[] | null;
+  budgetLeft?: number | null; // savings.computeMonthlyLeft
+  buyingMonths?: BuyingMonth[] | null; // investments.computeBuyingMonths
   brokerageGoals?: { name: string; targetYear: number }[] | null;
   /** The emergency fund goal's figures; null with no goal. */
   efund: EFundResult | null;
@@ -508,7 +505,6 @@ export function buildMilestoneInput(raw: {
   holdings: Parameters<typeof milestoneHoldings>[0] | null;
 }): MilestoneInput {
   const { inputs, efund } = raw;
-  const cashToday = inputs.years.at(-1)?.cash ?? 0;
 
   let savings: MilestoneInput["savings"] = null;
   let match: MilestoneInput["match"] = null;
@@ -516,11 +512,11 @@ export function buildMilestoneInput(raw: {
   let retirementUnlimited: MilestoneInput["retirementUnlimited"] = null;
   let mega: MilestoneInput["megaBackdoor"] = null;
   const c = raw.contributions;
-  // The match, the limits and the mega backdoor read each person's own account rows.
-  const people = c?.people.filter((p) => p.accountTypes.length > 0) ?? [];
-  const savers = c ? withCurrentJob(c.people) : [];
-  // Savings figures once anyone has a current job (the reading's people) or rows of their own.
-  if (c && (savers.length > 0 || people.length > 0)) {
+  // The match, the limits and the mega backdoor read each person's own cards, Projected's.
+  const all = withCardsIn(c?.people ?? [], "projected");
+  const people = all.filter((p) => p.accountTypes.length > 0);
+  const savers = countedPeople(all);
+  if (c && savers.length > 0) {
     // Money Guy's fixed rules (no display switch): the full year; step 6 Retirement, 7 adds Portfolio.
     const highIncome = isHighIncomeHousehold(
       householdTotalCompensation(c.people),
@@ -598,21 +594,21 @@ export function buildMilestoneInput(raw: {
 
   // Years before the records start (all zeros) say nothing: "net worth ≥ $0" would read as reached.
   const years = inputs.years.filter(
-    (y) =>
-      y.isCurrent || y.netWorth !== 0 || y.liquid !== 0 || y.grossIncome !== 0,
+    (y) => y.isCurrent || y.netWorth !== 0 || y.liquid !== 0 || !!y.grossIncome,
   );
   return {
-    asOfYear: inputs.asOfYear,
+    asOfYear: inputs.asOf.year,
     years,
-    projection: raw.projection
-      ? {
-          years: milestoneProjectionYears(
-            raw.projection.projectionByYear,
-            cashToday,
-          ),
-          inflationRate: raw.projection.annualInflation,
-        }
-      : null,
+    projection: raw.projection && {
+      years: milestoneProjectionYears(
+        raw.projection.projectionByYear,
+        inputs.years.at(-1)?.cash ?? 0,
+      ),
+      prices: {
+        planStart: inputs.asOf,
+        annualInflation: raw.projection.annualInflation,
+      },
+    },
     fiTarget: inputs.fiTarget,
     savings,
     match,
@@ -636,5 +632,6 @@ export function buildMilestoneInput(raw: {
     savingsTargetSource: inputs.savingsTargetSource,
     megaBackdoor: mega,
     brokerageGoals: raw.brokerageGoals ?? null,
+    budgetLeft: raw.budgetLeft,
   };
 }

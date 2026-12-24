@@ -30,7 +30,7 @@ export function wealthFormula(
   now: MilestoneYear,
 ): MilestoneResult {
   const score = now.wealthScore;
-  if (now.grossIncome <= 0 || now.age <= 0) {
+  if (score === null || !now.grossIncome || now.age <= 0) {
     return result("wealthFormula", {
       status: "unknown",
       headline: "Needs income and birth dates",
@@ -39,7 +39,7 @@ export function wealthFormula(
   const tier = wealthScoreTier(score);
   const reachedYear = firstReachedYear(
     input.years,
-    (y) => y.wealthScore >= WEALTH_TIER_PAW_MIN,
+    (y) => y.wealthScore !== null && y.wealthScore >= WEALTH_TIER_PAW_MIN,
   );
   const expectedNetWorth = safeDivide(now.netWorth, score, 0);
   const pawNetWorth = expectedNetWorth * WEALTH_FORMULA_MULTIPLIER;
@@ -76,15 +76,15 @@ export function checkpoints(
 ): MilestoneResult {
   const ratio = (y: MilestoneYear) => {
     const saved = balance(y);
-    if (saved === null) return null;
+    if (saved === null || y.grossIncome === null) return null;
     return y.grossIncome > 0 ? saved / y.grossIncome : 0;
   };
   const current = ratio(now);
-  if (current === null || now.grossIncome <= 0 || now.age <= 0) {
+  if (current === null || !now.grossIncome || now.age <= 0) {
     return result(id, {
       status: "unknown",
       headline:
-        current === null
+        balance(now) === null
           ? "Retirement savings not known"
           : "Needs income and birth dates",
       note: unsplitYearsNote(input.years, balance),

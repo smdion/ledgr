@@ -12,10 +12,20 @@ import {
   SIMULATION_PRESET_TABLES,
 } from "@/lib/db/migrate/reference-reconcile-core";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
+import { CLASS_FORECASTS } from "@/lib/config/class-forecasts";
 import {
-  CLASS_FORECAST_SOURCE,
-  CLASS_FORECASTS,
-} from "@/lib/config/class-forecasts";
+  CLASS_HISTORY,
+  HISTORY_FIRST_YEAR,
+  HISTORY_LAST_YEAR,
+} from "@/lib/config/class-history";
+import {
+  CLASS_CORRELATIONS,
+  CORRELATION_YEARS,
+} from "@/lib/config/class-correlations";
+import {
+  buildCorrelationMatrix,
+  choleskyFactor,
+} from "@/lib/pure/simulation/random";
 import type { BuiltInMix } from "@/lib/config/published-mix";
 import { COMPOSITION_BUCKET_VALUES } from "@/lib/config/enum-values";
 
@@ -281,11 +291,11 @@ describe("the shipped bucket links", () => {
 describe("the shipped presets match what the pages state", () => {
   const file = readSimulationPresetsFile();
 
-  it("asset class figures: the forecast both methodology pages read, from the run they date", () => {
+  it("asset class figures: market history above inflation, from the years it names", () => {
     expect(
       file.asset_class_params.map((c) => [c.name, c.mean_return, c.std_dev]),
     ).toEqual(
-      Object.entries(CLASS_FORECASTS).map(([name, c]) => [
+      Object.entries(CLASS_HISTORY).map(([name, c]) => [
         name,
         c.compounded,
         c.volatility,
@@ -293,7 +303,47 @@ describe("the shipped presets match what the pages state", () => {
     );
     for (const c of file.asset_class_params) {
       expect(c.kind, c.name).toBe("compounded");
-      expect(c.source, c.name).toContain(CLASS_FORECAST_SOURCE.date);
+      expect(c.source, c.name).toBe(
+        `Ledgr, from public market history, ${HISTORY_FIRST_YEAR} to ${HISTORY_LAST_YEAR}`,
+      );
+      expect([c.first_year, c.last_year]).toEqual([
+        HISTORY_FIRST_YEAR,
+        HISTORY_LAST_YEAR,
+      ]);
     }
+  });
+
+  it("Vanguard's forecast names the same classes", () => {
+    expect(Object.keys(CLASS_FORECASTS)).toEqual(Object.keys(CLASS_HISTORY));
+  });
+
+  it("correlations: the values the methodology page lists, from the years it names", () => {
+    const listed = (rows: readonly (readonly [string, string, number])[]) =>
+      rows.map(([a, b, value]) => [...[a, b].sort(), value].join("/")).sort();
+    expect(
+      listed(
+        file.asset_class_correlations.map(
+          (r) => [r.class_a, r.class_b, r.correlation] as const,
+        ),
+      ),
+    ).toEqual(listed(CLASS_CORRELATIONS));
+    for (const r of file.asset_class_correlations)
+      expect(r.source).toContain(CORRELATION_YEARS);
+  });
+
+  it("correlations: some set of returns can have them, with room to spare", () => {
+    const classes = file.asset_class_params.map((c, id) => ({ id, ...c }));
+    const id = (name: string) => classes.find((c) => c.name === name)!.id;
+    const matrix = buildCorrelationMatrix(
+      classes,
+      file.asset_class_correlations.map((r) => ({
+        classAId: id(r.class_a),
+        classBId: id(r.class_b),
+        correlation: r.correlation,
+      })),
+    );
+    const factor = choleskyFactor(matrix)!;
+    for (const [i, row] of factor.entries())
+      expect(row[i]).toBeGreaterThan(0.25);
   });
 });

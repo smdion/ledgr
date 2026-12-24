@@ -207,6 +207,7 @@
   --color-violet-600: rgb(var(--c-violet-600));
   --color-violet-700: rgb(var(--c-violet-700));
 
+  --color-teal-50: rgb(var(--c-teal-50));
   --color-teal-100: rgb(var(--c-teal-100));
   --color-teal-700: rgb(var(--c-teal-700));
 
@@ -375,6 +376,7 @@
   --c-violet-700: 109 40 217;
 
   /* ── Teal ── */
+  --c-teal-50: 240 253 250;
   --c-teal-100: 204 251 241;
   --c-teal-700: 15 118 110;
 
@@ -524,6 +526,7 @@
   --c-violet-700: 196 181 253;
 
   /* ── Teal ── */
+  --c-teal-50: 17 50 52;
   --c-teal-100: 19 78 74;
   --c-teal-700: 94 234 212;
 

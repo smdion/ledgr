@@ -246,14 +246,14 @@ describe("a set bonus counts only in the year it was set for", () => {
   ]);
 
   it("in 2025 the set 5,000 is the bonus", () => {
-    expect(resolveCompensation(map, 1, 2025).bonusOverride).toBe(5_000);
-    expect(thisYearJobPay({ id: 1 }, map, undefined, 2025).bonusGross).toBe(
+    expect(resolveCompensation(map, 1, 2025)?.bonusOverride).toBe(5_000);
+    expect(thisYearJobPay({ id: 1 }, map, undefined, 2025)?.bonusGross).toBe(
       5_000,
     );
   });
 
   it("in 2026 it reads the formula's 10,000 (no set bonus)", () => {
-    expect(resolveCompensation(map, 1, 2026).bonusOverride).toBeNull();
+    expect(resolveCompensation(map, 1, 2026)?.bonusOverride).toBeNull();
     expect(thisYearJobPay({ id: 1 }, map, undefined, 2026)).toMatchObject({
       bonusGross: 10_000,
       totalComp: 110_000,
@@ -261,25 +261,38 @@ describe("a set bonus counts only in the year it was set for", () => {
   });
 
   it("a year before it was set reads the formula too", () => {
-    expect(resolveCompensation(map, 1, 2024).bonusOverride).toBeNull();
+    expect(resolveCompensation(map, 1, 2024)?.bonusOverride).toBeNull();
   });
 });
 
 describe("resolveCompensation", () => {
-  it("returns $0/no bonus when the profile has no entry for the job", () => {
+  it("is null, not $0, when the profile has no entry for the job", () => {
     const map: SalaryProfileActiveMap = new Map();
-    const comp = resolveCompensation(map, 1, 2026);
-    expect(comp).toEqual({
+    expect(resolveCompensation(map, 1, 2026)).toBeNull();
+    expect(thisYearJobPay({ id: 1 }, map, undefined, 2026)).toBeNull();
+    expect(resolvePersonYearIncome(2026, 2026, undefined, 1, map)).toBeNull();
+  });
+
+  it("an entry of $0 is $0", () => {
+    const map: SalaryProfileActiveMap = new Map([
+      [1, salaryEntry({ salary: 0, bonusPercent: 0 })],
+    ]);
+    expect(resolveCompensation(map, 1, 2026)).toMatchObject({
       salary: 0,
-      bonus: 0,
       totalComp: 0,
-      terms: {
-        bonusPercent: null,
-        bonusMultiplier: null,
-        monthsInBonusYear: null,
-      },
-      bonusOverride: null,
     });
+  });
+
+  it("a What-If salary pays a job with no entry; a What-If bonus alone doesn't", () => {
+    const map: SalaryProfileActiveMap = new Map();
+    const pay = (whatIf: { salary?: number; bonusPercent?: number }) =>
+      thisYearJobPay({ id: 1 }, map, whatIf, 2026);
+    expect(pay({ salary: 80_000 })).toMatchObject({
+      salary: 80_000,
+      bonusGross: 0,
+      totalComp: 80_000,
+    });
+    expect(pay({ bonusPercent: 0.1 })).toBeNull();
   });
 
   it("resolves salary and bonus straight from the job's complete entry", () => {
@@ -296,9 +309,11 @@ describe("resolveCompensation", () => {
       ],
     ]);
     const comp = resolveCompensation(map, 1, 2026);
-    expect(comp.salary).toBe(120000);
-    expect(comp.bonus).toBe(12000);
-    expect(comp.totalComp).toBe(132000);
+    expect(comp).toMatchObject({
+      salary: 120000,
+      bonus: 12000,
+      totalComp: 132000,
+    });
   });
 
   it("prorates by monthsInBonusYear", () => {
@@ -313,7 +328,7 @@ describe("resolveCompensation", () => {
         }),
       ],
     ]);
-    expect(resolveCompensation(map, 1, 2026).bonus).toBe(5000);
+    expect(resolveCompensation(map, 1, 2026)?.bonus).toBe(5000);
   });
 
   it("an entry for a DIFFERENT job never applies", () => {
@@ -328,7 +343,7 @@ describe("resolveCompensation", () => {
         }),
       ],
     ]);
-    expect(resolveCompensation(map, 1, 2026).salary).toBe(0);
+    expect(resolveCompensation(map, 1, 2026)).toBeNull();
   });
 });
 

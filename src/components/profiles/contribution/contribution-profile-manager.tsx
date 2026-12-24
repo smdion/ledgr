@@ -19,7 +19,7 @@ export function ContributionProfileManager({
   locked,
 }: {
   canEdit: boolean;
-  /** Owned by budget-content.tsx's single tab-bar padlock — see its
+  /** Owned by profiles-content.tsx's single tab-bar padlock — see its
    *  useEditLock(EDIT_LOCK_KEYS.profileEditLocked) call. */
   locked: boolean;
 }) {

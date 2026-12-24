@@ -13,6 +13,7 @@ import { it, expect } from "vitest";
 import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as Schema from "@/lib/db/schema";
+import { admin, adminInGroups, notAdmin } from "../fixtures/restore-callers";
 
 type Db = NodePgDatabase<typeof Schema>;
 
@@ -28,9 +29,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const at = (iso: string) => new Date(iso);
 const daysAgo = (days: number) =>
   new Date(Math.floor(Date.now() / 1000) * 1000 - days * DAY_MS);
-
-const notAdmin = { asAdmin: false, user: "Viewer" };
-const admin = { asAdmin: true, user: "Admin" };
 
 async function app() {
   const schema = await import("@/lib/db/schema");
@@ -707,6 +705,106 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
         budgetId: "b-1",
       });
       expect(ynab!.lastSyncedAt).toEqual(at("2026-03-01T12:00:00Z"));
+    } finally {
+      await done();
+    }
+  });
+
+  const OURS = { adminGroup: "ours-admins", budgetGroup: "ours-budget" };
+  const THEIRS = { adminGroup: "theirs-admins", budgetGroup: "theirs-budget" };
+
+  it.each(["PostgreSQL", "SQLite"])(
+    "an admin's import of a %s-made backup keeps today's group names when they can't name its Admin group",
+    async (made) => {
+      const { db, done } = await fresh();
+      try {
+        const { exportBackup, importBackup } = await app();
+        await access(db, "theirs");
+        const full = JSON.parse(
+          JSON.stringify(await exportBackup(db, { asAdmin: true })),
+        );
+        const backup =
+          made === "SQLite"
+            ? await asSqliteMade(db, full)
+            : await asPostgresMade(full);
+        await access(db, "ours");
+
+        // In today's Admin group only: every group name stays, the rest is the backup's.
+        const refused = await importBackup(
+          db,
+          backup,
+          adminInGroups("ours-admins"),
+        );
+        expect(refused.refusedAdminGroup).toBe("theirs-admins");
+        expect(await accessNow(db)).toEqual({
+          admins: ["theirs@example.test"],
+          ...OURS,
+          householdNote: "theirs",
+        });
+
+        // In the backup's: taken whole.
+        const taken = await importBackup(
+          db,
+          backup,
+          adminInGroups("ours-admins", "theirs-admins"),
+        );
+        expect(taken.refusedAdminGroup).toBeNull();
+        expect(await accessNow(db)).toMatchObject(THEIRS);
+      } finally {
+        await done();
+      }
+    },
+  );
+
+  it("an admin's restore of a version with no group names keeps today's when they aren't in the default Admin group", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { createVersion, restoreVersion } = await app();
+      const version = await createVersion(db, {
+        name: "before the names",
+        type: "manual",
+        createdBy: "test",
+      });
+      await access(db, "ours");
+
+      const own = adminInGroups("ours-admins");
+      const kept = await restoreVersion(db, version.id, own);
+      expect(kept.refusedAdminGroup).toBe("ledgr-admin");
+      expect(await accessNow(db)).toMatchObject(OURS);
+
+      // A local admin signs in without groups, so the version's defaults come back.
+      const local = await restoreVersion(db, version.id, admin);
+      expect(local.refusedAdminGroup).toBeNull();
+      expect((await accessNow(db)).adminGroup).toBeUndefined();
+    } finally {
+      await done();
+    }
+  });
+
+  it("an admin's restore that names today's Admin group takes the version's other group names, and a non-admin's says nothing", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { schema, createVersion, restoreVersion } = await app();
+      await access(db, "ours");
+      const version = await createVersion(db, {
+        name: "same admins",
+        type: "manual",
+        createdBy: "test",
+      });
+      await db
+        .update(schema.appSettings)
+        .set({ value: "changed-budget" })
+        .where(eq(schema.appSettings.key, "rbac_group_budget"));
+
+      // Their groups aren't known, but the Admin group doesn't change.
+      const same = await restoreVersion(db, version.id, adminInGroups());
+      expect(same.refusedAdminGroup).toBeNull();
+      expect(await accessNow(db)).toMatchObject(OURS);
+
+      await access(db, "theirs");
+      const viewer = await restoreVersion(db, version.id, notAdmin);
+      expect(viewer.refusedAdminGroup).toBeNull();
+      expect(await accessNow(db)).toMatchObject(THEIRS);
     } finally {
       await done();
     }

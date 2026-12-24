@@ -33,13 +33,8 @@ export const SCREEN_ROUTES: ScreenRoute[] = [
   {
     route: "/budget",
     file: "budget",
-    load: async () => {
-      const { BudgetContent } =
-        await import("@/app/(dashboard)/budget/budget-content");
-      return function BudgetPage() {
-        return <BudgetContent section="budget" />;
-      };
-    },
+    load: async () =>
+      (await import("@/app/(dashboard)/budget/budget-content")).BudgetContent,
   },
   {
     route: "/contributions",

@@ -25,7 +25,7 @@ import {
 import {
   resolveCategoryValues,
   rowColumns,
-  type CategoryOverride,
+  storedCategoryYear,
 } from "@/lib/pure/investments/year-row-values";
 
 /** No previous row: lifetime starts from this year's flows. */
@@ -55,8 +55,8 @@ describe("resolveCategoryValues", () => {
     },
   ];
 
-  it("computes from accounts when no override", () => {
-    const row = resolveCategoryValues(accounts, undefined, zeroPrev);
+  it("computes from accounts", () => {
+    const row = resolveCategoryValues(accounts, zeroPrev);
     const { sums, lifetime } = row;
     expect(sums.beginBal).toBe(30000);
     expect(sums.contribs).toBe(8000);
@@ -89,33 +89,36 @@ describe("resolveCategoryValues", () => {
       lifetimeContributions: "20000",
       lifetimeMatch: "5000",
     };
-    const { lifetime } = resolveCategoryValues(accounts, undefined, prev);
+    const { lifetime } = resolveCategoryValues(accounts, prev);
     expect(lifetime.lifetimeGains).toBe(13500);
     expect(lifetime.lifetimeContributions).toBe(28000);
     expect(lifetime.lifetimeMatch).toBe(6500);
   });
+});
 
-  it("uses override values when provided", () => {
-    const override: CategoryOverride = {
-      category: "401k/IRA",
-      beginningBalance: "99000",
-      totalContributions: "11000",
-      yearlyGainLoss: "5000",
-      endingBalance: "115000",
-      employerContributions: "3000",
-      distributions: "0",
-      fees: "100",
-      rollovers: "0",
-      lifetimeGains: "50000",
-      lifetimeContributions: "80000",
-      lifetimeMatch: "20000",
-    };
-    const row = resolveCategoryValues(accounts, override, zeroPrev);
-    expect(row.sums.beginBal).toBe(99000);
-    expect(row.sums.contribs).toBe(11000);
-    expect(row.sums.endBal).toBe(115000);
-    expect(row.lifetime.lifetimeGains).toBe(50000);
-    expect(rowColumns(row).annualReturnPct).not.toBeNull();
+describe("storedCategoryYear", () => {
+  const row = (year: number, contributions: string, lifetime: string) => ({
+    category: "HSA" as const,
+    year,
+    beginningBalance: "0",
+    totalContributions: contributions,
+    yearlyGainLoss: "0",
+    endingBalance: contributions,
+    employerContributions: "0",
+    distributions: "0",
+    fees: "0",
+    rollovers: "0",
+    lifetimeGains: "0",
+    lifetimeContributions: lifetime,
+    lifetimeMatch: "0",
+  });
+
+  it("opens from the latest earlier row, else from what the row itself carried in", () => {
+    const own = row(2026, "200", "10200");
+    const lifetime = (prev?: ReturnType<typeof row>) =>
+      storedCategoryYear(own, prev).lifetime.lifetimeContributions;
+    expect(lifetime(row(2025, "500", "10500"))).toBe(10700);
+    expect(lifetime()).toBe(10200);
   });
 });
 
@@ -187,6 +190,24 @@ describe("assembleNetWorthValues", () => {
     expect(nw.grossIncome).toBe("150000.55");
     expect(nw.cash).toBe("25000.10");
     expect(nw.propertyTaxes).toBe("8000.00");
+  });
+
+  it("keeps an unknown gross income unknown, and $0 as $0", () => {
+    const figures = {
+      yearEndDate: "2024-12-31",
+      portfolioTotal: 0,
+      cash: 0,
+      houseValue: 0,
+      otherAssets: 0,
+      mortgageBalance: 0,
+      otherLiabilities: 0,
+      homeImprovements: 0,
+      propertyTaxes: 0,
+    };
+    const stored = (grossIncome: number | null) =>
+      assembleNetWorthValues({ ...figures, grossIncome }).grossIncome;
+    expect(stored(null)).toBeNull();
+    expect(stored(0)).toBe("0.00");
   });
 
   it("returns null for zero property taxes", () => {

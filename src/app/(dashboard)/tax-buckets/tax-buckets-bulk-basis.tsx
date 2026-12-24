@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useToday } from "@/lib/hooks/use-today";
 import { hasEditableRothBasis } from "./roth-basis-editable";
 import { AccountEntry, bucketTaxTypeLabel } from "./tax-buckets-account-row";
 import { BulkBasisGroups, type BulkRow } from "./tax-buckets-bulk-groups";
@@ -11,8 +12,7 @@ import {
 /** A row as read (`loaded`, null when not stored yet) and as edited. */
 type FormRow = BulkRow & { loaded: BasisEntry | null };
 
-/** All Roth-basis-editable accounts in one screen — mirrors
- *  UpdatePerformanceForm's shape (grouped rows, one Save for everything). */
+/** Every account with an editable Roth basis, grouped, with one Save. */
 export function BulkRothBasisForm({
   accounts,
   onSave,
@@ -30,7 +30,7 @@ export function BulkRothBasisForm({
   isSaving: boolean;
   error: string | null;
 }) {
-  const currentCalendarYear = new Date().getFullYear();
+  const currentCalendarYear = useToday().getFullYear();
   const [rows, setRows] = useState<FormRow[]>(() =>
     accounts.filter(hasEditableRothBasis).map((a) => ({
       performanceAccountId: a.performanceAccountId,
@@ -95,7 +95,7 @@ export function BulkRothBasisForm({
           type="button"
           onClick={handleSave}
           disabled={isSaving}
-          className="bg-primary rounded px-4 py-1.5 text-sm text-white disabled:opacity-50"
+          className="bg-primary dark:text-surface-primary rounded px-4 py-1.5 text-sm text-white disabled:opacity-50"
         >
           {isSaving ? "Saving..." : "Save all"}
         </button>

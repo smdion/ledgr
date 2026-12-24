@@ -1,10 +1,9 @@
 import {
-  isAfterTaxTreatment,
-  isHsaTreatment,
-  isPreTaxTreatment,
-  isTaxFree,
-} from "@/lib/config/account-types";
-import { contributionGroup, newGroupEntry } from "./contribution-group";
+  addRowMoney,
+  contributionGroup,
+  newGroupEntry,
+  taxSideOf,
+} from "./contribution-group";
 import { jointGroupSnapshot, type JointGroup } from "./joint-group-snapshot";
 import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
 import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row";
@@ -19,15 +18,7 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
-import type { AccountMoney } from "./account-money-shares";
-
-/** Money counted so far: the year to date, and the Year-End estimate built on it. */
-function addSoFar({ entry, soFar }: JointGroup, money: AccountMoney) {
-  soFar.contributions += money.contributions;
-  soFar.employerMatch += money.employerMatch;
-  entry.blendedEmployee += money.contributions;
-  entry.blendedMatch += money.employerMatch;
-}
+import { nothingSoFar, type AccountMoney } from "./account-money-shares";
 
 /** The household's joint rows, one card per group (contributionGroup's
  *  groupKey, as a person's rows are grouped into their entries). */
@@ -36,10 +27,8 @@ export function jointAccountRows(
   jobs: Parameters<typeof jointRowAmounts>[1],
   perfLabelMap: Map<number, string>,
   asOfDate: PayCalendarDay,
-  accountsWithFigures: ReadonlySet<number>,
   contributionActualMap: ReadonlyMap<number, AccountMoney>,
   contributedThrough: Map<number, string>,
-  householdAge: number,
   limitsRecord: Record<string, number>,
   jointAccountTypes: AccountTypeSnapshot[],
   cap: Omit<Parameters<typeof personLimitCoverage>[1], "rows" | "personId">,
@@ -51,6 +40,7 @@ export function jointAccountRows(
     rows.map((r) => groupableMatchRow(r.row, r.annual, r.salary, null)),
     limitsRecord,
   );
+  const startsAt = nothingSoFar(contributionActualMap);
   const groups = new Map<string, JointGroup>();
   for (const { row: c, annual, periodsPerYear } of rows) {
     // computeGroupedEmployerMatch sets every row it is given.
@@ -60,9 +50,8 @@ export function jointAccountRows(
       : null;
     const group = contributionGroup(c, linkedPerfLabel);
     const g = groups.get(group.groupKey) ?? {
-      entry: newGroupEntry(group, c, true),
+      entry: newGroupEntry(group, c, startsAt, true),
       rows: [],
-      soFar: { contributions: 0, employerMatch: 0 },
     };
     groups.set(group.groupKey, g);
     g.rows.push(c);
@@ -70,10 +59,7 @@ export function jointAccountRows(
     e.employee += annual;
     e.match += matchAnnual;
     e.matchAvailable += matchAvailableAnnual;
-    if (isPreTaxTreatment(c.taxTreatment)) e.trad += annual;
-    if (isTaxFree(c.taxTreatment)) e.taxFree += annual;
-    if (isAfterTaxTreatment(c.taxTreatment)) e.afterTax += annual;
-    if (isHsaTreatment(c.taxTreatment)) e.hsa += annual;
+    e[taxSideOf(c.taxTreatment)] += annual;
     // Same isPayrollDeducted resolution as the per-person rows.
     if (isPaidThroughPayroll(c)) e.payrollDeducted += annual;
     else e.nonPayroll += annual;
@@ -82,22 +68,21 @@ export function jointAccountRows(
     // share of its account's money (splitYtdActuals); Year-End adds the rest on its own schedule.
     const accountId = c.performanceAccountId;
     if (accountId != null) e.performanceAccountIds.add(accountId);
-    const actual =
-      accountId != null && accountsWithFigures.has(accountId)
-        ? contributionActualMap.get(c.id)
-        : undefined;
+    const actual = contributionActualMap.get(c.id);
     if (accountId == null || !actual) {
-      addSoFar(g, { contributions: annual, employerMatch: matchAnnual });
+      const planned = { contributions: annual, employerMatch: matchAnnual };
+      addRowMoney(e, c, undefined, planned);
       continue;
     }
-    addSoFar(g, actual);
     const remaining = contribRemainingFraction(c.contributionMethod, {
       // A joint contribution has no job: no anchor payday to walk.
       ...rowYearLeft(undefined, asOfDate, periodsPerYear),
       monthsElapsed: monthsDoneYtd(asOfDate, contributedThrough.get(accountId)),
     });
-    e.blendedEmployee += annual * remaining;
-    e.blendedMatch += matchAnnual * remaining;
+    addRowMoney(e, c, actual, {
+      contributions: actual.contributions + annual * remaining,
+      employerMatch: actual.employerMatch + matchAnnual * remaining,
+    });
   }
   // The coverage the cap sizes the row's owner at (Family on a shared limit), else the row's own.
   const coverageOf = (r: ContributionAccountRow) =>
@@ -108,7 +93,5 @@ export function jointAccountRows(
     r.hsaCoverageType ??
     null;
   for (const [groupKey, g] of groups)
-    jointAccountTypes.push(
-      jointGroupSnapshot(groupKey, g, coverageOf, householdAge, limitsRecord),
-    );
+    jointAccountTypes.push(jointGroupSnapshot(groupKey, g, coverageOf));
 }

@@ -44,10 +44,7 @@ function renderCard() {
       onToggleAutoMax={vi.fn()}
       onDeleteContribution={vi.fn()}
       _methodLabel={(m: string) => m}
-      salary={100000}
-      periodsPerYear={26}
       annualLimit={23000}
-      siblingAnnualContributions={0}
       employerMatchAnnual={0}
     />,
   );

@@ -64,10 +64,10 @@ export function housing(
 ): MilestoneResult[] {
   const mortgage = input.mortgage;
   const out: MilestoneResult[] = [];
-  const monthlyPay = now.grossIncome / 12;
+  const monthlyPay = now.grossIncome && now.grossIncome / 12;
   const hadMortgage =
     Boolean(mortgage) || input.years.some((y) => y.mortgageBalance > 0);
-  if (!mortgage?.active || monthlyPay <= 0) {
+  if (!mortgage?.active || !monthlyPay) {
     out.push(
       result("housing", {
         status: "unknown",

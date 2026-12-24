@@ -56,7 +56,7 @@ export function PerPhaseBudgetSection({
       <p className="text-muted mb-2 text-xs">
         {strategyBudgetUse(meta.label, retirementBudgetUse(meta.spendingRule))}.
       </p>
-      <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm @lg:grid-cols-2">
         <div>
           <span className="text-muted">
             Budget profile

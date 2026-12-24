@@ -5,8 +5,7 @@
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
-import { log } from "@/lib/logger";
-import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-paycheck-materializer";
+import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
 import { createTRPCRouter } from "../trpc";
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
@@ -17,10 +16,6 @@ import { activeProfileId } from "@/server/data/active-profile";
 import { checkSalaryEntries } from "@/lib/db/stored-salary-entries";
 import { parseKeepingNewKeys } from "@/lib/db/stored-shape";
 import {
-  computeJobNetPayPerCheck,
-  requireJobNetPay,
-} from "@/server/services/paycheck/job-net-pay";
-import {
   createProfile,
   deleteProfile,
   duplicateProfile,
@@ -30,7 +25,6 @@ import { loadSalaryProfileDetail } from "@/server/services/profiles/salary-profi
 import {
   checkedSalaryEntries,
   datedSetBonus,
-  existingJobKeys,
   mergeSalaryEntries,
   refuseEntriesWithoutJobs,
   updateSalaryProfile,
@@ -45,64 +39,14 @@ function summarizeEntries(salaries: SalaryEntryMap) {
   };
 }
 
-/** Refreshes the routed jobs' net-pay snapshot, only when `profileId` is the active profile (a
- *  non-active edit must not rewrite a plan). Returns the refreshed row, or undefined if none. */
-async function refreshExtraPaycheckRoutingIfActive(
-  { db, scope }: { db: typeof import("@/lib/db").db; scope: { asOf: Date } },
+/** After an edit to `profileId`, when it is the active profile (a non-active edit must not rewrite
+ *  a plan): renews its saved extra-paycheck net pay and rewrites the rows. Returns a renewed row. */
+async function renewIfActive(
+  ctx: Parameters<typeof renewAndRebuild>[0],
   profileId: number,
-): Promise<typeof schema.salaryProfiles.$inferSelect | undefined> {
-  try {
-    const activeId = await activeProfileId(db, "salary");
-    if (activeId !== profileId) return undefined;
-
-    // Re-read the row in its own transaction: a caller's in-memory `salaries`
-    // could clobber a concurrent patch to another job on the same profile.
-    const refreshedJobs: string[] = [];
-    const row = await mergeSalaryEntries(db, profileId, async (read, tx) => {
-      refreshedJobs.length = 0;
-      const salaries = { ...read };
-      const jobs = await existingJobKeys(tx, Object.keys(salaries));
-      for (const [jobIdStr, entry] of Object.entries(salaries)) {
-        const routing = entry.extraPaycheckRouting;
-        if (!routing?.rules.length) continue;
-        // One entry whose job is gone (a same-version restore, or a raced write) can't stop the rest.
-        if (!jobs.has(jobIdStr)) {
-          log("warn", "salary_entry_without_job", { profileId, jobIdStr });
-          continue;
-        }
-        const jobId = Number(jobIdStr);
-        const refreshed = requireJobNetPay(
-          await computeJobNetPayPerCheck(tx, jobId, scope.asOf),
-        );
-        // Wrong to store (an unknown-type deduction or an unreadable entry left out): keep it.
-        if (refreshed.unstorableNotes.length > 0) continue;
-        salaries[jobIdStr] = {
-          ...entry,
-          extraPaycheckRouting: {
-            ...routing,
-            baseNetPayPerCheck: refreshed.netPayPerCheck,
-            payPeriod: refreshed.payPeriod,
-            anchorPayDate: refreshed.anchorPayDate,
-          },
-        };
-        refreshedJobs.push(jobIdStr);
-      }
-      return refreshedJobs.length > 0 ? salaries : null;
-    });
-    const refreshedRow = refreshedJobs.length > 0 ? row : undefined;
-    // A new net pay per check changes what the rules put into each fund, so the
-    // planned transactions follow, as extraPaycheckRouting.save does.
-    if (refreshedRow) await materializeExtraPaycheckSavings(db, scope.asOf);
-    return refreshedRow;
-  } catch (err) {
-    // The caller's edit (already written) must not fail because this best-effort
-    // refresh couldn't resolve (e.g. a mid-edit state with no tax bracket yet).
-    log("warn", "salary_profile_routing_refresh_failed", {
-      profileId,
-      error: err instanceof Error ? err.message : String(err),
-    });
-    return undefined;
-  }
+) {
+  if ((await activeProfileId(ctx.db, "salary")) !== profileId) return;
+  return renewAndRebuild(ctx);
 }
 
 export const salaryProfileRouter = createTRPCRouter({
@@ -128,10 +72,7 @@ export const salaryProfileRouter = createTRPCRouter({
     });
   }),
 
-  /**
-   * One profile plus per-person resolved rows, so the editor can show what
-   * this profile actually produces for each job without a second round trip.
-   */
+  /** One profile plus per-person resolved rows: what it produces for each job, in one round trip. */
   getById: protectedProcedure
     .input(z.object({ id: zId }))
     .query(({ ctx, input }) => loadSalaryProfileDetail(ctx, input)),
@@ -188,10 +129,7 @@ export const salaryProfileRouter = createTRPCRouter({
       const updated = await updateSalaryProfile(ctx.db, input.id, updates);
 
       if (input.salaries !== undefined) {
-        const refreshed = await refreshExtraPaycheckRoutingIfActive(
-          ctx,
-          input.id,
-        );
+        const refreshed = await renewIfActive(ctx, input.id);
         if (refreshed) return refreshed;
       }
 
@@ -240,17 +178,12 @@ export const salaryProfileRouter = createTRPCRouter({
         });
       });
 
-      const refreshed = await refreshExtraPaycheckRoutingIfActive(
-        ctx,
-        input.id,
-      );
-      return refreshed ?? updated;
+      return (await renewIfActive(ctx, input.id)) ?? updated;
     }),
 
   /**
-   * Remove one job's entry from a profile entirely — it goes back to
-   * contributing $0, the same as a job that was never added. Same
-   * transactional read-merge-write pattern as patchEntry.
+   * Remove one job's entry from a profile: the job then contributes $0, like a job never
+   * added. Same transactional read-merge-write pattern as patchEntry.
    */
   removeEntry: contributionProfileProcedure
     .input(z.object({ id: zId, jobId: zId }))
@@ -261,11 +194,7 @@ export const salaryProfileRouter = createTRPCRouter({
         ({ [String(input.jobId)]: _removed, ...rest }) => rest,
       );
 
-      const refreshed = await refreshExtraPaycheckRoutingIfActive(
-        ctx,
-        input.id,
-      );
-      return refreshed ?? updated;
+      return (await renewIfActive(ctx, input.id)) ?? updated;
     }),
 
   /**
@@ -282,5 +211,9 @@ export const salaryProfileRouter = createTRPCRouter({
    */
   setActive: contributionProfileProcedure
     .input(z.object({ id: zId.nullable() }))
-    .mutation(({ ctx, input }) => setActiveProfile(ctx.db, "salary", input.id)),
+    .mutation(async ({ ctx, input }) => {
+      const ack = await setActiveProfile(ctx.db, "salary", input.id);
+      await renewAndRebuild(ctx);
+      return ack;
+    }),
 });

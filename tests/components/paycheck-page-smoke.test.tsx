@@ -38,7 +38,11 @@ describe("Paycheck page", () => {
 
   it("saves a W-4 filing status once unlocked", async () => {
     await page.mount();
-    fireEvent.click(screen.getByRole("button", { name: "Unlock to edit" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Unlock profile editing on every page",
+      }),
+    );
     const [status] = screen.getAllByRole("combobox", {
       name: "W-4 filing status",
     });

@@ -189,9 +189,9 @@ describe("detectRosyAssumptions", () => {
     expect(salaryFlag(0.03)).toBeUndefined();
   });
 
-  it("judges against the inflation the projection runs, held to its range", () => {
-    // A stored 50% runs as 20%: 1.25 / 1.2 − 1 = 4.17%.
-    expect(salaryFlag(0.5, raise(0.25))?.message).toContain(
+  it("judges against the inflation the projection runs", () => {
+    // 1.25 / 1.2 − 1 = 4.17%.
+    expect(salaryFlag(0.2, raise(0.25))?.message).toContain(
       "25.00% a year is 4.17% a year after the plan's 20.00% inflation",
     );
   });

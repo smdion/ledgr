@@ -55,7 +55,7 @@ async function main() {
     trpc.internalCtx({
       db,
       session: ADMIN,
-      demoSchema: null,
+      source: { kind: "household" },
       reads: scope.createReadMemo(),
     }),
   );

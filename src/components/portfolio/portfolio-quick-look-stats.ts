@@ -15,7 +15,7 @@ export type PortfolioSnapshot = {
 
 export function derivePortfolioQuickLookStats(
   snapshots: PortfolioSnapshot[],
-  now: Date = new Date(),
+  today: Date,
 ): {
   ath: PortfolioSnapshot;
   athDistance: number;
@@ -154,7 +154,7 @@ export function derivePortfolioQuickLookStats(
       : null;
 
   // YTD change
-  const currentYear = now.getFullYear().toString();
+  const currentYear = today.getFullYear().toString();
   const firstOfYear =
     sorted.find((s) => s.date >= `${currentYear}-01-01`) ?? first;
   const ytdDelta = current.total - firstOfYear.total;
@@ -164,7 +164,7 @@ export function derivePortfolioQuickLookStats(
       : 0;
 
   // 52-week change
-  const oneYearAgoDate = new Date(now);
+  const oneYearAgoDate = new Date(today);
   oneYearAgoDate.setFullYear(oneYearAgoDate.getFullYear() - 1);
   // Local day — this is a threshold compared against `s.date` (date-only).
   const oneYearAgoStr = calendarDateOf(oneYearAgoDate);

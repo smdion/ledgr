@@ -2,7 +2,7 @@ import { buildIndividualYearBalances } from "../individual-accounts/reconcile";
 import { yearAccountView } from "../individual-accounts/year-view";
 import { scopedBalances } from "../balance-utils";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
-import type { yearGapDraw } from "./goal-draws";
+import type { yearGapDraw } from "../gap-year-draw";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** The year's per-account rows and its year-end balances. */

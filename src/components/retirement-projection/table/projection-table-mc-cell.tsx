@@ -1,5 +1,6 @@
 /** Renders a single Monte Carlo median cell with p5-p95 percentile tooltip and delta-vs-deterministic indicator. */
 import { rowTotal } from "@/lib/pure/retirement/row-total";
+import type { Deflate } from "@/lib/pure/simulation/dollars";
 import React from "react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -14,7 +15,7 @@ import type { MonteCarloPercentileBand } from "@/lib/pure/simulation/monte-carlo
 export type RenderSimulationCellOptions = {
   simulationBandsByYear: Map<number, MonteCarloPercentileBand> | null;
   simulationDetByYear: Map<number, EngineYearProjection> | null;
-  deflate: (amount: number, year: number) => number;
+  deflate: Deflate;
   isPersonFiltered: boolean;
   parentCategoryFilter?: string;
   diagMode: boolean;
@@ -57,7 +58,7 @@ export function renderSimulationCell(
   if (simulationDeterministicYear) {
     const parts: string[] = [];
     parts.push(
-      `Simulation det. bal: ${formatCurrency(deflate(rowTotal(simulationDeterministicYear), yearRow.year))}`,
+      `Simulation det. bal: ${formatCurrency(deflate(rowTotal(simulationDeterministicYear), yearRow.year, "end"))}`,
     );
     parts.push(`Standalone: ${formatCurrency(detBalance)}`);
     parts.push(

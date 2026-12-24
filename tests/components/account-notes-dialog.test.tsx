@@ -60,7 +60,9 @@ describe("AccountNotesDialog", () => {
     expect(screen.getByRole("dialog")).toHaveAccessibleName(
       /2025: notes and checks$/,
     );
-    expect(screen.getByText("Doesn't add up by $12.34")).toBeTruthy();
+    expect(
+      screen.getByText("The gain is $12.34 less than the other figures give"),
+    ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Fees & taxes withheld" }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -78,7 +80,9 @@ describe("AccountNotesDialog", () => {
       />,
     );
     fireEvent.change(
-      screen.getByLabelText("Reason to accept: Doesn't add up by $12.34"),
+      screen.getByLabelText(
+        "Reason to accept: The gain is $12.34 less than the other figures give",
+      ),
       { target: { value: "Provider's reported gain" } },
     );
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));

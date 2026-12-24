@@ -1,6 +1,7 @@
 /** ACA: checks if MAGI crosses the ACA subsidy cliff (pre-65 retirees). */
 import { roundToCents } from "../../utils/math";
 import { getAcaSubsidyCliff } from "../../config/aca-tables";
+import type { ProjectionReason } from "../../config/projection-notes";
 import { yearMagi, type MagiIncome } from "@/lib/pure/tax/year-income";
 import type { EngineDecumulationYear } from "./types/projection-result";
 
@@ -21,7 +22,7 @@ export interface AcaInput {
 interface AcaResult {
   acaStatus: EngineDecumulationYear["acaStatus"];
   acaMagiHeadroom: number;
-  warnings: string[];
+  warnings: ProjectionReason[];
 }
 
 /**
@@ -38,7 +39,7 @@ export function checkAca(input: AcaInput): AcaResult {
     fplByHousehold,
   } = input;
 
-  const warnings: string[] = [];
+  const warnings: ProjectionReason[] = [];
 
   if (!enableAcaAwareness || !anyPersonUnder65) {
     return { acaStatus: "not_checked", acaMagiHeadroom: 0, warnings };
@@ -58,14 +59,13 @@ export function checkAca(input: AcaInput): AcaResult {
     // Brokerage gains also erode the premium credit below the cliff, so the
     // engine doesn't re-rank withdrawals; it reports whether sourcing the
     // overage from Roth (no MAGI) would have stayed under the cliff.
-    const brokerageCouldCoverOverage = income.realizedGains >= overage;
-    const attribution = brokerageCouldCoverOverage
-      ? ` — sourcing $${overage.toFixed(0)} less from brokerage (and more from Roth) would keep MAGI under the cliff`
-      : "";
-    warnings.push(
-      // Whole dollars, as the MAGI and overage beside it.
-      `ACA: MAGI $${projectedMagi.toFixed(0)} exceeds $${Math.round(acaCliff).toLocaleString()} cliff by $${overage.toFixed(0)} — subsidy lost${attribution}`,
-    );
+    warnings.push({
+      kind: "aca-subsidy-lost",
+      magi: projectedMagi,
+      cliff: acaCliff,
+      over: overage,
+      brokerageCovers: income.realizedGains >= overage,
+    });
   }
 
   return { acaStatus, acaMagiHeadroom, warnings };

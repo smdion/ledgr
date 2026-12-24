@@ -9,6 +9,7 @@ import "../../helpers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
+import { readsOf } from "@/server/data/request-scope";
 import { createTestDb, type TestDbContext } from "../../helpers/db-harness";
 
 describe("loadActiveRetirementSettings", () => {
@@ -35,15 +36,18 @@ describe("loadActiveRetirementSettings", () => {
         .get().id;
     firstProfile = profile("First");
     secondProfile = profile("Second");
-    // Each row's withdrawal rate tells it apart.
-    const row = (personId: number, profileId: number, withdrawalRate: string) =>
+    // Each row's return after retirement tells it apart.
+    const row = (
+      personId: number,
+      profileId: number,
+      returnAfterRetirement: string,
+    ) =>
       ctx.db
         .insert(schema.retirementSettings)
         .values({
           personId,
           profileId,
-          withdrawalRate,
-          returnAfterRetirement: "0.05",
+          returnAfterRetirement,
           annualInflation: "0.03",
         })
         .run();
@@ -62,21 +66,21 @@ describe("loadActiveRetirementSettings", () => {
 
   it("reads the active profile's primary-person row", async () => {
     const row = await loadActiveRetirementSettings(
-      ctx.rawDb,
+      readsOf(ctx.rawDb),
       setting(secondProfile),
       primaryId,
     );
-    expect(row?.withdrawalRate).toBe("0.04");
+    expect(row?.returnAfterRetirement).toBe("0.04");
   });
 
   it("falls back to the lowest profile id when the setting is unset or stale", async () => {
     for (const appSettings of [[], setting(9999)]) {
       const row = await loadActiveRetirementSettings(
-        ctx.rawDb,
+        readsOf(ctx.rawDb),
         appSettings,
         primaryId,
       );
-      expect(row?.withdrawalRate).toBe("0.02");
+      expect(row?.returnAfterRetirement).toBe("0.02");
     }
   });
 });

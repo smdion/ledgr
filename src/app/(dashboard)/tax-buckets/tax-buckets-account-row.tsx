@@ -210,7 +210,7 @@ export function RothBasisForm({
         />
       </label>
       <button
-        className="bg-primary rounded px-3 py-1 text-white"
+        className="bg-primary dark:text-surface-primary rounded px-3 py-1 text-white"
         onClick={() =>
           onSave(
             enteredBasis(loaded, {
@@ -255,7 +255,7 @@ export function SeparationDateForm({
         />
       </label>
       <button
-        className="bg-primary rounded px-3 py-1 text-white"
+        className="bg-primary dark:text-surface-primary rounded px-3 py-1 text-white"
         onClick={() => onSave(date || null)}
       >
         Save

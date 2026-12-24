@@ -15,6 +15,16 @@ const profile = {
   columnTotals: [2000],
   weightedAnnualTotal: null,
 };
+const scenario = {
+  budgetProfiles: [profile],
+  contributions: {
+    annualContributions: 0,
+    employerMatch: 0,
+    combinedSalary: null,
+    incompleteAccountIds: [],
+    notes: [],
+  },
+};
 
 function renderSelectors() {
   const setCurrent = vi.fn();
@@ -22,10 +32,7 @@ function renderSelectors() {
   render(
     <TooltipProvider>
       <RelocationBudgetSelectors
-        budgetInfo={{
-          currentProfiles: [profile],
-          relocationProfiles: [profile],
-        }}
+        scenarios={{ current: scenario, relocation: scenario }}
         effectiveCurrentProfileId={1}
         setRelocCurrentProfileId={vi.fn()}
         relocCurrentCol={0}
@@ -43,8 +50,6 @@ function renderSelectors() {
         setRelocCurrentContributionProfileId={vi.fn()}
         effectiveTargetContributionProfileId={null}
         setRelocTargetContributionProfileId={vi.fn()}
-        currentContribProfile={null}
-        relocationContribProfile={null}
       />
     </TooltipProvider>,
   );

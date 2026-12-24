@@ -1,7 +1,7 @@
 import "../../helpers/setup-mocks";
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { applyHouseholdTimeZone } from "@/server/data/household-timezone";
-import { isValidTimeZone } from "@/lib/utils/time-zone";
+import { isValidTimeZone, serverTimeZone } from "@/lib/utils/time-zone";
 
 const original = process.env.TZ;
 afterEach(() => {
@@ -33,6 +33,24 @@ describe("household time zone", () => {
     expect(process.env.TZ).toBe(original);
     applyHouseholdTimeZone("America/Chicago");
     applyHouseholdTimeZone("Not/AZone");
+    expect(process.env.TZ).toBe(original);
+  });
+
+  it.each([
+    ["America/Chicago", "America/Chicago"],
+    ["", "UTC"], // set but empty
+    ["America/Chicgo", "UTC"], // misspelled
+  ])("with TZ %j, sends the pages the zone %s", (tz, zone) => {
+    process.env.TZ = tz;
+    expect(serverTimeZone()).toBe(zone);
+  });
+
+  it("clears to the container's zone in a module loaded after the start", async () => {
+    // Next loads the server's start and its routes as separate copies of the module.
+    applyHouseholdTimeZone("America/Chicago");
+    vi.resetModules();
+    const route = await import("@/server/data/household-timezone");
+    route.applyHouseholdTimeZone(null);
     expect(process.env.TZ).toBe(original);
   });
 });

@@ -10,25 +10,22 @@ import {
 } from "@/server/services/contributions/caps";
 import type { CapPassed } from "@/lib/pure/contributions/contribution-caps";
 import { loadAverageGrowthRate } from "@/server/services/simulation/growth-model";
-import { asc } from "drizzle-orm";
+import { listPerformanceAccounts } from "@/server/data/account-names";
+import { listBudgetItems, listBudgetProfiles } from "@/server/data/budget-rows";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
-import * as schema from "@/lib/db/schema";
+import { listAppSettings } from "@/server/data/settings";
 import { calculateRelocation } from "@/lib/pure/retirement/relocation";
-import {
-  contributionPay,
-  getTotalCompensation,
-  resolveCompensation,
-  mergeSalaryProfileJobFields,
-} from "@/lib/pure/household/compensation";
+import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
+import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { budgetSummaries } from "@/server/services/projection/engine-payload/display";
-import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
+import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/salary-profile-notes";
 import { fetchContributionProfile } from "@/server/services/contributions/profile";
 import { resolveProfile } from "@/server/services/contributions/profile";
 import type { ContribRowWithActiveFields } from "@/server/services/contributions/profile";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { toNumber } from "@/lib/utils/numbers";
-import { getAllPeople } from "@/server/data/people";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
 import {
   isRetirementMoney,
@@ -83,16 +80,13 @@ export async function computeRelocationAnalysis(
     appSettingsRows,
   ] = await Promise.all([
     getAllPeople(ctx.db),
-    ctx.db.select().from(schema.jobs),
+    listJobs(ctx.db),
     getActiveContributionAccountsByType(ctx.db),
     getLatestSnapshot(ctx.db),
-    ctx.db
-      .select()
-      .from(schema.budgetProfiles)
-      .orderBy(asc(schema.budgetProfiles.id)),
-    ctx.db.select().from(schema.budgetItems),
-    ctx.db.select().from(schema.performanceAccounts),
-    ctx.db.select().from(schema.appSettings),
+    listBudgetProfiles(ctx.db),
+    listBudgetItems(ctx.db),
+    listPerformanceAccounts(ctx.db),
+    listAppSettings(ctx.db),
   ]);
   // Retirement-only contributions of a known type (the projection notes name an unknown one).
   const perfCatMap = new Map(perfAccounts.map((p) => [p.id, p.parentCategory]));
@@ -101,17 +95,16 @@ export async function computeRelocationAnalysis(
       c.performanceAccountId != null &&
       isRetirementParent(perfCatMap.get(c.performanceAccountId)),
   );
-
   const primaryPerson = getPrimaryPerson(people);
-  if (!primaryPerson) return { result: null, budgetInfo: null };
+  if (!primaryPerson) return { result: null, scenarios: null };
   // The active profile's row, as build-engine-payload reads it: the same assumptions as the projection.
   const settings = await loadActiveRetirementSettings(
-    ctx.db,
+    ctx.scope,
     appSettingsRows,
     primaryPerson.id,
   );
   if (!settings || allBudgetProfiles.length === 0)
-    return { result: null, budgetInfo: null };
+    return { result: null, scenarios: null };
   const fi = await loadFiChoice(ctx.db, ctx.scope.asOf, appSettingsRows);
 
   // Each profile's column totals, linked lines resolved under a scenario's Contribution Profile
@@ -124,25 +117,30 @@ export async function computeRelocationAnalysis(
         salaryProfileId: input.salaryProfileId ?? undefined,
       })
     ).budgetProfileSummaries;
-  const [currentSummaries, relocSummaries] = await Promise.all([
-    summariesUnder(input.currentContributionProfileId),
-    summariesUnder(input.relocationContributionProfileId),
-  ]);
-
-  // Each scenario's spending today, by the FI projection's budget total (relocation-spending.ts).
+  // The request names each scenario's picks side by side, as a stored scenario does.
   const typed = readScenarioAmounts(input);
-  const currentMonthly = scenarioMonthlySpending(currentSummaries, {
+  const current = {
+    contributionProfileId: input.currentContributionProfileId,
     profileId: input.currentProfileId,
     column: input.currentBudgetColumn,
     typedMonthly: typed.current,
-  });
-  const relocationMonthly = scenarioMonthlySpending(relocSummaries, {
+  };
+  const relocation = {
+    contributionProfileId: input.relocationContributionProfileId,
     profileId: input.relocationProfileId,
     column: input.relocationBudgetColumn,
     typedMonthly: typed.relocation,
-  });
+  };
+  const [currentSummaries, relocSummaries] = await Promise.all([
+    summariesUnder(current.contributionProfileId),
+    summariesUnder(relocation.contributionProfileId),
+  ]);
+
+  // Each scenario's spending today, by the FI projection's budget total (relocation-spending.ts).
+  const currentMonthly = scenarioMonthlySpending(currentSummaries, current);
+  const relocationMonthly = scenarioMonthlySpending(relocSummaries, relocation);
   if (currentMonthly === null || relocationMonthly === null)
-    return { result: null, budgetInfo: null };
+    return { result: null, scenarios: null };
   const adjusted = resolveYearAdjustments(
     input.yearAdjustments,
     relocSummaries,
@@ -162,24 +160,20 @@ export async function computeRelocationAnalysis(
       if (isRetirementMoney(a.parentCategory)) portfolioTotal += a.amount;
   }
 
-  const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
-    ctx.db,
-    input.salaryProfileId,
-  );
-  const activeJobs = mergeSalaryProfileJobFields(
-    filterActiveJobs(allJobs, referenceDate),
-    salaryProfileActiveMap,
-  );
-  const jobSalaries = activeJobs.map((j) => {
-    const comp = resolveCompensation(salaryProfileActiveMap, j.id, year);
-    return {
-      job: j,
-      ...contributionPay(comp.salary, comp.terms, null),
-      baseSalary: comp.salary,
-      totalComp: getTotalCompensation(comp.salary, comp.terms),
-      resolvedBonusOverride: null,
-    };
-  });
+  const heldJobs = filterActiveJobs(allJobs, referenceDate);
+  const { salaryMap, notes: salaryNotes } =
+    await loadEffectiveSalaryProfileNoted(
+      ctx.db,
+      input.salaryProfileId,
+      heldJobs,
+      heldJobs,
+    );
+  const activeJobs = mergeSalaryProfileJobFields(heldJobs, salaryMap);
+  const jobSalaries = activeJobs.map((j) => ({
+    job: j,
+    ...projectedJobPay(salaryMap, j.id, year),
+    resolvedBonusOverride: null,
+  }));
   const activeContributions = allContributions.filter(
     (c) =>
       activeJobs.some((j) => j.id === c.jobId) ||
@@ -191,11 +185,7 @@ export async function computeRelocationAnalysis(
   const computeContributionTotals = (
     contribs: (ContribRowWithActiveFields & CapPassed)[],
     salaries: typeof jobSalaries,
-    jobsForPeriods: {
-      id: number;
-      personId: number;
-      payPeriod: string | undefined;
-    }[],
+    jobsForPeriods: Parameters<typeof aggregateContributionsByCategory>[1],
     limits: Readonly<Record<string, number>>,
   ) => {
     const r = aggregateContributionsByCategory(
@@ -213,15 +203,15 @@ export async function computeRelocationAnalysis(
       limits,
     );
     return {
-      totalContributions: sumBy(
+      annualContributions: sumBy(
         Object.values(r.contribByCategory),
         (c) => c.annual,
       ),
-      totalEmployerMatch: sumBy(
+      employerContributions: sumBy(
         Object.values(r.employerMatchByCategory),
         (m) => m,
       ),
-      incompleteIds: r.incompleteAccountIds,
+      incompleteAccountIds: r.incompleteAccountIds,
     };
   };
 
@@ -234,42 +224,51 @@ export async function computeRelocationAnalysis(
     ctx.scope.asOf,
     year,
   );
-  const resolveContributionProfile = async (profileId: number | null) => {
-    const profile = await fetchContributionProfile(ctx.db, profileId);
+  const resolveContributionProfile = async (scenario: typeof current) => {
+    const profile = await fetchContributionProfile(
+      ctx.db,
+      scenario.contributionProfileId,
+    );
     // jobSalaries reflects the request's Salary Profile, shared by both scenarios: no Plan salary applies.
     const resolved = resolveProfile(
       profile ?? { contributionActiveFields: {} },
       activeContributions,
       activeJobs,
       jobSalaries,
-      salaryProfileActiveMap,
+      salaryMap,
     );
-
-    const totals = computeContributionTotals(
+    const { incompleteAccountIds, ...totals } = computeContributionTotals(
       capResolvedProfile(resolved, capHousehold),
       resolved.jobSalaries,
       resolved.activeJobs,
       capHousehold.limits,
     );
     return {
-      combinedSalary: sumBy(resolved.jobSalaries, (js) => js.salary),
-      annualContributions: totals.totalContributions,
-      employerMatch: totals.totalEmployerMatch,
-      incompleteAccountIds: totals.incompleteIds,
-      notes: await readNotes(ctx.db, profile, activeContributions, activeJobs),
+      calculated: {
+        ...totals,
+        combinedSalary: sumBy(resolved.jobSalaries, (js) => js.salary),
+      },
+      shown: {
+        annualContributions: roundToCents(totals.annualContributions),
+        employerMatch: roundToCents(totals.employerContributions),
+        combinedSalary: resolved.combinedSalary, // null: a job has no pay recorded
+        incompleteAccountIds,
+        notes: await readNotes(
+          ctx.db,
+          profile,
+          activeContributions,
+          activeJobs,
+        ),
+      },
     };
   };
 
-  const currentContributionData = await resolveContributionProfile(
-    input.currentContributionProfileId,
-  );
-  const relocContributionData = await resolveContributionProfile(
-    input.relocationContributionProfileId,
-  );
+  const currentContributions = await resolveContributionProfile(current);
+  const relocContributions = await resolveContributionProfile(relocation);
 
   const profilePeople = await loadProfilePeople(ctx.db, settings);
   const profileRows = activeProfileRows(profilePeople, settings.personId);
-  if (!profileRows) return { result: null, budgetInfo: null };
+  if (!profileRows) return { result: null, scenarios: null };
   // When the plan's withdrawals start, as the primary person's age.
   const plannedYear = await householdWithdrawalsStart(ctx.db, ctx.scope.asOf);
   const retirementAge =
@@ -283,58 +282,46 @@ export async function computeRelocationAnalysis(
     retirementAge,
   );
   if ("notConfigured" in growth)
-    return { result: null, budgetInfo: null, ...growth };
+    return { result: null, scenarios: null, ...growth };
 
   const raise = raiseRateFor(primaryPerson, profileRows);
 
   const result = calculateRelocation({
-    currentMonthlyExpenses: currentMonthly,
-    relocationMonthlyExpenses: relocationMonthly,
+    current: {
+      monthlyExpenses: currentMonthly,
+      ...currentContributions.calculated,
+    },
+    relocation: {
+      monthlyExpenses: relocationMonthly,
+      ...relocContributions.calculated,
+    },
     yearAdjustments: adjusted.adjustments,
     contributionOverrides: input.contributionOverrides,
     largePurchases: typed.largePurchases,
     currentAge: age,
     retirementAge,
     currentPortfolio: portfolioTotal,
-    currentAnnualContributions: currentContributionData.annualContributions,
-    currentEmployerContributions: currentContributionData.employerMatch,
-    currentCombinedSalary: currentContributionData.combinedSalary,
-    relocationAnnualContributions: relocContributionData.annualContributions,
-    relocationEmployerContributions: relocContributionData.employerMatch,
-    relocationCombinedSalary: relocContributionData.combinedSalary,
-    currentSalaryGrowthRate: raise.rate,
-    relocationSalaryGrowthRate: raise.rate,
+    salaryGrowthRate: raise.rate,
     withdrawalRate: fi.fiRate,
     inflationRate: toNumber(settings.annualInflation),
     nominalReturnRate: growth.rate,
     asOfDate: referenceDate,
     fiSpending: fi.spending,
   });
-  const warnings = raise.note ? [raise.note, ...typed.notes] : typed.notes;
+  const notes = [...typed.notes, ...(settings.inflationHeld?.notes ?? [])];
+  const warnings = [...salaryNotes, raise.note ?? [], ...notes].flat();
   result.reasons.push(...typed.reasons, ...adjusted.reasons);
   return {
     result: { ...result, warnings },
-    budgetInfo: {
-      currentProfiles: currentSummaries,
-      relocationProfiles: relocSummaries,
-    },
-    currentContribProfile: {
-      annualContributions: roundToCents(
-        currentContributionData.annualContributions,
-      ),
-      employerMatch: roundToCents(currentContributionData.employerMatch),
-      combinedSalary: roundToCents(currentContributionData.combinedSalary),
-      incompleteAccountIds: currentContributionData.incompleteAccountIds,
-      notes: currentContributionData.notes,
-    },
-    relocationContribProfile: {
-      annualContributions: roundToCents(
-        relocContributionData.annualContributions,
-      ),
-      employerMatch: roundToCents(relocContributionData.employerMatch),
-      combinedSalary: roundToCents(relocContributionData.combinedSalary),
-      incompleteAccountIds: relocContributionData.incompleteAccountIds,
-      notes: relocContributionData.notes,
+    scenarios: {
+      current: {
+        budgetProfiles: currentSummaries,
+        contributions: currentContributions.shown,
+      },
+      relocation: {
+        budgetProfiles: relocSummaries,
+        contributions: relocContributions.shown,
+      },
     },
   };
 }

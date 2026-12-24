@@ -17,6 +17,7 @@ import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
 import { storedAmountList } from "@/lib/pure/budget/item-amount";
 import { roundToCents } from "@/lib/utils/math";
+import { netPayInputChanged } from "@/server/services/paycheck/net-pay-renewal";
 
 /**
  * The Contribution Profile a budget-linked item edit writes into (the one the page shows).
@@ -93,7 +94,7 @@ export const itemAmountProcedures = {
         const accountId = item.contributionAccountId;
         // Read-resolve-write in one transaction (the profile's fields are
         // written through mergeActiveFields).
-        await ctx.db.transaction(async (tx) => {
+        const profileId = await ctx.db.transaction(async (tx) => {
           const contributionProfileId =
             await resolveEffectiveContributionProfileIdForItem(
               tx,
@@ -105,8 +106,11 @@ export const itemAmountProcedures = {
             input.amount,
             contributionProfileId,
             (db, check) => assertContributionSave(db, check, ctx.scope.asOf),
+            ctx.scope.asOf,
           );
+          return contributionProfileId;
         });
+        await netPayInputChanged(ctx, profileId);
         return item;
       }
 
@@ -179,7 +183,7 @@ export const itemAmountProcedures = {
 
       // Apply atomically — either the whole applicable paste lands or none
       // of it does (a mid-loop failure must not leave half a paste saved).
-      const { skipped, toApply } = await ctx.db.transaction(async (tx) => {
+      const applied = await ctx.db.transaction(async (tx) => {
         const columnLabelsOf = new Map<number, readonly string[]>();
         for (const profileId of profileIds) {
           const profile = await lockedRow(tx, schema.budgetProfiles, profileId);
@@ -283,10 +287,16 @@ export const itemAmountProcedures = {
           tx,
           contributionEdits,
           (db, check) => assertContributionSave(db, check, ctx.scope.asOf),
+          ctx.scope.asOf,
         );
 
-        return { skipped, toApply };
+        // One paste resolves one Contribution Profile (input.selection) for every linked item.
+        const linkedProfileId = contributionEdits[0]?.contributionProfileId;
+        return { skipped, toApply, linkedProfileId };
       });
+      const { skipped, toApply, linkedProfileId } = applied;
+      if (linkedProfileId !== undefined)
+        await netPayInputChanged(ctx, linkedProfileId);
       const appliedCells = toApply.reduce((n, t) => n + t.changes.length, 0);
       return {
         ok: true,

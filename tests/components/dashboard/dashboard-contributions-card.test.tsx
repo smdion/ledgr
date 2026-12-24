@@ -8,7 +8,7 @@ import {
   setQueryState,
   type MockOutput,
 } from "../trpc-mock";
-import { savingsRateFrom } from "../savings-rate-mock";
+import { savingsRateFrom, taxSidesOf } from "../savings-rate-mock";
 
 // Direct smoke test for src/components/dashboard/contributions-card.tsx.
 // tests/components/dashboard/dashboard.test.tsx mocks out all dashboard cards at the
@@ -22,8 +22,9 @@ import { savingsRateFrom } from "../savings-rate-mock";
 // matches how leaf components consume them.
 
 vi.mock("@/lib/context/scenario-context", () => ({
-  useScenario: () => ({ viewMode: "projected" as const, isInScenario: false }),
+  useScenario: () => ({ viewMode: shownView.mode, isInScenario: false }),
 }));
+const shownView = vi.hoisted(() => ({ mode: "projected" }));
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: "viewer", name: "Test", permissions: [] }),
   isAdmin: (u: { role: string }) => u.role === "admin",
@@ -102,10 +103,7 @@ const acct401k = {
   },
   ytdDataStale: false,
   currentPctOfSalary: 10,
-  tradContrib: 10000,
-  taxFreeContrib: 0,
-  afterTaxContrib: 0,
-  hsaContrib: 0,
+  taxSides: taxSidesOf({ preTax: 10000 }),
   bonusContrib: 0,
   isJoint: false,
   hasDiscountBar: false,
@@ -128,10 +126,7 @@ const acctEspp = {
   },
   ytdDataStale: false,
   currentPctOfSalary: null,
-  tradContrib: 0,
-  taxFreeContrib: 0,
-  afterTaxContrib: 5000,
-  hsaContrib: 0,
+  taxSides: taxSidesOf({ afterTax: 5000 }),
   bonusContrib: 0,
   isJoint: false,
   hasDiscountBar: true,
@@ -260,6 +255,67 @@ describe("ContributionsCard smoke", () => {
     render(<ContributionsCard />);
     expect(screen.getByText("Joint")).toBeInTheDocument();
     expect(screen.getByText("Joint Brokerage")).toBeInTheDocument();
+  });
+
+  it("shows a joint account's employer money so far in Year to date, not its planned year", () => {
+    const joint = {
+      ...acct401k,
+      groupKey: "shared",
+      accountType: "Joint Brokerage",
+      categoryKey: "brokerage",
+      isJoint: true,
+      limit: 0,
+      employeeContrib: 6000,
+      employerMatch: 600,
+      employerMatchLabel: "Joint Match",
+      views: { ...acct401k.views, ytd: view(2400, 150, 0) },
+    };
+    contribQueryIs({
+      data: { ...mockData, jointAccountTypes: [joint] },
+      isLoading: false,
+      error: null,
+    });
+    shownView.mode = "ytd";
+    render(<ContributionsCard />);
+    shownView.mode = "projected";
+    expect(screen.getByText(/Joint Match$/)).toHaveTextContent(
+      "+$150.00 Joint Match",
+    );
+    expect(screen.getByTitle("You: $2,400.00")).toBeInTheDocument();
+  });
+
+  it.each([
+    { mode: "projected", lines: ["Traditional: $6,000.00", "Roth: $4,000.00"] },
+    { mode: "blended", lines: ["Traditional: $5,500.00", "Roth: $1,500.00"] },
+    // All of the money so far is pre-tax: one side, so no split.
+    { mode: "ytd", lines: [] },
+  ])("splits a card by the tax side of its $mode money", ({ mode, lines }) => {
+    const mixed = {
+      ...acct401k,
+      views: {
+        projected: view(10000, 0, 23500),
+        blended: view(7000, 0, 23500),
+        ytd: view(2400, 0, 23500),
+      },
+      taxSides: {
+        projected: taxSidesOf({ preTax: 6000, taxFree: 4000 }).projected,
+        blended: taxSidesOf({ preTax: 5500, taxFree: 1500 }).blended,
+        ytd: taxSidesOf({ preTax: 2400 }).ytd,
+      },
+    };
+    contribQueryIs({
+      data: {
+        ...mockData,
+        people: [{ ...mockData.people[0]!, accountTypes: [mixed] }],
+      },
+      isLoading: false,
+      error: null,
+    });
+    shownView.mode = mode;
+    render(<ContributionsCard />);
+    shownView.mode = "projected";
+    const shown = screen.queryAllByText(/^(Traditional|Roth): \$/);
+    expect(shown.map((line) => line.textContent)).toEqual(lines);
   });
 
   it("shows the 'Over' badge when funding exceeds the over-limit threshold", () => {

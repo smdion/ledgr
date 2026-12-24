@@ -471,6 +471,13 @@ describe("answer key: the rate schedules", () => {
     cents(scheduleTax(2025, "Single", 626_351), 188_770.12);
   });
 
+  it("the Validation page's example, 2025 MFJ with $200,000 of income: 26,898", () => {
+    // 200,000 − 31,500 (P.L. 119-21 § 70102) = 168,500; RP24 Table 1: 10% × 23,850 = 2,385;
+    // 12% × 73,100 = 8,772; 22% × 71,550 = 15,741.
+    const taxable = 200_000 - limit(2025, "standard_deduction_mfj");
+    cents(scheduleTax(2025, "MFJ", taxable), 26_898);
+  });
+
   it("tax/B11 [TAX-05] 2025 HOH 22% band: 15,175.00", () => {
     // 10% × 17,000 = 1,700; 12% × 47,850 = 5,742 (7,442 at 64,850);
     // 22% × (100,000 − 64,850 = 35,150) = 7,733 (RP24 Table 2).

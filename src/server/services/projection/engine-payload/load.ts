@@ -5,11 +5,19 @@
 import { eq, asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
-import { getAllPeople } from "@/server/data/people";
+import { listRetirementProfiles } from "@/server/data/active-retirement-profile";
+import { listBudgetItems, listBudgetProfiles } from "@/server/data/budget-rows";
+import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
+import { getAllPeople, listJobs } from "@/server/data/people";
+import { listAccountBasis } from "@/server/data/performance-rows";
+import { listAppSettings } from "@/server/data/settings";
 import { getRunSnapshot } from "@/server/data/run-snapshot";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { readsOf, type Reads } from "@/server/data/request-scope";
-import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
+import {
+  getActiveContributionAccountsByType,
+  listJobAccountLinks,
+} from "@/server/data/contribution-accounts";
 import { applySalaryProfileRow } from "@/lib/pure/household/compensation";
 import { fetchEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import {
@@ -29,13 +37,10 @@ export async function fetchRetirementData(
 ) {
   const reads = {
     people: shared.load(getAllPeople),
-    allJobs: db.select().from(schema.jobs),
-    allEarnings: db.select().from(schema.paycheckEarnings),
+    allJobs: shared.load(listJobs),
+    allEarnings: shared.load(listPaycheckEarnings),
     retSettings: db.select().from(schema.retirementSettings),
-    retProfiles: db
-      .select()
-      .from(schema.retirementProfiles)
-      .orderBy(asc(schema.retirementProfiles.id)),
+    retProfiles: listRetirementProfiles(db),
     retProfilePeople: db.select().from(schema.retirementProfilePeople),
     contributionAccounts: getActiveContributionAccountsByType(db),
     // Unfiltered: resolveTaxParams picks the year, anchoring every slice on one.
@@ -49,11 +54,8 @@ export async function fetchRetirementData(
       .select()
       .from(schema.retirementBudgetChanges)
       .orderBy(asc(schema.retirementBudgetChanges.projectionYear)),
-    allBudgetProfiles: db
-      .select()
-      .from(schema.budgetProfiles)
-      .orderBy(asc(schema.budgetProfiles.id)),
-    allBudgetItems: db.select().from(schema.budgetItems),
+    allBudgetProfiles: listBudgetProfiles(db),
+    allBudgetItems: listBudgetItems(db),
     perfAccounts: listTrackedAccounts(shared),
     allTaxBrackets: db.select().from(schema.taxBrackets),
     allLtcgBrackets: db.select().from(schema.ltcgBrackets),
@@ -65,20 +67,14 @@ export async function fetchRetirementData(
       .from(schema.brokerageGoals)
       .where(eq(schema.brokerageGoals.isActive, true))
       .orderBy(asc(schema.brokerageGoals.targetYear)),
-    allAppSettings: db.select().from(schema.appSettings),
+    allAppSettings: shared.load(listAppSettings),
     contributionProfileRow: fetchContributionProfile(
       db,
       opts.contributionProfileId,
     ),
     salaryProfileRow: fetchEffectiveSalaryProfile(db, opts.salaryProfileId),
-    // Job → account links, unfiltered: Rule of 55 needs a past employer's link.
-    jobLinkRows: db
-      .select({
-        performanceAccountId: schema.contributionAccounts.performanceAccountId,
-        jobId: schema.contributionAccounts.jobId,
-      })
-      .from(schema.contributionAccounts),
-    accountBasisRows: db.select().from(schema.accountBasis),
+    jobLinkRows: listJobAccountLinks(db),
+    accountBasisRows: listAccountBasis(db),
     classBucketRows: db.select().from(schema.assetClassBuckets),
   };
   const settled = await Promise.all(

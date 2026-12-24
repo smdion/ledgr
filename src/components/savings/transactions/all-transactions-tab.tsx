@@ -4,6 +4,7 @@
 import React, { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useToday } from "@/lib/hooks/use-today";
 import { useLocalBoolean } from "@/lib/hooks/use-local-storage";
 import { useHistoryWindow } from "../use-history-window";
 import { trpc } from "@/lib/trpc";
@@ -30,10 +31,11 @@ import {
   UpcomingAmountCells,
   UpcomingDateAndDescriptionCells,
   UpcomingFundCell,
+  type ActiveCellField,
   type EditForm,
+  type RowEdit,
 } from "./row";
 
-type ActiveCellField = "goalId" | "transactionDate" | "description" | "amount";
 const ADD_MODES = [
   { value: "transaction", label: "Transaction" },
   { value: "transfer", label: "Transfer" },
@@ -151,8 +153,7 @@ export function AllTransactionsTab({
     goalProjections.map((gp) => [gp.goalId, gp.name]),
   );
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = useToday();
 
   // Age-based nudge for what the sync-presence suggestions can't see:
   // non-API-linked goals and rows older than the sync's lookback window.
@@ -587,9 +588,15 @@ export function AllTransactionsTab({
                   !isTransfer &&
                   !isRuleRow &&
                   canEdit !== false;
-                const handlers = makeInputHandlers(tx);
-                const edit = (field: ActiveCellField) =>
-                  editable ? () => activateCell(tx, field) : undefined;
+                const rowEdit: RowEdit = {
+                  editable,
+                  edit: (field) =>
+                    editable ? () => activateCell(tx, field) : undefined,
+                  isCellActive,
+                  editForm,
+                  setEditForm,
+                  handlers: makeInputHandlers(tx),
+                };
 
                 return (
                   <tr
@@ -597,14 +604,9 @@ export function AllTransactionsTab({
                     className="hover:bg-surface-elevated/40 border-b transition-colors last:border-0"
                   >
                     <UpcomingFundCell
-                      editable={editable}
-                      edit={edit}
-                      isCellActive={isCellActive}
+                      rowEdit={rowEdit}
                       tx={tx}
-                      editForm={editForm}
                       fundColorMap={fundColorMap}
-                      setEditForm={setEditForm}
-                      handlers={handlers}
                       goalProjections={goalProjections}
                       isTransfer={isTransfer}
                       fundNameMap={fundNameMap}
@@ -615,26 +617,16 @@ export function AllTransactionsTab({
                     />
 
                     <UpcomingDateAndDescriptionCells
-                      editable={editable}
-                      edit={edit}
-                      isCellActive={isCellActive}
+                      rowEdit={rowEdit}
                       tx={tx}
-                      editForm={editForm}
-                      setEditForm={setEditForm}
-                      handlers={handlers}
                       isTransfer={isTransfer}
                       isRuleRow={isRuleRow}
                     />
 
                     <UpcomingAmountCells
-                      editable={editable}
+                      rowEdit={rowEdit}
                       isTransfer={isTransfer}
                       tx={tx}
-                      edit={edit}
-                      isCellActive={isCellActive}
-                      editForm={editForm}
-                      setEditForm={setEditForm}
-                      handlers={handlers}
                       getBalanceAfter={getBalanceAfter}
                     />
 

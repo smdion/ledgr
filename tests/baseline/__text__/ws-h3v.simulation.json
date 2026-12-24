@@ -1955,6 +1955,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -2092,6 +2093,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -2229,6 +2231,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -2366,6 +2369,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -2503,6 +2507,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -2640,6 +2645,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -2777,6 +2783,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -2914,6 +2921,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -3051,6 +3059,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -3188,6 +3197,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -3325,6 +3335,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -3462,6 +3473,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -3599,6 +3611,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -3736,6 +3749,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -3873,6 +3887,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -4010,6 +4025,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -4147,6 +4163,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -4284,6 +4301,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -4421,6 +4439,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -4558,6 +4577,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -4695,6 +4715,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -4832,6 +4853,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -4969,6 +4991,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -5106,6 +5129,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -5243,6 +5267,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -5380,6 +5405,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -5517,6 +5543,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       }
@@ -5524,5522 +5551,7 @@
     }
    },
    "retired": false,
-   "status": "unreachable",
-   "stopNowMcResult": {
-    "deterministicProjection": {
-     "holdsRealAccount": false,
-     "projectionByYear": [
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "contributionRateSet": false,
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "amountFromBalance": true,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": true,
-       "withdrawalSized": true
-      }
-     ]
-    }
-   }
+   "status": "unreachable"
   }
  },
  "projection.computeCoastFireProbe": {
@@ -12991,6 +7503,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -13128,6 +7641,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -13265,6 +7779,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -13402,6 +7917,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -13539,6 +8055,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -13676,6 +8193,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -13813,6 +8331,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -13950,6 +8469,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -14087,6 +8607,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -14224,6 +8745,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -14361,6 +8883,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -14498,6 +9021,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -14635,6 +9159,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -14772,6 +9297,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -14909,6 +9435,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -15046,6 +9573,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -15183,6 +9711,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -15320,6 +9849,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -15457,6 +9987,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -15594,6 +10125,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -15731,6 +10263,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -15868,6 +10401,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -16005,6 +10539,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -16142,6 +10677,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -16279,6 +10815,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -16416,6 +10953,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -16553,6 +11091,7 @@
          "personName": "Pat"
         }
        ],
+       "unmetNeedBasis": "after_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       }
@@ -18510,6 +13049,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -18647,6 +13187,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -18784,6 +13325,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -18921,6 +13463,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -19058,6 +13601,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -19195,6 +13739,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -19332,6 +13877,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -19469,6 +14015,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -19606,6 +14153,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -19743,6 +14291,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -19880,6 +14429,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -20017,6 +14567,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -20154,6 +14705,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -20291,6 +14843,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -20428,6 +14981,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -20565,6 +15119,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -20702,6 +15257,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -20839,6 +15395,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -20976,6 +15533,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -21113,6 +15671,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -21250,6 +15809,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -21387,6 +15947,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -21524,6 +16085,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -21661,6 +16223,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -21798,6 +16361,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -21935,6 +16499,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -22072,6 +16637,7 @@
         "personName": "Pat"
        }
       ],
+      "unmetNeedBasis": "after_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      }
@@ -22102,21 +16668,26 @@
    "centred": false,
    "classFigures": {
     "published": {
-     "date": "October 31, 2026",
-     "document": "Vanguard's forecasts of asset class performance",
-     "note": "They assume 2.0% inflation; your plan keeps its own rate. How the classes move together is Ledgr's own estimate.",
-     "product": "30-year forecasts (Vanguard Capital Markets Model)",
-     "publisher": "Vanguard",
-     "url": "https://corporate.vanguard.com/content/corporatesite/us/en/corp/vemo/vemo-return-forecasts.html"
+     "document": "Ledgr's own calculation from public market data",
+     "note": "Growth above inflation; your plan's inflation goes on top.",
+     "product": "market history, 1961 to 2026",
+     "publisher": "Ledgr"
     }
+   },
+   "correlationSources": {
+    "estimate": false,
+    "history": "1961 to 2026"
    },
    "hasAssetClassOverrides": false,
    "preset": "default",
    "presetDescription": "Balanced glide path: a mix of asset classes by age.",
    "presetLabel": "Balanced",
+   "returns": {
+    "source": "history"
+   },
    "spendingRaiseSet": false,
    "taxMode": "advanced",
-   "whyResultsDiffer": "The Fixed-return plan grows at your growth rates, about 6.0% a year. A typical Simulation run grows at about 6.5%, from Vanguard's forecasts.",
+   "whyResultsDiffer": "The Fixed-return plan grows at your growth rates, about 6.0% a year. A typical Simulation run grows at about 7.9%, from market history. Both include inflation.",
    "withdrawalStrategy": "vanguard_dynamic"
   }
  }

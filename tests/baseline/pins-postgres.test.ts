@@ -120,7 +120,7 @@ describe.skipIf(skipWithoutPostgres)("the added pins on PostgreSQL", () => {
     const caller: Caller = createCallerFactory(appRouter)({
       db,
       session: adminSession,
-      demoSchema: null,
+      source: { kind: "household" },
     });
     return { caller, db, read: () => tableRowsPg(db) };
   };

@@ -35,6 +35,15 @@ describe("yearlyDraw", () => {
     const y = { totalWithdrawal: 30_000, targetWithdrawal: 40_000 };
     expect(yearlyDraw({ ...y, proRateFraction: null })).toBe(30_000);
   });
+  it("a one-time expense's withdrawal isn't yearly: 70,000 drawn with 30,000 of it once is 48,000 a year", () => {
+    const y = {
+      totalWithdrawal: 70_000,
+      targetWithdrawal: 40_000,
+      oneTimeExpense: { withdrawal: 30_000 },
+    };
+    expect(yearlyDraw({ ...y, proRateFraction: share })).toBeCloseTo(48_000, 6);
+    expect(yearlyDraw({ ...y, proRateFraction: null })).toBe(40_000);
+  });
   it("a December year 0 has no share and spends nothing: the first year that spends is 2027, and nothing divides by 0", () => {
     const result = calculateProjection(
       household([acct("Traditional IRA", "ira", 1_000_000, 1)], {

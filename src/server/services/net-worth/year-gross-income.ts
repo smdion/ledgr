@@ -1,13 +1,15 @@
-/** A year's gross income, as finalizing records it and the live year-end row shows it. */
+/** A year's gross income, as closing a year estimates it and the live year-end row shows it. */
 import { eq } from "drizzle-orm";
+import { findActiveJob } from "@/lib/pure/household/profiles";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
+import { getAllPeople } from "@/server/data/people";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
 import { yearGrossIncome } from "@/lib/pure/investments/finalize-year";
 
 /** `year`'s gross income (`yearGrossIncome`): each person's historical_salaries row for the year,
  *  else (the as-of year only) their current job's pay on the active Salary Profile (`salaries`).
- *  `people`: the household's, read with it. */
+ *  `unpaid`: each counted job with no pay recorded. */
 export async function loadYearGross(
   db: DbOrTx,
   salaries: SalaryProfileActiveMap,
@@ -19,8 +21,8 @@ export async function loadYearGross(
     .select()
     .from(schema.historicalSalaries)
     .where(eq(schema.historicalSalaries.year, year));
-  const people = await db.select().from(schema.people);
-  const jobs = await db.select().from(schema.jobs);
+  const people = await getAllPeople(db);
+  const jobs = await db.select().from(schema.jobs).orderBy(schema.jobs.id);
   const byPerson = new Map(rows.map((r) => [r.personId, r]));
   const income = yearGrossIncome(
     year,
@@ -31,5 +33,8 @@ export async function loadYearGross(
     salaries,
     asOf,
   );
-  return { ...income, people };
+  const unpaid = income.perPerson.flatMap(({ person, income: pay }) =>
+    pay === null ? [findActiveJob(jobs, person.id, asOf)!] : [],
+  );
+  return { ...income, jobs, unpaid };
 }

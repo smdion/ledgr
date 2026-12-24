@@ -23,6 +23,11 @@ import pg from "pg";
 import type { Session } from "next-auth";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import type { ReadMemo } from "@/server/data/request-scope";
+import {
+  DEMO_PROFILE_SLUGS,
+  demoSchemaName,
+  type DemoProfileSlug,
+} from "@/lib/demo/slugs";
 import { runMigrator } from "./fresh-install-cases";
 
 // Not imported from ./setup: that module loads the db module (as SQLite)
@@ -43,6 +48,15 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
   let admin: pg.Client;
   let schemaName: string;
 
+  /** The demo profile whose schema `demoSchema` is. */
+  function profileOf(demoSchema: string): DemoProfileSlug {
+    const slug = DEMO_PROFILE_SLUGS.find(
+      (s) => demoSchemaName(s) === demoSchema,
+    );
+    if (!slug) throw new Error(`Not a demo schema: ${demoSchema}`);
+    return slug;
+  }
+
   /** A caller with `demoSchema` active. Imported only after DATABASE_URL
    *  points at the test database: the db module picks its dialect when it's
    *  first imported. */
@@ -53,7 +67,10 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
     return createCallerFactory(appRouter)({
       db,
       session: adminSession,
-      demoSchema,
+      source:
+        demoSchema === null
+          ? { kind: process.env.DEMO_ONLY === "true" ? "none" : "household" }
+          : { kind: "demo", profile: profileOf(demoSchema) },
       reads,
     });
   }
@@ -92,6 +109,62 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
     expect(people.length).toBeGreaterThan(0);
   });
 
+  it("with a demo active, the request's cookie alone picks its data", async () => {
+    const { appRouter } = await import("@/server/routers");
+    const { createCallerFactory, createContext } =
+      await import("@/server/trpc");
+    const { auth } = await import("@/server/auth");
+    // eslint-disable-next-line no-restricted-syntax -- NextAuth's auth has overloads; the app calls it with no arguments
+    const signedIn = auth as unknown as { mockResolvedValue(s: Session): void };
+    signedIn.mockResolvedValue(adminSession);
+    const restoreCookies = vi.mocked(cookies).getMockImplementation();
+    const value = profileOf(schemaName);
+    const store = { get: () => ({ name: "demo_active_profile", value }) };
+    vi.mocked(cookies).mockResolvedValue(
+      // eslint-disable-next-line no-restricted-syntax -- a partial cookie store stands in for Next's request-scoped one
+      store as unknown as Awaited<ReturnType<typeof cookies>>,
+    );
+    try {
+      const caller = createCallerFactory(appRouter)(await createContext());
+      const { rows } = await admin.query<{ name: string }>(
+        `SELECT name FROM "${schemaName}".people ORDER BY id`,
+      );
+      expect(rows.length).toBeGreaterThan(0);
+      const names = (await caller.people.list()).map((p) => p.name);
+      expect(names.sort()).toEqual(rows.map((r) => r.name).sort());
+    } finally {
+      if (restoreCookies) vi.mocked(cookies).mockImplementation(restoreCookies);
+    }
+  });
+
+  // DEMO_ONLY refuses every write.
+  it.skipIf(process.env.DEMO_ONLY === "true")(
+    "with a demo active, saving its time zone leaves the server's alone",
+    async () => {
+      const before = process.env.TZ;
+      const key = "household_timezone";
+      const value = "Pacific/Auckland";
+      const zonesIn = async (schema: string) =>
+        (
+          await admin.query<{ value: unknown }>(
+            `SELECT value FROM "${schema}".app_settings WHERE key = $1`,
+            [key],
+          )
+        ).rows;
+      const { settings } = await callerFor(schemaName);
+      try {
+        await settings.appSettings.upsert({ key, value });
+        expect(await zonesIn(schemaName)).toEqual([{ value }]);
+        expect(await zonesIn("public")).toEqual([]);
+        expect(process.env.TZ).toBe(before);
+      } finally {
+        if (before === undefined) delete process.env.TZ;
+        else process.env.TZ = before;
+        await settings.appSettings.upsert({ key, value: null });
+      }
+    },
+  );
+
   it("reads the demo household, not the install's", async () => {
     const { rows } = await admin.query<{ n: number }>(
       "SELECT count(*)::int AS n FROM public.people",
@@ -125,7 +198,7 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
           await callerFor(demo)
         ).contribution.computeSummary();
         expect(
-          summary.people.filter((p) => p.salary > 0),
+          summary.people.filter((p) => p.salary !== null && p.salary > 0),
           profile.slug,
         ).toEqual([]);
         continue;
@@ -141,7 +214,9 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
       const summary = await (
         await callerFor(demo)
       ).contribution.computeSummary({ contributionProfileId });
-      const earners = summary.people.filter((p) => p.salary > 0);
+      const earners = summary.people.filter(
+        (p) => p.salary !== null && p.salary > 0,
+      );
       const { rate } = householdSavings(
         earners,
         summary.jointAccountTypes,
@@ -221,6 +296,96 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
         "SELECT count(*)::int AS n FROM public.savings_goal_profile_allocations",
       );
       expect(publicRows[0]!.n).toBe(0);
+    },
+  );
+
+  it.skipIf(process.env.DEMO_ONLY === "true")(
+    "an edit with a demo active is logged in the demo, not in the household's change log",
+    async () => {
+      const logged = async (schema: string) => {
+        const { rows } = await admin.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM "${schema}".change_log WHERE table_name = 'settings.appSettings.upsert'`,
+        );
+        return rows[0]!.n;
+      };
+      const before = {
+        demo: await logged(schemaName),
+        household: await logged("public"),
+      };
+      await (
+        await callerFor(schemaName)
+      ).settings.appSettings.upsert({ key: "chat_enabled", value: true });
+      expect(await logged(schemaName)).toBe(before.demo + 1);
+      expect(await logged("public")).toBe(before.household);
+    },
+  );
+
+  it.skipIf(process.env.DEMO_ONLY === "true")(
+    "a waiting tax data update is neither shown nor decided with a demo active",
+    async () => {
+      const version = 2_000_000_000;
+      await admin.query(
+        "INSERT INTO public.tax_data_updates (data_version, file_text, signature, status) VALUES ($1, '{}', '[]', 'pending')",
+        [version],
+      );
+      try {
+        const { taxDataSync } = (await callerFor(schemaName)).settings;
+        const refused = {
+          code: "BAD_REQUEST",
+          message: expect.stringMatching(/Leave the demo/),
+        };
+        await expect(
+          taxDataSync.dismiss({ dataVersion: version }),
+        ).rejects.toMatchObject(refused);
+        await expect(
+          taxDataSync.approve({ dataVersion: version, diffHash: "" }),
+        ).rejects.toMatchObject(refused);
+        await expect(taxDataSync.checkNow()).rejects.toMatchObject(refused);
+        expect(await taxDataSync.getStatus()).toMatchObject({
+          offReason: "demo",
+          pending: null,
+        });
+        expect(await taxDataSync.computePreview()).toBeNull();
+        const household = (await callerFor(null)).settings.taxDataSync;
+        expect((await household.getStatus()).pending).toMatchObject({
+          dataVersion: version,
+        });
+      } finally {
+        await admin.query(
+          "DELETE FROM public.tax_data_updates WHERE data_version = $1",
+          [version],
+        );
+      }
+    },
+  );
+
+  it.skipIf(process.env.DEMO_ONLY === "true")(
+    "Reset all data with a demo active empties the demo, not the tables it shares",
+    async () => {
+      const { schemaName: demo } = await (
+        await callerFor(null)
+      ).demo.activateProfile({ slug: "debt-payoff" });
+      const version = 2_000_000_001;
+      await admin.query(
+        "INSERT INTO public.tax_data_updates (data_version, file_text, signature, status) VALUES ($1, '{}', '[]', 'dismissed')",
+        [version],
+      );
+      try {
+        await (
+          await callerFor(demo)
+        ).version.resetAllData({ confirmation: "delete" });
+        const { rows } = await admin.query<{ people: number; kept: number }>(
+          `SELECT (SELECT count(*)::int FROM "${demo}".people) AS people,
+                  (SELECT count(*)::int FROM public.tax_data_updates WHERE data_version = $1) AS kept`,
+          [version],
+        );
+        expect(rows[0]).toEqual({ people: 0, kept: 1 });
+      } finally {
+        await admin.query(
+          "DELETE FROM public.tax_data_updates WHERE data_version = $1",
+          [version],
+        );
+      }
     },
   );
 

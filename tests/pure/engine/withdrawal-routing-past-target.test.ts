@@ -15,6 +15,7 @@ import {
   TEST_BRACKETS,
 } from "../fixtures/engine-fixtures";
 import { noHeldRanking, noPortfolioMoney } from "../fixtures/no-held-ledger";
+import { noteTexts } from "../../helpers/note-texts";
 import { shippedTaxTables } from "../../helpers/tax-data";
 
 const LTCG = shippedTaxTables().ltcgBrackets;
@@ -70,8 +71,10 @@ describe("waterfall with a bracket target", () => {
     );
     expect(drawn(r)).toBeCloseTo(200000, 0);
     expect(r.unmetNeed).toBeUndefined();
-    expect(r.warnings.join()).toMatch(/went past your bracket target/);
-    expect(r.warnings.join()).not.toMatch(/unmet/);
+    expect(noteTexts(r.warnings).join()).toMatch(
+      /went past your bracket target/,
+    );
+    expect(noteTexts(r.warnings).join()).not.toMatch(/unmet/);
   });
 
   it("the next account goes first: no warning while it covers the need", () => {
@@ -92,7 +95,7 @@ describe("waterfall with a bracket target", () => {
     expect(
       r.slots.find((s) => s.category === "brokerage")!.withdrawal,
     ).toBeGreaterThan(0);
-    expect(r.warnings.join()).not.toMatch(/bracket target/);
+    expect(noteTexts(r.warnings).join()).not.toMatch(/bracket target/);
   });
 
   it("the household's own Traditional cap still holds", () => {
@@ -124,7 +127,9 @@ describe("bracket filling past the target", () => {
       noPortfolioMoney(),
     );
     expect(drawn(r)).toBeCloseTo(200000, 0);
-    expect(r.warnings.join()).toMatch(/went past your bracket target/);
+    expect(noteTexts(r.warnings).join()).toMatch(
+      /went past your bracket target/,
+    );
   });
 });
 
@@ -159,7 +164,7 @@ describe("percentage mode with a tax-type cap", () => {
     );
     expect(drawn(r)).toBeCloseTo(10000, 0);
     expect(r.unmetNeed).toBeCloseTo(40000, 0);
-    expect(r.warnings.join()).not.toMatch(/unmet/);
+    expect(noteTexts(r.warnings).join()).not.toMatch(/unmet/);
   });
 });
 

@@ -13,6 +13,7 @@ import {
   PERF_CATEGORY_BROKERAGE,
   FI_TARGET_NOT_RECORDED_LABEL,
 } from "@/lib/config/display-labels";
+import { contributionRate } from "@/lib/pure/net-worth/contribution-rate";
 import type { DetailedHistoryRow } from "./types";
 
 type SpreadsheetHealthStatsProps = {
@@ -29,14 +30,15 @@ type SpreadsheetHealthStatsProps = {
 type RowDef = {
   label: string;
   format: (value: number) => string;
-  accessor: (row: DetailedHistoryRow, annualize: boolean) => number;
+  /** Null when the year's income isn't known. */
+  accessor: (row: DetailedHistoryRow, annualize: boolean) => number | null;
   isFlowMetric: boolean;
   /** When set, the accessor above is ignored and this pair of market/cost-basis
    *  accessors is used instead, chosen by the `useMarketValue` toggle. Drives
    *  the Wealth/AAW score rows without branching on `row.label` in the renderer. */
   accessorCostBasis?: {
-    market: (row: DetailedHistoryRow) => number;
-    costBasis: (row: DetailedHistoryRow) => number;
+    market: (row: DetailedHistoryRow) => number | null;
+    costBasis: (row: DetailedHistoryRow) => number | null;
   };
 };
 
@@ -64,42 +66,30 @@ const STAT_ROWS: RowDef[] = [
   {
     label: "Brokerage/ESPP Contribution Rate",
     format: (v) => formatPercent(v, 1),
-    accessor: (r, annualize) => {
-      const cat = r.performanceByCategory[PERF_CATEGORY_BROKERAGE];
-      if (!cat || r.grossIncome <= 0) return 0;
-      const contribs =
-        annualize && r.isCurrent && r.ytdRatio > 0 && r.ytdRatio < 1
-          ? cat.contributions / r.ytdRatio
-          : cat.contributions;
-      return contribs / r.grossIncome;
-    },
+    accessor: (r, annualize) =>
+      contributionRate(
+        r,
+        r.performanceByCategory[PERF_CATEGORY_BROKERAGE]?.contributions,
+        annualize,
+      ),
     isFlowMetric: true,
   },
   {
     label: "Retirement Contribution Rate",
     format: (v) => formatPercent(v, 1),
-    accessor: (r, annualize) => {
-      const cat = r.performanceByCategory[PERF_CATEGORY_DEFAULT];
-      if (!cat || r.grossIncome <= 0) return 0;
-      const contribs =
-        annualize && r.isCurrent && r.ytdRatio > 0 && r.ytdRatio < 1
-          ? cat.contributions / r.ytdRatio
-          : cat.contributions;
-      return contribs / r.grossIncome;
-    },
+    accessor: (r, annualize) =>
+      contributionRate(
+        r,
+        r.performanceByCategory[PERF_CATEGORY_DEFAULT]?.contributions,
+        annualize,
+      ),
     isFlowMetric: true,
   },
   {
     label: "Portfolio Contribution Rate",
     format: (v) => formatPercent(v, 1),
-    accessor: (r, annualize) => {
-      if (!r.perfContributions || r.grossIncome <= 0) return 0;
-      const contribs =
-        annualize && r.isCurrent && r.ytdRatio > 0 && r.ytdRatio < 1
-          ? r.perfContributions / r.ytdRatio
-          : r.perfContributions;
-      return contribs / r.grossIncome;
-    },
+    accessor: (r, annualize) =>
+      contributionRate(r, r.perfContributions, annualize),
     isFlowMetric: true,
   },
 ];
@@ -193,7 +183,7 @@ export function SpreadsheetHealthStats({
                             : undefined
                         }
                       >
-                        {row.format(valA)}
+                        {valA === null ? "—" : row.format(valA)}
                       </div>
                     )}
                   </td>
@@ -210,7 +200,7 @@ export function SpreadsheetHealthStats({
                             : undefined
                         }
                       >
-                        {row.format(valB)}
+                        {valB === null ? "—" : row.format(valB)}
                       </div>
                     )}
                   </td>

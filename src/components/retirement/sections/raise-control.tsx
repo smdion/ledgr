@@ -2,8 +2,11 @@ import { InlineEdit } from "@/components/ui/inline-edit";
 import { Button } from "@/components/ui/button";
 import {
   RAISE_WORDS,
+  spendingRaiseChipTip,
   spendingRaiseText,
 } from "@/lib/config/display-labels/retirement-projection";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { buildSettingsPatch } from "./settings-patch";
 import { buildPercentPatch, raiseRateField } from "./helpers";
 import { ChipEdit, SettingChip } from "./setting-chip";
@@ -65,10 +68,15 @@ export function RaiseControl({
   );
 }
 
-/** The same control as one Profile settings chip. */
+/** The same control as one Profile settings chip, with a tip for the strategy that runs. */
 export function RaiseChip(raise: RaiseProps) {
+  const meta = runningStrategyConfig(raise.settings.withdrawalStrategy);
+  const tip = spendingRaiseChipTip(
+    meta.label,
+    retirementBudgetUse(meta.spendingRule),
+  );
   return (
-    <SettingChip label={RAISE_WORDS.spending}>
+    <SettingChip label={RAISE_WORDS.spending} tip={tip}>
       <ChipEdit {...raiseEdit(raise)} />
       <FollowInflationButton {...raise} className="-my-0.5" />
     </SettingChip>

@@ -1,6 +1,6 @@
 /** Data-driven tooltip renderer with a fixed 17-section visual order — call sites supply a TooltipData shape and this module handles all layout, formatting, and recursive line-item rendering. */
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
-import { UNMET_PART_LINE } from "@/lib/config/display-labels";
+import { UNMET_PART_LINE, unmetBasisNote } from "@/lib/config/display-labels";
 import { isRothType } from "@/lib/config/account-types";
 import type { TooltipLineItem, TooltipData } from "./types";
 import { tipColorClass } from "./projection-display";
@@ -131,7 +131,7 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
           <div
             className={`flex justify-between gap-4 font-medium ${tipColorClass.red}`}
           >
-            <span>⚠ Unmet need</span>
+            <span>⚠ Unmet need{unmetBasisNote(d.shortfall.basis)}</span>
             <span className="tabular-nums">
               -{formatCurrency(d.shortfall.amount)}
             </span>

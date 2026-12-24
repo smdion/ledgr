@@ -52,7 +52,7 @@ describe("readStoredStrategy", () => {
 describe("unknownStrategyNotes", () => {
   it("names a key outside the set and the strategy that runs instead", () => {
     expect(unknownStrategyNotes("bucket")).toEqual([
-      'The saved spending strategy "bucket" isn\'t one this version knows, so the projection uses Fixed Real. Update Ledgr or pick a strategy.',
+      'The saved spending strategy "bucket" isn\'t one this version knows, so the projection uses Fixed. Update Ledgr or pick a strategy.',
     ]);
   });
 

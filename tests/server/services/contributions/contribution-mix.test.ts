@@ -36,6 +36,7 @@ async function mixFor(
   },
   contribution: Record<string, string> = TEN_PERCENT,
   row: Partial<typeof sqliteSchema.contributionAccounts.$inferInsert> = {},
+  noPay = false,
 ) {
   const ctx = await createTestCaller();
   const { db } = ctx;
@@ -75,6 +76,8 @@ async function mixFor(
   db.insert(sqliteSchema.appSettings)
     .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId })
     .run();
+  // The job with no entry in the active Salary Profile: its pay is unknown.
+  if (noPay) db.update(sqliteSchema.salaryProfiles).set({ salaries: {} }).run();
   const mix = (await loadContributionMix(db as unknown as Db, asOf)).get(
     perfId,
   )!;
@@ -146,5 +149,128 @@ describe("loadContributionMix", () => {
       { jobId: null, isPayrollDeducted: false },
     );
     expect(mix.remainingThisYear).toBeCloseTo(4_500, 0);
+  });
+});
+
+describe("a person's own percent-of-pay row (no job of its own)", () => {
+  const OWN = { jobId: null, isPayrollDeducted: true };
+  const NO_BONUS = {};
+
+  it("takes its percent of the person's job's pay, as that job's own row does", async () => {
+    const asOf = new Date(2026, 5, 15);
+    const own = await mixFor(false, asOf, NO_BONUS, TEN_PERCENT, OWN);
+    const jobRow = await mixFor(false, asOf, NO_BONUS);
+    // 10% of $100,000.
+    expect(own.employeePreTax).toBeCloseTo(10_000, 0);
+    expect(own.remainingThisYear).toBeCloseTo(jobRow.remainingThisYear, 2);
+    expect(own.perContribution).toBeCloseTo(jobRow.perContribution, 2);
+  });
+
+  it("counts what the bonus check takes when it is set to fromBonus", async () => {
+    const own = await mixFor(
+      true,
+      new Date(2026, 5, 15),
+      undefined,
+      TEN_PERCENT,
+      OWN,
+    );
+    // 10% of $100,000, plus 10% of the $10,000 bonus.
+    expect(own.employeePreTax).toBeCloseTo(11_000, 0);
+  });
+
+  it("takes the match on the person's job's pay", async () => {
+    const own = await mixFor(
+      false,
+      new Date(2026, 5, 15),
+      NO_BONUS,
+      TEN_PERCENT,
+      {
+        ...OWN,
+        employerMatchType: "percent_of_contribution",
+        employerMatchRate: "0.5",
+        employerMaxMatchPct: "0.06",
+      },
+    );
+    // Half of the first 6% of $100,000.
+    expect(own.employer).toBeCloseTo(3_000, 0);
+  });
+
+  it("follows a job that started this year from its first day", async () => {
+    const job = { startDate: "2026-07-01", anchorPayDate: "2026-07-10" };
+    const asOf = new Date(2026, 8, 1);
+    const own = await mixFor(false, asOf, job, TEN_PERCENT, OWN);
+    const jobRow = await mixFor(false, asOf, job);
+    expect(own.employeePreTax).toBeGreaterThan(0);
+    expect(own.employeePreTax).toBeCloseTo(jobRow.employeePreTax, 2);
+    expect(own.remainingThisYear).toBeCloseTo(jobRow.remainingThisYear, 2);
+    expect(own.jobParts).toEqual(jobRow.jobParts);
+  });
+
+  it("plans $0 when the person's job has no pay recorded", async () => {
+    const own = await mixFor(
+      false,
+      new Date(2026, 5, 15),
+      NO_BONUS,
+      TEN_PERCENT,
+      OWN,
+      true,
+    );
+    expect(own.employeePreTax).toBe(0);
+  });
+
+  it("takes each person's own job's pay in a household of two", async () => {
+    const ctx = await createTestCaller();
+    const { db } = ctx;
+    const people = [
+      { name: "Alex", salary: "100000" },
+      { name: "Sam", salary: "60000" },
+    ].map(async ({ name, salary }) => {
+      const personId = await seedPerson(db, name);
+      seedJob(db, personId, { annualSalary: salary });
+      const perfId = seedPerformanceAccount(db, { ownerPersonId: personId });
+      const id = db
+        .insert(sqliteSchema.contributionAccounts)
+        .values({
+          personId,
+          jobId: null,
+          isPayrollDeducted: true,
+          accountType: "401k",
+          parentCategory: "Retirement",
+          taxTreatment: "pre_tax",
+          employerMatchType: "none",
+          isActive: true,
+          performanceAccountId: perfId,
+        })
+        .returning({ id: sqliteSchema.contributionAccounts.id })
+        .get().id;
+      return { personId, perfId, id };
+    });
+    const [alex, sam] = [await people[0]!, await people[1]!];
+    const profileId = seedContributionProfile(db, {
+      name: "Two people",
+      contributionActiveFields: {
+        contributionAccounts: {
+          [String(alex.id)]: TEN_PERCENT,
+          [String(sam.id)]: TEN_PERCENT,
+        },
+        deductions: {},
+      },
+    });
+    db.delete(sqliteSchema.appSettings)
+      .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_CONTRIB_PROFILE_ID))
+      .run();
+    db.insert(sqliteSchema.appSettings)
+      .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId })
+      .run();
+    const mix = await loadContributionMix(
+      db as unknown as Db,
+      new Date(2026, 5, 15),
+    );
+    ctx.cleanup();
+    expect(mix.get(alex.perfId)!.employeePreTax).toBeCloseTo(10_000, 0);
+    expect(mix.get(sam.perfId)!.employeePreTax).toBeCloseTo(6_000, 0);
+    expect(
+      mix.get(sam.perfId)!.byPerson.get(sam.personId)!.employeePreTax,
+    ).toBeCloseTo(6_000, 0);
   });
 });

@@ -48,7 +48,8 @@ describe.skipIf(skipWithoutPostgres)("fresh install (PostgreSQL)", () => {
     const { db } = await import("@/lib/db");
     const callerFactory = createCallerFactory(appRouter);
     return {
-      caller: (session) => callerFactory({ db, session, demoSchema: null }),
+      caller: (session) =>
+        callerFactory({ db, session, source: { kind: "household" } }),
       count: async (table) => {
         const result = await admin.query<{ n: number }>(
           `SELECT count(*)::int AS n FROM public."${table}"`,

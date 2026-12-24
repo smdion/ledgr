@@ -89,6 +89,20 @@ describe("RecommendationsContent", () => {
     ).toBeInTheDocument();
   });
 
+  it("says under the advice whether its amount fits the monthly budget", async () => {
+    role = "viewer";
+    recommendations.splice(0, recommendations.length, {
+      ...rec("a", "First"),
+      budgetFit: { left: 1_500, shortBy: 400 },
+    });
+    await renderPage();
+    expect(
+      screen.getByText(
+        "Doesn't fit your monthly budget, which leaves $1,500.00 before savings goals: $400.00 short.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("later FOO steps sit under After that, not in the area cards", async () => {
     role = "viewer";
     recommendations.push({ ...rec("foo6", "Step six"), later: true });

@@ -27,11 +27,11 @@ export function GlidePathSection({
           Growth rate
         </h4>
         <span className="text-caption text-faint">by age</span>
-        <HelpTip text="The yearly growth rate the fixed-return plan assumes at each age: the growth rate table in Settings. The Simulation draws from the mix instead, unless Settings centres it on this table. On the Money Guy mix it grows at Money Guy's rates. Darker segments in the bar below mean a higher rate." />
+        <HelpTip text="The yearly growth rate the fixed-return plan assumes at each age: the growth rate table in Settings. The Simulation draws from the mix instead, unless Settings centres it on this table. Money Guy grows at Money Guy's rates, with Balanced's swings. Darker segments in the bar below mean a higher rate." />
         <RunBadge both={simulationCentred} />
         <div className="flex-1 border-t" />
       </div>
-      <div className="mb-2 grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-4">
+      <div className="mb-2 grid grid-cols-2 gap-x-4 text-sm @xl:grid-cols-4">
         <div>
           <span className="text-muted">Now</span>
           <div className="font-medium text-blue-600">

@@ -12,6 +12,8 @@ import {
 } from "@/lib/config/withdrawal-strategies";
 import { STRATEGY_LASTING_NOTE } from "@/lib/config/display-labels";
 import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyName } from "@/lib/config/withdrawal-strategy-names";
+import { PROFILE_PANEL_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import { recommendWithdrawalStrategy } from "@/lib/pure/retirement/withdrawal-strategy-recommendation";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
@@ -22,7 +24,7 @@ function UnknownStrategyNote({ storedKey }: { storedKey: string }) {
   return (
     <span className="text-caption text-amber-600">
       Your saved strategy (<code>{storedKey}</code>) isn&apos;t one Ledgr has
-      now; pick one.
+      now, so the plan runs {runningStrategyName(storedKey).label}. Pick one.
     </span>
   );
 }
@@ -73,12 +75,12 @@ export function StrategyPickerSection({
     mostlyTaxAdvantaged: false,
   });
   return (
-    <div className="grid grid-cols-1 gap-x-4 text-sm sm:grid-cols-3">
-      <div className="col-span-2">
+    <div className="grid grid-cols-1 gap-y-1 text-sm">
+      <div>
         <span className="text-muted">
           Strategy
           <HelpTip
-            text={`How annual spending is determined during retirement. Fixed Real: perfectly predictable income that never changes based on market performance. The others decide each year by their own rule — some adjust after market moves, Spending Decline steps down on a schedule — so your income varies year to year. ${STRATEGY_LASTING_NOTE} For every strategy, 'vs budget' compares spending with your Retirement budget. See Full Methodology for detailed guidance on when to use each strategy.`}
+            text={`How annual spending is determined during retirement. ${getStrategyMeta("fixed").label}: perfectly predictable income that never changes based on market performance. The others decide each year by their own rule — some adjust after market moves, Spending Decline steps down on a schedule — so your income varies year to year. ${STRATEGY_LASTING_NOTE} For every strategy, 'vs budget' compares spending with your Retirement budget. See Full Methodology for detailed guidance on when to use each strategy.`}
           />
         </span>
         <div className="font-medium">
@@ -131,7 +133,7 @@ export function StrategyChip({
 }) {
   const strategyMeta = storedStrategyConfig(settings.withdrawalStrategy);
   return (
-    <SettingChip label="Strategy">
+    <SettingChip label="Strategy" tip={PROFILE_PANEL_LABELS.tips.strategy}>
       {editable ? (
         <select
           aria-label="Strategy"

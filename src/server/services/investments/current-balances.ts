@@ -2,7 +2,7 @@
  * Current Balances: the most accurate balance per tracked account, part by part, with the
  * market day each feed's data is from. Read-only: nothing is written to a snapshot or Performance.
  */
-import { and, desc, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { addDays } from "@/lib/utils/date";
 import {
@@ -45,6 +45,7 @@ import { impliedUnitPrices } from "@/lib/pure/investments/fund-prices";
 import { CASH_LIKE_SECURITY_KINDS } from "@/lib/config/enum-values";
 import { loadTrackedAccountNames } from "@/server/data/account-names";
 import { readsOf } from "@/server/data/request-scope";
+import { getLastSnapshotRow } from "@/server/data/snapshot-rows";
 import {
   loadBalanceReports,
   loadHoldingHistory,
@@ -93,12 +94,7 @@ export async function computeCurrentBalances(
       loadLatestHoldings(db),
       loadBalanceReports(db),
       loadTrackedAccountNames(reads),
-      db
-        .select()
-        .from(schema.portfolioSnapshots)
-        .orderBy(desc(schema.portfolioSnapshots.snapshotDate))
-        .limit(1)
-        .then((r) => r[0] ?? null),
+      getLastSnapshotRow(db),
       // Included but matched to nothing: counted, never compared.
       db
         .select({

@@ -81,6 +81,7 @@ import { ASSET_CLASS_SOURCE_TAG_CONVERTERS } from "./v0113-asset-class-source";
 import { FI_RATE_CONVERTER, FI_RATE_TAG } from "./v0113-fi-rate";
 import { PUBLISHED_MIXES_TAG_CONVERTERS } from "./v0113-published-mixes";
 import { VANGUARD_RETURNS_TAG_CONVERTERS } from "./v0113-vanguard-returns";
+import { V0114_TAG_CONVERTERS } from "./v0114-converters";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -89,8 +90,7 @@ export type { ConverterResult, Reference } from "./converter-writes";
 export type DataConverter = {
   /** The tables it reads; one that doesn't exist reads as absent. */
   readonly tables: readonly string[];
-  /** Before the tag's SQL (it drops what the converter reads) or after it
-   *  (it adds what the converter writes). */
+  /** Before the tag's SQL (it drops what the converter reads) or after (it adds what it writes). */
   readonly runs: "beforeSql" | "afterSql";
   /** The tables it may insert into (grows) or delete from (shrinks): the
    *  runners refuse any other, and scripts/test-migration.sh allows these.
@@ -111,8 +111,7 @@ export type DataConverter = {
   readonly refusals?: Readonly<Record<string, RefusalText>>;
 };
 
-/** A tag's converter, or several that run in order, each over a fresh read
- *  of its tables. */
+/** A tag's converter, or several that run in order, each over a fresh read of its tables. */
 export type TagConverters = DataConverter | readonly DataConverter[];
 
 /** Migration tag → its converters, in journal order: the restore step runs
@@ -152,6 +151,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [FI_RATE_TAG]: FI_RATE_CONVERTER,
   ...PUBLISHED_MIXES_TAG_CONVERTERS,
   ...VANGUARD_RETURNS_TAG_CONVERTERS,
+  ...V0114_TAG_CONVERTERS,
 };
 
 type Phase = DataConverter["runs"];
@@ -210,8 +210,7 @@ export function tagConverters(
   return list;
 }
 
-/** A deep copy no converter can change in place: what it reads is input
- *  only, on every path. */
+/** A frozen deep copy: what a converter reads is input only, on every path. */
 function frozenCopy(rows: readonly unknown[]): unknown[] {
   const freeze = (v: unknown): unknown => {
     if (typeof v === "object" && v !== null && !Object.isFrozen(v)) {

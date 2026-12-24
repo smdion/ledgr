@@ -52,6 +52,7 @@ import {
   type LedgerHousehold,
   type LedgerInputOptions,
 } from "../../fixtures/engine-ledgers/load";
+import { noteTexts } from "../../helpers/note-texts";
 
 const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
 const GAP_YEARS = `v0.11 Engine "Gap years use the one solver and the one deduction function"`;
@@ -290,7 +291,9 @@ describe("answer key: engine ledger H6 (penalty priced in the gross-up)", () => 
       .filter((y) => y.phase === "decumulation" && y.unmetNeedMaterial)
       .map((y) => y.year);
     expect(short).toEqual([]);
-    expect(early.flatMap((y) => y.warnings).join()).not.toMatch(/unmet/);
+    expect(noteTexts(early.flatMap((y) => y.warnings)).join()).not.toMatch(
+      /unmet/,
+    );
   });
 
   it("engine/H6 [ENG-01] every ledger row 2026–2036", () => {

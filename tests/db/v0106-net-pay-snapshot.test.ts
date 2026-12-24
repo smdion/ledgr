@@ -16,7 +16,7 @@ import {
   tagConverters,
 } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import pgJournal from "../../drizzle/meta/_journal.json";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   JOBS,

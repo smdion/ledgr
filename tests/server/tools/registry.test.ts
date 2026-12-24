@@ -66,7 +66,7 @@ async function contextFor(
 ): Promise<Context> {
   const { rawDb, cleanup } = await createTestCaller(session);
   cleanups.push(cleanup);
-  return { db: rawDb, session, demoSchema: null, ...extra };
+  return { db: rawDb, session, source: { kind: "household" }, ...extra };
 }
 
 /** One call's outcome. */

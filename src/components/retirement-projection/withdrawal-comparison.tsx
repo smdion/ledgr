@@ -2,17 +2,21 @@
 
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import { strategySummary } from "@/lib/pure/retirement/strategy-summary";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { viewDeflator } from "@/lib/pure/simulation/dollars";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { strategyRunNote } from "@/lib/config/display-labels/glide-path-names";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";
 import { simulationToneClass } from "@/lib/config/simulation-bar";
-import { STABILITY_TIP } from "@/lib/config/display-labels/simulation-results";
+import {
+  STABILITY_TIP,
+  comparisonRunWords,
+} from "@/lib/config/display-labels/simulation-results";
 import {
   strategyChartRows,
   type ChartMetric,
@@ -41,7 +45,7 @@ type Props = {
   dollarMode: DollarBasis;
   people: readonly PlanPerson[];
   onDollarModeChange: (mode: DollarBasis) => void;
-  inflationRate: number;
+  annualInflation: number;
   analyzerInput?: AnalyzerInput;
 };
 
@@ -50,7 +54,7 @@ export function WithdrawalComparisonCard({
   dollarMode,
   people,
   onDollarModeChange,
-  inflationRate,
+  annualInflation,
   analyzerInput,
 }: Props) {
   const { strategies, activeStrategy, presetLabel, notConfigured, notes } =
@@ -64,17 +68,15 @@ export function WithdrawalComparisonCard({
   );
 
   if (strategies.length === 0) return null;
+  const comparisonRun = comparisonRunWords(comparison.run.taxMode);
 
-  const deflator = flatDeflator(comparison.asOfYear, inflationRate);
-  const deflate = (value: number, year: number) =>
-    dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
-
+  const deflate = viewDeflator(dollarMode, { ...comparison, annualInflation });
   const chartData = strategyChartRows(strategies, chartMetric, deflate);
 
   return (
     <Card
       title="Withdrawal Strategy Comparison"
-      subtitle={`Comparing ${strategies.length} strategies from ${strategies[0]?.yearByYear[0]?.year ?? "retirement"} · ${notConfigured ? SIMULATION_NOT_CONFIGURED_MESSAGE[notConfigured] : "Success % via simulation"}`}
+      subtitle={`Comparing ${strategies.length} strategies from ${strategies[0]?.yearByYear[0]?.year ?? "retirement"} · ${notConfigured ? SIMULATION_NOT_CONFIGURED_MESSAGE[notConfigured] : `Success % via simulation, ${comparisonRun}`}`}
       className="mb-6"
       isCollapsible
       isDefaultOpen={true}
@@ -90,182 +92,149 @@ export function WithdrawalComparisonCard({
     >
       {presetLabel && (
         <p className="text-caption text-faint mb-1">
-          Success and stability use the {presetLabel} mix, the one the
-          Simulation runs on.
+          {strategyRunNote(presetLabel, comparison.presetKey)}
         </p>
       )}
       <EngineWarnings warnings={notes} />
-      {
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-faint border-b">
-                <th className="py-1.5 pr-2 text-left font-medium">Strategy</th>
-                <th className="px-2 py-1.5 text-right font-medium">
-                  Falls Short
-                </th>
-                <th className="px-2 py-1.5 text-right font-medium">
-                  <span title="Every retirement year funded through the end of the projection (200 simulations)">
-                    Success
-                  </span>
-                </th>
-                <th className="px-2 py-1.5 text-right font-medium">
-                  <span title={STABILITY_TIP.strategy}>Stab. (Strat)</span>
-                </th>
-                <th className="px-2 py-1.5 text-right font-medium">
-                  <span title={STABILITY_TIP.budget}>Stab. (Budget)</span>
-                </th>
-                <th className="px-2 py-1.5 text-right font-medium">
-                  <span title="What you spend in the first retirement year, Social Security included">
-                    Spend yr 1
-                  </span>
-                </th>
-                <th className="px-2 py-1.5 text-right font-medium">
-                  <span title="What you spend on average a year, Social Security included">
-                    Spend avg
-                  </span>
-                </th>
-                <th className="px-2 py-1.5 text-right font-medium">
-                  <span title="Withdrawn from the portfolio in the first retirement year — strategies with Social Security on top withdraw more than ones it comes out of">
-                    Year 1
-                  </span>
-                </th>
-                <th className="px-2 py-1.5 text-right font-medium">Avg/yr</th>
-                <th className="px-2 py-1.5 text-right font-medium">Min/yr</th>
-                <th className="px-2 py-1.5 text-right font-medium">Max/yr</th>
-                <th className="py-1.5 pl-2 text-right font-medium">Legacy</th>
-              </tr>
-            </thead>
-            <tbody>
-              {strategies.map((s, i) => {
-                const isActive = s.strategy === activeStrategy;
-                return (
-                  <tr
-                    key={s.strategy}
-                    className={`border-b ${isActive ? "bg-blue-900/20" : ""}`}
-                  >
-                    <td className="py-1.5 pr-2">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className="inline-block h-2 w-2 flex-shrink-0 rounded-full"
-                          style={{
-                            backgroundColor:
-                              STRATEGY_COMPARISON_COLORS[
-                                i % STRATEGY_COMPARISON_COLORS.length
-                              ],
-                          }}
-                        />
-                        <span
-                          className={`text-primary ${isActive ? "font-semibold" : ""}`}
-                        >
-                          {s.shortLabel}
-                          {isActive && (
-                            <span className="text-micro ml-1 text-blue-400">
-                              (active)
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="text-faint px-2 py-1.5 text-right tabular-nums">
-                      {s.failureYear != null ? (
-                        <span
-                          title={`${planYear(s.failureYear, people).label}: ${
-                            s.failureReason === "depleted"
-                              ? "Retirement money runs out"
-                              : s.failureReason === "penaltyGap"
-                                ? "Money locked by early-withdrawal penalties"
-                                : "Spending can't be fully funded"
-                          }`}
-                        >
-                          {s.failureYear}
-                        </span>
-                      ) : (
-                        <span className="text-green-400">Never</span>
-                      )}
-                    </td>
-                    <td className="px-2 py-1.5 text-right tabular-nums">
-                      {s.successRate !== null ? (
-                        <span
-                          className={
-                            simulationToneClass(s.successRate).tableText
-                          }
-                        >
-                          {formatSuccessPercent(s.successRate)}
-                        </span>
-                      ) : (
-                        <span className="text-faint">—</span>
-                      )}
-                    </td>
-                    <td className="px-2 py-1.5 text-right tabular-nums">
-                      {s.spendingStabilityRate !== null ? (
-                        <span
-                          className={
-                            simulationToneClass(s.spendingStabilityRate)
-                              .tableText
-                          }
-                        >
-                          {formatSuccessPercent(s.spendingStabilityRate)}
-                        </span>
-                      ) : (
-                        <span className="text-faint">—</span>
-                      )}
-                    </td>
-                    <td className="px-2 py-1.5 text-right tabular-nums">
-                      {s.budgetStabilityRate !== null ? (
-                        <span
-                          className={
-                            simulationToneClass(s.budgetStabilityRate).tableText
-                          }
-                        >
-                          {formatSuccessPercent(s.budgetStabilityRate)}
-                        </span>
-                      ) : (
-                        <span className="text-faint">—</span>
-                      )}
-                    </td>
-                    <td className="px-2 py-1.5 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).year1Spending,
-                      )}
-                    </td>
-                    <td className="px-2 py-1.5 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).avgSpending,
-                      )}
-                    </td>
-                    <td className="text-faint px-2 py-1.5 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).year1Withdrawal,
-                      )}
-                    </td>
-                    <td className="text-faint px-2 py-1.5 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).avgWithdrawal,
-                      )}
-                    </td>
-                    <td className="text-faint px-2 py-1.5 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).minWithdrawal,
-                      )}
-                    </td>
-                    <td className="text-faint px-2 py-1.5 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).maxWithdrawal,
-                      )}
-                    </td>
-                    <td className="text-faint py-1.5 pl-2 text-right tabular-nums">
-                      {formatCurrency(
-                        strategySummary(s.yearByYear, deflate).legacy,
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      }
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="text-faint border-b">
+              <th className="py-1.5 pr-2 text-left font-medium">Strategy</th>
+              <th className="px-2 py-1.5 text-right font-medium">
+                Falls Short
+              </th>
+              <th className="px-2 py-1.5 text-right font-medium">
+                <span
+                  title={`Every retirement year funded through the end of the projection (${comparisonRun})`}
+                >
+                  Success
+                </span>
+              </th>
+              <th className="px-2 py-1.5 text-right font-medium">
+                <span title={STABILITY_TIP}>Stab. (Budget)</span>
+              </th>
+              <th className="px-2 py-1.5 text-right font-medium">
+                <span title="What you spend in the first retirement year, Social Security included">
+                  Spend yr 1
+                </span>
+              </th>
+              <th className="px-2 py-1.5 text-right font-medium">
+                <span title="What you spend on average a year, Social Security included">
+                  Spend avg
+                </span>
+              </th>
+              <th className="px-2 py-1.5 text-right font-medium">
+                <span title="Withdrawn from the portfolio in the first retirement year — strategies with Social Security on top withdraw more than ones it comes out of">
+                  Year 1
+                </span>
+              </th>
+              <th className="px-2 py-1.5 text-right font-medium">Avg/yr</th>
+              <th className="px-2 py-1.5 text-right font-medium">Min/yr</th>
+              <th className="px-2 py-1.5 text-right font-medium">Max/yr</th>
+              <th className="py-1.5 pl-2 text-right font-medium">Legacy</th>
+            </tr>
+          </thead>
+          <tbody>
+            {strategies.map((s, i) => {
+              const isActive = s.strategy === activeStrategy;
+              const summary = strategySummary(s.yearByYear, deflate);
+              return (
+                <tr
+                  key={s.strategy}
+                  className={`border-b ${isActive ? "bg-blue-900/20" : ""}`}
+                >
+                  <td className="py-1.5 pr-2">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className="inline-block h-2 w-2 flex-shrink-0 rounded-full"
+                        style={{
+                          backgroundColor:
+                            STRATEGY_COMPARISON_COLORS[
+                              i % STRATEGY_COMPARISON_COLORS.length
+                            ],
+                        }}
+                      />
+                      <span
+                        className={`text-primary ${isActive ? "font-semibold" : ""}`}
+                      >
+                        {s.shortLabel}
+                        {isActive && (
+                          <span className="text-micro ml-1 text-blue-400">
+                            (active)
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="text-faint px-2 py-1.5 text-right tabular-nums">
+                    {s.failureYear != null ? (
+                      <span
+                        title={`${planYear(s.failureYear, people).label}: ${
+                          s.failureReason === "depleted"
+                            ? "Retirement money runs out"
+                            : s.failureReason === "penaltyGap"
+                              ? "Money locked by early-withdrawal penalties"
+                              : "Spending can't be fully funded"
+                        }`}
+                      >
+                        {s.failureYear}
+                      </span>
+                    ) : (
+                      <span className="text-green-400">Never</span>
+                    )}
+                  </td>
+                  <td className="px-2 py-1.5 text-right tabular-nums">
+                    {s.successRate !== null ? (
+                      <span
+                        className={simulationToneClass(s.successRate).tableText}
+                      >
+                        {formatSuccessPercent(s.successRate)}
+                      </span>
+                    ) : (
+                      <span className="text-faint">—</span>
+                    )}
+                  </td>
+                  <td className="px-2 py-1.5 text-right tabular-nums">
+                    {s.budgetStabilityRate !== null ? (
+                      <span
+                        className={
+                          simulationToneClass(s.budgetStabilityRate).tableText
+                        }
+                      >
+                        {formatSuccessPercent(s.budgetStabilityRate)}
+                      </span>
+                    ) : (
+                      <span className="text-faint">—</span>
+                    )}
+                  </td>
+                  <td className="px-2 py-1.5 text-right tabular-nums">
+                    {formatCurrency(summary.year1Spending)}
+                  </td>
+                  <td className="px-2 py-1.5 text-right tabular-nums">
+                    {formatCurrency(summary.avgSpending)}
+                  </td>
+                  <td className="text-faint px-2 py-1.5 text-right tabular-nums">
+                    {formatCurrency(summary.year1Withdrawal)}
+                  </td>
+                  <td className="text-faint px-2 py-1.5 text-right tabular-nums">
+                    {formatCurrency(summary.avgWithdrawal)}
+                  </td>
+                  <td className="text-faint px-2 py-1.5 text-right tabular-nums">
+                    {formatCurrency(summary.minWithdrawal)}
+                  </td>
+                  <td className="text-faint px-2 py-1.5 text-right tabular-nums">
+                    {formatCurrency(summary.maxWithdrawal)}
+                  </td>
+                  <td className="text-faint py-1.5 pl-2 text-right tabular-nums">
+                    {formatCurrency(summary.legacy)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
       <StrategyComparisonChart
         chartMetric={chartMetric}

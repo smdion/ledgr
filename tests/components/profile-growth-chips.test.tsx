@@ -41,6 +41,7 @@ const model: ProfileGrowthModel = {
   },
   notes: [],
   revision: "r",
+  returns: { source: "history", unusedBecause: null },
 };
 
 const CARD = "/profiles?tab=retirement#growth-and-glide-path";
@@ -65,12 +66,17 @@ beforeEach(() => {
 });
 
 describe("ProfileGrowthChips", () => {
-  it("reads as one Mix chip naming the mix and its stock share now", () => {
+  it("reads as a Mix chip naming the mix and its stock share now, and a Returns chip", () => {
     render(<Chips editable={false} />);
     expect(screen.getByText("Mix")).toBeTruthy();
-    expect(screen.getByTestId("tip")).toHaveTextContent(
-      "The Fixed-return plan grows at your growth rate table.",
+    const [mixTip, returnsTip] = screen.getAllByTestId("tip");
+    expect(mixTip).toHaveTextContent(
+      "The Fixed-return plan grows at your Growth rates.",
     );
+    expect(returnsTip).toHaveTextContent(
+      "The Fixed-return plan doesn't use this.",
+    );
+    expect(screen.getByText("Market history (1961–2026)")).toBeTruthy();
     expect(
       screen.getByText(`${name.conservative} · 63% stocks now`),
     ).toBeTruthy();
@@ -127,6 +133,29 @@ describe("ProfileGrowthChips while editing", () => {
         ]),
       ),
     );
+  });
+
+  it("offers the two returns and saves a pick to the profile; greys them while the run doesn't take them", () => {
+    const view = edit();
+    const returns = screen.getByRole("combobox", { name: "Returns" });
+    expect(returns).toHaveValue("history");
+    expect(
+      Array.from(returns.querySelectorAll("option")).map((o) => o.textContent),
+    ).toEqual(["Market history (1961–2026)", "Vanguard's forecast"]);
+    fireEvent.change(returns, { target: { value: "forecast" } });
+    expect(mutationCalls("growthModel.setReturnSource")).toEqual([
+      { retirementProfileId: 3, returnSource: "forecast" },
+    ]);
+    view.unmount();
+    setQuery("growthModel.get", {
+      ...model,
+      returns: { source: "history", unusedBecause: "centred" },
+    });
+    edit();
+    expect(screen.getByRole("combobox", { name: "Returns" })).toBeDisabled();
+    expect(
+      screen.getByText(/the Simulation is centred on your Growth rates/),
+    ).toBeTruthy();
   });
 
   it("links Custom's rows to the profile when Custom is the pick", () => {

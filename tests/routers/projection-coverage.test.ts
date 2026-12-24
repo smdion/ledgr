@@ -27,6 +27,7 @@ import {
   seedFirstProfileWithRaise,
   seedAppSetting,
   adminSession,
+  createViewerSessionWithPermissions,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -42,6 +43,7 @@ import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
 import { ruleRateAtAge } from "@/lib/pure/simulation/growth-rule";
 import { interpolateAllocations } from "@/lib/pure/simulation/random";
+import * as simpleTaxModule from "@/lib/pure/tax/simple-tax-mode";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 
 const createTestCaller = createTestCallerFor({
@@ -63,6 +65,8 @@ vi.mock("@/lib/budget-api", () => ({
 // keeps each run's engine input for the cases that compare a lever's rates.
 const mcRuns = vi.hoisted(() => ({
   count: 0,
+  /** Each run's asked-for trial count, before the cap below. */
+  trialCounts: [] as number[],
   engineInputs: [] as {
     retirementYear: number;
     returnRates: { label: string; rate: number }[];
@@ -84,6 +88,7 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
       input: Parameters<typeof calculateMonteCarlo>[0],
     ) => {
       mcRuns.count++;
+      mcRuns.trialCounts.push(input.numTrials);
       mcRuns.engineInputs.push(input.engineInput);
       mcRuns.glidePaths.push(input.glidePath);
       return calculateMonteCarlo({
@@ -224,7 +229,6 @@ function seedFullProjectionData(
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       spendingRaise: "0.025",
-      withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
@@ -457,7 +461,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
       });
 
       // The client's routing mode wins over the household setting; the
-      // withdrawal rate always comes from retirement_settings (4%).
+      // withdrawal rate is always the profile's FI rate (the default 4%).
       const retired = rows.filter((r) => r.phase === "decumulation");
       expect(retired.length).toBeGreaterThan(0);
       for (const r of retired) {
@@ -496,7 +500,6 @@ describe("projection router — computeProjection edge cases (continued)", () =>
           personId,
           returnAfterRetirement: "0.05",
           annualInflation: "0.03",
-          withdrawalRate: "0.04",
           taxMultiplier: "1.0",
           grossUpForTaxes: true,
           withdrawalStrategy: "fixed",
@@ -741,7 +744,8 @@ describe("projection router — computeSimulation", () => {
     // .0033229; the pair's covariance 1.1 × 1.04 × (e^(−.2 × .0093705) − 1)
     // = −.0021420; variance .55184 × .0324 + .066122 × .0036 + 2 × .74286 ×
     // .25714 × −.0021420 = .017299, so 13.153%. Not Σ w·σ at the next
-    // waypoint (.4 × 18% + .6 × 6% = 10.8%).
+    // waypoint (.4 × 18% + .6 × 6% = 10.8%). Both are above inflation; the screen adds the plan's
+    // 3%: 1.08457 × 1.03 − 1 = 11.711%, and 1.03 × 13.153% = 13.548%.
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
@@ -756,8 +760,8 @@ describe("projection router — computeSimulation", () => {
       const shown = response.simulationInputs!;
       expect(shown.currentAge).toBe(35);
       expect(shown.currentAllocation[1]).toBeCloseTo(0.742857, 5);
-      expect(shown.blendedReturn).toBeCloseTo(0.084571, 5);
-      expect(shown.blendedVol).toBeCloseTo(0.13153, 4);
+      expect(shown.blendedReturn).toBeCloseTo(1.084571 * 1.03 - 1, 5);
+      expect(shown.blendedVol).toBeCloseTo(0.13153 * 1.03, 4);
     } finally {
       cleanup();
     }
@@ -1526,8 +1530,8 @@ describe("projection router — computeStrategyComparison", () => {
         fixedOf(latest).endRetirementBalance,
       );
       // Today's dollars start at the as-of year, the snapshot's, not the clock's.
-      assert("asOfYear" in latest);
-      expect(latest.asOfYear).toBe(2025);
+      assert("planStart" in latest);
+      expect(latest.planStart.year).toBe(2025);
     } finally {
       cleanup();
     }
@@ -1610,6 +1614,42 @@ describe("projection router — computeStrategyComparison cache", () => {
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(2);
     } finally {
+      cleanup();
+    }
+  }, 30000);
+
+  it("in Simple, a change to the Simple input alone misses the cache, and the response names its run", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    const real = simpleTaxModule.toSimpleTaxMode;
+    const spy = vi.spyOn(simpleTaxModule, "toSimpleTaxMode");
+    try {
+      seedFullProjectionData(db);
+      seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
+      await caller.projection.updateSimulationRunSettings({
+        taxMode: "simple",
+      });
+
+      const first = await caller.projection.computeStrategyComparison();
+      assert("run" in first);
+      expect(first.run).toEqual({ taxMode: "simple" });
+      // The plan's own input is unchanged; only Simple's pot is $1,000 larger.
+      spy.mockImplementation((input, parts) =>
+        real(input, {
+          ...parts,
+          retirementBuckets: {
+            ...parts.retirementBuckets,
+            preTax: parts.retirementBuckets.preTax + 1000,
+          },
+        }),
+      );
+      await caller.projection.computeStrategyComparison();
+
+      const rows = db.select().from(schema.projectionCache).all();
+      expect(rows).toHaveLength(2);
+    } finally {
+      spy.mockRestore();
       cleanup();
     }
   }, 30000);
@@ -1777,7 +1817,6 @@ describe("projection router — computeProjection edge cases", () => {
           personId: person1Id,
           returnAfterRetirement: "0.05",
           annualInflation: "0.03",
-          withdrawalRate: "0.04",
           taxMultiplier: "1.0",
           grossUpForTaxes: true,
           withdrawalStrategy: "fixed",
@@ -2863,7 +2902,6 @@ function seedDefaultMcPreset(db: BetterSQLite3Database<typeof sqliteSchema>) {
     .values({
       key: "default",
       label: "Moderate",
-      defaultTrials: 1000,
       sortOrder: 0,
       isActive: true,
     })
@@ -2874,7 +2912,8 @@ function seedDefaultMcPreset(db: BetterSQLite3Database<typeof sqliteSchema>) {
 describe("projection router — computeCoastFireSimulation cache", () => {
   fewTrialsForCacheTests();
 
-  it("a second identical call is served from cache (same result, one cache row)", async () => {
+  // A search keeps its answer and each age it ran whole; a second call adds no row.
+  it("a second identical call is served from cache (same result, no new cache row)", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
@@ -2884,13 +2923,14 @@ describe("projection router — computeCoastFireSimulation cache", () => {
 
       const first = await caller.projection.computeCoastFireSimulation({});
       const runsAfterFirst = mcRuns.count;
+      const rowsAfterFirst = db.select().from(schema.projectionCache).all();
       const second = await caller.projection.computeCoastFireSimulation({});
 
       expect(second.result).toEqual(first.result);
       expect(runsAfterFirst).toBeGreaterThan(0);
       expect(mcRuns.count).toBe(runsAfterFirst);
       const rows = db.select().from(schema.projectionCache).all();
-      expect(rows).toHaveLength(1);
+      expect(rows).toHaveLength(rowsAfterFirst.length);
     } finally {
       cleanup();
     }
@@ -2906,8 +2946,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
 
       await caller.projection.computeCoastFireSimulation({});
       const before = db.select().from(schema.projectionCache).all();
-      expect(before).toHaveLength(1);
-      const computedAtBefore = before[0]!.computedAt;
+      expect(before.length).toBeGreaterThan(0);
       const runsBefore = mcRuns.count;
 
       await caller.projection.computeCoastFireSimulation({
@@ -2915,10 +2954,13 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       });
 
       const after = db.select().from(schema.projectionCache).all();
-      expect(after).toHaveLength(1);
-      expect(after[0]!.computedAt.getTime()).toBeGreaterThanOrEqual(
-        computedAtBefore.getTime(),
-      );
+      expect(after).toHaveLength(before.length);
+      for (const row of after) {
+        const old = before.find((b) => b.inputHash === row.inputHash);
+        expect(row.computedAt.getTime()).toBeGreaterThanOrEqual(
+          old!.computedAt.getTime(),
+        );
+      }
       expect(mcRuns.count).toBeGreaterThan(runsBefore);
     } finally {
       cleanup();
@@ -2958,6 +3000,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
 
       const real = await caller.projection.computeCoastFireSimulation({});
       const runsAfterReal = mcRuns.count;
+      const rowsAfterReal = db.select().from(schema.projectionCache).all();
       const peeked = await caller.projection.computeCoastFireSimulation({
         peekOnly: true,
       });
@@ -2966,9 +3009,153 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       expect(peeked.computedAt).not.toBeNull();
       expect(mcRuns.count).toBe(runsAfterReal);
       const rows = db.select().from(schema.projectionCache).all();
-      expect(rows).toHaveLength(1);
+      expect(rows).toHaveLength(rowsAfterReal.length);
     } finally {
       cleanup();
+    }
+  });
+});
+
+describe("projection router — the saved Trials and Tax Mode feed every Simulation", () => {
+  function seedSimulation(db: BetterSQLite3Database<typeof sqliteSchema>) {
+    seedFullProjectionData(db);
+    seedAssetClasses(db);
+    seedCorrelations(db);
+    seedGlidePath(db);
+    mcRuns.trialCounts = [];
+  }
+  const runsFrom = (index: number) => [
+    ...new Set(mcRuns.trialCounts.slice(index)),
+  ];
+
+  it("never saved: the page's run, Coast FIRE and an age check all run 500 trials on Advanced", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedSimulation(db);
+      const run = await caller.projection.computeSimulation({});
+      expect(run.simulationInputs?.taxMode).toBe("advanced");
+      await caller.projection.computeCoastFireSimulation({});
+      await caller.projection.computeCoastFireProbe({ probeAge: 50 });
+      expect(runsFrom(0)).toEqual([500]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("two saves merge, and every Simulation and the reading follow them", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedSimulation(db);
+      await caller.projection.updateSimulationRunSettings({ numTrials: 1000 });
+      await caller.projection.updateSimulationRunSettings({
+        taxMode: "simple",
+      });
+      const run = await caller.projection.computeSimulation({});
+      expect(run.simulationInputs?.taxMode).toBe("simple");
+      expect(run.result?.numTrials).toBeDefined();
+      const verdict = await caller.projection.readings.getPlanVerdict({});
+      expect(verdict.run.status).toBe("ran");
+      await caller.projection.computeCoastFireSimulation({});
+      await caller.projection.computeCoastFireProbe({ probeAge: 50 });
+      expect(runsFrom(0)).toEqual([1000]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("Coast FIRE's search runs again at a new trial count, and reads its cache at the same one", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedSimulation(db);
+      await caller.projection.computeCoastFireSimulation({});
+      const runsAt500 = mcRuns.count;
+      await caller.projection.computeCoastFireSimulation({});
+      expect(mcRuns.count).toBe(runsAt500);
+      const before = mcRuns.trialCounts.length;
+      await caller.projection.updateSimulationRunSettings({ numTrials: 2500 });
+      const again = await caller.projection.computeCoastFireSimulation({});
+      expect(again.result).not.toBeNull();
+      expect(runsFrom(before)).toEqual([2500]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("Coast FIRE in Simple runs retirement money as one tax-free pot, as the page's run does", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedSimulation(db);
+      const filingStatus = () =>
+        (mcRuns.engineInputs.at(-1) as Record<string, unknown>).filingStatus;
+      await caller.projection.computeCoastFireProbe({ probeAge: 50 });
+      expect(filingStatus()).toBeDefined();
+      await caller.projection.updateSimulationRunSettings({
+        taxMode: "simple",
+      });
+      // Simple's pot pays no table-based tax: it files no return.
+      await caller.projection.computeCoastFireProbe({ probeAge: 50 });
+      expect(filingStatus()).toBeUndefined();
+      await caller.projection.computeSimulation({});
+      expect(filingStatus()).toBeUndefined();
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("the strategy comparison keeps its 200 trials and follows the saved Tax Mode", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedSimulation(db);
+      const comparisonFilings = () =>
+        mcRuns.engineInputs
+          .filter((_, i) => mcRuns.trialCounts[i] === 200)
+          .map((e) => (e as Record<string, unknown>).filingStatus);
+      mcRuns.engineInputs = [];
+      await caller.projection.computeStrategyComparison();
+      expect(runsFrom(0)).toEqual([200]);
+      expect(comparisonFilings().length).toBeGreaterThan(0);
+      expect(comparisonFilings().every((f) => f !== undefined)).toBe(true);
+
+      await caller.projection.updateSimulationRunSettings({
+        taxMode: "simple",
+      });
+      mcRuns.trialCounts = [];
+      mcRuns.engineInputs = [];
+      await caller.projection.computeStrategyComparison();
+      expect(runsFrom(0)).toEqual([200]);
+      expect(comparisonFilings().length).toBeGreaterThan(0);
+      expect(comparisonFilings().every((f) => f === undefined)).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("only someone with the scenario permission saves them, as the Simulation's other settings", async () => {
+    const viewer = await createTestCaller(
+      createViewerSessionWithPermissions([]),
+    );
+    const editor = await createTestCaller(
+      createViewerSessionWithPermissions(["scenario"]),
+    );
+    try {
+      await expect(
+        viewer.caller.projection.updateSimulationRunSettings({
+          numTrials: 1000,
+        }),
+      ).rejects.toThrow(/permission/i);
+      await expect(
+        editor.caller.projection.updateSimulationRunSettings({
+          numTrials: 1000,
+        }),
+      ).resolves.toMatchObject({ numTrials: 1000 });
+      await expect(
+        editor.caller.projection.updateSimulationRunSettings({
+          numTrials: 750,
+        } as never),
+      ).rejects.toThrow();
+    } finally {
+      viewer.cleanup();
+      editor.cleanup();
     }
   });
 });

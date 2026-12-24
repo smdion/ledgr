@@ -725,7 +725,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     returnAfterRetirement: "0.05",
     annualInflation: "0.025",
     salaryAnnualIncrease: "0",
-    withdrawalRate: "0.035",
+    fiRate: "0.035",
     withdrawalStrategy: "rmd_spending",
     socialSecurityMonthly: "2000",
     ssStartAge: 70,
@@ -784,28 +784,24 @@ export const recentlyRetiredProfile: DemoProfile = {
 
   propertyTaxes: [
     {
-      loanName: "Primary Residence",
       year: 2022,
       assessedValue: "520000",
       taxAmount: "5800",
       note: null,
     },
     {
-      loanName: "Primary Residence",
       year: 2023,
       assessedValue: "545000",
       taxAmount: "6100",
       note: null,
     },
     {
-      loanName: "Primary Residence",
       year: 2024,
       assessedValue: "565000",
       taxAmount: "6350",
       note: null,
     },
     {
-      loanName: "Primary Residence",
       year: 2025,
       assessedValue: "585000",
       taxAmount: "6550",

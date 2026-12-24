@@ -9,8 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { formatCurrency } from "@/lib/utils/format";
-import { DEFAULT_INFLATION_RATE } from "@/lib/constants";
-import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { viewDeflator } from "@/lib/pure/simulation/dollars";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { BulkRothBasisForm } from "./tax-buckets-bulk-basis";
 import { TaxBucketKpis, TaxBucketSummary } from "./tax-buckets-sections";
@@ -42,20 +41,16 @@ export function TaxBucketsContent() {
     projection,
   } = useTaxBucketsProjection(view, setShowBulkBasis);
 
-  // Today's $ deflates from the as-of year, the engine's year 0.
-  const { annualInflation, asOfYear } = projectionQuery.data ?? {};
-  const inflationRate =
-    annualInflation != null ? Number(annualInflation) : DEFAULT_INFLATION_RATE;
-  const deflate = (amount: number) =>
-    dollarMode === "nominal" || !projection?.transitionYear
-      ? amount
-      : toTodaysDollars(
-          amount,
-          projection.transitionYear,
-          runDeflator(asOfYear, inflationRate),
-        );
+  // The last working year's closing balances; today's when retirement starts this year.
+  const deflate = viewDeflator(dollarMode, projectionQuery.data?.prices);
   const fmt = (amount: number) =>
-    formatCurrency(view === "atRetirement" ? deflate(amount) : amount);
+    formatCurrency(
+      view === "atRetirement" &&
+        projection?.transitionYear &&
+        !projection.retirementStartsThisYear
+        ? deflate(amount, projection.transitionYear, "end")
+        : amount,
+    );
 
   // No data and no error: the query is paused (offline), still waiting.
   if (queryPending(breakdown) || !data) {

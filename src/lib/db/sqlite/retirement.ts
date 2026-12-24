@@ -10,7 +10,6 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { decimalText } from "../sqlite-decimal";
 
-import { DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import { contributionProfiles, salaryProfiles } from "./contribution-profiles";
 import { people } from "./people";
@@ -34,9 +33,6 @@ export const retirementSettings = sqliteTable(
     annualInflation: decimalText("annual_inflation").notNull(),
     spendingRaise: decimalText("post_retirement_inflation"),
     salaryCap: decimalText("salary_cap"),
-    withdrawalRate: decimalText("withdrawal_rate")
-      .notNull()
-      .default(DEFAULT_WITHDRAWAL_RATE.toString()),
     taxMultiplier: decimalText("tax_multiplier").notNull().default("1.0"),
     grossUpForTaxes: integer("gross_up_for_taxes", { mode: "boolean" })
       .notNull()
@@ -147,8 +143,7 @@ export const retirementSettings = sqliteTable(
       .notNull()
       .default(false),
     /** How far smoothing may raise the effective conversion target above `rothBracketTarget` /
-     *  `rothConversionTarget`; never lowers it. Null = not set: the UI seeds it from the current
-     *  `rothBracketTarget`, not a hardcoded value. */
+     *  `rothConversionTarget`; never lowers it. Null = follows the year's `rothBracketTarget`. */
     rmdSmoothingMaxBracketTarget: decimalText(
       "rmd_smoothing_max_bracket_target",
     ),
@@ -272,35 +267,3 @@ export const projectionOverrides = sqliteTable(
     uniqueIndex("projection_overrides_type_idx").on(table.overrideType),
   ],
 );
-
-export const retirementScenarios = sqliteTable("retirement_scenarios", {
-  id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-  name: text("name").notNull(),
-  withdrawalRate: decimalText("withdrawal_rate").notNull(),
-  targetAnnualIncome: decimalText("target_annual_income").notNull(),
-  annualInflation: decimalText("annual_inflation").notNull(),
-  distributionTaxRateTraditional: decimalText(
-    "distribution_tax_rate_traditional",
-  )
-    .notNull()
-    .default("0.22"),
-  distributionTaxRateRoth: decimalText("distribution_tax_rate_roth")
-    .notNull()
-    .default("0"),
-  distributionTaxRateHsa: decimalText("distribution_tax_rate_hsa")
-    .notNull()
-    .default("0"),
-  distributionTaxRateBrokerage: decimalText("distribution_tax_rate_brokerage")
-    .notNull()
-    .default("0.15"),
-  isLtBrokerageEnabled: integer("is_lt_brokerage_enabled", { mode: "boolean" })
-    .notNull()
-    .default(true),
-  ltBrokerageAnnualContribution: decimalText("lt_brokerage_annual_contribution")
-    .notNull()
-    .default("0"),
-  isSelected: integer("is_selected", { mode: "boolean" })
-    .notNull()
-    .default(false),
-  notes: text("notes"),
-});

@@ -179,12 +179,13 @@ function holdPlans(
       pid,
       Math.max(0, catchup - catchupAt(Math.min(kept, most))),
     );
-    // The person's configured money in the same limit group at their other employers (as
-    // configured, so the result doesn't depend on which employer this pass reaches first).
+    // The person's configured money in the same limit group at their other employers still paying
+    // (as configured, so the result doesn't depend on which employer this pass reaches first).
     const elsewhere = rows.reduce(
       (sum, r, j) =>
         r.personId === pid &&
         !index.includes(j) &&
+        !isAlreadyIn(r) &&
         getLimitGroup(r.accountType) === getLimitGroup(first.accountType)
           ? sum + configuredEmployee(r)
           : sum,

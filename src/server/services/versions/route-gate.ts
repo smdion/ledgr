@@ -2,22 +2,26 @@
  *  middleware does: this is their gate, `versionProcedure`'s plus the demo
  *  profile rule. */
 import type { Session } from "next-auth";
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { DEMO_COOKIE, isDemoProfileSlug } from "@/lib/demo/slugs";
+import { adminGroupRisk } from "@/lib/config/permissions";
 import { devBypass } from "@/server/auth-mode";
+import { requestDataSource } from "@/server/data-source";
 import { userHasPermission } from "@/server/data/request-scope";
 
-/** A caller the gate let through: an admin's call takes the whole backup. */
-export type VersionRouteCaller = { asAdmin: boolean; session: Session | null };
+/** A caller the gate let through: an admin's call takes the whole backup, but for group
+ *  names that could lock them out. */
+export type VersionRouteCaller = {
+  asAdmin: boolean;
+  mayNameAdminGroup: (group: string) => boolean;
+  session: Session | null;
+};
 
 /** A 409 while a demo profile is active: the versions routes read and write
  *  the household's own data, not the demo the browser is showing. */
 async function refuseWhileDemoActive(
   action: "import" | "export",
 ): Promise<Response | null> {
-  const slug = (await cookies()).get(DEMO_COOKIE)?.value;
-  if (!slug || !isDemoProfileSlug(slug)) return null;
+  if ((await requestDataSource()).kind === "household") return null;
   const what = action === "import" ? "import a backup" : "export your own data";
   return NextResponse.json(
     { error: `A demo profile is active. Leave the demo to ${what}.` },
@@ -44,5 +48,10 @@ export async function versionRouteCaller(
   }
   const demoActive = await refuseWhileDemoActive(action);
   if (demoActive) return demoActive;
-  return { asAdmin: allowDev || session?.user.role === "admin", session };
+  return {
+    asAdmin: allowDev || session?.user.role === "admin",
+    mayNameAdminGroup: (group) =>
+      allowDev || adminGroupRisk(session?.user.signedInBy, group) === null,
+    session,
+  };
 }

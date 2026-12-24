@@ -40,10 +40,10 @@ export function buildAccountKeys(
   );
 }
 
-/** The net worth values structure for a finalized year. */
+/** A finalized year's net worth values. A null gross income isn't known. */
 type NetWorthValues = {
   yearEndDate: string;
-  grossIncome: string;
+  grossIncome: string | null;
   portfolioTotal: string;
   cash: string;
   houseValue: string;
@@ -59,7 +59,7 @@ type NetWorthValues = {
  */
 export function assembleNetWorthValues(data: {
   yearEndDate: string;
-  grossIncome: number;
+  grossIncome: number | null;
   portfolioTotal: number;
   cash: number;
   houseValue: number;
@@ -71,7 +71,7 @@ export function assembleNetWorthValues(data: {
 }): NetWorthValues {
   return {
     yearEndDate: data.yearEndDate,
-    grossIncome: data.grossIncome.toFixed(2),
+    grossIncome: data.grossIncome?.toFixed(2) ?? null,
     portfolioTotal: data.portfolioTotal.toFixed(2),
     cash: data.cash.toFixed(2),
     houseValue: data.houseValue.toFixed(2),

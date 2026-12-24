@@ -102,10 +102,10 @@ describe("retirementBudgetIssueNote", () => {
       GONE_RETIREMENT_BUDGET_PROFILE_NOTE,
     );
     expect(retirementBudgetIssueNote("amount_unreadable", "Base")).toBe(
-      `The Retirement budget amount saved in Retirement Profile "Base" can't be read, so this spends the budget's lines. Set it again on Profiles → Retirement.`,
+      `The Retirement budget amount saved in Retirement Profile "Base" can't be read, so this spends the budget's lines. An admin can set it again on Profiles → Retirement.`,
     );
     expect(retirementBudgetIssueNote("column_unreadable", "Base")).toBe(
-      `The Retirement budget column saved in Retirement Profile "Base" can't be read, so this uses the active column. Set it again on Profiles → Retirement.`,
+      `The Retirement budget column saved in Retirement Profile "Base" can't be read, so this uses the active column. An admin can set it again on Profiles → Retirement.`,
     );
   });
 });

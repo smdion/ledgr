@@ -35,6 +35,11 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 import { RbacGroupsSettings } from "@/components/settings/rbac-groups";
+import {
+  PERMISSION_LABELS,
+  PERMISSION_SCOPES,
+} from "@/lib/config/display-labels";
+import { PERMISSIONS } from "@/lib/config/permissions";
 import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
 
 describe("RbacGroupsSettings smoke", () => {
@@ -61,7 +66,7 @@ describe("RbacGroupsSettings smoke", () => {
         ...mockData.permissions,
         {
           permission: "contributionProfile" as const,
-          group: "ledgr-contributionProfile",
+          group: "ledgr-contribution-profile",
           isCustom: false,
         },
       ],
@@ -73,6 +78,23 @@ describe("RbacGroupsSettings smoke", () => {
     expect(labels).toEqual(
       expect.arrayContaining(["Plan", "Budget", "Contribution Profile"]),
     );
+  });
+
+  it("lists every permission with what it allows, Sync included", () => {
+    render(<RbacGroupsSettings />);
+    const items = [...document.querySelectorAll("li strong")].map(
+      (el) => el.textContent,
+    );
+    expect(items).toEqual(
+      expect.arrayContaining(PERMISSIONS.map((p) => PERMISSION_LABELS[p])),
+    );
+    for (const permission of PERMISSIONS) {
+      expect(
+        screen.getByText(PERMISSION_SCOPES[permission], { exact: false }),
+      ).toBeInTheDocument();
+    }
+    expect(items).toContain("Sync");
+    expect(screen.queryByText("ContributionProfile")).not.toBeInTheDocument();
   });
 
   it("flags a permission row as custom when isCustom is true", () => {
@@ -90,15 +112,12 @@ describe("RbacGroupsSettings smoke", () => {
     expect(saveButton).not.toBeDisabled();
   });
 
-  it("upserts changed groups and deletes custom groups reset to default on save", async () => {
+  it("saves every group name in one call", async () => {
     render(<RbacGroupsSettings />);
 
-    // Edit admin group (differs from default "ledgr-admin")
     fireEvent.change(screen.getByDisplayValue("ledgr-admin"), {
       target: { value: "custom-admins" },
     });
-    // Reset the custom "budget" group back to its default value so the
-    // save path exercises the delete-custom-setting branch.
     fireEvent.change(screen.getByDisplayValue("custom-budget-group"), {
       target: { value: "ledgr-budget" },
     });
@@ -106,15 +125,16 @@ describe("RbacGroupsSettings smoke", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
-      expect(mutationCalls("settings.appSettings.upsert")).toContainEqual({
-        key: "rbac_admin_group",
-        value: "custom-admins",
-      }),
-    );
-    await waitFor(() =>
-      expect(mutationCalls("settings.appSettings.delete")).toContainEqual({
-        key: "rbac_group_budget",
-      }),
+      expect(mutationCalls("settings.rbacGroups.save")).toEqual([
+        {
+          adminGroup: "custom-admins",
+          groups: {
+            scenario: "ledgr-scenario",
+            portfolio: "ledgr-portfolio",
+            budget: "ledgr-budget",
+          },
+        },
+      ]),
     );
   });
 

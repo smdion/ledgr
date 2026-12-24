@@ -2,8 +2,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { runStressTestScenarios } from "@/lib/pure/simulation/stress-test-run";
 import { calculateProjection } from "@/lib/pure/engine";
-import { planRetirementAge } from "@/lib/pure/household/household-timeline";
+import { planWithdrawalsStartAge } from "@/lib/pure/household/household-timeline";
 import { fixedNestEggAtRetirement } from "@/lib/pure/retirement/nest-egg-reading";
+import { inputDeflator } from "@/lib/pure/simulation/run-prices";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 import { roundToCents } from "@/lib/utils/math";
@@ -182,8 +183,8 @@ describe("runStressTestScenarios (M2)", () => {
     const own = calculateProjection(planInput(base));
     const nestEgg = fixedNestEggAtRetirement(
       own.projectionByYear,
-      planRetirementAge(base),
-      base.inflationRate,
+      planWithdrawalsStartAge(base),
+      inputDeflator(base),
     );
     expect(plan.nestEggToday).toBe(roundToCents(nestEgg!.today));
     expect(plan.firstYearRate).toBe(yearOneRate(own.projectionByYear));

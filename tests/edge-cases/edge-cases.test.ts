@@ -652,6 +652,7 @@ describe("savings edge cases", () => {
 import { calculateProjection } from "@/lib/pure/engine/projection";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { capsFromBaseLimits, withCapsAge } from "../helpers/irs-limit-caps";
+import { noteTexts } from "../helpers/note-texts";
 import { shippedTaxTables } from "../helpers/tax-data";
 import { makeAccumulationDefaults } from "../pure/fixtures/engine-fixtures";
 import { onePerson } from "../fixtures/engine-people";
@@ -924,18 +925,20 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({ inflationRate: 5.0 }),
     );
-    expect(result.warnings).toContain(
+    expect(noteTexts(result.warnings)).toContain(
       "Inflation rate clamped from 500.0% to 20%",
     );
     const low = calculateProjection(
       makeBaseProjection({ inflationRate: -0.5 }),
     );
-    expect(low.warnings).toContain(
+    expect(noteTexts(low.warnings)).toContain(
       "Inflation rate clamped from -50.0% to -10%",
     );
     const inRange = calculateProjection(makeBaseProjection());
     expect(
-      inRange.warnings.some((w) => w.includes("Inflation rate clamped")),
+      noteTexts(inRange.warnings).some((w) =>
+        w.includes("Inflation rate clamped"),
+      ),
     ).toBe(false);
   });
 
@@ -947,7 +950,9 @@ describe("retirement projection edge cases", () => {
       }),
     );
     expect(
-      result.warnings.some((w) => w.includes("Salary growth rate clamped")),
+      noteTexts(result.warnings).some((w) =>
+        w.includes("Salary growth rate clamped"),
+      ),
     ).toBe(true);
   });
 
@@ -955,9 +960,11 @@ describe("retirement projection edge cases", () => {
     const own = "A person's salary growth rate clamped from -200.0% to -100%";
     const household = "Salary growth rate clamped";
     const warningsFor = (overrides: Partial<FixtureInput>) =>
-      calculateProjection(
-        makeBaseProjection({ currentSalary: 100_000, ...overrides }),
-      ).warnings;
+      noteTexts(
+        calculateProjection(
+          makeBaseProjection({ currentSalary: 100_000, ...overrides }),
+        ).warnings,
+      );
 
     it("warns for an earner's own rate, as for the household's", () => {
       const warnings = warningsFor({
@@ -1110,7 +1117,9 @@ describe("retirement projection edge cases", () => {
       }),
     );
     expect(
-      result.warnings.some((w) => w.includes("Percentage withdrawal mode")),
+      noteTexts(result.warnings).some((w) =>
+        w.includes("Percentage withdrawal mode"),
+      ),
     ).toBe(true);
   });
 

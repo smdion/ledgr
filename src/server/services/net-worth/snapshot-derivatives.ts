@@ -14,6 +14,7 @@ import {
 } from "@/lib/pure/investments/performance-checks";
 import { parseEstimatedFields } from "@/lib/pure/investments/performance-annotations";
 import { toNumber } from "@/lib/utils/numbers";
+import { getAccountRowsOfYear } from "@/server/data/performance-rows";
 import {
   captureYearRollups,
   lockPerformanceYear,
@@ -116,10 +117,7 @@ export async function refreshSnapshotYearDerivatives(
     .limit(1);
   if (finalized) return "year-finalized";
 
-  const currentYearAccountPerf = await tx
-    .select()
-    .from(schema.accountPerformance)
-    .where(eq(schema.accountPerformance.year, snapshotYear));
+  const currentYearAccountPerf = await getAccountRowsOfYear(tx, snapshotYear);
 
   const perfTotals = computeSnapshotEndingBalances(accounts);
   if (perfTotals.size === 0) return "synced";

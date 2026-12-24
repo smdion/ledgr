@@ -40,13 +40,13 @@ export function buildExecutiveSummary(
   const yearText = (year: number) => planYear(year, opts.planPeople).label;
 
   const successPercent = formatSuccessPercent(mcResult.successRate);
-  const sustainablePV = formatCurrency(simulatedSpendingOf(mcResult));
+  const firstYearToday = formatCurrency(simulatedSpendingOf(mcResult));
 
   const keyNumbers: { label: string; value: string }[] = [
     { label: "Simulation success rate", value: successPercent },
     {
       label: SIMULATED_SPENDING_LABEL,
-      value: `${sustainablePV} (today's dollars)`,
+      value: `${firstYearToday} (today's dollars)`,
     },
   ];
 
@@ -65,7 +65,7 @@ export function buildExecutiveSummary(
     narrative =
       `Based on your current savings and Retirement budget, your simulation succeeds ${successPercent} of the time — ` +
       `your retirement money is not projected to run out in the deterministic projection, and across the ` +
-      `simulations this report ran, the median first-year withdrawal before tax is about ${sustainablePV} ` +
+      `simulations this report ran, the median first-year withdrawal is about ${firstYearToday} ` +
       `(in today's dollars).`;
   } else if (!outcome.succeeded) {
     narrative =

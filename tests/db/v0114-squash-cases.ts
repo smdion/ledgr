@@ -1,0 +1,467 @@
+/**
+ * The v0.11.4 squash through the real migrator's schema step, on either
+ * database: which installs it upgrades (and what it keeps), and which it
+ * refuses, untouched. A v0.11.3 install is the baseline's schema with the 49
+ * frozen hashes recorded; the household rows are invented.
+ */
+import { createHash } from "node:crypto";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+import { snapshotColumns, UpgradePathError } from "../../db-migrate";
+import type { SquashedLine } from "@/lib/db/migrate/squashed-lines";
+import { sampleJournalPoints } from "../helpers/journal-sample";
+import { CASES, CLASSES, reading } from "./correlation-source-cases";
+import { addInventedTag, withoutColumn } from "./invented-tag";
+import {
+  centsByYear,
+  ENTRIES,
+  LOAN_IDS,
+  MERGED,
+} from "./property-tax-years-cases";
+
+type Row = Record<string, unknown>;
+type Entry = { idx: number; tag: string; when: number };
+
+/** One database under test, in a scratch copy of the migrations folder. */
+export type SquashDatabase = {
+  readonly folder: "drizzle" | "drizzle-sqlite";
+  readonly migrationsTable: string;
+  readonly squashed: SquashedLine;
+  /** An empty database, and the shipped migrations in the working folder. */
+  reset(): Promise<void>;
+  exec(sql: string): Promise<void>;
+  rows(sql: string): Promise<Row[]>;
+  /** Every table's columns, by name. */
+  columns(): Promise<Map<string, string[]>>;
+  indexes(): Promise<string[]>;
+  migrate(): Promise<void>;
+  /** The pre-upgrade backups written since the reset. */
+  backups(): string[];
+};
+
+/** On SQLite the migrations table is among the household's. */
+const MIGRATIONS = "__drizzle_migrations";
+
+const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+
+const HOUSEHOLD = [
+  `INSERT INTO "people" ("id", "name", "date_of_birth") VALUES (1, 'Alex', '1980-06-15')`,
+  `INSERT INTO "jobs" ("id", "person_id", "employer_name", "start_date") VALUES (5, 1, 'Example Co', '2015-01-01')`,
+  `INSERT INTO "historical_salaries" ("id", "person_id", "year", "salary") VALUES (1, 1, 2024, '50000.00')`,
+  `INSERT INTO "salary_profiles" ("id", "name", "salaries") VALUES (7, 'Example', '{"5":{"mode":"job"}}')`,
+  `INSERT INTO "contribution_profiles" ("id", "name", "contribution_active_fields") VALUES (8, 'Example', '{}')`,
+  `INSERT INTO "app_settings" ("key", "value") VALUES ('example_setting', '"kept"')`,
+  `INSERT INTO "annual_performance" ("id", "year", "category", "beginning_balance", "total_contributions", "yearly_gain_loss", "ending_balance", "lifetime_gains", "lifetime_contributions", "lifetime_match", "is_finalized", "is_immutable") VALUES (3, 2024, 'HSA', '100.00', '20.00', '5.00', '125.00', '5.00', '20.00', '0.00', true, true)`,
+  `INSERT INTO "retirement_scenarios" ("id", "name", "withdrawal_rate", "target_annual_income", "annual_inflation") VALUES (2, 'Example', '0.040000', '60000.00', '0.030000')`,
+];
+
+export function squashCases(db: SquashDatabase): void {
+  const journalPath = () => path.join(db.folder, "meta", "_journal.json");
+  const entries = () =>
+    (
+      JSON.parse(fs.readFileSync(journalPath(), "utf8")) as {
+        entries: Entry[];
+      }
+    ).entries;
+  const sqlOf = (tag: string) =>
+    fs.readFileSync(path.join(db.folder, `${tag}.sql`), "utf8");
+  const hashes = () => entries().map((e) => sha(sqlOf(e.tag)));
+  const lineHashes = Object.keys(db.squashed.line);
+  const shippedEntries = entries();
+
+  const recorded = async () =>
+    (
+      await db.rows(
+        `SELECT hash FROM ${db.migrationsTable} ORDER BY created_at`,
+      )
+    ).map((r) => String(r["hash"]));
+  const record = async (list: readonly string[]) => {
+    for (const [i, hash] of list.entries())
+      await db.exec(
+        `INSERT INTO ${db.migrationsTable} (hash, created_at) VALUES ('${hash}', ${i + 1})`,
+      );
+  };
+
+  /** The migrator's own first run of `through` entries, so its migrations
+   *  table is the real one; the journal is the shipped one again after. */
+  async function installThrough(through: number) {
+    const shipped = fs.readFileSync(journalPath(), "utf8");
+    const journal = JSON.parse(shipped) as { entries: Entry[] };
+    journal.entries = journal.entries.slice(0, through);
+    fs.writeFileSync(journalPath(), JSON.stringify(journal));
+    await db.migrate();
+    fs.writeFileSync(journalPath(), shipped);
+  }
+
+  /** A household at the baseline's schema that recorded `list`. */
+  async function install(list: readonly string[]) {
+    await installThrough(1);
+    for (const sql of HOUSEHOLD) await db.exec(sql);
+    await db.exec(`DELETE FROM ${db.migrationsTable}`);
+    await record(list);
+  }
+
+  /** Every table's rows, columns and indexes; not the backup's own flag. */
+  async function dump() {
+    const columns = await db.columns();
+    const tables: Record<string, Row[]> = {};
+    for (const table of [...columns.keys()].sort())
+      tables[table] = (await db.rows(`SELECT * FROM "${table}"`))
+        .filter((r) => r["key"] !== "pre_upgrade_backup")
+        .sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1));
+    return {
+      tables,
+      columns: [...columns].sort(([a], [b]) => (a < b ? -1 : 1)),
+      indexes: (await db.indexes()).sort(),
+    };
+  }
+
+  /** `rows` as the journal's own tags leave them: without what they drop. */
+  function withoutDropped(tables: Record<string, Row[]>) {
+    const at = snapshotColumns(db.folder, entries().at(-1)!.idx);
+    return Object.fromEntries(
+      Object.entries(tables)
+        .filter(([table]) => at.has(table))
+        .map(([table, rows]) => [
+          table,
+          rows.map((row) =>
+            Object.fromEntries(
+              Object.entries(row).filter(([c]) => at.get(table)!.includes(c)),
+            ),
+          ),
+        ]),
+    );
+  }
+
+  const addTag = (sql: string, change?: Parameters<typeof addInventedTag>[2]) =>
+    addInventedTag(db.folder, sql, change);
+  const DROP_PART_D = `ALTER TABLE "people" DROP COLUMN "medicare_part_d";`;
+  const dropsPartD = withoutColumn("people", "medicare_part_d");
+
+  async function expectRefused(message: RegExp) {
+    const before = await dump();
+    const run = db.migrate();
+    await expect(run).rejects.toThrow(UpgradePathError);
+    await expect(run).rejects.toThrow(message);
+    await expect(run).rejects.toThrow(/Nothing has been changed\.$/);
+    expect(await dump()).toEqual(before);
+    expect(db.backups()).toEqual([]);
+  }
+
+  beforeEach(() => db.reset());
+
+  describe("installs it upgrades", () => {
+    it("a fresh install records the journal, with one active profile of each kind and no backup", async () => {
+      await db.migrate();
+      expect(await recorded()).toEqual(hashes());
+      expect(
+        await db.rows(
+          `SELECT key FROM "app_settings" WHERE key LIKE 'active_%' ORDER BY key`,
+        ),
+      ).toEqual([
+        { key: "active_contrib_profile_id" },
+        { key: "active_salary_profile_id" },
+      ]);
+      expect(db.backups()).toEqual([]);
+    });
+
+    it("a v0.11.3 install's property tax becomes one entry a year, the same total, kept when its loan goes", async () => {
+      await install(lineHashes);
+      const text = (v: string | null) => (v === null ? "NULL" : `'${v}'`);
+      for (const id of LOAN_IDS)
+        await db.exec(
+          `INSERT INTO "mortgage_loans" ("id", "name", "refinanced_from_id", "principal_and_interest", "interest_rate", "term_years", "original_loan_amount", "first_payment_date", "property_value_purchase") VALUES (${id}, 'Example ${id}', ${id === 10 ? 9 : "NULL"}, '1000.00', '0.050000', 30, '200000.00', '2020-01-01', '300000.00')`,
+        );
+      for (const e of ENTRIES)
+        await db.exec(
+          `INSERT INTO "property_taxes" ("id", "loan_id", "year", "assessed_value", "tax_amount", "note") VALUES (${e.id}, ${e.loan_id}, ${e.year}, ${text(e.assessed_value)}, '${e.tax_amount}', ${text(e.note)})`,
+        );
+      const stored = () =>
+        db.rows(
+          `SELECT "id", "year", "assessed_value", "tax_amount", "note" FROM "property_taxes" ORDER BY "year"`,
+        );
+      await db.migrate();
+      expect(await stored()).toEqual(MERGED);
+      expect(centsByYear(MERGED)).toEqual(centsByYear(ENTRIES));
+      expect((await db.columns()).get("property_taxes")).not.toContain(
+        "loan_id",
+      );
+      const indexes = await db.indexes();
+      expect(indexes).toContain("property_taxes_year_idx");
+      expect(indexes).not.toContain("property_taxes_loan_year_idx");
+      await expect(
+        db.exec(
+          `INSERT INTO "property_taxes" ("year", "tax_amount") VALUES (2021, '1.00')`,
+        ),
+      ).rejects.toThrow(/unique/i);
+      await db.exec(`DELETE FROM "mortgage_loans"`);
+      await db.migrate();
+      expect(await stored()).toEqual(MERGED);
+    });
+
+    it.each(CASES)(
+      "a v0.11.3 install's correlations: %s",
+      async (_, pairs, after) => {
+        await install(lineHashes);
+        for (const c of CLASSES)
+          await db.exec(
+            `INSERT INTO "asset_class_params" ("id", "name", "mean_return", "std_dev") VALUES (${c.id}, '${c.name}', '${c.mean_return}', '${c.std_dev}')`,
+          );
+        for (const p of pairs)
+          await db.exec(
+            `INSERT INTO "asset_class_correlations" ("id", "class_a_id", "class_b_id", "correlation") VALUES (${p.id}, ${p.class_a_id}, ${p.class_b_id}, '${p.correlation}')`,
+          );
+        const stored = async () =>
+          reading(await db.rows(`SELECT * FROM "asset_class_correlations"`));
+        await db.migrate();
+        expect(await stored()).toEqual(after);
+        await db.migrate();
+        expect(await stored()).toEqual(after);
+      },
+    );
+
+    it("a v0.11.3 install's classes at Vanguard's forecast move to market history; a typed one stays", async () => {
+      await install(lineHashes);
+      const vanguard =
+        "Vanguard Capital Markets Model, 30-year forecasts, October 31, 2026";
+      await db.exec(
+        `INSERT INTO "asset_class_params" ("id", "name", "mean_return", "std_dev", "source", "kind") VALUES (1, 'US Equities', '0.060000', '0.168000', '${vanguard}', 'compounded'), (2, 'Cash', '0.040000', '0.015000', NULL, 'compounded')`,
+      );
+      const stored = async () =>
+        (
+          await db.rows(
+            `SELECT "id", "mean_return", "std_dev", "source" FROM "asset_class_params" ORDER BY "id"`,
+          )
+        ).map((r) => [
+          Number(r["mean_return"]),
+          Number(r["std_dev"]),
+          r["source"],
+        ]);
+      const after = [
+        [0.066, 0.167, "Ledgr, from public market history, 1961 to 2026"],
+        [0.04, 0.015, null],
+      ];
+      await db.migrate();
+      expect(await stored()).toEqual(after);
+      await db.migrate();
+      expect(await stored()).toEqual(after);
+    });
+
+    it("a v0.11.3 install moves onto the journal, backed up, every row kept; a second start changes nothing", async () => {
+      await install(lineHashes);
+      const before = await dump();
+      await db.migrate();
+      expect(await recorded()).toEqual(hashes());
+      const after = await dump();
+      const { [MIGRATIONS]: _record, ...household } = after.tables;
+      expect(household).toEqual(withoutDropped(before.tables));
+      expect(db.backups()).toHaveLength(1);
+      await db.migrate();
+      expect(await dump()).toEqual(after);
+      expect(db.backups()).toHaveLength(1);
+    });
+
+    it.each([
+      ["null", "null"],
+      ["0", "0"],
+      ["no row", null],
+    ])(
+      "a v0.11.3 household with no active profile (%s) keeps its choice",
+      async (_, value) => {
+        await install(lineHashes);
+        await db.exec(`DELETE FROM "app_settings" WHERE "key" LIKE 'active_%'`);
+        for (const key of [
+          "active_salary_profile_id",
+          "active_contrib_profile_id",
+        ])
+          if (value !== null)
+            await db.exec(
+              `INSERT INTO "app_settings" ("key", "value") VALUES ('${key}', '${value}')`,
+            );
+        const before = await dump();
+        await db.migrate();
+        const after = await dump();
+        for (const table of [
+          "app_settings",
+          "salary_profiles",
+          "contribution_profiles",
+        ])
+          expect(after.tables[table]).toEqual(before.tables[table]);
+      },
+    );
+
+    it.each(
+      sampleJournalPoints(
+        shippedEntries.slice(1).map((e) => [e.tag, e.idx] as const),
+        `${db.folder} cleared-record recovery`,
+      ),
+    )("a record cleared at %s recovers", async (_tag, idx) => {
+      await installThrough(idx + 1);
+      await db.exec(HOUSEHOLD[0]!);
+      await db.exec(`DELETE FROM ${db.migrationsTable}`);
+      await db.migrate();
+      expect(await recorded()).toEqual(hashes());
+      expect(await db.rows(`SELECT name FROM "people"`)).toEqual([
+        { name: "Alex" },
+      ]);
+      expect(db.backups()).toHaveLength(1);
+    });
+
+    it("an install past the baseline with a cleared record recovers", async () => {
+      addTag(DROP_PART_D, dropsPartD);
+      await db.migrate();
+      for (const sql of HOUSEHOLD.slice(0, 2)) await db.exec(sql);
+      const before = await dump();
+      await db.exec(`DELETE FROM ${db.migrationsTable}`);
+      await db.migrate();
+      expect(await recorded()).toEqual(hashes());
+      const after = await dump();
+      delete before.tables[MIGRATIONS];
+      delete after.tables[MIGRATIONS];
+      expect(after).toEqual(before);
+      expect(db.backups()).toHaveLength(1);
+    });
+
+    it("an install on this journal whose baseline hash differs recovers", async () => {
+      addTag(DROP_PART_D, dropsPartD);
+      await db.migrate();
+      await db.exec(HOUSEHOLD[0]!);
+      await db.exec(`DELETE FROM ${db.migrationsTable}`);
+      await record(["an-edited-baseline", ...hashes().slice(1)]);
+      await db.migrate();
+      expect(await recorded()).toEqual(hashes());
+      expect(await db.rows(`SELECT name FROM "people"`)).toEqual([
+        { name: "Alex" },
+      ]);
+    });
+
+    it.each([
+      ["v0.11.3's", lineHashes],
+      ["this journal's", null],
+    ])(
+      "an empty database that kept %s record starts fresh, twice",
+      async (_, kept) => {
+        if (kept) {
+          await installThrough(1);
+          await db.exec(`DELETE FROM ${db.migrationsTable}`);
+          await record(kept);
+        } else await db.migrate();
+        for (const table of (await db.columns()).keys())
+          if (table !== MIGRATIONS)
+            await db.exec(
+              db.folder === "drizzle"
+                ? `DROP TABLE IF EXISTS "${table}" CASCADE`
+                : `DROP TABLE IF EXISTS "${table}"`,
+            );
+        await db.migrate();
+        expect(await recorded()).toEqual(hashes());
+        await db.migrate();
+        expect(await recorded()).toEqual(hashes());
+      },
+    );
+  });
+
+  describe("a failed upgrade from v0.11.3 leaves the database as it was, its record included", () => {
+    const expectUnchanged = async (message: RegExp) => {
+      const before = await dump();
+      await expect(db.migrate()).rejects.toThrow(message);
+      expect(await dump()).toEqual(before);
+      expect((await recorded()).sort()).toEqual([...lineHashes].sort());
+    };
+
+    it("a new tag's statement fails", async () => {
+      addTag(
+        `${DROP_PART_D}--> statement-breakpoint\nUPDATE "no_such_table" SET "a" = 1;`,
+        dropsPartD,
+      );
+      await install(lineHashes);
+      await expectUnchanged(/no_such_table/);
+    });
+
+    it("a new tag creates what exists: only the baseline may skip that", async () => {
+      addTag(`ALTER TABLE "people" ADD COLUMN "name" text;`);
+      await install(lineHashes);
+      await expectUnchanged(/duplicate column|already exists/);
+    });
+
+    it("a new tag leaves the schema short of its snapshot", async () => {
+      addTag(DROP_PART_D);
+      await install(lineHashes);
+      await expectUnchanged(/incomplete \(missing people\.medicare_part_d/);
+    });
+
+    it("the install lacks a baseline column, named", async () => {
+      await install(lineHashes);
+      await db.exec(`ALTER TABLE "people" DROP COLUMN "medicare_part_d"`);
+      await expectUnchanged(/incomplete \(missing people\.medicare_part_d/);
+    });
+  });
+
+  describe("installs it refuses, untouched and with no backup", () => {
+    const through = (tag: string) =>
+      lineHashes.slice(0, Object.values(db.squashed.line).indexOf(tag) + 1);
+
+    it.each([
+      "0000_v9_initial_schema",
+      "0032_v0112_part_d",
+      "0047_v0113_published_mixes",
+    ])("a record that ends at %s is an older release, by name", async (tag) => {
+      await install(through(tag));
+      await expectRefused(
+        new RegExp(
+          `older Ledgr \\(schema ${tag}\\)\\. This release upgrades from v0\\.11\\.3 only: start Ledgr v0\\.11\\.3 once`,
+        ),
+      );
+    });
+
+    it("a release before v0.9 is an older release, by name", async () => {
+      const [hash, tag] = Object.entries(db.squashed.older).at(0)!;
+      await install([hash, "another-old-migration"]);
+      await expectRefused(
+        new RegExp(
+          `older Ledgr \\(schema ${tag}\\).*asks for an earlier release, start that one first`,
+        ),
+      );
+    });
+
+    it("v0.11.3's record beside this journal's, from a backup restored over a newer database", async () => {
+      await db.migrate();
+      await db.exec(HOUSEHOLD[0]!);
+      await record(lineHashes);
+      await expectRefused(/mixes this release with an older one/);
+    });
+
+    it("a cleared record at the baseline's schema, which any v0.11 release can hold", async () => {
+      addTag(DROP_PART_D, dropsPartD);
+      await install([]);
+      await expectRefused(/record is incomplete.*start Ledgr v0\.11\.3 once/);
+    });
+
+    it("a record with a gap", async () => {
+      await install(lineHashes.filter((_, i) => i !== 40));
+      await expectRefused(/record is incomplete.*start Ledgr v0\.11\.3 once/);
+    });
+
+    it("a record with an edited migration", async () => {
+      await install([...lineHashes.slice(0, -1), "an-edited-migration"]);
+      await expectRefused(
+        /records 1 migration\(s\) this release doesn't know\. If a newer Ledgr last used it, run that version\. Otherwise, start Ledgr v0\.11\.3 once/,
+      );
+    });
+
+    it("v0.11.3's record and one more, never sent to v0.11.3, which refuses it too", async () => {
+      await install([...lineHashes, "one-more"]);
+      await expectRefused(
+        /^This database records 1 migration\(s\) no release this Ledgr knows has\. Restore the pre-upgrade backup, or run the image that last used this database\./,
+      );
+    });
+
+    it("a newer release's database", async () => {
+      await db.migrate();
+      await db.exec(HOUSEHOLD[0]!);
+      await record(["a-newer-release"]);
+      await expectRefused(/^This database was upgraded by a newer Ledgr/);
+    });
+  });
+}

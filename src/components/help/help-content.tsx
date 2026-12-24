@@ -480,8 +480,8 @@ export function HelpContent() {
             and brokerage-specific views.
           </li>
           <li>
-            <strong>Year finalization</strong> &mdash; Mark a year as finalized
-            to lock in the numbers and prevent accidental edits.
+            <strong>Closing a year</strong> &mdash; Records the year&apos;s
+            figures and starts the next year from them.
           </li>
         </ul>
       </ProseSection>

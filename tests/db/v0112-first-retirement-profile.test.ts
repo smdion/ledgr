@@ -9,8 +9,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import pgJournal from "../../drizzle/meta/_journal.json";
-import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import {
   ADOPTION,
   HELD_PROFILE,

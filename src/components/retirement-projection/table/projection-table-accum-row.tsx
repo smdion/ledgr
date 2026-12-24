@@ -5,6 +5,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { BalanceCell } from "./balance-cell";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
 import { taxTypeLabel } from "@/lib/config/display-labels";
+import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
@@ -65,9 +66,8 @@ import {
 import { inColumn, inTaxBucket, rowsShown } from "./parts-shown.model";
 
 type AccumulationRowProps = {
-  /** A link landed on this year — scrolled to and ringed. */
-  focused?: boolean;
-  yr: EngineAccumulationYear;
+  focused?: boolean; // a link landed on this year: scrolled to and ringed
+  yr: Worded<EngineAccumulationYear>;
   state: ProjectionState;
   parentCategoryFilter?: string;
   /** Rate counts the employer match (the shared savings-rate switch). */
@@ -118,7 +118,7 @@ function portfolioBalanceTooltip(
     const bVal = pt ? pt.byTaxType[b] : yearRow.balanceByTaxType[b];
     return {
       label: taxTypeLabel(b),
-      amount: deflate(bVal, yearRow.year),
+      amount: deflate(bVal, yearRow.year, "end"),
       percent: percentOf(bVal, ptBalance),
     };
   });
@@ -176,6 +176,7 @@ export function AccumulationRow({
     yr.slots.map((s) => [s.category, s]),
   );
   const pt = getPersonYearTotals(yr);
+  const closing = deflate(pt ? pt.balance : rowTotal(yr), yr.year, "end");
   const gapOut = gapDrawnShown(yr, personFilter);
   const saved = contributionShown(yr, personFilter);
   const rate = savingsRateShown(yr, personFilter, rateIncludesMatch);
@@ -484,12 +485,12 @@ export function AccumulationRow({
                 });
               return {
                 label: sp.name,
-                amount: deflate(sp.balance, yr.year),
+                amount: deflate(sp.balance, yr.year, "end"),
                 taxType: itemTaxType(sp.category, sp.taxType),
                 sub: subItems.length > 0 ? subItems : undefined,
               };
             });
-            const deflatedBalance = deflate(balance, yr.year);
+            const deflatedBalance = deflate(balance, yr.year, "end");
             const bucketYear = columnYear({
               yearRow: yr,
               personFilter,
@@ -544,7 +545,7 @@ export function AccumulationRow({
             return (
               <BalanceCell
                 key={bucket}
-                amount={deflate(balance, yr.year)}
+                amount={deflate(balance, yr.year, "end")}
                 color={taxTypeTextColor(bucket)}
                 tooltip={tooltipContent}
               />
@@ -601,7 +602,7 @@ export function AccumulationRow({
                 displayChange: colDisplayChange,
                 boyBalance: colBoyBalance,
               } = colYear;
-              const colDeflatedBalance = deflate(balance, yr.year);
+              const colDeflatedBalance = deflate(balance, yr.year, "end");
               const tooltipContent =
                 splits.length > 0
                   ? accountBalanceTooltip(
@@ -622,7 +623,7 @@ export function AccumulationRow({
               return (
                 <BalanceCell
                   key={col.key}
-                  amount={deflate(balance, yr.year)}
+                  amount={deflate(balance, yr.year, "end")}
                   color={col.color}
                   tooltip={tooltipContent}
                 />
@@ -646,14 +647,10 @@ export function AccumulationRow({
         side="top"
       >
         <td className="px-2 py-1.5 text-right font-semibold">
-          {formatCurrency(deflate(pt ? pt.balance : rowTotal(yr), yr.year))}
+          {formatCurrency(closing)}
         </td>
       </Tooltip>
-      {renderSimulationCell(
-        yr,
-        deflate(pt ? pt.balance : rowTotal(yr), yr.year),
-        simulationCellOpts,
-      )}
+      {renderSimulationCell(yr, closing, simulationCellOpts)}
       <td className="text-caption text-faint border-subtle border-l py-1.5 pl-2 whitespace-nowrap">
         {yr.proRateFraction != null && (
           <Tooltip

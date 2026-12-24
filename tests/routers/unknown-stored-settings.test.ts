@@ -53,7 +53,6 @@ async function householdWith(stored: Settings) {
       personId: ids.personId,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      withdrawalRate: "0.04",
       filingStatus: "MFJ",
     })
     .run();
@@ -83,7 +82,7 @@ describe("a stored withdrawal strategy this version doesn't know", () => {
   let ctx: Ctx;
   let personId: number;
   const NOTE =
-    'The saved spending strategy "bucket" isn\'t one this version knows, so the projection uses Fixed Real. Update Ledgr or pick a strategy.';
+    'The saved spending strategy "bucket" isn\'t one this version knows, so the projection uses Fixed. Update Ledgr or pick a strategy.';
 
   beforeAll(async () => {
     ({ ctx, personId } = await householdWith({ withdrawalStrategy: "bucket" }));
@@ -105,11 +104,64 @@ describe("a stored withdrawal strategy this version doesn't know", () => {
   });
 });
 
+describe.each([
+  ["0.25", 0.2, "25.00%", "20%"],
+  ["-0.15", -0.1, "-15.00%", "-10%"],
+])("a stored inflation rate of %s", (stored, rate, shown, held) => {
+  let ctx: Ctx;
+  let personId: number;
+  const NOTE = `The saved inflation rate of ${shown} is outside -10% to 20%, so the projection uses ${held}. Set it again in Profiles → Retirement.`;
+
+  beforeAll(async () => {
+    ({ ctx, personId } = await householdWith({ annualInflation: stored }));
+  });
+  afterAll(() => ctx.cleanup());
+
+  it("the projection, its settings and its prices read the held rate, with one note", async () => {
+    const response = await ctx.caller.projection.computeProjection({});
+    if (!response.result || !("settings" in response))
+      throw new Error("the projection did not run");
+    expect(Number(response.settings.annualInflation)).toBe(rate);
+    // The fields that edit it show the stored one.
+    expect(Number(response.settings.inflationHeld?.stored)).toBe(
+      Number(stored),
+    );
+    expect(response.result.projectionByYear[1]!.priceLevel).toBe(1 + rate);
+    expect(
+      response.result.warnings.filter((w) => w.includes("nflation rate")),
+    ).toEqual([NOTE]);
+  });
+
+  it("the readings and the Simulation's inputs read the held rate", async () => {
+    const reading = await ctx.caller.projection.readings.getPlanSettings({});
+    expect(reading.fixed?.inflation).toBe(rate);
+    expect(reading.simulation?.inflation).toBe(rate);
+    expect(reading.notes).toContain(NOTE);
+  });
+
+  it("Relocation's own warnings name it", async () => {
+    const budget = ctx.db.select().from(schema.budgetProfiles).get()!;
+    const { result } = await ctx.caller.projection.computeRelocationAnalysis({
+      currentProfileId: budget.id,
+      currentBudgetColumn: 0,
+      relocationProfileId: budget.id,
+      relocationBudgetColumn: 0,
+    });
+    expect(result?.warnings).toContain(NOTE);
+  });
+
+  it("the stored rate is kept", () => {
+    expect(Number(storedRow(ctx, personId)?.annualInflation)).toBe(
+      Number(stored),
+    );
+  });
+});
+
 describe("a stored Retirement Profile filing status this version doesn't know", () => {
   let ctx: Ctx;
   let personId: number;
   const NOTE =
-    "The Retirement Profile's saved filing status \"MFS\" isn't one this version knows, so the projection uses Auto (this year's status). Update Ledgr or pick a filing status.";
+    "The Retirement Profile's saved filing status \"MFS\" isn't one this version knows, so the projection uses Auto (this year's status). Update Ledgr, or an admin can pick a filing status.";
 
   beforeAll(async () => {
     // A hand edit: the column's type admits only the four statuses.

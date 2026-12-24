@@ -73,7 +73,8 @@ export function jointRows<R extends RowAmountInput & { isActive: boolean }>(
 
 /**
  * Each row's yearly employee money (computeValue), the pay its match uses, and rows with an
- * unresolvable pay period (money 0); shared by the category aggregate and the cap pass.
+ * unresolvable pay period (money 0); shared by the category aggregate and the cap pass. A row with
+ * no job of its own runs on current jobs only (`ownRowsOnly`).
  */
 export function contributionRowAmounts(
   activeContributions: readonly ContributionRow[],
@@ -88,12 +89,16 @@ export function contributionRowAmounts(
   const salaryById = new Map<number, number>();
   const annualById = new Map<number, number>();
   const bonusGroups = matchPayGroupsWithBonus([...activeContributions]);
+  const current = jobSalaries.filter((js) => !js.ownRowsOnly);
+  const others = new Set(
+    jobSalaries.flatMap((js) => (js.ownRowsOnly ? [js.job.id] : [])),
+  );
+  const currentJobs = activeJobs.filter((j) => !others.has(j.id));
   for (const c of activeContributions) {
-    const { annual, incomplete, salary, bonusGross } = rowAnnualContribution(
-      c,
-      activeJobs,
-      jobSalaries,
-    );
+    const { annual, incomplete, salary, bonusGross } =
+      c.jobId === null
+        ? rowAnnualContribution(c, currentJobs, current)
+        : rowAnnualContribution(c, activeJobs, jobSalaries);
     if (incomplete) incompleteAccountIds.push(c.id);
     // Match on the pay the deferrals came from, bonus checks included.
     salaryById.set(

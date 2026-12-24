@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { formatCurrency } from "@/lib/utils/format";
-import { appliedOverrides } from "./asset-class-drafts";
+import { typedChanges } from "./asset-class-drafts";
 import type {
   AssetClassOverride,
   SimulationInputs,
@@ -8,8 +8,9 @@ import type {
 
 export function useSimulationAssumptionDrafts(
   inputs: SimulationInputs,
+  /** Saves the classes changed; null clears every change. */
   onAssetClassOverridesChange:
-    ((overrides: AssetClassOverride[]) => void) | undefined,
+    ((changes: AssetClassOverride[] | null) => void) | undefined,
   assetClassOverrides: AssetClassOverride[] | undefined,
 ) {
   const [expanded, setExpanded] = useState(true);
@@ -40,19 +41,13 @@ export function useSimulationAssumptionDrafts(
 
   const applyEdits = () => {
     if (!onAssetClassOverridesChange) return;
-    onAssetClassOverridesChange(
-      appliedOverrides(
-        inputs.assetClasses,
-        assetClassOverrides ?? [],
-        draftReturns,
-        draftVols,
-      ),
-    );
+    const changes = typedChanges(inputs.assetClasses, draftReturns, draftVols);
+    if (changes.length > 0) onAssetClassOverridesChange(changes);
     setEditing(false);
   };
 
   const resetOverrides = () => {
-    onAssetClassOverridesChange?.([]);
+    onAssetClassOverridesChange?.(null);
     setEditing(false);
   };
 

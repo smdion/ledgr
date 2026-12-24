@@ -91,6 +91,7 @@ export function buildProjectionState(
     budgetOnlyExpenses: input.annualExpenses,
     portfolioWithdrawal: null,
     projectedSalaryByPerson: starting.byPerson,
+    lastPaidYears: new Map(),
     indBalance,
     indBasis,
     brokBasis,

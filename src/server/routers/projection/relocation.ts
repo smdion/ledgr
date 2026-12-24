@@ -1,5 +1,4 @@
-/** The Relocation tool's engine projection and analysis, and CRUD for the
- *  Tools page's saved relocation scenarios. */
+/** The Relocation tool's engine projection and analysis, and its saved comparisons. */
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { eq } from "drizzle-orm";
@@ -14,6 +13,7 @@ import {
   relocationScenarioParamsSchema,
 } from "@/lib/db/shapes/relocation-scenario";
 import { firstRow } from "@/lib/utils/first-row";
+import { writtenRow } from "@/server/data/written-row";
 import { listRelocationScenarios } from "@/server/data/relocation-scenarios";
 import { writeStamp } from "@/lib/utils/clock";
 import { computeRelocationFiProjection } from "@/server/services/projection/relocation-projection";
@@ -55,7 +55,7 @@ export const relocationProjectionRouter = createTRPCRouter({
             })
             .where(eq(schema.relocationScenarios.id, input.id))
             .returning()
-            .then(firstRow);
+            .then(writtenRow("Relocation comparison"));
         }
         return ctx.db
           .insert(schema.relocationScenarios)

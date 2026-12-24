@@ -3,7 +3,6 @@
  * — from this year's filing status, the same resolver the paycheck and caps
  * use. The saved setting is applied by the client hook and highIncomeLineInEffect.
  */
-import * as schema from "@/lib/db/schema";
 import { SK_HIGH_INCOME_THRESHOLD } from "@/lib/constants/settings-keys";
 import {
   defaultHighIncomeLine,
@@ -13,15 +12,15 @@ import { getAllPeople } from "@/server/data/people";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import type { Db, DbOrTx } from "@/lib/db";
-import type { RequestScope } from "@/server/data/request-scope";
+import type { Db } from "@/lib/db";
+import { readsOf, type RequestScope } from "@/server/data/request-scope";
+import { listAppSettings } from "@/server/data/settings";
 
 type Ctx = { db: Db; scope: RequestScope };
-const loadAppSettings = (db: DbOrTx) => db.select().from(schema.appSettings);
 
 /** Every app setting: one read the request's line and savings rate reading share. */
 export const requestAppSettings = ({ db, scope }: Ctx) =>
-  db === scope.db ? scope.load(loadAppSettings) : loadAppSettings(db);
+  db === scope.db ? scope.load(listAppSettings) : listAppSettings(db);
 
 /** Built once per request and day. */
 export function householdHighIncomeLine(ctx: Ctx) {
@@ -33,7 +32,7 @@ export function householdHighIncomeLine(ctx: Ctx) {
       shared ? scope.load(getAllPeople) : getAllPeople(db),
     ]);
     const settings = await loadActiveRetirementSettings(
-      db,
+      shared ? scope : readsOf(db),
       appSettings,
       getPrimaryPerson([...people])?.id ?? null,
     );

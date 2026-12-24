@@ -10,6 +10,7 @@ import { coverNegativeParts } from "@/lib/pure/engine/opening-cover";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { acct, household } from "../fixtures/two-person-household";
 import { withAccountIds } from "../fixtures/engine-input";
+import { noteTexts } from "../../helpers/note-texts";
 
 const AS_OF_YEAR = 2026;
 
@@ -67,7 +68,7 @@ describe("an account part saved below $0", () => {
     expect(balance(0, "Ann Brokerage")).toBe(28_500);
     expect(balance(0, "Ann Second Brokerage")).toBe(9_500);
     expect(balance(0, "Ann Margin")).toBe(0);
-    expect(result.warnings.join("\n")).not.toMatch(/below \$0/);
+    expect(noteTexts(result.warnings).join("\n")).not.toMatch(/below \$0/);
   });
 
   it("with no sibling to cover it, counts as $0 and is named with the amount", () => {
@@ -78,7 +79,9 @@ describe("an account part saved below $0", () => {
     expect(balance(0, "Ann Brokerage")).toBe(50_000);
     expect(balance(2, "Ann Brokerage")).toBe(50_000);
     expect(balance(0, "Ann Margin")).toBe(0);
-    const notes = result.warnings.filter((w) => w.includes("below $0"));
+    const notes = noteTexts(result.warnings).filter((w) =>
+      w.includes("below $0"),
+    );
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatch(/^Ann Margin is saved below \$0.*\$2000\.00/);
   });
@@ -133,7 +136,9 @@ describe("an account part saved below $0", () => {
     ]);
     expect(balance(0, "Ann Taxable")).toBe(0);
     expect(balance(0, "Ann Margin")).toBe(0);
-    const notes = result.warnings.filter((w) => w.includes("below $0"));
+    const notes = noteTexts(result.warnings).filter((w) =>
+      w.includes("below $0"),
+    );
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatch(/\$500\.00/);
   });

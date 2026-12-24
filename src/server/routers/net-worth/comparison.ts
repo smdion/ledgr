@@ -2,14 +2,14 @@ import { asc } from "drizzle-orm";
 import { z } from "zod/v4";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { safeDivide } from "@/lib/utils/math";
-import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
+import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
+import { getHomeImprovements } from "@/server/data/home-improvements";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
-import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import {
-  homeMarketValue,
-  homeValueAtCostBasis,
-} from "@/lib/pure/net-worth/home-value";
+  compareNetWorth,
+  comparisonPoint,
+} from "@/lib/pure/net-worth/comparison";
+import { nearestToYearEnd } from "@/lib/pure/investments/finalize-year";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
 import { portfolioByTaxTypeFrom } from "@/lib/pure/net-worth/tax-location";
@@ -17,219 +17,76 @@ import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 
 export const comparisonProcedures = {
-  /**
-   * Compare net worth at two dates.
-   * Uses nearest portfolio snapshot for investment values, computes mortgage
-   * balance at each date, and uses current values for home/cash/other (noted as limitation).
-   */
+  /** Compare net worth at two dates. Investments come from the nearest snapshot.
+   *  Every other balance is today's, or the last year-end's for a past date. */
   computeComparison: protectedProcedure
     .input(
       z.object({
         dateFrom: z.string(), // YYYY-MM-DD
-        dateTo: z.string(), // YYYY-MM-DD
+        dateTo: z.string().optional(), // YYYY-MM-DD; absent: the household's today
         useMarketValue: z.boolean().optional().default(true),
       }),
     )
     .query(async ({ ctx, input }) => {
-      const { dateFrom, dateTo, useMarketValue } = input;
-      const asOfDate = ctx.scope.asOf;
+      const { asOf, today } = ctx.scope;
+      const { dateFrom, dateTo = today, useMarketValue } = input;
 
-      // Fetch shared data needed for both dates
-      const [mortgageLoans, extraPayments, settings, allSnapshots, items] =
-        await Promise.all([
-          ctx.db.select().from(schema.mortgageLoans),
-          ctx.db
-            .select()
-            .from(schema.mortgageExtraPayments)
-            .orderBy(asc(schema.mortgageExtraPayments.paymentDate)),
-          ctx.db.select().from(schema.appSettings),
-          ctx.db
-            .select()
-            .from(schema.portfolioSnapshots)
-            .orderBy(asc(schema.portfolioSnapshots.snapshotDate)),
-          ctx.db.select().from(schema.homeImprovementItems),
-        ]);
+      const [
+        mortgageLoans,
+        extraPayments,
+        settings,
+        allSnapshots,
+        homeImprovementItems,
+        yearEnds,
+      ] = await Promise.all([
+        getMortgageLoans(ctx.db),
+        getExtraPayments(ctx.db),
+        ctx.db.select().from(schema.appSettings),
+        ctx.db
+          .select()
+          .from(schema.portfolioSnapshots)
+          .orderBy(asc(schema.portfolioSnapshots.snapshotDate)),
+        getHomeImprovements(ctx.db),
+        ctx.db
+          .select()
+          .from(schema.netWorthAnnual)
+          .orderBy(asc(schema.netWorthAnnual.yearEndDate)),
+      ]);
 
-      const marketValue = homeMarketValue(mortgageLoans);
-      const homeValue = useMarketValue
-        ? marketValue
-        : homeValueAtCostBasis(
-            mortgageLoans,
-            marketValue,
-            computeHomeImpCumulative(items, asOfDate.getFullYear()),
-          );
-      // Resolved once, threaded into getEffectiveCash/
-      // getEffectiveCreditCardDebt, and run alongside otherAssets.
-      const { asOf } = ctx.scope;
+      // Resolved once, then read by both balances that come from the budget app.
       const { getActiveBudgetApi } = await import("@/lib/budget-api");
       const activeBudgetApi = await getActiveBudgetApi(ctx.db);
-      const [{ cash }, otherAssets] = await Promise.all([
-        getEffectiveCash(ctx.db, settings, activeBudgetApi),
-        getEffectiveOtherAssets(ctx.db, settings, asOf),
-      ]);
-      const otherLiabilities = (
-        await getEffectiveOtherLiabilities(ctx.db, { activeBudgetApi, asOf })
-      ).total;
+      const [{ cash }, otherAssets, { total: otherLiabilities }] =
+        await Promise.all([
+          getEffectiveCash(ctx.db, settings, activeBudgetApi),
+          getEffectiveOtherAssets(ctx.db, settings, asOf),
+          getEffectiveOtherLiabilities(ctx.db, { activeBudgetApi, asOf }),
+        ]);
 
-      // Find nearest snapshot to a target date
-      async function getSnapshotAtDate(targetDate: string) {
-        if (allSnapshots.length === 0) {
-          return {
-            total: 0,
-            byTaxType: {} as Record<string, number>,
-            snapshotDate: null,
-          };
-        }
-
-        // Find closest snapshot by absolute date distance
-        let closest = allSnapshots[0]!;
-        let closestDist = Math.abs(
-          new Date(closest.snapshotDate).getTime() -
-            new Date(targetDate).getTime(),
-        );
-        for (const s of allSnapshots) {
-          const dist = Math.abs(
-            new Date(s.snapshotDate).getTime() - new Date(targetDate).getTime(),
-          );
-          if (dist < closestDist) {
-            closest = s;
-            closestDist = dist;
-          }
-        }
-
-        // Load accounts for this snapshot
-        const accounts = await getSnapshotRows(ctx.db, closest.id);
-
-        const total = accounts.reduce((s, a) => s + toNumber(a.amount), 0);
-        const byTaxType = portfolioByTaxTypeFrom(accounts);
-
-        return { total, byTaxType, snapshotDate: closest.snapshotDate };
-      }
-
-      const [fromSnapshot, toSnapshot] = await Promise.all([
-        getSnapshotAtDate(dateFrom),
-        getSnapshotAtDate(dateTo),
-      ]);
-
-      // Compute mortgage balance at each date
-      const mortgageFrom = computeMortgageBalance(
-        mortgageLoans,
-        extraPayments,
-        new Date(dateFrom + "T00:00:00"),
-        asOfDate,
-      );
-      const mortgageTo = computeMortgageBalance(
-        mortgageLoans,
-        extraPayments,
-        new Date(dateTo + "T00:00:00"),
-        asOfDate,
-      );
-
-      // Build category breakdown
-      // Categories: portfolio (by tax type), home equity, cash, other assets, mortgage, other liabilities
-      type DatePoint = {
-        date: string;
-        snapshotDate: string | null;
-        portfolioTotal: number;
-        portfolioByTaxType: Record<string, number>;
-        homeValue: number;
-        cash: number;
-        otherAssets: number;
-        mortgageBalance: number;
-        otherLiabilities: number;
-        netWorth: number;
-      };
-
-      function buildPoint(
-        date: string,
-        snapshot: {
-          total: number;
-          byTaxType: Record<string, number>;
-          snapshotDate: string | null;
-        },
-        mortgage: number,
-      ): DatePoint {
-        const nw =
-          snapshot.total +
-          homeValue +
-          cash +
-          otherAssets -
-          mortgage -
-          otherLiabilities;
-        return {
-          date,
-          snapshotDate: snapshot.snapshotDate,
-          portfolioTotal: snapshot.total,
-          portfolioByTaxType: snapshot.byTaxType,
-          homeValue,
-          cash,
-          otherAssets,
-          mortgageBalance: mortgage,
-          otherLiabilities,
-          netWorth: nw,
+      async function pointAt(date: string) {
+        const [nearest] = nearestToYearEnd(date, allSnapshots);
+        const accounts = nearest && (await getSnapshotRows(ctx.db, nearest.id));
+        const snapshot = accounts && {
+          total: accounts.reduce((s, a) => s + toNumber(a.amount), 0),
+          byTaxType: portfolioByTaxTypeFrom(accounts),
+          snapshotDate: nearest.snapshotDate,
         };
+        return comparisonPoint(date, snapshot, {
+          mortgageLoans,
+          extraPayments,
+          homeImprovementItems,
+          yearEnds,
+          todayBalances: { cash, otherAssets, otherLiabilities },
+          useMarketValue,
+          asOf,
+          today,
+        });
       }
 
-      const from = buildPoint(dateFrom, fromSnapshot, mortgageFrom);
-      const to = buildPoint(dateTo, toSnapshot, mortgageTo);
-
-      const absoluteChange = to.netWorth - from.netWorth;
-      const percentChange = safeDivide(
-        absoluteChange,
-        Math.abs(from.netWorth),
-        0,
-      );
-
-      // Per-category deltas
-      const categories = [
-        {
-          label: "Investment Portfolio",
-          from: from.portfolioTotal,
-          to: to.portfolioTotal,
-        },
-        { label: "Home Value", from: from.homeValue, to: to.homeValue },
-        { label: "Cash", from: from.cash, to: to.cash },
-        { label: "Other Assets", from: from.otherAssets, to: to.otherAssets },
-        {
-          label: "Mortgage",
-          from: -from.mortgageBalance,
-          to: -to.mortgageBalance,
-        },
-        {
-          label: "Other Liabilities",
-          from: -from.otherLiabilities,
-          to: -to.otherLiabilities,
-        },
-      ];
-
-      // Portfolio sub-categories by tax type
-      const allTaxTypes = new Set([
-        ...Object.keys(from.portfolioByTaxType),
-        ...Object.keys(to.portfolioByTaxType),
+      const [from, to] = await Promise.all([
+        pointAt(dateFrom),
+        pointAt(dateTo),
       ]);
-      const portfolioBreakdown = Array.from(allTaxTypes).map((taxType) => ({
-        label: taxType,
-        from: from.portfolioByTaxType[taxType] ?? 0,
-        to: to.portfolioByTaxType[taxType] ?? 0,
-        delta:
-          (to.portfolioByTaxType[taxType] ?? 0) -
-          (from.portfolioByTaxType[taxType] ?? 0),
-      }));
-
-      return {
-        from,
-        to,
-        absoluteChange,
-        percentChange,
-        categories: categories.map((c) => ({
-          ...c,
-          delta: c.to - c.from,
-        })),
-        portfolioBreakdown,
-        limitations: [
-          "Home value, cash, and other assets/liabilities use current values for both dates (historical values not tracked).",
-          "Portfolio values use the nearest available weekly snapshot.",
-        ],
-      };
+      return compareNetWorth(from, to);
     }),
 };

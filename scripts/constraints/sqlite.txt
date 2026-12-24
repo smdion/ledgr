@@ -182,9 +182,8 @@ projection_cache: primary key (id)
 projection_cache: unique index projection_cache_hash_version_idx (input_hash, engine_version)
 projection_overrides: primary key (id)
 projection_overrides: unique index projection_overrides_type_idx (override_type)
-property_taxes: foreign key (loan_id) references mortgage_loans(id) on delete cascade on update no action
 property_taxes: primary key (id)
-property_taxes: unique index property_taxes_loan_year_idx (loan_id, year)
+property_taxes: unique index property_taxes_year_idx (year)
 relocation_scenarios: primary key (id)
 retirement_budget_changes: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
 retirement_budget_changes: index retirement_budget_changes_profile_id_idx (profile_id)
@@ -214,7 +213,6 @@ retirement_salary_overrides: index retirement_salary_overrides_person_id_idx (pe
 retirement_salary_overrides: index retirement_salary_overrides_salary_profile_id_idx (salary_profile_id)
 retirement_salary_overrides: primary key (id)
 retirement_salary_overrides: unique index retirement_salary_overrides_person_year_idx (person_id, projection_year)
-retirement_scenarios: primary key (id)
 retirement_settings: foreign key (person_id) references people(id) on delete restrict on update no action
 retirement_settings: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
 retirement_settings: foreign key (rmd_excess_target_performance_account_id) references performance_accounts(id) on delete set null on update no action

@@ -54,7 +54,7 @@ describe("fresh install (SQLite)", () => {
     const rawDb = db as unknown as NodePgDatabase<typeof pgSchema>;
     return {
       caller: (session) =>
-        callerFactory({ db: rawDb, session, demoSchema: null }),
+        callerFactory({ db: rawDb, session, source: { kind: "household" } }),
       count: async (table) =>
         (
           sqlite.prepare(`SELECT count(*) AS n FROM "${table}"`).get() as {

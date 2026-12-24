@@ -13,35 +13,30 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { useUser, hasPermission } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, tabPanelProps } from "@/components/ui/tabs";
 import { useSavingsProjectionYears } from "@/lib/hooks/use-savings-projection-years";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
-import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useLocalStorageSet } from "@/app/(dashboard)/savings/use-local-storage-set";
 import { SummaryCards } from "@/components/savings/summary-cards";
 import { NewFundFormCard } from "@/components/savings/new-fund-form-card";
-import type { GoalProjection, NewFundForm } from "@/components/savings/types";
-import {
-  projectGoalBalances,
-  buildSettledOccurrencesSet,
-  computeDerivedPoolByYear,
-  type PoolGrowthEarner,
-} from "@/lib/pure/savings/savings-projection";
 import { canHoldGoals } from "@/lib/pure/savings/emergency-fund-mark";
-import { TARGET_MODE_VALUES } from "@/lib/config/enum-values";
-import type { TargetMode } from "@/lib/config/enum-values";
-import { WarningLines } from "@/components/ui/warning-lines";
-import { renderPoolGrowthLine } from "./pool-growth-line";
+import { useToday } from "@/lib/hooks/use-today";
+import { WarningBox } from "@/components/ui/warning-lines";
+import { AllocationActions } from "./allocation-actions";
+import { PaychecksAndGrowth } from "./paychecks-and-growth";
+import { ProjectionViewToggle } from "./projection-view-toggle";
+import { goalProjectionsOf, poolByYearOf } from "./savings-projections";
+import { useNewFund } from "./use-new-fund";
+import { usePoolInputs } from "./use-pool-inputs";
 import { BudgetCapacityBar } from "@/components/savings/budget-capacity-bar";
-import { ExtraPaycheckRulesEditor } from "@/components/savings/extra-paycheck-rules-editor";
 import { UpcomingGoals } from "@/components/savings/upcoming-goals";
 import {
   FundManagementSection,
   type FundManagementCallbacks,
 } from "@/components/savings/fund-management-section";
 import { AllocationEditorSection } from "@/components/savings/allocation-editor-section";
-import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
 import { SavingsTrajectoryTable } from "@/components/savings/savings-trajectory-table";
 import { AllTransactionsTab } from "@/components/savings/transactions/all-transactions-tab";
 import {
@@ -52,27 +47,14 @@ import { ProjectionImpactBar } from "@/components/savings/projection-impact-bar"
 import { syncedBalancesByFund } from "@/components/savings/goal-target-preview";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { useUpdatePlannedTx } from "@/components/savings/use-update-planned-tx";
-import {
-  buildSavingsPool,
-  computeMaxMonthlyFunding,
-  deriveBudgetMonthlyTotal,
-  type CapacityPerson,
-} from "@/lib/pure/savings/savings-capacity";
-import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
+import { buildSavingsPool } from "@/lib/pure/savings/savings-capacity";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import {
-  EditLockToggle,
+  ProfileLockToggle,
   EDIT_LOCK_KEYS,
   useEditLock,
 } from "@/components/ui/edit-lock-toggle";
-import {
-  SK_BUDGET_ACTIVE_COLUMN,
-  SK_EFUND_BUDGET_COLUMN,
-} from "@/lib/constants/settings-keys";
-
-function isTargetMode(v: unknown): v is TargetMode {
-  return TARGET_MODE_VALUES.includes(v as TargetMode);
-}
+import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
 
 // Code-split Recharts-heavy children: loads on page mount, outside the savings
 // page chunk; ssr:false because Recharts isn't SSR-friendly.
@@ -85,12 +67,11 @@ const SavingsTrajectoryChart = dynamic(
 );
 
 export function SavingsContent() {
+  const now = useToday();
   const user = useUser();
   const canEdit = hasPermission(user, "savings");
-  const utils = trpc.useUtils();
-  // Same shared lock the Budget page's four profile tabs all use — locking
-  // one surface must lock the other, or a user who locks this data on one
-  // page can still freely edit it on the other with no unlock step.
+  // The Budget page's four profile tabs share this lock, so locking this data
+  // on one page locks it on the other.
   const [savingsAllocationsLocked, toggleSavingsAllocationsLocked] =
     useEditLock(EDIT_LOCK_KEYS.profileEditLocked);
 
@@ -99,9 +80,7 @@ export function SavingsContent() {
     SK_EFUND_BUDGET_COLUMN,
     -1,
   );
-  const [budgetColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
   const [projectionYears, setProjectionYears] = useSavingsProjectionYears();
-  const [activeContributionProfileId] = useActiveContributionProfile();
   // Fetch contribution profiles list for subtitle display.
   const { data: contributionProfilesList } =
     trpc.contributionProfile.list.useQuery();
@@ -119,64 +98,23 @@ export function SavingsContent() {
   const apiBalancesData = apiBalancesQuery.data;
   const { data: apiCategoriesData } = trpc.budget.listApiCategories.useQuery();
 
-  // Independent Salary Profile axis — the active one.
-  const [activeSalaryProfileId] = useActiveSalaryProfile();
-  // The active ids, sent explicitly (null while loading = none).
-  const paySelection = {
-    contribution: activeContributionProfileId,
-    salary: activeSalaryProfileId,
-  };
-  const { data: budgetData } = trpc.budget.computeActiveSummary.useQuery({
-    selectedColumn: budgetColumn,
-    selection: paySelection,
-  });
+  const {
+    activeContributionProfileId,
+    budgetLabel,
+    paycheckData,
+    budgetMonthlyTotal,
+    maxMonthlyFunding,
+    recalcIncomeParams,
+  } = usePoolInputs();
   const { data: budgetProfilesList } = useBudgetProfilesList();
-
-  // The active profiles — the same ones computeActiveSummary and the Budget
-  // page use, so budget item $ amounts, this page's pool and the payroll
-  // breakdown never disagree.
-  const paycheckInput = {
-    ...(activeContributionProfileId != null
-      ? { contributionProfileId: activeContributionProfileId }
-      : {}),
-    ...(activeSalaryProfileId != null
-      ? { salaryProfileId: activeSalaryProfileId }
-      : {}),
-  };
-  const { data: paycheckData } = trpc.paycheck.computeSummary.useQuery(
-    Object.keys(paycheckInput).length > 0 ? paycheckInput : undefined,
-  );
-
-  // ── Budget leftover ──
-  const budgetMonthlyTotal = deriveBudgetMonthlyTotal(budgetData);
-  const maxMonthlyFunding =
-    paycheckData && budgetMonthlyTotal !== null
-      ? computeMaxMonthlyFunding(
-          paycheckData.people as CapacityPerson[],
-          budgetMonthlyTotal,
-        )
-      : null;
 
   // Pull In New Pay / Update % read the active budget profile, as the page does.
   const activeProfileId =
     budgetProfilesList?.find((p) => p.isActive)?.id ?? null;
 
-  // The profiles this preview used, threaded into the recalculate and
-  // lock-in mutations so their live pool matches it.
-  const recalcIncomeParams = {
-    ...(activeContributionProfileId != null
-      ? { contributionProfileId: activeContributionProfileId }
-      : {}),
-    ...(activeSalaryProfileId != null
-      ? { salaryProfileId: activeSalaryProfileId }
-      : {}),
-    selection: paySelection,
-  };
-
   // ── Cross-section coordination ──
   const apiSync = useApiSync();
   const [editingMonth, setEditingMonth] = useState<Date | null>(null);
-  const [showNewFund, setShowNewFund] = useState(false);
   const [hiddenGoalIds, setHiddenGoalIds] = useLocalStorageSet(
     "ledgr:savings:hiddenFunds",
   );
@@ -201,20 +139,14 @@ export function SavingsContent() {
   const extraPaychecksRef = useRef<HTMLDivElement>(null);
   useScrollToFocus(extraPaychecksRef, useFocusMatch("extraPaychecks") !== null);
 
-  // ── Top-level form state (lives here to render in correct layout position) ──
-  const [newFund, setNewFund] = useState<NewFundForm>({
-    name: "",
-    targetAmount: "",
-    targetMode: "fixed",
-    targetDate: "",
-    parentGoalId: null,
-  });
-  const createGoal = trpc.savings.savingsGoals.create.useMutation({
-    onSuccess: () => {
-      utils.savings.invalidate();
-      setShowNewFund(false);
-    },
-  });
+  const {
+    showNewFund,
+    setShowNewFund,
+    newFund,
+    setNewFund,
+    createGoal,
+    createFund,
+  } = useNewFund();
   const { onUpdateTx: updateTxFn, isPending: updateTxPending } =
     useUpdatePlannedTx();
 
@@ -257,7 +189,6 @@ export function SavingsContent() {
   // ── Shared derived state ──
   const pool = buildSavingsPool(rawGoals, maxMonthlyFunding);
   const goalById = new Map(rawGoals.map((g) => [g.id, g]));
-  const settledOccurrences = buildSettledOccurrencesSet(plannedTransactions);
 
   const childGoalsByParent = new Map<number, typeof rawGoals>();
   for (const g of rawGoals) {
@@ -282,98 +213,24 @@ export function SavingsContent() {
 
   // ── Projection months ──
   const projectionMonths = projectionYears * 12;
-  const now = new Date();
   const monthDates: Date[] = [];
   for (let i = 0; i < projectionMonths; i++) {
     monthDates.push(new Date(now.getFullYear(), now.getMonth() + i, 1));
   }
 
-  // ── Derived pool growth from per-person paycheck raise rates ──
-  // Projects the monthly savings pool forward by applying each earner's stored
-  // raise rates to their current net pay. Assumes flat budget expenses.
   const startYear = now.getFullYear();
-  const derivedPoolByYear: Map<number, number> =
-    maxMonthlyFunding !== null && budgetMonthlyTotal !== null && paycheckData
-      ? computeDerivedPoolByYear(
-          paycheckData.people
-            .filter((p) => p.paycheck && p.job)
-            .map((p): PoolGrowthEarner => {
-              const pc = p.paycheck as {
-                netPay: number;
-                periodsPerYear: number;
-              };
-              const routing = (
-                p.job as {
-                  extraPaycheckRouting?: ExtraPaycheckRoutingData | null;
-                }
-              ).extraPaycheckRouting;
-              return {
-                netPay: pc.netPay,
-                periodsPerYear: pc.periodsPerYear,
-                // Use budgetPerMonth (regular checks only) to match how
-                // maxMonthlyFunding is computed — extra biweekly checks are
-                // routed separately, not budget income.
-                budgetPerMonth: (p as { budgetPerMonth?: number })
-                  .budgetPerMonth,
-                yearlyGrowth: routing?.yearlyGrowth,
-              };
-            }),
-          { startYear, projectionYears, maxMonthlyFunding, budgetMonthlyTotal },
-        )
-      : new Map();
-
-  function getAllocationForYear(baseAmount: number, year: number): number {
-    const projectedPool = derivedPoolByYear.get(year);
-    if (projectedPool === undefined) return baseAmount;
-    const refPool = derivedPoolByYear.get(startYear) ?? projectedPool;
-    if (refPool <= 0) return baseAmount;
-    return baseAmount * (projectedPool / refPool);
-  }
-
-  // ── Goal projections ──
-  const parentFundGoals = savings.goals.filter((goal) => {
-    const raw = goalById.get(goal.goalId);
-    return !raw?.parentGoalId;
-  });
-  const goalProjections: GoalProjection[] = parentFundGoals.map((goal) => {
-    const raw = goalById.get(goal.goalId);
-    const goalId = goal.goalId;
-    // The stored snapshot (goal.monthlyAllocation) is the source of truth even
-    // for percentage goals; it changes only on "Recalculate".
-    const baseAllocation = goal.monthlyAllocation;
-    const { balances, monthEvents, monthlyAllocations, hasOverride } =
-      projectGoalBalances(
-        {
-          id: goalId,
-          current: goal.current,
-          monthlyAllocation: baseAllocation,
-          currentMonthBudgeted: raw?.currentMonthBudgeted,
-        },
-        {
-          now,
-          projectionMonths,
-          plannedTransactions,
-          allocationOverrides,
-          settledOccurrences,
-          allocationForYear: getAllocationForYear,
-        },
-      );
-
-    return {
-      name: goal.name,
-      goalId,
-      current: goal.current,
-      target: goal.target,
-      targetMode: isTargetMode(raw?.targetMode) ? raw.targetMode : "fixed",
-      monthlyAllocation: baseAllocation,
-      monthlyAllocations,
-      balances,
-      monthEvents,
-      hasOverride,
-    };
-  });
-
-  goalProjections.sort((a, b) => b.monthlyAllocation - a.monthlyAllocation);
+  const derivedPoolByYear = poolByYearOf(
+    paycheckData,
+    maxMonthlyFunding,
+    budgetMonthlyTotal,
+    { startYear, projectionYears },
+  );
+  const goalProjections = goalProjectionsOf(
+    data,
+    derivedPoolByYear,
+    now,
+    projectionMonths,
+  );
 
   const totalMonthlyAllocation = goalProjections.reduce(
     (s, g) => s + g.monthlyAllocation,
@@ -392,33 +249,6 @@ export function SavingsContent() {
     if (gp) router.push(focusHref({ topic: "savingsGoal", goalId: gp.goalId }));
   };
 
-  // ── Top-level form handlers ──
-  const handleCreateFund = () => {
-    if (!newFund.name) return;
-    createGoal.mutate(
-      {
-        name: newFund.name,
-        parentGoalId: newFund.parentGoalId ?? null,
-        targetAmount: newFund.targetAmount || null,
-        targetMode: newFund.targetMode,
-        targetDate: newFund.targetDate || null,
-        isActive: true,
-        priority: rawGoals.length,
-      },
-      {
-        onSuccess: () => {
-          setNewFund({
-            name: "",
-            targetAmount: "",
-            targetMode: "fixed",
-            targetDate: "",
-            parentGoalId: null,
-          });
-        },
-      },
-    );
-  };
-
   // Stable wrappers for goal update callbacks (from FundManagementSection via ref)
   const onGoalUpdate = (goalId: number, field: string, value: string) => {
     fundCallbacksRef.current?.onGoalUpdate(goalId, field, value);
@@ -430,7 +260,6 @@ export function SavingsContent() {
     fundCallbacksRef.current?.onGoalUpdateMulti(goalId, fields);
   };
 
-  const budgetLabel = budgetData?.columnLabels?.[budgetColumn]; // columnLabels is stored jsonb, typed by $type only: kept guarded.
   const profileName =
     activeContributionProfileId != null
       ? (contributionProfilesList?.find(
@@ -447,12 +276,8 @@ export function SavingsContent() {
     <div className="space-y-6">
       <PageHeader title="Savings" subtitle={pageSubtitle}></PageHeader>
 
-      {/* Warnings */}
-      {savings.warnings.length > 0 && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-          <WarningLines warnings={savings.warnings} />
-        </div>
-      )}
+      <StoredDataNotes notes={paycheckData?.unknownTypeNotes ?? []} />
+      <WarningBox warnings={savings.warnings} />
 
       {/* ── At a Glance ── */}
       <CardBoundary title="Overview">
@@ -499,28 +324,10 @@ export function SavingsContent() {
             {/* Controls row */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               {goalProjections.length > 0 && (
-                <div className="border-subtle flex overflow-hidden rounded border text-xs">
-                  <button
-                    onClick={() => setProjectionView("table")}
-                    className={`px-2.5 py-1 transition-colors ${
-                      projectionView === "table"
-                        ? "bg-surface-elevated text-primary"
-                        : "text-muted hover:text-primary"
-                    }`}
-                  >
-                    Table
-                  </button>
-                  <button
-                    onClick={() => setProjectionView("chart")}
-                    className={`px-2.5 py-1 transition-colors ${
-                      projectionView === "chart"
-                        ? "bg-surface-elevated text-primary"
-                        : "text-muted hover:text-primary"
-                    }`}
-                  >
-                    Chart
-                  </button>
-                </div>
+                <ProjectionViewToggle
+                  projectionView={projectionView}
+                  setProjectionView={setProjectionView}
+                />
               )}
               <BudgetCapacityBar
                 pool={pool}
@@ -575,7 +382,7 @@ export function SavingsContent() {
                   />
                   {editTab === "allocations" && (
                     <div className="ml-auto pr-2">
-                      <EditLockToggle
+                      <ProfileLockToggle
                         locked={savingsAllocationsLocked}
                         onToggle={toggleSavingsAllocationsLocked}
                         disabled={!canEdit}
@@ -589,73 +396,16 @@ export function SavingsContent() {
                     {canEdit &&
                       (apiBalancesData?.service ||
                         rawGoals.some((g) => g.allocationPercent != null)) && (
-                        <div className="flex justify-end gap-2">
-                          {rawGoals.some(
-                            (g) => g.allocationPercent != null,
-                          ) && (
-                            <>
-                              <button
-                                onClick={() =>
-                                  apiSync.buildLockInAllPreview(
-                                    rawGoals,
-                                    pool,
-                                    undefined,
-                                    activeProfileId ?? undefined,
-                                    recalcIncomeParams,
-                                  )
-                                }
-                                disabled={
-                                  apiSync.lockInAllocationPercent.isPending
-                                }
-                                className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 transition-colors disabled:opacity-50"
-                                title="Keep every percentage-based goal's dollar amount as-is; just update its % to reflect current income"
-                              >
-                                {apiSync.lockInAllocationPercent.isPending
-                                  ? "Updating..."
-                                  : "Update % (dollar unchanged)"}
-                              </button>
-                              <button
-                                onClick={() =>
-                                  apiSync.buildRecalculateAllPreview(
-                                    rawGoals,
-                                    pool,
-                                    undefined,
-                                    activeProfileId ?? undefined,
-                                    recalcIncomeParams,
-                                  )
-                                }
-                                disabled={
-                                  apiSync.recalculateAllocation.isPending
-                                }
-                                className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 transition-colors disabled:opacity-50"
-                                title="Preview and recompute every percentage-based goal's dollar amount from current income"
-                              >
-                                {apiSync.recalculateAllocation.isPending
-                                  ? "Pulling in pay..."
-                                  : "Pull In New Pay →"}
-                              </button>
-                            </>
-                          )}
-                          {apiBalancesData?.service && (
-                            <button
-                              onClick={() =>
-                                apiSync.buildPushAllPreview(
-                                  rawGoals,
-                                  apiBalanceMap,
-                                  efund?.targetAmount ?? undefined,
-                                  pool,
-                                )
-                              }
-                              disabled={apiSync.pushToApiPending}
-                              className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 transition-colors disabled:opacity-50"
-                              title="Push monthly allocation amounts as budget API goal targets"
-                            >
-                              {apiSync.pushToApiPending
-                                ? "Pushing..."
-                                : "Push Monthly Targets →"}
-                            </button>
-                          )}
-                        </div>
+                        <AllocationActions
+                          rawGoals={rawGoals}
+                          efund={efund}
+                          apiBalancesData={apiBalancesData}
+                          apiBalanceMap={apiBalanceMap}
+                          apiSync={apiSync}
+                          pool={pool}
+                          activeProfileId={activeProfileId}
+                          recalcIncomeParams={recalcIncomeParams}
+                        />
                       )}
                     <AllocationEditorSection
                       goalProjections={goalProjections}
@@ -691,36 +441,19 @@ export function SavingsContent() {
                 )}
 
                 {editTab === "extraPaychecks" && (
-                  <div ref={extraPaychecksRef} className="space-y-4">
-                    {/* Pool Growth — full-width compact bar */}
-                    <div className="border-subtle/40 flex items-center gap-6 rounded-lg border px-4 py-3">
-                      <div>
-                        <h3 className="text-primary text-sm font-semibold">
-                          Pool Growth
-                        </h3>
-                        <p className="text-faint mt-0.5 text-xs">
-                          Derived from raise rates &middot; flat budget assumed
-                        </p>
-                      </div>
-                      {renderPoolGrowthLine(
-                        derivedPoolByYear,
-                        maxMonthlyFunding,
-                        projectionYears,
-                        startYear,
-                      )}
-                    </div>
-
-                    {/* Extra paycheck rules, one column per earner. The
-                        Savings/Budget toggle is also on Salary Profiles; the
-                        goal splits, growth and month overrides live here. */}
-                    <ExtraPaycheckRulesEditor
-                      goals={rawGoals
-                        .filter((g) => g.isActive && !g.parentGoalId)
-                        .map((g) => ({ id: g.id, name: g.name }))}
-                      monthDates={monthDates}
-                      layout="columns"
-                    />
-                  </div>
+                  <PaychecksAndGrowth
+                    focusRef={extraPaychecksRef}
+                    poolGrowth={[
+                      derivedPoolByYear,
+                      maxMonthlyFunding,
+                      projectionYears,
+                      startYear,
+                    ]}
+                    goals={rawGoals
+                      .filter((g) => g.isActive && !g.parentGoalId)
+                      .map((g) => ({ id: g.id, name: g.name }))}
+                    monthDates={monthDates}
+                  />
                 )}
               </div>
             )}
@@ -739,7 +472,7 @@ export function SavingsContent() {
               <NewFundFormCard
                 newFund={newFund}
                 setNewFund={setNewFund}
-                onSubmit={handleCreateFund}
+                onSubmit={() => createFund(rawGoals.length)}
                 onCancel={() => setShowNewFund(false)}
                 isPending={createGoal.isPending}
                 availableParents={rawGoals

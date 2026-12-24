@@ -102,11 +102,11 @@ describe("RetirementProfileManager", () => {
     ]);
   });
 
-  it("a non-admin is told who can add profiles, and can change nothing", () => {
+  it("a non-admin can change nothing", () => {
     renderManager("viewer");
     expect(
-      screen.getByText("Only an admin can add Retirement Profiles."),
-    ).toBeInTheDocument();
+      screen.queryByText("Only an admin can add Retirement Profiles."),
+    ).toBeNull();
     for (const name of ["+ New", "duplicate", "activate", "Activate"])
       expect(screen.queryByRole("button", { name })).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();

@@ -19,6 +19,7 @@ import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs
 import { zDecimal, zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { zDecimalFor } from "@/lib/db/column-bounds";
 import {
+  DEFAULT_WITHDRAWAL_RATE,
   MAX_INFLATION_RATE,
   MAX_POST_RETIREMENT_RAISE,
   MAX_TAX_MULTIPLIER,
@@ -28,6 +29,7 @@ import {
 import { formatPercent } from "@/lib/utils/percent";
 import { formatList } from "@/lib/utils/format-list";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
+import { listAppSettings } from "@/server/data/settings";
 import {
   adoptFirstRetirementProfile,
   lockFirstRetirementProfile,
@@ -52,6 +54,11 @@ const rateWithin = (min: number, max: number) =>
   zDecimal.refine((v) => Number(v) >= min && Number(v) <= max, {
     message: `Must be from ${formatPercent(min)} to ${formatPercent(max)}`,
   });
+
+/** A person's yearly raise as a save takes it: a cut can take all of the pay, never more. */
+export const salaryRaiseInput = zDecimalFor(
+  schema.retirementProfilePeople.salaryAnnualIncrease,
+).refine((v) => Number(v) >= -1, { message: "Must be -100% or more" });
 
 export const retirementSettingsInput = z.object({
   personId: zId,
@@ -78,13 +85,8 @@ export const retirementSettingsInput = z.object({
     .optional(),
   /** This person's raise rate: written to their per-person row. Null (none
    *  stored yet) writes nothing. */
-  salaryAnnualIncrease: zDecimalFor(
-    schema.retirementProfilePeople.salaryAnnualIncrease,
-  )
-    .nullable()
-    .optional(),
+  salaryAnnualIncrease: salaryRaiseInput.nullable().optional(),
   salaryCap: zDecimal.nullable().optional(),
-  withdrawalRate: zDecimal.optional(),
   taxMultiplier: zDecimal
     .refine((v) => Number(v) >= 0 && Number(v) <= MAX_TAX_MULTIPLIER, {
       message: `Must be from 0 to ${MAX_TAX_MULTIPLIER}`,
@@ -216,11 +218,11 @@ async function assertRmdExcessTarget(db: Db, accountId: number) {
     });
 }
 
-/** A profile's first settings row fills its empty FI rate, as the upgrade does. */
-async function fillEmptyFiRate(tx: DbOrTx, profileId: number, rate: string) {
+/** A profile's first settings row fills its empty FI rate with the default. */
+async function fillEmptyFiRate(tx: DbOrTx, profileId: number) {
   await tx
     .update(schema.retirementProfiles)
-    .set({ fiRate: rate })
+    .set({ fiRate: String(DEFAULT_WITHDRAWAL_RATE) })
     .where(
       and(
         eq(schema.retirementProfiles.id, profileId),
@@ -302,7 +304,7 @@ export async function upsertRetirementSettings(
             people: await tx
               .select({ id: schema.people.id })
               .from(schema.people),
-            appSettings: await tx.select().from(schema.appSettings),
+            appSettings: await listAppSettings(tx),
           });
     const saved =
       existing.length > 0
@@ -333,7 +335,7 @@ export async function upsertRetirementSettings(
             .returning()
             .then(firstRow);
     if (existing.length === 0 && resolvedProfileId != null)
-      await fillEmptyFiRate(tx, resolvedProfileId, saved!.withdrawalRate);
+      await fillEmptyFiRate(tx, resolvedProfileId);
 
     // A first save makes the first profile, the saver's per-person row from what they sent.
     const sent = {

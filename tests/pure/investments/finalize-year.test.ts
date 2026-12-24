@@ -34,7 +34,6 @@ describe("finalizedAnnualFields", () => {
     expect(fields).toMatchObject({
       isFinalized: true,
       isCurrentYear: false,
-      isImmutable: true,
       beginningBalance: "1000.00",
       endingBalance: "1150.00",
       // 50 / (1000 + 100.005 / 2)
@@ -147,7 +146,6 @@ describe("yearGrossIncome", () => {
       ),
     ).toEqual({
       grossIncome: 155000,
-      anyIncomeRecorded: true,
       perPerson: [
         {
           person: people[0],
@@ -172,7 +170,7 @@ describe("yearGrossIncome", () => {
         new Map(),
         new Date(2026, 5, 1),
       ),
-    ).toMatchObject({ grossIncome: 0, anyIncomeRecorded: false });
+    ).toMatchObject({ perPerson: [{ income: { recorded: false } }] });
   });
 });
 

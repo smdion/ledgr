@@ -193,12 +193,15 @@ export type UpdateFormRow = {
     rollovers: number;
     fees: number;
     endingBalance: number;
+    yearlyGainLoss: number;
   };
 };
 
 export type UpdatePerformanceFormProps = {
   currentYear: number;
   accountRows: AccountRow[];
+  /** Shown as a step of closing the year: its buttons go back and on. */
+  closing?: boolean;
   onClose: () => void;
   onSaved: () => void;
 };

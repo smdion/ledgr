@@ -45,7 +45,7 @@ const viewFor = (route: "direct" | "backdoor", preTaxIra: number) =>
     wageAgi: 120_000,
     investmentIncome: 0,
     preTaxIraByPerson: preTaxIra ? [{ personId: 1, amount: preTaxIra }] : [],
-    otherIraByPerson: [{ personId: 1, amount: 0 }],
+    otherIraByPerson: [{ personId: 1, amount: 0, roth: 0 }],
     marginOverride: null,
   });
 

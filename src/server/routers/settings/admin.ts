@@ -40,18 +40,27 @@ import {
 } from "@/lib/pure/advice/milestones/milestones";
 import { applyHouseholdTimeZone } from "@/server/data/household-timezone";
 import { isValidTimeZone } from "@/lib/utils/time-zone";
-import { RBAC_SETTINGS_PREFIX, RBAC_ADMIN_GROUP_KEY } from "@/server/auth";
-import { PERMISSIONS } from "@/lib/config/permissions";
-import { settingValue } from "./_shared";
-import { applyPlan, assertPlanSave } from "@/server/services/profiles/plans";
+import {
+  isAccessSettingKey,
+  PERMISSIONS,
+  readGroupMapping,
+} from "@/lib/config/permissions";
+import { saveGroupMapping } from "@/server/services/access/rbac-groups";
+import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
+import { settingValue, adminSettingProcedure } from "./_shared";
+import {
+  applyPlan,
+  createPlan,
+  updatePlan,
+} from "@/server/services/profiles/plans";
 import { firstReachedSchema } from "@/lib/pure/advice/milestone-first-reached";
 import {
+  listAppSettings,
   mergeSettingAtomically,
   upsertSetting,
   writeAppSetting,
 } from "@/server/data/settings";
-import { firstRow } from "@/lib/utils/first-row";
-import { writeStamp } from "@/lib/utils/clock";
+import { getLatestSnapshotHead } from "@/server/data/snapshots";
 import {
   CLOSED_SET_SETTINGS,
   loadStoredStamp,
@@ -65,8 +74,7 @@ const appSettingInput = z.object({
   value: settingValue,
 });
 
-/** Settings whose value has a shape: checked on every write, so a bad save
- *  is refused instead of read back later as empty. */
+/** Settings whose value has a shape: each write is checked, so a bad save is refused, never read back as empty. */
 const STRUCTURED_SETTINGS: Record<string, z.ZodType> = {
   [SK_TAX_FILING_STATUS]: returnFilingStatusSchema,
   ...CLOSED_SET_SETTINGS,
@@ -82,6 +90,7 @@ const STRUCTURED_SETTINGS: Record<string, z.ZodType> = {
 };
 
 const planName = z.string().trim().min(1).max(100);
+const groupName = z.string().trim().max(200);
 
 /** A Plan holds one profile of every kind. */
 const planProfileIdsInput = z.object({
@@ -95,16 +104,12 @@ export const adminProcedures = {
   // ══ DATA FRESHNESS ══
   /** The latest snapshot's date and the performance and basis last-updated stamps. */
   getDataFreshness: protectedProcedure.query(async ({ ctx }) => {
-    const latestSnapshot = await ctx.db
-      .select({ snapshotDate: schema.portfolioSnapshots.snapshotDate })
-      .from(schema.portfolioSnapshots)
-      .orderBy(desc(schema.portfolioSnapshots.snapshotDate))
-      .limit(1);
+    const latestSnapshot = await getLatestSnapshotHead(ctx.db);
     const stamp = (key: string) => loadStoredStamp(ctx.db, key);
     const performanceDate = await stamp("performance_last_updated");
     const basisDate = await stamp("basis_last_updated");
     return {
-      balanceDate: latestSnapshot[0]?.snapshotDate ?? null,
+      balanceDate: latestSnapshot?.snapshotDate ?? null,
       performanceDate: performanceDate ?? null,
       basisDate: basisDate ?? null,
     };
@@ -132,9 +137,8 @@ export const adminProcedures = {
           .from(schema.portfolioSnapshots)
           .orderBy(desc(schema.portfolioSnapshots.snapshotDate))
           .limit(2);
-        // The latest stays the latest and in its own year: anything else
-        // collides with another snapshot or leaves a year's Performance
-        // figures derived from a snapshot that moved away.
+        // The latest stays the latest and in its own year: anything else collides with
+        // another snapshot or leaves a year's Performance figures from a moved snapshot.
         if (latest && previous && input.balanceDate <= previous.snapshotDate)
           throw new TRPCError({
             code: "BAD_REQUEST",
@@ -179,14 +183,11 @@ export const adminProcedures = {
       const isAdmin = ctx.session.user.role === "admin";
       return readableSettingRows(stored).filter(
         (r) =>
-          r.key !== SK_CHAT_USAGE &&
-          (isAdmin ||
-            (!r.key.startsWith(RBAC_SETTINGS_PREFIX) &&
-              r.key !== RBAC_ADMIN_GROUP_KEY)),
+          r.key !== SK_CHAT_USAGE && (isAdmin || !isAccessSettingKey(r.key)),
       );
     }),
     /** Save one setting (time zone, structured shape and glide-path asset classes checked); null deletes it for the default. */
-    upsert: adminProcedure
+    upsert: adminSettingProcedure
       .input(appSettingInput)
       .mutation(async ({ ctx, input }) => {
         const isTimeZone = input.key === SK_HOUSEHOLD_TIMEZONE;
@@ -205,12 +206,12 @@ export const adminProcedures = {
             });
         }
         const result = await writeAppSetting(ctx.db, input.key, input.value);
-        // Server date math moves to the new zone right away.
-        if (isTimeZone) applyHouseholdTimeZone(input.value);
+        // Server date math moves to the new zone right away. A demo's zone is never the server's.
+        if (isTimeZone && ctx.source.kind === "household")
+          applyHouseholdTimeZone(input.value);
         return result;
       }),
-    /** Dismiss, snooze or restore one recommendation (merged on the
-     *  server, so two admins changing different items both stick). */
+    /** Dismiss, snooze or restore one recommendation (merged here, so two admins' changes both stick). */
     setDismissal: adminProcedure
       .input(
         z.object({ id: dismissalIdSchema, value: dismissalSchema.nullable() }),
@@ -220,7 +221,7 @@ export const adminProcedures = {
           nextDismissals(parseDismissals(stored), ctx.scope.today, input),
         ),
       ),
-    delete: adminProcedure
+    delete: adminSettingProcedure
       .input(z.object({ key: writableSettingKey }))
       .mutation(({ ctx, input }) => writeAppSetting(ctx.db, input.key, null)),
   }),
@@ -228,31 +229,21 @@ export const adminProcedures = {
   // ══ RBAC GROUP MAPPING ══
   rbacGroups: createTRPCRouter({
     /** Get current RBAC group mapping (DB overrides merged with defaults). */
-    get: adminProcedure.query(async ({ ctx }) => {
-      const settings = await ctx.db.select().from(schema.appSettings);
-      const map = new Map(settings.map((s) => [s.key, s.value]));
-
-      const storedAdminGroup = map.get(RBAC_ADMIN_GROUP_KEY);
-      const adminGroup =
-        (typeof storedAdminGroup === "string" ? storedAdminGroup : null) ||
-        "ledgr-admin";
-
-      const permissions = PERMISSIONS.map((perm) => {
-        const override = map.get(`${RBAC_SETTINGS_PREFIX}${perm}`);
-        return {
-          permission: perm,
-          group:
-            (typeof override === "string" ? override : null) || `ledgr-${perm}`,
-          isCustom: typeof override === "string",
-        };
-      });
-
-      return {
-        adminGroup,
-        isAdminCustom: typeof map.get(RBAC_ADMIN_GROUP_KEY) === "string",
-        permissions,
-      };
-    }),
+    get: adminProcedure.query(async ({ ctx }) =>
+      readGroupMapping(await listAppSettings(ctx.db)),
+    ),
+    /** Save the group names; a blank one is the default. Refuses an admin group an Authentik admin isn't in. */
+    save: adminProcedure
+      .input(
+        z.object({
+          adminGroup: groupName,
+          groups: z.partialRecord(z.enum(PERMISSIONS), groupName),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        await saveGroupMapping(ctx.db, ctx.session.user, input);
+        return { ok: true };
+      }),
   }),
 
   // ══ PLANS (a named set of profiles — see server/services/profiles/plans.ts) ══
@@ -270,14 +261,7 @@ export const adminProcedures = {
           ...planProfileIdsInput.shape,
         }),
       )
-      .mutation(async ({ ctx, input }) => {
-        await assertPlanSave(ctx.db, input);
-        return ctx.db
-          .insert(schema.scenarios)
-          .values(input)
-          .returning()
-          .then(firstRow);
-      }),
+      .mutation(({ ctx, input }) => createPlan(ctx.db, input)),
     /** Rename a Plan or change which profiles it holds. */
     update: scenarioProcedure
       .input(
@@ -288,21 +272,16 @@ export const adminProcedures = {
           ...planProfileIdsInput.partial().shape,
         }),
       )
-      .mutation(async ({ ctx, input: { id, ...data } }) => {
-        await assertPlanSave(ctx.db, data, id);
-        return ctx.db
-          .update(schema.scenarios)
-          .set({ ...data, updatedAt: writeStamp() })
-          .where(eq(schema.scenarios.id, id))
-          .returning()
-          .then(firstRow);
-      }),
+      .mutation(({ ctx, input: { id, ...data } }) =>
+        updatePlan(ctx.db, id, data),
+      ),
     /** Make this Plan's profiles the active ones, household-wide (applyPlan). */
     activate: protectedProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const changedBy = getSessionUserLabel(ctx.session);
         await applyPlan(ctx.db, ctx.session.user, input.id, changedBy);
+        await renewAndRebuild(ctx);
         return { ok: true };
       }),
     delete: scenarioProcedure

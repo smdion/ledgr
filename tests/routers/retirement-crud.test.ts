@@ -4,7 +4,7 @@
  * Tests CRUD operations for:
  *   - retirement.retirementSettings (list / upsert)
  *   - retirement.retirementSalaryOverrides (list / create / update / delete)
- *   - retirement.retirementBudgetOverrides (list / create / update / delete)
+ *   - retirement.retirementBudgetChanges (list / create / update / delete)
  *
  * Moved from routers/settings/retirement.ts to routers/retirement.ts
  * (page-ownership rule, DESIGN.md's "Settings Belong on Their Pages") —
@@ -92,6 +92,20 @@ describe("retirement.retirementSettings", () => {
     });
   });
 
+  describe("rates no plan can have", () => {
+    it.each([{ taxMultiplier: "-0.04" }, { salaryAnnualIncrease: "-1.5" }])(
+      "refuses %o",
+      async (rate) => {
+        await expect(
+          caller.retirement.retirementSettings.upsert({
+            ...baseSettings(),
+            ...rate,
+          }),
+        ).rejects.toThrow();
+      },
+    );
+  });
+
   describe("upsert (insert)", () => {
     it("inserts retirement settings for a person", async () => {
       const result =
@@ -118,9 +132,9 @@ describe("retirement.retirementSettings", () => {
         ...baseSettings(),
         retirementAge: 60,
         endAge: 90,
-        withdrawalRate: "0.035",
+        taxMultiplier: "1.1",
       });
-      expect(result!.withdrawalRate).toBe("0.035");
+      expect(result!.taxMultiplier).toBe("1.1");
       // Ages live only on the per-person row: a settings save leaves them.
       expect(ownAges()).toEqual([65, 95, null, null]);
     });
@@ -148,10 +162,10 @@ describe("retirement.retirementSettings", () => {
       const { annualInflation: _omitted, ...withoutRate } = baseSettings();
       const saved = await caller.retirement.retirementSettings.upsert({
         ...withoutRate,
-        withdrawalRate: "0.04",
+        taxMultiplier: "1.2",
       });
       expect(saved!.annualInflation).toBe("0.3");
-      expect(saved!.withdrawalRate).toBe("0.04");
+      expect(saved!.taxMultiplier).toBe("1.2");
       await caller.retirement.retirementSettings.upsert(baseSettings());
     });
 
@@ -181,12 +195,12 @@ describe("retirement.retirementSettings", () => {
         .where(eq(sqliteSchema.retirementSettings.personId, personId));
       const saved = await caller.retirement.retirementSettings.upsert({
         personId,
-        withdrawalRate: "0.05",
+        taxMultiplier: "1.3",
       });
       expect(saved).toMatchObject({
         returnAfterRetirement: "0.04",
         annualInflation: "0.5",
-        withdrawalRate: "0.05",
+        taxMultiplier: "1.3",
       });
       await caller.retirement.retirementSettings.upsert(baseSettings());
     });
@@ -289,7 +303,6 @@ describe("retirement.retirementSettings", () => {
         ...baseSettings(),
         spendingRaise: "0.025",
         salaryCap: "200000",
-        withdrawalRate: "0.04",
         taxMultiplier: "1.25",
         grossUpForTaxes: true,
         filingStatus: "MFJ",
@@ -627,7 +640,7 @@ describe("retirement.retirementSalaryOverrides", () => {
 // RETIREMENT BUDGET OVERRIDES
 // ---------------------------------------------------------------------------
 
-describe("retirement.retirementBudgetOverrides", () => {
+describe("retirement.retirementBudgetChanges", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
   let cleanup: () => void;
@@ -648,12 +661,12 @@ describe("retirement.retirementBudgetOverrides", () => {
     let overrideId: number;
 
     it("list is empty initially", async () => {
-      const rows = await caller.retirement.retirementBudgetOverrides.list();
+      const rows = await caller.retirement.retirementBudgetChanges.list();
       expect(rows).toHaveLength(0);
     });
 
     it("creates a budget change on the Retirement Profile", async () => {
-      const created = await caller.retirement.retirementBudgetOverrides.create({
+      const created = await caller.retirement.retirementBudgetChanges.create({
         profileId,
         projectionYear: 2032,
         overrideMonthlyBudget: "5000",
@@ -666,12 +679,12 @@ describe("retirement.retirementBudgetOverrides", () => {
     });
 
     it("list returns created overrides", async () => {
-      const rows = await caller.retirement.retirementBudgetOverrides.list();
+      const rows = await caller.retirement.retirementBudgetChanges.list();
       expect(rows.length).toBe(1);
     });
 
     it("updates a budget override", async () => {
-      const updated = await caller.retirement.retirementBudgetOverrides.update({
+      const updated = await caller.retirement.retirementBudgetChanges.update({
         id: overrideId,
         projectionYear: 2032,
         overrideMonthlyBudget: "4500",
@@ -682,24 +695,14 @@ describe("retirement.retirementBudgetOverrides", () => {
     });
 
     it("deletes a budget override", async () => {
-      await caller.retirement.retirementBudgetOverrides.delete({
+      await caller.retirement.retirementBudgetChanges.delete({
         id: overrideId,
       });
-      const rows = await caller.retirement.retirementBudgetOverrides.list();
+      const rows = await caller.retirement.retirementBudgetChanges.list();
       expect(rows).toHaveLength(0);
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// RETIREMENT SCENARIOS
-// ---------------------------------------------------------------------------
-
-// retirement.retirementScenarios CRUD tests removed alongside the router
-// (Retirement Profiles step B, 2026-08-30). The router had no UI callers and
-// wrote columns the engine no longer reads; the four distribution tax rates
-// it carried are now on retirement_settings. The table itself survives only
-// for the relocation comparison's withdrawal_rate read.
 
 // ---------------------------------------------------------------------------
 // RETIREMENT PROFILES (multiple profiles + the Plan field).
@@ -739,7 +742,7 @@ describe("retirement.retirementProfiles", () => {
       endAge: 90,
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
-      withdrawalRate: "0.035",
+      taxMultiplier: "1.1",
       salaryAnnualIncrease: "0.02",
     });
 
@@ -795,15 +798,15 @@ describe("retirement.retirementProfiles", () => {
   });
 
   it("duplicate clones EACH person's own retirement_settings row, not the primary's row fanned out to everyone", async () => {
-    // personA's row holds the default withdrawal rate, personB's 0.035: each
+    // personA's row holds the default tax multiplier, personB's 1.1: each
     // person's new row keeps their OWN values, never the primary's.
     const settings = await caller.retirement.retirementSettings.list();
     const newRows = settings.filter((s) => s.profileId === secondProfileId);
     expect(newRows).toHaveLength(2);
-    const rateOf = (id: number) =>
-      newRows.find((r) => r.personId === id)!.withdrawalRate;
-    expect(rateOf(personB)).toBe("0.035");
-    expect(rateOf(personA)).not.toBe("0.035");
+    const multiplierOf = (id: number) =>
+      newRows.find((r) => r.personId === id)!.taxMultiplier;
+    expect(multiplierOf(personB)).toBe("1.1");
+    expect(multiplierOf(personA)).not.toBe("1.1");
   });
 
   it("duplicate creates a retirement_profile_people row for every person (completeness invariant), each sourced from their own source row", async () => {
@@ -1014,7 +1017,7 @@ describe("retirement.retirementProfiles", () => {
   });
 
   it("a copy keeps the profile's budget changes, and deleting it deletes its own", async () => {
-    const change = await caller.retirement.retirementBudgetOverrides.create({
+    const change = await caller.retirement.retirementBudgetChanges.create({
       profileId: secondProfileId,
       projectionYear: 2040,
       overrideMonthlyBudget: "4000",
@@ -1025,14 +1028,14 @@ describe("retirement.retirementProfiles", () => {
       name: "Budget changes copy",
     });
     const byProfile = async (id: number) =>
-      (await caller.retirement.retirementBudgetOverrides.list())
+      (await caller.retirement.retirementBudgetChanges.list())
         .filter((c) => c.profileId === id)
         .map((c) => [c.projectionYear, c.overrideMonthlyBudget, c.notes]);
     expect(await byProfile(copy!.id)).toEqual([[2040, "4000", "Downsize"]]);
     await caller.retirement.retirementProfiles.delete({ id: copy!.id });
     expect(await byProfile(copy!.id)).toEqual([]);
     expect(await byProfile(secondProfileId)).toHaveLength(1);
-    await caller.retirement.retirementBudgetOverrides.delete({
+    await caller.retirement.retirementBudgetChanges.delete({
       id: change!.id,
     });
   });
@@ -1158,7 +1161,7 @@ describe("retirement.retirementProfiles", () => {
         id: secondProfileId,
         retirementBudgetProfileId: 999_999,
       }),
-    ).rejects.toThrow("That Budget Profile doesn't exist.");
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
   it("update rejects an out-of-range taxParamsYear", async () => {
@@ -1215,11 +1218,12 @@ describe("retirement.retirementProfiles", () => {
       caller.retirement.retirementProfiles.delete({ id: lowestId }),
     ).rejects.toThrow(/active profile/);
 
-    // Stale (points at a profile that no longer exists): same fallback.
-    await caller.settings.appSettings.upsert({
-      key: "active_retirement_profile_id",
-      value: 999999,
-    });
+    // Stale (points at a profile that no longer exists): same fallback. A save of one is refused.
+    const stale = { key: "active_retirement_profile_id", value: 999999 };
+    await expect(
+      caller.settings.appSettings.upsert(stale),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    db.insert(sqliteSchema.appSettings).values(stale).run();
     await expect(
       caller.retirement.retirementProfiles.delete({ id: lowestId }),
     ).rejects.toThrow(/active profile/);

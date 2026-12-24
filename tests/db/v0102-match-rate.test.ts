@@ -18,7 +18,7 @@ import {
 } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { contribAccountActiveFieldsSchema } from "@/lib/db/shapes/json-schemas";
-import pgJournal from "../../drizzle/meta/_journal.json";
+import { pgJournal } from "../helpers/release-journals";
 import { ACCOUNT_CASES, PROFILE_CASES, NOT_JSON } from "./match-rate-cases";
 
 // These cases hold shapes the stored-JSON tag refuses by design (tested in

@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
+import { writtenRow } from "@/server/data/written-row";
 import { eq, inArray } from "drizzle-orm";
 import { performanceProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -14,6 +15,7 @@ import {
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
 import {
   editAccountRow,
+  endedAcceptance,
   rowGone,
   type AccountEdit,
   type EditPreview,
@@ -326,26 +328,42 @@ export const yearRecordProcedures = {
         // (each capture takes its year's lock).
         for (const { year } of years)
           before.push(await captureYearRollups(tx, year));
+        const stored = await tx
+          .select()
+          .from(schema.accountPerformance)
+          .where(
+            inArray(
+              schema.accountPerformance.id,
+              input.accounts.map((a) => a.id),
+            ),
+          );
         for (const account of input.accounts) {
+          const figures = {
+            ...(account.beginningBalance !== undefined && {
+              beginningBalance: account.beginningBalance,
+            }),
+            totalContributions: account.totalContributions,
+            employerContributions: account.employerContributions,
+            distributions: account.distributions,
+            rollovers: account.rollovers,
+            fees: account.fees,
+            endingBalance: account.endingBalance,
+            yearlyGainLoss: account.yearlyGainLoss,
+          };
+          const row = stored.find((r) => r.id === account.id);
           await tx
             .update(schema.accountPerformance)
             .set({
-              ...(account.beginningBalance !== undefined && {
-                beginningBalance: account.beginningBalance,
-              }),
+              ...figures,
               ...(account.estimatedFields && {
                 estimatedFields: parseEstimatedFields(account.estimatedFields),
               }),
               ...(account.note !== undefined && { note: account.note || null }),
-              totalContributions: account.totalContributions,
-              employerContributions: account.employerContributions,
-              distributions: account.distributions,
-              rollovers: account.rollovers,
-              fees: account.fees,
-              endingBalance: account.endingBalance,
-              yearlyGainLoss: account.yearlyGainLoss,
+              ...(row && endedAcceptance({ ...row, ...figures })),
             })
-            .where(eq(schema.accountPerformance.id, account.id));
+            .where(eq(schema.accountPerformance.id, account.id))
+            .returning()
+            .then(writtenRow("Performance row"));
         }
         for (const b of before) await syncYearRollups(tx, b);
         await stampPerformanceUpdated(tx);

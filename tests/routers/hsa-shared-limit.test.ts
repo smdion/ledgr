@@ -36,8 +36,9 @@ async function summaryOf(
   rows: (people: { alex: number; sam: number }) => Hsa[],
   samBirthDate = "1985-07-20",
   samJob: Parameters<typeof seedJob>[2] = {},
+  alexBirthDate = "1984-03-02",
 ) {
-  const alex = await seedPerson(t.db, "Alex", "1984-03-02");
+  const alex = await seedPerson(t.db, "Alex", alexBirthDate);
   const sam = await seedPerson(t.db, "Sam", samBirthDate);
   const jobs = new Map(
     [alex, sam].map((p) => [
@@ -99,17 +100,61 @@ describe("a joint HSA row's limit", () => {
     }
   });
 
+  it.each([
+    {
+      // One family limit, and $1,000 more in each spouse's own HSA from 55 (Pub 969).
+      who: "spouses on Family, both 55 or over",
+      coverage: "family" as const,
+      born: ["1969-03-02", "1970-07-20"] as const,
+      limit: 10_750,
+    },
+    {
+      who: "spouses on Family, one 55 or over",
+      coverage: "family" as const,
+      born: ["1969-03-02", "1985-07-20"] as const,
+      limit: 9_750,
+    },
+    {
+      // Nothing is shared: each spouse has their own $4,400.
+      who: "spouses on Self Only",
+      coverage: "self_only" as const,
+      born: ["1984-03-02", "1985-07-20"] as const,
+      limit: 8_800,
+    },
+  ])(
+    "is the household's, as the cap holds it: $who",
+    async ({ coverage, born, limit }) => {
+      const t = await createTestCaller();
+      try {
+        const result = await summaryOf(
+          t,
+          "MFJ",
+          () => [{ personId: null, coverage, ownership: "joint" }],
+          born[1],
+          {},
+          born[0],
+        );
+        const joint = result.jointAccountTypes.find(
+          (a) => a.categoryKey === "hsa",
+        )!;
+        expect(joint.limit).toBe(limit);
+      } finally {
+        t.cleanup();
+      }
+    },
+  );
+
   it("keeps the row's own coverage when no one shares a family limit", async () => {
     const t = await createTestCaller();
     try {
-      // A single filer: no limit is shared, so the card keeps the row's own Family coverage.
+      // Two single filers share nothing: each has their own $8,750 on Family.
       const result = await summaryOf(t, "Single", () => [
         { personId: null, coverage: "family", ownership: "joint" },
       ]);
       const joint = result.jointAccountTypes.find(
         (a) => a.categoryKey === "hsa",
       )!;
-      expect(joint.limit).toBe(8750);
+      expect(joint.limit).toBe(17_500);
       expect(joint.limitCoverage).toBe("family");
     } finally {
       t.cleanup();

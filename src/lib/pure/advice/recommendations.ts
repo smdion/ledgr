@@ -9,6 +9,7 @@ import {
 } from "@/lib/config/recommendations";
 import type { Focus } from "@/lib/config/focus-topics";
 import type { MilestoneSource } from "@/lib/config/milestones";
+import type { BudgetFit } from "@/lib/pure/advice/budget-fit";
 import type {
   MilestoneImpact,
   MilestoneResult,
@@ -31,6 +32,8 @@ export type Recommendation = {
    *  instead of asking the reader. */
   context: string;
   impact: MilestoneImpact | null;
+  /** Whether the action's amount a month fits the monthly budget: a note, never ranked on. */
+  budgetFit?: BudgetFit;
   /** A yearly saving shown in retirement terms; never ranks the list. */
   yearlySaving?: number;
   /** What the recommendation is about — where its link lands. */
@@ -87,6 +90,7 @@ export function recommendationsFromMilestones(
       action: r.nextStep,
       context: r.headline,
       impact: r.impact,
+      budgetFit: r.budgetFit,
       yearlySaving: r.yearlySaving,
       focus: r.focus,
       source: r.source,

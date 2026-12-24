@@ -4,17 +4,20 @@
  * when NODE_ENV=production, even if ALLOW_DEV_MODE=true is somehow set
  * (misconfigured process manager, env set post-boot, etc — the primary
  * defense, validateEnv() at startup, is covered separately in
- * tests/pure/env.test.ts). Previously only that startup-level guard had
+ * tests/lib/env.test.ts). Previously only that startup-level guard had
  * test coverage; the route handlers' own `allowDev` check had none.
  *
  * `allowDev` is computed once at module load from process.env, so each
  * case needs vi.resetModules() + a fresh dynamic import to pick up the
- * env vars set for that test (same pattern as tests/pure/env.test.ts).
+ * env vars set for that test (same pattern as tests/lib/env.test.ts).
  *
  * Also covers the T3 DEMO_ONLY-guard gap for these same two routes (see
  * "T3 — DEMO_ONLY guard" below).
  */
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import type { SignedInBy } from "@/lib/config/permissions";
 
 const ORIGINAL_ENV = { ...process.env };
 
@@ -40,6 +43,13 @@ vi.mock("@/server/trpc", () => ({
 }));
 vi.mock("@/server/data/first-run", () => ({
   settleFirstRunGate: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@/server/data/household-timezone", () => ({
+  loadHouseholdTimeZone: vi.fn().mockResolvedValue(undefined),
+}));
+// The import renews the saved extra-paycheck net pay on the real database (net-pay-renewal-rare).
+vi.mock("@/server/services/paycheck/net-pay-renewal", () => ({
+  renewAfterRestore: vi.fn().mockResolvedValue(undefined),
 }));
 // The browser's demo cookie (none unless a case sets one).
 const demoCookie = vi.hoisted(() => ({
@@ -248,8 +258,19 @@ describe("/api/versions/import: who imports, and the connections fence", () => {
     body.append("file", new File([JSON.stringify(backup)], "backup.json"));
     return body;
   };
-  const user = (role: "admin" | "viewer", permissions: string[]) => ({
-    user: { id: "u", name: "U", email: "u@test.local", role, permissions },
+  const user = (
+    role: "admin" | "viewer",
+    permissions: string[],
+    signedInBy?: SignedInBy,
+  ) => ({
+    user: {
+      id: "u",
+      name: "U",
+      email: "u@test.local",
+      role,
+      permissions,
+      signedInBy,
+    },
     expires: "2099-12-31T23:59:59.999Z",
   });
 
@@ -277,7 +298,7 @@ describe("/api/versions/import: who imports, and the connections fence", () => {
     expect(importBackup).toHaveBeenCalledWith(
       expect.anything(),
       expect.anything(),
-      { asAdmin: false, user: "U" },
+      expect.objectContaining({ asAdmin: false, user: "U" }),
     );
   });
 
@@ -287,8 +308,21 @@ describe("/api/versions/import: who imports, and the connections fence", () => {
     expect(importBackup).toHaveBeenCalledWith(
       expect.anything(),
       expect.anything(),
-      { asAdmin: true, user: "U" },
+      expect.objectContaining({ asAdmin: true, user: "U" }),
     );
+  });
+
+  it("an admin can name the Admin group only as their sign-in allows", async () => {
+    const mayName = async (signedInBy?: SignedInBy) => {
+      const { importBackup } = await importAs(user("admin", [], signedInBy));
+      const by = importBackup.mock.calls[0]![2];
+      return by.mayNameAdminGroup("owners");
+    };
+    expect(await mayName("local")).toBe(true);
+    expect(await mayName({ authentikGroups: ["owners"] })).toBe(true);
+    expect(await mayName({ authentikGroups: ["ledgr-admin"] })).toBe(false);
+    expect(await mayName({ authentikGroups: null })).toBe(false);
+    expect(await mayName()).toBe(false);
   });
 
   it("in production ALLOW_DEV_MODE doesn't make a version viewer's import an admin's", async () => {
@@ -300,7 +334,7 @@ describe("/api/versions/import: who imports, and the connections fence", () => {
     expect(importBackup).toHaveBeenCalledWith(
       expect.anything(),
       expect.anything(),
-      { asAdmin: false, user: "U" },
+      expect.objectContaining({ asAdmin: false, user: "U" }),
     );
   });
 
@@ -372,6 +406,8 @@ describe("/api/versions/import and export while a demo profile is active", () =>
 
   async function signedInAsAdmin() {
     vi.stubEnv("NODE_ENV", "production");
+    // Only a PostgreSQL install has demo profiles; nothing connects to it.
+    vi.stubEnv("DATABASE_URL", "postgresql://localhost/unused");
     const { auth } = await import("@/server/auth");
     vi.mocked(auth).mockResolvedValueOnce(admin as never);
   }
@@ -491,6 +527,64 @@ describe("/api/versions/import: a household-only export", () => {
     expect(vi.mocked(importBackup).mock.calls[0]![1]).toMatchObject({
       householdOnly: true,
     });
+  });
+});
+
+describe("/api/versions/import: memory during the import", () => {
+  it("holds neither the upload nor its text once the backup is read", async () => {
+    process.env.ALLOW_DEV_MODE = "true";
+    vi.stubEnv("NODE_ENV", "development");
+    setFlagsFromString("--expose-gc");
+    const collect = runInNewContext("gc") as () => void;
+    const { POST } = await import("@/app/api/versions/import/route");
+    const { importBackup } = await import("@/lib/db/backup/version-logic");
+    const held = () => {
+      collect();
+      const { heapUsed, external } = process.memoryUsage();
+      return (heapUsed + external) / 1024 ** 2;
+    };
+    // 40 MB of text whose parsed backup is tiny: what is held is the upload. Streamed, as a
+    // browser's arrives: a Request made from a FormData holds that FormData itself.
+    const uploadRequest = () => {
+      const bytes = (text: string) => new TextEncoder().encode(text);
+      const backup = { schemaVersion: "1", exportedAt: "x", tables: {} };
+      const boundary = "x".repeat(30); // Node's parser refuses one under 27
+      const megabyte = bytes(" ".repeat(1024 ** 2));
+      const parts = [
+        bytes(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="b.json"\r\n\r\n`,
+        ),
+        ...Array.from({ length: 40 }, () => megabyte),
+        bytes(`${JSON.stringify(backup)}\r\n--${boundary}--\r\n`),
+      ];
+      return new Request("http://localhost/api/versions/import", {
+        method: "POST",
+        body: new ReadableStream<Uint8Array>({
+          pull(controller) {
+            const part = parts.shift();
+            if (part) controller.enqueue(part);
+            else controller.close();
+          },
+        }),
+        headers: {
+          "content-type": `multipart/form-data; boundary=${boundary}`,
+        },
+        duplex: "half",
+      } as RequestInit);
+    };
+    const before = held();
+    let during = Infinity;
+    vi.mocked(importBackup).mockImplementationOnce(async () => {
+      // The request's own streams finish in a few turns; what the route holds
+      // stays through all of them.
+      for (let turn = 0; turn < 50 && during - before >= 10; turn++) {
+        await new Promise((resolve) => setImmediate(resolve));
+        during = held();
+      }
+      return { restoredTables: 0, restoredRows: 0 } as never;
+    });
+    expect((await POST(uploadRequest())).status).toBe(200);
+    expect(during - before).toBeLessThan(10);
   });
 });
 

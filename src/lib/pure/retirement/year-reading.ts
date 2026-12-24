@@ -7,10 +7,8 @@ import {
 } from "@/lib/pure/household/raise-rates";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import type { PlanYear } from "@/lib/utils/plan-year";
-import {
-  clampInflationRate,
-  clampPostRetirementRaise,
-} from "@/lib/pure/simulation/inflation-rate";
+import { clampPostRetirementRaise } from "@/lib/pure/simulation/inflation-rate";
+import type { Deflate } from "@/lib/pure/simulation/dollars";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import { rowTotal } from "./row-total";
 import { spendingGrowsByRaise } from "./strategy-spending";
@@ -67,6 +65,7 @@ export type YearReading = PlanYear & {
      *  the engine gives none). */
     unmetNeed: {
       amount: number;
+      basis?: "before_tax" | "after_tax";
       nonRetirement: number | null;
       penaltyAvoided: number | null;
     } | null;
@@ -112,7 +111,7 @@ export function yearReadingsOf(plan: {
   years: readonly EngineYearProjection[];
 }) {
   const { settings, years } = plan;
-  const inflation = clampInflationRate(Number(settings.annualInflation));
+  const inflation = Number(settings.annualInflation);
   const usesRaise = spendingGrowsByRaise(
     runningStrategyConfig(settings.withdrawalStrategy).spendingRule,
   );
@@ -134,7 +133,7 @@ export function yearReadingsOf(plan: {
       personBalance?: number;
       band: MonteCarloPercentileBand | undefined;
       range: BandRange;
-      deflate: (value: number, year: number) => number;
+      deflate: Deflate;
     },
   ): YearReading => {
     const { band, range } = view;
@@ -168,7 +167,11 @@ export function yearReadingsOf(plan: {
     return {
       ...plan.planYearOf(year),
       retired,
-      fixedReturnPlan: shown(view.personBalance ?? rowTotal(yearRow)),
+      fixedReturnPlan: view.deflate(
+        view.personBalance ?? rowTotal(yearRow),
+        year,
+        "end",
+      ),
       simulated: band
         ? {
             median: band.p50,
@@ -215,6 +218,7 @@ export function yearReadingsOf(plan: {
                 yearRow.unmetNeedMaterial && yearRow.unmetNeed !== undefined
                   ? {
                       amount: shown(yearRow.unmetNeed),
+                      basis: yearRow.unmetNeedBasis,
                       nonRetirement: shownPart(yearRow.nonRetirementShortfall),
                       penaltyAvoided: shownPart(
                         yearRow.penaltyAvoidedShortfall,

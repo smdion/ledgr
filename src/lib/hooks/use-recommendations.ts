@@ -7,10 +7,9 @@
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { useMilestones } from "@/lib/hooks/use-milestones";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
-import { trpc, type RouterOutputs } from "@/lib/trpc";
-import { recommendationsFromCaps } from "@/lib/pure/advice/recommendations-caps";
+import { trpc } from "@/lib/trpc";
+import { capRecommendations } from "@/lib/hooks/use-top-paycheck-action";
 import { useRecommendationDismissals } from "@/lib/hooks/use-recommendation-dismissals";
-import { applyDismissals } from "@/lib/pure/advice/recommendation-dismissals";
 import { useDataSourceStatuses } from "@/lib/hooks/use-data-source-statuses";
 import {
   recommendationsFromDataSources,
@@ -32,12 +31,17 @@ import {
   type Recommendation,
 } from "@/lib/pure/advice/recommendations";
 
-export function useRecommendations(): ReturnType<typeof useMilestones> & {
+export function useRecommendations(): Omit<
+  ReturnType<typeof useMilestones>,
+  "error"
+> & {
+  /** The first failed query's error, whatever its type. */
+  error: unknown;
   recommendations: Recommendation[];
   dismissed: Recommendation[];
 } {
   const milestones = useMilestones();
-  const { dismissals, today } = useRecommendationDismissals();
+  const { split, today } = useRecommendationDismissals();
   const data = useDataSourceStatuses();
   const income = useHouseholdIncomeSummary();
   const roth = useRothIra(income);
@@ -81,69 +85,34 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
     ...recommendationsFromPlanSettings(plan.data?.simulation),
   ];
   // Ranked after dismissals: a dismissed FOO step leaves the next one first.
-  const { shown, dismissed } = applyDismissals(all, dismissals, today);
+  const { shown, dismissed } = split(all);
+  // A failed contributions, plan or income query shows its error. The Roth and investing
+  // reads report no error.
+  const failed = [contribs, plan, income, ...planInput.gate].filter(
+    (q) => q.error,
+  );
+  const error = milestones.error ?? failed[0]?.error ?? null;
   return {
     ...milestones,
+    error,
+    refetch: () => {
+      milestones.refetch();
+      for (const q of failed) void q.refetch();
+    },
     // Wait for the data-source checks too, or "Nothing to do" flashes
     // before the "Keep data current" items arrive.
     isLoading:
-      milestones.isLoading ||
-      !data.loaded ||
-      roth.isLoading ||
-      cash.isLoading ||
-      contribs.isLoading ||
-      !planInput.ready ||
-      plan.isLoading,
+      !error &&
+      (milestones.isLoading ||
+        !data.loaded ||
+        roth.isLoading ||
+        cash.isLoading ||
+        contribs.isLoading ||
+        !planInput.ready ||
+        plan.isLoading),
     recommendations: rankRecommendations(shown),
     dismissed,
   };
-}
-
-/**
- * The top Paycheck to-do the Recommendations page leads with, never one under "After that". Only
- * the IRS caps and the milestones write Paycheck items, and the milestones set the lead FOO step,
- * so ranking those alone places each Paycheck item as the whole set does.
- */
-export function useTopPaycheckAction(): string | null {
-  const { results } = useMilestones();
-  const { dismissals, today } = useRecommendationDismissals();
-  const contribs = trpc.contribution.computeSummary.useQuery(
-    useContributionSummaryInput(),
-  );
-  const { shown } = applyDismissals(
-    [
-      ...capRecommendations(contribs.data, today),
-      ...recommendationsFromMilestones(results),
-    ],
-    dismissals,
-    today,
-  );
-  return (
-    rankRecommendations(shown).find((r) => r.area === "paycheck" && !r.later)
-      ?.action ?? null
-  );
-}
-
-/** The IRS-limit items from the contribution summary, per person and joint. */
-function capRecommendations(
-  data: RouterOutputs["contribution"]["computeSummary"] | undefined,
-  today: string,
-): Recommendation[] {
-  return recommendationsFromCaps(
-    [
-      ...(data?.people ?? []).map((p) => ({
-        personId: p.person.id,
-        personName: p.person.name,
-        accountTypes: p.accountTypes,
-      })),
-      {
-        personId: null,
-        personName: null,
-        accountTypes: data?.jointAccountTypes ?? [],
-      },
-    ],
-    Number(today.slice(0, 4)),
-  );
 }
 
 /** The household's invested money now: the current year's liquid

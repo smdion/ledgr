@@ -10,6 +10,7 @@ import { calculateBrokerageGoals } from "@/lib/pure/savings/brokerage-goals";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import type { BrokerageGoalInput } from "@/lib/pure/savings/brokerage-goals";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
+import { noteTexts } from "../../helpers/note-texts";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
@@ -758,13 +759,13 @@ describe("brokerage goals integration", () => {
     const drawn = short.brokerageGoalWithdrawals[0]!.amount;
     expect(drawn).toBeGreaterThan(0);
     expect(drawn).toBeLessThan(10_000_000);
-    expect(short.warnings).toContain(
+    expect(noteTexts(short.warnings)).toContain(
       'Brokerage goal "Boat" part-funded — insufficient balance',
     );
     const funded = run(10_000);
     expect(funded.brokerageGoalWithdrawals[0]!.amount).toBe(10_000);
     for (const state of ["part-funded", "unfunded"])
-      expect(funded.warnings).not.toContain(
+      expect(noteTexts(funded.warnings)).not.toContain(
         `Brokerage goal "Boat" ${state} — insufficient balance`,
       );
   });

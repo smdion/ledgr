@@ -6,15 +6,12 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createTestCallerFor, viewerSession } from "./setup";
+import { createTestCaller as createAppCaller } from "./setup-app";
 import * as schema from "@/lib/db/schema-sqlite";
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
 import { mortgageRouter } from "@/server/routers/mortgage";
-import { netWorthRouter } from "@/server/routers/net-worth";
 
-const createTestCaller = createTestCallerFor({
-  mortgage: mortgageRouter,
-  netWorth: netWorthRouter,
-});
+const createTestCaller = createTestCallerFor({ mortgage: mortgageRouter });
 
 describe("mortgage router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -45,8 +42,8 @@ describe("mortgage router", () => {
   });
 
   describe("an inactive loan with no payoff date and no refinance", () => {
-    it("stays out of the balance, with a note naming it on Liabilities and Net Worth", async () => {
-      const ctx = await createTestCaller();
+    it("stays out of every balance, with one note naming it on every page that shows one", async () => {
+      const ctx = await createAppCaller();
       try {
         ctx.db
           .insert(schema.mortgageLoans)
@@ -63,9 +60,14 @@ describe("mortgage router", () => {
           .run();
         const liabilities = await ctx.caller.mortgage.computeActiveSummary();
         const netWorth = await ctx.caller.netWorth.computeSummary();
+        const { assets, historical, projection } = ctx.caller;
         for (const warnings of [
           liabilities.result.warnings,
           netWorth.warnings,
+          (await ctx.caller.netWorth.listHistory()).notes,
+          (await historical.computeSummary()).warnings,
+          (await assets.computeSummary()).warnings,
+          (await projection.readings.getNetWorthHistory()).notes,
         ]) {
           expect(warnings).toHaveLength(1);
           expect(warnings[0]).toContain("Old loan");

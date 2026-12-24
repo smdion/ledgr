@@ -71,7 +71,7 @@ export function SocialSecuritySection({
         <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm @2xl:grid-cols-4">
         {perPersonSettings && perPersonSettings.length > 1 ? (
           perPersonSettings.map((ps) => (
             <div key={ps.personId}>
@@ -97,7 +97,7 @@ export function SocialSecuritySection({
                   isEditable={isEditable}
                 />
                 {ps.socialSecurityMonthly != null && (
-                  <span className="text-caption text-faint">
+                  <span className="text-caption text-faint block @2xl:ml-1 @2xl:inline">
                     {formatCurrency(Number(ps.socialSecurityMonthly) * 12)}
                     /yr
                   </span>
@@ -165,7 +165,7 @@ export function SocialSecuritySection({
                 isEditable={isEditable}
               />
               {settings.socialSecurityMonthly != null && (
-                <span className="text-caption text-faint">
+                <span className="text-caption text-faint block @2xl:ml-1 @2xl:inline">
                   {formatCurrency(Number(settings.socialSecurityMonthly) * 12)}
                   /yr
                 </span>

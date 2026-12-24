@@ -11,16 +11,16 @@ import {
 } from "../../fixtures/year-detail-reading";
 
 describe("yearDetailReadingOf", () => {
-  it("counts retirement money only, deflated from the plan's first year", () => {
+  it("counts retirement money only, deflated by the date its year closes", () => {
     const { views } = yearDetailReadingFor(ASKED_YEAR, null);
     expect(views?.nominal.fixedReturnPlan).toBe(RETIREMENT_MONEY);
     expect(views?.today.fixedReturnPlan).toBeCloseTo(
-      RETIREMENT_MONEY / 1.03,
+      RETIREMENT_MONEY / 1.03 ** 2,
       6,
     );
-    expect(yearDetailReadingFor(2030, null).views?.today.fixedReturnPlan).toBe(
-      RETIREMENT_MONEY,
-    );
+    expect(
+      yearDetailReadingFor(2030, null).views?.today.fixedReturnPlan,
+    ).toBeCloseTo(RETIREMENT_MONEY / 1.03, 6);
   });
 
   it("before a run, the fixed-return plan leads with the not-run sentence", () => {

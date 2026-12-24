@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { PerformanceTable } from "@/components/performance/performance-table";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   PERF_CATEGORY_DEFAULT,
   PERF_CATEGORY_HSA,
@@ -115,7 +116,11 @@ function renderTable(
     canEdit: true,
     ...overrides,
   };
-  render(<PerformanceTable {...props} />);
+  render(
+    <TooltipProvider>
+      <PerformanceTable {...props} />
+    </TooltipProvider>,
+  );
   return { onToggleYear };
 }
 
@@ -137,6 +142,34 @@ describe("PerformanceTable", () => {
   it("expands to show account rows when expandedYears includes the year", () => {
     renderTable({ expandedYears: new Set([2025]) });
     expect(screen.getByText("401(k)")).toBeInTheDocument();
+  });
+
+  const withDifference = (amount: number, accepted: boolean) => ({
+    expandedYears: new Set([2025]),
+    accountRows: [
+      {
+        ...accountRows[0]!,
+        checks: [{ kind: "unbalanced" as const, amount, accepted }],
+      },
+    ],
+  });
+
+  it.each([
+    [250, "The gain is $250.00 less than the other figures give"],
+    [-250, "The gain is $250.00 more than the other figures give"],
+  ])(
+    "states a gain's difference from the other figures (%d) on a quiet line, with no warning",
+    (amount, line) => {
+      renderTable(withDifference(amount, false));
+      expect(screen.getByText(line)).toBeInTheDocument();
+      expect(screen.queryByText(/to check/)).toBeNull();
+      expect(screen.queryByText(/⚠/)).toBeNull();
+    },
+  );
+
+  it("drops the line once the difference is accepted", () => {
+    renderTable(withDifference(250, true));
+    expect(screen.queryByText(/than the other figures give/)).toBeNull();
   });
 
   it("calls onToggleYear when the year row is clicked", () => {

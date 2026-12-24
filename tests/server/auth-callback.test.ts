@@ -30,8 +30,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * need the exported helper, not the side effects.
  */
 
+/** The stored settings rows sign-in reads its group names from. */
+const stored = vi.hoisted(() => ({
+  rows: [] as { key: string; value: unknown }[],
+}));
 vi.mock("@/lib/db", () => ({
-  db: { select: vi.fn() },
+  db: { select: () => ({ from: async () => stored.rows }) },
 }));
 vi.mock("@/lib/db/schema", () => ({
   appSettings: {},
@@ -77,24 +81,17 @@ vi.mock("@/server/auth.config", () => ({
   },
 }));
 
-import { assignRoleAndPermissions } from "@/server/auth";
-import type { Permission } from "@/lib/config/permissions";
+import { assignRoleAndPermissions, loadPermissionGroups } from "@/server/auth";
 
-const mockGroups = async () => ({
-  adminGroup: "ledgr-admin",
-  groupToPermission: {
-    "ledgr-scenario": "scenario" as Permission,
-    "ledgr-portfolio": "portfolio" as Permission,
-    "ledgr-budget": "budget" as Permission,
-    "ledgr-sync": "sync" as Permission,
-  },
-});
+/** The real mapping over `stored.rows`: the default names where none is stored. */
+const mockGroups = loadPermissionGroups;
 
 describe("assignRoleAndPermissions (M18 / auth.ts contract)", () => {
   let token: Record<string, unknown>;
 
   beforeEach(() => {
     token = {};
+    stored.rows = [];
   });
 
   describe("no-user case (token refresh)", () => {
@@ -155,6 +152,27 @@ describe("assignRoleAndPermissions (M18 / auth.ts contract)", () => {
       expect(result!.authMethod).toBe("oidc");
     });
 
+    it.each([
+      ["keeps an admin's groups", ["ledgr-admin", "owners"], true],
+      [
+        "keeps none past the size a cookie can hold",
+        [
+          "ledgr-admin",
+          ...Array.from({ length: 60 }, (_, i) => `é${i}`.repeat(9)),
+        ],
+        false,
+      ],
+      ["keeps none for a viewer", ["owners"], false],
+    ])("%s", async (_, groups, kept) => {
+      const result = await assignRoleAndPermissions(
+        token,
+        { id: "auth:1", groups },
+        { provider: "authentik" },
+        mockGroups,
+      );
+      expect(result!.adminGroups).toEqual(kept ? groups : undefined);
+    });
+
     it("assigns viewer role with mapped permissions for non-admin users", async () => {
       const result = await assignRoleAndPermissions(
         token,
@@ -186,7 +204,64 @@ describe("assignRoleAndPermissions (M18 / auth.ts contract)", () => {
       );
       expect(result!.role).toBe("viewer");
       // random-group is dropped; budget + portfolio survive
-      expect(result!.permissions).toEqual(["budget", "portfolio"]);
+      expect([...(result!.permissions as string[])].sort()).toEqual([
+        "budget",
+        "portfolio",
+      ]);
+    });
+
+    it.each([
+      {
+        name: "a group several permissions name grants all of them",
+        groups: ["family"],
+        granted: ["budget", "savings", "version"],
+      },
+      {
+        name: "a group sent twice grants each permission once",
+        groups: ["family", "family"],
+        granted: ["budget", "savings", "version"],
+      },
+      {
+        name: "a renamed permission's default group grants nothing",
+        groups: ["ledgr-budget"],
+        granted: [],
+      },
+      {
+        name: "a group named like an object's own method grants nothing",
+        groups: ["constructor"],
+        granted: [],
+      },
+      {
+        name: "a groups claim that isn't a list grants nothing",
+        groups: "family",
+        granted: [],
+      },
+    ])("$name", async ({ groups, granted }) => {
+      stored.rows = [
+        { key: "rbac_group_budget", value: "family" },
+        { key: "rbac_group_savings", value: "family" },
+        { key: "rbac_group_version", value: "family" },
+      ];
+      const result = await assignRoleAndPermissions(
+        token,
+        { id: "auth:7", groups },
+        { provider: "authentik" },
+        mockGroups,
+      );
+      expect(result!.role).toBe("viewer");
+      expect([...(result!.permissions as string[])].sort()).toEqual(granted);
+    });
+
+    it("the admin group grants admin, not the permission that names it too", async () => {
+      stored.rows = [{ key: "rbac_group_budget", value: "ledgr-admin" }];
+      const result = await assignRoleAndPermissions(
+        token,
+        { id: "auth:8", groups: ["ledgr-admin"] },
+        { provider: "authentik" },
+        mockGroups,
+      );
+      expect(result!.role).toBe("admin");
+      expect(result!.permissions).toEqual([]);
     });
 
     it("returns viewer with empty permissions when groups is missing entirely", async () => {
@@ -288,6 +363,26 @@ describe("assignRoleAndPermissions (M18 / auth.ts contract)", () => {
 import { afterEach } from "vitest";
 
 describe("the session callback", () => {
+  it.each([
+    ["a local admin", { authMethod: "local" }, "local"],
+    [
+      "an Authentik admin",
+      { authMethod: "oidc", adminGroups: ["owners"] },
+      { authentikGroups: ["owners"] },
+    ],
+    [
+      "an Authentik token with no groups kept",
+      { authMethod: "oidc" },
+      { authentikGroups: null },
+    ],
+  ])("says how %s signed in", (_, token, signedInBy) => {
+    const session = nextAuthConfig.current!.callbacks.session({
+      session: { user: {} },
+      token: { sub: "7", role: "admin", ...token },
+    });
+    expect(session.user).toMatchObject({ signedInBy });
+  });
+
   it("gives the session the token's subject as the user id", () => {
     const session = nextAuthConfig.current!.callbacks.session({
       session: { user: { name: "A", email: "a@a.com" } },

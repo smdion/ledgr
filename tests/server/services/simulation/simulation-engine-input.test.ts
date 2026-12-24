@@ -51,6 +51,7 @@ describe("simulationEngineInput", () => {
       correlationMatrix: buildCorrelationMatrix(classes, correlations),
       glidePath,
       returnRates: input.returnRates,
+      inflationRate: 0.03,
     });
     expect(scales.some((k) => Math.abs(k - 1) > 0.001)).toBe(true);
   });

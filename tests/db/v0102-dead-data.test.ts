@@ -7,7 +7,7 @@ import {
   DEAD_SETTING_KEYS,
   dropDeadHoldingLinkAndSettings,
 } from "@/lib/db/migrate/v0102-dead-data";
-import pgJournal from "../../drizzle/meta/_journal.json";
+import { pgJournal } from "../helpers/release-journals";
 
 const tags = pgJournal.entries.map((e) => e.tag);
 const CURRENT = tags.at(-1)!;

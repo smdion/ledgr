@@ -25,6 +25,7 @@ import type { Session } from "next-auth";
 import { eq } from "drizzle-orm";
 import type { AppRouter } from "@/server/routers";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
+import { notAdmin } from "../fixtures/restore-callers";
 import { runMigrator } from "./fresh-install-cases";
 
 const adminSession: Session = {
@@ -72,7 +73,7 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
       caller: createCallerFactory(appRouter)({
         db,
         session: adminSession,
-        demoSchema: null,
+        source: { kind: "household" },
       }),
     };
   });
@@ -111,6 +112,44 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
     setTimeout(release, 50);
     await first;
     expect(await second).toEqual({ held: true });
+  });
+
+  it("a contribution's delete waiting on a save of its Contribution Profile keeps that save", async () => {
+    const { db, schema, lockedRow } = app;
+    const { dropContributionActiveFields } =
+      await import("@/server/data/delete-references");
+    const root = (entries: object) => ({
+      contributionAccounts: entries,
+      deductions: {},
+    });
+    const { id } = await one(
+      "INSERT INTO contribution_profiles (name, contribution_active_fields) VALUES ('Invented race', $1::jsonb) RETURNING id",
+      [JSON.stringify(root({ 7: { contributionValue: "1" } }))],
+    );
+    let removal: Promise<void> | undefined;
+    await db.transaction(async (tx) => {
+      await lockedRow(tx, schema.contributionProfiles, Number(id));
+      removal = db.transaction((other) =>
+        dropContributionActiveFields(other, "contributionAccounts", 7),
+      );
+      // The delete reaches the held row before this save commits.
+      await new Promise((r) => setTimeout(r, 200));
+      await tx
+        .update(schema.contributionProfiles)
+        .set({
+          contributionActiveFields: root({
+            7: { contributionValue: "1" },
+            8: { contributionValue: "2" },
+          }) as never,
+        })
+        .where(eq(schema.contributionProfiles.id, Number(id)));
+    });
+    await removal;
+    const after = await one(
+      "SELECT contribution_active_fields AS f FROM contribution_profiles WHERE id = $1",
+      [id],
+    );
+    expect(after.f).toEqual(root({ 8: { contributionValue: "2" } }));
   });
 
   it.each([
@@ -315,7 +354,6 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
         createdBy: "test",
       });
       const backup = await exportBackup(db, { asAdmin: false });
-      const notAdmin = { asAdmin: false, user: "Viewer" };
 
       await admin.query("BEGIN");
       await admin.query(
@@ -428,6 +466,50 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
         ]),
       ),
     ).toEqual({ [earlier!]: [false, later], [later!]: [true, earlier] });
+  });
+
+  it("a profile's delete waits on a save making it active, then refuses", async () => {
+    const { db, schema } = app;
+    const { lockProfileChoices } = await import("@/server/data/lock-row");
+    const { upsertSetting } = await import("@/server/data/settings");
+    const { SK_ACTIVE_SALARY_PROFILE_ID } =
+      await import("@/lib/constants/settings-keys");
+    const [picked] = await db
+      .insert(schema.salaryProfiles)
+      .values([
+        { name: "Invented pick", salaries: {} },
+        { name: "Invented other", salaries: {} },
+      ])
+      .returning();
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    let chosen!: () => void;
+    const choosing = new Promise<void>((r) => (chosen = r));
+    const activating = db.transaction(async (tx) => {
+      await lockProfileChoices(tx);
+      await upsertSetting(tx, SK_ACTIVE_SALARY_PROFILE_ID, picked!.id);
+      chosen();
+      await held;
+    });
+    await choosing;
+    const deleting = app.caller.salaryProfile.delete({ id: picked!.id });
+    deleting.catch(() => {}); // awaited below; a failed wait mustn't leave it unhandled
+    try {
+      const deadline = Date.now() + 10_000;
+      for (;;) {
+        const waiting = await admin.query(
+          "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+        );
+        if (waiting.rowCount) break;
+        if (Date.now() > deadline)
+          throw new Error("the delete never waited on the save");
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    } finally {
+      release();
+    }
+    await activating;
+    await expect(deleting).rejects.toThrow(/active/i);
   });
 
   it("a finalized year's edit carried into a later year waits on that year's rebuild, and neither change is lost", async () => {

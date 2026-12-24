@@ -54,6 +54,7 @@ import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput, type FixtureInput } from "../fixtures/engine-input";
+import { noteTexts } from "../../helpers/note-texts";
 
 const AS_OF = new Date("2025-01-01");
 const zeroes = { "401k": 0, "403b": 0, hsa: 0, ira: 0, brokerage: 0 };
@@ -227,7 +228,7 @@ describe("a run with no real account", () => {
     const row = result.projectionByYear.find((y) => y.year === year)!;
     if (row.phase !== "accumulation") throw new Error("a working year");
     expect(row.brokerageGoalWithdrawals.map((w) => w.amount)).toEqual([0]);
-    expect(row.warnings).toContain(
+    expect(noteTexts(row.warnings)).toContain(
       'Brokerage goal "Car" unfunded — insufficient balance',
     );
     // the money stays retirement money

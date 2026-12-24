@@ -116,6 +116,7 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
       endAge: 95,
       salaryAnnualIncrease: 0.03,
       annualInflation: 0.025,
+      planStart: { year: 2026, yearShareLeft: 1 },
       withdrawalStrategy: "fixed",
     },
 
@@ -138,7 +139,6 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
       isLoading: false,
       isFetching: false,
     },
-    coastFireSimulationResult: null,
     debouncedBaseInput: null,
     projectionView: "baseline",
 
@@ -162,10 +162,8 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     // View state
     projectionMode: "monteCarlo" as const,
     setProjectionMode: vi.fn(),
-    simulationTrials: 1000,
-    setSimulationTrials: vi.fn(),
-    simulationTaxMode: "simple",
-    setSimulationTaxMode: vi.fn(),
+    runSettings: { numTrials: 1000, taxMode: "simple", unreadable: [] },
+    updateSimulationRunSettings: { mutate: vi.fn() },
     dollarMode: "real",
     balanceView: "taxType",
     setBalanceView: vi.fn(),
@@ -186,8 +184,6 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     showAssumptions: false,
     setShowAssumptions: vi.fn(),
     setPersonFilter: vi.fn(),
-    simulationAssetClassOverrides: null,
-    setSimulationAssetClassOverrides: vi.fn(),
     showDecumConfig: false,
     setShowDecumConfig: vi.fn(),
     withdrawalRoutingMode: "waterfall",
@@ -282,7 +278,6 @@ describe("ProjectionHeroKpis", () => {
     nestEgg(true);
     const run = {
       successRate: 0.9,
-      spendingStabilityRate: 0.9,
       budgetStabilityRate: 0.9,
       percentileBands: [],
       distributions: { failureAge: null, terminalBalance: { median: 0 } },
@@ -337,6 +332,29 @@ describe("ProjectionHeroKpis", () => {
     expect(screen.getByText("Peak Balance")).toBeInTheDocument();
     expect(screen.getByText("Funding Duration")).toBeInTheDocument();
     expect(screen.getByText(/Lasts/)).toBeInTheDocument();
+  });
+
+  it("names a retired household's balance for the year end, never as today's $ in either dollar view", async () => {
+    const { ProjectionHeroKpis } =
+      await import("@/components/retirement-projection/projection-hero-kpis");
+    verdict();
+    const state = baseMockState({ result: minResult });
+    for (const dollarMode of ["real", "nominal"]) {
+      const { unmount } = render(
+        <ProjectionHeroKpis
+          state={{
+            ...state,
+            dollarMode,
+            engineSettings: { ...state.engineSettings, retirementAge: 30 },
+            yearOfAge: (age: number) => 1990 + age,
+          }}
+        />,
+      );
+      expect(screen.getByText("Portfolio at Year End")).toBeInTheDocument();
+      expect(screen.getByText("In 2026")).toBeInTheDocument();
+      expect(screen.queryByText(/today's \$/)).toBeNull();
+      unmount();
+    }
   });
 
   it("words Funding Duration from the reading's Projection half", async () => {
@@ -433,7 +451,6 @@ describe("ProjectionHeroKpis", () => {
     const mcData = {
       result: {
         successRate: 0.6,
-        spendingStabilityRate: 0.8,
         budgetStabilityRate: 0.95,
         percentileBands: [],
         distributions: { failureAge: null, terminalBalance: { median: 0 } },
@@ -452,8 +469,11 @@ describe("ProjectionHeroKpis", () => {
     render(<ProjectionHeroKpis state={s} />);
     // Below 0.75 is red, from 0.75 amber, from 0.90 green (simulationRateTone).
     expect(screen.getByText("60%")).toHaveClass("text-red-500");
-    expect(screen.getByText("80%")).toHaveClass("text-yellow-500");
     expect(screen.getByText("95%")).toHaveClass("text-green-500");
+    // One stability ring, against the budget.
+    expect(screen.getAllByText(/^vs /).map((e) => e.textContent)).toEqual([
+      "vs budget",
+    ]);
   });
 
   // The default view's baseline is the main projection; the Coast FIRE views show their own
@@ -490,7 +510,9 @@ describe("ProjectionHeroKpis", () => {
       render(<ProjectionHeroKpis state={s} />);
       // Both cards, Nest Egg and End Balance.
       expect(
-        screen.getAllByText(/^Fixed-return plan(: \$| in |$)/),
+        screen.getAllByText(
+          /^Fixed-return plan( \(your growth rates\): \$| in |$)/,
+        ),
       ).toHaveLength(2);
     },
   );
@@ -757,10 +779,10 @@ describe("McResultsSection", () => {
 });
 
 // ---------------------------------------------------------------------------
-// ReportControls
+// PrintLinks
 // ---------------------------------------------------------------------------
 
-describe("ReportControls", () => {
+describe("PrintLinks", () => {
   const report = {
     reportMode: "basic",
     gateFailure: null,
@@ -769,10 +791,10 @@ describe("ReportControls", () => {
     handlePrintAdvisor: vi.fn(),
   };
   async function renderControls(state: ReturnType<typeof baseMockState>) {
-    const { ReportControls } =
-      await import("@/components/retirement-projection/projection-card/report-controls");
+    const { PrintLinks } =
+      await import("@/components/retirement-projection/projection-card/print-links");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    render(<ReportControls state={state} report={report as any} />);
+    render(<PrintLinks state={state} report={report as any} />);
   }
 
   it("holds the print row, disabled, while the engine loads", async () => {
@@ -790,6 +812,45 @@ describe("ReportControls", () => {
 
   it("shows no print row with no result and no engine load", async () => {
     await renderControls(baseMockState());
+    expect(screen.queryByText("Print Full Report")).not.toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ProjectionResults: the page's top order
+// ---------------------------------------------------------------------------
+
+describe("ProjectionResults", () => {
+  const report = { reportMode: "basic", handlePrint: vi.fn() };
+  async function renderResults(state: ReturnType<typeof baseMockState>) {
+    const { ProjectionResults } =
+      await import("@/components/retirement-projection/projection-card/projection-results");
+    return render(
+      <ProjectionResults
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        report={report as any}
+        state={state}
+        people={[]}
+        dollarMode="real"
+        setDollarMode={vi.fn()}
+        profile={<div data-testid="profile-panel" />}
+      />,
+    );
+  }
+
+  it("puts the headline cards first, then the Profile panel, then the print links", async () => {
+    const { container } = await renderResults(
+      baseMockState({ engineQuery: { isLoading: true, error: null } }),
+    );
+    const parts = [...container.firstElementChild!.children];
+    expect(parts[0]?.textContent).not.toContain("Print");
+    expect(parts[1]).toBe(screen.getByTestId("profile-panel"));
+    expect(parts[2]?.textContent).toContain("Print Chart & Table");
+  });
+
+  it("keeps the Profile panel when the engine has no result to show", async () => {
+    await renderResults(baseMockState());
+    expect(screen.getByTestId("profile-panel")).toBeInTheDocument();
     expect(screen.queryByText("Print Full Report")).not.toBeInTheDocument();
   });
 });

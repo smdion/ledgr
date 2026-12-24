@@ -5,6 +5,7 @@ import {
   type IrmaaBracket,
 } from "../../config/irmaa-tables";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import type { ProjectionReason } from "../../config/projection-notes";
 
 export interface IrmaaInput {
   filingStatus: ReturnFilingStatus | null | undefined;
@@ -23,13 +24,11 @@ export interface IrmaaInput {
 
 interface IrmaaResult {
   irmaaCost: number;
-  warnings: string[];
+  warnings: ProjectionReason[];
 }
 
-/**
- * Check if projected MAGI crosses an IRMAA cliff (Medicare surcharge).
- * Reports cost and warns if Roth conversion pushed MAGI over a cliff.
- */
+/** Check if projected MAGI crosses an IRMAA cliff (Medicare surcharge).
+ *  Reports cost and warns if Roth conversion pushed MAGI over a cliff. */
 export function checkIrmaa(input: IrmaaInput): IrmaaResult {
   const {
     filingStatus,
@@ -40,7 +39,7 @@ export function checkIrmaa(input: IrmaaInput): IrmaaResult {
     irmaaBrackets,
   } = input;
 
-  const warnings: string[] = [];
+  const warnings: ProjectionReason[] = [];
 
   // Computed for anyone 65+ (awareness only caps conversions).
   if (!filingStatus || !anyPersonAge65) {
@@ -65,17 +64,17 @@ export function checkIrmaa(input: IrmaaInput): IrmaaResult {
         filingStatus,
         irmaaBrackets,
       );
-      if (nextCliff != null) {
-        const maxConversionForCliff = Math.max(
-          0,
-          nextCliff - magiWithoutConversion,
-        );
-        if (maxConversionForCliff < rothConversionAmount) {
-          warnings.push(
-            `IRMAA: the ${magiTaxYear} Roth conversion of $${rothConversionAmount.toFixed(0)} pushed ${magiTaxYear} MAGI over the $${nextCliff.toLocaleString()} cliff — $${irmaaCost.toLocaleString()}/yr surcharge a person`,
-          );
-        }
-      }
+      if (
+        nextCliff != null &&
+        Math.max(0, nextCliff - magiWithoutConversion) < rothConversionAmount
+      )
+        warnings.push({
+          kind: "irmaa-conversion-over-cliff",
+          magiYear: magiTaxYear,
+          conversion: rothConversionAmount,
+          cliff: nextCliff,
+          surcharge: irmaaCost,
+        });
     }
   }
 

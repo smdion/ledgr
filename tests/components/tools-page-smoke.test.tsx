@@ -88,23 +88,27 @@ const pickerProfiles = [
   },
 ];
 
+const contributions = {
+  annualContributions: 20000,
+  employerMatch: 5000,
+  combinedSalary: 100000,
+  incompleteAccountIds: [],
+  notes: [],
+};
+
 const mockRelocData = {
-  budgetInfo: {
-    currentProfiles: pickerProfiles,
-    relocationProfiles: pickerProfiles,
+  scenarios: {
+    current: { budgetProfiles: pickerProfiles, contributions },
+    relocation: { budgetProfiles: pickerProfiles, contributions },
   },
   result: {
+    current: { fiTarget: 1000000, leftOverRate: 0.25, fiAge: 55 },
+    relocation: { fiTarget: 1150000, leftOverRate: 0.23, fiAge: 57 },
     monthlyExpenseDelta: 500,
     percentExpenseIncrease: 12,
     additionalNestEggNeeded: 150000,
-    currentFiTarget: 1000000,
-    relocationFiTarget: 1150000,
-    savingsRateDrop: 0.02,
-    currentSavingsRate: 0.25,
-    relocationSavingsRate: 0.23,
+    leftOverRateDrop: 0.02,
     fiAgeDelay: 2,
-    currentFiAge: 55,
-    relocationFiAge: 57,
     earliestRelocateAge: 45,
     recommendedPortfolioToRelocate: 800000,
     warnings: [],
@@ -126,10 +130,6 @@ const mockRelocData = {
       },
     ],
   },
-  // Undefined, not null: the procedure's output has no null here (the card
-  // shows the contribution line only when there is one, either way).
-  currentContribProfile: undefined,
-  relocationContribProfile: undefined,
 };
 
 // useBudgetProfilesList reads the active Plan's pins from scenario context.
@@ -168,8 +168,8 @@ describe("ToolsPage smoke", () => {
       recommendedPortfolioToRelocate: 900000,
       projectionRows: [],
       blended: null,
-      inflationRate: 0.035,
-      baseYear: 2026,
+      annualInflation: 0.035,
+      planStart: { year: 2026, yearShareLeft: 1 },
     });
     setQuery("projection.computeRelocationAnalysis", mockRelocData);
     // No write settles: the test reads that the save was sent.
@@ -233,7 +233,7 @@ describe("ToolsPage smoke", () => {
   it("with a budget profile and no analysis, it names retirement settings too", async () => {
     setQuery("projection.computeRelocationAnalysis", {
       result: null,
-      budgetInfo: null,
+      scenarios: null,
     });
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
@@ -272,6 +272,7 @@ describe("ToolsPage smoke", () => {
     fiSpending: "todays_budget" | "retirement_budget",
     retirementBudgetColumn: number | null,
     retirementBudgetProfileId: number | null = null,
+    retirementBudgetAmount: string | null = null,
   ) => [
     {
       id: 4,
@@ -279,7 +280,7 @@ describe("ToolsPage smoke", () => {
       fiSpending,
       retirementBudgetProfileId,
       retirementBudgetColumn,
-      retirementBudgetAmount: null,
+      retirementBudgetAmount,
     },
   ];
   const threeColumns = ["Lean", "Standard", "High"];
@@ -312,7 +313,10 @@ describe("ToolsPage smoke", () => {
     }));
     setQuery("projection.computeRelocationAnalysis", {
       ...mockRelocData,
-      budgetInfo: { currentProfiles: pickers, relocationProfiles: pickers },
+      scenarios: {
+        current: { budgetProfiles: pickers, contributions },
+        relocation: { budgetProfiles: pickers, contributions },
+      },
     });
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
@@ -343,6 +347,85 @@ describe("ToolsPage smoke", () => {
   it("sends column 0, which the query takes, for a Budget Profile stored with no columns", async () => {
     await renderWith(retirementProfile("retirement_budget", 2), 1, []);
     expect(sentColumn()).toMatchObject({ relocationBudgetColumn: 0 });
+  });
+
+  it("starts the relocation arm on the Retirement budget's own Budget Profile", async () => {
+    await renderWith(retirementProfile("retirement_budget", 2, 2), 0);
+    expect(sentColumn()).toMatchObject({
+      currentProfileId: 1,
+      relocationProfileId: 2,
+      relocationBudgetColumn: 2,
+      relocationYearlyExpense: null,
+    });
+  });
+
+  it("keeps the relocation arm on the active Budget Profile in Today's Budget mode", async () => {
+    await renderWith(retirementProfile("todays_budget", 2, 2, "50000"), 0);
+    expect(sentColumn()).toMatchObject({
+      relocationProfileId: 1,
+      relocationBudgetColumn: 1,
+      relocationExpenseOverride: null,
+      relocationYearlyExpense: null,
+    });
+  });
+
+  describe("with a typed Retirement budget", () => {
+    const customField = () =>
+      screen.getByLabelText<HTMLInputElement>(
+        "Relocation budget custom monthly amount",
+      );
+    const typed = () =>
+      retirementProfile("retirement_budget", 2, null, "50000");
+
+    it("starts the relocation arm on that yearly amount, shown by month", async () => {
+      await renderWith(typed(), 0);
+      expect(sentColumn()).toMatchObject({ relocationYearlyExpense: 50000 });
+      expect(customField().value).toBe("4166.67");
+    });
+
+    it("starts it on $0 when the typed amount is $0", async () => {
+      await renderWith(retirementProfile("retirement_budget", 2, null, "0"), 0);
+      expect(sentColumn()).toMatchObject({
+        relocationExpenseOverride: 0,
+        relocationYearlyExpense: 0,
+      });
+    });
+
+    it.each([
+      [
+        "a Budget Profile",
+        () =>
+          fireEvent.change(screen.getByLabelText(/Relocation Budget/), {
+            target: { value: "2" },
+          }),
+        { relocationProfileId: 2, relocationExpenseOverride: null },
+      ],
+      [
+        "a column",
+        () =>
+          fireEvent.change(screen.getByLabelText("Relocation budget column"), {
+            target: { value: "0" },
+          }),
+        { relocationBudgetColumn: 0, relocationExpenseOverride: null },
+      ],
+      [
+        "a custom amount",
+        () => fireEvent.change(customField(), { target: { value: "3000" } }),
+        { relocationExpenseOverride: 3000 },
+      ],
+      [
+        "clear",
+        () => fireEvent.click(screen.getByRole("button", { name: "clear" })),
+        { relocationBudgetColumn: 2, relocationExpenseOverride: null },
+      ],
+    ] as const)("drops it once the user picks %s", async (_, pick, sent) => {
+      await renderWith(typed(), 0);
+      pick();
+      expect(sentColumn()).toMatchObject({
+        ...sent,
+        relocationYearlyExpense: null,
+      });
+    });
   });
 
   it("keeps the Retirement budget's column when the relocation arm's Budget Profile changes", async () => {

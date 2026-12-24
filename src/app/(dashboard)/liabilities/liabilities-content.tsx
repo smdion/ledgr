@@ -10,7 +10,7 @@ import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { MortgageSettings } from "@/components/debts/mortgage-settings";
-import { WarningLines } from "@/components/ui/warning-lines";
+import { WarningBox } from "@/components/ui/warning-lines";
 import { formatCurrency } from "@/lib/utils/format";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { DebtsCard } from "@/components/debts/debts-card";
@@ -214,11 +214,7 @@ export function LiabilitiesContent() {
         />
       )}
 
-      {result && result.warnings.length > 0 && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-          <WarningLines warnings={result.warnings} />
-        </div>
-      )}
+      <WarningBox warnings={result?.warnings} />
 
       <FocusTarget topic="debts">
         <DebtsCard />

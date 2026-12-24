@@ -16,6 +16,7 @@ const base = {
   glidePath,
   clampMin: -0.5,
   clampMax: 1,
+  inflationRate: 0,
 };
 
 describe("yearReturnRanges", () => {

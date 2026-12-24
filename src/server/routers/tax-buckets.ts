@@ -11,6 +11,7 @@ import {
   performanceProcedure,
 } from "../trpc";
 import * as schema from "@/lib/db/schema";
+import { writtenRow } from "@/server/data/written-row";
 import { toNumber } from "@/lib/utils/numbers";
 import { zId, zNonNegativeDecimal, zYear } from "@/lib/utils/zod-fields";
 import { recordFill, zFillRecord } from "@/server/services/sync/fill-ledger";
@@ -135,7 +136,9 @@ export const taxBucketsRouter = createTRPCRouter({
       await ctx.db
         .update(schema.performanceAccounts)
         .set({ separationDate: input.separationDate })
-        .where(eq(schema.performanceAccounts.id, input.performanceAccountId));
+        .where(eq(schema.performanceAccounts.id, input.performanceAccountId))
+        .returning()
+        .then(writtenRow("Account"));
       return { ok: true };
     }),
 });

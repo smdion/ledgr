@@ -9,6 +9,7 @@ import {
 } from "@/components/settings/data-table";
 import { formatDate } from "@/lib/utils/format";
 import { PERSON_COLORS } from "@/lib/utils/colors";
+import { useToday } from "@/lib/hooks/use-today";
 
 type Job = {
   id: number;
@@ -20,16 +21,18 @@ type Job = {
   isSpeculative: boolean;
 };
 
-function duration(start: string, end: string | null): string {
-  const s = new Date(start + "T00:00:00");
-  const e = end ? new Date(end + "T00:00:00") : new Date();
+/** How long a job lasted, or has lasted as of the household's day. */
+function JobDuration({ job }: { job: Job }) {
+  const today = useToday();
+  const s = new Date(job.startDate + "T00:00:00");
+  const e = job.endDate ? new Date(job.endDate + "T00:00:00") : today;
   const months =
     (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth());
   const years = Math.floor(months / 12);
   const mos = months % 12;
-  if (years === 0) return `${mos}mo`;
-  if (mos === 0) return `${years}yr`;
-  return `${years}yr ${mos}mo`;
+  if (years === 0) return <span>{`${mos}mo`}</span>;
+  if (mos === 0) return <span>{`${years}yr`}</span>;
+  return <span>{`${years}yr ${mos}mo`}</span>;
 }
 
 /**
@@ -116,7 +119,7 @@ export function JobsSettings() {
                         {/* Timeline dot */}
                         <div className="flex flex-col items-center pt-0.5">
                           <div
-                            className={`h-2 w-2 rounded-full${isCurrent ? "bg-blue-500 ring-2 ring-blue-200" : "bg-surface-strong"}`}
+                            className={`h-2 w-2 rounded-full ${isCurrent ? "bg-blue-500 ring-2 ring-blue-200" : "bg-surface-strong"}`}
                           />
                           {isCurrent && (
                             <div className="text-micro mt-0.5 font-semibold text-blue-600">
@@ -146,7 +149,7 @@ export function JobsSettings() {
                                 : formatDate(job.endDate!, "short")}
                             </span>
                             <span className="text-faint">·</span>
-                            <span>{duration(job.startDate, job.endDate)}</span>
+                            <JobDuration job={job} />
                           </div>
                         </div>
                       </div>
@@ -232,9 +235,8 @@ function JobForm({
   onCancel: () => void;
   isPending: boolean;
 }) {
-  const [personId, setPersonId] = useState(
-    initial?.personId ?? people[0]?.id ?? 0,
-  );
+  const [chosenPersonId, setPersonId] = useState(initial?.personId);
+  const personId = chosenPersonId ?? people[0]?.id;
   const [employer, setEmployer] = useState(initial?.employerName ?? "");
   const [title, setTitle] = useState(initial?.title ?? "");
   const [startDate, setStartDate] = useState(initial?.startDate ?? "");
@@ -244,6 +246,7 @@ function JobForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (personId === undefined) return;
         onSubmit({
           personId,
           employerName: employer,
@@ -257,10 +260,12 @@ function JobForm({
       <label className="flex flex-col text-sm">
         Person
         <select
-          value={personId}
+          value={personId ?? ""}
           onChange={(e) => setPersonId(Number(e.target.value))}
+          required
           className="mt-1 rounded border px-2 py-1"
         >
+          {people.length === 0 && <option value="">Add a person first</option>}
           {people.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}

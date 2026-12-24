@@ -1,5 +1,6 @@
-import { toNumber } from "@/lib/utils/numbers";
+import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { calendarYear } from "@/lib/utils/date";
+import { netWorthOf } from "./net-worth";
 import { storedPortfolioByType } from "./year-end-columns";
 import { computeHomeImpCumulative } from "./historical";
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
@@ -53,8 +54,8 @@ export type YearEndRow = {
   homeImprovements: number;
   mortgageBalance: number;
   otherLiabilities: number;
-  // Income & tax
-  grossIncome: number;
+  // Income & tax (a null gross income isn't known)
+  grossIncome: number | null;
   combinedAgi: number;
   ssaEarnings: number | null;
   effectiveTaxRate: number | null;
@@ -96,14 +97,14 @@ export type YearEndRow = {
    *  Used to annualize YTD flow metrics for meaningful year-over-year comparisons. */
   ytdRatio: number;
   // Computed wealth metrics (single computation path — all consumers read these)
-  /** Net worth / lifetime earnings (savings efficiency %) — market value. */
-  wealthScoreMarket: number;
-  /** Net worth / lifetime earnings (savings efficiency %) — cost basis. */
-  wealthScoreCostBasis: number;
-  /** Money Guy's enhanced Millionaire Next Door score — market value. */
-  aawScoreMarket: number;
-  /** Money Guy's enhanced Millionaire Next Door score — cost basis. */
-  aawScoreCostBasis: number;
+  /** Net worth / lifetime earnings (savings efficiency %): market value, cost basis. */
+  wealthScoreMarket: number | null;
+  wealthScoreCostBasis: number | null;
+  /** Money Guy's enhanced Millionaire Next Door score: market value, cost basis. */
+  aawScoreMarket: number | null;
+  aawScoreCostBasis: number | null;
+  /** The years whose unknown income leaves each score null; absent when neither is. */
+  scoreIncomeNeeded?: { wealth: number[]; aaw: number[] };
   /** (portfolioTotal + cash) / fiTarget; null with no target. */
   fiProgress: number | null;
   /** computeFiTarget's; null when Social Security covers the Retirement budget.
@@ -120,10 +121,10 @@ export type YearEndRow = {
   // Inputs used for computed metrics (for display / debugging)
   /** Average age across all household members for this year. */
   averageAge: number;
-  /** Gross pretax income (AGI where gross wasn't recorded), optionally 3yr averaged. */
-  effectiveIncome: number;
-  /** Cumulative gross income (AGI where gross wasn't recorded) through this year. */
-  lifetimeEarnings: number;
+  /** Gross pretax income (AGI where gross wasn't recorded), optionally 3yr averaged; null: unknown. */
+  effectiveIncome: number | null;
+  /** Cumulative gross income (AGI where gross wasn't recorded) through this year; null: unknown. */
+  lifetimeEarnings: number | null;
   /** Annual expenses from budget. */
   annualExpenses: number;
   /** The active Retirement Profile's FI rate. */
@@ -149,13 +150,9 @@ export function homeFiguresByYear(
       ),
   );
 
-  const propTaxByYear = new Map<number, number>();
-  for (const pt of propTaxRows) {
-    propTaxByYear.set(
-      pt.year,
-      (propTaxByYear.get(pt.year) ?? 0) + toNumber(pt.taxAmount),
-    );
-  }
+  const propTaxByYear = new Map(
+    propTaxRows.map((pt) => [pt.year, toNumber(pt.taxAmount)] as const),
+  );
   return { homeImprovementsCumulativeByYear, propTaxByYear };
 }
 
@@ -222,7 +219,7 @@ export function yearEndPerformance(
     perfByAccountByYear.set(year, accounts);
   }
 
-  // Each year's display categories: finalized annual rows, else account rows summed.
+  // Each year's display categories, each its finalized annual row, else its account rows summed.
   const perfByCategoryByYear = new Map<
     number,
     Record<string, CategoryPerformance>
@@ -242,14 +239,15 @@ export function yearEndPerformance(
     perfByCategoryByYear.set(row.year, yearMap);
   }
 
-  // 2. For years without finalized annual rows, compute from account_performance
+  // 2. Sum account_performance for each category with no finalized annual row
   for (const year of Array.from(allPerfAccountYears)) {
-    if (perfByCategoryByYear.has(year)) continue;
+    const finalized = perfByCategoryByYear.get(year) ?? {};
     const yearAccounts = accountPerfRows.filter((a) => a.year === year);
-    const yearMap: Record<string, CategoryPerformance> = {};
+    const yearMap = { ...finalized };
     for (const account of yearAccounts) {
       const master = resolveHistoryMaster(account);
       const category = accountTypeToPerformanceCategory(master.accountType);
+      if (finalized[category]) continue;
       const existing = yearMap[category] ?? {
         endingBalance: 0,
         contributions: 0,
@@ -274,6 +272,15 @@ export function yearEndPerformance(
     perfByCategoryByYear,
   };
 }
+
+export type PerfSummary = {
+  beginningBalance: number;
+  contributions: number;
+  employerMatch: number;
+  gainLoss: number;
+  endingBalance: number;
+  returnPct: number | null;
+};
 
 export function yearEndPerformanceSummary(
   accountPerfRows: Parameters<typeof yearEndPerformance>[0],
@@ -313,16 +320,7 @@ export function yearEndPerformanceSummary(
   }
 
   // Each year's summary: the finalized Portfolio row, else the account rows'.
-  type PerfSummary = {
-    beginningBalance: number;
-    contributions: number;
-    employerMatch: number;
-    gainLoss: number;
-    endingBalance: number;
-    returnPct: number | null;
-  };
   const perfSummaryByYear = new Map<number, PerfSummary>();
-
   // 1. Finalized Portfolio annual rows (authoritative)
   for (const row of annualPerfRows) {
     if (!row.isFinalized || row.category !== PERF_CATEGORY_ALL) continue;
@@ -338,8 +336,7 @@ export function yearEndPerformanceSummary(
 
   // 2. For years with account_performance data but no finalized Portfolio annual row,
   // compute summary from account data (mirrors performance page getSummary logic)
-  const allAccountYears = new Set(accountPerfRows.map((a) => a.year));
-  for (const year of Array.from(allAccountYears)) {
+  for (const year of Array.from(allPerfAccountYears)) {
     if (perfSummaryByYear.has(year)) continue; // already have finalized data
     const yearAccounts = accountPerfRows.filter((a) => a.year === year);
     if (yearAccounts.length === 0) continue;
@@ -434,40 +431,29 @@ export function storedYearEndRows({
     const perfSummary = perfSummaryByYear.get(year);
 
     // Portfolio fields: prefer finalized performance data over stored net_worth_annual
-    const portfolioTotal = perf?.portfolioTotal ?? toNumber(r.portfolioTotal);
-    // Portfolio breakdown by accountType: prefer perf data, else the stored columns
-    const portfolioByType = perf?.byType ?? storedPortfolioByType(r);
-
-    // Non-portfolio fields always from net_worth_annual
-    const cash = toNumber(r.cash);
-    const houseValue = toNumber(r.houseValue);
-    const otherAssets = toNumber(r.otherAssets);
-    // The loan's amortization where it covers the year, else the stored balance.
-    const mortgageBalance =
-      mortgageBalanceByYear.get(year) ?? toNumber(r.mortgageBalance);
-    const otherLiabilities = toNumber(r.otherLiabilities);
-    const netWorth =
-      portfolioTotal +
-      cash +
-      houseValue +
-      otherAssets -
-      mortgageBalance -
-      otherLiabilities;
+    const balances = {
+      portfolioTotal: perf?.portfolioTotal ?? toNumber(r.portfolioTotal),
+      // Non-portfolio fields always from net_worth_annual
+      cash: toNumber(r.cash),
+      houseValue: toNumber(r.houseValue),
+      otherAssets: toNumber(r.otherAssets),
+      // The loan's amortization where it covers the year, else the stored balance.
+      mortgageBalance:
+        mortgageBalanceByYear.get(year) ?? toNumber(r.mortgageBalance),
+      otherLiabilities: toNumber(r.otherLiabilities),
+    };
+    const netWorth = netWorthOf(balances);
 
     return {
       year,
       yearEndDate: r.yearEndDate,
       isCurrent: false,
       netWorth,
-      portfolioTotal,
-      portfolioByType,
-      cash,
-      houseValue,
-      otherAssets,
+      ...balances,
+      // Portfolio breakdown by accountType: prefer perf data, else the stored columns
+      portfolioByType: perf?.byType ?? storedPortfolioByType(r),
       homeImprovements: homeImprovementsCumulativeByYear.get(year) ?? 0,
-      mortgageBalance,
-      otherLiabilities,
-      grossIncome: toNumber(r.grossIncome),
+      grossIncome: toNumberOrNull(r.grossIncome),
       combinedAgi: toNumber(r.combinedAgi),
       ssaEarnings: r.ssaEarnings ? toNumber(r.ssaEarnings) : null,
       effectiveTaxRate: r.effectiveTaxRate

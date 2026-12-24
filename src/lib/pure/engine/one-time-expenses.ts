@@ -1,12 +1,23 @@
-/** One-time expenses: after-tax money a working year pays once from retirement money, drawn
- *  beside its gap-year spending need and RMDs (gap-year-draw.ts). A retirement year, or a year
- *  outside the projection, doesn't charge one: the run lists it as uncharged. */
-import { roundToCents, safeDivide, sumBy } from "../../utils/math";
+/** One-time expenses: after-tax money a year pays once from retirement money, drawn beside its
+ *  spending and RMDs (a working year: gap-year-draw.ts; a retirement year: expense-need.ts). The
+ *  run lists one dated outside the projection as uncharged. */
+import { roundToCents, sumBy } from "../../utils/math";
+import { RESIDUAL_TOLERANCE } from "./gross-up-search";
 import type { EngineYearProjection, ProjectionInput } from "./types";
+import type { DrawIncome, SolverFigures } from "./types/withdrawal-solver";
 import type {
   OneTimeExpenseDraw,
   UnchargedOneTimeExpense,
 } from "./types/year-overrides";
+
+/** The expense's part of a year with none. */
+export const NO_EXPENSE: OneTimeExpenseDraw = {
+  need: 0,
+  withdrawal: 0,
+  taxCost: 0,
+  unmetNeed: 0,
+  fromSocialSecurity: 0,
+};
 
 /** The year's one-time expenses, summed; $0 in a year with none. */
 export function oneTimeExpenseOf(
@@ -17,48 +28,60 @@ export function oneTimeExpenseOf(
   return roundToCents(sumBy(due, (e) => Math.max(0, e.amount)));
 }
 
+/** What an expense adds to the draw's income, by stream: the whole sizing's less the spending's
+ *  own (`alone`; null: the spending draws nothing that repeats through the year). */
+export function incomeBeyond(
+  { priced: whole }: Pick<SolverFigures, "priced">,
+  alone: Pick<SolverFigures, "priced"> | null,
+): DrawIncome {
+  const beyond = (stream: keyof SolverFigures["priced"]) =>
+    alone ? whole[stream] - alone.priced[stream] : whole[stream];
+  return {
+    traditionalDraws: beyond("totalTraditionalWithdrawal"),
+    rothTaxableGrowth: beyond("rothTaxableGrowth"),
+    realizedGains: beyond("brokerageGainsPortion"),
+  };
+}
+
 /**
- * The expense's share of the after-tax need, applied to the withdrawal the need asked for and to
- * that withdrawal's part of the tax, by gross (an RMD's forced excess and its tax stay the year's).
- * What the draw delivers after tax pays the expense first; the rest is the expense's unmet need.
+ * The expense's part of the year's draw: what the draw asks beyond the spending's own (an RMD's
+ * forced excess stays the year's), and what it delivers past that spending. So spending is paid
+ * first, and the expense's cost is its withdrawal less what it was paid.
  */
 export function oneTimeExpenseDraw(
   expense: number,
   draw: {
-    need: number;
+    /** The withdrawal the year's spending asks for alone, and what it delivers after tax. */
+    spending: { targetWithdrawal: number; delivered: number };
+    /** The year's whole draw: what it asked for, took and delivered after its whole cost. */
     targetWithdrawal: number;
     withdrawal: number;
-    taxCost: number;
     delivered: number;
   },
 ): OneTimeExpenseDraw {
-  const share = safeDivide(expense, draw.need, 0);
+  if (expense === 0) return NO_EXPENSE;
   const asked = Math.min(draw.withdrawal, draw.targetWithdrawal);
-  const askedTax = draw.taxCost * safeDivide(asked, draw.withdrawal, 0);
-  const paid = Math.min(expense, Math.max(0, draw.delivered));
+  const withdrawal = Math.max(0, asked - draw.spending.targetWithdrawal);
+  const left = Math.max(0, draw.delivered - draw.spending.delivered);
+  // Within the cent the gross-up's search stops at, a need is met.
+  const met = roundToCents(expense - left) <= RESIDUAL_TOLERANCE;
+  const paid = met ? expense : left;
   return {
     need: expense,
-    withdrawal: roundToCents(asked * share),
-    taxCost: roundToCents(askedTax * share),
+    withdrawal: roundToCents(withdrawal),
+    taxCost: roundToCents(Math.max(0, withdrawal - paid)),
     unmetNeed: roundToCents(expense - paid),
+    fromSocialSecurity: 0,
   };
 }
 
-/** The one-time expenses no year charged, each with its reason: its year is a retirement year,
- *  or outside the projection. */
+/** The one-time expenses no year charged: each is dated outside the projection. */
 export function unchargedOneTimeExpenses(
   input: Pick<ProjectionInput, "oneTimeExpenses">,
   years: readonly EngineYearProjection[],
 ): UnchargedOneTimeExpense[] {
-  const charged = new Set(
-    years.filter((y) => y.oneTimeExpense).map((y) => y.year),
-  );
+  const projected = new Set(years.map((y) => y.year));
   return (input.oneTimeExpenses ?? [])
-    .filter((e) => e.amount > 0 && !charged.has(e.year))
-    .map((e) => ({
-      ...e,
-      reason: years.some((y) => y.year === e.year)
-        ? "retirementYear"
-        : "outsideProjection",
-    }));
+    .filter((e) => e.amount > 0 && !projected.has(e.year))
+    .map((e) => ({ ...e, reason: "outsideProjection" }));
 }

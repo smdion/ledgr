@@ -1,8 +1,8 @@
 /** The nest egg reading for the page's Simulation input, which the hero words. */
 import { useEffect } from "react";
+import { shownNestEgg } from "@/lib/pure/retirement/shown-nest-egg";
 import { trpc } from "@/lib/trpc";
 import type { ProjectionState } from "./projection-table-types";
-import { shownNestEgg } from "./shown-nest-egg";
 
 /** The hero's main-view nest egg and end balance in the shown dollars, read again as each run lands.
  *  Null keeps the page's own figures: a person filter, a view with its own run, or a reading not

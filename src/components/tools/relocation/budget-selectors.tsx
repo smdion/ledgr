@@ -8,17 +8,13 @@ import { useId, type ChangeEvent } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, currencyOrDash } from "@/lib/utils/format";
 import { INCOMPLETE_CONTRIBUTIONS_TIP } from "@/lib/config/display-labels/relocation";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
-import type {
-  RelocationBudgetInfo,
-  RelocationContributionProfile,
-  ContributionProfileListItem,
-} from "./types";
+import type { RelocationScenarios, ContributionProfileListItem } from "./types";
 
 type Props = {
-  budgetInfo: RelocationBudgetInfo;
+  scenarios: RelocationScenarios;
 
   // Current budget
   effectiveCurrentProfileId: number;
@@ -43,9 +39,6 @@ type Props = {
   setRelocCurrentContributionProfileId: (id: number) => void;
   effectiveTargetContributionProfileId: number | null;
   setRelocTargetContributionProfileId: (id: number) => void;
-
-  currentContribProfile: RelocationContributionProfile | null | undefined;
-  relocationContribProfile: RelocationContributionProfile | null | undefined;
 };
 
 /** A Custom monthly amount's change handler: it refuses a negative amount, as the save does. */
@@ -56,7 +49,7 @@ function customAmountChange(setValue: (value: string) => void) {
 }
 
 export function RelocationBudgetSelectors({
-  budgetInfo,
+  scenarios: { current, relocation },
   effectiveCurrentProfileId,
   setRelocCurrentProfileId,
   relocCurrentCol,
@@ -74,13 +67,11 @@ export function RelocationBudgetSelectors({
   setRelocCurrentContributionProfileId,
   effectiveTargetContributionProfileId,
   setRelocTargetContributionProfileId,
-  currentContribProfile,
-  relocationContribProfile,
 }: Props) {
-  const currentProf = budgetInfo.currentProfiles.find(
+  const currentProf = current.budgetProfiles.find(
     (p) => p.id === effectiveCurrentProfileId,
   );
-  const targetProf = budgetInfo.relocationProfiles.find(
+  const targetProf = relocation.budgetProfiles.find(
     (p) => p.id === effectiveTargetProfileId,
   );
   const currentMonths = currentProf?.columnMonths ?? null;
@@ -109,7 +100,7 @@ export function RelocationBudgetSelectors({
                 setRelocCurrentCol(null);
               }}
             >
-              {budgetInfo.currentProfiles.map((p) => (
+              {current.budgetProfiles.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
@@ -186,7 +177,7 @@ export function RelocationBudgetSelectors({
                 setRelocTargetCol(null);
               }}
             >
-              {budgetInfo.relocationProfiles.map((p) => (
+              {relocation.budgetProfiles.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
@@ -271,31 +262,29 @@ export function RelocationBudgetSelectors({
                 </option>
               ))}
             </select>
-            {currentContribProfile && (
-              <div className="text-caption text-faint mt-1 flex gap-3">
-                <span>
-                  Salary: {formatCurrency(currentContribProfile.combinedSalary)}
+            <div className="text-caption text-faint mt-1 flex gap-3">
+              <span>
+                Salary: {currencyOrDash(current.contributions.combinedSalary)}
+              </span>
+              <span>
+                Contributions:{" "}
+                {formatCurrency(current.contributions.annualContributions)}
+                /yr
+              </span>
+              <span>
+                Match: {formatCurrency(current.contributions.employerMatch)}
+                /yr
+              </span>
+              {current.contributions.incompleteAccountIds.length > 0 && (
+                <span
+                  className="rounded bg-amber-50 px-0.5 font-semibold text-amber-700"
+                  title={INCOMPLETE_CONTRIBUTIONS_TIP}
+                >
+                  Incomplete
                 </span>
-                <span>
-                  Contributions:{" "}
-                  {formatCurrency(currentContribProfile.annualContributions)}
-                  /yr
-                </span>
-                <span>
-                  Match: {formatCurrency(currentContribProfile.employerMatch)}
-                  /yr
-                </span>
-                {currentContribProfile.incompleteAccountIds.length > 0 && (
-                  <span
-                    className="rounded bg-amber-50 px-0.5 font-semibold text-amber-700"
-                    title={INCOMPLETE_CONTRIBUTIONS_TIP}
-                  >
-                    Incomplete
-                  </span>
-                )}
-                <StoredDataNotes notes={currentContribProfile.notes} />
-              </div>
-            )}
+              )}
+              <StoredDataNotes notes={current.contributions.notes} />
+            </div>
           </div>
           <div className="text-faint self-center pt-6">→</div>
           <div>
@@ -320,33 +309,30 @@ export function RelocationBudgetSelectors({
                 </option>
               ))}
             </select>
-            {relocationContribProfile && (
-              <div className="text-caption text-faint mt-1 flex gap-3">
-                <span>
-                  Salary:{" "}
-                  {formatCurrency(relocationContribProfile.combinedSalary)}
+            <div className="text-caption text-faint mt-1 flex gap-3">
+              <span>
+                Salary:{" "}
+                {currencyOrDash(relocation.contributions.combinedSalary)}
+              </span>
+              <span>
+                Contributions:{" "}
+                {formatCurrency(relocation.contributions.annualContributions)}
+                /yr
+              </span>
+              <span>
+                Match: {formatCurrency(relocation.contributions.employerMatch)}
+                /yr
+              </span>
+              {relocation.contributions.incompleteAccountIds.length > 0 && (
+                <span
+                  className="rounded bg-amber-50 px-0.5 font-semibold text-amber-700"
+                  title={INCOMPLETE_CONTRIBUTIONS_TIP}
+                >
+                  Incomplete
                 </span>
-                <span>
-                  Contributions:{" "}
-                  {formatCurrency(relocationContribProfile.annualContributions)}
-                  /yr
-                </span>
-                <span>
-                  Match:{" "}
-                  {formatCurrency(relocationContribProfile.employerMatch)}
-                  /yr
-                </span>
-                {relocationContribProfile.incompleteAccountIds.length > 0 && (
-                  <span
-                    className="rounded bg-amber-50 px-0.5 font-semibold text-amber-700"
-                    title={INCOMPLETE_CONTRIBUTIONS_TIP}
-                  >
-                    Incomplete
-                  </span>
-                )}
-                <StoredDataNotes notes={relocationContribProfile.notes} />
-              </div>
-            )}
+              )}
+              <StoredDataNotes notes={relocation.contributions.notes} />
+            </div>
           </div>
         </div>
       )}

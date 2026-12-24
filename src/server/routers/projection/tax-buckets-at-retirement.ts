@@ -16,8 +16,8 @@ import { scenariosRouter } from "./scenarios";
 const callScenarios = createCallerFactory(scenariosRouter);
 
 export const taxBucketsAtRetirementRouter = createTRPCRouter({
-  /** Tax Buckets' "At Retirement" entries, and the inflation and as-of year
-   *  (the engine's year 0) Today's $ deflates by and from. */
+  /** Tax Buckets' "At Retirement" entries, and the inflation and plan start
+   *  Today's $ deflates by and from. */
   computeTaxBucketsAtRetirement: protectedProcedure
     .input(z.strictObject({ selection: profileSelectionSchema.optional() }))
     .query(async ({ ctx, input }) => {
@@ -29,9 +29,13 @@ export const taxBucketsAtRetirementRouter = createTRPCRouter({
       ]);
       return {
         projection: taxBucketsAtRetirement(now, run),
-        annualInflation:
-          "settings" in run ? run.settings.annualInflation : null,
-        asOfYear: run.result?.projectionByYear[0]?.year ?? null,
+        prices:
+          "settings" in run
+            ? {
+                annualInflation: run.settings.annualInflation,
+                planStart: run.settings.planStart,
+              }
+            : null,
       };
     }),
 });

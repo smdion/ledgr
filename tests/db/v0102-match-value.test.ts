@@ -23,7 +23,7 @@ import { parseEmployerMatch } from "@/lib/pure/contributions/contribution-amount
 import { storedMatchRate } from "@/lib/pure/contributions/employer-match";
 import { applyContribActiveFields } from "@/server/services/contributions/profile";
 import { toNumber } from "@/lib/utils/numbers";
-import pgJournal from "../../drizzle/meta/_journal.json";
+import { pgJournal } from "../helpers/release-journals";
 import { VALUE_ACCOUNTS, VALUE_PROFILES } from "./match-value-cases";
 import { ACCOUNT_CASES, PROFILE_CASES } from "./match-rate-cases";
 import { UPGRADE_DAY } from "./filing-status-cases";

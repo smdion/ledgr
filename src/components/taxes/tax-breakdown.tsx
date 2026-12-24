@@ -131,17 +131,7 @@ export function TaxBreakdown({ data }: { data: PaycheckSummary }) {
               ]
             : [],
         )}
-        {data.people.flatMap((d) =>
-          d.unpricedNotes.map((note) => (
-            <p key={note} className="text-faint pt-1 text-xs">
-              {note}
-            </p>
-          )),
-        )}
-        <OtherJobsNotes
-          people={data.people}
-          counted="pay and tax are counted here"
-        />
+        <OtherJobsNotes people={data.people} />
         {data.people.flatMap((d) =>
           "bonusNotCounted" in d
             ? d.bonusNotCounted.map((employer) => (

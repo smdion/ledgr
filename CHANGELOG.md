@@ -8,6 +8,270 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.11
 
+## [0.11.4] - 2026-12-24
+
+v0.11.4 adds one window that closes a year, and keeps last year on Historical until you close it. It also corrects figures on Contributions, Budget, Savings, Relocation, Net Worth, House and Retirement. The Simulation's returns and correlations now come from market history, 1961 to 2026. Your plan's inflation goes on top of each return. Most success rates rise. Each Retirement Profile can pick Vanguard's forecast instead. **It upgrades from v0.11.3 only.** If you run an older version, start v0.11.3 once first. Read Upgrading, just below, before you update.
+
+### Upgrading
+
+**Before you upgrade:**
+
+1. **If you run a version older than v0.11.3, start v0.11.3 once first.** v0.11.4 upgrades from v0.11.3 only. The 49 database steps up to v0.11.3 are now one starting point, tag 0000. On an older database it stops before it changes anything, and the container log says what to do. v0.11.3 can ask for an earlier version first. Follow its message, then come back. You can still restore older backups.
+2. **Back up the database itself.** On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it. Don't rely on the backup Ledgr writes on start.
+3. **If you sign in through Authentik, check Settings → Access Control.** If several permissions name the same Authentik group, that group now grants all of them. Before, only the last one counted. On installs that share a group this way, the people in it get more access the next time they sign in. Check above all the Version permission, which can restore and import backups.
+   - The default group for Contribution Profiles is `ledgr-contribution-profile`. Settings showed another name, `ledgr-contributionProfile`, which granted nothing. If you made that group in Authentik, rename it.
+
+**After you upgrade:**
+
+1. **Check your property tax on the House page.** Look for notes that say "now added together" (tag 0006). If you had typed the same bill once for each mortgage, that year is still doubled. Click the row to correct it.
+2. **A saved Simulation runs again once.** The first time you open it takes longer.
+3. **If you typed your own asset-class returns, check them: they now count as growth above inflation.** Ledgr doesn't change them, because it can't tell whether they included inflation.
+
+**What each step does.** On start, Ledgr runs tags 0000 to 0008 in one go. If one fails, nothing is changed.
+
+- **Tag 0000:** the starting point, the 49 steps up to v0.11.3 in one. On a v0.11.3 database, Ledgr checks that every table, column and index is in place. No figure changes.
+- **Tag 0001:** removes a lock flag on closed Performance years that nothing used. No figure changes.
+- **Tag 0002:** removes the old retirement scenarios table, which nothing used. No figure changes.
+- **Tag 0003:** removes an unused default number of Simulation runs. No figure changes.
+- **Tag 0004:** removes the Initial Withdrawal Rate. Each Retirement Profile has had its own FI rate since v0.11.3. No figure changes.
+- **Tag 0005:** lets a year's gross income be empty. No stored value changes.
+- **Tag 0006: each year's property tax becomes one entry.** If a year has more than one, the upgrade adds them together, so the year's total doesn't change.
+  - The entry's note lists each amount and assessed value, and keeps your old notes.
+  - The assessed value stays only if every entry had the same one. Otherwise it is blank, and so is that year's rate.
+  - Years you have already closed keep the property tax they were closed with.
+  - If a tax amount in such a year isn't a number, the upgrade stops and names the entry. Start v0.11.3, correct or delete the entry on the House page, and upgrade again.
+- **Tag 0007: each correlation between asset classes records where it comes from.** A pair still at Ledgr's old estimate moves to the new value (Changed figures). A pair you changed in the database keeps your value. If your own values don't fit with the new ones, every pair keeps its value. The Simulation then says it runs on Ledgr's older estimates.
+- **Tag 0008: each Retirement Profile records where its returns come from,** market history to start. An asset class still at Vanguard's shipped forecast moves to market history's figures (Changed figures). Classes with your own figures, and changes you saved, keep their values.
+
+**To go back to v0.11.3:** stop Ledgr, restore the dump or copy you made, then start v0.11.3. On SQLite, first remove any `-wal` or `-shm` file the upgraded database left. v0.11.3 can't run on an upgraded database. It refuses it, and its message names v0.8.15 by mistake.
+
+### Security
+
+- **The charts' helper library is now es-toolkit 1.54.0, which fixes GHSA-mc5p-3gj7-h877 (high).** Ledgr never calls the affected part (`template`), so no install was exposed.
+- **A typo in the Admin group can't lock every Authentik admin out.** An admin signed in through Authentik can only pick a group they are in. Restoring a backup follows the same rule. It keeps today's group names if the backup's Admin group fails it.
+
+### Changed figures
+
+**Contributions and the savings rate**
+
+- **Auto Maximize counts money already put in this year,** at a job that ended, at a second job held now, and in your own accounts. Say $20,000 went into an old job's 401(k) by May, and a $120,000 job starts July 1. It suggested 20%, $7,500 over the limit, and now suggests 7%.
+- **The plan's first year counts money an ended job already put in.** $16,000 at one job through May, then $2,000 a month at the next, is held to the $24,500 limit, not $30,000.
+- **The Roth IRA check counts every job you hold this year.** A side job, or a job starting later this year, was left out. Someone earning $120,000 plus $40,000 was told $7,500, where the law allows $4,000.
+- **Taxes and the Dashboard count a second job held at the same time** in this year's income, tax and withholding so far.
+- **A savings goal paid from your brokerage while you work is taxed at that year's rate.** That includes the 3.8% net investment income tax where it applies, and the Social Security its gain makes taxable. A couple on $260,000 of pay now sells $11,037.52 for a $10,000 goal. Before, Ledgr showed no tax.
+- **A savings goal dated in a year you're retired is paid from your Portfolio money that year.** Before, it was never paid. Retirement accounts never pay for it. If Portfolio money is short, the goal is paid in part and says so.
+- **After a job change, the money in the old job's account counts.** An old 401(k) that nobody pays into now was on no card. It has its own line, marked "(ended job)", and the savings rate counts its money and that job's pay. Say $3,000 went in through your new job and $1,500 through the old one. The rate so far read 65% and now reads 39%.
+- **Someone with no current job who pays into their own account now counts.** At $500 a month, their planned year showed nothing and now shows $6,000. The savings rate includes it.
+- **Year to date shows the money that went in, not the plan:**
+  - A contribution with no money recorded shows $0 once anyone in the household has money recorded. Before, it could show its whole planned year.
+  - A card's pre-tax and Roth amounts, and the savings rate's split between them, follow the money that went in. Year-end does too.
+  - On a family HSA limit that spouses share, it counts what the other spouse has put in, not their planned year. A card with $0 in could read "Maxed out".
+  - Paycheck and the Dashboard show a joint account's money in the view you pick. They showed its planned year in every view.
+- **Before the first paycheck of the year, the savings rate so far says "No pay yet".** It divided by the whole year's pay and read too low. A new job with no check yet no longer lowers the household's rate either.
+- **A new job's account counts money only from the job's first day.** Without a feed, Ledgr estimated it from January 1. A $90,000 job that began on December 14 showed $8,704 in its 401(k) on December 19. It now shows $0.
+- **An account marked inactive on Performance shows the same money to everyone.** Some people saw its whole planned year.
+- **"Saved so far this year" on the Dashboard counts what an ended job put in this year,** and the recorded money of inactive accounts.
+- **A joint account's IRS limit is the household's,** the same limit Ledgr already held its money to. With a joint family HSA and both spouses 55 or over, it reads $10,750 for 2026, not $9,750. Milestones counts everyone's money against that limit once.
+- **Paycheck's shared limit counts what you contribute from your bonus.** So do the room that auto-max works from and What-If's contribution total.
+- **A spouse whose IRA limit isn't stored still counts toward the other's Roth IRA room.** That room could read $0.
+- **Your own percent-of-pay contribution counts in Year to date, Year-end and the Dashboard's pace.** A contribution set as a percent of pay and not tied to a job counted $0 there, and so did its match.
+- **Paycheck's "used" beside an HSA counts your employer's HSA money.** The IRS limit counts it, so the line can now show you over the limit.
+
+**The retirement plan**
+
+- **The Projection no longer counts too much of a contribution you make yourself per paycheck in the year a job starts.** With an IRS limit, it could count a whole year of checks. Say your next job starts on October 1, paid monthly, and you put $500 a check into your own HSA. This year adds $1,500, not $4,000.
+- **Switching Contribution Profiles in "Changes by year" no longer brings back the contributions of a job that has already ended.** A job that ended before the year of the switch adds nothing from then on. One limit stays. A job that ends or starts after the switch still counts for whole years, so such a plan can look better than it is.
+- **Balances in Today's dollars are priced on the day they are measured.** They read up to a year of inflation too high. No success rate, failure age or verdict changes because of this.
+- **The FI year compares your December balance with the FI target at that December's prices.** It could read one year early. This covers Net Worth, the Dashboard, Milestones and Relocation.
+- **RMD Smoothing sizes Roth conversions by the spending strategy you picked.** It grew your need by the Spending raise under every strategy, so it often converted too much. If you use it, conversions can change, usually downward. An early retiree's plan that held can now run short, because less money is reachable before 59½. It is off unless you turned it on.
+- **RMD Smoothing's limit can be "Same as Bracket Ceiling".** It also uses that limit until you pick a rate. With no limit saved, it used 24%. A limit you already have stays as it is, even one Ledgr filled in when you switched smoothing on.
+- **On Portfolio, a brokerage contribution that follows your pay and continues after you retire keeps its raises.** It dropped back in the first retired year. No balance reads this figure.
+- **Coast FIRE runs your saved number of trials, 500 unless you pick more.** It always ran 1,000. An age can move by a year, and a search takes about half as long.
+
+**The Simulation's returns**
+
+- **The Simulation's returns come from market history, 1961 to 2026, as growth above inflation.** Your plan's inflation goes on top. Before, Vanguard's forecast already held 2% inflation, and your plan added its own. A 60/40 retiree spending 4% goes from 79% to 91%.
+- **Your inflation setting changes prices only.** At 4% inflation the same retiree reads 91%, as at 3% (it read 65%).
+- **A plan set to 0% inflation reads lower.** It no longer gets the 2% a year inside Vanguard's figures.
+- **With inflation risk on, a year of high inflation also brings higher returns.** Inflation risk costs less than before.
+- **Investments' expected return follows your profile's Returns pick and your saved asset-class figures.** It read market history and left your saved figures out. One US stocks class at 3% inflation on Vanguard's forecast reads 7.0%, not 9.8%.
+
+**The Simulation's correlations**
+
+- **How the asset classes move together now comes from market history, 1961 to 2026.** Ledgr worked it out from Federal Reserve, Kenneth French, Bundesbank, Japan Ministry of Finance and US consumer price data. Before, it was Ledgr's own estimate, with no source. US stocks and US bonds now move slightly together (+0.14, was -0.10).
+- **Success rates move by up to 2.7 points, mostly down.** For example, a plan at 86.1% reads 83.4%. A 60/40 retiree spending 4% a year goes from 79.5% to 78.9%. Coast FIRE ages, the strategy comparison and analysis, the nest egg, year detail and the year return ranges move with them.
+
+**Relocation**
+
+- **A large purchase in a retirement year now counts,** with its tax, loan payments and ongoing costs. Payments and costs of earlier purchases also continue after you retire. Before, they stopped the day work did. If your Retirement budget already includes a purchase, it counts twice, and the help says so.
+- **A purchase's ongoing costs grow with inflation.** Loan payments stay flat. A plan with a home on the list can end with less, move later, or no longer hold.
+- **A purchase dated before your move is left out completely.** Its down payment was skipped, but its loan and ongoing costs were still charged. A note names each purchase left out.
+- **A one-time purchase after work ends but before retirement, or in a plan's first part-year, costs what it adds.** It carried too little of the year's tax, and could add a Medicare surcharge you don't owe.
+- **In Retirement budget mode, both sides start on the same Retirement budget.** A move to the same place could show an FI target gap.
+
+**Net Worth, House and Performance**
+
+- **Net Worth Comparison reads each date's own balances.** It used today's cash, home value, other assets and debts for both dates, so the change in net worth left them out. A past date now reads the last year-end on or before it, and the card says which. With no year-end by then, it says "Not recorded".
+- **Property tax is one entry per year, not one per mortgage.** After a refinance, a year could have two entries, and closing the year added both. Deleting a mortgage no longer deletes its property taxes, and you can record property tax with no mortgage. See tag 0006 under Upgrading.
+- **A year with only some categories closed keeps the others.** They vanished from the history.
+- **Pay that isn't recorded shows as missing, not as $0.** This is for a job with no salary in the Salary Profile. Pages whose totals leave it out name the job.
+- **Benchmarks' index returns can move by a few hundredths of a point, once.** Ledgr now works them out from stored daily prices.
+
+**Budget and savings**
+
+- **Expenses' monthly take-home follows your Salary Profile's paycheck schedule, as Budget does.** It spread a year of checks over 12 months. Say you are paid $3,000 every two weeks: it showed $6,500 a month, and now shows $6,000. An extra paycheck that goes to savings isn't counted. One you keep in the budget counts in the month it lands. With no paycheck, the card shows a dash, not $0.00.
+- **"Pull In New Pay" and "Update %" on Savings use your active budget column, as the page does.** They used the first column. Say $1,500 is left a month, $500 goes to one goal, and a second goal is set to 50%. "Pull In New Pay" saved $1,250 for the second, not $500.
+  - Saved amounts don't change by themselves. If you pressed one of the two with another column active, press that same button again. If you pressed both, type the percent or amount you want.
+- **The yearly total beside each budget in the Budget page's list, and "Unspent" on Profiles → Savings, use your active budget column.** They used the first column, so they didn't match the budget you opened. Budgets with month weights were right. Nothing saved changes.
+- **Compare Plans' "Budget spending / yr" and "Left after the budget / yr" use your active budget column too.** The projection on the same card already did.
+- **A Salary Profile opens each person on their current job, the one Paycheck uses.** With two jobs, or a next job already entered, it could show the later one and count that pay in the total.
+- **A contribution linked to a budget line saves the right amount around a job change.** A job with a last day entered was ignored, so the edit wasn't saved. A job that hasn't started was counted, so the amount per check could be wrong. Between jobs, the edit isn't saved until the next job starts. An amount already saved wrong stays: type it again on the line to correct it.
+- **A job's extra paychecks fall only inside its own days.** A job with a last day entered kept planned extra paychecks for up to 10 years after it. A job that starts later had them before its start.
+  - Savings, Budget, the Dashboard, Expenses and Paycheck now agree.
+  - The extra-paycheck panels and Budget's note list both a job with a last day ahead and the next job.
+  - Rows already saved are corrected the next time Ledgr writes them: a job edit, a routing save or a Salary Profile edit.
+- **The saved extra paycheck follows a change to a contribution, a deduction, other pay or the active Contribution Profile.** It kept the amount from the last time its routing or the active Salary Profile was saved. Switching the active Salary Profile now rebuilds the planned extra-paycheck rows from the new profile. The old profile's planned rows used to stay.
+- **It also follows the tax tables and the settings that move take-home pay.** Until now it kept the old amount until the next pay edit. It now follows:
+  - a withholding table or contribution limit you edit, and an approved tax-data update;
+  - the filing status, the active Retirement Profile's filing status and the spouse link;
+  - a Versions restore or a backup import, which brings the planned extra paycheck and its rows up to date with the restored data. They used to stay as the backup saved them;
+  - new tax tables that arrive with an update, from when Ledgr starts, and the new year's tables, from January 1.
+- **Editing the active Salary Profile in a later year no longer counts that year's raise twice** in the extra paychecks saved for savings. It also updates the extra income kept in the budget.
+- **Profiles → Savings shows the live pool for a budget with fewer columns than the active one.** It uses that budget's last column, as its totals do. It was blank.
+
+### Added
+
+- **Close a year in one window.** "Close 2026" on Performance replaces "Finalize 2026". It takes you through the balances, the money in and out, your cash, home and debts, and a review of everything it records.
+  - You can correct the year's cash, home value, other debts and income as you close it. Each correction applies to that year only.
+  - **Income is optional.** Missing pay no longer stops a close. Leave income blank if you don't know it. Ledgr names whose pay is missing and stores the year's income as not known.
+  - You can leave halfway. Balances and money in and out are saved as you go.
+  - It works before December 31 too, with today's balances, and says the year isn't over.
+  - A linked cash account or card your budget app no longer lists gives a warning. It stopped the close before.
+  - Category totals are always the sum of their accounts. To change one, correct the account in Update Performance.
+  - A figure you type that isn't a number is named, and the window waits until you correct it. It no longer reads as $0.00.
+  - If Ledgr refuses to close the year, the review shows why. The message was hidden behind the window.
+- **Historical keeps the year that just ended until you close it,** marked "Not closed yet". From January 1, that year had no row. Its account balances are the year's own. Its cash, home value and other debts are what Ledgr has now, until you close it. The year needs accounts on Performance to appear.
+- **A year's gross income can be left unknown.** The Wealth Score, AAW Score and contribution rates that need it show a dash, and Net Worth names the year. An admin can blank a past year's gross income on Historical. Years stored with $0 stay at $0.
+- **Each Retirement Profile picks its returns,** beside its Mix: "Market history (1961–2026)", the default, or "Vanguard's forecast". Money Guy, and a Simulation centred on your growth rates, don't use it.
+- **The Simulation bar shows growth from now to your plan's last year,** beside today's growth. It compounds a typical run's rate for each year, so a mix that shifts to bonds reads lower.
+- **Savings advice that names a monthly amount says whether it fits your budget.** For example: "Fits your monthly budget, which leaves $1,500.00 before savings goals." If it doesn't fit, the note says how much you are short. It shows on Recommendations, Milestones and Contributions. A contribution you pay from the bank counts only if your budget has a line for it.
+
+### Changed
+
+- **The Profile panel's help is shorter and correct.** Every setting has a tip. Vanguard's forecast drops "more cautious": it is lower for US stocks and higher for international stocks, bonds and cash. A Spending raise reads "(in place of inflation)", not "(in dollars)". The profile padlock says it unlocks profile editing on every page.
+- **The Fixed Real strategy is now Fixed.** Its spending grows by your Spending raise, not always by inflation.
+- **Money Guy shows no stock mix.** It sets growth only, so the Profile panel, the Simulation bar and Strategy Comparison name it alone.
+- **The Bracket Ceiling help says what it does under your withdrawal routing.** It was wrong for Waterfall and Percentage, and it now names Roth conversions only when the ceiling limits them.
+- **Auto Maximize shows the money its rate puts in this year,** not a whole year: "7% ($4,200 this year)" where it read "7% ($8,400/yr)". For a job that has already ended, it shows no amount.
+- **Trials and Tax Mode on Retirement are saved, and every Simulation follows them:** the page's run, Coast FIRE, the Dashboard and the chat. Without the Plan permission they show but can't be changed.
+- **The strategy comparison says what it runs:** 200 trials each, in your saved Tax Mode.
+- **"Today" under Stop saving runs one Simulation,** not the whole Coast FIRE search. An age already checked isn't run again, and Re-run no longer repeats the Coast FIRE search.
+- **While Coast FIRE runs, the banner names the year and step it is checking.**
+- **A Simulation that fails shows its error and the Run button.** It is no longer sent again on its own.
+- **The Simulation's ranges are named by percent of runs:** "Middle 50% of runs", "Middle 80% of runs" and "Middle 90% of runs", not "half", "four-fifths" and "nine-tenths".
+- **The Simulation panel calls your growth rate table by that name,** as Settings does. It said "return-rate table" and "your return table".
+- **The Retirement page's "doesn't include" list names more of what Ledgr leaves out:**
+  - money put in this year at an employer you haven't entered;
+  - the IRA deduction phase-out, the required Roth catch-up for high earners, and the 403(b) 15-year catch-up;
+  - the Saver's Match and a Roth employer match;
+  - whose age drives growth;
+  - the family HSA limit when the spouses aren't chosen;
+  - fund fees (expense ratios): over 30 years, about 1.5% off the balance at 0.05% a year, and about 14% at 0.5%.
+- **The Coast FIRE card leads with the simulated rate of the year it found.** Today's rate follows on a second line.
+- **The Simulation bar names the profile's Returns pick,** for example "Returns: Market history (1961–2026)". Under Money Guy, or when centred on your growth rates, it names those instead.
+- **Two Retirement cards say what their figures are.** Under a simulated figure, Nest Egg and End Balance read "Fixed-return plan (your growth rates)". Coast FIRE reads "first-year withdrawal vs spending", not "sustainable vs expenses".
+- **Year one's withdrawal has one name, "First-year withdrawal", on every screen and in the chat.** The Dashboard, Compare Plans and the printed report called it "Sustainable withdrawal (before tax)".
+- **Performance states a gain that differs from its row's other figures on a quiet line,** not as a warning. Update Performance keeps a difference you accepted.
+- **The plan report, Recommendations and the chat give the Spending raise and what your Retirement budget will buy for every strategy.** Before, only the strategies that use the raise had them.
+- **For a household already retired, Retirement's balance card is named "Portfolio at Year End",** which is what it shows.
+- **A year's unmet need says "(before tax)" when it is counted before tax.** That happens when your strategy sizes the year's withdrawal from your balance. The unmet need is then the withdrawal Ledgr couldn't make. The chart's year box, the table's tips and notices and the chat say so. No amount changes.
+- **Each return % says whether it includes inflation.** The asset class table shows each class's return twice: above inflation, and with your plan's inflation.
+- **Methodology names market history as the Simulation's default source,** and Vanguard's forecast as the choice beside it.
+- **Under the Simulation's correlation table, a line says where the values come from:** market history, Ledgr's older estimates, or your own numbers. Methodology lists the sources.
+
+### Improved
+
+- **Retirement, Profiles and Net Worth Comparison fit phone and tablet screens.** On tablets, Budget puts its profile list above the budget. One Retirement table row could not be read in the dark theme.
+- **The Simulation bar is easier to read.** Its top line says what was run: the mix, the returns, the tax mode, the trials and when. Each figure below has a name, a larger number and one short note.
+- **Under Guardrails, the Simulation bar's Anchor rate shows the band it defends.** Above the band spending is cut; below it, spending is raised.
+- **The Retirement page shows its headline cards first.** Your profile's settings follow in a Profile panel like Simulation, Compute and Display, in three rows: When, Spending and Growth.
+- **Budget, Profiles and the Dashboard load less code,** and much of the code behind every page was tidied with no change you can see.
+
+### Removed
+
+- **Retirement shows one stability measure, "vs budget".** "vs strategy" is gone, because it repeated Portfolio Survival.
+- **The Initial Withdrawal Rate is gone** from Retirement and Profiles → Retirement. No figure used it.
+
+### Fixed
+
+- **"Set it to at most …" on an over-limit contribution, and the employer match available, no longer take an ended job's money off twice.**
+- **A joint card never shows more employer match received than is available.** Its total now adds the two amounts it shows, so it can read a cent different.
+- **The Taxes note about a second job names the jobs it counts.**
+- **Picking another budget column updates the projection, Compare Plans and Net Worth's FI figure at once.** They could show the previous column for up to 5 minutes.
+- **"Unspent" on Profiles → Savings updates right after a change on the Savings page.** It could stay old for up to 5 minutes.
+- **A year closed in January no longer takes January's balances.** Update Performance uses that year's last snapshot.
+  - SimpleFIN doesn't fill in a balance for a year that is over.
+  - A snapshot dated in an earlier year takes no balances from YNAB or Actual Budget, and sends them none.
+  - Other pages show a closed or corrected year without a reload.
+- **"Today" is your household's day on every page.** Some pages used the browser's day, so near midnight or New Year they could show or save the wrong one. It also holds for the first pages after a restart, and right after you restore a backup.
+- **Milestones no longer shows a mortgage that ends on December 31 as paid off a year late.** This affected time zones 12 or more hours ahead of UTC.
+- **Benchmarks shows its index lines right after a restart.** They were missing for about 2 minutes.
+- **Benchmarks with no index prices shows "Plan's range" under its own header.** Its figures sat one column to the right.
+- **In Today's $, the Brokerage page's year table shows the same dollars in its hovers as in its cells.** The hovers showed each year's own dollars. Future $ doesn't change.
+  - In Today's $, the parts a balance hover lists don't add up to its change, because the opening balance loses value over the year. Retirement's hovers read the same way.
+- **Net Worth Comparison's "Portfolio by Tax Type" names Traditional, Roth, HSA and After-tax,** as other pages do. It showed Ledgr's internal names.
+- **Editing something another person deleted says so.** It looked saved. Picking a profile that was just deleted is refused too.
+- **Two changes made at the same moment no longer undo each other,** for the Simulation's asset classes and for Contribution Profiles.
+- **A demo stays separate from your household.** Opening one doesn't change your time zone. Edits in it no longer appear in your change log.
+  - Applying or dismissing a tax data update in a demo, or resetting its data, leaves your own updates alone.
+  - On SQLite, a leftover demo cookie no longer shows the demo banner.
+- **Savings keeps the cents** when you open and save a monthly amount.
+- **The Savings → All Transactions banner reads "1 planned transaction looks settled".** It read "look s settled".
+- **Editable transaction amounts show the hand cursor, and several rows and bars show their intended look.** A missing space had cancelled them.
+  - These are the projection table's left borders, the Savings summary and budget rows, and the Jobs timeline dot.
+  - Also the trajectory rows, the contribution selects, the Update Performance fields and the progress bar's minimum width.
+- **Versions shows each action only to someone allowed to use it.** Without the Version permission, the page shows the versions, the schedule and the retention count read-only, with no buttons that fail. Clearing all data shows only to admins.
+- **Savings' extra-paycheck rules no longer save on their own when you open them.** Saving a rule or "Apply growth rates" stores the base pay. Without the Savings permission, the rules show read-only, with no "You don't have permission" message on opening. The Dashboard's note on a missing base pay names that step.
+- **The extra-paycheck Savings/Budget switch on Paycheck and Salary Profiles is greyed out without the Savings permission.** It looked usable and failed when clicked.
+- **Versions no longer shows hints that name buttons you don't have.** Without the Version permission, the upgrade banner says to ask someone who can import backups. An empty list says the next automatic version will appear there.
+- **Clearing a tax limit no longer saves 0%.** Negative limits are refused.
+- **A cost basis below zero is refused when you add or edit a Performance account.** A basis already stored below zero still reads as it is, and the account's other fields still save.
+- **A bonus typed alone for a past year on Historical is refused until you enter the salary,** $0 if there was none. It saved a $0 salary.
+- **Recommendations shows an error with Retry when part of it fails to load.** It showed a shorter list.
+- **An ended job's contribution says that its job has ended.** Ledgr asked for a salary or a pay schedule.
+- **A loan left out of net worth for want of a payoff date is named.** This shows on the Dashboard, Historical, House, Assets and the closing review.
+- **An inflation rate saved outside -10% to 20% reads the same on every page,** and a note names it.
+- **Notes that need an admin's step now say so.**
+- **Wrong help texts are fixed, and the Tax buckets and Brokerage buttons read in dark mode.** Money Guy is named alone, and Coast FIRE's "Already there" reads the same everywhere. Projection Health no longer suggests the strategy you already run. A save that fails on the network no longer blames permission. The RBAC Group Setup heading also reads in dark mode.
+- **Access Control lists every permission, Sync included, with what each allows.** The Tax-aware, QCD and paycheck budget-link tips are corrected.
+- **"Reset all data" also clears who files your tax return and the chosen Retirement snapshot.** With no people listed, a new contribution or job asks you to add a person first.
+
+### If you run your own scripts
+
+This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists today's procedures.
+
+- `retirement.retirementBudgetOverrides` is now `retirement.retirementBudgetChanges` (`list`, `create`, `update`, `delete`). Inputs and answers are the same.
+- `projection.computeRelocationAnalysis` groups each side's figures under `result.current` and `result.relocation`, and each side's Budget Profiles and contributions under `scenarios`. These replace the `current…` and `relocation…` fields, `budgetInfo`, `currentContribProfile` and `relocationContribProfile`.
+- In `result.warnings` of that answer, and in `notes` of `projection.computeRelocationFiProjection`, a note about a large purchase can be an object, not a sentence.
+- `projection.computeRelocationAnalysis` renames `current.savingsRate` and `relocation.savingsRate` to `leftOverRate`, and `savingsRateDrop` to `leftOverRateDrop`. They hold what is left after spending, not a savings rate. The values are unchanged.
+- `projection.updateAssetClassOverrides` adds the changes you send to the saved ones. Send `null` to clear them all. An empty list changes nothing.
+- `performance.finalizeYear` takes the year's cash, home value, other debts and income as `figures`, and ignores `overrides`. `performance.getYearCloseFigures` is new and returns what Ledgr would store.
+- `performance.performanceAccounts.create`, `performance.performanceAccounts.update` and `performance.updateCostBasis` refuse a `costBasis` below zero.
+- `assets.upsertPropertyTax` is keyed by year and takes no loan. To change a year already in the list, send `replace: true`.
+- `retirement.retirementSettings` no longer returns or stores `withdrawalRate`. Set the FI rate on the Retirement Profile.
+- Simulation, Coast FIRE and strategy comparison answers no longer have `spendingStabilityRate`.
+- `projection.computeSimulation`'s `simulationInputs` gains `correlationSources`: `history` (the years, or null), `estimate`, and `own` (pairs of class names).
+- Each class in `projection.computeSimulation`'s `simulationInputs.assetClasses` gains `compoundedWithInflation`, its `compoundedReturn` with the plan's inflation on top.
+- `growthModel.setReturnSource` is new: a Retirement Profile's returns, `history` or `forecast`. `growthModel.get` gains `returns`.
+- `projectionByYear[].gapDraw.warnings` is gone from `projection.computeProjection` and from each Simulation or Coast FIRE run's `deterministicProjection`. Read the year's `warnings`, which held the same notes.
+- `projectionByYear[]` in the same answers gains `unmetNeedBasis`: `"before_tax"` or `"after_tax"`, set with `unmetNeed`.
+- `historical.computeSummary`'s history rows no longer carry `salaries`. Read `salaryDetails`, which holds the same amounts.
+- `historical.upsertSalary` refuses a bonus alone for a past year with no salary row. Send the salary first.
+- `investments.getCurrentBalances`'s summary gains `sinceSnapshot`, the change since the snapshot.
+- The Authentik group names are saved with `settings.rbacGroups.save`. The general settings procedure refuses them.
+- A year's gross income, and a balance in `netWorth.computeComparison`, can be `null`.
+- A request to `/api/trpc` can hold up to 4 MB.
+
 ## [0.11.3] - 2026-12-19
 
 v0.11.3 fixes a critical Node.js security flaw, so update soon. It adds an optional chat that answers questions about your own figures. Each Retirement Profile gets its own investment mix, and its own FI (financial independence) rate and target. Many figures change: the Simulation's most of all, and also Contributions, loans, Savings and Relocation. Sixteen database steps run on start. Each has a number, called a tag here (0033 to 0048).

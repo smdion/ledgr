@@ -9,6 +9,7 @@
  */
 import { describe, it, expect } from "vitest";
 import type { AccountCategory } from "@/lib/config/account-types";
+import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import { renderHook } from "@testing-library/react";
 import type {
   EngineYearProjection,
@@ -69,8 +70,8 @@ function makeIndividualAccount(
 }
 
 function makeAccumYear(
-  overrides: Partial<EngineAccumulationYear> = {},
-): EngineAccumulationYear {
+  overrides: Partial<Worded<EngineAccumulationYear>> = {},
+): Worded<EngineAccumulationYear> {
   const buckets = {
     preTax: 10000,
     taxFree: 0,
@@ -107,12 +108,12 @@ function makeAccumYear(
     annualizedReturnRate: 0.07,
     warnings: [],
     ...overrides,
-  } as EngineAccumulationYear);
+  } as Worded<EngineAccumulationYear>);
 }
 
 function makeDecumYear(
-  overrides: Partial<EngineDecumulationYear> = {},
-): EngineDecumulationYear {
+  overrides: Partial<Worded<EngineDecumulationYear>> = {},
+): Worded<EngineDecumulationYear> {
   const buckets = {
     preTax: 5000,
     taxFree: 0,
@@ -145,7 +146,7 @@ function makeDecumYear(
     annualizedReturnRate: 0.05,
     warnings: [],
     ...overrides,
-  } as unknown as EngineDecumulationYear);
+  } as unknown as Worded<EngineDecumulationYear>);
 }
 
 function makeEngineData(
@@ -167,7 +168,7 @@ function makeEngineData(
     dbBudgetOverrides: [],
     primaryPersonId: 1,
     salaryByPerson: { 1: 100000, 2: 90000 },
-    settings: { withdrawalRate: "0.04", retirementAge: 65 },
+    settings: { retirementAge: 65 },
     annualExpenses: 90000,
     decumulationExpenses: 80000,
     budgetProfileSummaries: [],
@@ -192,7 +193,6 @@ function makeQueries(
     },
     contributionProfilesQuery: { data: undefined },
     salaryProfilesQuery: { data: undefined },
-    coastFireSimulationResult: undefined,
     viewSimulation: { run: null, readsOwn: false },
     ...overrides,
   } as unknown as ProjectionQueries;
@@ -216,7 +216,6 @@ function makeProps(
   overrides: Partial<UseProjectionStateProps> = {},
 ): UseProjectionStateProps {
   return {
-    withdrawalRate: 0.04,
     dollarMode: "nominal",
     ...overrides,
   };

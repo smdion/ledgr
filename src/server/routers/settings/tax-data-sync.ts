@@ -12,6 +12,7 @@ import {
   protectedProcedure,
   adminProcedure,
   getSessionUserLabel,
+  type Context,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
@@ -22,6 +23,7 @@ import {
 import { verifyTaxDataSignature } from "@/lib/tax-data/signature";
 import { checkTaxDataFile } from "@/lib/tax-data/checked-file";
 import { describeTaxDataChanges } from "@/lib/tax-data/describe";
+import { adminTaxTableProcedure } from "./_shared";
 import { getValidCronSecret } from "@/lib/auth/cron";
 import {
   checkForTaxDataUpdate,
@@ -29,14 +31,28 @@ import {
   setTaxDataSyncEnabled,
   taxDataSyncOffReason,
 } from "@/server/services/tax/tax-data-sync";
-import type { Db } from "@/lib/db";
 import { writeStamp } from "@/lib/utils/clock";
 
+/** Updates belong to the install: a demo profile's schema reads the household's own
+ *  table (DEMO_SHARED_TABLES), so a demo neither shows nor decides them. */
+const inDemo = (ctx: Pick<Context, "source">) =>
+  ctx.source.kind !== "household";
+
+function refuseInDemo(ctx: Pick<Context, "source">): void {
+  if (inDemo(ctx))
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message:
+        "A demo profile is active. Leave the demo to check for or decide a tax data update.",
+    });
+}
+
 /** The waiting update (the newest pending one above everything this
- *  install has applied or ships), or null. */
-export async function pendingUpdate(db: Db) {
+ *  install has applied or ships), or null; null in a demo. */
+export async function pendingUpdate(ctx: Pick<Context, "db" | "source">) {
+  if (inDemo(ctx)) return null;
   const shipped = readTaxDataFile().dataVersion;
-  const rows = await db
+  const rows = await ctx.db
     .select()
     .from(schema.taxDataUpdates)
     .orderBy(desc(schema.taxDataUpdates.dataVersion));
@@ -78,8 +94,8 @@ export const taxDataSyncProcedures = {
   taxDataSync: createTRPCRouter({
     /** On/off, the last check, and a summary of any waiting update. */
     getStatus: protectedProcedure.query(async ({ ctx }) => {
-      const off = await taxDataSyncOffReason(ctx.db);
-      const pending = await pendingUpdate(ctx.db);
+      const off = inDemo(ctx) ? "demo" : await taxDataSyncOffReason(ctx.db);
+      const pending = await pendingUpdate(ctx);
       return {
         enabled: off === null,
         offReason: off,
@@ -96,7 +112,7 @@ export const taxDataSyncProcedures = {
 
     /** What the waiting update would change, and a hash to approve it by. */
     computePreview: protectedProcedure.query(async ({ ctx }) => {
-      const pending = await pendingUpdate(ctx.db);
+      const pending = await pendingUpdate(ctx);
       if (!pending) return null;
       const file = verifiedFile(pending);
       const changes = await previewCommunityTaxData(ctx.db, file);
@@ -119,6 +135,7 @@ export const taxDataSyncProcedures = {
      * still hold); at most once a minute. Returns the check's result.
      */
     checkNow: adminProcedure.mutation(async ({ ctx }) => {
+      refuseInDemo(ctx);
       if (Date.now() - lastManualCheck < 60_000)
         throw new TRPCError({
           code: "TOO_MANY_REQUESTS",
@@ -129,10 +146,11 @@ export const taxDataSyncProcedures = {
     }),
 
     /** Apply the reviewed update, exactly as reviewed. */
-    approve: adminProcedure
+    approve: adminTaxTableProcedure
       .input(z.object({ dataVersion: zInt4, diffHash: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        const pending = await pendingUpdate(ctx.db);
+        refuseInDemo(ctx);
+        const pending = await pendingUpdate(ctx);
         if (!pending || pending.dataVersion !== input.dataVersion)
           throw new TRPCError({
             code: "CONFLICT",
@@ -167,6 +185,7 @@ export const taxDataSyncProcedures = {
     dismiss: adminProcedure
       .input(z.object({ dataVersion: zInt4 }))
       .mutation(async ({ ctx, input }) => {
+        refuseInDemo(ctx);
         await ctx.db
           .update(schema.taxDataUpdates)
           .set({

@@ -1,5 +1,5 @@
-// The forecast the shipped asset class figures come from, as the pages state it. The figures are
-// the ones reference-data/simulation-presets.json seeds; a test holds the two equal.
+// Vanguard's forecast, as the pages state it. The shipped classes seed market history
+// (class-history.ts).
 import type { MixSource } from "./published-mix";
 
 export const CLASS_FORECAST_SOURCE: MixSource = {
@@ -8,11 +8,14 @@ export const CLASS_FORECAST_SOURCE: MixSource = {
   document: "Vanguard's forecasts of asset class performance",
   date: "October 31, 2026",
   url: "https://corporate.vanguard.com/content/corporatesite/us/en/corp/vemo/vemo-return-forecasts.html",
-  note: "They assume 2.0% inflation; your plan keeps its own rate. How the classes move together is Ledgr's own estimate.",
+  note: "Published including 2.0% inflation. Ledgr takes that out, and your plan's inflation goes on top.",
 };
 
-/** Each class's 50th percentile return (compounded) and median volatility, as fractions, and
- *  Vanguard's name for the class. */
+/** The inflation Vanguard's figures include, taken out before a run so the plan's own goes on top. */
+export const FORECAST_INFLATION = 0.02;
+
+/** Each class's 50th percentile return (compounded, including inflation) and median volatility, as
+ *  fractions, and Vanguard's name for the class. */
 export const CLASS_FORECASTS = {
   "US Equities": {
     compounded: 0.06,

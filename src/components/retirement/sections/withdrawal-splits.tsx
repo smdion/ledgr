@@ -49,7 +49,7 @@ export function WithdrawalSplitsEditor({
         </span>
         <HelpTip text="How a year's total withdrawal divides across accounts in Percentage mode. Values should sum to 100%. Only applies while Withdrawal Routing is set to Percentage." />
       </div>
-      <div className="grid grid-cols-3 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-3 gap-3 @xl:grid-cols-5">
         {getAllCategories().map((cat) => (
           <label key={cat} className="block">
             <span className={`text-xs font-medium ${accountTextColor(cat)}`}>

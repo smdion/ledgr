@@ -1,12 +1,34 @@
 import { test, expect } from "@playwright/test";
+import { seedPrivacyHousehold } from "./privacy-household";
 
 test.describe("Budget page", () => {
+  test.beforeAll(() => {
+    if (process.env.SQLITE_PATH) seedPrivacyHousehold(process.env.SQLITE_PATH);
+  });
+
   test.beforeEach(async ({ page }) => {
     await page.goto("/budget");
     await page.waitForLoadState("domcontentloaded");
   });
 
-  test("budget page loads and renders content", async ({ page }) => {
+  test("adds up the seeded household's month and year", async ({ page }) => {
+    test.skip(!process.env.SQLITE_PATH, "needs the seeded household");
+    const main = page.locator("main");
+    // Two checks a month of $91,000 ÷ 26 = $3,500.
+    await expect(main).toContainText(/Gross Income[^$]*\$7,000\.00/, {
+      timeout: 15_000,
+    });
+    // Rent 1,900 + groceries 600 + car and gas 350; misc 300 is optional.
+    await expect(main).toContainText(/Essential[^$]*−\$2,850\.00/);
+    await expect(main).toContainText(/Discretionary[^$]*−\$300\.00/);
+    await expect(main).toContainText(/Housing[^$]*\$1,900\.00/);
+    // (2,850 + 300 spent + 250 saved) × 12.
+    await expect(main).toContainText(
+      /Total spending \+ savings: \$40,800\.00\/yr/,
+    );
+  });
+
+  test("budget page loads with no error", async ({ page }) => {
     // Wait for meaningful content, not networkidle
     await expect(page.locator("body")).toContainText(/budget|no data|loading/i);
 
@@ -15,30 +37,7 @@ test.describe("Budget page", () => {
       "#__next-build-error, [data-nextjs-dialog]",
     );
     expect(await errorOverlay.count()).toBe(0);
-  });
 
-  test("budget page displays table structure with data rows", async ({
-    page,
-  }) => {
-    // Wait for table or grid to render
-    const table = page.locator("table").first();
-    const hasTable = (await table.count()) > 0;
-
-    if (hasTable) {
-      // Verify table has header and data rows
-      const rows = table.locator("tr");
-      expect(await rows.count()).toBeGreaterThan(1); // header + at least one data row
-
-      // Verify rows contain financial data (dollar amounts)
-      const bodyText = await table.innerText();
-      expect(bodyText).toMatch(/\$/);
-    } else {
-      // Empty state is acceptable in demo mode
-      await expect(page.locator("body")).toContainText(/no data|empty|budget/i);
-    }
-  });
-
-  test("budget page does not show an unhandled error", async ({ page }) => {
     const bodyText = await page.locator("body").innerText();
     expect(bodyText).not.toMatch(/unhandled/i);
     expect(bodyText).not.toMatch(/application error/i);

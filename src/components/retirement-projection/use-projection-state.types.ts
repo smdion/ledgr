@@ -18,7 +18,6 @@ export type AccountBreakdown = {
 export type UseProjectionStateProps = {
   people?: { id: number; name: string; birthYear: number }[];
   onContributionRates?: (rates: EngineContributionRate[]) => void;
-  withdrawalRate: number;
   accumulationBudgetProfileId?: number;
   accumulationBudgetColumn?: number;
   accumulationExpenseOverride?: number;

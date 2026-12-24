@@ -3,6 +3,7 @@
 import type { PlanFailureReason } from "../retirement/plan-outcome";
 import type { ProjectionInput, ProjectionResult } from "../engine/types/index";
 import type { ExampleRuns } from "./example-runs";
+import type { WordedRun } from "../../config/display-labels/projection-notes";
 
 /** A year's values across the trials: the median and the middle half. */
 export type MiddleHalf = { p25: number; p50: number; p75: number };
@@ -121,8 +122,6 @@ export type MonteCarloResult = {
   /** Share of trials the plan judge passes (assessPlan): retirement money lasts and no year's
    *  spending falls short by more than the materiality floor (SHORTFALL_MATERIALITY). */
   successRate: number;
-  /** % of trials whose draw stayed ≥75% of the strategy's own target in every retirement year that spends. */
-  spendingStabilityRate: number;
   /** % of trials whose delivered spending stayed ≥75% of the Retirement budget line in every retirement year that spends. */
   budgetStabilityRate: number;
   /** % of trials that failed because `avoidPenalizedWithdrawals` left a year's need unfunded
@@ -139,8 +138,8 @@ export type MonteCarloResult = {
   /** Percentile bands for fan chart (one entry per projection year). */
   percentileBands: MonteCarloPercentileBand[];
 
-  /** The deterministic projection (current engine output) for comparison. */
-  deterministicProjection: ProjectionResult;
+  /** The deterministic projection (current engine output, its notes worded) for comparison. */
+  deterministicProjection: WordedRun<ProjectionResult>;
 
   /** Distribution of key outcomes. */
   distributions: {
@@ -175,14 +174,9 @@ export type MonteCarloResult = {
     p5EndBalance: number;
   };
 
-  /** Spending stability percentile bands as ratios to baseline (p25=0.82: the 25th percentile
-   *  spent 82% of baseline). Null when there are no decumulation years. */
-  spendingStabilityBands: {
-    /** Bands for vs-Strategy ratio (withdrawal / the strategy's own target for the year). */
-    stratRatio: MonteCarloPercentileBand[];
-    /** Bands for vs-Budget ratio (delivered spending / the year's Retirement budget). Null when no budget set. */
-    budgetRatio: MonteCarloPercentileBand[] | null;
-  } | null;
+  /** Spending stability percentile bands: delivered spending over the year's Retirement budget
+   *  (p25=0.82: the 25th percentile spent 82% of it). Null when there are no decumulation years. */
+  spendingStabilityBands: { budgetRatio: MonteCarloPercentileBand[] } | null;
 
   /** Metadata. */
   numTrials: number;

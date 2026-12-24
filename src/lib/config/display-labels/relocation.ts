@@ -1,10 +1,10 @@
 // Relocation tool labels: each reason a relocation query emits, worded as its note (why a
 // scenario is read differently from what was typed, or a large purchase left out of a figure),
-// the notes on a large purchase a query reads differently, and the "Incomplete" tooltip.
+// and the "Incomplete" tooltip.
 import { formatCurrency } from "@/lib/utils/format";
 import { NO_PAY_THIS_YEAR } from "@/lib/config/contribution-resolution-labels";
 import type {
-  LargePurchaseLeftOut,
+  LargePurchaseReadField,
   RelocationReason,
   RelocationSide,
   YearAdjustmentGap,
@@ -33,29 +33,18 @@ const LARGE_PURCHASE_FIELD = {
   loanTermYears: { label: "Loan Term", ...TERM },
   ongoingMonthlyCost: { label: "Ongoing Monthly Cost", ...AMOUNT },
   saleProceeds: { label: "Sale Proceeds", ...AMOUNT },
-} as const;
-
-export type LargePurchaseReadField = keyof typeof LARGE_PURCHASE_FIELD;
+} as const satisfies Record<LargePurchaseReadField, unknown>;
 
 /** The note on a stored large purchase field read as `read` instead of `stored`. */
-export function largePurchaseReadNote(
-  name: string,
-  field: LargePurchaseReadField,
-  stored: number,
-  read: number,
-): string {
+function largePurchaseReadNote({
+  name,
+  field,
+  stored,
+  read,
+}: Extract<RelocationReason, { kind: "large-purchase-field-read" }>): string {
   const { label, rule, show } = LARGE_PURCHASE_FIELD[field];
   return `Large purchase "${name}", ${label}: ${show(stored)}. ${rule}, so it counts as ${show(read)}. To change it, remove the purchase and add it again.`;
 }
-
-/** Why the FI projection leaves a purchase year's cash out of its balances, by the run's reason. */
-const LEFT_OUT_PURCHASE_REASON: Record<
-  LargePurchaseLeftOut,
-  (year: number) => string
-> = {
-  retirementYear: (year) => `${year} is a retirement year`,
-  outsideProjection: (year) => `${year} is past the projection's last year`,
-};
 
 /** The note on a purchase year whose net cash (below $0: paid out) the FI projection leaves out
  *  of its balances. */
@@ -63,14 +52,25 @@ function largePurchaseLeftOutNote({
   names,
   year,
   net,
-  why,
 }: Extract<RelocationReason, { kind: "large-purchase-left-out" }>): string {
   const cash = net < 0 ? "cash paid" : "net sale gain";
-  return `Large purchase "${names.join(", ")}": its ${formatCurrency(Math.abs(net))} ${cash} in ${year} isn't in the FI projection's balances, because ${LEFT_OUT_PURCHASE_REASON[why](year)}.`;
+  return `Large purchase "${names.join(", ")}": its ${formatCurrency(Math.abs(net))} ${cash} in ${year} isn't in the FI projection's balances, because ${year} is past the projection's last year.`;
+}
+
+/** The note on a purchase a move skips, so the move's verdict doesn't look better than it is. */
+function largePurchaseBeforeMoveNote({
+  name,
+  year,
+  moveYear,
+}: Extract<RelocationReason, { kind: "large-purchase-before-move" }>): string {
+  const purchase = name.trim()
+    ? `Large purchase "${name}"`
+    : `The ${year} large purchase with no name`;
+  return `${purchase} is dated before a move in ${moveYear}, so that move doesn't count it. To include it, date it ${moveYear} or later.`;
 }
 
 /** The note on a financed large purchase with no loan term, read as paid in full in its year. */
-export function largePurchaseNoTermNote(name: string, year: number): string {
+function largePurchaseNoTermNote(name: string, year: number): string {
   return `Large purchase "${name}" is financed with no ${LARGE_PURCHASE_FIELD.loanTermYears.label}, so it counts as paid in full in ${year}. To spread its cost, remove the purchase and add it again with a ${LARGE_PURCHASE_FIELD.loanTermYears.label}.`;
 }
 
@@ -116,5 +116,11 @@ export function relocationReasonText(reason: RelocationReason): string {
       return "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.";
     case "large-purchase-left-out":
       return largePurchaseLeftOutNote(reason);
+    case "large-purchase-before-move":
+      return largePurchaseBeforeMoveNote(reason);
+    case "large-purchase-field-read":
+      return largePurchaseReadNote(reason);
+    case "large-purchase-no-loan-term":
+      return largePurchaseNoTermNote(reason.name, reason.year);
   }
 }

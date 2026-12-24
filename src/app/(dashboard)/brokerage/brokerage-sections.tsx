@@ -21,7 +21,7 @@ import {
 
 export type BrokerageYearSectionProps = {
   brokerageResult: ReturnType<typeof calculateBrokerageGoals>;
-  deflate: (value: number, year: number) => number;
+  deflate: React.ComponentProps<typeof YearByYearTable>["deflate"];
   dollarMode: DollarBasis;
   setDollarMode: React.Dispatch<React.SetStateAction<DollarBasis>>;
 };

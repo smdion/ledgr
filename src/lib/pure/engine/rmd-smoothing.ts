@@ -6,7 +6,6 @@
 import { roundToCents, safeDivide } from "../../utils/math";
 import { getRmdFactor } from "../../config/rmd-tables";
 import { resolveReturnRateForAge } from "./growth-application";
-import { retirementSpendingGrowth } from "./inflation-path";
 
 export interface RmdSmoothingPersonInput {
   personId: number;
@@ -36,13 +35,11 @@ export interface RmdSmoothingInput {
    *  Retirement balance at the year's start): future spending's Traditional share. Not this
    *  year's draw mix, so a cent of Traditional drawn can't switch the target on or off. */
   traditionalShare: number;
-  /** This year's portfolio withdrawal (`targetWithdrawal`), projected forward by simple
-   *  compounding inflation. */
+  /** This year's portfolio withdrawal (`targetWithdrawal`), at a whole year's rate. */
   currentProjectedAnnualSpendingNeed: number;
-  /** The plan's inflation and raise: spending need grows each year as a
-   *  raise strategy's retirement spending does (the inflation path's `postRate`). */
-  inflationRate: number;
-  postRetirementRaise: number | undefined;
+  /** The withdrawal `yearsOn` years after this one, by the plan's spending strategy
+   *  (`laterNeedOf`). */
+  laterNeed: (yearsOn: number) => number;
 }
 
 interface RmdSmoothingPersonResult {
@@ -96,7 +93,6 @@ export function computeRmdSmoothingTargets(
     // Project through the year BEFORE rmdStartAge: the first RMD is
     // computed off the prior year-end balance (getRmdFactor's contract).
     let balance = person.personTraditionalBalance;
-    let futureSpendingNeed = input.currentProjectedAnnualSpendingNeed;
     for (let yearsOn = 1; yearsOn < yearsRemaining; yearsOn++) {
       const rate = resolveReturnRateForAge(
         input.returnRateMap,
@@ -106,7 +102,6 @@ export function computeRmdSmoothingTargets(
         0,
         balance * (1 + rate) - personAvgAnnualTraditionalWithdrawal,
       );
-      futureSpendingNeed *= 1 + retirementSpendingGrowth(input);
     }
     const projectedBalanceAtRmdAge = balance;
     if (projectedBalanceAtRmdAge <= 0) continue; // nothing left to force an RMD at all
@@ -124,7 +119,10 @@ export function computeRmdSmoothingTargets(
     // fraction and personShare as their withdrawals, so a household's
     // summed tolerance equals real spending need.
     const targetBalanceAtRmdAge =
-      futureSpendingNeed * traditionalFractionOfSpending * personShare * factor;
+      input.laterNeed(yearsRemaining) *
+      traditionalFractionOfSpending *
+      personShare *
+      factor;
     const excessToConvert = Math.max(
       0,
       projectedBalanceAtRmdAge - targetBalanceAtRmdAge,

@@ -22,7 +22,10 @@ import {
 import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
 import type { Permission } from "@/lib/config/permissions";
 import type { Db, DbOrTx } from "@/lib/db";
-import { upsertSetting } from "@/server/data/settings";
+import { listAppSettings, upsertSetting } from "@/server/data/settings";
+import { lockProfileChoices } from "@/server/data/lock-row";
+import { writtenRow } from "@/server/data/written-row";
+import { writeStamp } from "@/lib/utils/clock";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { userHasPermission } from "@/server/data/request-scope";
 import {
@@ -49,9 +52,9 @@ export const PROFILE_TABLE = {
 
 /** A Plan save's checks: its name is free (`exceptId`: the Plan saved), and each profile
  *  it names exists. A Plan never stores a profile that's gone. */
-export async function assertPlanSave(
-  db: Db,
-  plan: { name?: string } & Partial<Record<PlanColumn, number>>,
+async function assertPlanSave(
+  db: DbOrTx,
+  plan: PlanChange,
   exceptId?: number,
 ): Promise<void> {
   if (plan.name !== undefined) {
@@ -82,6 +85,37 @@ export async function assertPlanSave(
 }
 
 type PlanColumn = (typeof PLAN_PROFILE_COLUMN)[PlanProfileKind];
+type PlanChange = {
+  name?: string;
+  description?: string | null;
+} & Partial<Record<PlanColumn, number>>;
+
+/** Saves a set of profiles as a Plan; returns its row. */
+export function createPlan(db: Db, plan: PlanChange & { name: string }) {
+  return db.transaction(async (tx) => {
+    await lockProfileChoices(tx);
+    await assertPlanSave(tx, plan);
+    return tx
+      .insert(schema.scenarios)
+      .values(plan)
+      .returning()
+      .then(writtenRow("Plan"));
+  });
+}
+
+/** Renames a Plan or changes which profiles it holds; returns its row. */
+export function updatePlan(db: Db, id: number, change: PlanChange) {
+  return db.transaction(async (tx) => {
+    await lockProfileChoices(tx);
+    await assertPlanSave(tx, change, id);
+    return tx
+      .update(schema.scenarios)
+      .set({ ...change, updatedAt: writeStamp() })
+      .where(eq(schema.scenarios.id, id))
+      .returning()
+      .then(writtenRow("Plan"));
+  });
+}
 
 /**
  * Refuse to delete a profile any Plan uses. The Plan columns are
@@ -110,7 +144,7 @@ export async function assertNoPlanUses(
 /** The active profile of each kind, as the server resolves it. */
 async function readActiveProfileIds(db: Db): Promise<PlanProfileIds> {
   const [settings, retirementProfiles, activeBudget] = await Promise.all([
-    db.select().from(schema.appSettings),
+    listAppSettings(db),
     db
       .select({ id: schema.retirementProfiles.id })
       .from(schema.retirementProfiles),
@@ -162,6 +196,7 @@ export async function applyPlan(
     });
 
   await db.transaction(async (tx) => {
+    await lockProfileChoices(tx);
     for (const { kind, id } of targets) {
       const table = PROFILE_TABLE[kind];
       const [exists] = await tx

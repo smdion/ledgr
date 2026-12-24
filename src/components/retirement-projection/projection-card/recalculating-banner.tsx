@@ -1,5 +1,5 @@
 /** The fixed "Recalculating…" banner, with trial progress when reported. */
-import { formatPercent } from "@/lib/utils/format";
+import { simulationProgressText } from "@/lib/config/display-labels/coast-fire-run";
 import { safeDivide } from "@/lib/utils/math";
 import type { ProjectionState } from "../projection-table-types";
 
@@ -8,7 +8,7 @@ export function RecalculatingBanner({ state }: { state: ProjectionState }) {
     engineQuery,
     mcPrefetchQuery,
     mcQuery,
-    coastFireSimulationQuery,
+    coastFireRunFetching,
     coastFireProbeLoading,
     isRerunning,
     simulationProgressQuery,
@@ -23,15 +23,15 @@ export function RecalculatingBanner({ state }: { state: ProjectionState }) {
     engineQuery.isFetching ||
     mcPrefetchQuery.isFetching ||
     mcQuery.isFetching ||
-    coastFireSimulationQuery.isFetching ||
+    coastFireRunFetching ||
     coastFireProbeLoading ||
     isRerunning;
   // The run the user is looking at outranks the background prefetch; each
   // progress query has data only while its own run is in flight, so the
-  // chain matters only when two overlap (Re-run starts two).
+  // chain matters only when two overlap (Re-run while a Coast FIRE run is going).
   const simulationProgress = mcQuery.isFetching
     ? (simulationProgressQuery.data ?? null)
-    : coastFireSimulationQuery.isFetching
+    : coastFireRunFetching
       ? (coastFireSimulationProgressQuery.data ?? null)
       : coastFireProbeLoading
         ? (coastFireProbeProgressQuery.data ?? null)
@@ -56,14 +56,7 @@ export function RecalculatingBanner({ state }: { state: ProjectionState }) {
       {simulationProgress && simulationProgress.total > 0 ? (
         <>
           <span>
-            Running simulation… {simulationProgress.done.toLocaleString()}
-            {" / "}
-            {simulationProgress.total.toLocaleString()} trials (
-            {formatPercent(
-              safeDivide(simulationProgress.done, simulationProgress.total, 0),
-              0,
-            )}
-            )
+            {simulationProgressText(simulationProgress, state.ageLabel)}
           </span>
           <span className="h-1.5 w-32 shrink-0 overflow-hidden rounded-full bg-white/25">
             <span

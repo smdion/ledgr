@@ -12,7 +12,7 @@ let locked = false;
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 vi.mock("@/components/ui/edit-lock-toggle", () => ({
   EDIT_LOCK_KEYS: { profileEditLocked: "profile-edit-locked" },
-  EditLockToggle: () => null,
+  ProfileLockToggle: () => null,
   useEditLock: () => [locked, vi.fn()],
 }));
 vi.mock("@/lib/trpc", async () => ({
@@ -90,22 +90,27 @@ describe("ProfileSettingsBand", () => {
     expect(chip("SS Start Age")).toBe(`SS Start Age${age}`);
   });
 
-  it("orders ages, spending, rates and mix, then Social Security", () => {
+  it("groups ages and Social Security, then spending, then growth, each under its row label", () => {
     locked = true;
     const { container } = band([ALEX, SAM]);
     const text = container.textContent!;
     const at = [
+      "Profile",
+      "your saved settings",
+      "Plan",
+      "When",
       "Retire",
       "Through",
-      "Strategy",
-      "Spending raise",
-      "Initial Withdrawal Rate",
-      "Bracket Ceiling",
-      "Inflation",
-      "Mix",
       "Alex's SS",
       "Sam's SS",
       "SS Start Age",
+      "Spending",
+      "Strategy",
+      "Spending raise",
+      "Bracket Ceiling",
+      "Growth",
+      "Inflation",
+      "Mix",
     ].map((label) => text.indexOf(label));
     expect(at).not.toContain(-1);
     expect(at).toEqual([...at].sort((a, b) => a - b));

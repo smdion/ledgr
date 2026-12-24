@@ -32,7 +32,7 @@ import { mixIssueOf } from "@/lib/pure/simulation/growth-model";
 import { builtInMixOf } from "@/lib/pure/simulation/published-mix";
 import { firstRow } from "@/lib/utils/first-row";
 import {
-  planRetirementAge,
+  planWithdrawalsStartAge,
   type PlanYears,
 } from "@/lib/pure/household/household-timeline";
 import { ruleLine } from "@/lib/pure/simulation/growth-rule";
@@ -79,7 +79,7 @@ async function systemView(
   usedBy: number,
   plan: PlanYears | null,
 ): Promise<SystemGlidePath> {
-  const retirementAge = plan && planRetirementAge(plan);
+  const retirementAge = plan && planWithdrawalsStartAge(plan);
   const { mix: own } = await ownVersionRows(db, key);
   const isOwnVersion = own.length > 0;
   const published = publishedRows(key, retirementAge, activeOf(classes));
@@ -227,7 +227,7 @@ export async function getGrowthRates(
       ? null
       : await profilePlanAges(db, scope.asOf, profile.id, scope);
   const rule = shippedGrowthRates();
-  const retirementAge = plan && planRetirementAge(plan);
+  const retirementAge = plan && planWithdrawalsStartAge(plan);
   const line =
     rows.length > 0 || retirementAge === null
       ? rows

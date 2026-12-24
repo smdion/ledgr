@@ -98,9 +98,98 @@ describe("NewSnapshotForm fill from SimpleFIN", () => {
     };
     expect(input.accounts[0]!.amount).toBe("104321.50");
   });
+
+  it("drops the fill while the date is in an earlier year", () => {
+    setQuery("investments.listSnapshotSuggestions", {
+      snapshotDate: "2025-01-01",
+      amounts: [{ key: "11_preTax__1", amount: 104321.5 }],
+      accounts: [],
+      unplaced: [],
+    });
+    render(<NewSnapshotForm onClose={vi.fn()} onSaved={vi.fn()} />);
+    const date = screen.getByDisplayValue(TODAY);
+    const lastYear = `${Number(TODAY.slice(0, 4)) - 1}-12-31`;
+    fireEvent.click(
+      screen.getByRole("button", { name: "Fill from SimpleFIN" }),
+    );
+    fireEvent.change(date, { target: { value: lastYear } });
+    expect(screen.getByDisplayValue("100000")).toBeInTheDocument();
+    expect(screen.queryByText(/SimpleFIN/)).toBeNull();
+
+    // Back in this year, the fill is there again.
+    fireEvent.change(date, { target: { value: TODAY } });
+    expect(screen.getByDisplayValue("104321.50")).toBeInTheDocument();
+
+    fireEvent.change(date, { target: { value: lastYear } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Snapshot" }));
+    const input = mutationCalls(CREATE)[0] as {
+      snapshotDate: string;
+      accounts: { amount: string }[];
+    };
+    expect(input.snapshotDate).toBe(lastYear);
+    expect(Number(input.accounts[0]!.amount)).toBe(100000);
+  });
 });
 
 describe("NewSnapshotForm local draft", () => {
+  it("remembers which amounts SimpleFIN filled, so a resumed draft drops them for an earlier year too", () => {
+    window.localStorage.setItem(
+      `pf-snapshot-draft:${TODAY}`,
+      JSON.stringify({
+        version: 1,
+        snapshotDate: TODAY,
+        notes: "",
+        sourceSnapshotId: 7,
+        savedAt: Date.now() - 60_000,
+        rows: [
+          {
+            performanceAccountId: 11,
+            institution: "Fidelity",
+            accountType: "401k",
+            taxType: "preTax",
+            subType: null,
+            label: null,
+            ownerPersonId: 1,
+            amount: "104321.50",
+            filled: true,
+          },
+        ],
+      }),
+    );
+    render(<NewSnapshotForm onClose={vi.fn()} onSaved={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    expect(screen.getByDisplayValue("104321.50")).toBeInTheDocument();
+    fireEvent.change(screen.getByDisplayValue(TODAY), {
+      target: { value: `${Number(TODAY.slice(0, 4)) - 1}-12-31` },
+    });
+    expect(screen.getByDisplayValue("100000")).toBeInTheDocument();
+  });
+
+  it("saves the SimpleFIN mark in the draft", async () => {
+    setQuery("investments.listSnapshotSuggestions", {
+      snapshotDate: "2025-01-01",
+      amounts: [{ key: "11_preTax__1", amount: 104321.5 }],
+      accounts: [],
+      unplaced: [],
+    });
+    render(<NewSnapshotForm onClose={vi.fn()} onSaved={vi.fn()} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Fill from SimpleFIN" }),
+    );
+    await waitFor(
+      () => {
+        const draft = JSON.parse(
+          window.localStorage.getItem(`pf-snapshot-draft:${TODAY}`) ?? "{}",
+        ) as { rows?: { amount: string; filled?: true }[] };
+        expect(draft.rows?.[0]).toMatchObject({
+          amount: "104321.50",
+          filled: true,
+        });
+      },
+      { timeout: 3000 },
+    );
+  });
+
   it("offers to resume a saved draft and applies its amounts on resume", async () => {
     window.localStorage.setItem(
       `pf-snapshot-draft:${TODAY}`,

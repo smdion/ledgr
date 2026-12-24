@@ -2,7 +2,7 @@ import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import type { BudgetApiService } from "@/lib/config/budget-apps";
 import { loansFedBySimplefin } from "@/server/services/sync/loan-feed";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { debtBalance, isOpenDebt } from "@/lib/pure/debts/debt-balance";
 import { getApiConnection, cacheGet } from "@/lib/budget-api";
@@ -20,7 +20,13 @@ import { calculateMortgage } from "@/lib/pure/debts/mortgage";
 import { resolveSyncTarget } from "@/lib/pure/budget/sync-target";
 import { profilesWithResolvedActive } from "@/lib/pure/budget/listed-profiles";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
-import { getSnapshotRows } from "@/server/data/snapshot-rows";
+import { listPerformanceAccounts } from "@/server/data/account-names";
+import { listBudgetProfiles } from "@/server/data/budget-rows";
+import { listAppSettings } from "@/server/data/settings";
+import {
+  getLastSnapshotRow,
+  getSnapshotRows,
+} from "@/server/data/snapshot-rows";
 import { loanMarketValue } from "@/lib/pure/net-worth/home-value";
 import {
   matchBudgetItems,
@@ -56,15 +62,10 @@ export async function computeSyncPreview(
     cacheGet(ctx.db, service, "categories"),
     cacheGet(ctx.db, service, `months/${currentMonth}`),
     getApiConnection(ctx.db, service),
-    ctx.db.select().from(schema.appSettings),
-    ctx.db.select().from(schema.budgetProfiles),
+    listAppSettings(ctx.db),
+    listBudgetProfiles(ctx.db),
     loadSavingsFunds(ctx.db),
-    ctx.db
-      .select()
-      .from(schema.portfolioSnapshots)
-      .orderBy(sql`${schema.portfolioSnapshots.snapshotDate} DESC`)
-      .limit(1)
-      .then((r) => r[0] ?? null),
+    getLastSnapshotRow(ctx.db),
     ctx.db.select().from(schema.otherAssetItems),
     ctx.db
       .select()
@@ -216,14 +217,13 @@ export async function computeSyncPreview(
     const [snapAccounts, allPeople, perfAccounts] = await Promise.all([
       getSnapshotRows(ctx.db, latestSnapshot.id),
       ctx.db.select().from(schema.people),
-      ctx.db.select().from(schema.performanceAccounts),
+      listPerformanceAccounts(ctx.db),
     ]);
     const peopleMap = new Map(allPeople.map((p) => [p.id, p.name]));
     const perfMap = new Map(perfAccounts.map((p) => [p.id, p]));
 
-    // Aggregate by (performanceAccountId, ownerPersonId): two people can share a
-    // performance account, and the label alone isn't a safe identity
-    // (portfolio-section.tsx keys its options on the pair).
+    // Aggregate by (performanceAccountId, ownerPersonId): two people can share an account, and
+    // the label alone isn't a safe identity (portfolio-section.tsx keys on the pair).
     const perfOwnerMap = new Map<
       string,
       {

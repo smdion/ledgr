@@ -11,7 +11,7 @@ import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
 import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
 import {
   endedJobYear,
-  unpricedEndedJobNote,
+  unpricedJobNote,
   type EndedJobUnpriced,
 } from "@/server/services/paycheck/ended-job-year";
 import type { RetirementData } from "./load";
@@ -36,13 +36,9 @@ export function payloadJobYears<J extends Job>(
   // check (`jobEarningLines`, as Paycheck reads it) and pay calendar.
   const compOf = (id: number) => {
     const entry = salaries.get(id);
-    if (!entry) return undefined;
-    const { salary, bonusGross } = thisYearJobPay(
-      { id },
-      salaries,
-      undefined,
-      asOf.getFullYear(),
-    );
+    const pay = thisYearJobPay({ id }, salaries, undefined, asOf.getFullYear());
+    if (!entry || !pay) return undefined;
+    const { salary, bonusGross } = pay;
     const earnings = jobEarningLines(data.allEarnings, id, entry);
     return { salary, bonusGross, earnings, calendar: entry };
   };
@@ -79,9 +75,9 @@ export function payloadJobYears<J extends Job>(
     .filter((job) => named(job.id))
     .map(
       (job) =>
-        `The job at ${job.employerName} (ended ${job.endDate}) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary on the Paycheck page.`,
+        `The job at ${job.employerName} (ended ${job.endDate}) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary in Profiles → Salary.`,
     );
-  // A followed job (held now, or next to start) with no entry is paid $0 (`resolveCompensation`).
+  // A followed job (held now, or next to start) with no pay recorded counts as $0 (`countedPay`).
   const followed = jobs.filter((job) =>
     activeJobs.some((a) => a.id === job.id),
   );
@@ -89,15 +85,15 @@ export function payloadJobYears<J extends Job>(
     .filter((job) => !salaries.has(job.id) && named(job.id))
     .map(
       (job) =>
-        `The job at ${job.employerName} has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary on the Paycheck page.`,
+        `The job at ${job.employerName} has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary in Profiles → Salary.`,
     );
   // A bonus with no month may be paid after the job's last day, so it isn't counted.
   const undated = years.undatedBonusJobs.map(
     (job) =>
-      `The bonus from ${job.employerName} (ended ${job.endDate}) has no month in the active Salary Profile, so the Projection doesn't count it in this year's pay. Give it a month on the Paycheck page to count it.`,
+      `The bonus from ${job.employerName} (ended ${job.endDate}) has no month in the active Salary Profile, so the Projection doesn't count it in this year's pay. Give it a month in Profiles → Salary to count it.`,
   );
   const grossOnly = years.grossOnlyJobs.map((job) =>
-    unpricedEndedJobNote(
+    unpricedJobNote(
       job,
       unpricedWhy.get(job.id)!,
       "the Projection counts its pay this year before its pre-tax money",
@@ -106,7 +102,7 @@ export function payloadJobYears<J extends Job>(
   const other = followedOtherWages(followed, compOf);
   const unsalaried = other.unsalaried.map(
     (job) =>
-      `The job at ${job.employerName} has other pay but no salary in the active Salary Profile, so the Projection doesn't count its other pay. Add its salary on the Paycheck page.`,
+      `The job at ${job.employerName} has other pay but no salary in the active Salary Profile, so the Projection doesn't count its other pay. Add its salary in Profiles → Salary.`,
   );
   const splitMonths = {
     ...years.splitMonths,

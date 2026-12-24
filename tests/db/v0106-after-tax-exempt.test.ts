@@ -10,7 +10,7 @@ import { STORED_JSON_TAG } from "@/lib/db/migrate/v0106-stored-json";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { asBool } from "@/lib/db/migrate/converter-rows";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import pgJournal from "../../drizzle/meta/_journal.json";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import { DEDUCTIONS, WRITTEN, deductionRows } from "./after-tax-exempt-cases";
 

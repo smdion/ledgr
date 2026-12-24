@@ -9,6 +9,7 @@ import * as schema from "@/lib/db/schema";
 import { HALF_CENT } from "@/lib/constants";
 import { computeGainLoss } from "@/lib/pure/investments/returns";
 import type { PerfCheck } from "@/lib/pure/investments/performance-checks";
+import { parseAcceptedChecks } from "@/lib/pure/investments/performance-annotations";
 import {
   captureYearRollups,
   lockPerformanceYear,
@@ -83,6 +84,12 @@ const figures = (r: AccountPerfRow) => ({
 const balanced = (r: AccountPerfRow) =>
   Math.abs(computeGainLoss(figures(r)) - toNumber(r.yearlyGainLoss)) <
   HALF_CENT;
+
+/** A stored acceptance of the row's own difference ends once a save leaves the row with none. */
+export function endedAcceptance(row: AccountPerfRow) {
+  const { unbalanced, ...rest } = parseAcceptedChecks(row.acceptedChecks);
+  return unbalanced && balanced(row) ? { acceptedChecks: rest } : {};
+}
 
 function diff<T extends Record<string, unknown>>(
   before: T | undefined,
@@ -164,7 +171,7 @@ export async function editAccountRow(
   }
   await tx
     .update(schema.accountPerformance)
-    .set(updates)
+    .set({ ...updates, ...endedAcceptance({ ...row, ...updates }) })
     .where(eq(schema.accountPerformance.id, row.id));
 
   // Next year begins where this one now ends.
@@ -178,7 +185,7 @@ export async function editAccountRow(
     }
     await tx
       .update(schema.accountPerformance)
-      .set(nextUpdates)
+      .set({ ...nextUpdates, ...endedAcceptance({ ...next, ...nextUpdates }) })
       .where(eq(schema.accountPerformance.id, next.id));
   }
 

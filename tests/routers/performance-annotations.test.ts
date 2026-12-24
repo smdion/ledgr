@@ -86,6 +86,47 @@ describe("accepting a gap", () => {
     expect(row.checks[0]).toMatchObject({ amount: 60, accepted: false });
   });
 
+  it.each(["updateAccount", "batchUpdateAccounts"] as const)(
+    "ends once %s leaves the row with no difference, and other acceptances stay",
+    async (save) => {
+      const id = insertRow({
+        rollovers: "300",
+        endingBalance: "1550",
+        yearlyGainLoss: "200",
+      });
+      const accept = (kind: "unbalanced" | "transfers") =>
+        t.caller.performance.annotateAccount({
+          id,
+          accept: { kind, note: "on purpose" },
+        });
+      await accept("unbalanced");
+      await accept("transfers");
+      const saveGain = (yearlyGainLoss: string) =>
+        save === "updateAccount"
+          ? t.caller.performance.updateAccount({ id, yearlyGainLoss })
+          : t.caller.performance.batchUpdateAccounts({
+              accounts: [
+                {
+                  id,
+                  totalContributions: "0",
+                  employerContributions: "0",
+                  distributions: "0",
+                  rollovers: "300",
+                  fees: "0",
+                  endingBalance: "1550",
+                  yearlyGainLoss,
+                },
+              ],
+            });
+      await saveGain("190");
+      expect((await checksOf(id)).acceptedChecks.unbalanced?.amount).toBe(50);
+      await saveGain("250");
+      expect(Object.keys((await checksOf(id)).acceptedChecks)).toEqual([
+        "transfers",
+      ]);
+    },
+  );
+
   it("needs a reason, and a gap that exists", async () => {
     const id = insertRow({ endingBalance: "1250", yearlyGainLoss: "200" });
     await expect(

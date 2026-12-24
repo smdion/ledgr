@@ -44,6 +44,7 @@ import {
   makeProjection,
   makeSavings,
   makeYear,
+  PRICES,
 } from "../../../fixtures/milestones";
 
 function byId(results: MilestoneResult[], id: string): MilestoneResult {
@@ -74,17 +75,20 @@ describe("incomeMultipleTarget", () => {
 });
 
 describe("projectedFiYear", () => {
-  const flatGrowth = (rate: number) =>
-    Array.from({ length: 30 }, (_, i) => ({
+  /** Balances growing at `rate`, seen from the last day of 2026. */
+  const projection = (rate: number, annualInflation: number) => ({
+    years: Array.from({ length: 30 }, (_, i) => ({
       year: 2026 + i,
       age: 40 + i,
       liquid: 1_400_000 * Math.pow(1 + rate, i),
       salary: null,
       contributions: null,
-    }));
+    })),
+    prices: { planStart: { year: 2026, yearShareLeft: 0 }, annualInflation },
+  });
 
   it("finds the first future year the projection covers the FI number", () => {
-    expect(projectedFiYear(flatGrowth(0.02), 1_500_000, 0, 2026)).toEqual({
+    expect(projectedFiYear(projection(0.02, 0), 1_500_000)).toEqual({
       year: 2030,
       age: 44,
     });
@@ -92,22 +96,19 @@ describe("projectedFiYear", () => {
 
   it("grows the FI number with inflation, since the projection is nominal", () => {
     // 2% growth never catches a target growing 3% a year.
-    expect(projectedFiYear(flatGrowth(0.02), 1_500_000, 0.03, 2026)).toBeNull();
+    expect(projectedFiYear(projection(0.02, 0.03), 1_500_000)).toBeNull();
   });
 
-  it("grows the FI number at the engine's rate: a stored 30% is held at 20%", () => {
+  it("grows the FI number at the plan's rate", () => {
     // 25% growth from $1.4M passes $1.5M grown 20% a year in 2028 ($2.1875M vs $2.16M).
-    const at20 = { year: 2028, age: 42 };
-    expect(projectedFiYear(flatGrowth(0.25), 1_500_000, 0.2, 2026)).toEqual(
-      at20,
-    );
-    expect(projectedFiYear(flatGrowth(0.25), 1_500_000, 0.3, 2026)).toEqual(
-      at20,
-    );
+    expect(projectedFiYear(projection(0.25, 0.2), 1_500_000)).toEqual({
+      year: 2028,
+      age: 42,
+    });
   });
 
   it("returns null without an FI number", () => {
-    expect(projectedFiYear(flatGrowth(0.05), 0, 0.03, 2026)).toBeNull();
+    expect(projectedFiYear(projection(0.05, 0.03), 0)).toBeNull();
   });
 });
 
@@ -163,7 +164,7 @@ describe("wealth journey", () => {
       run({
         projection: {
           years: makeProjection(2026, 300_000, 0),
-          inflationRate: 0.03,
+          prices: PRICES,
         },
       }),
       "liquidMillionaire",
@@ -244,9 +245,34 @@ describe("wealth journey", () => {
   it("FI is on pace from the projection with an inflating target", () => {
     const r = byId(run(), "fi");
     expect(r.status).toBe("onTrack");
-    // 300k × 1.1^n ≥ 1.5M × 1.03^n → n = 25
+    // 300k × 1.1^n ≥ 1.5M × 1.03^(n + 0.5) → n = 25
     expect(r.expectedYear).toBe(2051);
     expect(r.short).toMatch(/^On pace for \d{4}$/);
+  });
+
+  it("FI and a today's-dollars goal meet a December balance at December's prices", () => {
+    // 1.5M today is 1,568,003 on December 31 2027 (1.03^1.5) and 1,615,043 a year later.
+    const [year] = makeProjection(2026, 0, 0);
+    const years = [
+      { ...year!, year: 2027, liquid: 1_560_000 },
+      { ...year!, year: 2028, liquid: 1_700_000 },
+    ];
+    const goal = {
+      id: "g1",
+      label: "FI by hand",
+      metric: "liquid" as const,
+      target: 1_500_000,
+      todaysDollars: true,
+      setYear: 2026,
+    };
+    const results = run({
+      projection: { years, prices: PRICES },
+      customGoals: [goal, { ...goal, id: "g2", todaysDollars: false }],
+    });
+    expect(byId(results, "fi").expectedYear).toBe(2028);
+    expect(byId(results, "custom:g1").expectedYear).toBe(2028);
+    // A fixed amount has no prices to grow with.
+    expect(byId(results, "custom:g2").expectedYear).toBe(2027);
   });
 
   it("journey milestones are unknown, not on track, without a projection", () => {
@@ -280,7 +306,7 @@ describe("wealth journey", () => {
       run({
         projection: {
           years: makeProjection(2026, 300_000, 0),
-          inflationRate: 0.03,
+          prices: PRICES,
         },
       }),
       "fi",
@@ -932,7 +958,7 @@ describe("custom goals", () => {
       run({ customGoals: [{ ...goal, todaysDollars: true }] }),
       "custom:g1",
     );
-    // 300k × 1.1^n ≥ 500k × 1.03^n → n = 8
+    // 300k × 1.1^n ≥ 500k × 1.03^(n + 0.5) → n = 8
     expect(r.expectedYear).toBe(2034);
   });
 
@@ -1340,6 +1366,41 @@ describe("input builders", () => {
     ).toMatchObject([{ owner: "Household", contributed: 8_000, limit: 8_750 }]);
   });
 
+  it("counts everyone's money beside a joint account once, against the household's limit", () => {
+    const ira = (employeeContrib: number, limit: number) => ({
+      categoryKey: "ira",
+      accountType: "ira",
+      parentCategory: "Retirement",
+      limit,
+      employeeContrib,
+      totalContrib: employeeContrib,
+      payrollDeductedContrib: 0,
+      nonPayrollContrib: employeeContrib,
+      bonusContrib: 0,
+    });
+    const people = [
+      { name: "Pat", spouse: true, accountTypes: [ira(7_500, 7_500)] },
+      { name: "Sam", spouse: true, accountTypes: [ira(2_000, 7_500)] },
+    ];
+    // A joint IRA's limit is both people's: $15,000, with Pat's and Sam's money in it.
+    expect(milestoneLimits(people, [ira(1_000, 15_000)], "MFJ")).toMatchObject([
+      { owner: "Household", contributed: 10_500, limit: 15_000 },
+    ]);
+    // The joint card's limit stands where a person's reads higher: $0 (not known) when a limit
+    // row is missing, and a part year's HSA.
+    for (const householdLimit of [0, 5_500])
+      expect(
+        milestoneLimits(people, [ira(1_000, householdLimit)], "MFJ"),
+      ).toMatchObject([
+        { owner: "Household", contributed: 10_500, limit: householdLimit },
+      ]);
+    // With no joint account, each limit is a person's own.
+    expect(milestoneLimits(people, [], "MFJ")).toMatchObject([
+      { owner: "Pat", contributed: 7_500, limit: 7_500 },
+      { owner: "Sam", contributed: 2_000, limit: 7_500 },
+    ]);
+  });
+
   it("two self-only HSAs are two limits, not one household limit", () => {
     const hsa = (employeeContrib: number, hsaCoverageType: string | null) => ({
       categoryKey: "hsa",
@@ -1489,6 +1550,12 @@ describe("input builders", () => {
   });
 
   it("buildMilestoneInput applies Money Guy's savings rate and the mortgage costs", () => {
+    const preTaxOnly = (preTax: number) => ({
+      preTax,
+      taxFree: 0,
+      afterTax: 0,
+      hsa: 0,
+    });
     const account = {
       categoryKey: "401k",
       accountType: "401k",
@@ -1501,10 +1568,11 @@ describe("input builders", () => {
       employerMatch: 5_000,
       employerMatchAvailable: 7_500,
       parentCategory: "Retirement",
-      tradContrib: 15_000,
-      taxFreeContrib: 0,
-      afterTaxContrib: 0,
-      hsaContrib: 0,
+      taxSides: {
+        projected: preTaxOnly(15_000),
+        blended: preTaxOnly(15_000),
+        ytd: preTaxOnly(10_000),
+      },
       views: {
         projected: { employeeContrib: 15_000, totalContrib: 20_000 },
         blended: { employeeContrib: 15_000, totalContrib: 20_000 },
@@ -1522,7 +1590,7 @@ describe("input builders", () => {
       inputs: {
         checkpointSource: DEFAULT_CHECKPOINT_SOURCE,
         savingsTargetSource: DEFAULT_SAVINGS_TARGET_SOURCE,
-        asOfYear: 2026,
+        asOf: PRICES.planStart,
         years: [makeYear({ cash: 12_000 })],
         fiTarget: 1_000_000,
         customGoals: [],
@@ -1574,6 +1642,24 @@ describe("input builders", () => {
         },
       }).mortgage?.payoffYear,
     ).toBe(2043);
+    // A schedule date is noon UTC on its day: east of UTC+12 that is already Jan 1.
+    const savedTz = process.env.TZ;
+    process.env.TZ = "Pacific/Auckland";
+    try {
+      const payoffDate = new Date("2043-12-31T12:00:00Z");
+      expect(
+        buildMilestoneInput({
+          ...base,
+          highIncomeThreshold: 200_000,
+          mortgage: {
+            ...base.mortgage!,
+            activeLoanResult: { remainingMonths: 200, payoffDate },
+          },
+        }).mortgage?.payoffYear,
+      ).toBe(2043);
+    } finally {
+      process.env.TZ = savedTz;
+    }
     // A reached Paid Off Date reads as ended: the loan is not active, so the
     // home reads paid off in the year its balance ends, not on schedule.
     const paidOff = buildMilestoneInput({
@@ -2771,6 +2857,17 @@ describe("borrowing: 20/3/8 and student loans", () => {
     expect(r.status).toBe("behind");
     expect(r.headline).toBe("Car: 72-month term (36 or fewer)");
     expect(r.note).toBe("Car payments are 12.0% of gross pay (8% or less)");
+  });
+
+  it("savers with no pay are judged on the year's recorded income, as with no savings", () => {
+    const judged = (savings: MilestoneInput["savings"]) =>
+      byId(
+        run({ borrowing: borrowing({ carLoans: [car] }), savings }),
+        "carRule",
+      );
+    const none = judged(null);
+    expect(none.status).not.toBe("unknown");
+    expect(judged(makeSavings({ compensation: 0 }))).toEqual(none);
   });
 
   it("missing details aren't judged", () => {

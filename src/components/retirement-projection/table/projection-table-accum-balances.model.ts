@@ -150,7 +150,7 @@ export function accountBalanceTooltip(
         });
       return {
         label: accountName,
-        amount: deflate(spBalance, yearRow.year),
+        amount: deflate(spBalance, yearRow.year, "end"),
         percent: entryPercent,
         taxType: itemTaxType(catKey, spTaxType),
         sub: subItems.length > 0 ? subItems : undefined,

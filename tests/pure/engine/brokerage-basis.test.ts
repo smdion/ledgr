@@ -56,19 +56,27 @@ describe("sellAtCost", () => {
   });
 });
 
+/** A gain taxed at a flat `rate`, in cents. */
+const flat = (rate: number) => (gain: number) => roundToCents(gain * rate);
+
 describe("saleForNet", () => {
   it("the sale leaves the net once its gain is taxed", () => {
     // Half of any sale is gain at 15%: 10,000 ÷ (1 − 0.5 × 0.15) = 10,810.81.
-    expect(saleForNet(10_000, 0.5, 0.15)).toBe(10_810.81);
+    expect(saleForNet(10_000, 0.5, flat(0.15))).toBe(10_810.81);
+  });
+
+  it("a tax that steps up with the gain: the least sale in cents that leaves the net", () => {
+    // 0% on the first 1,000 of gain, 20% above: 10,000 = S − 0.2 × (S ÷ 2 − 1,000), S = 10,888.89.
+    const stepped = (gain: number) =>
+      roundToCents(Math.max(0, gain - 1_000) * 0.2);
+    expect(saleForNet(10_000, 0.5, stepped)).toBe(10_888.89);
   });
 
   it("leaves the net, rounding included, at most a cent above the formula", () => {
     // Cent rounding of the basis and the tax can leave the formula's sale a
     // cent short (near 10,028.77 at ratio 0.37, 15%): it then sells a cent more.
     const left = (sale: number, ratio: number, rate: number) =>
-      roundToCents(
-        sale - roundToCents(sellAtCost(sale, ratio).gainsPortion * rate),
-      );
+      roundToCents(sale - flat(rate)(sellAtCost(sale, ratio).gainsPortion));
     for (let cents = 1_000_000; cents < 1_040_000; cents += 137) {
       const net = cents / 100;
       for (const [ratio, rate] of [
@@ -76,7 +84,7 @@ describe("saleForNet", () => {
         [0.81, 0.15],
         [0.5, 0.2],
       ] as const) {
-        const sale = saleForNet(net, ratio, rate);
+        const sale = saleForNet(net, ratio, flat(rate));
         expect(left(sale, ratio, rate)).toBeGreaterThanOrEqual(net);
         const formula = roundToCents(net / (1 - (1 - ratio) * rate));
         expect(sale).toBeLessThanOrEqual(roundToCents(formula + 0.01));
@@ -85,8 +93,8 @@ describe("saleForNet", () => {
   });
 
   it("no gain, basis above the balance included, sells just the net", () => {
-    expect(saleForNet(10_000, 1, 0.15)).toBe(10_000);
-    expect(saleForNet(10_000, 1.25, 0.15)).toBe(10_000);
+    expect(saleForNet(10_000, 1, flat(0.15))).toBe(10_000);
+    expect(saleForNet(10_000, 1.25, flat(0.15))).toBe(10_000);
   });
 });
 

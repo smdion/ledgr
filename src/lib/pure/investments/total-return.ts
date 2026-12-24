@@ -29,3 +29,14 @@ export function totalReturnSeries(
   }
   return out;
 }
+
+/** "YYYY-MM" → the total-return price on the month's last day with a close; the newest
+ *  month's is its newest day so far. */
+export function monthEndPrices(rows: readonly RawClose[]): Map<string, number> {
+  return new Map(
+    [...totalReturnSeries(rows)].map(([date, day]) => [
+      date.slice(0, 7),
+      day.adjClose,
+    ]),
+  );
+}

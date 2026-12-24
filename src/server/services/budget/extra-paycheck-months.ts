@@ -4,12 +4,13 @@
 
 import * as schema from "@/lib/db/schema";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
+import { hasJobEnded } from "@/lib/pure/household/profiles";
 import {
   getExtraPaycheckMonthKeys,
   isExtraPaycheckBudgetMode,
 } from "@/lib/pure/paycheck/extra-paycheck-months";
+import { extraPaycheckSchedule } from "@/lib/pure/paycheck/extra-paycheck-pay";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
-import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import type { Db } from "@/lib/db";
 
@@ -27,9 +28,9 @@ export type ExtraPaycheckJob = {
 };
 
 /**
- * Every current, non-speculative job in `mode`, in the order the jobs table
- * returns them, with its extra-paycheck months from `now`'s month on. A job
- * with no pay schedule (anchor date or pay period) is left out.
+ * Every real job in `mode` that hasn't ended, the next one included, in the
+ * order the jobs table returns them, with its extra-paycheck months from `now`'s
+ * month on, inside its own days. A job with no pay schedule is left out.
  */
 export async function loadExtraPaycheckJobs(
   db: Db,
@@ -40,27 +41,21 @@ export async function loadExtraPaycheckJobs(
     .select({
       id: schema.jobs.id,
       personId: schema.jobs.personId,
+      startDate: schema.jobs.startDate,
       endDate: schema.jobs.endDate,
       isSpeculative: schema.jobs.isSpeculative,
     })
     .from(schema.jobs);
   const salaryProfileActiveMap = await loadEffectiveSalaryProfile(db, null);
 
-  const todayStr = calendarDateOf(now);
   const jobs: ExtraPaycheckJob[] = [];
   for (const job of allJobs) {
     if (job.isSpeculative) continue;
     const entry = salaryProfileActiveMap.get(job.id);
     const routing = entry?.extraPaycheckRouting ?? null;
     if (isExtraPaycheckBudgetMode(routing) !== (mode === "budget")) continue;
-    if (job.endDate && job.endDate < todayStr) continue;
-    // The schedule saved with the routing wins (its `null` anchor included);
-    // routing saved without one reads the job's live Salary Profile entry.
-    const anchorPayDate =
-      routing?.anchorPayDate !== undefined
-        ? routing.anchorPayDate
-        : (entry?.anchorPayDate ?? null);
-    const payPeriod = routing?.payPeriod ?? entry?.payPeriod;
+    if (hasJobEnded(job, now)) continue;
+    const { anchorPayDate, payPeriod } = extraPaycheckSchedule(routing, entry);
     if (!anchorPayDate || !payPeriod) continue;
     jobs.push({
       id: job.id,
@@ -71,6 +66,7 @@ export async function loadExtraPaycheckJobs(
         payPeriod,
         currentMonthKey(now),
         HORIZON_MONTHS,
+        job,
       ),
     });
   }

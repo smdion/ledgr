@@ -54,7 +54,7 @@ export function routeWithdrawalsBracketFilling(
   | "rothBasisCapacity"
   | "brokerageZeroLtcgCapacity"
 > {
-  const warnings: string[] = [];
+  const warnings: RouteResult["warnings"] = [];
 
   // If we don't have brackets or a target, fall back to waterfall
   if (

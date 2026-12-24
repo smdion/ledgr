@@ -12,6 +12,7 @@ import {
 } from "../fixtures/engine-fixtures";
 import { distributeContributions } from "@/lib/pure/engine/individual-accounts/contributions";
 import { withAccountId } from "../fixtures/engine-input";
+import { noteTexts } from "../../helpers/note-texts";
 import {
   declareOpeningParts,
   specOwners,
@@ -798,7 +799,7 @@ describe("a slot's money with no spec of its tax type", () => {
     expect(part("taxFree")?.contribution).toBe(4166.67);
     expect(part("preTax")?.contribution).toBe(4166.66);
     expect(
-      result.projectionByYear.flatMap((y) => y.warnings ?? []),
+      noteTexts(result.projectionByYear.flatMap((y) => y.warnings)),
     ).not.toContainEqual(expect.stringContaining("drifted"));
   });
 

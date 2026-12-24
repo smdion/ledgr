@@ -24,8 +24,8 @@ import { createHash } from "crypto";
 import { TRPCError } from "@trpc/server";
 import { safeDivide } from "@/lib/utils/math";
 import type { Db } from "@/lib/db";
+import { writtenRow } from "@/server/data/written-row";
 
-// ── Shared field validators ──
 // CONTRIBUTING.md "Validation Consistency": years are zYear, months 1–12,
 // decimal columns `zDecimalFor` their column (string input).
 const monthSchema = z.number().int().min(1).max(12);
@@ -99,9 +99,8 @@ export const utilitiesRouter = createTRPCRouter({
   }),
 
   /**
-   * Full per-service, per-year summary. Loads the stored readings and computes
-   * every derived value (total/avg/min/max cost & usage, $/unit, YoY) here.
-   * Nothing derived is persisted.
+   * Full per-service, per-year summary of the stored readings: every derived value
+   * (total/avg/min/max cost & usage, $/unit, YoY) is computed here, never stored.
    */
   computeSummary: protectedProcedure.query(async ({ ctx }) => {
     const [services, readings] = await Promise.all([
@@ -195,8 +194,7 @@ export const utilitiesRouter = createTRPCRouter({
         });
 
       // YoY cost change, ascending years, over the months both years have
-      // a reading for — a partial year against a full one isn't a change
-      // (in March it read as −75%).
+      // a reading for: a partial year against a full one isn't a change.
       for (let i = 1; i < years.length; i++) {
         const cur = years[i]!.readings;
         const prevByMonth = new Map(
@@ -306,12 +304,13 @@ export const utilitiesRouter = createTRPCRouter({
       }
       if (input.usage !== undefined) updates.usage = input.usage ?? null;
       if (input.note !== undefined) updates.note = input.note ?? null;
-      if (Object.keys(updates).length > 0) {
+      if (Object.keys(updates).length > 0)
         await ctx.db
           .update(schema.utilityReading)
           .set(updates)
-          .where(eq(schema.utilityReading.id, input.id));
-      }
+          .where(eq(schema.utilityReading.id, input.id))
+          .returning()
+          .then(writtenRow("Reading"));
       return { ok: true };
     }),
 
@@ -398,12 +397,13 @@ export const utilitiesRouter = createTRPCRouter({
         updates.usageUnit = input.usageUnit ?? null;
       if (input.sortOrder !== undefined) updates.sortOrder = input.sortOrder;
       if (input.active !== undefined) updates.active = input.active;
-      if (Object.keys(updates).length > 0) {
+      if (Object.keys(updates).length > 0)
         await ctx.db
           .update(schema.utilityService)
           .set(updates)
-          .where(eq(schema.utilityService.id, input.id));
-      }
+          .where(eq(schema.utilityService.id, input.id))
+          .returning()
+          .then(writtenRow("Utility"));
       return { ok: true };
     }),
 

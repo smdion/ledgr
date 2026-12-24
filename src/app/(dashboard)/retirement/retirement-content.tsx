@@ -44,6 +44,7 @@ const WithdrawalComparisonCard = dynamic(
 );
 import { CardBoundary } from "@/components/dashboard/utils";
 import { PlanHealthCard } from "@/components/retirement/plan-health";
+import { runningStrategyKey } from "@/lib/config/stored-withdrawal-strategy";
 import { PlanExclusions } from "@/components/retirement/plan-exclusions";
 import { ProfileGrowthChips } from "@/components/growth/profile-growth-chips";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
@@ -62,7 +63,7 @@ function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
   );
 }
 
-/** The Profile settings band, with the shown profile's Growth chip. */
+/** The Profile panel, with the shown profile's Mix and Returns chips. */
 function ProfileBand({
   growth,
   ...props
@@ -98,7 +99,24 @@ function useProfileBandGrowth(
   );
 }
 
-/** The tabs that show the Profile settings band (and the projection). */
+/** The projection, with the Profile panel under its cards. When the projection fails to render,
+ *  the panel still shows under the error card; a change to its inputs (`resetKeys`) tries again. */
+function ProjectionWithProfile({
+  resetKeys,
+  ...props
+}: ComponentProps<typeof ProjectionCard> & { resetKeys: readonly unknown[] }) {
+  return (
+    <CardBoundary
+      title="Retirement Projection"
+      afterFallback={props.profile}
+      resetKeys={resetKeys}
+    >
+      <ProjectionCard {...props} />
+    </CardBoundary>
+  );
+}
+
+/** The tabs that show the Profile panel (and the projection). */
 function showsProfileBand(pageTab: FocusStateValue<"retirementTab">) {
   return pageTab !== "planHealth" && pageTab !== "comparison";
 }
@@ -259,9 +277,9 @@ export function RetirementContent() {
       )}
 
       {pageTab === "planHealth" ? (
-        /* Projection Health tab: callouts on the plan's state and assumptions
-           (data.planHealth, the return table, the settings). */
+        /* Projection Health tab: callouts on the plan's state and assumptions. */
         <PlanHealthCard
+          runningStrategy={runningStrategyKey(settings.withdrawalStrategy)}
           planHealth={data.planHealth}
           returnRates={data.returnRateSummary.schedule}
           inflationRate={parseFloat(settings.annualInflation)}
@@ -290,7 +308,7 @@ export function RetirementContent() {
             dollarMode={dollarMode}
             people={peopleLookup}
             onDollarModeChange={setDollarMode}
-            inflationRate={parseFloat(settings.annualInflation)}
+            annualInflation={parseFloat(settings.annualInflation)}
             analyzerInput={baseInput}
           />
         ) : (
@@ -300,35 +318,31 @@ export function RetirementContent() {
         )
       ) : (
         <>
-          <ProfileBand
-            settings={settings}
-            perPersonSettings={perPersonSettings}
-            profiles={retirementProfiles}
-            activeProfileId={effectiveRetirementProfileId}
-            onActivate={(id) => {
-              setActiveRetirementId(id);
-              utils.projection.invalidate();
-            }}
-            admin={admin}
-            growth={bandGrowth}
+          <ProjectionWithProfile
+            resetKeys={[data, snapshotId, dollarMode]}
+            profile={
+              <ProfileBand
+                settings={settings}
+                perPersonSettings={perPersonSettings}
+                profiles={retirementProfiles}
+                activeProfileId={effectiveRetirementProfileId}
+                onActivate={(id) => {
+                  setActiveRetirementId(id);
+                  utils.projection.invalidate();
+                }}
+                admin={admin}
+                growth={bandGrowth}
+              />
+            }
+            people={peopleLookup}
+            parentCategoryFilter={RETIREMENT_PAGE_PARENT}
+            contributionProfileId={effectiveContributionProfileId ?? undefined}
+            salaryProfileId={effectiveSalaryProfileId ?? undefined}
+            retirementProfileId={effectiveRetirementProfileId ?? undefined}
+            snapshotId={snapshotId ?? undefined}
+            dollarMode={dollarMode}
+            onDollarModeChange={setDollarMode}
           />
-
-          {/* Contribution / Distribution Engine — primary view */}
-          <CardBoundary title="Retirement Projection">
-            <ProjectionCard
-              people={peopleLookup}
-              withdrawalRate={parseFloat(settings.withdrawalRate) * 100}
-              parentCategoryFilter={RETIREMENT_PAGE_PARENT}
-              contributionProfileId={
-                effectiveContributionProfileId ?? undefined
-              }
-              salaryProfileId={effectiveSalaryProfileId ?? undefined}
-              retirementProfileId={effectiveRetirementProfileId ?? undefined}
-              snapshotId={snapshotId ?? undefined}
-              dollarMode={dollarMode}
-              onDollarModeChange={setDollarMode}
-            />
-          </CardBoundary>
           <PlanExclusions />
         </>
       )}

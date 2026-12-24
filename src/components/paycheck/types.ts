@@ -35,6 +35,8 @@ export type RawContrib = {
   cap?: CappedContribution;
   /** The most this row can be set to on its own, in its own terms. */
   maxValue?: number;
+  /** One unit of the value as money this year (the cap pass's). */
+  yearUnit?: number;
   othersInGroup?: number;
   employerMatchType: string;
   /** The stored match type is outside the set (read as no match). */
@@ -93,10 +95,7 @@ export type ContributionCardProps = {
     performanceAccountId: number | null,
   ) => void;
   _methodLabel: (m: string) => string;
-  salary?: number;
-  periodsPerYear?: number;
   annualLimit?: number;
-  siblingAnnualContributions?: number; // other money on the same IRS limit: own rows (trad + Roth 401k), a spouse's on a family HSA
   employerMatchAnnual?: number; // this account's employer match annual amount
   /** Sandbox/preview mode — in-place editing is disabled and the delete
    *  action is omitted entirely rather than rendered inert. */

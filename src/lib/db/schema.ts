@@ -73,7 +73,6 @@ export const retirementProfilePeople = active.retirementProfilePeople;
 export const retirementSalaryOverrides = active.retirementSalaryOverrides;
 export const retirementBudgetChanges = active.retirementBudgetChanges;
 export const projectionOverrides = active.projectionOverrides;
-export const retirementScenarios = active.retirementScenarios;
 export const returnRateTable = active.returnRateTable;
 export const taxBrackets = active.taxBrackets;
 export const ltcgBrackets = active.ltcgBrackets;

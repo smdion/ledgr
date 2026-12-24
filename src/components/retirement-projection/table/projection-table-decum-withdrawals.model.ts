@@ -122,7 +122,7 @@ export function categoryWithdrawalTooltip(
         amount: deflate(t.amount, yearRow.year),
       })),
     ),
-    balance: deflate(catBalance, yearRow.year),
+    balance: deflate(catBalance, yearRow.year, "end"),
   });
 }
 

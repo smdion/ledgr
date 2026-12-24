@@ -71,10 +71,12 @@ export const relocationScenarioFieldsSchema = z.object({
   moveYear: zYear.nullable().default(null),
 });
 
-/** Both Relocation queries' input: the scenario's fields and the request's Salary Profile (null:
- *  the active one), which both scenarios share. */
+/** Both Relocation queries' input: the scenario's fields, the request's Salary Profile (null:
+ *  the active one), which both scenarios share, and the relocation side's typed yearly amount
+ *  (a typed Retirement budget), read in place of its monthly one. */
 export const relocationQuerySchema = relocationScenarioFieldsSchema.extend({
   salaryProfileId: zId.nullable().default(null),
+  relocationYearlyExpense: zCentsNumber.min(0).nullable().default(null),
 });
 
 /** A year adjustment as the save takes it: a typed amount of $0 or more, and a Budget Profile

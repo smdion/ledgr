@@ -285,7 +285,7 @@ export function TaxBucketsHeader({
           <button
             type="button"
             onClick={() => setShowBulkBasis(true)}
-            className="bg-primary rounded px-3 py-1.5 text-sm text-white"
+            className="bg-primary dark:text-surface-primary rounded px-3 py-1.5 text-sm text-white"
           >
             Update all basis
           </button>

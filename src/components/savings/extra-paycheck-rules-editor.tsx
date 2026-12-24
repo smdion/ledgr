@@ -3,8 +3,10 @@
 /** Extra-paycheck routing: the per-job editor (rules, goal splits, growth, month overrides), its
  *  multi-person grid for Savings, and Salary Profile Manager's Savings-vs-Budget toggle (DESIGN.md). */
 
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { hasPermission, useUser } from "@/lib/context/user-context";
+import { useToday } from "@/lib/hooks/use-today";
 import { sumBy } from "@/lib/utils/math";
 import Link from "next/link";
 import { FieldRow } from "@/components/ui/field-row";
@@ -27,6 +29,7 @@ import {
 import {
   getExtraPaycheckMonthKeys,
   isExtraPaycheckBudgetMode,
+  type JobDays,
 } from "@/lib/pure/paycheck/extra-paycheck-months";
 import { monthKey } from "@/lib/utils/date-keys";
 import type {
@@ -46,7 +49,7 @@ function invalidateExtraPaycheckConsumers(
 
 type Goal = { id: number; name: string };
 
-type JobEntry = {
+type JobEntry = JobDays & {
   id: number;
   personId: number;
   personName: string;
@@ -75,7 +78,10 @@ function ExtraPaycheckJobPanel({
   projectionMonthKeys,
   monthDates,
   onSaved,
+  canEdit,
 }: {
+  /** `savings`, every routing write's permission; without it the panel is shown, not changed. */
+  canEdit: boolean;
   job: JobEntry;
   goals: Goal[];
   /** The job's net pay per check as a save stores it; null when there is none. */
@@ -122,53 +128,30 @@ function ExtraPaycheckJobPanel({
   // Base net pay: the stored base, else today's net pay; null when neither exists.
   const baseNetPayDisplay = routing?.baseNetPayPerCheck ?? netPayPerCheck;
   const hasLivePay = netPayPerCheck !== null && netPayPerCheck > 0;
-  const baseYearDisplay = routing?.baseYear ?? new Date().getFullYear();
-
-  // Rules with no stored base: saveGrowth stores today's net pay as the materializer's base.
-  const autoUpgradeFiredRef = useRef(false);
-  useEffect(() => {
-    if (
-      autoUpgradeFiredRef.current ||
-      rules.length === 0 ||
-      routing?.baseNetPayPerCheck !== undefined
-    )
-      return;
-    autoUpgradeFiredRef.current = true;
-    saveGrowthMutation.mutate({
-      jobId: job.id,
-      yearlyGrowth,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [job.id, routing?.baseNetPayPerCheck]);
+  const thisYear = useToday().getFullYear();
+  const baseYearDisplay = routing?.baseYear ?? thisYear;
 
   // Number of future years visible in the projection (for growth editor rows).
   const projectionYears = useMemo(() => {
-    const currentYear = new Date().getFullYear();
-    let maxYear = currentYear;
-    for (const mk of projectionMonthKeys) {
-      const y = parseInt(mk.slice(0, 4));
-      if (y > maxYear) maxYear = y;
-    }
-    return maxYear - currentYear;
-  }, [projectionMonthKeys]);
+    let maxYear = thisYear;
+    for (const mk of projectionMonthKeys)
+      maxYear = Math.max(maxYear, parseInt(mk.slice(0, 4)));
+    return maxYear - thisYear;
+  }, [projectionMonthKeys, thisYear]);
 
   // Valid extra-paycheck months for the override selector
   const extraPaycheckMonthOptions = useMemo(() => {
-    if (
-      job.payPeriod !== "biweekly" ||
-      !job.anchorPayDate ||
-      monthDates.length === 0
-    )
-      return [];
+    if (!job.payPeriod || !job.anchorPayDate || !monthDates.length) return [];
     const anchor = new Date(job.anchorPayDate + "T00:00:00Z");
     const keys = getExtraPaycheckMonthKeys(
       anchor,
       job.payPeriod,
       monthKey(monthDates[0]!),
       monthDates.length,
+      job,
     );
     return keys.map((k) => k.slice(0, 7)); // "YYYY-MM-01" → "YYYY-MM"
-  }, [job.anchorPayDate, job.payPeriod, monthDates]);
+  }, [job, monthDates]);
 
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [addForm, setAddForm] = useState<RuleForm | null>(null);
@@ -349,7 +332,7 @@ function ExtraPaycheckJobPanel({
   }
 
   return (
-    <div className="space-y-4">
+    <fieldset disabled={!canEdit} className="min-w-0 space-y-4">
       <div className="flex items-center gap-2">
         <RoutingDestination
           rules={rules}
@@ -469,7 +452,7 @@ function ExtraPaycheckJobPanel({
           )}
         </>
       )}
-    </div>
+    </fieldset>
   );
 }
 
@@ -483,6 +466,7 @@ export function ExtraPaycheckRulesEditor({
   monthDates: Date[];
   layout?: "stacked" | "columns";
 }) {
+  const canEdit = hasPermission(useUser(), "savings");
   // Fresh on each mount: a pay edit on another page refreshes paycheck.* only.
   const query = trpc.savings.extraPaycheckRouting.list.useQuery(
     { withNetPay: true },
@@ -550,6 +534,7 @@ export function ExtraPaycheckRulesEditor({
                   projectionMonthKeys={projectionMonthKeys}
                   monthDates={monthDates}
                   onSaved={() => {}}
+                  canEdit={canEdit}
                 />
               </div>
             ))}
@@ -574,9 +559,10 @@ export function ExtraPaycheckDestinationToggle({
 }: {
   jobId: number;
   routing: ExtraPaycheckRoutingData | null;
-  /** Read-only (no permission / locked) — the choice is shown, not changed. */
+  /** The page is locked: the choice is shown, not changed. */
   disabled?: boolean;
 }) {
+  const canEdit = hasPermission(useUser(), "savings");
   const utils = trpc.useUtils();
   const setEnabledMutation =
     trpc.savings.extraPaycheckRouting.setEnabled.useMutation({
@@ -602,7 +588,6 @@ export function ExtraPaycheckDestinationToggle({
       }
       hint={
         rules.length === 0 ? (
-          // Savings needs a split set up first: say where, not a button that does nothing.
           <Link
             href={focusHref({ topic: "extraPaychecks" })}
             className="text-blue-600 hover:underline dark:text-blue-400"
@@ -624,7 +609,7 @@ export function ExtraPaycheckDestinationToggle({
         value={budgetMode ? "budget" : "savings"}
         options={EXTRA_PAYCHECK_OPTIONS}
         onChange={(v) => setMode(v === "savings")}
-        disabled={disabled || rules.length === 0}
+        disabled={disabled || !canEdit || rules.length === 0}
       />
     </FieldRow>
   );

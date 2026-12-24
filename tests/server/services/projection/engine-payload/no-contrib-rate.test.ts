@@ -37,7 +37,6 @@ describe("buildEnginePayload — pay but no contribution accounts", () => {
         personId,
         returnAfterRetirement: "0.04",
         annualInflation: "0.03",
-        withdrawalRate: "0.04",
         filingStatus: "Single",
       })
       .run();

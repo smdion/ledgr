@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { and, eq, sql, desc, inArray } from "drizzle-orm";
+import { adminGroupRisk } from "@/lib/config/permissions";
 import { DATA_SETTING_KEYS } from "@/lib/constants/settings-keys";
 import {
   createTRPCRouter,
@@ -13,16 +14,19 @@ import {
 } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { settleFirstRunGate } from "@/server/data/first-run";
+import { loadHouseholdTimeZone } from "@/server/data/household-timezone";
 import { createVersion, restoreVersion } from "@/lib/db/backup/version-logic";
+import { renewAfterRestore } from "@/server/services/paycheck/net-pay-renewal";
 import { versionRetention } from "@/lib/db/backup/version-retention";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
 import { previewedRows } from "@/lib/db/backup/installation-rows";
 import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
+import { DEMO_SHARED_TABLES } from "@/lib/db/migrate/demo-schema-marker";
 import {
   VERSION_PREVIEW_WITHHELD_TABLES,
   VERSION_TABLE_NAMES,
 } from "@/lib/db/backup/version-tables";
-import { upsertSetting } from "@/server/data/settings";
+import { listAppSettings, upsertSetting } from "@/server/data/settings";
 
 export const versionRouter = createTRPCRouter({
   /** List all versions (metadata only, no JSONB data). */
@@ -150,12 +154,21 @@ export const versionRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const restored = await restoreVersion(ctx.db, input.id, {
         asAdmin: ctx.session.user.role === "admin",
+        mayNameAdminGroup: (group) =>
+          adminGroupRisk(ctx.session.user.signedInBy, group) === null,
         user: getSessionUserLabel(ctx.session),
-      }).catch((err: unknown) => {
-        if (!(err instanceof BackupRefusal)) throw err;
-        throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
-      });
+      })
+        .catch((err: unknown) => {
+          if (!(err instanceof BackupRefusal)) throw err;
+          throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
+        })
+        // Failed too: the error can come after the settings are stored. A demo's zone is never the server's.
+        .finally(async () => {
+          if (ctx.source.kind === "household")
+            await loadHouseholdTimeZone(ctx.db);
+        });
       await settleFirstRunGate(ctx.db, "restore");
+      await renewAfterRestore(ctx);
       return restored;
     }),
 
@@ -171,7 +184,7 @@ export const versionRouter = createTRPCRouter({
 
   /** Read retention setting. */
   getRetention: protectedProcedure.query(async ({ ctx }) => {
-    const settings = await ctx.db.select().from(schema.appSettings);
+    const settings = await listAppSettings(ctx.db);
     const setting = settings.find((s) => s.key === "version_retention_count");
     return {
       retentionCount: versionRetention(setting?.value),
@@ -206,7 +219,7 @@ export const versionRouter = createTRPCRouter({
 
   /** Read auto-version schedule setting. */
   getSchedule: protectedProcedure.query(async ({ ctx }) => {
-    const settings = await ctx.db.select().from(schema.appSettings);
+    const settings = await listAppSettings(ctx.db);
     const scheduleSetting = settings.find(
       (s) => s.key === "version_auto_schedule",
     );
@@ -261,6 +274,8 @@ export const versionRouter = createTRPCRouter({
         "state_version_tables",
         "app_settings",
         "local_admins",
+        // A demo's reset would empty the household's own copy of these.
+        ...(ctx.source.kind === "household" ? [] : DEMO_SHARED_TABLES),
       ]);
 
       // Truncate all user data tables

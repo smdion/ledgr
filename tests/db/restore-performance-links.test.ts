@@ -62,9 +62,15 @@ describe("the restore step's performance links", () => {
     expect(linksOf(t)).toEqual([20, 21, 22, null, null, 99]);
   });
 
-  it("leaves a backup from the tag on alone", () => {
+  // The tag is in no journal since the v0.11.4 squash; v0.11.3's last one
+  // and the journal's own come after it.
+  it.each([
+    CREDENTIALS_TAG,
+    "0048_v0113_vanguard_returns",
+    "0000_v0114_initial_schema",
+  ])("leaves a backup from the tag on (%s) alone", (tag) => {
     const t = backup();
-    restoreLinks(t, CREDENTIALS_TAG);
+    restoreLinks(t, tag);
     expect(linksOf(t)).toEqual([null, null, null, null, null, 99]);
   });
 

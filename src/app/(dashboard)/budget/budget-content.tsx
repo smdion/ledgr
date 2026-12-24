@@ -6,43 +6,29 @@
  */
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ComparePlans } from "@/components/plans/compare-plans";
-import {
-  PROFILE_TABS,
-  profilesHref,
-  type ProfileTabKey,
-} from "@/lib/config/profile-tabs";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission, isAdmin } from "@/lib/context/user-context";
+import { useUser, hasPermission } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { BudgetRetirementNote } from "@/components/budget/budget-retirement-note";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
-import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
-import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
-import {
-  SK_BUDGET_ACTIVE_COLUMN,
-  SK_BUDGET_NAME_COL_WIDTH,
-} from "@/lib/constants/settings-keys";
+import { SK_BUDGET_NAME_COL_WIDTH } from "@/lib/constants/settings-keys";
 import { BudgetEmptyState } from "@/components/budget/budget-empty-state";
 import { BudgetProfileList } from "@/components/budget/budget-profile-list";
-import {
-  ContributionProfileManager,
-  SalaryProfileManager,
-  SavingsAllocationPanel,
-} from "@/components/budget";
 import type { ColumnResult } from "@/components/budget";
 import { BudgetPushYnabModal } from "@/components/budget/budget-push-ynab-modal";
 import { BudgetPullYnabModal } from "@/components/budget/budget-pull-ynab-modal";
 import { BudgetSummaryBar } from "@/components/budget/budget-summary-bar";
 import { ExtraPaycheckBudgetNote } from "@/components/budget/extra-paycheck-budget-note";
-import { EditLockToggle } from "@/components/ui/edit-lock-toggle";
-import { Tabs } from "@/components/ui/tabs";
+import { ProfileLockToggle } from "@/components/ui/edit-lock-toggle";
 import { useBudgetProfileMutations } from "@/components/budget/use-budget-profile-mutations";
-import { useBudgetColumnMutations } from "@/components/budget/use-budget-column-mutations";
+import {
+  useActiveBudgetColumn,
+  useBudgetColumnMutations,
+} from "@/components/budget/use-budget-column-mutations";
 import { useBudgetSyncMutations } from "@/components/budget/use-budget-sync-mutations";
 import { useBudgetItemMutations } from "@/components/budget/use-budget-item-mutations";
 import { CardBoundary } from "@/components/dashboard/utils";
@@ -50,7 +36,6 @@ import {
   BudgetPageContext,
   type BudgetPageContextValue,
 } from "@/components/budget/budget-page-context";
-import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useBudgetPageState } from "./use-budget-page-state";
 import {
   useBudgetDerivedData,
@@ -60,60 +45,29 @@ import {
   syncPreviewItems,
   useBudgetSyncPreview,
 } from "./use-budget-sync-preview";
+import { useViewedBudget } from "./use-viewed-budget";
 import { BudgetDetailPanel } from "./budget-detail-panel";
-import { WhatIfTab } from "../../../components/profiles/what-if/what-if-tab";
-import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
-import { RetirementProfileTab } from "@/components/profiles/retirement/retirement-profile-tab";
-import { RetirementProfileManager } from "@/components/profiles/retirement/retirement-profile-manager";
-import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 
-/**
- * Shared body of the Budget page (`section="budget"`: grid + sidebar) and the
- * Profiles page (`section="profiles"`: profile managers + What-If, tab in ?tab=).
- */
-export function BudgetContent({
-  section = "budget",
-}: {
-  section?: "budget" | "profiles";
-}) {
+export function BudgetContent() {
   const user = useUser();
   const canEdit = hasPermission(user, "budget");
-  const [activeColumn, setActiveColumn] = useIntegerSetting(
-    SK_BUDGET_ACTIVE_COLUMN,
-    0,
-  );
+  const [activeColumn, setActiveColumn] = useActiveBudgetColumn();
   const [nameColWidth, setNameColWidth] = useIntegerSetting(
     SK_BUDGET_NAME_COL_WIDTH,
     192,
   );
 
   // ---- Queries ----
-  const { data: allProfiles } = useBudgetProfilesList();
-  const activeProfileId = allProfiles?.find((p) => p.isActive)?.id ?? null;
-  const [viewingProfileId, setViewingProfileId] = useState<number | null>(null);
-  // One resolution, shared by the Budget and Savings tabs.
-  const { profileId: displayProfileId } = useEffectiveProfileId("budget", {
-    validIds: allProfiles?.map((p) => p.id),
-    localSelection: viewingProfileId,
+  const {
+    allProfiles,
     activeProfileId,
-  });
-
-  const [activeContributionProfileId] = useActiveContributionProfile();
-  const [activeSalaryProfileIdSetting] = useActiveSalaryProfile();
-  // The active ids, sent explicitly (null while loading = none), shared by
-  // the summary query and the edit batch so they resolve alike.
-  const paySelection = useMemo(
-    () => ({
-      contribution: activeContributionProfileId,
-      salary: activeSalaryProfileIdSetting,
-    }),
-    [activeContributionProfileId, activeSalaryProfileIdSetting],
-  );
-  const summary = trpc.budget.computeActiveSummary.useQuery({
-    selectedColumn: activeColumn,
-    selection: paySelection,
-    ...(displayProfileId != null ? { profileId: displayProfileId } : {}),
-  });
+    setViewingProfileId,
+    displayProfileId,
+    activeContributionProfileId,
+    activeSalaryProfileIdSetting,
+    paySelection,
+    summary,
+  } = useViewedBudget(activeColumn);
   const { data: apiActualsData } = trpc.budget.listApiActuals.useQuery(
     displayProfileId != null ? { profileId: displayProfileId } : undefined,
   );
@@ -162,32 +116,9 @@ export function BudgetContent({
   } = useBudgetItemMutations({ selectedColumnRef });
 
   // ---- Local UI state ----
-  // Profiles' tab follows the URL (?tab=), for links and Back. Budget has none.
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const urlTab = searchParams.get("tab");
-  const profileTab: ProfileTabKey =
-    PROFILE_TABS.find((t) => t.key === urlTab)?.key ?? "salary";
-  const activeTab = section === "budget" ? "budget" : profileTab;
-  const setActiveTab = (tab: ProfileTabKey) =>
-    router.replace(profilesHref(tab), { scroll: false });
   const syncPreview = useBudgetSyncPreview();
   const previewPlan = syncPreview.open?.plan ?? null;
   const previewItems = previewPlan && syncPreviewItems(previewPlan);
-  // Retirement tab's "view without activating" pick, shared by its two halves.
-  const [viewingRetirementProfileId, setViewingRetirementProfileId] = useState<
-    number | null
-  >(null);
-  // The tab needs the resolved id, as the manager highlights rows.
-  const { data: retirementProfilesForResolve } =
-    trpc.retirement.retirementProfiles.list.useQuery();
-  const [activeRetirementProfileId] = useActiveRetirementProfile();
-  const { profileId: resolvedViewingRetirementProfileId } =
-    useEffectiveProfileId("retirement", {
-      validIds: (retirementProfilesForResolve ?? []).map((p) => p.id),
-      localSelection: viewingRetirementProfileId,
-      activeProfileId: activeRetirementProfileId,
-    });
   const [showModeManager, setShowModeManager] = useState(false);
   const [addingItemToCategory, setAddingItemToCategory] = useState<
     string | null
@@ -218,6 +149,7 @@ export function BudgetContent({
     cols,
     columnMonths,
     isWeighted,
+    payNotes,
     payrollBreakdowns,
     matchContribution,
     allColumnResults,
@@ -288,7 +220,7 @@ export function BudgetContent({
       />
     );
   }
-  if (!summary.data?.result && section === "budget") {
+  if (!summary.data?.result) {
     return (
       <div>
         <PageHeader title="Budget" />
@@ -347,225 +279,103 @@ export function BudgetContent({
   return (
     <BudgetPageContext.Provider value={pageCtxValue}>
       <div>
-        {section === "budget" ? (
-          <>
-            <PageHeader
-              title="Budget"
-              subtitle={
-                <>
-                  Spends the take-home pay your Salary and Contribution profiles
-                  produce; Savings allocates what&rsquo;s left.{" "}
-                  <Link
-                    href="/profiles"
-                    className="text-blue-600 hover:underline dark:text-blue-400"
-                  >
-                    Salary, Contribution, Savings and Retirement profiles
-                  </Link>{" "}
-                  have their own page.
-                </>
-              }
-            >
-              <EditLockToggle
-                locked={!editMode}
-                onToggle={toggleEditMode}
-                disabled={!canEdit || updateBatch.isPending}
-              />
-            </PageHeader>
-            {/* How this budget feeds the retirement projection. */}
-            <BudgetRetirementNote />
-          </>
-        ) : (
-          <>
-            <PageHeader
-              title="Profiles"
-              subtitle="Each profile is its own world — the header picks which one is active, and a Plan saves a set of them. Pick a profile here to edit it; Make active switches it everywhere."
-            />
-            {/* Tabs follow the dependency chain (docs/DESIGN.md "Lever Order"):
-                Salary, Contributions, Budget, Savings; Retirement and What-If
-                consume them, so they come last. */}
-            <div className="mb-4 flex items-center justify-between border-b">
-              <Tabs
-                look="underline-xs"
-                value={profileTab}
-                onChange={setActiveTab}
-                tabs={PROFILE_TABS.filter(
-                  (t) => t.key !== "savings" || hasPermission(user, "savings"),
-                ).map((t) => ({ value: t.key, label: t.label }))}
-              />
-              {/* One padlock locks every profile tab (EDIT_LOCK_KEYS.profileEditLocked); on
-                  Retirement, the growth card's scenario gate (an admin's too) opens it. */}
-              {activeTab !== "whatif" && activeTab !== "plans" && (
-                <EditLockToggle
-                  locked={!editMode}
-                  onToggle={toggleEditMode}
-                  disabled={
-                    activeTab === "savings"
-                      ? !hasPermission(user, "savings")
-                      : activeTab === "retirement"
-                        ? !hasPermission(user, "scenario")
-                        : !hasPermission(user, "contributionProfile")
-                  }
-                />
-              )}
-            </div>
-          </>
-        )}
+        <PageHeader
+          title="Budget"
+          subtitle={
+            <>
+              Spends the take-home pay your Salary and Contribution profiles
+              produce; Savings allocates what&rsquo;s left.{" "}
+              <Link
+                href="/profiles"
+                className="text-blue-600 hover:underline dark:text-blue-400"
+              >
+                Salary, Contribution, Savings and Retirement profiles
+              </Link>{" "}
+              have their own page.
+            </>
+          }
+        >
+          <ProfileLockToggle
+            locked={!editMode}
+            onToggle={toggleEditMode}
+            disabled={!canEdit || updateBatch.isPending}
+          />
+        </PageHeader>
+        <StoredDataNotes notes={payNotes} />
+        <BudgetRetirementNote />
 
-        {activeTab === "budget" && (
-          <CardBoundary title="Budget Profiles">
-            <BudgetSummaryBar
-              profileDisplay={{
-                profileName: profile?.name ?? null,
-                activeProfileName: activeProfile?.name ?? null,
-                isViewingNonActive,
-                onActivate:
-                  profile?.id != null
-                    ? () => handleActivateBudgetProfile(profile.id!)
-                    : undefined,
-              }}
-              columnDisplay={{
-                isWeighted,
-                columnMonths,
-                allColumnResults: allColumnResults as ColumnResult[] | null,
-                payrollBreakdowns,
-                sinkingFunds,
-              }}
-              syncErrors={{
-                saveError: updateBatch.error,
-                pullError: syncFromApi.error,
-                pushError: syncToApi.error,
-              }}
-              syncActions={{
-                isPulling: syncFromApi.isPending,
-                isPushing: syncToApi.isPending,
-                onPullFromApi: () => syncPreview.show("pull"),
-                onOpenPushPreview: () => syncPreview.show("push"),
-              }}
-              unsavedCount={editDrafts.size}
-              onToggleModeManager={() => setShowModeManager(!showModeManager)}
-              isSavingBatch={updateBatch.isPending}
-            />
+        <CardBoundary title="Budget Profiles">
+          <BudgetSummaryBar
+            profileDisplay={{
+              profileName: profile?.name ?? null,
+              activeProfileName: activeProfile?.name ?? null,
+              isViewingNonActive,
+              onActivate:
+                profile?.id != null
+                  ? () => handleActivateBudgetProfile(profile.id!)
+                  : undefined,
+            }}
+            columnDisplay={{
+              isWeighted,
+              columnMonths,
+              allColumnResults: allColumnResults as ColumnResult[] | null,
+              payrollBreakdowns,
+              sinkingFunds,
+            }}
+            syncErrors={{
+              saveError: updateBatch.error,
+              pullError: syncFromApi.error,
+              pushError: syncToApi.error,
+            }}
+            syncActions={{
+              isPulling: syncFromApi.isPending,
+              isPushing: syncToApi.isPending,
+              onPullFromApi: () => syncPreview.show("pull"),
+              onOpenPushPreview: () => syncPreview.show("push"),
+            }}
+            unsavedCount={editDrafts.size}
+            onToggleModeManager={() => setShowModeManager(!showModeManager)}
+            isSavingBatch={updateBatch.isPending}
+          />
 
-            <ExtraPaycheckBudgetNote />
+          <ExtraPaycheckBudgetNote />
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_1fr]">
-              <BudgetProfileList
-                profiles={allProfiles ?? []}
-                displayProfileId={displayProfileId}
-                apiService={apiService}
-                apiLink={apiActualsData}
-                onSelectProfile={setViewingProfileId}
-              />
-
-              <BudgetDetailPanel
-                showModeManager={showModeManager}
-                isWeighted={isWeighted}
-                allColumnResults={allColumnResults as ColumnResult[] | null}
-                setActiveColumn={setActiveColumn}
-                payrollBreakdowns={payrollBreakdowns}
-                columnMonths={columnMonths}
-                sinkingFunds={sinkingFunds}
-                profile={profile}
-                columnMutations={{
-                  renameColumn,
-                  removeColumn,
-                  addColumn,
-                  updateColumnMonths,
-                }}
-                layout={{ effectiveNameColWidth, onResizeStart, sentinelRef }}
-                visibleCategories={visibleCategories}
-                hasMoreCategories={hasMoreCategories}
-                categoryNames={categoryNames}
-                getCatTotals={getCatTotals}
-                apiActualsMap={apiActualsMap}
-                rowHandlers={rowHandlers}
-                categoryMap={categoryMap}
-                createItem={createItem}
-              />
-            </div>
-          </CardBoundary>
-        )}
-
-        {activeTab === "salary" && (
-          <CardBoundary title="Salary Profiles">
-            <SalaryProfileManager
-              canEdit={hasPermission(user, "contributionProfile")}
-              locked={!editMode}
-            />
-          </CardBoundary>
-        )}
-
-        {activeTab === "contributions" && (
-          <CardBoundary title="Contribution Profiles">
-            <ContributionProfileManager
-              canEdit={hasPermission(user, "contributionProfile")}
-              locked={!editMode}
-            />
-          </CardBoundary>
-        )}
-
-        {activeTab === "plans" && (
-          <CardBoundary title="Plans">
-            <ComparePlans />
-          </CardBoundary>
-        )}
-
-        {activeTab === "whatif" && (
-          <CardBoundary title="What-If">
-            <WhatIfTab
-              canDuplicateProfile={canEdit}
-              // Creating a Plan is settings.scenarios.create — scenarioProcedure,
-              // a different permission from the Budget page's own gate.
-              canCreatePlan={hasPermission(user, "scenario")}
-              // paycheck.deductions.create / contribution.accounts.create are
-              // adminProcedure — a stricter gate than either permission above.
-              canManagePaycheck={isAdmin(user)}
-            />
-          </CardBoundary>
-        )}
-
-        {activeTab === "savings" && hasPermission(user, "savings") && (
-          <CardBoundary title="Savings Profiles">
-            {allProfiles?.length === 0 && (
-              <BudgetEmptyState onSelectProfile={setViewingProfileId} />
-            )}
-            <SavingsAllocationPanel
-              canEdit={hasPermission(user, "savings")}
-              locked={!editMode}
-              viewingProfileId={displayProfileId}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
+            <BudgetProfileList
+              profiles={allProfiles ?? []}
+              displayProfileId={displayProfileId}
+              apiService={apiService}
+              apiLink={apiActualsData}
               onSelectProfile={setViewingProfileId}
-              onActivateProfile={handleActivateBudgetProfile}
-              livePoolEstimate={
-                isWeighted && columnMonths && allColumnResults
-                  ? allColumnResults.reduce(
-                      (sum, r, i) =>
-                        sum +
-                        ((payrollBreakdowns[i]?.netMonthly ?? 0) -
-                          r.totalMonthly) *
-                          (columnMonths[i] ?? 0),
-                      0,
-                    ) / 12
-                  : allColumnResults?.[activeColumn] != null
-                    ? (payrollBreakdowns[activeColumn]?.netMonthly ?? 0) -
-                      allColumnResults[activeColumn]!.totalMonthly
-                    : null
-              }
-              livePoolColumnLabel={isWeighted ? "Blended" : cols[activeColumn]}
             />
-          </CardBoundary>
-        )}
 
-        {activeTab === "retirement" && (
-          <RetirementProfileManager
-            viewingProfileId={viewingRetirementProfileId}
-            onViewingProfileChange={setViewingRetirementProfileId}
-          >
-            <RetirementProfileTab
-              profileId={resolvedViewingRetirementProfileId}
-              locked={!editMode}
+            <BudgetDetailPanel
+              showModeManager={showModeManager}
+              isWeighted={isWeighted}
+              allColumnResults={allColumnResults as ColumnResult[] | null}
+              setActiveColumn={setActiveColumn}
+              payrollBreakdowns={payrollBreakdowns}
+              columnMonths={columnMonths}
+              sinkingFunds={sinkingFunds}
+              profile={profile}
+              columnMutations={{
+                renameColumn,
+                removeColumn,
+                addColumn,
+                updateColumnMonths,
+              }}
+              layout={{ effectiveNameColWidth, onResizeStart, sentinelRef }}
+              visibleCategories={visibleCategories}
+              hasMoreCategories={hasMoreCategories}
+              categoryNames={categoryNames}
+              getCatTotals={getCatTotals}
+              apiActualsMap={apiActualsMap}
+              rowHandlers={rowHandlers}
+              categoryMap={categoryMap}
+              createItem={createItem}
             />
-          </RetirementProfileManager>
-        )}
+          </div>
+        </CardBoundary>
 
         {syncPreview.open?.direction === "push" && (
           <BudgetPushYnabModal

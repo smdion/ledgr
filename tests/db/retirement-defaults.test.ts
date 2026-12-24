@@ -5,16 +5,10 @@
  */
 import { describe, it, expect } from "vitest";
 import { getTableColumns, type AnyColumn } from "drizzle-orm";
-import {
-  retirementScenarios,
-  retirementSettings,
-} from "@/lib/db/pg/retirement";
+import { retirementSettings } from "@/lib/db/pg/retirement";
 import { retirementSettings as sqliteRetirementSettings } from "@/lib/db/sqlite/retirement";
 import { strategyParamFields } from "@/lib/config/withdrawal-strategies";
-import {
-  DEFAULT_ROTH_BRACKET_TARGET,
-  DEFAULT_TAX_RATE_BROKERAGE,
-} from "@/lib/constants";
+import { DEFAULT_ROTH_BRACKET_TARGET } from "@/lib/constants";
 
 function columnDefault(column: AnyColumn): unknown {
   const value: unknown = column.default;
@@ -40,11 +34,5 @@ describe("retirement schema defaults", () => {
       expect(columnDefault(table.rothBracketTarget)).toBe(
         DEFAULT_ROTH_BRACKET_TARGET,
       );
-  });
-
-  it("a scenario's brokerage rate defaults to DEFAULT_TAX_RATE_BROKERAGE", () => {
-    expect(
-      columnDefault(retirementScenarios.distributionTaxRateBrokerage),
-    ).toBe(DEFAULT_TAX_RATE_BROKERAGE);
   });
 });

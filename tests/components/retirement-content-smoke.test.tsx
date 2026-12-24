@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import {
   holdMutation,
   resetTrpcMock,
@@ -12,8 +13,12 @@ import {
 // appear (rendered via the mocked ProjectionCard), and tab switching works.
 // Child components are stubbed so we don't pull in recharts or hit the engine.
 
+const projection = vi.hoisted(() => ({ throws: false }));
 vi.mock("@/components/retirement-projection", () => ({
-  ProjectionCard: () => <div data-testid="projection-card" />,
+  ProjectionCard: ({ profile }: { profile?: ReactNode }) => {
+    if (projection.throws) throw new Error("projection render");
+    return <div data-testid="projection-card">{profile}</div>;
+  },
 }));
 
 vi.mock("@/components/retirement-projection/withdrawal-comparison", () => ({
@@ -45,12 +50,6 @@ vi.mock("@/components/retirement/profile-settings-band", () => ({
 
 vi.mock("@/lib/hooks/use-active-retirement-profile", () => ({
   useActiveRetirementProfile: () => [null, vi.fn()],
-}));
-
-vi.mock("@/components/dashboard/utils", () => ({
-  CardBoundary: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
 }));
 
 vi.mock("@/components/ui/card", () => ({
@@ -127,7 +126,6 @@ const mockSettings = {
   salaryAnnualIncrease: "0.03",
   salaryCap: null,
   withdrawalStrategy: "fixed",
-  withdrawalRate: "0.04",
   filingStatus: "single",
   spendingRaise: "0.03",
 };
@@ -240,6 +238,42 @@ describe("RetirementContent smoke", () => {
     setQueryState("growthModel.get", { isError: true, error: new Error("x") });
     render(<RetirementContent />);
     expect(screen.getByTestId("projection-card")).toBeInTheDocument();
+    // The Profile panel sits inside the projection, under its headline cards.
+    expect(
+      within(screen.getByTestId("projection-card")).getByTestId(
+        "profile-settings-band",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the Profile panel when the projection fails to render", async () => {
+    const { RetirementContent } =
+      await import("@/app/(dashboard)/retirement/retirement-content");
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    projection.throws = true;
+    try {
+      const { rerender } = render(<RetirementContent />);
+      expect(screen.queryByTestId("projection-card")).toBeNull();
+      expect(
+        screen.getByText("This card encountered an error"),
+      ).toBeInTheDocument();
+      expect(screen.getByTestId("profile-settings-band")).toBeInTheDocument();
+      // A saved setting reloads the profile's settings: the projection tries again.
+      projection.throws = false;
+      const saved: unknown = {
+        ...mockProjectionData,
+        settings: { ...mockProjectionData.settings },
+      };
+      setQuery(
+        "projection.getProjectionMetadata",
+        saved as MockOutput<"projection.getProjectionMetadata">,
+      );
+      rerender(<RetirementContent />);
+      expect(screen.getByTestId("projection-card")).toBeInTheDocument();
+    } finally {
+      projection.throws = false;
+      quiet.mockRestore();
+    }
   });
 
   it("renders the 3 main tabs", async () => {

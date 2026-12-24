@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
-import { eq, asc, and } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
@@ -22,8 +22,12 @@ import { lockFirstRetirementProfile } from "@/server/services/profiles/first-ret
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
 import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { speculativeJobValues } from "@/server/data/jobs";
-import { firstRow } from "@/lib/utils/first-row";
+import { writtenRow } from "@/server/data/written-row";
 import { latchOnboardingFlag } from "@/server/data/first-run";
+import {
+  netPayInputChanged,
+  renewedAfter,
+} from "@/server/services/paycheck/net-pay-renewal";
 
 // --- Zod schemas ---
 
@@ -52,13 +56,10 @@ export const peopleProcedures = {
       .input(personInput)
       .mutation(async ({ ctx, input }) => {
         return ctx.db.transaction(async (tx) => {
-          if (input.isPrimaryUser) await lockPeopleRows(tx);
+          await lockPeopleRows(tx);
           // Resolved BEFORE inserting the new person: existing retirement_profile
           // rows are cloned from these people, never from the new one.
-          const existingPeople = await tx
-            .select()
-            .from(schema.people)
-            .orderBy(asc(schema.people.id));
+          const existingPeople = await getAllPeople(tx);
           const primaryPerson = getPrimaryPerson(existingPeople);
 
           const person = await tx
@@ -70,7 +71,7 @@ export const peopleProcedures = {
             await clearOtherPrimaryPeople(tx, person.id);
           await latchOnboardingFlag(tx);
           // Provision the speculative-job peg with the person, inserted directly (not
-          // via jobs.create) to skip materializeExtraPaycheckSavings.
+          // via jobs.create) to skip the extra-paycheck rebuild.
           await tx
             .insert(schema.jobs)
             .values(speculativeJobValues(person.id, ctx.scope.asOf));
@@ -95,20 +96,22 @@ export const peopleProcedures = {
     /** Saves a person; marked primary, they replace the primary person. */
     update: adminProcedure
       .input(updateInputOf(personInput))
-      .mutation(({ ctx, input: { id, ...data } }) =>
-        ctx.db.transaction(async (tx) => {
-          if (data.isPrimaryUser) await lockPeopleRows(tx);
+      .mutation(async ({ ctx, input: { id, ...data } }) => {
+        const saved = await ctx.db.transaction(async (tx) => {
+          if (data.isPrimaryUser !== undefined) await lockPeopleRows(tx);
           const person = await tx
             .update(schema.people)
             .set(data)
             .where(eq(schema.people.id, id))
             .returning()
-            .then(firstRow);
-          if (data.isPrimaryUser && person)
-            await clearOtherPrimaryPeople(tx, person.id);
+            .then(writtenRow("Person"));
+          if (data.isPrimaryUser) await clearOtherPrimaryPeople(tx, person.id);
           return person;
-        }),
-      ),
+        });
+        // A birth date sets catch-up limits, which can cap a contribution.
+        await netPayInputChanged(ctx);
+        return saved;
+      }),
     /**
      * Stores (or with null clears) a person's spouse on the household's joint return: one pair,
      * each row naming the other; linking replaces any earlier pair. Returns everyone.
@@ -120,8 +123,9 @@ export const peopleProcedures = {
           spousePersonId: zId.nullable(),
         }),
       )
+      // The pair on a married return shares one family HSA limit, which can cap a contribution.
       .mutation(({ ctx, input: { id, spousePersonId } }) =>
-        storeSpousePair(ctx.db, id, spousePersonId),
+        renewedAfter(ctx, storeSpousePair(ctx.db, id, spousePersonId)),
       ),
     /** This year's return status, the active Retirement Profile's, and who files a one-person
      *  return (null: the primary person). */
@@ -152,15 +156,6 @@ export const peopleProcedures = {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
             message: `They own ${owned.map((d) => d.name).join(", ")} on Liabilities — make it joint, reassign or delete it first`,
-          });
-        // The household's own retirement settings live on the primary
-        // person's rows: someone else must be primary first.
-        const everyone = await ctx.db.select().from(schema.people);
-        if (everyone.length > 1 && getPrimaryPerson(everyone)?.id === input.id)
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message:
-              "They're the primary person — make someone else primary first",
           });
         // A real job or recorded Roth basis is history: block with a
         // clear reason rather than the foreign-key error.
@@ -209,6 +204,18 @@ export const peopleProcedures = {
           );
           // Deleting them unlinks their spouse's row too (ON DELETE SET NULL).
           await lockPeopleRows(tx);
+          // The household's own retirement settings live on the primary person's rows: someone
+          // else must be primary first. Read under the lock a save that changes the mark takes.
+          const everyone = await tx.select().from(schema.people);
+          if (
+            everyone.length > 1 &&
+            getPrimaryPerson(everyone)?.id === input.id
+          )
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message:
+                "They're the primary person — make someone else primary first",
+            });
           // Their per-profile retirement rows and changes by year are
           // settings about them, not history: they go with them.
           await tx

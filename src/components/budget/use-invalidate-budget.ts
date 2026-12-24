@@ -12,6 +12,7 @@ export function useInvalidateBudget(): {
   invalidateSummary: () => void;
   invalidateSummaryAndProfiles: () => void;
   invalidateProfiles: () => void;
+  invalidateColumnReaders: () => void;
   invalidateSummaryAndContributions: () => void;
 } {
   const utils = trpc.useUtils();
@@ -36,6 +37,14 @@ export function useInvalidateBudget(): {
     utils.budget.listProfileChoices.invalidate();
   }, [utils, invalidateSummary]);
 
+  // Every server read of the saved active column (budget_active_column).
+  const invalidateColumnReaders = useCallback(() => {
+    invalidateSummary();
+    utils.retirement.invalidate();
+    utils.projection.invalidate();
+    utils.netWorth.invalidate();
+  }, [utils, invalidateSummary]);
+
   // Linked-item amount edits write contribution_accounts, read by many
   // routers; bust them all so the edit shows everywhere.
   const invalidateSummaryAndContributions = useCallback(() => {
@@ -52,6 +61,7 @@ export function useInvalidateBudget(): {
     invalidateSummary,
     invalidateSummaryAndProfiles,
     invalidateProfiles,
+    invalidateColumnReaders,
     invalidateSummaryAndContributions,
   };
 }

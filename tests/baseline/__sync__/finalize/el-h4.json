@@ -19,8 +19,7 @@
      "lifetimeContributions": "60000",
      "lifetimeMatch": "10000",
      "isCurrentYear": false,
-     "isFinalized": true,
-     "isImmutable": true
+     "isFinalized": true
     },
     {
      "id": 2,
@@ -39,8 +38,7 @@
      "lifetimeContributions": "36000",
      "lifetimeMatch": "6000",
      "isCurrentYear": false,
-     "isFinalized": true,
-     "isImmutable": true
+     "isFinalized": true
     },
     {
      "id": 3,
@@ -59,8 +57,7 @@
      "lifetimeContributions": "96000",
      "lifetimeMatch": "16000",
      "isCurrentYear": false,
-     "isFinalized": true,
-     "isImmutable": true
+     "isFinalized": true
     },
     {
      "id": 4,
@@ -79,8 +76,7 @@
      "lifetimeContributions": "60000",
      "lifetimeMatch": "10000",
      "isCurrentYear": true,
-     "isFinalized": false,
-     "isImmutable": false
+     "isFinalized": false
     },
     {
      "id": 5,
@@ -99,8 +95,7 @@
      "lifetimeContributions": "36000",
      "lifetimeMatch": "6000",
      "isCurrentYear": true,
-     "isFinalized": false,
-     "isImmutable": false
+     "isFinalized": false
     },
     {
      "id": 6,
@@ -119,8 +114,7 @@
      "lifetimeContributions": "96000",
      "lifetimeMatch": "16000",
      "isCurrentYear": true,
-     "isFinalized": false,
-     "isImmutable": false
+     "isFinalized": false
     }
    ],
    "replacedOrRemoved": 0
@@ -262,6 +256,259 @@
   }
  },
  "2026": {
-  "$threw": "No salary data exists for 2026 yet. Record it on the Historical page (or complete the active Salary Profile's entries for the current year) before finalizing."
+  "annual_performance": {
+   "written": [
+    {
+     "id": 10,
+     "year": 2027,
+     "category": "Brokerage",
+     "beginningBalance": "900000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "900000",
+     "annualReturnPct": null,
+     "employerContributions": "0",
+     "distributions": "0",
+     "fees": "0",
+     "rollovers": "0",
+     "lifetimeGains": "30000",
+     "lifetimeContributions": "60000",
+     "lifetimeMatch": "10000",
+     "isCurrentYear": true,
+     "isFinalized": false
+    },
+    {
+     "id": 11,
+     "year": 2027,
+     "category": "401k/IRA",
+     "beginningBalance": "540000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "540000",
+     "annualReturnPct": null,
+     "employerContributions": "0",
+     "distributions": "0",
+     "fees": "0",
+     "rollovers": "0",
+     "lifetimeGains": "18000",
+     "lifetimeContributions": "36000",
+     "lifetimeMatch": "6000",
+     "isCurrentYear": true,
+     "isFinalized": false
+    },
+    {
+     "id": 12,
+     "year": 2027,
+     "category": "Portfolio",
+     "beginningBalance": "1440000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "1440000",
+     "annualReturnPct": null,
+     "employerContributions": "0",
+     "distributions": "0",
+     "fees": "0",
+     "rollovers": "0",
+     "lifetimeGains": "48000",
+     "lifetimeContributions": "96000",
+     "lifetimeMatch": "16000",
+     "isCurrentYear": true,
+     "isFinalized": false
+    },
+    {
+     "id": 4,
+     "year": 2026,
+     "category": "Brokerage",
+     "beginningBalance": "900000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "900000",
+     "annualReturnPct": "0",
+     "employerContributions": "0",
+     "distributions": "0",
+     "fees": "0",
+     "rollovers": "0",
+     "lifetimeGains": "30000",
+     "lifetimeContributions": "60000",
+     "lifetimeMatch": "10000",
+     "isCurrentYear": false,
+     "isFinalized": true
+    },
+    {
+     "id": 5,
+     "year": 2026,
+     "category": "401k/IRA",
+     "beginningBalance": "540000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "540000",
+     "annualReturnPct": "0",
+     "employerContributions": "0",
+     "distributions": "0",
+     "fees": "0",
+     "rollovers": "0",
+     "lifetimeGains": "18000",
+     "lifetimeContributions": "36000",
+     "lifetimeMatch": "6000",
+     "isCurrentYear": false,
+     "isFinalized": true
+    },
+    {
+     "id": 6,
+     "year": 2026,
+     "category": "Portfolio",
+     "beginningBalance": "1440000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "1440000",
+     "annualReturnPct": "0",
+     "employerContributions": "0",
+     "distributions": "0",
+     "fees": "0",
+     "rollovers": "0",
+     "lifetimeGains": "48000",
+     "lifetimeContributions": "96000",
+     "lifetimeMatch": "16000",
+     "isCurrentYear": false,
+     "isFinalized": true
+    }
+   ],
+   "replacedOrRemoved": 3
+  },
+  "account_performance": {
+   "written": [
+    {
+     "id": 3,
+     "year": 2026,
+     "institution": "Index Funds Brokerage",
+     "accountLabel": "Rowan Brokerage (Index Funds Brokerage)",
+     "ownerPersonId": 1,
+     "beginningBalance": "900000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "900000",
+     "annualReturnPct": null,
+     "employerContributions": "0",
+     "fees": "0",
+     "distributions": "0",
+     "rollovers": "0",
+     "parentCategory": "Retirement",
+     "isActive": true,
+     "isFinalized": true,
+     "performanceAccountId": 1,
+     "note": null,
+     "estimatedFields": [],
+     "acceptedChecks": {}
+    },
+    {
+     "id": 4,
+     "year": 2026,
+     "institution": "Index Funds IRA",
+     "accountLabel": "Rowan IRA (Index Funds IRA)",
+     "ownerPersonId": 1,
+     "beginningBalance": "540000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "540000",
+     "annualReturnPct": null,
+     "employerContributions": "0",
+     "fees": "0",
+     "distributions": "0",
+     "rollovers": "0",
+     "parentCategory": "Retirement",
+     "isActive": true,
+     "isFinalized": true,
+     "performanceAccountId": 2,
+     "note": null,
+     "estimatedFields": [],
+     "acceptedChecks": {}
+    },
+    {
+     "id": 5,
+     "year": 2027,
+     "institution": "Index Funds Brokerage",
+     "accountLabel": "Rowan Brokerage (Index Funds Brokerage)",
+     "ownerPersonId": 1,
+     "beginningBalance": "900000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "900000",
+     "annualReturnPct": null,
+     "employerContributions": "0",
+     "fees": "0",
+     "distributions": "0",
+     "rollovers": "0",
+     "parentCategory": "Retirement",
+     "isActive": true,
+     "isFinalized": false,
+     "performanceAccountId": 1,
+     "note": null,
+     "estimatedFields": [],
+     "acceptedChecks": {}
+    },
+    {
+     "id": 6,
+     "year": 2027,
+     "institution": "Index Funds IRA",
+     "accountLabel": "Rowan IRA (Index Funds IRA)",
+     "ownerPersonId": 1,
+     "beginningBalance": "540000",
+     "totalContributions": "0",
+     "yearlyGainLoss": "0",
+     "endingBalance": "540000",
+     "annualReturnPct": null,
+     "employerContributions": "0",
+     "fees": "0",
+     "distributions": "0",
+     "rollovers": "0",
+     "parentCategory": "Retirement",
+     "isActive": true,
+     "isFinalized": false,
+     "performanceAccountId": 2,
+     "note": null,
+     "estimatedFields": [],
+     "acceptedChecks": {}
+    }
+   ],
+   "replacedOrRemoved": 2
+  },
+  "net_worth_annual": {
+   "written": [
+    {
+     "id": 2,
+     "yearEndDate": "2026-12-31",
+     "grossIncome": null,
+     "combinedAgi": "0",
+     "ssaEarnings": null,
+     "effectiveTaxRate": null,
+     "taxesPaid": null,
+     "cash": "0",
+     "houseValue": "0",
+     "retirementTotal": "0",
+     "hsa": "0",
+     "ltBrokerage": "0",
+     "espp": "0",
+     "rBrokerage": "0",
+     "otherAssets": "0",
+     "mortgageBalance": "0",
+     "otherLiabilities": "0",
+     "taxFreeTotal": "0",
+     "taxDeferredTotal": "0",
+     "portfolioTotal": "1440000",
+     "propertyTaxes": null,
+     "fiTarget": "1500000",
+     "fiSpending": "todays_budget",
+     "portfolioByTaxLocation": {
+      "retirement": {
+       "afterTax": 1000000,
+       "preTax": 500000,
+       "taxFree": 100000
+      },
+      "portfolio": {}
+     }
+    }
+   ],
+   "replacedOrRemoved": 0
+  }
  }
 }

@@ -75,6 +75,41 @@ describe("LinkedBalanceCard load", () => {
   });
 });
 
+describe("LinkedBalanceCard since the snapshot", () => {
+  it("shows the summary's change, with its sign", () => {
+    setQuery("investments.getCurrentBalances", {
+      target: "2026-11-05",
+      snapshotDate: "2026-11-01",
+      summary: { total: 1048.92, sinceSnapshot: -48.92 },
+      feeds: [],
+      balances: [
+        {
+          key: "a",
+          feedIds: [],
+          performanceAccountId: 4,
+          snapshot: 1097.84,
+          current: 1048.92,
+          noSnapshot: false,
+          source: "reported",
+          market: false,
+          move: null,
+          noHoldings: null,
+        },
+      ],
+      movement: [],
+      closeReports: [],
+      unpricedMoves: [],
+    });
+    render(
+      <TooltipProvider>
+        <LinkedBalanceCard />
+      </TooltipProvider>,
+    );
+    expect(screen.getByText("−$48.92")).toHaveClass("text-red-600");
+    expect(screen.getByText(/since your Nov 1 snapshot/)).toBeInTheDocument();
+  });
+});
+
 describe("LinkedBalanceCard daily change notes", () => {
   it("names the missing reports, keeps 'not in yet' for the latest close's, and sums the gap", () => {
     setQuery("investments.getCurrentBalances", {

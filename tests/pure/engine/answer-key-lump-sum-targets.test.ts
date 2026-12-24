@@ -21,6 +21,7 @@ import { resolveLumpSums } from "@/lib/pure/engine/lump-sum-targets";
 import { lumpSumTargetOf } from "@/lib/pure/engine/lump-sum-targets";
 import { toSimpleTaxMode } from "@/lib/pure/tax/simple-tax-mode";
 import { acct, household } from "../fixtures/two-person-household";
+import { noteTexts } from "../../helpers/note-texts";
 import type {
   ProjectionContext,
   ProjectionLoopState,
@@ -261,7 +262,9 @@ describe("answer key: a lump sum's account part through the engine", () => {
       { row: rows[0]!.balance, hsa: year.balanceByTaxType.hsa },
       { row: 5_000, hsa: 5_000 },
     );
-    expect(result.warnings.filter((w) => w.includes("lump sum"))).toEqual([]);
+    expect(
+      noteTexts(result.warnings).filter((w) => w.includes("lump sum")),
+    ).toEqual([]);
   });
 });
 

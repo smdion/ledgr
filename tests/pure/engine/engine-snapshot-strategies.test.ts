@@ -3,7 +3,7 @@
  *
  * Behavior baseline (v0.10.0): before this file only Guyton-Klinger had
  * engine-snapshot fixtures (engine-snapshot.test.ts, fixtures 32-35 and
- * others), and Fixed Real runs in every fixture that sets no strategy. The
+ * others), and Fixed runs in every fixture that sets no strategy. The
  * seven strategies below ran through the engine nowhere a snapshot could
  * see them. Each test here PINS CURRENT BEHAVIOR, bugs included (the
  * strategy audit's G4, N1 and N2 among them): the snapshot records what
@@ -187,7 +187,7 @@ describe("engine snapshots by withdrawal strategy (pins current behavior)", () =
     expect(path).toMatchSnapshot();
   });
 
-  it("each strategy's path differs from Fixed Real's", () => {
+  it("each strategy's path differs from Fixed's", () => {
     const fixed = strategyPath(retiree("fixed")).years;
     for (const strategy of STRATEGIES)
       expect(strategyPath(retiree(strategy)).years, strategy).not.toEqual(

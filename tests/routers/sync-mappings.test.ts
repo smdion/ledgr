@@ -67,6 +67,10 @@ describe("sync mappings — basic operations", () => {
   });
 
   describe("updateAccountMappings", () => {
+    beforeEach(() => {
+      mockGetApiConnection.mockResolvedValue({ accountMappings: [] });
+    });
+
     it("mapping a home's value chooses it once; after that the choice stands", async () => {
       const loan = db
         .insert(schema.mortgageLoans)
@@ -108,6 +112,13 @@ describe("sync mappings — basic operations", () => {
       mockGetApiConnection.mockResolvedValue({ accountMappings: mappings });
       await caller.sync.updateAccountMappings({ service: "ynab", mappings });
       expect(choice()).toBe("purchase");
+    });
+
+    it("refuses, naming the missing connection, when there is none to save them on", async () => {
+      mockGetApiConnection.mockResolvedValueOnce(null);
+      await expect(
+        caller.sync.updateAccountMappings({ service: "ynab", mappings: [] }),
+      ).rejects.toThrow("No YNAB connection is set up.");
     });
 
     it("succeeds with empty mappings array", async () => {
@@ -608,7 +619,7 @@ describe("sync mappings — createAssetAndMap", () => {
         syncDirection: "pull",
       }),
     ).rejects.toMatchObject({
-      code: "NOT_FOUND",
+      code: "PRECONDITION_FAILED",
       message:
         "No Actual Budget connection is set up. Save its credentials in Settings → Integrations first.",
     });

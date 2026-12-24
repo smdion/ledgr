@@ -13,9 +13,14 @@ export const YEAR_ADJUSTMENT_GAPS = [
 ] as const;
 export type YearAdjustmentGap = (typeof YEAR_ADJUSTMENT_GAPS)[number];
 
-/** Why the FI projection leaves a purchase year's net cash out of its balances, spelled as the
- *  engine's reason for an uncharged one-time expense. */
-export type LargePurchaseLeftOut = "retirementYear" | "outsideProjection";
+/** Each stored large purchase field a query reads as the nearest value a save takes. */
+export type LargePurchaseReadField =
+  | "purchasePrice"
+  | "downPaymentPercent"
+  | "loanRate"
+  | "loanTermYears"
+  | "ongoingMonthlyCost"
+  | "saleProceeds";
 
 export type RelocationReason =
   | {
@@ -25,25 +30,30 @@ export type RelocationReason =
     }
   | { kind: "year-adjustment-gap"; year: number; gap: YearAdjustmentGap }
   | { kind: "fi-not-reached-by-retirement" }
+  /** A purchase year past the projection's last year: its net cash is in no balance. */
   | {
       kind: "large-purchase-left-out";
       names: string[];
       year: number;
       net: number;
-      why: LargePurchaseLeftOut;
-    };
+    }
+  /** A purchase dated before a move: that move doesn't buy it. */
+  | {
+      kind: "large-purchase-before-move";
+      name: string;
+      year: number;
+      moveYear: number;
+    }
+  /** A stored purchase field outside what a save takes, read as `read`. */
+  | {
+      kind: "large-purchase-field-read";
+      name: string;
+      field: LargePurchaseReadField;
+      stored: number;
+      read: number;
+    }
+  /** A financed purchase with no loan term: paid in full in its year. */
+  | { kind: "large-purchase-no-loan-term"; name: string; year: number };
 
-/** A reason's identity: the card and the FI projection can each send one fact. */
-export function relocationReasonKey(reason: RelocationReason): string {
-  switch (reason.kind) {
-    case "typed-amount-below-zero":
-      return `${reason.kind}:${reason.side}:${reason.monthly}`;
-    case "year-adjustment-gap":
-      return `${reason.kind}:${reason.year}:${reason.gap}`;
-    case "fi-not-reached-by-retirement":
-      return reason.kind;
-    // A purchase's name is typed text, so it is quoted whole.
-    case "large-purchase-left-out":
-      return `${reason.kind}:${JSON.stringify([reason.names, reason.year, reason.net, reason.why])}`;
-  }
-}
+/** A note the banner lists: a setting's note the server words, or a reason the page words. */
+export type RelocationNote = string | RelocationReason;

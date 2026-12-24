@@ -40,8 +40,6 @@ const Z = 3.89;
 /** Long engine runs: minutes on a loaded runner. */
 const SLOW = 900_000;
 
-const DEFLATE_BY_DATE =
-  'v0.11 Simulation "Decided: deflate each balance by its own date" (decision F3)';
 const SEED_MIX = 'v0.11 Simulation "Mix seed and trial per trial" (verdict D2)';
 
 const mean = (xs: readonly number[]) =>
@@ -221,15 +219,13 @@ describe("answer key: P2, 60/40 at 4%, 30 years", () => {
   // (p25 .364, p50 1.007, p75 2.003) put the density at the median at
   // about .25/(2.003 − 1.007) = .251 or more, so SE ≤ .01409 and the
   // bound is 3.89 √(.01409² + .001²) = ±.0550 × start. Decision F3: the
-  // today's-dollar median is that same figure, the nominal median ÷
-  // 1.03³⁰. Today Ledgr divides by the last row's start-of-year index,
-  // 1.03²⁹ = 2.356566, one year of inflation high (≈ 1.007 × 1.03 = 1.037).
+  // today's-dollar median is that same figure, the nominal median ÷ 1.03³⁰.
   const START = 1_000_000;
   const MEDIAN_TOL = Z * Math.sqrt(0.01409 ** 2 + 0.001 ** 2);
   const nominalMedianReal = () =>
     run().distributions.terminalBalance.median / 1.03 ** 30 / START;
-  it.fails(
-    'sim/K13b [SIM-13] — expected failure until v0.11 Simulation "Decided: deflate each balance by its own date" (decision F3)',
+  it(
+    "sim/K13b [SIM-13] the median end balance in today's dollars, by the date the plan closes",
     () => {
       expect(Math.abs(nominalMedianReal() - 1.007)).toBeLessThanOrEqual(
         MEDIAN_TOL,
@@ -239,21 +235,6 @@ describe("answer key: P2, 60/40 at 4%, 30 years", () => {
         Math.abs(
           run().today.terminalBalance.median -
             run().distributions.terminalBalance.median / 1.03 ** 30,
-        ),
-      ).toBeLessThanOrEqual(0.02);
-    },
-    SLOW,
-  );
-  it(
-    `sim/K13b:today [SIM-13] — today's figure, wrong until ${DEFLATE_BY_DATE}`,
-    () => {
-      expect(Math.abs(nominalMedianReal() - 1.007)).toBeLessThanOrEqual(
-        MEDIAN_TOL,
-      );
-      expect(
-        Math.abs(
-          run().today.terminalBalance.median -
-            run().distributions.terminalBalance.median / 1.03 ** 29,
         ),
       ).toBeLessThanOrEqual(0.02);
     },
@@ -370,10 +351,10 @@ describe("answer key: history replayed through the engine", () => {
 
 describe("behavior baseline: the seeded Simulation and the replay grid", () => {
   // v0.10.x is structure only: no displayed figure may change. These pin
-  // today's output, bugs included (K12's shared trials, K13b's deflator
-  // date), not correctness: the answer-key cases above judge that. Never
-  // re-pin to make one pass; a change is a figure change. Removed by the
-  // v0.11 change that moves them (seed mixing, the deflator date).
+  // today's output, bugs included (K12's shared trials), not correctness:
+  // the answer-key cases above judge that. Never re-pin to make one pass; a
+  // change is a figure change. Removed by the change that moves them (seed
+  // mixing).
   // Recorded on v0.10.0; Node 22.23.2 and 26.13.0 gave identical figures.
   it(
     "baseline: P2, seed 31, n 20,000 succeeds 0.8935 exactly",
@@ -385,18 +366,13 @@ describe("behavior baseline: the seeded Simulation and the replay grid", () => {
         penaltyGap: 0,
         shortfall: 0,
       });
-      // Terminal balances to the cent: nominal, then today's dollars.
+      // Terminal balances to the cent, nominal (sim/K13b judges today's dollars).
       const pins: [string, number, number][] = [
         ["nominal p25", r.distributions.terminalBalance.p25, 899561.0725],
         ["nominal median", r.distributions.terminalBalance.median, 2481552.5],
         ["nominal p75", r.distributions.terminalBalance.p75, 4905161.7075],
         ["nominal p90", r.distributions.terminalBalance.p90, 8229944.555],
         ["nominal mean", r.distributions.terminalBalance.mean, 3568032.1123],
-        ["today p25", r.today.terminalBalance.p25, 381725.4675],
-        ["today median", r.today.terminalBalance.median, 1053037.775],
-        ["today p75", r.today.terminalBalance.p75, 2081487.5275],
-        ["today p90", r.today.terminalBalance.p90, 3492347.036],
-        ["today mean", r.today.terminalBalance.mean, 1514081.4475],
       ];
       for (const [label, got, want] of pins)
         expect(Math.abs(got - want), `${label}: ${got}`).toBeLessThan(0.005);

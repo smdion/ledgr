@@ -17,6 +17,7 @@ import { debtBalance, isOpenDebt } from "@/lib/pure/debts/debt-balance";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import { otherLiabilityParts } from "@/server/services/debts/other-liability-parts";
 import { dropMappingsTo } from "@/server/data/delete-references";
+import { writtenRow } from "@/server/data/written-row";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { personForUpdate } from "@/server/services/household/person-for-update";
 import { definedFields } from "@/lib/utils/defined-fields";
@@ -123,7 +124,9 @@ export const debtsRouter = createTRPCRouter({
         await ctx.db
           .update(schema.debts)
           .set(set)
-          .where(eq(schema.debts.id, id));
+          .where(eq(schema.debts.id, id))
+          .returning()
+          .then(writtenRow("Debt"));
       return { ok: true };
     }),
 
@@ -137,7 +140,9 @@ export const debtsRouter = createTRPCRouter({
       await ctx.db
         .update(schema.debts)
         .set({ paidOffDate: input.date })
-        .where(eq(schema.debts.id, input.id));
+        .where(eq(schema.debts.id, input.id))
+        .returning()
+        .then(writtenRow("Debt"));
       return { ok: true };
     }),
 

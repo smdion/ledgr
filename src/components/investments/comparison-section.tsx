@@ -18,6 +18,7 @@ import {
 } from "recharts";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useYearReturnRanges } from "./use-year-return-ranges";
+import { glidePathMixName } from "@/lib/config/display-labels/glide-path-names";
 import { Card } from "@/components/ui/card";
 import {
   axisProps,
@@ -28,6 +29,7 @@ import {
   yAxisProps,
 } from "@/components/charts/chart-defaults";
 import { CHART_COLORS } from "@/lib/utils/colors";
+import { useToday } from "@/lib/hooks/use-today";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { comparisonSummary } from "./comparison-section.summary";
 import { DEFAULT_BENCHMARK_KEY } from "@/lib/config/benchmarks";
@@ -83,6 +85,17 @@ function chartPoints(
   return points;
 }
 
+/** A year's gap to the primary index, in points. */
+function DiffCell({ diff }: { diff: number | null }) {
+  const tone =
+    diff == null ? "text-faint" : diff >= 0 ? "text-green-600" : "text-red-600";
+  return (
+    <td className={`py-1 text-right ${tone}`}>
+      {diff == null ? "—" : `${diff >= 0 ? "+" : ""}${formatPercent(diff, 1)}`}
+    </td>
+  );
+}
+
 /** The plan's range for a year; amber when the year fell outside it. */
 function RangeCell({
   value,
@@ -108,6 +121,7 @@ function RangeCell({
 }
 
 export function ComparisonSection() {
+  const thisYear = useToday().getFullYear();
   const [fromYear, setFromYear] = useState<number | undefined>(undefined);
   const { data, isLoading } = trpc.investments.computeComparison.useQuery({
     fromYear,
@@ -142,7 +156,6 @@ export function ComparisonSection() {
     );
   }
 
-  const thisYear = new Date().getFullYear();
   const starts = [
     ...(data.defaultFromYear !== null
       ? [{ label: `Since ${data.defaultFromYear}`, year: data.defaultFromYear }]
@@ -302,10 +315,10 @@ export function ComparisonSection() {
                 You vs {primary.label}
               </th>
             )}
-            {plan.presetLabel && (
+            {plan.presetLabel && plan.presetKey && (
               <th
                 className="py-1 text-right font-medium"
-                title={`The middle 90% of one year's return in your Simulation (${plan.presetLabel} mix), at your age that year. It uses that mix and today's assumptions, not your actual holdings then.`}
+                title={`The middle 90% of one year's return in your Simulation (${glidePathMixName(plan.presetLabel, plan.presetKey)}), at your age that year. It uses that mix and today's assumptions, not your actual holdings then.`}
               >
                 Plan&apos;s range
               </th>
@@ -333,19 +346,7 @@ export function ComparisonSection() {
                     {pct(b.years.find((r) => r.year === y.year)?.returnPct)}
                   </td>
                 ))}
-                <td
-                  className={`py-1 text-right ${
-                    diff == null
-                      ? "text-faint"
-                      : diff >= 0
-                        ? "text-green-600"
-                        : "text-red-600"
-                  }`}
-                >
-                  {diff == null
-                    ? "—"
-                    : `${diff >= 0 ? "+" : ""}${formatPercent(diff, 1)}`}
-                </td>
+                {primary && <DiffCell diff={diff} />}
                 {plan.presetLabel && (
                   <RangeCell value={y.returnPct} range={plan.rangeOf(y.year)} />
                 )}

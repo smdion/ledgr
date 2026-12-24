@@ -12,7 +12,8 @@ import {
 import { newMatchedSiblings } from "@/lib/pure/contributions/employer-match";
 import { formatList } from "@/lib/utils/format-list";
 import type { Db, DbOrTx } from "@/lib/db";
-import { getAllPeople } from "@/server/data/people";
+import { listContributionAccounts } from "@/server/data/contribution-accounts";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { readsOf } from "@/server/data/request-scope";
 import { assertWithinIrsLimits } from "./caps";
@@ -58,7 +59,7 @@ export async function refuseNewMatchedSiblings(
   const profileSave = before && after ? { name: null, before, after } : null;
   if (!profileSave && !rowsAfter) return;
   const [accounts, profiles] = await Promise.all([
-    db.select().from(schema.contributionAccounts),
+    listContributionAccounts(db),
     profileSave ? [] : db.select().from(schema.contributionProfiles),
   ]);
   const accountsAfter = accounts.map((a) => ({
@@ -82,7 +83,7 @@ export async function refuseNewMatchedSiblings(
     if (!grown) continue;
     const [performanceAccounts, jobs, people] = await Promise.all([
       listTrackedAccounts(readsOf(db)),
-      db.select().from(schema.jobs),
+      listJobs(db),
       getAllPeople(db),
     ]);
     const names = accountNamesOf({

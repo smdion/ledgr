@@ -12,6 +12,7 @@ import type {
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
 import { onePerson } from "../../fixtures/engine-people";
+import { noteTexts } from "../../helpers/note-texts";
 
 /** Ann and Bo, both 50 in 2026 (born 1976), Ann's Roth IRA all growth. */
 const couple = (overrides: Partial<ProjectionInput> = {}) =>
@@ -73,7 +74,9 @@ describe("one birth year per person", () => {
       socialSecurityEntries: couple().socialSecurityEntries?.slice(1),
     });
     const result = calculateProjection(input);
-    expect(result.warnings.filter((w) => w.includes("Ann Roth IRA"))).toEqual([
+    expect(
+      noteTexts(result.warnings).filter((w) => w.includes("Ann Roth IRA")),
+    ).toEqual([
       `Account "Ann Roth IRA" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age, RMDs and QCDs. Its money still counts in the household's figures. Set its owner so its age rules apply.`,
     ]);
     const firstRetired = result.projectionByYear.find(
@@ -110,7 +113,9 @@ describe("one birth year per person", () => {
       },
     );
     const result = calculateProjection(input);
-    expect(result.warnings.filter((w) => w.includes("Cy IRA"))).toHaveLength(1);
+    expect(
+      noteTexts(result.warnings).filter((w) => w.includes("Cy IRA")),
+    ).toHaveLength(1);
     const firstYear = result.projectionByYear.find(
       (y): y is EngineDecumulationYear => y.phase === "decumulation",
     )!;

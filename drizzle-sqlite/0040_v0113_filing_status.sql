@@ -1,4 +1,0 @@
--- v0.11.3 filing status (the filing-status tag). No schema change: the entry
--- keeps both journals in step. The converter in src/lib/db/migrate/v0113-filing-status.ts
--- runs after this SQL and on restore of an older backup. An install with no saved
--- return status gets its W-4 box as one, with a marker that asks the household to confirm it.

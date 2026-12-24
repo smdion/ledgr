@@ -2,7 +2,7 @@
  *  master's parent category, and the year's Performance follows. */
 import "./setup-mocks";
 import { describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
@@ -98,6 +98,113 @@ describe("portfolioSnapshots.createAccount", () => {
         .where(eq(schema.accountPerformance.performanceAccountId, perfId))
         .all();
       expect(Number(perf!.endingBalance)).toBe(5000);
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+describe("a Dec 31 snapshot saved after a January one", () => {
+  it("takes its own year's closed parts and tax types, not January's", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const performanceAccountId = seedPerformanceAccount(db, {});
+      const part = { performanceAccountId, amount: "100" };
+      const typed = { ...row, performanceAccountId, ownerPersonId: null };
+      // December holds an old row booked After-tax; January corrected it and closed the Roth part.
+      seedSnapshot(db, "2025-12-15", [
+        { ...part, taxType: "afterTax" },
+        { ...part, taxType: "taxFree" },
+      ]);
+      const january = seedSnapshot(db, "2026-01-03", [
+        { ...part, taxType: "preTax" },
+        { ...part, taxType: "taxFree" },
+      ]);
+      const inJanuary = and(
+        eq(schema.portfolioAccounts.snapshotId, january),
+        eq(schema.portfolioAccounts.taxType, "taxFree"),
+      );
+      db.update(schema.portfolioAccounts)
+        .set({ isActive: false })
+        .where(inJanuary)
+        .run();
+
+      const saved = await caller.netWorth.portfolioSnapshots.create({
+        snapshotDate: "2025-12-31",
+        accounts: [
+          { ...typed, taxType: "afterTax" },
+          { ...typed, taxType: "taxFree" },
+        ],
+      });
+      const rows = db
+        .select()
+        .from(schema.portfolioAccounts)
+        .where(eq(schema.portfolioAccounts.snapshotId, saved.id))
+        .all();
+      expect(rows.map((r) => [r.taxType, r.isActive])).toEqual([
+        ["afterTax", true],
+        ["taxFree", true],
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("follows January for a part December doesn't hold, its mark and its stored tax type", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const performanceAccountId = seedPerformanceAccount(db, {});
+      const part = { performanceAccountId, amount: "100" };
+      const typed = { ...row, performanceAccountId, ownerPersonId: null };
+      seedSnapshot(db, "2025-12-15", [{ ...part, taxType: "preTax" }]);
+      const january = seedSnapshot(db, "2026-01-03", [
+        { ...part, taxType: "afterTax" },
+      ]);
+      db.update(schema.portfolioAccounts)
+        .set({ isActive: false })
+        .where(eq(schema.portfolioAccounts.snapshotId, january))
+        .run();
+      const create = (taxType: "afterTax" | "hsa") =>
+        caller.netWorth.portfolioSnapshots.create({
+          snapshotDate: "2025-12-31",
+          accounts: [
+            { ...typed, taxType: "preTax" },
+            { ...typed, taxType },
+          ],
+        });
+      // Neither snapshot holds it, so it is new.
+      await expect(create("hsa")).rejects.toThrow(/can't be saved as HSA/);
+      const saved = await create("afterTax");
+      const rows = db
+        .select()
+        .from(schema.portfolioAccounts)
+        .where(eq(schema.portfolioAccounts.snapshotId, saved.id))
+        .all();
+      expect(rows.map((r) => [r.taxType, r.isActive])).toEqual([
+        ["preTax", true],
+        ["afterTax", false],
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("with none from its own year or before, follows the latest", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const performanceAccountId = seedPerformanceAccount(db, {});
+      seedSnapshot(db, "2026-01-03", [{ performanceAccountId, amount: "100" }]);
+      db.update(schema.portfolioAccounts).set({ isActive: false }).run();
+      const saved = await caller.netWorth.portfolioSnapshots.create({
+        snapshotDate: "2025-12-31",
+        accounts: [{ ...row, performanceAccountId, ownerPersonId: null }],
+      });
+      const [stored] = db
+        .select()
+        .from(schema.portfolioAccounts)
+        .where(eq(schema.portfolioAccounts.snapshotId, saved.id))
+        .all();
+      expect(stored!.isActive).toBe(false);
     } finally {
       cleanup();
     }

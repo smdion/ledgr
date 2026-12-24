@@ -41,9 +41,8 @@ export async function buildDemoSchema(
   seededOn: Date,
 ): Promise<string> {
   const profile = getDemoProfile(slug);
+  if (!profile) throw new Error(`Not a demo profile: ${JSON.stringify(slug)}`);
   const schemaName = demoSchemaName(slug);
-  if (!profile || !schemaName)
-    throw new Error(`Not a demo profile: ${JSON.stringify(slug)}`);
   const quotedSchema = quoteIdent(schemaName);
 
   const client = await pool.connect();

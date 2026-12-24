@@ -113,8 +113,8 @@ export function WhatItCostsCard({
               <p className="text-caption text-muted mt-1">
                 What fund costs take from today&apos;s balance as it grows at
                 your mix&apos;s expected return (
-                {formatPercent(expectedReturn!, 1)} a year), with no new money
-                added.
+                {formatPercent(expectedReturn!, 1)} a year, including
+                inflation), with no new money added.
               </p>
             </div>
           )}

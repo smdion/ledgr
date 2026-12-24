@@ -19,7 +19,10 @@ import {
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
-import type { ContributionMethod } from "@/lib/config/enum-values";
+import type {
+  ContributionMethod,
+  TaxTreatment,
+} from "@/lib/config/enum-values";
 import { isRetirementMoney } from "@/lib/config/account-types";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { savingsRateReadingOf } from "@/lib/pure/contributions/savings-rate-reading";
@@ -28,6 +31,7 @@ import { readsOf } from "@/server/data/request-scope";
 import {
   liveYearToDate,
   loadLiveContributions,
+  toPaceInput,
 } from "@/server/services/investments/live-contributions";
 
 const createTestCaller = createTestCallerFor({
@@ -42,10 +46,12 @@ vi.mock("@/lib/budget-api", () => ({
 }));
 
 type Payer = keyof typeof EARNERS;
-/** Cal's job ended, so no card shows his row. Dee's job has paid no check yet. */
+/** Cal has no current job: his ended. Dee's job has paid no check yet. */
 const EARNERS = {
   Ana: { annualSalary: "120000" },
   Ben: { annualSalary: "60000" },
+  /** Paid Mar 6, the day before Ledgr's clock. */
+  Eve: { annualSalary: "120000", anchorPayDate: "2026-01-09" },
   Cal: { annualSalary: "60000", endDate: "2026-02-13" },
   Dee: {
     annualSalary: "60000",
@@ -65,6 +71,10 @@ type Row = {
   oldJob?: keyof typeof OLD_JOBS;
   /** Pays into an account of its own, with $1,500 in so far, not the shared one. */
   ownAccount?: true;
+  /** Pays into no tracked account, so it has no figures so far. */
+  untracked?: true;
+  /** After-tax when left out. */
+  taxTreatment?: TaxTreatment;
   /** Employer dollars a year. */
   employer?: string;
 };
@@ -118,7 +128,17 @@ afterEach(() => {
 /** The earners the rows name, and one shared brokerage every row pays into: $3,000 in so far,
  *  $600 of it employer money. `synced`: a SimpleFIN feed saw $1,000 more since the last
  *  update. Ledgr's clock reads Mar 7, 2026. `session`: who reads the page. */
-async function household(rows: Row[], synced = false, session = adminSession) {
+async function household(
+  rows: Row[],
+  synced = false,
+  session = adminSession,
+  /** Each account's Performance rows this year. "both": a second, inactive one holds $1,000 more. */
+  performanceRows: "active" | "inactive" | "both" = "active",
+  /** People with a job and no contribution of their own. */
+  savingNothing: Payer[] = [],
+  /** Who also holds a job since Feb 16 with no salary in the Salary Profile. */
+  unrecorded?: Payer,
+) {
   const t = await createTestCaller(session);
   open.push(t);
   const { db } = t;
@@ -126,7 +146,7 @@ async function household(rows: Row[], synced = false, session = adminSession) {
     Payer,
     { personId: number; jobId: number; oldJobIds: Map<Row["oldJob"], number> }
   >();
-  for (const { payer } of rows) {
+  for (const payer of [...rows.map((r) => r.payer), ...savingNothing]) {
     if (payer === null || earners.has(payer)) continue;
     const personId = await seedPerson(db, payer, "1988-05-05");
     const oldJobIds = new Map<Row["oldJob"], number>();
@@ -148,6 +168,10 @@ async function household(rows: Row[], synced = false, session = adminSession) {
         ...EARNERS[payer],
       }),
     });
+    if (payer === unrecorded)
+      db.insert(sqliteSchema.jobs)
+        .values({ personId, employerName: "Quiet Co", ...NEW_JOB })
+        .run();
   }
   const trackedAccount = (accountLabel: string, totalContributions: string) => {
     const id = seedPerformanceAccount(db, {
@@ -157,20 +181,30 @@ async function household(rows: Row[], synced = false, session = adminSession) {
       ownershipType: "joint",
       parentCategory: "Portfolio",
     });
-    db.insert(sqliteSchema.accountPerformance)
-      .values({
-        year: 2026,
-        institution: "Example Bank",
-        accountLabel,
-        beginningBalance: "10000",
-        totalContributions,
-        employerContributions: "600",
-        yearlyGainLoss: "0",
-        endingBalance: "13000",
-        parentCategory: "Portfolio",
-        performanceAccountId: id,
-      })
-      .run();
+    const performanceRow = {
+      year: 2026,
+      institution: "Example Bank",
+      accountLabel,
+      beginningBalance: "10000",
+      totalContributions,
+      employerContributions: "600",
+      yearlyGainLoss: "0",
+      endingBalance: "13000",
+      parentCategory: "Portfolio" as const,
+      performanceAccountId: id,
+      isActive: performanceRows !== "inactive",
+    };
+    db.insert(sqliteSchema.accountPerformance).values(performanceRow).run();
+    if (performanceRows === "both")
+      db.insert(sqliteSchema.accountPerformance)
+        .values({
+          ...performanceRow,
+          accountLabel: `${accountLabel} (closed)`,
+          totalContributions: "1000",
+          employerContributions: "0",
+          isActive: false,
+        })
+        .run();
     return id;
   };
   const performanceAccountId = trackedAccount("Shared", "3000");
@@ -217,11 +251,13 @@ async function household(rows: Row[], synced = false, session = adminSession) {
       }),
       ownership: earnerOf ? "individual" : "joint",
       accountType: "brokerage",
-      taxTreatment: "after_tax",
+      taxTreatment: r.taxTreatment ?? "after_tax",
       parentCategory: r.parentCategory,
       performanceAccountId: r.ownAccount
         ? trackedAccount(`Own ${rows.indexOf(r)}`, "1500")
-        : performanceAccountId,
+        : r.untracked
+          ? null
+          : performanceAccountId,
     });
     contributionAccounts[String(id)] = {
       contributionMethod: r.method,
@@ -243,10 +279,11 @@ async function household(rows: Row[], synced = false, session = adminSession) {
     new Date(),
     readsOf(t.rawDb),
   );
-  const account = liveYearToDate(
-    live.find((c) => c.performanceAccountId === performanceAccountId)!,
-  );
-  type View = "ytd" | "blended";
+  const liveAccount = live.find(
+    (c) => c.performanceAccountId === performanceAccountId,
+  )!;
+  const account = liveYearToDate(liveAccount);
+  type View = "projected" | "ytd" | "blended";
   const personOf = (name: string) =>
     summary.people.find((p) => p.person.name === name)!;
   const reading = (viewMode: View) =>
@@ -279,18 +316,44 @@ async function household(rows: Row[], synced = false, session = adminSession) {
     );
   return {
     account,
+    /** A person's pay on their card: the salary and this year's pay. */
+    pay: (name: string) => [
+      personOf(name).salary,
+      personOf(name).totalCompensation,
+    ],
+    /** What the Dashboard's savings pace reads as recorded for the shared account. */
+    paceRecorded: toPaceInput(liveAccount).recorded,
     of: (name: string, view: View) =>
       dollars(personOf(name).accountTypes, view),
+    /** Each of a person's lines, employer money included. */
+    lines: (name: string) =>
+      personOf(name).accountTypes.map((a) => ({
+        endedJob: a.endedJob !== undefined,
+        planned: a.totalContrib,
+        soFar: roundToCents(a.views.ytd.totalContrib),
+        yearEnd: roundToCents(a.views.blended.totalContrib),
+      })),
     /** A person's total, employer money included. */
     personTotal: (name: string, view: View) =>
       roundToCents(personOf(name).totals.views[view].totalWithMatch),
     /** The household's savings rate, as a percent. */
     rate: (view: View) => roundToCents(savings(view).rate * 100),
+    /** The rate's split by tax side, as percents of pay. */
+    split: (view: View) =>
+      savings(view).groups.flatMap((g) =>
+        g.lines.map((l) => [l.key, roundToCents(l.share * 100)]),
+      ),
     /** A person's own savings rate, joint cards left out, as a percent. */
     personRate: (name: string, view: View) => {
       const { id } = personOf(name).person;
       const own = reading(view).perPerson.find((p) => p.personId === id)!;
       return roundToCents(own.rate * 100);
+    },
+    /** Why the household's rate reads as it does, and whether a person has no pay yet. */
+    verdict: (view: View) => reading(view).verdict.kind,
+    noPayYet: (name: string, view: View) => {
+      const { id } = personOf(name).person;
+      return reading(view).perPerson.find((p) => p.personId === id)!.noPayYet;
     },
     joint: (view: View) => dollars(summary.jointAccountTypes, view),
     under,
@@ -367,12 +430,19 @@ describe("a person's row with no share, beside Ana's paid 5% payroll row", () =>
       household: { ytd: [3000, 8.67], yearEnd: [7846.15, 4.36] },
     },
     {
-      // 21 of 26 checks to come: 5% of $60,000 x 21/26. The 4.19% divides by Dee's whole
-      // year's pay, a gap LIM-26 states: pay so far alone gives 13%.
+      // No current job: his money counts, over Ana's pay alone.
+      who: "Cal's own $500 a month, with no current job",
+      rows: [own("Cal")],
+      card: { ytd: [0, 0], yearEnd: [5000, 0] },
+      household: { ytd: [3000, 13], yearEnd: [12846.15, 10.71] },
+    },
+    {
+      // 21 of 26 checks to come: 5% of $60,000 x 21/26. Dee has no pay so far, so the rate so far
+      // is over Ana's alone.
       who: "Dee's payroll row, no check paid yet",
       rows: [payroll("Dee", "5")],
       card: { ytd: [0, 0], yearEnd: [2423.08, 0] },
-      household: { ytd: [3000, 4.19], yearEnd: [10269.23, 6.1] },
+      household: { ytd: [3000, 13], yearEnd: [10269.23, 6.1] },
     },
   ])(
     "$who: $0 so far, and the rest of the year",
@@ -422,7 +492,7 @@ describe("a person's row with no share, beside Ana's paid 5% payroll row", () =>
 
 /** Ana's job has paid 5 checks and Ben's old job 3, so their 5% expect 10 to 3: $2,307.69 and
  *  $692.31 of the account's $3,000. Ben's new job has paid 2, $4,615.38, and has 21 to come. His
- *  old job's $6,923.08 of pay counts beside them when a card holds its share. */
+ *  old job's $6,923.08 of pay counts beside its share. */
 describe("the share of Ben's old job", () => {
   it.each([
     {
@@ -469,11 +539,11 @@ describe("the share of Ben's old job", () => {
       household: { ytd: [3000, 10.83], yearEnd: [12846.15, 7.42] },
     },
     {
-      // With no figures of his own, the rate divides by his whole year's pay (LIM-26).
-      who: "with no other row of his, it stays on no card, and its pay out of the rate",
+      // Over $34,615.38 of pay so far, and $180,000 at Year-end.
+      who: "with no other row of his, it has its own line, and its pay counts",
       rows: [payroll("Ana", "5")],
-      ben: { ytd: [0, 0], yearEnd: [0, 0] },
-      household: { ytd: [2307.69, 3.03], yearEnd: [7153.84, 4.13] },
+      ben: { ytd: [553.85, 138.46], yearEnd: [553.85, 138.46] },
+      household: { ytd: [3000, 8.67], yearEnd: [7846.15, 4.36] },
     },
     {
       // Its first check is Mar 13, so the pay so far is the old job's alone.
@@ -580,20 +650,59 @@ describe("the share of Ben's old job", () => {
       own("Ben"),
       joint("500"),
     ]);
-    expect(h.of("Ben", "ytd")).toEqual([1200, 300]);
+    expect(h.lines("Ben")).toEqual([
+      { endedJob: false, planned: 6000, soFar: 1500, yearEnd: 6500 },
+      { endedJob: true, planned: 0, soFar: 1500, yearEnd: 1500 },
+    ]);
     expect(h.joint("ytd")).toEqual([1200, 300]);
-    // On no card, so neither its money nor its pay is in the rate: $3,000 over $4,615.38.
-    expect(h.rate("ytd")).toBe(65);
+    // $4,500 over $4,615.38 of new pay and $6,923.08 of old.
+    expect([h.total("ytd"), h.rate("ytd")]).toEqual([4500, 39]);
   });
 
-  it("brings its whole pay when only one of its two rows has its share on a card", async () => {
+  it("has a line in the old account and the shared one when he pays into neither", async () => {
+    const h = await household([
+      payroll("Ana", "5"),
+      oldPayroll("Ben", "5"),
+      { ...oldPayroll("Ben", "5"), ownAccount: true },
+    ]);
+    expect(h.lines("Ben").map((l) => [l.endedJob, l.soFar])).toEqual([
+      [true, 692.31],
+      [true, 1500],
+    ]);
+  });
+
+  it("is in the rate of a person with no current job, with its pay", async () => {
+    const old = { ...payroll("Cal", "5"), ownAccount: true as const };
+    const alone = await household([old]);
+    // $1,500 over $6,923.08; the year plans nothing.
+    expect(alone.lines("Cal")).toEqual([
+      { endedJob: true, planned: 0, soFar: 1500, yearEnd: 1500 },
+    ]);
+    expect([alone.rate("ytd"), alone.rate("blended")]).toEqual([21.67, 21.67]);
+    expect(alone.personRate("Cal", "ytd")).toBe(21.67);
+    // Beside Ana: $4,500 over $30,000, and $9,346.15 over $126,923.08.
+    const both = await household([payroll("Ana", "5"), old]);
+    expect([both.rate("ytd"), both.rate("blended")]).toEqual([15, 7.36]);
+  });
+
+  it("keeps its line and pay when his current job has no pay recorded", async () => {
+    const old = { ...payroll("Cal", "5"), ownAccount: true as const };
+    const h = await household([old], false, adminSession, "active", [], "Cal");
+    expect(h.pay("Cal")).toEqual([null, null]);
+    expect(h.lines("Cal")).toEqual([
+      { endedJob: true, planned: 0, soFar: 1500, yearEnd: 1500 },
+    ]);
+    expect([h.rate("ytd"), h.personRate("Cal", "ytd")]).toEqual([21.67, 21.67]);
+  });
+
+  it("brings its whole pay, with the share on his row and the line of its own", async () => {
     const h = await household([
       oldPayroll("Ben", "5"),
       { ...oldPayroll("Ben", "5"), ownAccount: true },
       payroll("Ben", "5"),
     ]);
-    expect([h.total("ytd"), h.rate("ytd")]).toEqual([3000, 26]);
-    expect(h.personRate("Ben", "ytd")).toBe(26);
+    expect([h.total("ytd"), h.rate("ytd")]).toEqual([4500, 39]);
+    expect(h.personRate("Ben", "ytd")).toBe(39);
   });
 
   it("on a joint card, brings its pay to the household's rate and not to his own", async () => {
@@ -619,6 +728,41 @@ describe("the share of Ben's old job", () => {
   });
 });
 
+describe("a person with no current job who pays in on their own", () => {
+  it("has a card, and a household with no pay has no rate", async () => {
+    const h = await household([own("Cal")]);
+    expect(h.lines("Cal")).toEqual([
+      { endedJob: false, planned: 6000, soFar: 3000, yearEnd: 8000 },
+    ]);
+    expect([h.total("ytd"), h.total("blended")]).toEqual([3000, 8000]);
+    expect([h.rate("ytd"), h.rate("blended")]).toEqual([0, 0]);
+  });
+
+  it("shares an account's money so far with a joint row, as anyone does", async () => {
+    const h = await household([own("Cal"), joint("500")]);
+    expect(h.of("Cal", "ytd")).toEqual([1200, 300]);
+    expect(h.joint("ytd")).toEqual([1200, 300]);
+  });
+
+  it("takes their ended job's share before the joint row", async () => {
+    const h = await household([payroll("Cal", "5"), own("Cal"), joint("500")]);
+    expect(h.of("Cal", "ytd")).toEqual([2400, 600]);
+    expect(h.joint("ytd")).toEqual([0, 0]);
+    // $3,000, and $8,000 with the joint $5,000, over the ended job's $6,923.08.
+    expect([h.rate("ytd"), h.rate("blended")]).toEqual([43.33, 187.78]);
+  });
+
+  it.each(["fixed_per_period", "percent_of_salary"] as const)(
+    "plans $0 for an amount set as %s: no paycheck takes it",
+    async (method) => {
+      const h = await household([own("Cal", { method, value: "5" })]);
+      expect(h.lines("Cal")).toEqual([
+        { endedJob: false, planned: 0, soFar: 3000, yearEnd: 3000 },
+      ]);
+    },
+  );
+});
+
 /** The last Performance update stored $3,000. A feed saw $1,000 more on Mar 5, which a viewer
  *  with the permission reads, and which marks March's monthly contribution as made. */
 describe("a viewer's joint cards, stored figures or live ones", () => {
@@ -637,7 +781,8 @@ describe("a viewer's joint cards, stored figures or live ones", () => {
       rows: [payroll("Ana", "5"), oldPayroll("Ben", "5"), joint("500")],
       stored: {
         joint: { ytd: [553.85, 138.46], yearEnd: [5553.85, 138.46] },
-        household: { ytd: [3000, 3.61], yearEnd: [12846.15, 7.14] },
+        // Over Ana's $23,076.92 and Ben's $4,615.38 of new pay and $6,923.08 of old.
+        household: { ytd: [3000, 8.67], yearEnd: [12846.15, 7.14] },
       },
       live: { ytd: [784.62, 138.46], yearEnd: [5284.62, 138.46] },
     },
@@ -672,6 +817,230 @@ describe("a viewer's joint cards, stored figures or live ones", () => {
       live: jointOf(permitted),
     }).toEqual({ stored, live });
   });
+});
+
+describe("pay so far, before a job's first check this year", () => {
+  it("has no rate yet when nobody in the household has been paid", async () => {
+    const h = await household([payroll("Dee", "5")]);
+    // Year-end: $3,000 in and $2,423.08 to come, over 21 checks of $60,000.
+    expect([h.verdict("ytd"), h.verdict("blended")]).toEqual([
+      "noPayYet",
+      "matchCounted",
+    ]);
+    expect([h.total("ytd"), h.rate("blended")]).toEqual([3000, 11.19]);
+  });
+
+  it("is named for the one person, beside a spouse who has been paid", async () => {
+    const h = await household([payroll("Ana", "5"), payroll("Dee", "5")]);
+    expect(h.verdict("ytd")).toBe("matchCounted");
+    expect([h.noPayYet("Dee", "ytd"), h.noPayYet("Ana", "ytd")]).toEqual([
+      true,
+      false,
+    ]);
+    expect(h.noPayYet("Dee", "blended")).toBe(false);
+  });
+
+  it("is never said of a household with no job", async () => {
+    const h = await household([own("Cal")]);
+    expect([h.verdict("ytd"), h.noPayYet("Cal", "ytd")]).toEqual([
+      "noPay",
+      false,
+    ]);
+  });
+
+  it("is never said in Projected of someone whose only job has ended", async () => {
+    const h = await household([payroll("Cal", "5")]);
+    expect([h.verdict("projected"), h.noPayYet("Cal", "projected")]).toEqual([
+      "noPay",
+      false,
+    ]);
+    expect(h.verdict("ytd")).toBe("matchCounted");
+  });
+
+  it.each([
+    // $3,000 over Ana's $23,076.92, then over that and Ben's $11,538.46.
+    { who: "Dee, with no check paid yet", name: "Dee" as const, rate: 13 },
+    { who: "Ben, with 5 checks paid", name: "Ben" as const, rate: 8.67 },
+  ])(
+    "counts for someone who saves nothing as for anyone: $who",
+    async ({ name, rate }) => {
+      const h = await household(
+        [payroll("Ana", "5")],
+        false,
+        adminSession,
+        "active",
+        [name],
+      );
+      expect([h.total("ytd"), h.rate("ytd")]).toEqual([3000, rate]);
+    },
+  );
+});
+
+describe("a joint row with no figures yet", () => {
+  const nothingIn = { ...joint("500"), untracked: true as const };
+
+  it.each([
+    {
+      who: "Dee, with no check paid yet",
+      rows: [payroll("Ana", "5"), payroll("Dee", "5")],
+      // $3,000 over Ana's $23,076.92.
+      rate: 13,
+    },
+    {
+      who: "Ben, with 5 checks paid",
+      rows: [payroll("Ana", "5"), payroll("Ben", "5")],
+      // $3,000 over $34,615.38.
+      rate: 8.67,
+    },
+  ])("has no money so far beside Ana and $who", async ({ rows, rate }) => {
+    const h = await household([...rows, nothingIn]);
+    expect([h.joint("ytd"), h.joint("blended")]).toEqual([
+      [0, 0],
+      [6000, 0],
+    ]);
+    expect([h.total("ytd"), h.rate("ytd")]).toEqual([3000, rate]);
+  });
+
+  it("has $0 so far beside another joint account's money", async () => {
+    const h = await household([joint("500"), nothingIn]);
+    expect([h.joint("ytd"), h.total("ytd")]).toEqual([[2400, 600], 3000]);
+  });
+
+  it("shows the planned year, as every card does, when no card has figures", async () => {
+    const h = await household([
+      { ...payroll("Ana", "5"), untracked: true },
+      nothingIn,
+    ]);
+    // $6,000 each over Ana's $120,000.
+    expect([h.joint("ytd"), h.of("Ana", "ytd")]).toEqual([
+      [6000, 0],
+      [6000, 0],
+    ]);
+    expect([h.total("ytd"), h.rate("ytd")]).toEqual([12000, 10]);
+  });
+});
+
+describe("a person's own row with no figures yet", () => {
+  it.each([
+    // $3,000 over Ana's $23,076.92, then over that and Ben's $11,538.46.
+    { who: "Dee, with no check paid yet", name: "Dee" as const, rate: 13 },
+    { who: "Ben, with 5 checks paid", name: "Ben" as const, rate: 8.67 },
+  ])(
+    "has no money so far when none of theirs has any: $who",
+    async ({ name, rate }) => {
+      const nothingIn = { ...payroll(name, "5"), untracked: true as const };
+      const h = await household([payroll("Ana", "5"), nothingIn]);
+      expect([h.of(name, "ytd"), h.personTotal(name, "ytd")]).toEqual([
+        [0, 0],
+        0,
+      ]);
+      expect(h.noPayYet(name, "ytd")).toBe(name === "Dee");
+      expect(h.of(name, "blended")).toEqual(h.of(name, "projected"));
+      expect([h.total("ytd"), h.rate("ytd")]).toEqual([3000, rate]);
+    },
+  );
+
+  it.each([
+    { where: "another account of Ana's", payer: "Ana" as const },
+    { where: "Dee's account, no check paid yet", payer: "Dee" as const },
+  ])(
+    "puts the rate on the tax side the money is on, none on $where",
+    async ({ payer }) => {
+      const plan = (p: Payer, taxTreatment: TaxTreatment): Row => ({
+        ...payroll(p, "5", "Retirement"),
+        taxTreatment,
+      });
+      const h = await household([
+        plan("Ana", "pre_tax"),
+        { ...plan(payer, "tax_free"), untracked: true },
+      ]);
+      // $2,400 of Ana's own and $600 from her employer, over $23,076.92 of pay.
+      expect(h.split("ytd")).toEqual([
+        ["preTax", 10.4],
+        ["match", 2.6],
+      ]);
+      expect(h.split("projected").map(([key]) => key)).toEqual([
+        "preTax",
+        "taxFree",
+      ]);
+    },
+  );
+
+  it("has $0 so far beside another of theirs, so the lines add up to the total", async () => {
+    const h = await household([
+      payroll("Ana", "5"),
+      { ...own("Ana", { parentCategory: "Retirement" }), untracked: true },
+    ]);
+    expect(h.lines("Ana").map((l) => [l.planned, l.soFar])).toEqual([
+      [6000, 3000],
+      [6000, 0],
+    ]);
+    expect([h.personTotal("Ana", "ytd"), h.rate("ytd")]).toEqual([3000, 13]);
+  });
+});
+
+describe("an account with an inactive Performance row", () => {
+  it.each([
+    {
+      who: "a joint row alone, and an active row beside the inactive one",
+      performanceRows: "both" as const,
+      rows: [joint("500")],
+      jointCard: { ytd: [3400, 600], yearEnd: [8400, 600] },
+      household: [4000, 9000],
+      live: { contributions: 3400, employerMatch: 600 },
+    },
+    {
+      who: "a joint row alone",
+      rows: [joint("500")],
+      jointCard: { ytd: [2400, 600], yearEnd: [7400, 600] },
+      household: [3000, 8000],
+    },
+    {
+      who: "a joint row beside Ana's payroll row",
+      rows: [payroll("Ana", "5"), joint("500")],
+      jointCard: { ytd: [0, 0], yearEnd: [5000, 0] },
+      household: [3000, 12846.15],
+    },
+    {
+      // Updated Mar 1. The estimate adds Eve's Mar 6 check, $230.77, and her 21 to come, $4,846.15.
+      who: "a joint row beside Eve's payroll row, with a feed and a check since the last update",
+      synced: true,
+      rows: [payroll("Eve", "5"), joint("500")],
+      jointCard: { ytd: [0, 0], yearEnd: [5000, 0] },
+      household: [3000, 13076.92],
+    },
+  ])(
+    "$who: every viewer reads the money in it, not the planned year",
+    async ({
+      rows,
+      synced = false,
+      performanceRows = "inactive" as const,
+      jointCard,
+      household: totals,
+      live = { contributions: 2400, employerMatch: 600 },
+    }) => {
+      const read = async (session: typeof adminSession) => {
+        const h = await household(rows, synced, session, performanceRows);
+        return {
+          joint: { ytd: h.joint("ytd"), yearEnd: h.joint("blended") },
+          household: [h.total("ytd"), h.total("blended")],
+          live: h.account,
+          paceRecorded: h.paceRecorded,
+        };
+      };
+      const expected = {
+        joint: jointCard,
+        household: totals,
+        live,
+        paceRecorded: live.contributions + live.employerMatch,
+      };
+      const portfolio = createViewerSessionWithPermissions(["portfolio"]);
+      expect({
+        withPortfolio: await read(portfolio),
+        without: await read(viewerSession),
+      }).toEqual({ withPortfolio: expected, without: expected });
+    },
+  );
 });
 
 describe("a shared account's money so far", () => {

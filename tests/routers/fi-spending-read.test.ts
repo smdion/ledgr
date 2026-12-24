@@ -48,7 +48,6 @@ function settingsRow(
     personId,
     returnAfterRetirement: "0.05",
     annualInflation: "0.03",
-    withdrawalRate: "0.04",
     filingStatus: "Single",
   };
 }
@@ -66,8 +65,17 @@ function personValues(socialSecurityMonthly: string): SeededPersonValues {
 /** Alex's household, the given Social Security, and the profile's choice. */
 function seed(
   db: TestDb,
-  opts: { mode: FiSpendingMode; ssMonthly: string; partnerSsMonthly?: string },
+  opts: {
+    mode: FiSpendingMode;
+    ssMonthly: string;
+    partnerSsMonthly?: string;
+    /** The profile's typed Retirement budget for a year. */
+    typedYearly?: string;
+    /** The relocation arm spends that typed amount, as the page sends it unpicked. */
+    relocationSpendsTyped?: boolean;
+  },
 ) {
+  const { typedYearly = "60000" } = opts;
   const { personId, profileId } = seedStandardDataset(db);
   const values = new Map([[personId, personValues(opts.ssMonthly)]]);
   db.insert(schema.retirementSettings).values(settingsRow(personId)).run();
@@ -82,7 +90,7 @@ function seed(
   }
   const retirementProfileId = seedFirstProfileWithRaise(db, "0.02", values);
   db.update(schema.retirementProfiles)
-    .set({ fiSpending: opts.mode, retirementBudgetAmount: "60000" })
+    .set({ fiSpending: opts.mode, retirementBudgetAmount: typedYearly })
     .run();
   db.insert(schema.returnRateTable)
     .values({ age: 30, rateOfReturn: "0.07" })
@@ -100,6 +108,9 @@ async function readFiTargets(opts: Parameters<typeof seed>[1]) {
       currentBudgetColumn: 0,
       relocationProfileId: budgetProfileId,
       relocationBudgetColumn: 0,
+      relocationYearlyExpense: opts.relocationSpendsTyped
+        ? Number(opts.typedYearly)
+        : null,
     };
     const analysis = await caller.projection.computeRelocationAnalysis({
       ...scenarios,
@@ -119,8 +130,8 @@ async function readFiTargets(opts: Parameters<typeof seed>[1]) {
     return {
       netWorth: summary.fiTarget,
       analysis: [
-        analysis.result.currentFiTarget,
-        analysis.result.relocationFiTarget,
+        analysis.result.current.fiTarget,
+        analysis.result.relocation.fiTarget,
       ],
       projection: [projection.currentFiTarget, projection.relocationFiTarget],
     };
@@ -168,6 +179,18 @@ describe("the FI target reads the active Retirement Profile's FI target spending
       (60000 - 12000) / 0.04,
       (TODAYS_BUDGET - 12000) / 0.04,
     );
+  });
+
+  it("Retirement budget: a relocation arm on the same typed yearly amount has the same target, to the cent", async () => {
+    // $50,000 ÷ 12 isn't whole cents: a monthly amount would be $1 off the target.
+    const read = await readFiTargets({
+      mode: "retirement_budget",
+      ssMonthly: "1000",
+      typedYearly: "50000",
+      relocationSpendsTyped: true,
+    });
+    expectEveryReader(read, (50000 - 12000) / 0.04);
+    expect(read.projection[1]).toBe(read.projection[0]);
   });
 
   it("Retirement budget: each person's benefit counts in full (H2)", async () => {

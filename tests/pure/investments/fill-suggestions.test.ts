@@ -5,6 +5,7 @@ import {
   recordedMovesSince,
   rowsPerAccount,
   snapshotNewMoney,
+  suggestPerformanceRow,
   withoutRecordedMoves,
   type FillRow,
 } from "@/lib/pure/investments/fill-suggestions";
@@ -71,6 +72,67 @@ describe("rowsPerAccount", () => {
         [2, 1],
       ]),
     );
+  });
+});
+
+describe("suggestPerformanceRow's ending balance", () => {
+  const on = (today: string, feedFor = 1) => {
+    const s = suggestPerformanceRow(
+      {
+        id: 5,
+        performanceAccountId: 1,
+        ownerPersonId: null,
+        totalContributions: 0,
+        employerContributions: 0,
+        distributions: 0,
+        fees: 0,
+        rollovers: 0,
+      },
+      {
+        year: 2026,
+        stamped: null,
+        rowsOnAccount: 1,
+        feeds: [
+          {
+            id: 10,
+            performanceAccountId: feedFor,
+            subKey: null,
+            ownerPersonId: null,
+            balance: 12345,
+          },
+        ],
+        subs: [],
+        lastTransactionDay: new Map([[10, "2026-12-20"]]),
+        accountMix: null,
+        ledger: { baselines: {}, counted: {} },
+        flows: [row({ amount: 300 })],
+        coverageStart: null,
+        today,
+      },
+    );
+    return {
+      ending: s.suggested.endingBalance,
+      tooLate: s.balanceTooLate,
+      contributed: s.suggested.employeeContrib,
+    };
+  };
+
+  it("is the feed's balance through Dec 31 of its year", () => {
+    const filled = { ending: 12345, tooLate: false, contributed: 300 };
+    expect(on("2026-07-01")).toEqual(filled);
+    expect(on("2026-12-31")).toEqual(filled);
+  });
+
+  it("is none once the year is over, while the year's money still fills", () => {
+    expect(on("2027-01-01")).toEqual({
+      ending: null,
+      tooLate: true,
+      contributed: 300,
+    });
+  });
+
+  it("doesn't blame the date when no feed gives a balance", () => {
+    expect(on("2027-01-01", 2)).toMatchObject({ ending: null, tooLate: false });
   });
 });
 

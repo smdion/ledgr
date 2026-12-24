@@ -20,6 +20,7 @@ const account = (over: Partial<Parameters<typeof savingsPace>[0][number]>) => ({
   unposted: 0,
   latest: latest("matches"),
   plan,
+  paidThisYear: true,
   ...over,
 });
 
@@ -59,12 +60,26 @@ describe("savingsPace", () => {
     ).toBe("met");
   });
 
-  it("totals only the accounts with a plan", () => {
+  it("totals the accounts a contribution pays into, with or without a plan left", () => {
     const r = savingsPace([
       account({ recorded: 20_000 }),
+      // An ended job's account: money in, no plan.
       account({ performanceAccountId: 2, plan: null, recorded: 7_000 }),
+      // No contribution pays into this one.
+      account({
+        performanceAccountId: 3,
+        plan: null,
+        paidThisYear: false,
+        recorded: 900,
+      }),
     ]);
-    expect(r.total.saved).toBe(20_000);
+    expect(r.total).toMatchObject({
+      saved: 27_000,
+      planYear: 26_000,
+      yearEnd: 33_000,
+      status: "on_pace",
+    });
+    expect(r.accounts).toHaveLength(3);
   });
 
   it("keeps accounts with savings but no plan, and drops empty ones", () => {

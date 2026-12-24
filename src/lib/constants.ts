@@ -50,10 +50,8 @@ export const FALLBACK_CONTRIBUTION_RATE = 0.25;
 /** Fallback pay periods per year (biweekly) when a job's schedule can't be resolved. */
 export const DEFAULT_PAY_PERIODS_PER_YEAR = 26;
 // ---------------------------------------------------------------------------
-// Distribution Tax Rates (defaults for new retirement scenarios)
+// Distribution Tax Rates (when the Retirement Profile stores none)
 // ---------------------------------------------------------------------------
-
-export const DEFAULT_TAX_RATE_BROKERAGE = 0.15;
 
 /** The Roth bracket target when none is set: stay in the 12% bracket. */
 export const DEFAULT_ROTH_BRACKET_TARGET = 0.12;
@@ -150,13 +148,12 @@ export const DEFAULT_ENDOWMENT_ROLLING_YEARS = 10;
 // Monte Carlo / Projection
 // ---------------------------------------------------------------------------
 
-/** Default per-year return clamps for Monte Carlo trials (max 50% loss, max 100% gain), shared
- *  by the calculator's own default and the server fallback used when no preset is selected. */
+/** A Simulation trial's default bounds on a year's return (at most a 50% loss or a 100% gain). */
 export const SIMULATION_RETURN_CLAMP_MIN = -0.5;
 export const SIMULATION_RETURN_CLAMP_MAX = 1.0;
 
-/** A trial is stable if every retirement year reads at or above this fraction of its baseline:
- *  the strategy's own target ("vs strategy"), the Retirement budget ("vs budget"). */
+/** A trial is stable if every retirement year spends at or above this fraction of its
+ *  Retirement budget ("vs budget"). */
 export const SIMULATION_SPENDING_STABILITY_THRESHOLD = 0.75;
 
 /** The Simulation's default inflation spread around the plan's own rates, for every glide
@@ -187,11 +184,11 @@ export const SIMULATION_PRESET_KEYS = [
 ] as const;
 export type SimulationPresetKey = (typeof SIMULATION_PRESET_KEYS)[number];
 
-/** The default simulation for the router, the Retirement page and the dashboard's peeks (they share
- *  one run only while these agree). Coast FIRE's probes, a yes/no at a 90% bar, run more trials. */
+/** The Simulation's defaults: Trials and Tax Mode until a household saves its own
+ *  (run-settings.ts), and the strategy comparison's own fixed count. */
 export const DEFAULT_SIMULATION = {
   numTrials: SIMULATION_DEFAULT_TRIALS,
-  coastFireTrials: 1000,
+  comparisonTrials: 200,
   preset: "default",
   taxMode: "advanced",
 } as const;
@@ -287,15 +284,6 @@ export const MAX_POST_RETIREMENT_RAISE = 0.2;
 
 /** Cap the brokerage ramp multiplier year to prevent unbounded growth. */
 export const MAX_BROKERAGE_RAMP_YEARS = 40;
-
-// ---------------------------------------------------------------------------
-// RMD-aware Roth conversion smoothing
-// ---------------------------------------------------------------------------
-
-/** RMD smoothing's ceiling when enabled without `rmdSmoothingMaxBracketTarget`: a backstop
- *  for input that skips the UI (which seeds from `rothBracketTarget`). 24% stays below the
- *  two highest ordinary brackets. */
-export const RMD_SMOOTHING_MAX_BRACKET_TARGET_FALLBACK = 0.24;
 
 // ---------------------------------------------------------------------------
 // Settings Forms

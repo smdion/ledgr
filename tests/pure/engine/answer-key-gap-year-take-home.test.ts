@@ -37,6 +37,7 @@ import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balance
 import { acct, household } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
+import { noteTexts } from "../../helpers/note-texts";
 
 const START = payCalendarDayOf("2026-01-01");
 
@@ -216,7 +217,9 @@ describe("answer key: a gap year's take-home is the paycheck's net (decision D7)
     const row = gapYear(2026, undefined, {});
     cents({ need: row.gapDraw!.need }, { need: 100_000 });
     // The warning names whose pay it is.
-    const named = row.warnings.filter((w) => w.includes("Bo's pay has no"));
+    const named = noteTexts(row.warnings).filter((w) =>
+      w.includes("Bo's pay has no"),
+    );
     expect(named.length).toBeGreaterThan(0);
   });
 });

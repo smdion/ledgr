@@ -1,75 +1,75 @@
 /** Months with 3 biweekly paydays instead of 2, walked from `anchorPayDate`
  *  (a known real payday), and whether that extra check stays budget income. */
 import { MS_PER_DAY } from "../../constants";
+import { utcDayOf } from "../../utils/date";
 import { alignPaydayOnOrAfter } from "./pay-periods-in-year";
+import type { PaycheckInput } from "./paycheck.types";
 
-/**
- * Months with 3 paydays (biweekly only: 26 checks vs 24), found by walking 14-day steps
- * from a known anchor payday through the calendar year.
- */
+/** A job's own days, `YYYY-MM-DD`: its start through its last day entered (null: no bound).
+ *  A payday counts only inside them, as the paycheck's year schedule counts. */
+export type JobDays = { startDate: string | null; endDate: string | null };
+
+const monthNames = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** The names of `asOfDate`'s year's months where the job is paid 3 times (biweekly only). */
 export function findExtraPaycheckMonths(
-  asOfDate: Date,
-  payPeriod: string,
-  anchorPayDate: Date,
+  input: Pick<
+    PaycheckInput,
+    "asOfDate" | "payPeriod" | "anchorPayDate" | "startDate" | "endDate"
+  >,
 ): string[] {
-  if (payPeriod !== "biweekly") return [];
-
-  const year = asOfDate.getFullYear();
-  const monthNames = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-  ];
-
-  // Use UTC throughout to avoid timezone-induced off-by-one errors.
-  // Anchor dates are parsed from date strings (UTC midnight), so all arithmetic must stay in UTC.
-  const msPerDay = MS_PER_DAY;
-  const jan1 = new Date(Date.UTC(year, 0, 1));
-  let payday = alignPaydayOnOrAfter(anchorPayDate, jan1, 14);
-
-  // Count paydays per month for the year (using UTC month)
-  const paydayCounts = new Array(12).fill(0) as number[];
-  const december31 = new Date(Date.UTC(year, 11, 31));
-  while (payday <= december31) {
-    paydayCounts[payday.getUTCMonth()]!++;
-    payday = new Date(payday.getTime() + 14 * msPerDay);
-  }
-
-  const months: string[] = [];
-  for (let m = 0; m < 12; m++) {
-    if ((paydayCounts[m] ?? 0) >= 3) {
-      months.push(monthNames[m]!);
-    }
-  }
-
-  return months;
+  const { asOfDate, payPeriod, anchorPayDate, startDate, endDate } = input;
+  const from = `${asOfDate.getFullYear()}-01-01`;
+  const job = {
+    startDate: startDate ? utcDayOf(startDate) : null,
+    endDate: endDate ? utcDayOf(endDate) : null,
+  };
+  const keys = getExtraPaycheckMonthKeys(
+    anchorPayDate,
+    payPeriod,
+    from,
+    12,
+    job,
+  );
+  return keys.map((key) => monthNames[Number(key.slice(5, 7)) - 1]!);
 }
 
 /**
- * `YYYY-MM-01` keys of the 3-payday months (biweekly only) in [fromMonth,
- * fromMonth + horizonMonths). `fromMonth` is a household month key (`monthKey`).
+ * `YYYY-MM-01` keys of the months in [fromMonth, fromMonth + horizonMonths) where `job` is
+ * paid 3 times (biweekly only), its paydays walked 14 days apart from `anchorPayDate`.
+ * `fromMonth` is a household month key (`monthKey`).
  */
 export function getExtraPaycheckMonthKeys(
   anchorPayDate: Date,
   payPeriod: string,
   fromMonth: string,
   horizonMonths: number,
+  job: JobDays,
 ): string[] {
   if (payPeriod !== "biweekly") return [];
 
-  const msPerDay = MS_PER_DAY;
   const results: string[] = [];
+  const paid = (payday: Date) => {
+    const day = utcDayOf(payday);
+    return (
+      (job.startDate === null || day >= job.startDate) &&
+      (job.endDate === null || day <= job.endDate)
+    );
+  };
 
-  // Walk years covered by the horizon, collecting 3-payday months via payday counting.
   const startYear = Number(fromMonth.slice(0, 4));
   const startMonthIndex = Number(fromMonth.slice(5, 7)) - 1;
   const startDate = new Date(Date.UTC(startYear, startMonthIndex, 1));
@@ -86,8 +86,8 @@ export function getExtraPaycheckMonthKeys(
 
     const counts = new Array(12).fill(0) as number[];
     while (payday <= december31) {
-      counts[payday.getUTCMonth()]!++;
-      payday = new Date(payday.getTime() + 14 * msPerDay);
+      if (paid(payday)) counts[payday.getUTCMonth()]!++;
+      payday = new Date(payday.getTime() + 14 * MS_PER_DAY);
     }
     for (let m = 0; m < 12; m++) {
       if ((counts[m] ?? 0) >= 3) {

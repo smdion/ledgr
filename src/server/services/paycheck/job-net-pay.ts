@@ -1,6 +1,8 @@
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
-import { getAllPeople } from "@/server/data/people";
+import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
+import { getAllPeople, listJobs } from "@/server/data/people";
+import { loadPaycheckTaxRows } from "@/server/data/tax-tables";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import { jobContributionsByType } from "@/server/services/contributions/unknown-type-notes";
 import { jobReadNotes } from "@/server/services/contributions/active-field-notes";
@@ -29,7 +31,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
 import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
 import type { PayPeriod } from "@/lib/config/enum-values";
-import { NET_PAY_REFUSALS } from "@/lib/config/display-labels";
+import { NET_PAY_REFUSALS } from "@/lib/config/pay-refusals";
 import {
   readWithholdingTables,
   resolvePaycheckTaxParams,
@@ -73,17 +75,15 @@ export async function computeJobNetPayPerCheck(
     });
 
   const [
-    allBracketRows,
+    taxRows,
     rawJobDeductions,
     rawJobContribs,
     rawPersonalContribs,
-    allLimitRows,
-    allTaxParams,
     [jobPerson],
     allJobs,
     householdAccounts,
   ] = await Promise.all([
-    db.select().from(schema.taxBrackets),
+    loadPaycheckTaxRows(db),
     db
       .select()
       .from(schema.paycheckDeductions)
@@ -107,30 +107,18 @@ export async function computeJobNetPayPerCheck(
           eq(schema.contributionAccounts.isActive, true),
         ),
       ),
-    db.select().from(schema.contributionLimits),
-    db.select().from(schema.taxParams),
     db
       .select({ dateOfBirth: schema.people.dateOfBirth })
       .from(schema.people)
       .where(eq(schema.people.id, job.personId)),
-    db.select().from(schema.jobs),
+    listJobs(db),
     getActiveContributionAccountsByType(db),
   ]);
 
   // The Paycheck page's default year: the as-of year's tables.
-  const resolvedTax = resolvePaycheckTaxParams(
-    {
-      vintage: allTaxParams,
-      contributionLimits: allLimitRows,
-      withholdingBrackets: allBracketRows,
-      ltcgBrackets: [],
-      irmaaBrackets: [],
-      fpl: [],
-    },
-    asOfDate.getFullYear(),
-  );
+  const resolvedTax = resolvePaycheckTaxParams(taxRows, asOfDate.getFullYear());
   const { tables: allBrackets } = readWithholdingTables(
-    allBracketRows.filter(
+    taxRows.withholdingBrackets.filter(
       (b) => b.taxYear === resolvedTax.sectionYears.withholding,
     ),
   );
@@ -163,7 +151,9 @@ export async function computeJobNetPayPerCheck(
   // globally-ACTIVE Salary Profile: the same "recorded fact" resolution as salary itself.
   const salaryProfileActiveMap = await loadEffectiveSalaryProfile(db, null);
   const salaryEntry = salaryProfileActiveMap.get(job.id);
-  if (!salaryEntry) return { refusal: NET_PAY_REFUSALS.noSalaryEntry };
+  const year = asOfDate.getFullYear();
+  const comp = resolveCompensation(salaryProfileActiveMap, job.id, year);
+  if (!salaryEntry || !comp) return { refusal: NET_PAY_REFUSALS.noSalaryEntry };
   const resolvedJob = mergeSalaryProfileJobFields(
     [job],
     salaryProfileActiveMap,
@@ -180,10 +170,7 @@ export async function computeJobNetPayPerCheck(
   if (!bracketRow)
     return { refusal: NET_PAY_REFUSALS.noBrackets(job.employerName) };
 
-  const year = asOfDate.getFullYear();
-  const comp = resolveCompensation(salaryProfileActiveMap, job.id, year);
-  const currentSalary = comp.salary;
-  const bonusTerms = comp.terms;
+  const { salary: currentSalary, terms: bonusTerms } = comp;
   const basis = jobCheckBasis(resolvedJob, asOfDate);
   const taxBrackets = buildBracketInput(bracketRow, limitsMap, {
     brackets: allBrackets,
@@ -194,7 +181,7 @@ export async function computeJobNetPayPerCheck(
     deductionLine(d, toNumber(String(d.amountPerPeriod))),
   );
   const earnings = jobEarningLines(
-    await db.select().from(schema.paycheckEarnings),
+    await listPaycheckEarnings(db),
     job.id,
     salaryEntry,
   );

@@ -127,7 +127,7 @@ async function route(
   model: ChatModel,
   options: {
     session?: Context["session"];
-    demoSchema?: string | null;
+    source?: Context["source"];
     setUp?: boolean;
     allowed?: boolean;
     toolCallCap?: number;
@@ -155,7 +155,7 @@ async function route(
     context: async () => ({
       db: rawDb,
       session: options.session === undefined ? viewerSession : options.session,
-      demoSchema: options.demoSchema ?? null,
+      source: options.source ?? { kind: "household" },
     }),
     loadSetup: async () => (options.setUp === false ? null : setup),
   });
@@ -193,7 +193,7 @@ describe("POST /api/chat refuses, before counting a question", () => {
     createContext.mockResolvedValueOnce({
       db: rawDb,
       session: viewerSession,
-      demoSchema: null,
+      source: { kind: "household" },
     });
     const response = await POST(
       new Request("http://localhost/api/chat", {
@@ -208,7 +208,9 @@ describe("POST /api/chat refuses, before counting a question", () => {
     const { model } = scriptedModel();
     const signedOut = await route(model, { session: null });
     expect((await signedOut.ask(question)).status).toBe(401);
-    const demo = await route(model, { demoSchema: "demo_alex" });
+    const demo = await route(model, {
+      source: { kind: "demo", profile: "single-income" },
+    });
     expect((await demo.ask(question)).status).toBe(409);
     expect(signedOut.takeQuestion).not.toHaveBeenCalled();
     expect(demo.takeQuestion).not.toHaveBeenCalled();
@@ -228,6 +230,35 @@ describe("POST /api/chat refuses, before counting a question", () => {
     ])
       expect((await ask(body)).status, JSON.stringify(body)).toBe(400);
     expect(takeQuestion).not.toHaveBeenCalled();
+  });
+
+  it("a body past the size limit, and stops reading it there", async () => {
+    const megabyte = new Uint8Array(1024 ** 2);
+    let sent = 0;
+    const loadSetup = vi.fn(async () => null);
+    const answer = createChatRoute({
+      context: async () => ({
+        db: {} as Context["db"], // never read: the body is refused first
+        session: viewerSession,
+        source: { kind: "household" },
+      }),
+      loadSetup,
+    });
+    const response = await answer(
+      new Request("http://localhost/api/chat", {
+        method: "POST",
+        body: new ReadableStream<Uint8Array>({
+          pull(controller) {
+            if (sent++ < 40) controller.enqueue(megabyte);
+            else controller.close();
+          },
+        }),
+        duplex: "half",
+      } as RequestInit),
+    );
+    expect(response.status).toBe(400);
+    expect(sent).toBeLessThan(10);
+    expect(loadSetup).not.toHaveBeenCalled();
   });
 
   it("with no chat set up (no key, or chat off)", async () => {
@@ -693,7 +724,7 @@ describe("POST /api/chat with the household's stored setup", () => {
     createContext.mockResolvedValue({
       db: rawDb,
       session: viewerSession,
-      demoSchema: null,
+      source: { kind: "household" },
     });
     const post = async () => {
       const response = await POST(

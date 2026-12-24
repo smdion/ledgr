@@ -44,7 +44,7 @@ describe("withContinuityWarning", () => {
       filingStatus: "Single" as W4FilingStatus,
       w4Checkbox: true,
       brackets,
-    })([{ id: 7 }]);
+    })({ id: 7 });
 
   it("adds to the saved row a warning naming the table and its first row that doesn't continue", () => {
     const broken = [

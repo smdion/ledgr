@@ -9,10 +9,27 @@ describe("contributionsSummaryLine", () => {
         annualAmount: 77_000,
         matchIncluded: false,
         includePortfolio: true,
-        nextAction: "Pat 401k: $5,642.34 of room",
+        nextAction: { action: "Pat 401k: $5,642.34 of room" },
       }),
     ).toBe(
       "You're saving 29% of your pay — $77,000.00 a year (before employer match). Next: Pat 401k: $5,642.34 of room.",
+    );
+  });
+
+  it("says after the next step whether it fits the monthly budget", () => {
+    expect(
+      contributionsSummaryLine({
+        rate: 0.1,
+        annualAmount: 12_000,
+        matchIncluded: true,
+        includePortfolio: true,
+        nextAction: {
+          action: "Save $1,500.00 more a month",
+          budgetFit: { left: 1_400, shortBy: 100 },
+        },
+      }),
+    ).toMatch(
+      / Next: Save \$1,500\.00 more a month\. Doesn't fit your monthly budget, which leaves \$1,400\.00 before savings goals: \$100\.00 short\.$/,
     );
   });
 

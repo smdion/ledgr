@@ -17,6 +17,7 @@ import { resetTrpcMock, setQuery } from "./trpc-mock";
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: "admin", name: "Test", permissions: [] }),
   isAdmin: () => true,
+  hasPermission: () => true,
 }));
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,

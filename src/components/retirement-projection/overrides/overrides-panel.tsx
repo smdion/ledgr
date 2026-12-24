@@ -5,6 +5,7 @@
  * → fill in 1-3 fields. Saved overrides display as cards.
  */
 import { useState, useMemo } from "react";
+import { useToday } from "@/lib/hooks/use-today";
 import { formatCurrency } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
 import type { ProjectionState } from "../projection-table-types";
@@ -42,9 +43,8 @@ export function OverridesPanel({
   const [wizardStep, setWizardStep] = useState<"year" | "type" | "fields">(
     "year",
   );
-  const [selectedYear, setSelectedYear] = useState(
-    String(new Date().getFullYear() + 1),
-  );
+  const baseYear = useToday().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(String(baseYear + 1));
   const [selectedType, setSelectedType] = useState<OverrideType | null>(null);
   // Edit mode: tracks which override is being edited so we can delete-then-add on save
   const [editingOverride, setEditingOverride] = useState<{
@@ -57,7 +57,6 @@ export function OverridesPanel({
   // Determine if selected year is pre or post retirement
   const retirementAge = state.engineSettings?.retirementAge;
   const currentAge = state.result?.projectionByYear[0]?.age ?? 0;
-  const baseYear = new Date().getFullYear();
   const retYear =
     retirementAge != null && currentAge > 0
       ? baseYear + (retirementAge - currentAge)
@@ -190,7 +189,6 @@ export function OverridesPanel({
           <SalaryOverrideForm
             year={year}
             contributionProfiles={state.contributionProfileSummaries ?? []}
-            personId={state.salaryOverridePersonId ?? 1}
             initialValue={editingOverride?.initialValue}
             onSubmit={(salary, profileId, notes) => {
               if (!state.salaryOverridePersonId) return;
@@ -211,7 +209,6 @@ export function OverridesPanel({
           <BudgetOverrideForm
             year={year}
             budgetProfiles={state.budgetProfileSummaries ?? []}
-            personId={state.salaryOverridePersonId ?? 1}
             initialValue={editingOverride?.initialValue}
             onSubmit={(annualBudget, notes) => {
               if (state.engineSettings?.profileId == null) return;

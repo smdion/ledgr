@@ -7,28 +7,17 @@ import type {
   decumulationOverrideArraySchema,
 } from "@/lib/pure/engine/types";
 import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
-import { planRetirementAge as planRetirementAgeOf } from "@/lib/pure/household/household-timeline";
-import { simulationStockShareByAge } from "@/server/services/simulation/simulation-stock-share";
-import { COMPARISON_SEED, DEFAULT_SIMULATION } from "@/lib/constants";
+import { planWithdrawalsStartAge as withdrawalsStartAgeOf } from "@/lib/pure/household/household-timeline";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { TRPCError } from "@trpc/server";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
-import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
 import {
   prepareEngineInput,
   prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
-import {
-  buildCoastFireProfileSwitches,
-  simulatedCoastFirePasses,
-} from "@/lib/pure/retirement/coast-fire";
-import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
-import {
-  hashEngineInput,
-  readProjectionCache,
-  writeProjectionCache,
-} from "@/server/services/projection/projection-cache";
-import { writeStamp } from "@/lib/utils/clock";
+import { simulatedCoastFirePasses } from "@/lib/pure/retirement/coast-fire";
+import { coastFireRunBase } from "./coast-fire-run-base";
+import { coastFireProbes } from "@/server/services/projection/coast-fire-search-probes";
 
 /**
  * Not `CoastFireSimulationResult`: its binary-search fields have no meaning for one probe,
@@ -38,7 +27,6 @@ type CoastFireProbeResult = {
   probeAge: number;
   successRate: number;
   passes: boolean;
-  spendingStabilityRate: number;
   penaltyAvoidedShortfallRate: number;
   medianPenaltyAvoidedShortfallPV: number;
   confidenceThreshold: number;
@@ -57,14 +45,12 @@ export async function computeCoastFireProbe(
     runId?: string;
   },
 ) {
-  const { payload } = await prepareProjectionRun(ctx, {
+  const { data, payload } = await prepareProjectionRun(ctx, {
     selection: input.selection,
     snapshotId: input.snapshotId,
   });
   if (!payload || payload.notConfigured)
     return { result: null, computedAt: null };
-  // Coast FIRE's Simulation runs on the profile's glide path and its household-wide figures.
-  const simulation = simulationInputsOf(payload.growthModel);
 
   const engineInput = await prepareEngineInput(ctx, payload, input);
 
@@ -73,93 +59,35 @@ export async function computeCoastFireProbe(
   // binary search already restricts itself to.
   if (
     input.probeAge < engineInput.currentAge ||
-    input.probeAge >= planRetirementAgeOf(engineInput)
+    input.probeAge >= withdrawalsStartAgeOf(engineInput)
   ) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: `probeAge must be in [${engineInput.currentAge}, ${planRetirementAgeOf(engineInput)})`,
+      message: `probeAge must be in [${engineInput.currentAge}, ${withdrawalsStartAgeOf(engineInput)})`,
     });
   }
 
-  if (simulation.notConfigured)
-    return {
-      result: null,
-      computedAt: null,
-      notConfigured: simulation.notConfigured,
-    };
+  // Coast FIRE's Simulation runs on the profile's glide path and its household-wide figures.
+  const run = await coastFireRunBase(ctx.db, { data, payload }, engineInput);
+  if ("notConfigured" in run)
+    return { result: null, computedAt: null, notConfigured: run.notConfigured };
 
-  const { mcAssetClasses, mcCorrelations, mcGlidePath } = simulation;
-  const { returnClampMin, returnClampMax } = simulation.preset;
-  // VPW sizes by the stock share of the glide path the trials use.
-  const mcStockShareByAge = await simulationStockShareByAge(
-    ctx.db,
-    engineInput,
-    mcGlidePath,
-  );
-  const inflationRisk = simulation.effectiveInflationRisk;
-  // As the Coast FIRE search runs: centred on these rates, or on the mix's own returns.
-  const centreRates = simulation.centreRatesFor(engineInput);
-
-  const NUM_TRIALS = DEFAULT_SIMULATION.coastFireTrials;
-
-  // Own hashEngineInput kind: the hash covers the derived payload, so sharing
-  // "coastFireMc" would let a probe overwrite the binary-search result's cache row.
-  const inputHash = hashEngineInput("coastFireProbe", {
-    engineInput,
-    mcAssetClasses,
-    mcCorrelations,
-    mcGlidePath,
-    mcStockShareByAge,
-    returnClampMin,
-    returnClampMax,
-    inflationRisk,
-    centreRates,
-    probeAge: input.probeAge,
-  });
-  const cached = await readProjectionCache<CoastFireProbeResult>(
-    ctx.db,
-    inputHash,
-  );
-  if (cached) {
-    return {
-      result: cached.result,
-      computedAt: cached.computedAt.toISOString(),
-    };
-  }
-
-  const mcResult = await runMonteCarloOffThread(
-    {
-      engineInput: {
-        ...engineInput,
-        stockShareByAge: mcStockShareByAge,
-        profileSwitches: buildCoastFireProfileSwitches(
-          engineInput,
-          input.probeAge,
-        ),
-      },
-      numTrials: NUM_TRIALS,
-      seed: COMPARISON_SEED,
-      assetClasses: mcAssetClasses,
-      returnClampMin,
-      returnClampMax,
-      correlations: mcCorrelations,
-      glidePath: mcGlidePath,
-      inflationRisk,
-      centreRates,
-    },
+  // The search's own run at this age: one cached run per age, whichever asks first.
+  const { result: mcResult, computedAt } = await coastFireProbes(
+    run.base,
     { priority: "coastFire", runId: input.runId, signal: ctx.signal },
-  );
+    SIMULATION_CONFIDENCE_THRESHOLD,
+    { db: ctx.db },
+  ).probeRun(input.probeAge);
 
   const result: CoastFireProbeResult = {
     probeAge: input.probeAge,
     successRate: mcResult.successRate,
     passes: simulatedCoastFirePasses(mcResult, SIMULATION_CONFIDENCE_THRESHOLD),
-    spendingStabilityRate: mcResult.spendingStabilityRate,
     penaltyAvoidedShortfallRate: mcResult.penaltyAvoidedShortfallRate,
     medianPenaltyAvoidedShortfallPV: mcResult.medianPenaltyAvoidedShortfallPV,
     confidenceThreshold: SIMULATION_CONFIDENCE_THRESHOLD,
     mcResult,
   };
-  await writeProjectionCache(ctx.db, inputHash, result, null);
-  return { result, computedAt: writeStamp().toISOString() };
+  return { result, computedAt: computedAt.toISOString() };
 }

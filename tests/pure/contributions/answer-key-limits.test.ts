@@ -52,7 +52,7 @@ import {
   judgeRothIra,
   rothIraAllowed,
 } from "@/lib/pure/contributions/roth-ira-judge";
-import { otherIraMoney } from "@/lib/pure/contributions/roth-ira-summary";
+import { iraMoney } from "@/lib/pure/contributions/roth-ira-summary";
 import { megaBackdoorRoom } from "@/lib/pure/advice/milestones/input";
 import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
 import { taxDataLimitMap } from "../../helpers/tax-data";
@@ -610,9 +610,9 @@ const allowedDirect = (
         compensation: 300_000,
         iraLimit: capped.limit!,
         iraRoom: capped.maxEmployee,
-        otherIraContributions: otherIraMoney([
+        otherIraContributions: iraMoney([
           { accountType: "ira", taxTreatment: "pre_tax", cap: capped },
-        ]),
+        ]).amount,
       },
     ],
   });

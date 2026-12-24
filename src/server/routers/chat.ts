@@ -6,7 +6,12 @@
 
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
-import { adminProcedure, createTRPCRouter, protectedProcedure } from "../trpc";
+import {
+  adminProcedure,
+  createTRPCRouter,
+  protectedProcedure,
+  type Context,
+} from "../trpc";
 import {
   getAnthropicApiKey,
   saveAnthropicConnection,
@@ -31,15 +36,14 @@ import { lockForTransaction } from "@/server/data/lock-row";
 import { upsertSetting } from "@/server/data/settings";
 
 /** A demo profile or a demo server: the chat is off there. */
-const isDemo = (ctx: { demoSchema?: string | null }) =>
-  !!ctx.demoSchema || process.env.DEMO_ONLY === "true";
+const isDemo = (ctx: Pick<Context, "source">) =>
+  ctx.source.kind !== "household";
 
 /** The models Anthropic lists for the stored key; null when that list can't
  *  be had: no readable key, a demo, or no answer with a model in it. */
-async function liveModels(ctx: {
-  db: Db;
-  demoSchema?: string | null;
-}): Promise<ChatModelOption[] | null> {
+async function liveModels(
+  ctx: Pick<Context, "db" | "source">,
+): Promise<ChatModelOption[] | null> {
   const apiKey = isDemo(ctx) ? null : await getAnthropicApiKey(ctx.db);
   if (!apiKey) return null;
   const [listed] = await Promise.allSettled([listAnthropicModels(apiKey)]);

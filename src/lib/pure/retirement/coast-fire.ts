@@ -3,7 +3,8 @@
  * passes and the strategy's first-retirement-year spending covers the stated need (for
  * budget-continuation strategies that second test is X >= X, so the plan judge decides).
  */
-import { planRetirementAge } from "@/lib/pure/household/household-timeline";
+import { planWithdrawalsStartAge } from "@/lib/pure/household/household-timeline";
+import { inputDeflator } from "@/lib/pure/simulation/run-prices";
 import { strategySpending } from "./strategy-spending";
 import { assessPlan } from "./plan-outcome";
 import { calculateProjection, firstSpendingYear } from "../engine";
@@ -86,7 +87,7 @@ function resultFrom(
     sustainableWithdrawal: projection.sustainableWithdrawal,
     projectedExpensesAtRetirement: expenses,
     endRetirementBalanceToday: finalYear
-      ? endBalance / finalYear.priceLevel
+      ? inputDeflator(input)(endBalance, finalYear.year, "end")
       : 0,
     sustainableWithdrawalToday: withdrawalToday,
     projectedExpensesAtRetirementToday: retirementYear
@@ -170,7 +171,7 @@ export function retiredCoastFireAnswer(
  */
 export function findCoastFireAge(input: ProjectionInput): CoastFireResult {
   const { currentAge } = input;
-  const retirementAge = planRetirementAge(input);
+  const retirementAge = planWithdrawalsStartAge(input);
 
   // Already retired: nothing left to stop, so "already" only when the plan
   // itself passes; otherwise it isn't reachable.

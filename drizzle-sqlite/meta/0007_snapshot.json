@@ -1,8 +1,8 @@
 {
-  "id": "136291cb-0428-4d21-a4e3-20a8c4445ba1",
-  "prevId": "2a44809f-7e29-406e-8c3c-080a52fa3108",
   "version": "6",
   "dialect": "sqlite",
+  "id": "8f84a068-4d4f-4299-86e6-4b800fdaeb20",
+  "prevId": "b12f09e4-881d-4219-af9b-c040cc0f3404",
   "tables": {
     "jobs": {
       "name": "jobs",
@@ -72,19 +72,19 @@
         "jobs_one_speculative_per_person_idx": {
           "name": "jobs_one_speculative_per_person_idx",
           "columns": ["person_id"],
-          "where": "\"jobs\".\"is_speculative\" = true",
-          "isUnique": true
+          "isUnique": true,
+          "where": "\"jobs\".\"is_speculative\" = true"
         }
       },
       "foreignKeys": {
         "jobs_person_id_people_id_fk": {
           "name": "jobs_person_id_people_id_fk",
           "tableFrom": "jobs",
-          "columnsFrom": ["person_id"],
           "tableTo": "people",
+          "columnsFrom": ["person_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -122,10 +122,41 @@
           "notNull": true,
           "autoincrement": false,
           "default": false
+        },
+        "spouse_person_id": {
+          "name": "spouse_person_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "medicare_part_d": {
+          "name": "medicare_part_d",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
+      "indexes": {
+        "people_spouse_person_id_idx": {
+          "name": "people_spouse_person_id_idx",
+          "columns": ["spouse_person_id"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "people_spouse_person_id_people_id_fk": {
+          "name": "people_spouse_person_id_people_id_fk",
+          "tableFrom": "people",
+          "tableTo": "people",
+          "columnsFrom": ["spouse_person_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -199,6 +230,13 @@
         },
         "employer_match_value": {
           "name": "employer_match_value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "employer_match_rate": {
+          "name": "employer_match_rate",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -336,43 +374,43 @@
         "contribution_accounts_job_match_unq": {
           "name": "contribution_accounts_job_match_unq",
           "columns": ["job_id", "account_type", "parent_category"],
-          "where": "\"contribution_accounts\".\"employer_match_type\" <> 'none' AND \"contribution_accounts\".\"job_id\" IS NOT NULL AND \"contribution_accounts\".\"is_active\" = true",
-          "isUnique": true
+          "isUnique": true,
+          "where": "\"contribution_accounts\".\"employer_match_type\" <> 'none' AND \"contribution_accounts\".\"job_id\" IS NOT NULL AND \"contribution_accounts\".\"is_active\" = true"
         },
         "contribution_accounts_person_match_unq": {
           "name": "contribution_accounts_person_match_unq",
           "columns": ["person_id", "account_type", "parent_category"],
-          "where": "\"contribution_accounts\".\"employer_match_type\" <> 'none' AND \"contribution_accounts\".\"job_id\" IS NULL AND \"contribution_accounts\".\"is_active\" = true",
-          "isUnique": true
+          "isUnique": true,
+          "where": "\"contribution_accounts\".\"employer_match_type\" <> 'none' AND \"contribution_accounts\".\"job_id\" IS NULL AND \"contribution_accounts\".\"is_active\" = true"
         }
       },
       "foreignKeys": {
         "contribution_accounts_job_id_jobs_id_fk": {
           "name": "contribution_accounts_job_id_jobs_id_fk",
           "tableFrom": "contribution_accounts",
-          "columnsFrom": ["job_id"],
           "tableTo": "jobs",
+          "columnsFrom": ["job_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "contribution_accounts_person_id_people_id_fk": {
           "name": "contribution_accounts_person_id_people_id_fk",
           "tableFrom": "contribution_accounts",
-          "columnsFrom": ["person_id"],
           "tableTo": "people",
+          "columnsFrom": ["person_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         },
         "contribution_accounts_performance_account_id_performance_accounts_id_fk": {
           "name": "contribution_accounts_performance_account_id_performance_accounts_id_fk",
           "tableFrom": "contribution_accounts",
-          "columnsFrom": ["performance_account_id"],
           "tableTo": "performance_accounts",
+          "columnsFrom": ["performance_account_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -503,11 +541,11 @@
         "paycheck_deductions_job_id_jobs_id_fk": {
           "name": "paycheck_deductions_job_id_jobs_id_fk",
           "tableFrom": "paycheck_deductions",
-          "columnsFrom": ["job_id"],
           "tableTo": "jobs",
+          "columnsFrom": ["job_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -574,11 +612,11 @@
         "paycheck_earnings_job_id_jobs_id_fk": {
           "name": "paycheck_earnings_job_id_jobs_id_fk",
           "tableFrom": "paycheck_earnings",
-          "columnsFrom": ["job_id"],
           "tableTo": "jobs",
+          "columnsFrom": ["job_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -654,11 +692,11 @@
         "budget_item_category_links_budget_item_id_budget_items_id_fk": {
           "name": "budget_item_category_links_budget_item_id_budget_items_id_fk",
           "tableFrom": "budget_item_category_links",
-          "columnsFrom": ["budget_item_id"],
           "tableTo": "budget_items",
+          "columnsFrom": ["budget_item_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -739,6 +777,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "mortgage_loan_id": {
+          "name": "mortgage_loan_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "is_essential": {
           "name": "is_essential",
           "type": "integer",
@@ -762,6 +807,11 @@
           "columns": ["profile_id"],
           "isUnique": false
         },
+        "budget_items_mortgage_loan_id_idx": {
+          "name": "budget_items_mortgage_loan_id_idx",
+          "columns": ["mortgage_loan_id"],
+          "isUnique": false
+        },
         "budget_items_contribution_account_id_idx": {
           "name": "budget_items_contribution_account_id_idx",
           "columns": ["contribution_account_id"],
@@ -777,20 +827,29 @@
         "budget_items_profile_id_budget_profiles_id_fk": {
           "name": "budget_items_profile_id_budget_profiles_id_fk",
           "tableFrom": "budget_items",
-          "columnsFrom": ["profile_id"],
           "tableTo": "budget_profiles",
+          "columnsFrom": ["profile_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "budget_items_contribution_account_id_contribution_accounts_id_fk": {
           "name": "budget_items_contribution_account_id_contribution_accounts_id_fk",
           "tableFrom": "budget_items",
-          "columnsFrom": ["contribution_account_id"],
           "tableTo": "contribution_accounts",
+          "columnsFrom": ["contribution_account_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "budget_items_mortgage_loan_id_mortgage_loans_id_fk": {
+          "name": "budget_items_mortgage_loan_id_mortgage_loans_id_fk",
+          "tableFrom": "budget_items",
+          "tableTo": "mortgage_loans",
+          "columnsFrom": ["mortgage_loan_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -862,6 +921,12 @@
           "name": "budget_profiles_is_active_idx",
           "columns": ["is_active"],
           "isUnique": false
+        },
+        "budget_profiles_one_active_idx": {
+          "name": "budget_profiles_one_active_idx",
+          "columns": ["is_active"],
+          "isUnique": true,
+          "where": "\"budget_profiles\".\"is_active\" = true"
         }
       },
       "foreignKeys": {},
@@ -920,11 +985,11 @@
         "budget_income_adjustments_job_id_jobs_id_fk": {
           "name": "budget_income_adjustments_job_id_jobs_id_fk",
           "tableFrom": "budget_income_adjustments",
-          "columnsFrom": ["job_id"],
           "tableTo": "jobs",
+          "columnsFrom": ["job_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -982,11 +1047,11 @@
         "savings_allocation_overrides_goal_id_savings_goals_id_fk": {
           "name": "savings_allocation_overrides_goal_id_savings_goals_id_fk",
           "tableFrom": "savings_allocation_overrides",
-          "columnsFrom": ["goal_id"],
           "tableTo": "savings_goals",
+          "columnsFrom": ["goal_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1063,11 +1128,11 @@
         "savings_goal_category_links_savings_goal_id_savings_goals_id_fk": {
           "name": "savings_goal_category_links_savings_goal_id_savings_goals_id_fk",
           "tableFrom": "savings_goal_category_links",
-          "columnsFrom": ["savings_goal_id"],
           "tableTo": "savings_goals",
+          "columnsFrom": ["savings_goal_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1129,20 +1194,20 @@
         "savings_goal_profile_allocations_goal_id_savings_goals_id_fk": {
           "name": "savings_goal_profile_allocations_goal_id_savings_goals_id_fk",
           "tableFrom": "savings_goal_profile_allocations",
-          "columnsFrom": ["goal_id"],
           "tableTo": "savings_goals",
+          "columnsFrom": ["goal_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "savings_goal_profile_allocations_budget_profile_id_budget_profiles_id_fk": {
           "name": "savings_goal_profile_allocations_budget_profile_id_budget_profiles_id_fk",
           "tableFrom": "savings_goal_profile_allocations",
-          "columnsFrom": ["budget_profile_id"],
           "tableTo": "budget_profiles",
+          "columnsFrom": ["budget_profile_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1277,11 +1342,11 @@
         "savings_goals_parent_goal_id_savings_goals_id_fk": {
           "name": "savings_goals_parent_goal_id_savings_goals_id_fk",
           "tableFrom": "savings_goals",
-          "columnsFrom": ["parent_goal_id"],
           "tableTo": "savings_goals",
+          "columnsFrom": ["parent_goal_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1350,11 +1415,11 @@
         "savings_monthly_goal_id_savings_goals_id_fk": {
           "name": "savings_monthly_goal_id_savings_goals_id_fk",
           "tableFrom": "savings_monthly",
-          "columnsFrom": ["goal_id"],
           "tableTo": "savings_goals",
+          "columnsFrom": ["goal_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1446,11 +1511,11 @@
         "savings_planned_transactions_goal_id_savings_goals_id_fk": {
           "name": "savings_planned_transactions_goal_id_savings_goals_id_fk",
           "tableFrom": "savings_planned_transactions",
-          "columnsFrom": ["goal_id"],
           "tableTo": "savings_goals",
+          "columnsFrom": ["goal_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1501,11 +1566,11 @@
         "savings_planned_tx_settlements_planned_tx_id_savings_planned_transactions_id_fk": {
           "name": "savings_planned_tx_settlements_planned_tx_id_savings_planned_transactions_id_fk",
           "tableFrom": "savings_planned_tx_settlements",
-          "columnsFrom": ["planned_tx_id"],
           "tableTo": "savings_planned_transactions",
+          "columnsFrom": ["planned_tx_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1652,11 +1717,11 @@
         "brokerage_planned_transactions_goal_id_brokerage_goals_id_fk": {
           "name": "brokerage_planned_transactions_goal_id_brokerage_goals_id_fk",
           "tableFrom": "brokerage_planned_transactions",
-          "columnsFrom": ["goal_id"],
           "tableTo": "brokerage_goals",
+          "columnsFrom": ["goal_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1733,20 +1798,20 @@
         "self_loans_from_goal_id_savings_goals_id_fk": {
           "name": "self_loans_from_goal_id_savings_goals_id_fk",
           "tableFrom": "self_loans",
-          "columnsFrom": ["from_goal_id"],
           "tableTo": "savings_goals",
+          "columnsFrom": ["from_goal_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         },
         "self_loans_to_goal_id_savings_goals_id_fk": {
           "name": "self_loans_to_goal_id_savings_goals_id_fk",
           "tableFrom": "self_loans",
-          "columnsFrom": ["to_goal_id"],
           "tableTo": "savings_goals",
+          "columnsFrom": ["to_goal_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1860,20 +1925,20 @@
         "account_basis_performance_account_id_performance_accounts_id_fk": {
           "name": "account_basis_performance_account_id_performance_accounts_id_fk",
           "tableFrom": "account_basis",
-          "columnsFrom": ["performance_account_id"],
           "tableTo": "performance_accounts",
+          "columnsFrom": ["performance_account_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "account_basis_owner_person_id_people_id_fk": {
           "name": "account_basis_owner_person_id_people_id_fk",
           "tableFrom": "account_basis",
-          "columnsFrom": ["owner_person_id"],
           "tableTo": "people",
+          "columnsFrom": ["owner_person_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2070,20 +2135,20 @@
         "account_performance_owner_person_id_people_id_fk": {
           "name": "account_performance_owner_person_id_people_id_fk",
           "tableFrom": "account_performance",
-          "columnsFrom": ["owner_person_id"],
           "tableTo": "people",
+          "columnsFrom": ["owner_person_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         },
         "account_performance_performance_account_id_performance_accounts_id_fk": {
           "name": "account_performance_performance_account_id_performance_accounts_id_fk",
           "tableFrom": "account_performance",
-          "columnsFrom": ["performance_account_id"],
           "tableTo": "performance_accounts",
+          "columnsFrom": ["performance_account_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2212,14 +2277,6 @@
         },
         "is_finalized": {
           "name": "is_finalized",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "is_immutable": {
-          "name": "is_immutable",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -2413,11 +2470,11 @@
         "performance_accounts_owner_person_id_people_id_fk": {
           "name": "performance_accounts_owner_person_id_people_id_fk",
           "tableFrom": "performance_accounts",
-          "columnsFrom": ["owner_person_id"],
           "tableTo": "people",
+          "columnsFrom": ["owner_person_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2550,29 +2607,29 @@
         "portfolio_accounts_snapshot_id_portfolio_snapshots_id_fk": {
           "name": "portfolio_accounts_snapshot_id_portfolio_snapshots_id_fk",
           "tableFrom": "portfolio_accounts",
-          "columnsFrom": ["snapshot_id"],
           "tableTo": "portfolio_snapshots",
+          "columnsFrom": ["snapshot_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "portfolio_accounts_owner_person_id_people_id_fk": {
           "name": "portfolio_accounts_owner_person_id_people_id_fk",
           "tableFrom": "portfolio_accounts",
-          "columnsFrom": ["owner_person_id"],
           "tableTo": "people",
+          "columnsFrom": ["owner_person_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         },
         "portfolio_accounts_performance_account_id_performance_accounts_id_fk": {
           "name": "portfolio_accounts_performance_account_id_performance_accounts_id_fk",
           "tableFrom": "portfolio_accounts",
-          "columnsFrom": ["performance_account_id"],
           "tableTo": "performance_accounts",
+          "columnsFrom": ["performance_account_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2724,11 +2781,11 @@
         "historical_salaries_person_id_people_id_fk": {
           "name": "historical_salaries_person_id_people_id_fk",
           "tableFrom": "historical_salaries",
-          "columnsFrom": ["person_id"],
           "tableTo": "people",
+          "columnsFrom": ["person_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2801,9 +2858,8 @@
           "name": "gross_income",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
+          "notNull": false,
+          "autoincrement": false
         },
         "combined_agi": {
           "name": "combined_agi",
@@ -2940,6 +2996,20 @@
         },
         "property_taxes": {
           "name": "property_taxes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "fi_target": {
+          "name": "fi_target",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "fi_spending": {
+          "name": "fi_spending",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -3151,11 +3221,11 @@
         "debts_owner_person_id_people_id_fk": {
           "name": "debts_owner_person_id_people_id_fk",
           "tableFrom": "debts",
-          "columnsFrom": ["owner_person_id"],
           "tableTo": "people",
+          "columnsFrom": ["owner_person_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3234,11 +3304,11 @@
         "mortgage_extra_payments_loan_id_mortgage_loans_id_fk": {
           "name": "mortgage_extra_payments_loan_id_mortgage_loans_id_fk",
           "tableFrom": "mortgage_extra_payments",
-          "columnsFrom": ["loan_id"],
           "tableTo": "mortgage_loans",
+          "columnsFrom": ["loan_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3396,11 +3466,11 @@
         "mortgage_loans_refinanced_from_id_mortgage_loans_id_fk": {
           "name": "mortgage_loans_refinanced_from_id_mortgage_loans_id_fk",
           "tableFrom": "mortgage_loans",
-          "columnsFrom": ["refinanced_from_id"],
           "tableTo": "mortgage_loans",
+          "columnsFrom": ["refinanced_from_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3446,20 +3516,6 @@
           "autoincrement": false,
           "default": "'0'"
         },
-        "refinance_rate": {
-          "name": "refinance_rate",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "refinance_term": {
-          "name": "refinance_term",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "sort_order": {
           "name": "sort_order",
           "type": "integer",
@@ -3480,11 +3536,11 @@
         "mortgage_what_if_scenarios_loan_id_mortgage_loans_id_fk": {
           "name": "mortgage_what_if_scenarios_loan_id_mortgage_loans_id_fk",
           "tableFrom": "mortgage_what_if_scenarios",
-          "columnsFrom": ["loan_id"],
           "tableTo": "mortgage_loans",
+          "columnsFrom": ["loan_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3500,13 +3556,6 @@
           "primaryKey": true,
           "notNull": true,
           "autoincrement": true
-        },
-        "loan_id": {
-          "name": "loan_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
         },
         "year": {
           "name": "year",
@@ -3538,23 +3587,13 @@
         }
       },
       "indexes": {
-        "property_taxes_loan_year_idx": {
-          "name": "property_taxes_loan_year_idx",
-          "columns": ["loan_id", "year"],
+        "property_taxes_year_idx": {
+          "name": "property_taxes_year_idx",
+          "columns": ["year"],
           "isUnique": true
         }
       },
-      "foreignKeys": {
-        "property_taxes_loan_id_mortgage_loans_id_fk": {
-          "name": "property_taxes_loan_id_mortgage_loans_id_fk",
-          "tableFrom": "property_taxes",
-          "columnsFrom": ["loan_id"],
-          "tableTo": "mortgage_loans",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -3630,11 +3669,11 @@
         "utility_reading_service_id_utility_service_id_fk": {
           "name": "utility_reading_service_id_utility_service_id_fk",
           "tableFrom": "utility_reading",
-          "columnsFrom": ["service_id"],
           "tableTo": "utility_service",
+          "columnsFrom": ["service_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3767,253 +3806,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "retirement_budget_overrides": {
-      "name": "retirement_budget_overrides",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "person_id": {
-          "name": "person_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "projection_year": {
-          "name": "projection_year",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "override_monthly_budget": {
-          "name": "override_monthly_budget",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "retirement_budget_overrides_person_year_idx": {
-          "name": "retirement_budget_overrides_person_year_idx",
-          "columns": ["person_id", "projection_year"],
-          "isUnique": true
-        },
-        "retirement_budget_overrides_person_id_idx": {
-          "name": "retirement_budget_overrides_person_id_idx",
-          "columns": ["person_id"],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "retirement_budget_overrides_person_id_people_id_fk": {
-          "name": "retirement_budget_overrides_person_id_people_id_fk",
-          "tableFrom": "retirement_budget_overrides",
-          "columnsFrom": ["person_id"],
-          "tableTo": "people",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "retirement_profile_people": {
-      "name": "retirement_profile_people",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "profile_id": {
-          "name": "profile_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "person_id": {
-          "name": "person_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "retirement_age": {
-          "name": "retirement_age",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "end_age": {
-          "name": "end_age",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "social_security_monthly": {
-          "name": "social_security_monthly",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "social_security_pia": {
-          "name": "social_security_pia",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "ss_start_age": {
-          "name": "ss_start_age",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "rule_of_55_override": {
-          "name": "rule_of_55_override",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "salary_annual_increase": {
-          "name": "salary_annual_increase",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "retirement_profile_people_profile_person_unq": {
-          "name": "retirement_profile_people_profile_person_unq",
-          "columns": ["profile_id", "person_id"],
-          "isUnique": true
-        },
-        "retirement_profile_people_profile_id_idx": {
-          "name": "retirement_profile_people_profile_id_idx",
-          "columns": ["profile_id"],
-          "isUnique": false
-        },
-        "retirement_profile_people_person_id_idx": {
-          "name": "retirement_profile_people_person_id_idx",
-          "columns": ["person_id"],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "retirement_profile_people_profile_id_retirement_profiles_id_fk": {
-          "name": "retirement_profile_people_profile_id_retirement_profiles_id_fk",
-          "tableFrom": "retirement_profile_people",
-          "columnsFrom": ["profile_id"],
-          "tableTo": "retirement_profiles",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "retirement_profile_people_person_id_people_id_fk": {
-          "name": "retirement_profile_people_person_id_people_id_fk",
-          "tableFrom": "retirement_profile_people",
-          "columnsFrom": ["person_id"],
-          "tableTo": "people",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "retirement_profiles": {
-      "name": "retirement_profiles",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "tax_params_year": {
-          "name": "tax_params_year",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch())"
-        }
-      },
-      "indexes": {
-        "retirement_profiles_name_unique": {
-          "name": "retirement_profiles_name_unique",
-          "columns": ["name"],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "retirement_salary_overrides": {
       "name": "retirement_salary_overrides",
       "columns": {
@@ -4107,139 +3899,31 @@
         "retirement_salary_overrides_person_id_people_id_fk": {
           "name": "retirement_salary_overrides_person_id_people_id_fk",
           "tableFrom": "retirement_salary_overrides",
-          "columnsFrom": ["person_id"],
           "tableTo": "people",
+          "columnsFrom": ["person_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         },
         "retirement_salary_overrides_contribution_profile_id_contribution_profiles_id_fk": {
           "name": "retirement_salary_overrides_contribution_profile_id_contribution_profiles_id_fk",
           "tableFrom": "retirement_salary_overrides",
-          "columnsFrom": ["contribution_profile_id"],
           "tableTo": "contribution_profiles",
+          "columnsFrom": ["contribution_profile_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "retirement_salary_overrides_salary_profile_id_salary_profiles_id_fk": {
           "name": "retirement_salary_overrides_salary_profile_id_salary_profiles_id_fk",
           "tableFrom": "retirement_salary_overrides",
-          "columnsFrom": ["salary_profile_id"],
           "tableTo": "salary_profiles",
+          "columnsFrom": ["salary_profile_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "retirement_scenarios": {
-      "name": "retirement_scenarios",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "withdrawal_rate": {
-          "name": "withdrawal_rate",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "target_annual_income": {
-          "name": "target_annual_income",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "annual_inflation": {
-          "name": "annual_inflation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "distribution_tax_rate_traditional": {
-          "name": "distribution_tax_rate_traditional",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0.22'"
-        },
-        "distribution_tax_rate_roth": {
-          "name": "distribution_tax_rate_roth",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
-        },
-        "distribution_tax_rate_hsa": {
-          "name": "distribution_tax_rate_hsa",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
-        },
-        "distribution_tax_rate_brokerage": {
-          "name": "distribution_tax_rate_brokerage",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0.15'"
-        },
-        "is_lt_brokerage_enabled": {
-          "name": "is_lt_brokerage_enabled",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        },
-        "lt_brokerage_annual_contribution": {
-          "name": "lt_brokerage_annual_contribution",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
-        },
-        "is_selected": {
-          "name": "is_selected",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -4256,20 +3940,6 @@
         },
         "person_id": {
           "name": "person_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "retirement_age": {
-          "name": "retirement_age",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "end_age": {
-          "name": "end_age",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -4296,43 +3966,12 @@
           "notNull": false,
           "autoincrement": false
         },
-        "salary_annual_increase": {
-          "name": "salary_annual_increase",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "salary_cap": {
           "name": "salary_cap",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "raises_during_retirement": {
-          "name": "raises_during_retirement",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "rule_of_55_override": {
-          "name": "rule_of_55_override",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        },
-        "withdrawal_rate": {
-          "name": "withdrawal_rate",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0.04'"
         },
         "tax_multiplier": {
           "name": "tax_multiplier",
@@ -4358,21 +3997,12 @@
           "autoincrement": false,
           "default": "'0.12'"
         },
-        "social_security_monthly": {
-          "name": "social_security_monthly",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'2500'"
-        },
-        "ss_start_age": {
-          "name": "ss_start_age",
+        "roth_bracket_overlay": {
+          "name": "roth_bracket_overlay",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 67
+          "notNull": false,
+          "autoincrement": false
         },
         "enable_roth_conversions": {
           "name": "enable_roth_conversions",
@@ -4642,6 +4272,30 @@
           "autoincrement": false,
           "default": false
         },
+        "gap_year_stop_saving": {
+          "name": "gap_year_stop_saving",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "gap_year_draws": {
+          "name": "gap_year_draws",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "irmaa_on_top_of_budget": {
+          "name": "irmaa_on_top_of_budget",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
         "enable_aca_awareness": {
           "name": "enable_aca_awareness",
           "type": "integer",
@@ -4727,29 +4381,343 @@
         "retirement_settings_person_id_people_id_fk": {
           "name": "retirement_settings_person_id_people_id_fk",
           "tableFrom": "retirement_settings",
-          "columnsFrom": ["person_id"],
           "tableTo": "people",
+          "columnsFrom": ["person_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         },
         "retirement_settings_rmd_excess_target_performance_account_id_performance_accounts_id_fk": {
           "name": "retirement_settings_rmd_excess_target_performance_account_id_performance_accounts_id_fk",
           "tableFrom": "retirement_settings",
-          "columnsFrom": ["rmd_excess_target_performance_account_id"],
           "tableTo": "performance_accounts",
+          "columnsFrom": ["rmd_excess_target_performance_account_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "retirement_settings_profile_id_retirement_profiles_id_fk": {
           "name": "retirement_settings_profile_id_retirement_profiles_id_fk",
           "tableFrom": "retirement_settings",
-          "columnsFrom": ["profile_id"],
           "tableTo": "retirement_profiles",
+          "columnsFrom": ["profile_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "retirement_budget_changes": {
+      "name": "retirement_budget_changes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "profile_id": {
+          "name": "profile_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "projection_year": {
+          "name": "projection_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "override_monthly_budget": {
+          "name": "override_monthly_budget",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "retirement_budget_changes_profile_year_idx": {
+          "name": "retirement_budget_changes_profile_year_idx",
+          "columns": ["profile_id", "projection_year"],
+          "isUnique": true
+        },
+        "retirement_budget_changes_profile_id_idx": {
+          "name": "retirement_budget_changes_profile_id_idx",
+          "columns": ["profile_id"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "retirement_budget_changes_profile_id_retirement_profiles_id_fk": {
+          "name": "retirement_budget_changes_profile_id_retirement_profiles_id_fk",
+          "tableFrom": "retirement_budget_changes",
+          "tableTo": "retirement_profiles",
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "retirement_profile_people": {
+      "name": "retirement_profile_people",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "profile_id": {
+          "name": "profile_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "person_id": {
+          "name": "person_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "retirement_age": {
+          "name": "retirement_age",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "end_age": {
+          "name": "end_age",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "social_security_monthly": {
+          "name": "social_security_monthly",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "social_security_pia": {
+          "name": "social_security_pia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ss_start_age": {
+          "name": "ss_start_age",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "rule_of_55_override": {
+          "name": "rule_of_55_override",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "salary_annual_increase": {
+          "name": "salary_annual_increase",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "retirement_profile_people_profile_person_unq": {
+          "name": "retirement_profile_people_profile_person_unq",
+          "columns": ["profile_id", "person_id"],
+          "isUnique": true
+        },
+        "retirement_profile_people_profile_id_idx": {
+          "name": "retirement_profile_people_profile_id_idx",
+          "columns": ["profile_id"],
+          "isUnique": false
+        },
+        "retirement_profile_people_person_id_idx": {
+          "name": "retirement_profile_people_person_id_idx",
+          "columns": ["person_id"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "retirement_profile_people_profile_id_retirement_profiles_id_fk": {
+          "name": "retirement_profile_people_profile_id_retirement_profiles_id_fk",
+          "tableFrom": "retirement_profile_people",
+          "tableTo": "retirement_profiles",
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "retirement_profile_people_person_id_people_id_fk": {
+          "name": "retirement_profile_people_person_id_people_id_fk",
+          "tableFrom": "retirement_profile_people",
+          "tableTo": "people",
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "retirement_profiles": {
+      "name": "retirement_profiles",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tax_params_year": {
+          "name": "tax_params_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "retirement_budget_profile_id": {
+          "name": "retirement_budget_profile_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "retirement_budget_column": {
+          "name": "retirement_budget_column",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "retirement_budget_amount": {
+          "name": "retirement_budget_amount",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "glide_path": {
+          "name": "glide_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'default'"
+        },
+        "growth": {
+          "name": "growth",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'table'"
+        },
+        "fi_rate": {
+          "name": "fi_rate",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "fi_spending": {
+          "name": "fi_spending",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'todays_budget'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch())"
+        }
+      },
+      "indexes": {
+        "retirement_profiles_name_unique": {
+          "name": "retirement_profiles_name_unique",
+          "columns": ["name"],
+          "isUnique": true
+        },
+        "retirement_profiles_retirement_budget_profile_id_idx": {
+          "name": "retirement_profiles_retirement_budget_profile_id_idx",
+          "columns": ["retirement_budget_profile_id"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "retirement_profiles_retirement_budget_profile_id_budget_profiles_id_fk": {
+          "name": "retirement_profiles_retirement_budget_profile_id_budget_profiles_id_fk",
+          "tableFrom": "retirement_profiles",
+          "tableTo": "budget_profiles",
+          "columnsFrom": ["retirement_budget_profile_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5274,14 +5242,7 @@
           "name": "simplefin_account_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "performance_account_id": {
-          "name": "performance_account_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "security_id": {
@@ -5343,26 +5304,21 @@
         }
       },
       "indexes": {
+        "holding_observations_simplefin_report_idx": {
+          "name": "holding_observations_simplefin_report_idx",
+          "columns": ["simplefin_account_id", "security_id", "balance_date"],
+          "isUnique": true,
+          "where": "\"holding_observations\".\"simplefin_account_id\" IS NOT NULL AND \"holding_observations\".\"balance_date\" IS NOT NULL"
+        },
         "holding_observations_simplefin_idx": {
           "name": "holding_observations_simplefin_idx",
           "columns": ["simplefin_account_id", "security_id", "as_of"],
-          "where": "\"holding_observations\".\"simplefin_account_id\" IS NOT NULL",
-          "isUnique": true
-        },
-        "holding_observations_manual_idx": {
-          "name": "holding_observations_manual_idx",
-          "columns": ["performance_account_id", "security_id", "as_of"],
-          "where": "\"holding_observations\".\"performance_account_id\" IS NOT NULL",
-          "isUnique": true
+          "isUnique": true,
+          "where": "\"holding_observations\".\"simplefin_account_id\" IS NOT NULL AND \"holding_observations\".\"balance_date\" IS NULL"
         },
         "holding_observations_security_idx": {
           "name": "holding_observations_security_idx",
           "columns": ["security_id"],
-          "isUnique": false
-        },
-        "holding_observations_perf_account_idx": {
-          "name": "holding_observations_perf_account_idx",
-          "columns": ["performance_account_id"],
           "isUnique": false
         }
       },
@@ -5370,29 +5326,20 @@
         "holding_observations_simplefin_account_id_simplefin_accounts_id_fk": {
           "name": "holding_observations_simplefin_account_id_simplefin_accounts_id_fk",
           "tableFrom": "holding_observations",
-          "columnsFrom": ["simplefin_account_id"],
           "tableTo": "simplefin_accounts",
+          "columnsFrom": ["simplefin_account_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        },
-        "holding_observations_performance_account_id_performance_accounts_id_fk": {
-          "name": "holding_observations_performance_account_id_performance_accounts_id_fk",
-          "tableFrom": "holding_observations",
-          "columnsFrom": ["performance_account_id"],
-          "tableTo": "performance_accounts",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         },
         "holding_observations_security_id_securities_id_fk": {
           "name": "holding_observations_security_id_securities_id_fk",
           "tableFrom": "holding_observations",
-          "columnsFrom": ["security_id"],
           "tableTo": "securities",
+          "columnsFrom": ["security_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5447,20 +5394,20 @@
         "holding_period_weights_holding_period_id_holding_periods_id_fk": {
           "name": "holding_period_weights_holding_period_id_holding_periods_id_fk",
           "tableFrom": "holding_period_weights",
-          "columnsFrom": ["holding_period_id"],
           "tableTo": "holding_periods",
+          "columnsFrom": ["holding_period_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "holding_period_weights_security_id_securities_id_fk": {
           "name": "holding_period_weights_security_id_securities_id_fk",
           "tableFrom": "holding_period_weights",
-          "columnsFrom": ["security_id"],
           "tableTo": "securities",
+          "columnsFrom": ["security_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5554,11 +5501,11 @@
         "holding_periods_performance_account_id_performance_accounts_id_fk": {
           "name": "holding_periods_performance_account_id_performance_accounts_id_fk",
           "tableFrom": "holding_periods",
-          "columnsFrom": ["performance_account_id"],
           "tableTo": "performance_accounts",
+          "columnsFrom": ["performance_account_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5672,13 +5619,81 @@
         "investment_transactions_simplefin_account_id_simplefin_accounts_id_fk": {
           "name": "investment_transactions_simplefin_account_id_simplefin_accounts_id_fk",
           "tableFrom": "investment_transactions",
-          "columnsFrom": ["simplefin_account_id"],
           "tableTo": "simplefin_accounts",
+          "columnsFrom": ["simplefin_account_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "market_closes": {
+      "name": "market_closes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ticker": {
+          "name": "ticker",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "date": {
+          "name": "date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "close": {
+          "name": "close",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "div_cash": {
+          "name": "div_cash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'0'"
+        },
+        "split_factor": {
+          "name": "split_factor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'1'"
+        },
+        "fetched_at": {
+          "name": "fetched_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch())"
+        }
+      },
+      "indexes": {
+        "market_closes_ticker_date_idx": {
+          "name": "market_closes_ticker_date_idx",
+          "columns": ["ticker", "date"],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -5991,14 +6006,14 @@
         "securities_ticker_idx": {
           "name": "securities_ticker_idx",
           "columns": ["ticker"],
-          "where": "\"securities\".\"ticker\" IS NOT NULL",
-          "isUnique": true
+          "isUnique": true,
+          "where": "\"securities\".\"ticker\" IS NOT NULL"
         },
         "securities_untickered_identity_idx": {
           "name": "securities_untickered_identity_idx",
           "columns": ["institution", "source_description"],
-          "where": "\"securities\".\"ticker\" IS NULL",
-          "isUnique": true
+          "isUnique": true,
+          "where": "\"securities\".\"ticker\" IS NULL"
         }
       },
       "foreignKeys": {},
@@ -6139,11 +6154,11 @@
         "security_facts_security_id_securities_id_fk": {
           "name": "security_facts_security_id_securities_id_fk",
           "tableFrom": "security_facts",
-          "columnsFrom": ["security_id"],
           "tableTo": "securities",
+          "columnsFrom": ["security_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6201,11 +6216,11 @@
         "simplefin_account_balances_simplefin_account_id_simplefin_accounts_id_fk": {
           "name": "simplefin_account_balances_simplefin_account_id_simplefin_accounts_id_fk",
           "tableFrom": "simplefin_account_balances",
-          "columnsFrom": ["simplefin_account_id"],
           "tableTo": "simplefin_accounts",
+          "columnsFrom": ["simplefin_account_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6286,6 +6301,13 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "linked_loan_id": {
+          "name": "linked_loan_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -6303,17 +6325,31 @@
           "name": "simplefin_accounts_linked_perf_account_idx",
           "columns": ["linked_performance_account_id"],
           "isUnique": false
+        },
+        "simplefin_accounts_linked_loan_idx": {
+          "name": "simplefin_accounts_linked_loan_idx",
+          "columns": ["linked_loan_id"],
+          "isUnique": true
         }
       },
       "foreignKeys": {
         "simplefin_accounts_linked_performance_account_id_performance_accounts_id_fk": {
           "name": "simplefin_accounts_linked_performance_account_id_performance_accounts_id_fk",
           "tableFrom": "simplefin_accounts",
-          "columnsFrom": ["linked_performance_account_id"],
           "tableTo": "performance_accounts",
+          "columnsFrom": ["linked_performance_account_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "simplefin_accounts_linked_loan_id_mortgage_loans_id_fk": {
+          "name": "simplefin_accounts_linked_loan_id_mortgage_loans_id_fk",
+          "tableFrom": "simplefin_accounts",
+          "tableTo": "mortgage_loans",
+          "columnsFrom": ["linked_loan_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6732,38 +6768,38 @@
         "scenarios_budget_profile_id_budget_profiles_id_fk": {
           "name": "scenarios_budget_profile_id_budget_profiles_id_fk",
           "tableFrom": "scenarios",
-          "columnsFrom": ["budget_profile_id"],
           "tableTo": "budget_profiles",
+          "columnsFrom": ["budget_profile_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "scenarios_contribution_profile_id_contribution_profiles_id_fk": {
           "name": "scenarios_contribution_profile_id_contribution_profiles_id_fk",
           "tableFrom": "scenarios",
-          "columnsFrom": ["contribution_profile_id"],
           "tableTo": "contribution_profiles",
+          "columnsFrom": ["contribution_profile_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "scenarios_salary_profile_id_salary_profiles_id_fk": {
           "name": "scenarios_salary_profile_id_salary_profiles_id_fk",
           "tableFrom": "scenarios",
-          "columnsFrom": ["salary_profile_id"],
           "tableTo": "salary_profiles",
+          "columnsFrom": ["salary_profile_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "scenarios_retirement_profile_id_retirement_profiles_id_fk": {
           "name": "scenarios_retirement_profile_id_retirement_profiles_id_fk",
           "tableFrom": "scenarios",
-          "columnsFrom": ["retirement_profile_id"],
           "tableTo": "retirement_profiles",
+          "columnsFrom": ["retirement_profile_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6799,11 +6835,11 @@
         "asset_class_buckets_asset_class_id_asset_class_params_id_fk": {
           "name": "asset_class_buckets_asset_class_id_asset_class_params_id_fk",
           "tableFrom": "asset_class_buckets",
-          "columnsFrom": ["asset_class_id"],
           "tableTo": "asset_class_params",
+          "columnsFrom": ["asset_class_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6840,6 +6876,13 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -6863,20 +6906,20 @@
         "asset_class_correlations_class_a_id_asset_class_params_id_fk": {
           "name": "asset_class_correlations_class_a_id_asset_class_params_id_fk",
           "tableFrom": "asset_class_correlations",
-          "columnsFrom": ["class_a_id"],
           "tableTo": "asset_class_params",
+          "columnsFrom": ["class_a_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "asset_class_correlations_class_b_id_asset_class_params_id_fk": {
           "name": "asset_class_correlations_class_b_id_asset_class_params_id_fk",
           "tableFrom": "asset_class_correlations",
-          "columnsFrom": ["class_b_id"],
           "tableTo": "asset_class_params",
+          "columnsFrom": ["class_b_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6929,6 +6972,34 @@
           "notNull": true,
           "autoincrement": false,
           "default": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "first_year": {
+          "name": "first_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_year": {
+          "name": "last_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -6996,11 +7067,91 @@
         "glide_path_allocations_asset_class_id_asset_class_params_id_fk": {
           "name": "glide_path_allocations_asset_class_id_asset_class_params_id_fk",
           "tableFrom": "glide_path_allocations",
-          "columnsFrom": ["asset_class_id"],
           "tableTo": "asset_class_params",
+          "columnsFrom": ["asset_class_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "retirement_profile_glide_paths": {
+      "name": "retirement_profile_glide_paths",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "profile_id": {
+          "name": "profile_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "age": {
+          "name": "age",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "asset_class_id": {
+          "name": "asset_class_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "allocation": {
+          "name": "allocation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "retirement_profile_gp_idx": {
+          "name": "retirement_profile_gp_idx",
+          "columns": ["profile_id", "age", "asset_class_id"],
+          "isUnique": true
+        },
+        "retirement_profile_gp_profile_idx": {
+          "name": "retirement_profile_gp_profile_idx",
+          "columns": ["profile_id"],
+          "isUnique": false
+        },
+        "retirement_profile_gp_asset_class_idx": {
+          "name": "retirement_profile_gp_asset_class_idx",
+          "columns": ["asset_class_id"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "retirement_profile_glide_paths_profile_id_retirement_profiles_id_fk": {
+          "name": "retirement_profile_glide_paths_profile_id_retirement_profiles_id_fk",
+          "tableFrom": "retirement_profile_glide_paths",
+          "tableTo": "retirement_profiles",
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "retirement_profile_glide_paths_asset_class_id_asset_class_params_id_fk": {
+          "name": "retirement_profile_glide_paths_asset_class_id_asset_class_params_id_fk",
+          "tableFrom": "retirement_profile_glide_paths",
+          "tableTo": "asset_class_params",
+          "columnsFrom": ["asset_class_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -7067,88 +7218,20 @@
         "mc_preset_glide_paths_preset_id_mc_presets_id_fk": {
           "name": "mc_preset_glide_paths_preset_id_mc_presets_id_fk",
           "tableFrom": "mc_preset_glide_paths",
-          "columnsFrom": ["preset_id"],
           "tableTo": "mc_presets",
+          "columnsFrom": ["preset_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "mc_preset_glide_paths_asset_class_id_asset_class_params_id_fk": {
           "name": "mc_preset_glide_paths_asset_class_id_asset_class_params_id_fk",
           "tableFrom": "mc_preset_glide_paths",
-          "columnsFrom": ["asset_class_id"],
           "tableTo": "asset_class_params",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "mc_preset_return_overrides": {
-      "name": "mc_preset_return_overrides",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "preset_id": {
-          "name": "preset_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "asset_class_id": {
-          "name": "asset_class_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "mean_return": {
-          "name": "mean_return",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "mc_preset_ro_idx": {
-          "name": "mc_preset_ro_idx",
-          "columns": ["preset_id", "asset_class_id"],
-          "isUnique": true
-        },
-        "mc_preset_ro_asset_class_idx": {
-          "name": "mc_preset_ro_asset_class_idx",
-          "columns": ["asset_class_id"],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "mc_preset_return_overrides_preset_id_mc_presets_id_fk": {
-          "name": "mc_preset_return_overrides_preset_id_mc_presets_id_fk",
-          "tableFrom": "mc_preset_return_overrides",
-          "columnsFrom": ["preset_id"],
-          "tableTo": "mc_presets",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "mc_preset_return_overrides_asset_class_id_asset_class_params_id_fk": {
-          "name": "mc_preset_return_overrides_asset_class_id_asset_class_params_id_fk",
-          "tableFrom": "mc_preset_return_overrides",
           "columnsFrom": ["asset_class_id"],
-          "tableTo": "asset_class_params",
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -7178,69 +7261,6 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "return_multiplier": {
-          "name": "return_multiplier",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'1.000000'"
-        },
-        "vol_multiplier": {
-          "name": "vol_multiplier",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'1.000000'"
-        },
-        "inflation_mean": {
-          "name": "inflation_mean",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0.025000'"
-        },
-        "inflation_std_dev": {
-          "name": "inflation_std_dev",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0.012000'"
-        },
-        "default_trials": {
-          "name": "default_trials",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 5000
-        },
-        "return_clamp_min": {
-          "name": "return_clamp_min",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'-0.500000'"
-        },
-        "return_clamp_max": {
-          "name": "return_clamp_max",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'1.000000'"
         },
         "sort_order": {
           "name": "sort_order",
@@ -7591,11 +7611,11 @@
         "state_version_tables_version_id_state_versions_id_fk": {
           "name": "state_version_tables_version_id_state_versions_id_fk",
           "tableFrom": "state_version_tables",
-          "columnsFrom": ["version_id"],
           "tableTo": "state_versions",
+          "columnsFrom": ["version_id"],
           "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -7693,9 +7713,9 @@
   "views": {},
   "enums": {},
   "_meta": {
-    "columns": {},
     "schemas": {},
-    "tables": {}
+    "tables": {},
+    "columns": {}
   },
   "internal": {
     "indexes": {}

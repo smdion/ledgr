@@ -23,6 +23,7 @@ import type { CapContext, CapRow } from "./contribution-caps.types";
 import { configuredEmployee, holdToAnnualAdditions } from "./annual-additions";
 import { monthsFor, participantOf } from "./already-in";
 import { limitCoverage } from "./limit-coverage";
+import type { RowRoom } from "./row-room";
 
 type CapReason =
   /** Cut to the IRS limit. */
@@ -54,8 +55,8 @@ export type CappedContribution = {
   /** The limit the person's group was held to (incl. catch-up and employer money that counts),
    *  null when no cap applied. For a shared family HSA: the family limit plus their catch-up. */
   limit: number | null;
-  /** The most employee money this person can put into this group for the year, given employer
-   *  money and everyone else's capped money — the same on each of their rows. null = no bound. */
+  /** The most employee money this person's rows still paid can put into this group for the year,
+   *  net of employer money, money already in and others' capped money. null = no bound. */
   maxEmployee: number | null;
   /** Others' capped money held against this person's limit: the other spouse's under a family HSA
    *  limit both share, past their own catch-up. 0 if no one else shares it, and on a joint row. */
@@ -429,18 +430,13 @@ export function accountGroupLimits(
 
 /** Rows that went through the IRS-limit cap pass. The builders that turn contribution rows into
  *  yearly figures take only these, so the compiler finds any set of rows that skipped the pass. */
-export type CapPassed = {
+export type CapPassed = RowRoom & {
   readonly capPassed: true;
   /** The value calculations use: the configured value scaled to the IRS
    *  limit. Full precision — never rounded or stored. */
   cappedValue?: number;
   /** The module's verdict for a row of a limited type. */
   cap?: CappedContribution;
-  /** The most this row can be set to on its own (the person's room less
-   *  their other rows in the group, as configured), in its own terms. */
-  maxValue?: number;
-  /** The person's other rows in the group, yearly, as configured. */
-  othersInGroup?: number;
   /** With `cap`: the pay this year's money was measured on (the job's checks this year). */
   payThisYear?: number;
 };

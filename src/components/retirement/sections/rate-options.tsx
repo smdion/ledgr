@@ -1,10 +1,15 @@
-/** The rate selects' entries (Roth conversion rate, Bracket Ceiling). A saved rate always shows as
- *  itself: one outside the list gets its own entry, so the select never shows another rate. */
+/** The rate selects' entries (Roth conversion rate, Bracket Ceiling, RMD smoothing's ceiling). A saved
+ *  rate always shows as itself: one outside the list gets its own entry. */
 import { formatPercent } from "@/lib/utils/format";
 
-/** The select's value for a saved rate: the rate as a number string, or "" (the placeholder). */
-export const conversionRateValue = (saved: string | null | undefined) =>
+/** The select's value for a saved rate: the rate as a number string, or "" (none saved). */
+export const savedRateValue = (saved: string | null | undefined) =>
   saved == null ? "" : String(Number(saved));
+
+const CEILING_RATES = [0.1, 0.12, 0.22, 0.24, 0.32];
+
+const sameAsCeiling = (ceiling: number) =>
+  `Same as Bracket Ceiling (${formatPercent(ceiling, 0)})`;
 
 function SavedRateOptions({
   saved,
@@ -43,13 +48,34 @@ export function ConversionRateOptions({
     <>
       {rate === null && (
         <option value="" disabled>
-          Same as Bracket Ceiling ({formatPercent(ceiling, 0)})
+          {sameAsCeiling(ceiling)}
         </option>
       )}
       <SavedRateOptions
         saved={rate}
         rates={[0.1, 0.12, 0.22, 0.24]}
         label={(r) => (r === 0 ? "Off (rate 0)" : formatPercent(r, 0))}
+      />
+    </>
+  );
+}
+
+/** RMD smoothing's ceiling entries: the first saves no rate, so smoothing follows the Bracket
+ *  Ceiling. */
+export function SmoothingCeilingOptions({
+  saved,
+  ceiling,
+}: {
+  saved: string | null | undefined;
+  ceiling: number;
+}) {
+  return (
+    <>
+      <option value="">{sameAsCeiling(ceiling)}</option>
+      <SavedRateOptions
+        saved={saved == null ? null : Number(saved)}
+        rates={CEILING_RATES}
+        label={(r) => `Up to ${formatPercent(r, 0)}`}
       />
     </>
   );
@@ -73,7 +99,7 @@ export function CeilingOptions({
   return (
     <SavedRateOptions
       saved={saved}
-      rates={[0.1, 0.12, 0.22, 0.24, 0.32]}
+      rates={CEILING_RATES}
       label={(r) =>
         withIncome && income[r]
           ? `${formatPercent(r, 0)} (${income[r]} MFJ)`

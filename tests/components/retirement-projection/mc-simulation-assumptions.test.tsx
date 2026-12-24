@@ -1,9 +1,6 @@
 /**
- * Tests for SimulationAssumptions' withdrawal-rate tooltip branching.
- * Focused on the exact bug class: text must be keyed off the strategy's
- * `spendingRule` year 1 (the real budget-seeded-vs-balance-derived split), so
- * Guyton-Klinger reads as budget-seeded: its spending starts from the
- * Retirement budget and is guardrail-adjusted every year.
+ * SimulationAssumptions: its strategy rows show only what the strategy reads, and its edits
+ * save what was typed.
  */
 import { describe, it, expect, vi } from "vitest";
 import {
@@ -23,6 +20,8 @@ import type {
   AssetClassOverride,
   SimulationInputs,
 } from "@/components/retirement-projection/simulation/mc-simulation-types";
+
+type SaveAssetClassChanges = (changes: AssetClassOverride[] | null) => void;
 
 // HelpTip needs a Radix TooltipProvider ancestor this component doesn't
 // supply on its own — stub it to render `text` as a queryable title, same
@@ -47,6 +46,7 @@ function baseInputs(
     seed: null,
     computedAt: null,
     withdrawalStrategy: "fixed",
+    guardrails: null,
     currentAge: 45,
     retirementAge: 65,
     endAge: 95,
@@ -61,37 +61,40 @@ function baseInputs(
         name: "US Stock",
         meanReturn: 0.08,
         compoundedReturn: 0.0697,
+        compoundedWithInflation: 0.0964,
         stdDev: 0.15,
       },
     ],
     currentAllocation: { 1: 1 },
+    lifetimeMedianRate: 0.06,
     glidePathAges: [45],
     glidePath: [{ age: 45, allocations: { 1: 1 } }],
     preset: "default",
     centred: false,
     presetLabel: "Default",
     presetDescription: "Baseline assumptions",
+    returns: { source: "history" as const, unusedBecause: null },
     blendedReturn: 0.08,
     blendedMedianRate: 0.075,
     blendedVol: 0.15,
     inflationRisk: { stdDev: 0.01 },
     spendingRaiseRate: 0.03,
     spendingRaiseSet: true,
-    withdrawalRate: 0.04,
     taxMode: "simple",
     hasAssetClassOverrides: false,
     classFigures: { published: CLASS_FORECAST_SOURCE, own: [] },
     whyResultsDiffer: null,
     correlations: [],
+    correlationSources: { history: "1961 to 2026", estimate: false, own: [] },
     returnClampMin: -1,
     returnClampMax: 1,
     ...overrides,
   };
 }
 
-describe("SimulationAssumptions — withdrawal rate tooltip", () => {
+describe("SimulationAssumptions — the strategy's rows", () => {
   it.each(["guyton_klinger", "constant_percentage", "rmd_spending", "fixed"])(
-    "%s: the rate's one reason, read by no strategy",
+    "%s: no row for the saved withdrawal rate, which no strategy reads",
     (withdrawalStrategy) => {
       render(
         <SimulationAssumptions
@@ -101,13 +104,23 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
           people={PEOPLE}
         />,
       );
-      expect(
-        screen.getByTitle(
-          /No withdrawal strategy or figure reads this rate\. The FI target and Relocation's targets read your Retirement Profile's FI rate\./,
-        ),
-      ).toBeInTheDocument();
+      expect(screen.queryByText(/Withdrawal Rate/i)).toBeNull();
     },
   );
+
+  it("the strategy's row says where its settings are", () => {
+    render(
+      <SimulationAssumptions
+        firstBand={FIRST_BAND}
+        inputs={baseInputs({ withdrawalStrategy: "constant_percentage" })}
+        numTrials={200}
+        people={PEOPLE}
+      />,
+    );
+    expect(
+      screen.getByTitle(/Its settings are on Profiles → Retirement\.$/),
+    ).toBeInTheDocument();
+  });
 
   it("a stored key no strategy has reads as Fixed, the strategy it runs as", () => {
     render(
@@ -118,13 +131,12 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
         people={PEOPLE}
       />,
     );
-    expect(screen.getByText("Initial Withdrawal Rate")).toBeInTheDocument();
     expect(screen.queryByText("Spending Strategy")).not.toBeInTheDocument();
   });
 });
 
 describe("SimulationAssumptions — the anchor rate under Guardrails", () => {
-  it("shows the runs' anchor range as the Anchor rate, in place of the setting", () => {
+  it("shows the runs' anchor range as the Anchor rate", () => {
     render(
       <SimulationAssumptions
         firstBand={FIRST_BAND}
@@ -141,13 +153,12 @@ describe("SimulationAssumptions — the anchor rate under Guardrails", () => {
     expect(
       screen.getByTitle((title) => title.startsWith(ANCHOR_RATE_TIP)),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Initial Withdrawal Rate")).toBeNull();
   });
 });
 
 describe("SimulationAssumptions — the Spending raise in the Stochastic Inflation tip", () => {
   it.each([
-    [true, /moves with it: 3\.0% a year \(in dollars\)\./],
+    [true, /moves with it: 3\.0% a year \(in place of inflation\)\./],
     [false, /moves with it: Follow inflation\./],
   ])("raise set %s", (spendingRaiseSet, text) => {
     render(
@@ -285,7 +296,44 @@ describe("where the asset class table's figures come from", () => {
   });
 });
 
-describe("what Apply keeps of the saved asset class changes", () => {
+describe("where the correlation table's values come from", () => {
+  const HISTORY = /From market history, 1961 to 2026\. Sources: Methodology\./;
+  const ESTIMATE = /Ledgr's older estimates: yours don't fit the new ones\./;
+  const OWN = "Your own numbers: US Stock with Cash.";
+
+  it.each<[SimulationInputs["correlationSources"], boolean, boolean, boolean]>([
+    [{ history: "1961 to 2026", estimate: false, own: [] }, true, false, false],
+    [
+      { history: "1961 to 2026", estimate: false, own: [["US Stock", "Cash"]] },
+      true,
+      false,
+      true,
+    ],
+    [
+      { history: null, estimate: true, own: [["US Stock", "Cash"]] },
+      false,
+      true,
+      true,
+    ],
+  ])("%j", (correlationSources, history, estimate, own) => {
+    render(
+      <SimulationAssumptions
+        firstBand={FIRST_BAND}
+        inputs={baseInputs({
+          correlations: [{ classAId: 1, classBId: 2, correlation: 0.1 }],
+          correlationSources,
+        })}
+        numTrials={200}
+        people={PEOPLE}
+      />,
+    );
+    expect(screen.queryByText(HISTORY) !== null).toBe(history);
+    expect(screen.queryByText(ESTIMATE) !== null).toBe(estimate);
+    expect(screen.queryByText(OWN) !== null).toBe(own);
+  });
+});
+
+describe("what Apply sends of the asset class editor", () => {
   const twoClasses = () =>
     baseInputs({
       assetClasses: [
@@ -294,6 +342,7 @@ describe("what Apply keeps of the saved asset class changes", () => {
           name: "US Stock",
           meanReturn: 0.1,
           compoundedReturn: 0.0847,
+          compoundedWithInflation: 0.1118,
           stdDev: 0.18,
         },
         {
@@ -301,6 +350,7 @@ describe("what Apply keeps of the saved asset class changes", () => {
           name: "Cash",
           meanReturn: 0.0331,
           compoundedReturn: 0.033,
+          compoundedWithInflation: 0.0588,
           stdDev: 0.015,
         },
       ],
@@ -308,32 +358,41 @@ describe("what Apply keeps of the saved asset class changes", () => {
   // The average return an older version saved on stocks.
   const SAVED = [{ id: 1, meanReturn: 0.1 }];
 
-  /** Opens the editor, types, applies; returns what was saved. */
+  /** Opens the editor, types, applies; returns what was sent, undefined when nothing was. */
   const applied = (
     type: (d: ReturnType<typeof useSimulationAssumptionDrafts>) => void,
   ) => {
-    const onChange = vi.fn<(overrides: AssetClassOverride[]) => void>();
+    const onChange = vi.fn<SaveAssetClassChanges>();
     const { result } = renderHook(() =>
       useSimulationAssumptionDrafts(twoClasses(), onChange, SAVED),
     );
     act(() => result.current.startEditing());
     act(() => type(result.current));
     act(() => result.current.applyEdits());
-    return onChange.mock.calls[0]![0];
+    return onChange.mock.calls[0]?.[0];
   };
 
-  it("an untouched Apply keeps the saved average, not its rounded compounded text", () => {
-    expect(applied(() => undefined)).toEqual(SAVED);
+  it("an untouched Apply sends nothing, so it never clears what is saved", () => {
+    expect(applied(() => undefined)).toBeUndefined();
   });
 
-  it("the same number typed another way, or cleared text, saves nothing new", () => {
+  it("the same number typed another way, or cleared text, sends nothing", () => {
     expect(
       applied((d) => d.setDraftReturns((r) => ({ ...r, 2: "3.30", 1: "" }))),
-    ).toEqual(SAVED);
+    ).toBeUndefined();
+  });
+
+  it("Reset sends null, which clears every change", () => {
+    const onChange = vi.fn<SaveAssetClassChanges>();
+    const { result } = renderHook(() =>
+      useSimulationAssumptionDrafts(twoClasses(), onChange, SAVED),
+    );
+    act(() => result.current.resetOverrides());
+    expect(onChange).toHaveBeenCalledWith(null);
   });
 
   it("figures that arrive between Edit and Apply are not saved as typed", () => {
-    const onChange = vi.fn<(overrides: AssetClassOverride[]) => void>();
+    const onChange = vi.fn<SaveAssetClassChanges>();
     const { result, rerender } = renderHook(
       ({ inputs }) => useSimulationAssumptionDrafts(inputs, onChange, []),
       { initialProps: { inputs: twoClasses() } },
@@ -350,12 +409,12 @@ describe("what Apply keeps of the saved asset class changes", () => {
       }),
     });
     act(() => result.current.applyEdits());
-    expect(onChange).toHaveBeenCalledWith([]);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("a change to one class keeps the other's", () => {
+  it("a change to one class sends only that class", () => {
     expect(applied((d) => d.setDraftVols((v) => ({ ...v, 2: "2.0" })))).toEqual(
-      [...SAVED, { id: 2, stdDev: 0.02 }],
+      [{ id: 2, stdDev: 0.02 }],
     );
   });
 
@@ -368,12 +427,12 @@ describe("what Apply keeps of the saved asset class changes", () => {
     ).toEqual([{ id: 1, compoundedReturn: 0.085, stdDev: 0.2 }]);
   });
 
-  it("a typed return replaces the saved average; a typed volatility keeps it", () => {
+  it("only the figure typed is sent, never the other one", () => {
     expect(
       applied((d) => d.setDraftReturns((r) => ({ ...r, 1: "6.0" }))),
     ).toEqual([{ id: 1, compoundedReturn: 0.06 }]);
     expect(
       applied((d) => d.setDraftVols((v) => ({ ...v, 1: "17.0" }))),
-    ).toEqual([{ id: 1, meanReturn: 0.1, stdDev: 0.17 }]);
+    ).toEqual([{ id: 1, stdDev: 0.17 }]);
   });
 });

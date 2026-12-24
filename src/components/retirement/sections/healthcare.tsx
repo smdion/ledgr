@@ -33,7 +33,7 @@ export function HealthcareSection({
         <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
-      <div className="grid grid-cols-1 gap-x-4 text-sm sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-4 text-sm @xl:grid-cols-3">
         <div>
           <span className="text-muted">
             IRMAA (65+)

@@ -1,7 +1,7 @@
 /** The retirement card's rows: fixed-return withdrawal, Coast FIRE, the last simulation run. */
 import { coastFireLabel, coastFireSimulatedNote } from "./coast-fire-label";
 import { RETIREMENT_CARD_TEXT } from "@/lib/config/display-labels/dashboard";
-import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyName } from "@/lib/config/withdrawal-strategy-names";
 import { focusHref } from "@/lib/config/focus-topics";
 import { FocusLink } from "@/components/ui/focus-link";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -20,9 +20,9 @@ export function renderWithdrawalRow(
   sustainableWithdrawal: number,
 ) {
   const strategyKey = settings.withdrawalStrategy as string | undefined;
-  const strategyCfg = runningStrategyConfig(strategyKey ?? "");
-  const strategyLabel = strategyCfg.label;
-  const isDynamic = !strategyCfg.noSpendingRule;
+  const strategy = runningStrategyName(strategyKey ?? "");
+  const strategyLabel = strategy.label;
+  const isDynamic = !strategy.noSpendingRule;
   return (
     <div className="flex justify-between" data-reading="withdrawal">
       <span className="text-muted">

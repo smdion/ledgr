@@ -62,6 +62,7 @@ export const adminSession: Session = {
     email: "admin@test.local",
     role: "admin",
     permissions: [],
+    signedInBy: "local",
   },
   expires: "2099-12-31T23:59:59.999Z",
 };
@@ -192,10 +193,10 @@ async function openTestCaller<TCaller>(
   const caller = callerFactory({
     db: rawDb,
     session,
-    demoSchema: null,
+    source: { kind: "household" },
   });
 
-  // logMutation (trpc.ts) writes through the top-level db: into this one.
+  // Code that uses the top-level db reaches this one.
   setTopLevelTestDb(db);
 
   const cleanup = () => {
@@ -225,7 +226,11 @@ async function createPostgresTestCaller<TCaller>(
   const db = drizzle(sqlite, { schema: sqliteSchema });
   // eslint-disable-next-line no-restricted-syntax -- the app's db type; node-postgres drizzle with the PostgreSQL schema
   const rawDb = pgTest.db as unknown as DbType;
-  const caller = callerFactory({ db: rawDb, session, demoSchema: null });
+  const caller = callerFactory({
+    db: rawDb,
+    session,
+    source: { kind: "household" },
+  });
   setTopLevelTestDb(rawDb, pgTest.pool);
   const cleanup = () => {
     releaseTopLevelTestDb(rawDb);
@@ -364,6 +369,28 @@ export async function seedRetirementProfilePerson(
     .returning({ id: sqliteSchema.retirementProfilePeople.id })
     .get();
   return result.id;
+}
+
+/** A plan for one person in a Retirement Profile: their settings row at `annualInflation` and
+ *  their per-person row, the two a plan's ages and inflation rate are read from. */
+export async function seedProfilePlan(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+  profileId: number,
+  personId: number,
+  annualInflation: string,
+): Promise<void> {
+  db.insert(sqliteSchema.retirementSettings)
+    .values({
+      profileId,
+      personId,
+      returnAfterRetirement: "0.05",
+      annualInflation,
+      spendingRaise: "0.025",
+      withdrawalStrategy: "fixed",
+      filingStatus: "MFJ",
+    })
+    .run();
+  await seedRetirementProfilePerson(db, profileId, personId);
 }
 
 /**

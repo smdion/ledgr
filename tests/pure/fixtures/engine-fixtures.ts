@@ -25,7 +25,6 @@ import { roundToCents } from "@/lib/utils/math";
 import { projectSpecAmount } from "@/lib/pure/engine/contribution-projection";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { engineInput, withAccountId, type FixtureInput } from "./engine-input";
-import { RMD_SMOOTHING_MAX_BRACKET_TARGET_FALLBACK } from "@/lib/constants";
 import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
 import { PUBLISHED_2025 } from "../../fixtures/irs-published/2025";
 
@@ -116,7 +115,7 @@ export function makeDecumulationConfig(
     rmdExcessHandling: "reinvest",
     qcdMaximize: false,
     rmdSmoothingEnabled: false,
-    rmdSmoothingMaxBracketTarget: RMD_SMOOTHING_MAX_BRACKET_TARGET_FALLBACK,
+    rmdSmoothingMaxBracketTarget: 0.24,
     discretionaryWithdrawalOrder: "roth_first",
     ...overrides,
   };

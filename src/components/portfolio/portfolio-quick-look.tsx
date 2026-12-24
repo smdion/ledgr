@@ -4,8 +4,9 @@
  *  biggest/sharpest gains and losses, volatility, and all-time growth from
  *  the snapshot totals list. Toggles between dollar and percent presentation. */
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { formatCurrency, formatPercent, formatDate } from "@/lib/utils/format";
+import { useToday } from "@/lib/hooks/use-today";
 import { derivePortfolioQuickLookStats } from "./portfolio-quick-look-stats";
 
 export function PortfolioQuickLook({
@@ -14,10 +15,7 @@ export function PortfolioQuickLook({
   snapshots: { id: number; date: string; total: number }[];
 }) {
   const [mode, setMode] = useState<"dollar" | "percent">("dollar");
-  const stats = useMemo(
-    () => derivePortfolioQuickLookStats(snapshots),
-    [snapshots],
-  );
+  const stats = derivePortfolioQuickLookStats(snapshots, useToday());
 
   if (!stats) return null;
 

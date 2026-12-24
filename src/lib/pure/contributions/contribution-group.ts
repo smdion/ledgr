@@ -2,10 +2,14 @@
 import {
   getDisplayConfig,
   hasOwnSubTypeDisplay,
+  isAfterTaxTreatment,
+  isHsaTreatment,
   isKnownCategory,
   isOverflowTarget,
   isRetirementMoney,
+  isTaxFree,
 } from "@/lib/config/account-types";
+import type { TaxTreatment } from "@/lib/config/enum-values";
 import { UNNAMED_BROKERAGE_LABEL } from "@/lib/config/display-labels";
 import type { PaycheckContributionRow } from "./paycheck-contribution-row";
 import type { ContributionAccountRow } from "./contribution-account-row";
@@ -16,6 +20,7 @@ import {
 } from "./view-metrics";
 import type { ViewMode } from "./view-mode";
 import { addMoney, type AccountMoney } from "./account-money-shares";
+import { noTaxSideMoney, type TaxSideMoney } from "./tax-side-money";
 
 type GroupRow = Pick<
   PaycheckContributionRow,
@@ -44,7 +49,7 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   employee: number;
   match: number;
   matchAvailable: number;
-  trad: number;
+  preTax: number;
   taxFree: number;
   afterTax: number;
   hsa: number;
@@ -57,32 +62,64 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   allocationPriority: number;
   priorYearAmount: number;
   priorYearContributions: { id: number; amount: number }[];
-  /** A person's rows' shares of their accounts' money so far; null when none of them has one.
-   *  A joint group keeps its own sum (jointAccountRows), so it stays null here. */
+  /** The rows' shares of their accounts' money so far: $0 for a row with none (nothingSoFar), and
+   *  null when no row of the household has one. */
   ytd: AccountMoney | null;
   blendedEmployee: number;
   blendedMatch: number;
+  /** The rows' own money in `ytd` and in `blendedEmployee`, by tax side (addRowMoney). */
+  soFarBySide: TaxSideMoney;
+  yearEndBySide: TaxSideMoney;
   ytdDataStale: boolean;
   performanceAccountIds: Set<number>;
-  /** Sum of this account's percent-of-pay elections; null once any of its contributions is a fixed amount. */
+  /** Sum of this account's percent-of-pay elections; null once any of its contributions is a fixed
+   *  amount, and for a joint group, which has no pay. */
   electedPercent: number | null;
   /** What the bonus check takes for it (bonusCheckContribution). */
   bonus: number;
   fullMatchShareOfPay: number | null;
+  /** Only on an ended job's line (addEndedJobLines). */
+  endedJob?: true;
 };
+
+/** The side of the cards' four-way tax split a row's money lands on: after-tax and HSA money is
+ *  never pre-tax. */
+export function taxSideOf(taxTreatment: TaxTreatment): keyof TaxSideMoney {
+  if (isTaxFree(taxTreatment)) return "taxFree";
+  if (isAfterTaxTreatment(taxTreatment)) return "afterTax";
+  return isHsaTreatment(taxTreatment) ? "hsa" : "preTax";
+}
+
+/** Adds one row's money to its group: its share so far (none: no figures of its own), and its
+ *  year-end. Its own money lands on its tax side in both. */
+export function addRowMoney(
+  entry: ContributionGroupEntry,
+  row: { taxTreatment: TaxTreatment },
+  soFar: AccountMoney | undefined,
+  yearEnd: AccountMoney,
+) {
+  const side = taxSideOf(row.taxTreatment);
+  entry.ytd = addMoney(entry.ytd, soFar);
+  entry.soFarBySide[side] += soFar ? soFar.contributions : 0;
+  entry.blendedEmployee += yearEnd.contributions;
+  entry.blendedMatch += yearEnd.employerMatch;
+  entry.yearEndBySide[side] += yearEnd.contributions;
+}
 
 /** One person's groups, by groupKey. */
 export function newCategoryMap() {
   return { categoryMap: new Map<string, ContributionGroupEntry>() };
 }
 
-/** A group's entry before any money: its target, priority and labels are its first row's. */
+/** A group's entry before its rows' money (`ytd`: nothingSoFar's): its target, priority and labels
+ *  are its first row's. */
 export function newGroupEntry(
   group: ContributionGroup,
   row: Pick<
     ContributionAccountRow,
     "accountType" | "subType" | "targetAnnual" | "allocationPriority"
   >,
+  ytd: AccountMoney | null,
   isJoint = false,
 ): ContributionGroupEntry {
   const display = getDisplayConfig(row.accountType, row.subType);
@@ -93,7 +130,7 @@ export function newGroupEntry(
     employee: 0,
     match: 0,
     matchAvailable: 0,
-    trad: 0,
+    preTax: 0,
     taxFree: 0,
     afterTax: 0,
     hsa: 0,
@@ -106,12 +143,14 @@ export function newGroupEntry(
     allocationPriority: row.allocationPriority,
     priorYearAmount: 0,
     priorYearContributions: [],
-    ytd: null,
+    ytd,
     blendedEmployee: 0,
     blendedMatch: 0,
+    soFarBySide: noTaxSideMoney(),
+    yearEndBySide: noTaxSideMoney(),
     ytdDataStale: false,
     performanceAccountIds: new Set<number>(),
-    electedPercent: 0,
+    electedPercent: isJoint ? null : 0,
     bonus: 0,
     fullMatchShareOfPay: null,
   };
@@ -169,27 +208,29 @@ export function othersOnLimit(
   return cap ? cap.othersShare : 0;
 }
 
-/** The projected, Year-End and year-to-date views of a group's (or a type's) sums. `others`:
- *  money of others that counts toward the limit in every view; only a type's room reads it. */
+/** The projected, Year-End and year-to-date views of a group's (or a type's) sums. `others`: money
+ *  of others that counts toward the limit, this tax year's and so far; only a type's room reads it. */
 export function groupViews(
   sums: ViewSums,
   limit: number,
   salary: number,
   matchCountsTowardLimit: boolean,
-  others = 0,
+  others = { thisYear: 0, soFar: 0 },
 ): Record<ViewMode, AccountViewMetrics> {
   return computeViewAwareAccountMetrics({
     projected: {
       employeeContrib:
-        roundToCents(sums.employee) + roundToCents(sums.bonus) + others,
+        roundToCents(sums.employee) +
+        roundToCents(sums.bonus) +
+        others.thisYear,
       employerMatch: roundToCents(sums.match),
     },
     blended: {
-      employeeContrib: roundToCents(sums.blendedEmployee) + others,
+      employeeContrib: roundToCents(sums.blendedEmployee) + others.thisYear,
       employerMatch: roundToCents(sums.blendedMatch),
     },
     ytdActual: sums.ytd && {
-      contributions: sums.ytd.contributions + others,
+      contributions: sums.ytd.contributions + others.soFar,
       employerMatch: sums.ytd.employerMatch,
     },
     limit,

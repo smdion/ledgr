@@ -146,13 +146,9 @@ function fixedAnswer(f: F, x: Fixed): Answer {
         ]),
       ),
       f.rateTenths("inflation", x.inflation),
-      ...(raise === null
-        ? []
-        : [
-            raise === "inflation"
-              ? f.text("spendingRaise", ledgr("follows inflation"))
-              : f.rateTenths("spendingRaise", raise),
-          ]),
+      raise === "inflation"
+        ? f.text("spendingRaise", ledgr("follows inflation"))
+        : f.rateTenths("spendingRaise", raise),
       ...(x.returnNow === null ? [] : [f.rateTenths("returnNow", x.returnNow)]),
       ...(x.returnInRetirement === null
         ? []
@@ -179,9 +175,9 @@ function fixedAnswer(f: F, x: Fixed): Answer {
   };
 }
 
-/** Under a raise strategy: the budget's buying power in the plan's last year, and the deepest
+/** The budget's buying power in the plan's last year and, under a raise strategy, the deepest
  *  cut once the Simulation has run and a run spends. */
-function raiseFigures(f: F, s: NonNullable<Reading["simulation"]>) {
+function budgetFigures(f: F, s: NonNullable<Reading["simulation"]>) {
   const power = s.budgetBuyingPower;
   const cut = s.cuts && s.cuts !== "notRun" ? s.cuts.deepest : null;
   return [
@@ -209,7 +205,7 @@ function simulationAnswer(f: F, s: NonNullable<Reading["simulation"]>): Answer {
       f.rateTenths("blendedVolatility", s.blendedVolatility),
       f.rateTenths("simulationInflation", s.inflation),
       f.rateTenths("inflationSpread", s.inflationSpread),
-      ...raiseFigures(f, s),
+      ...budgetFigures(f, s),
     ],
   };
 }
@@ -250,7 +246,7 @@ export const planSettings = defineReading({
   figures: SPECS,
   tool: {
     name: "plan_settings",
-    answers: `Call this for the settings today's saved plan runs on: when withdrawals start and each person retires, salary raises, inflation, the spending raise, the return rates and return table, the withdrawal strategy and its settings, the filing status, and the Simulation's preset, what its returns centre on, mix, blended return, volatility and inflation spread. Under a strategy that raises spending each year, it has what the Retirement budget buys in the plan's last year, and how far spending fell below the budget in ${WORST_RUNS}. It also has the year Retirement money runs out at fixed returns, each account emptied, and the first retirement year's Retirement budget. Its notes are the warnings the Retirement page shows for the plan.`,
+    answers: `Call this for the settings today's saved plan runs on: when withdrawals start and each person retires, salary raises, inflation, the spending raise, the return rates and growth rate table, the withdrawal strategy and its settings, the filing status, and the Simulation's preset, what its returns centre on, mix, blended return, volatility and inflation spread. It has what the Retirement budget buys in the plan's last year. Under a strategy that raises spending each year, it also has how far spending fell below the budget in ${WORST_RUNS}. It also has the year Retirement money runs out at fixed returns, each account emptied, and the first retirement year's Retirement budget. Its notes are the warnings the Retirement page shows for the plan.`,
     notFor:
       "It says nothing about whether the plan is on track (retirement_verdict does) or the nest egg (nest_egg does).",
     input: z.strictObject({}),

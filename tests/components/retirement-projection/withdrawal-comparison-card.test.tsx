@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ComponentProps } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { WithdrawalComparisonCard } from "@/components/retirement-projection/withdrawal-comparison";
+import { SK_SIMULATION_RUN_SETTINGS } from "@/lib/constants/settings-keys";
 import { resetTrpcMock, setQuery, setQueryState } from "../trpc-mock";
 
 // Smoke test for WithdrawalComparisonCard. Follows the leaf-component smoke
@@ -55,7 +56,6 @@ const strategies: Comparison["strategies"] = [
     endRetirementBalance: 500000,
     legacyAmount: 500000,
     successRate: 0.95,
-    spendingStabilityRate: 0.9,
     budgetStabilityRate: 0.85,
     yearByYear: [
       {
@@ -94,7 +94,6 @@ const strategies: Comparison["strategies"] = [
     endRetirementBalance: 0,
     legacyAmount: 0,
     successRate: 0.6,
-    spendingStabilityRate: null,
     budgetStabilityRate: null,
     yearByYear: [
       {
@@ -121,10 +120,12 @@ function baseProps({
       strategies: comparedStrategies,
       activeStrategy: "fixed",
       presetLabel: "",
+      presetKey: "default" as const,
       notConfigured: null,
       retirementAge: 65,
       notes,
-      asOfYear: 2045,
+      planStart: { year: 2045, yearShareLeft: 1 },
+      run: { taxMode: "advanced" },
     },
     dollarMode: "nominal" as const,
     people: [
@@ -132,7 +133,7 @@ function baseProps({
       { name: "Sam", birthYear: 1984 },
     ],
     onDollarModeChange: vi.fn(),
-    inflationRate: 0.03,
+    annualInflation: 0.03,
     ...overrides,
   } satisfies CardProps;
 }
@@ -177,10 +178,13 @@ describe("WithdrawalComparisonCard", () => {
     );
   });
 
-  it("renders an em dash for null stability rates", () => {
+  it("shows one stability column, against the budget, with an em dash for a null rate", () => {
     render(<WithdrawalComparisonCard {...baseProps()} />);
-    // Guardrails row has null spendingStabilityRate/budgetStabilityRate.
-    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/^Stab\./).map((h) => h.textContent)).toEqual([
+      "Stab. (Budget)",
+    ]);
+    // Guardrails row has a null budgetStabilityRate.
+    expect(screen.getAllByText("—")).toHaveLength(1);
   });
 
   it("toggles the chart metric between Portfolio Balance and Annual Withdrawal", () => {
@@ -226,6 +230,7 @@ describe("WithdrawalComparisonCard", () => {
     setQuery(ANALYZE, {
       strategyLabel: "Fixed Withdrawal",
       baseline: { successRate: 0.9, stabilityRate: 0.8 },
+      run: { taxMode: "advanced" },
       recommendations: [
         {
           label: "Withdrawal Rate",
@@ -247,6 +252,71 @@ describe("WithdrawalComparisonCard", () => {
       screen.getByText("Strategy Analysis — Fixed Withdrawal"),
     ).toBeInTheDocument();
     expect(screen.getByText(/Withdrawal Rate: 4% → 3.5%/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/200 trials each, Advanced Tax Mode\.$/),
+    ).toBeInTheDocument();
+  });
+
+  it("says the comparison runs its own 200 trials, apart from the Trials setting", () => {
+    render(<WithdrawalComparisonCard {...baseProps()} />);
+    expect(
+      screen.getByText(
+        /· Success % via simulation, 200 trials each, Advanced Tax Mode$/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Success")).toHaveAttribute(
+      "title",
+      "Every retirement year funded through the end of the projection (200 trials each, Advanced Tax Mode)",
+    );
+  });
+
+  it("names the Tax Mode its own response ran in, whatever the settings query holds", () => {
+    // A stale settings read says Simple; the response ran on Advanced.
+    setQuery("settings.appSettings.list", [
+      { key: SK_SIMULATION_RUN_SETTINGS, value: { taxMode: "simple" } },
+    ]);
+    const props = baseProps({ analyzerInput: { snapshotId: 1 } });
+    const { rerender } = render(<WithdrawalComparisonCard {...props} />);
+    expect(
+      screen.getByText(
+        /· Success % via simulation, 200 trials each, Advanced Tax Mode$/,
+      ),
+    ).toBeInTheDocument();
+
+    const simple = { ...props.comparison, run: { taxMode: "simple" as const } };
+    rerender(<WithdrawalComparisonCard {...props} comparison={simple} />);
+    expect(
+      screen.getByText(
+        /· Success % via simulation, 200 trials each, Simple Tax Mode$/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Success")).toHaveAttribute(
+      "title",
+      "Every retirement year funded through the end of the projection (200 trials each, Simple Tax Mode)",
+    );
+
+    // The analysis names its own run, not the comparison's or the settings'.
+    setQuery(ANALYZE, {
+      strategyLabel: "Fixed Withdrawal",
+      diagnosis: null,
+      baseline: { successRate: 0.9, stabilityRate: 0.8 },
+      run: { taxMode: "advanced" },
+      recommendations: [
+        {
+          label: "Withdrawal Rate",
+          currentValue: "4%",
+          adjustedValue: "3.5%",
+          successRate: 0.95,
+          successDelta: 0.05,
+          stabilityRate: 0.85,
+          stabilityDelta: 0.05,
+        },
+      ],
+    });
+    fireEvent.click(screen.getByText("Analyze My Strategy →"));
+    expect(
+      screen.getByText(/200 trials each, Advanced Tax Mode\.$/),
+    ).toBeInTheDocument();
   });
 
   it("prints a success rate below the bar rounded down, in the table and the analyzer", () => {
@@ -264,6 +334,7 @@ describe("WithdrawalComparisonCard", () => {
       strategyLabel: "Fixed Withdrawal",
       diagnosis: null,
       baseline: { successRate: 0.896, stabilityRate: 0.8 },
+      run: { taxMode: "advanced" },
       recommendations: [
         {
           label: "Withdrawal Rate",

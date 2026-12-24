@@ -9,3 +9,10 @@ export function isValidTimeZone(tz: unknown): tz is string {
     return false;
   }
 }
+
+/** The zone server date math runs in now, by a name every `Intl` accepts. An empty or misspelled
+ *  container TZ has none, and its dates run in UTC. */
+export function serverTimeZone(): string {
+  const zone: unknown = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return isValidTimeZone(zone) ? zone : "UTC";
+}

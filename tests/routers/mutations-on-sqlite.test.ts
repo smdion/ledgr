@@ -26,16 +26,7 @@ const REAL_DB_DIRS = [
 ];
 
 /** Mutations no real-database test calls yet, each with its reason. */
-const NOT_YET_CALLED: Record<string, string> = {
-  "demo.deactivateDemo":
-    "demo sessions exist only on PostgreSQL; no PostgreSQL test calls it yet",
-  "paycheck.earnings.update": "no test yet (found by TS3)",
-  "settings.taxDataSync.checkNow": "no test yet (found by TS3)",
-  "savings.extraPaycheckRouting.setEnabled": "no test yet (found by TS3)",
-  "savings.extraPaycheckRouting.saveOverride": "no test yet (found by TS3)",
-  "performance.updateCostBasis": "no test yet (found by TS3)",
-  "investments.deleteHoldingPeriod": "no test yet (found by TS3)",
-};
+const NOT_YET_CALLED: Record<string, string> = {};
 
 function* sources(dir: string): Generator<string> {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

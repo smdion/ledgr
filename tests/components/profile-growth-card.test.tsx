@@ -37,6 +37,7 @@ const model: ProfileGrowthModel = {
   },
   notes: [],
   revision: "r",
+  returns: { source: "history", unusedBecause: null },
 };
 
 describe("ProfileGrowthCard", () => {
@@ -49,6 +50,7 @@ describe("ProfileGrowthCard", () => {
         editable
         pending={false}
         onPick={onPick}
+        onPickReturns={vi.fn()}
         onSaveCustom={vi.fn()}
       />,
     );
@@ -107,6 +109,7 @@ describe("ProfileGrowthCard", () => {
         editable
         pending={false}
         onPick={vi.fn()}
+        onPickReturns={vi.fn()}
         onSaveCustom={vi.fn()}
       />
     );
@@ -115,10 +118,10 @@ describe("ProfileGrowthCard", () => {
       name: "Money Guy (Balanced glide path)",
     });
     expect(mix).toHaveTextContent(
-      "grows at Money Guy's yearly rates: 10.0% up to age 20, sliding evenly to 5.5% when the plan retires, and 5.5% after. On this profile that is 7.8% a year now, at age 40. The slide ends at age 60.",
+      "grows at Money Guy's yearly rates, which include inflation: 10.0% up to age 20, sliding evenly to 5.5% when the plan retires, and 5.5% after. On this profile that is 7.8% a year now, at age 40. The slide ends at age 60.",
     );
     expect(mix).toHaveTextContent(
-      "These rates are Money Guy's own, not a forecast. On Vanguard's forecasts, the Balanced mix would grow at about 6.6% a year now and 6.1% at age 60.",
+      "These rates are Money Guy's own, not a forecast. On market history, the Balanced mix would grow at about 6.6% a year now and 6.1% at age 60, including your plan's inflation.",
     );
     expect(mix).toHaveTextContent("swings from year to year come from");
     expect(mix).toHaveTextContent(
@@ -148,6 +151,39 @@ describe("ProfileGrowthCard", () => {
     expect(mix).not.toHaveTextContent("Your growth rate table sets only");
   });
 
+  it("picks the profile's returns, and greys them with a note when the run doesn't take them", () => {
+    const onPickReturns = vi.fn();
+    const card = (shown: ProfileGrowthModel) => (
+      <ProfileGrowthCard
+        model={shown}
+        settingsHref="/settings"
+        editable
+        pending={false}
+        onPick={vi.fn()}
+        onPickReturns={onPickReturns}
+        onSaveCustom={vi.fn()}
+      />
+    );
+    const view = render(card(model));
+    const returns = screen.getByRole("radiogroup", { name: "Returns" });
+    expect(returns).toHaveTextContent("Market history (1961–2026)");
+    fireEvent.click(screen.getByText("Vanguard's forecast"));
+    expect(onPickReturns).toHaveBeenCalledWith("forecast");
+    view.rerender(
+      card({
+        ...model,
+        glidePath: "moneyGuy",
+        returns: { source: "history", unusedBecause: "ownRates" },
+      }),
+    );
+    expect(
+      screen.getByText("Not used: Money Guy grows at its own rates."),
+    ).toBeTruthy();
+    onPickReturns.mockClear();
+    fireEvent.click(screen.getByText("Vanguard's forecast"));
+    expect(onPickReturns).not.toHaveBeenCalled();
+  });
+
   it("a lock taken mid-edit hides the Custom editor and keeps the typing for the unlock", () => {
     const custom = { ...model, glidePath: "custom" as const };
     const card = (editable: boolean) => (
@@ -157,6 +193,7 @@ describe("ProfileGrowthCard", () => {
         editable={editable}
         pending={false}
         onPick={vi.fn()}
+        onPickReturns={vi.fn()}
         onSaveCustom={vi.fn()}
       />
     );

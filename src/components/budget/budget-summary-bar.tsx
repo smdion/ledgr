@@ -5,6 +5,7 @@
  * mode, total and action buttons. Reads BudgetPageContext; no queries/mutations.
  */
 
+import { weightedYear } from "@/lib/pure/budget/weighted-year";
 import { formatCurrency } from "@/lib/utils/format";
 import { FormError } from "@/components/ui/form-error";
 import { useBudgetPageContext } from "./budget-page-context";
@@ -196,10 +197,9 @@ export function BudgetSummaryBar({
               <span className="text-secondary font-semibold">
                 {formatCurrency(
                   (isWeighted && columnMonths
-                    ? allColumnResults.reduce(
-                        (sum, r, i) =>
-                          sum + r.totalMonthly * (columnMonths[i] ?? 0),
-                        0,
+                    ? weightedYear(
+                        allColumnResults.map((r) => r.totalMonthly),
+                        columnMonths,
                       )
                     : (allColumnResults[activeColumn]?.totalMonthly ?? 0) *
                       12) +

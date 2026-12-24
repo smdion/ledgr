@@ -68,8 +68,8 @@ const engineData = {
   settings: {
     retirementAge: 65,
     endAge: 90,
-    withdrawalRate: "0.04",
     annualInflation: "0.03",
+    planStart: { year: 2026, yearShareLeft: 1 },
     withdrawalStrategy: "fixed",
   },
   irsGroupLimits: {},
@@ -282,7 +282,9 @@ describe("RetirementCard nest egg: simulated or baseline", () => {
     expect(screen.getByText("$620,000.00")).toBeInTheDocument();
     expect(screen.getByText(/simulated median/)).toBeInTheDocument();
     expect(screen.getByText(/Range \$400,000\.00/)).toBeInTheDocument();
-    expect(screen.getByText(/· Fixed-return plan:/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/· Fixed-return plan \(your growth rates\): \$/),
+    ).toBeInTheDocument();
   });
 
   it("without a simulation: the labelled baseline and a pointer to run one", () => {
@@ -449,6 +451,16 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
     // 450k / 200k = 2.25×
     expect(screen.getByText("2.3x")).toBeInTheDocument();
     expect(screen.getByText(/pay · Fidelity/)).toBeInTheDocument();
+  });
+
+  it("needs income when the year's isn't known", () => {
+    milestoneInputsAre({
+      checkpointSource: "moneyGuy",
+      years: [{ ...now, grossIncome: null, wealthScore: null }],
+    });
+    render(<RetirementCard />);
+    expect(screen.getByText("Needs income")).toBeInTheDocument();
+    expect(screen.queryByText(/pay · Money Guy/)).toBeNull();
   });
 
   it("shows Fidelity's multiple as not known when the year has no retirement split", () => {

@@ -7,6 +7,7 @@ import { GROWTH_RATE_TODAY } from "@/lib/config/display-labels/simulation";
 import {
   FIRST_YEAR_RATE_LABEL,
   FIRST_YEAR_RATE_TIP,
+  WITHDRAWALS_START_LABEL,
 } from "@/lib/config/display-labels/withdrawal";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
 import type { Meaning } from "@/server/tools/figures";
@@ -27,7 +28,7 @@ const budgetYearOne = (dollars: string): Meaning => ({
 
 export const PLAN_SETTINGS_MEANINGS = {
   withdrawalsStart: {
-    label: "Withdrawals start",
+    label: WITHDRAWALS_START_LABEL,
     means:
       "The first year of withdrawals: the year the last person with a job retires. Not each person's own retirement year.",
     calculation: "ENG-04",
@@ -65,27 +66,27 @@ export const PLAN_SETTINGS_MEANINGS = {
     calculation: "ENG-09",
   },
   spendingRaise: {
-    label: `${RAISE_WORDS.spending} ${RAISE_WORDS.inDollars}`,
+    label: `${RAISE_WORDS.spending} ${RAISE_WORDS.inPlaceOfInflation}`,
     means:
-      'How fast retirement spending grows each year, in dollars, in place of inflation, under this strategy. Not an inflation rate. "follows inflation": spending grows with the plan\'s inflation.',
+      "How fast the Retirement budget grows each year in retirement, in dollars, in place of inflation. Not an inflation rate. Spending itself grows by it only under a strategy that raises the year before's spending by the Spending raise. Under any other strategy, the budget is what that spending is measured against. \"follows inflation\": the budget grows with the plan's inflation.",
     calculation: "ENG-09",
   },
   returnNow: {
     label: "Return rate now",
     means:
-      "The fixed-return plan's yearly return, nominal, from the return table at the primary person's age: the plan's first year. Left out when the table has no row there.",
+      "The fixed-return plan's yearly return, nominal, from the growth rate table at the primary person's age: the plan's first year. Left out when the table has no row there.",
     calculation: "ENG-06",
   },
   returnAfterStart: {
     label: "Return rate in retirement",
     means:
-      "The fixed-return plan's yearly return, nominal, from the return table at the primary person's age, the year after withdrawals start: its last row at or before that age. Left out when the table has none.",
+      "The fixed-return plan's yearly return, nominal, from the growth rate table at the primary person's age, the year after withdrawals start: its last row at or before that age. Left out when the table has none.",
     calculation: "ENG-06",
   },
   returnTableRow: {
     label: "Return rate from this age",
     means:
-      "One row of the return table: the yearly return, nominal, from the row's age until the next row's. Rows before today's age are left out, except the one in force today.",
+      "One row of the growth rate table: the yearly return, nominal, from the row's age until the next row's. Rows before today's age are left out, except the one in force today.",
     calculation: "ENG-06",
   },
   firstYearRate: {
@@ -161,7 +162,7 @@ export const PLAN_SETTINGS_MEANINGS = {
   budgetBuyingPower: {
     label: "Retirement budget's buying power at the end",
     means:
-      "What the Retirement budget buys in the plan's last year, as a share of what it buys in the first retirement year that spends, in today's dollars. Under a strategy that raises spending each year, the budget grows by the Simulation's Spending raise while prices grow by the Simulation's inflation. A raise below inflation buys a little less each year. It shows what the raise alone does: a typed budget figure or a loan paid off changes the budget on its own.",
+      "What the Retirement budget buys in the plan's last year, as a share of what it buys in the first retirement year that spends, in today's dollars. The budget grows by the Simulation's Spending raise while prices grow by the Simulation's inflation. A raise below inflation buys a little less each year. It is the budget's, not the spending's, under a strategy that doesn't grow spending by the raise. It shows what the raise alone does: a typed budget figure or a loan paid off changes the budget on its own.",
     glossary: "Retirement budget",
     calculation: "SIM-30",
   },

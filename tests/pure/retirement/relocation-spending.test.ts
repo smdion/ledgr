@@ -8,6 +8,7 @@ import {
   scenarioMonthlySpending,
 } from "@/lib/pure/retirement/relocation-spending";
 import { precomputePurchases } from "@/lib/pure/retirement/relocation";
+import type { LargePurchaseReadField } from "@/lib/config/relocation-reasons";
 import { yearAdjustmentSchema } from "@/lib/db/shapes/relocation-scenario";
 import { READABLE } from "../../db/year-adjustment-budget-cases";
 
@@ -54,14 +55,40 @@ describe("relocationExpenseSchedule", () => {
     const [, y2027, y2028] = from(2026);
     expect(y2027).toEqual({
       year: 2027,
-      value: 3000 * 1.03 + 100,
+      value: 3000 * 1.03 + 103,
       nominal: true,
     });
     expect(y2028).toEqual({
       year: 2028,
-      value: 4000 * 1.03 ** 2 * 0.75 + 100,
+      // Upkeep grows with inflation: 100 × 1.0609.
+      value: 4000 * 1.03 ** 2 * 0.75 + 106.09,
       nominal: true,
     });
+  });
+
+  it("a move after a financed purchase spends none of its payments or upkeep; one already owned stays", () => {
+    const financed = (name: string, purchaseYear: number) => ({
+      name,
+      purchasePrice: 72_000,
+      downPaymentPercent: 0.5,
+      loanRate: 0,
+      loanTermYears: 10,
+      ongoingMonthlyCost: 100,
+      purchaseYear,
+    });
+    const spends = (purchaseYear: number) =>
+      relocationExpenseSchedule(
+        base,
+        spending,
+        [],
+        precomputePurchases([financed("Home", purchaseYear)]),
+      )(2029)[0]!.value;
+    const budget = 4000 * 1.03 ** 3 * 0.75;
+    expect(spends(2027)).toBe(budget);
+    // Dated in the move year, or before year 0: $300 of loan, flat, and $100 of upkeep grown
+    // 3 years from year 0 at 3%, $109.27.
+    expect(spends(2029)).toBe(budget + 409.27);
+    expect(spends(2025)).toBe(budget + 409.27);
   });
 
   it("inflates an adjustment as it inflates the budget, with no loan ending", () => {
@@ -74,17 +101,6 @@ describe("relocationExpenseSchedule", () => {
     expect(from(2029)).toEqual([
       { year: 2029, value: 3000 * 1.03 ** 3, nominal: true },
     ]);
-  });
-
-  it("inflates at the engine's rate: a stored 30% is held at 20%", () => {
-    const at = (inflationRate: number) =>
-      relocationExpenseSchedule(
-        base,
-        { ...spending, inflationRate },
-        [],
-        [],
-      )(2026);
-    expect(at(0.3)).toEqual(at(0.2));
   });
 });
 
@@ -139,11 +155,11 @@ describe("readLargePurchases", () => {
     purchaseYear: 2030,
   };
 
-  it("keeps a purchase a save takes, and a field left out, with no note", () => {
+  it("keeps a purchase a save takes, and a field left out, with no reason", () => {
     const car = { name: "Car", purchasePrice: 0, purchaseYear: 2031 };
     expect(readLargePurchases([house, car])).toEqual({
       purchases: [house, car],
-      notes: [],
+      reasons: [],
     });
   });
 
@@ -176,19 +192,31 @@ describe("readLargePurchases", () => {
       { ...house, downPaymentPercent: 0, loanRate: 1, loanTermYears: 50 },
       { ...house, name: "Boat", loanTermYears: 0, downPaymentPercent: 1 },
     ]);
-    const fix = "To change it, remove the purchase and add it again.";
-    expect(read.notes).toEqual([
-      `Large purchase "Cabin", Purchase Price: -$5,000.00. An amount is $0 or more, so it counts as $0.00. ${fix}`,
-      `Large purchase "Cabin", Down Payment: 150%. A rate is 0% to 100%, so it counts as 100%. ${fix}`,
-      `Large purchase "Cabin", Loan Rate: -1%. A rate is 0% to 100%, so it counts as 0%. ${fix}`,
-      `Large purchase "Cabin", Loan Term: 7.5 years. A term is a whole number of years from 0 to 50, so it counts as 8 years. ${fix}`,
-      `Large purchase "Cabin", Ongoing Monthly Cost: -$20.00. An amount is $0 or more, so it counts as $0.00. ${fix}`,
-      `Large purchase "Cabin", Sale Proceeds: -$0.50. An amount is $0 or more, so it counts as $0.00. ${fix}`,
-      `Large purchase "House", Down Payment: -20%. A rate is 0% to 100%, so it counts as 0%. ${fix}`,
-      `Large purchase "House", Loan Rate: 650%. A rate is 0% to 100%, so it counts as 100%. ${fix}`,
-      `Large purchase "House", Loan Term: 51 years. A term is a whole number of years from 0 to 50, so it counts as 50 years. ${fix}`,
-      `Large purchase "Boat", Loan Term: -1 year. A term is a whole number of years from 0 to 50, so it counts as 0 years. ${fix}`,
-      `Large purchase "Boat" is financed with no Loan Term, so it counts as paid in full in 2030. To spread its cost, remove the purchase and add it again with a Loan Term.`,
+    const fieldRead = (
+      name: string,
+      field: LargePurchaseReadField,
+      stored: number,
+      read: number,
+    ) =>
+      ({
+        kind: "large-purchase-field-read",
+        name,
+        field,
+        stored,
+        read,
+      }) as const;
+    expect(read.reasons).toEqual([
+      fieldRead("Cabin", "purchasePrice", -5000, 0),
+      fieldRead("Cabin", "downPaymentPercent", 1.5, 1),
+      fieldRead("Cabin", "loanRate", -0.01, 0),
+      fieldRead("Cabin", "loanTermYears", 7.5, 8),
+      fieldRead("Cabin", "ongoingMonthlyCost", -20, 0),
+      fieldRead("Cabin", "saleProceeds", -0.5, 0),
+      fieldRead("House", "downPaymentPercent", -0.2, 0),
+      fieldRead("House", "loanRate", 6.5, 1),
+      fieldRead("House", "loanTermYears", 51, 50),
+      fieldRead("Boat", "loanTermYears", -1, 0),
+      { kind: "large-purchase-no-loan-term", name: "Boat", year: 2030 },
     ]);
   });
 
@@ -208,15 +236,15 @@ describe("readLargePurchases", () => {
       { ...van, downPaymentPercent: 1 },
       cash,
     ]);
-    expect(read.notes).toEqual([
-      'Large purchase "Car" is financed with no Loan Term, so it counts as paid in full in 2030. To spread its cost, remove the purchase and add it again with a Loan Term.',
-      'Large purchase "Van" is financed with no Loan Term, so it counts as paid in full in 2031. To spread its cost, remove the purchase and add it again with a Loan Term.',
+    expect(read.reasons).toEqual([
+      { kind: "large-purchase-no-loan-term", name: "Car", year: 2030 },
+      { kind: "large-purchase-no-loan-term", name: "Van", year: 2031 },
     ]);
   });
 });
 
 describe("readScenarioAmounts", () => {
-  it("reads the typed amounts with their reasons and the large purchases with their notes", () => {
+  it("reads the typed amounts and the large purchases, each with its reasons", () => {
     const purchase = { name: "Car", purchasePrice: -1, purchaseYear: 2031 };
     const read = readScenarioAmounts({
       currentExpenseOverride: -500,
@@ -231,7 +259,7 @@ describe("readScenarioAmounts", () => {
         currentExpenseOverride: -500,
         relocationExpenseOverride: 3000,
       }).reasons,
-      notes: readLargePurchases([purchase]).notes,
+      notes: readLargePurchases([purchase]).reasons,
     });
     expect(read.reasons).toHaveLength(1);
     expect(read.notes).toHaveLength(1);

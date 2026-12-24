@@ -3,7 +3,7 @@
  * "Performance Accounts") as of the latest snapshot: what a SimpleFIN account links to.
  */
 import "server-only";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
 import type { SnapshotParts } from "@/lib/pure/investments/holding-periods";
@@ -12,6 +12,8 @@ import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { Db } from "@/lib/db";
+import { listPersonNames } from "@/server/data/people";
+import { getLatestSnapshotHead } from "@/server/data/snapshots";
 
 /** "Alex — Roth", "Employer Match (Traditional)" — one rule for every part label. */
 function partLabel(
@@ -39,11 +41,7 @@ export type SubAccount = {
 };
 
 export async function loadLatestSubAccounts(db: Db): Promise<SubAccount[]> {
-  const [latest] = await db
-    .select({ id: schema.portfolioSnapshots.id })
-    .from(schema.portfolioSnapshots)
-    .orderBy(desc(schema.portfolioSnapshots.snapshotDate))
-    .limit(1);
+  const latest = await getLatestSnapshotHead(db);
   if (!latest) return [];
   const [rows, people] = await Promise.all([
     db
@@ -71,9 +69,7 @@ export async function loadLatestSubAccounts(db: Db): Promise<SubAccount[]> {
         ),
       )
       .orderBy(asc(schema.portfolioAccounts.id)),
-    db
-      .select({ id: schema.people.id, name: schema.people.name })
-      .from(schema.people),
+    listPersonNames(db),
   ]);
   const names = new Map(people.map((p) => [p.id, p.name]));
   const byKey = new Map<string, SubAccount>();
@@ -136,9 +132,7 @@ export async function loadAccountPartHistory(
       )
       .where(inArray(pa.performanceAccountId, [...performanceAccountIds]))
       .orderBy(asc(schema.portfolioSnapshots.snapshotDate), asc(pa.id)),
-    db
-      .select({ id: schema.people.id, name: schema.people.name })
-      .from(schema.people),
+    listPersonNames(db),
   ]);
   const names = new Map(people.map((p) => [p.id, p.name]));
   for (const r of rows) {

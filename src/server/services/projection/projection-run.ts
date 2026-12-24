@@ -82,7 +82,11 @@ async function buildProjectionRun(
     { snapshotId: request.snapshotId, contributionProfileId, salaryProfileId },
     reads,
   );
-  const payload = await buildEnginePayload(db, data, { ...profiles, asOf });
+  const payload = await buildEnginePayload(db, data, {
+    ...profiles,
+    asOf,
+    reads,
+  });
   return { profiles, data, payload };
 }
 

@@ -1,6 +1,7 @@
 /** The parts of a projection response that need no engine run: what the
  *  Retirement, tax and brokerage pages read beside the result. */
 import { calendarYear } from "@/lib/utils/date";
+import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { jobYearsNote } from "@/lib/pure/household/profiles";
 import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
 import { buildAccumulationOrder } from "@/lib/pure/contributions/accumulation-order";
@@ -28,8 +29,8 @@ import { projectionContributions } from "@/server/services/projection/projection
 import {
   growthAboveShipped,
   growthRateSource,
+  simulationGrowth,
 } from "@/server/services/simulation/growth-model";
-import { simulationGrowth } from "@/server/services/simulation/simulation-centre";
 
 type Run = Awaited<ReturnType<typeof prepareProjectionRun>>;
 /** A built payload (not null), notConfigured or ready. */
@@ -49,7 +50,7 @@ function pickStrategyParamColumns<
 export function projectionSettings(payload: Payload) {
   const {
     settings,
-    planRetirementAge,
+    planWithdrawalsStartAge,
     planEndAge,
     baseEngineInput,
     filingStatus,
@@ -60,12 +61,15 @@ export function projectionSettings(payload: Payload) {
   return {
     // The plan's ages, on the same scale as each row's age. Not anyone's
     // setting: the household person's are ownRetirementAge / ownEndAge.
-    retirementAge: planRetirementAge,
+    retirementAge: planWithdrawalsStartAge,
     endAge: planEndAge,
     retirementYear: baseEngineInput.retirementYear,
     ownRetirementAge: householdPerson.retirementAge,
     ownEndAge: householdPerson.endAge,
     annualInflation: settings.annualInflation,
+    // With the rate, all a view's Today's $ needs (`runDeflator`).
+    planStart: planStartOf(baseEngineInput.asOfDate),
+    inflationHeld: settings.inflationHeld,
     spendingRaise: settings.spendingRaise,
     // The household person's raise rate (a save sends it back for them).
     salaryAnnualIncrease:
@@ -81,7 +85,6 @@ export function projectionSettings(payload: Payload) {
     profileId: settings.profileId,
     returnAfterRetirement: settings.returnAfterRetirement,
     salaryCap: settings.salaryCap,
-    withdrawalRate: settings.withdrawalRate,
     // The viewed profile's FI rate (the FI target's), as a number.
     fiRate: payload.fiRate,
     taxMultiplier: settings.taxMultiplier,
@@ -122,7 +125,7 @@ export function projectionSettings(payload: Payload) {
 export function returnRateSummary(
   relevantReturnRates: Payload["relevantReturnRates"],
   currentAge: number,
-  planRetirementAge: number,
+  planWithdrawalsStartAge: number,
 ) {
   const schedule = relevantReturnRates.map((r) => {
     const ageMatch = r.label.match(/(\d+)/);
@@ -132,13 +135,13 @@ export function returnRateSummary(
   const rows = schedule.map((r) => [r.age, r.rate] as const);
   return {
     currentRate: schedule[0]?.rate ?? null,
-    retirementRate: returnRateAtAge(rows, planRetirementAge),
-    postRetirementRate: returnRateAtAge(rows, planRetirementAge + 1),
+    retirementRate: returnRateAtAge(rows, planWithdrawalsStartAge),
+    postRetirementRate: returnRateAtAge(rows, planWithdrawalsStartAge + 1),
     /** Null with no rate before retirement: missing, never a made-up rate. */
     avgAccumulation: accumulationAverageRate(
       relevantReturnRates,
       currentAge,
-      planRetirementAge,
+      planWithdrawalsStartAge,
     ),
     schedule,
   };
@@ -152,7 +155,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     people,
     activeContribs,
     age,
-    planRetirementAge,
+    planWithdrawalsStartAge,
     totalCompensation,
     portfolioByTaxType,
     portfolioByTaxTypeByParentCat,
@@ -241,7 +244,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     returnRateSummary: returnRateSummary(
       relevantReturnRates,
       age,
-      planRetirementAge,
+      planWithdrawalsStartAge,
     ),
     /** The Simulation grows at the Fixed-return plan's own rates. */
     simulationCentred:

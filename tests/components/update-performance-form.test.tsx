@@ -25,7 +25,13 @@ vi.mock("@/components/ui/help-tip", () => ({
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
-import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
+import {
+  mutationCalls,
+  queryCalls,
+  resetTrpcMock,
+  setQuery,
+  setQueryState,
+} from "./trpc-mock";
 
 const BATCH = "performance.batchUpdateAccounts";
 
@@ -249,6 +255,129 @@ describe("UpdatePerformanceForm", () => {
     );
   });
 
+  const endingSaved = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Save Update" }));
+    const { accounts } = mutationCalls(BATCH)[0] as {
+      accounts: { id: number; endingBalance: string }[];
+    };
+    return accounts.find((a) => a.id === 1)!.endingBalance;
+  };
+
+  /** Mounts the form on the cached snapshot while it is fetched again. Call
+   *  the result with account 1's fresh answer to end the fetch. */
+  const refetching = () => {
+    const latest = "netWorth.portfolioSnapshots.getLatest";
+    const form = () => (
+      <UpdatePerformanceForm
+        currentYear={2026}
+        accountRows={accountRows}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />
+    );
+    setQueryState(latest, { isFetching: true });
+    const { rerender } = render(form());
+    return (snapshotDate: string, amount: string) => {
+      setQuery(latest, {
+        snapshot: { snapshotDate },
+        accounts: [{ performanceAccountId: 101, amount }],
+      });
+      setQueryState(latest, { isFetching: false });
+      rerender(form());
+    };
+  };
+
+  it("takes ending balances from the year's own last snapshot", () => {
+    render(
+      <UpdatePerformanceForm
+        currentYear={2026}
+        accountRows={accountRows}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    expect(queryCalls("netWorth.portfolioSnapshots.getLatest")).toContainEqual({
+      year: 2026,
+    });
+    expect(screen.getByLabelText(/From 2026's last snapshot/)).toBeChecked();
+    expect(endingSaved()).toBe("115000.00");
+  });
+
+  it("waits for a refetch, so a snapshot just saved elsewhere is the one it fills in", () => {
+    const refetched = refetching();
+    expect(screen.queryByRole("button", { name: "Save Update" })).toBeNull();
+    refetched("2026-12-31", "118000");
+    expect(endingSaved()).toBe("118000.00");
+  });
+
+  it("drops a deleted snapshot's balances once the refetch finds none from this year", () => {
+    refetching()("2025-12-31", "99000");
+    expect(endingSaved()).toBe("105000.00");
+  });
+
+  it("doesn't take an earlier year's snapshot as this year's ending", () => {
+    setQuery("netWorth.portfolioSnapshots.getLatest", {
+      snapshot: { snapshotDate: "2025-12-31" },
+      accounts: [{ performanceAccountId: 101, amount: "99000" }],
+    });
+    render(
+      <UpdatePerformanceForm
+        currentYear={2026}
+        accountRows={accountRows}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByText("(no snapshot)")).toHaveLength(2);
+    expect(screen.queryByText("(2025-12-31)")).toBeNull();
+    expect(endingSaved()).toBe("105000.00");
+  });
+
+  it("once the year is over, a SimpleFIN fill keeps the ending balance and says why", () => {
+    setQuery("investments.listPerformanceSuggestions", {
+      year: 2026,
+      accounts: [
+        {
+          accountPerformanceId: 1,
+          feed: "linked",
+          baseline: "2026-03-31",
+          since: "2026-03-31",
+          missingBefore: null,
+          counted: {},
+          added: { contributions: 0, estimated: false },
+          uncertainCount: 0,
+          balanceTooLate: true,
+          suggested: {
+            employeeContrib: 10000,
+            employerContributions: 2000,
+            distributions: 0,
+            rollovers: 0,
+            fees: 50,
+            endingBalance: null,
+          },
+        },
+      ],
+    });
+    render(
+      <UpdatePerformanceForm
+        currentYear={2026}
+        accountRows={accountRows}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Fill from SimpleFIN" }),
+    );
+    expect(
+      screen.getByText(
+        /Ending balance: SimpleFIN's latest balance is from after December 31, so this one was kept\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not every part of this account/)).toBeNull();
+    expect(endingSaved()).toBe("115000.00");
+  });
+
   it("renders without crashing and shows both account rows", () => {
     render(
       <UpdatePerformanceForm
@@ -360,6 +489,42 @@ describe("UpdatePerformanceForm", () => {
     const acct2 = accounts.find((a) => a.id === 2)!;
     expect(acct2.endingBalance).toBe("50000.00");
     expect(acct2.yearlyGainLoss).toBe("-500.00");
+  });
+
+  it("keeps a gain whose difference was accepted, though the ending moved since, and says what another was", () => {
+    render(
+      <UpdatePerformanceForm
+        currentYear={2026}
+        accountRows={accountRows.map((r) => ({
+          ...r,
+          yearlyGainLoss: 1234.56,
+          checks: [{ kind: "unbalanced", amount: 10, accepted: false }],
+          acceptedChecks:
+            r.id === 1
+              ? {
+                  unbalanced: {
+                    amount: 25,
+                    note: "The provider's gain",
+                    on: "2026-01-31",
+                  },
+                }
+              : {},
+        }))}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByText("was $1,234.56")).toHaveLength(
+      accountRows.length - 1,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save Update" }));
+    const { accounts } = mutationCalls(BATCH)[0] as {
+      accounts: { id: number; yearlyGainLoss: string }[];
+    };
+    const gainOf = (id: number) =>
+      accounts.find((a) => a.id === id)!.yearlyGainLoss;
+    expect(gainOf(1)).toBe("1234.56");
+    expect(gainOf(2)).not.toBe("1234.56");
   });
 
   it("a year that doesn't start where the last ended: one click starts it there, and the gain follows", () => {

@@ -1,17 +1,18 @@
-/** The asset side of each year-end row, shared by the Assets and
- *  Historical summaries: home improvements and other assets by year, and
- *  the year notes. */
+/** The asset side of each year-end row, shared by the Assets and Historical summaries: home
+ *  improvements and other assets by year, and the year notes. */
 import { asc } from "drizzle-orm";
 import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
+import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
+import { getHomeImprovements } from "@/server/data/home-improvements";
 import {
   resolveYearAssets,
   resolveCarryForwardAssetValue,
   computeHomeImpCumulative,
 } from "@/lib/pure/net-worth/historical";
 import type { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
-import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import { buildYearEnd } from "@/server/services/net-worth/year-end-history";
 import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
 import type { RequestScope } from "@/server/data/request-scope";
 import { loansFedBySimplefin } from "@/server/services/sync/loan-feed";
@@ -24,38 +25,32 @@ import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
 import { getActiveBudgetApi } from "@/lib/budget-api";
 
-/** Each year-end row with its line-item asset figures, the home
- *  improvement and other-asset rows, and the notes keyed `year:field`. */
+/** Each year-end row with its line-item assets, the items' rows and the notes by `year:field`. */
 export async function loadYearAssets(
   db: Db,
   asOf: Date,
   targeting: z.output<typeof zYearEndTargeting>,
 ) {
-  const [yearEndHistory, homeImprovements, otherAssets, noteRows] =
-    await Promise.all([
-      buildYearEndHistory(db, asOf, {
-        budgetProfileId: targeting?.budgetProfileId,
-        budgetColumn: targeting?.budgetColumn,
-      }),
-      db
-        .select()
-        .from(schema.homeImprovementItems)
-        .orderBy(asc(schema.homeImprovementItems.year)),
-      db
-        .select()
-        .from(schema.otherAssetItems)
-        .orderBy(
-          asc(schema.otherAssetItems.year),
-          asc(schema.otherAssetItems.id),
-        ),
-      db.select().from(schema.historicalNotes),
-    ]);
+  const [yearEnd, homeImprovements, otherAssets, noteRows] = await Promise.all([
+    buildYearEnd(db, asOf, targeting),
+    getHomeImprovements(db),
+    db
+      .select()
+      .from(schema.otherAssetItems)
+      .orderBy(
+        asc(schema.otherAssetItems.year),
+        asc(schema.otherAssetItems.id),
+      ),
+    db.select().from(schema.historicalNotes),
+  ]);
 
   const notes: Record<string, string> = {};
   for (const n of noteRows) notes[`${n.year}:${n.field}`] = n.note;
 
   return {
-    years: yearEndHistory.map((row) => ({
+    yearEnd,
+    warnings: yearEnd.notes,
+    years: yearEnd.rows.map((row) => ({
       row,
       assets: resolveYearAssets(row, homeImprovements, otherAssets),
     })),
@@ -70,7 +65,7 @@ export async function computeAssetSummary(
   input: z.output<typeof zYearEndTargeting>,
 ) {
   const [
-    { years, homeImprovements, otherAssets, notes },
+    { years, homeImprovements, otherAssets, notes, warnings },
     apiConnections,
     mortgageLoans,
     mortgageExtras,
@@ -78,11 +73,8 @@ export async function computeAssetSummary(
   ] = await Promise.all([
     loadYearAssets(ctx.db, ctx.scope.asOf, input),
     ctx.db.select().from(schema.apiConnections),
-    ctx.db.select().from(schema.mortgageLoans),
-    ctx.db
-      .select()
-      .from(schema.mortgageExtraPayments)
-      .orderBy(asc(schema.mortgageExtraPayments.paymentDate)),
+    getMortgageLoans(ctx.db),
+    getExtraPayments(ctx.db),
     ctx.db.select().from(schema.appSettings),
   ]);
 
@@ -108,7 +100,6 @@ export async function computeAssetSummary(
     ctx.scope.asOf,
   );
 
-  // Determine sync status for house value and mortgage
   const houseValueSynced = activeLoan
     ? mortgageMappings.some(
         (m) => m.loanId === activeLoan.id && m.loanMapType === "propertyValue",
@@ -160,7 +151,7 @@ export async function computeAssetSummary(
     isCurrent: row.isCurrent,
     cash: row.cash,
     houseValue: row.houseValue,
-    homeImprovements: assets.homeImprovements,
+    homeImprovements: row.homeImprovements,
     homeImprovementItems: assets.homeImprovementItems,
     otherAssets: assets.otherAssets,
     otherAssetItems: assets.otherAssetItems,
@@ -207,5 +198,6 @@ export async function computeAssetSummary(
       note: hi.note,
     })),
     notes,
+    warnings,
   };
 }

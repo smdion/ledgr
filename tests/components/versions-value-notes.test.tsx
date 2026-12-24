@@ -15,10 +15,13 @@ import { resetTrpcMock, setMutationResult, setQuery } from "./trpc-mock";
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: "admin", name: "Test", permissions: [] }),
   isAdmin: () => true,
+  hasPermission: () => true,
 }));
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 const note = {
   table: "retirement_settings",
@@ -41,6 +44,7 @@ async function renderPage() {
 describe("Versions page: values a restore or import set to their default", () => {
   beforeEach(() => {
     resetTrpcMock();
+    refresh.mockClear();
     setQuery("version.list", [
       {
         id: 4,
@@ -80,6 +84,7 @@ describe("Versions page: values a restore or import set to their default", () =>
       restoredRows: 100,
       valueNotes: [note],
       linkNotes: [],
+      refusedAdminGroup: null,
     });
     await renderPage();
     await restore();
@@ -96,6 +101,7 @@ describe("Versions page: values a restore or import set to their default", () =>
       restoredRows: 100,
       valueNotes: [],
       linkNotes: [linkNote],
+      refusedAdminGroup: null,
     });
     await renderPage();
     await restore();
@@ -106,17 +112,51 @@ describe("Versions page: values a restore or import set to their default", () =>
     expect(screen.queryByText(/spouse person id/)).toBeNull();
   });
 
+  it("redraws the layout after a restore, so the pages take its time zone", async () => {
+    setMutationResult("version.restore", {
+      restoredTables: 80,
+      restoredRows: 100,
+      valueNotes: [],
+      linkNotes: [],
+      refusedAdminGroup: null,
+    });
+    await renderPage();
+    expect(refresh).not.toHaveBeenCalled();
+    await restore();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it("lists nothing after a restore that changed no value or link", async () => {
     setMutationResult("version.restore", {
       restoredTables: 80,
       restoredRows: 100,
       valueNotes: [],
       linkNotes: [],
+      refusedAdminGroup: null,
     });
     await renderPage();
     await restore();
     expect(screen.queryByText(/set to their defaults/)).toBeNull();
     expect(screen.queryByText(/links were cleared/)).toBeNull();
+    expect(screen.queryByText(/group names/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
+  });
+
+  it("says when the group names were kept, and Dismiss clears it", async () => {
+    setMutationResult("version.restore", {
+      restoredTables: 80,
+      restoredRows: 100,
+      valueNotes: [],
+      linkNotes: [],
+      refusedAdminGroup: "old-admins",
+    });
+    await renderPage();
+    await restore();
+    expect((await screen.findByText(/group names/)).textContent).toBe(
+      "Your Authentik group names in Settings → Access Control were kept. The backup’s Admin group is “old-admins”, and Ledgr couldn’t confirm that you are in it, so using it could lock you out.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(/group names/)).toBeNull();
   });
 
   it("lists an import's notes", async () => {
@@ -130,6 +170,7 @@ describe("Versions page: values a restore or import set to their default", () =>
           restoredRows: 100,
           valueNotes: [note],
           linkNotes: [linkNote],
+          refusedAdminGroup: null,
         }),
       }),
     );
@@ -151,5 +192,6 @@ describe("Versions page: values a restore or import set to their default", () =>
       ),
     );
     expect(screen.getByText(/spouse person id/).textContent).toBe(LINK_LINE);
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });

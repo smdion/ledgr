@@ -50,32 +50,20 @@ export const allocationOverrideProcedures = {
           amount: zMoneyNumber,
         }),
       )
-      .mutation(async ({ ctx, input }) => {
-        // Upsert: insert or update on conflict
-        const existing = await ctx.db
-          .select()
-          .from(schema.savingsAllocationOverrides)
-          .where(eq(schema.savingsAllocationOverrides.goalId, input.goalId))
-          .then((rows) => rows.find((r) => r.monthDate === input.monthDate));
-
-        if (existing) {
-          return ctx.db
-            .update(schema.savingsAllocationOverrides)
-            .set({ amount: String(input.amount) })
-            .where(eq(schema.savingsAllocationOverrides.id, existing.id))
-            .returning()
-            .then(firstRow);
-        }
-        return ctx.db
+      .mutation(({ ctx, input: { goalId, monthDate, amount } }) =>
+        ctx.db
           .insert(schema.savingsAllocationOverrides)
-          .values({
-            goalId: input.goalId,
-            monthDate: input.monthDate,
-            amount: String(input.amount),
+          .values({ goalId, monthDate, amount: String(amount) })
+          .onConflictDoUpdate({
+            target: [
+              schema.savingsAllocationOverrides.goalId,
+              schema.savingsAllocationOverrides.monthDate,
+            ],
+            set: { amount: String(amount) },
           })
           .returning()
-          .then(firstRow);
-      }),
+          .then(firstRow),
+      ),
     /**
      * Remove one fund's allocation override for one month (no-op when there is none).
      */

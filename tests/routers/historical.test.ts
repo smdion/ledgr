@@ -369,6 +369,21 @@ describe("historical router — update", () => {
     expect(result).toEqual({ ok: true });
   });
 
+  it("clears a year's gross income back to unknown, and $0 stays $0", async () => {
+    const grossIncome = async (value: number | null) => {
+      await caller.historical.update({
+        year: 2023,
+        fields: { grossIncome: value },
+      });
+      const { history } = await caller.historical.computeSummary();
+      return history.find((h) => h.year === 2023)!.grossIncome;
+    };
+    expect(await grossIncome(null)).toBeNull();
+    const [stored] = db.select().from(schema.netWorthAnnual).all();
+    expect(stored).toMatchObject({ grossIncome: null, taxesPaid: "25000" });
+    expect(await grossIncome(0)).toBe(0);
+  });
+
   it("throws when year does not exist", async () => {
     await expect(
       caller.historical.update({
@@ -429,9 +444,9 @@ describe("historical router — recorded salary history", () => {
     const summary = await caller.historical.computeSummary();
     const row2020 = summary.history.find((h) => h.year === 2020);
     const row2021 = summary.history.find((h) => h.year === 2021);
-    expect(row2020?.salaries["History Person"]).toBe(90000);
+    expect(row2020?.salaryDetails["History Person"]?.base).toBe(90000);
     expect(row2020?.salaryDetails["History Person"]?.bonus).toBe(5000);
-    expect(row2021?.salaries["History Person"]).toBe(100000);
+    expect(row2021?.salaryDetails["History Person"]?.base).toBe(100000);
     expect(row2021?.salaryDetails["History Person"]?.bonus).toBe(8000);
   });
 
@@ -445,9 +460,9 @@ describe("historical router — recorded salary history", () => {
     const row2020 = summary.history.find((h) => h.year === 2020);
     const row2021 = summary.history.find((h) => h.year === 2021);
     // Bonus untouched by a salary-only upsert.
-    expect(row2020?.salaries["History Person"]).toBe(92000);
+    expect(row2020?.salaryDetails["History Person"]?.base).toBe(92000);
     expect(row2020?.salaryDetails["History Person"]?.bonus).toBe(5000);
-    expect(row2021?.salaries["History Person"]).toBe(100000);
+    expect(row2021?.salaryDetails["History Person"]?.base).toBe(100000);
   });
 });
 
@@ -496,8 +511,8 @@ describe("historical router — multiple people salary history", () => {
   it("the recorded year's row carries both people's salaries", async () => {
     const summary = await caller.historical.computeSummary();
     const row2022 = summary.history.find((h) => h.year === 2022);
-    expect(row2022?.salaries["Alice"]).toBe(100000);
-    expect(row2022?.salaries["Bob"]).toBe(85000);
+    expect(row2022?.salaryDetails["Alice"]?.base).toBe(100000);
+    expect(row2022?.salaryDetails["Bob"]?.base).toBe(85000);
   });
 });
 
@@ -532,7 +547,7 @@ describe("historical router — current year auto-fill", () => {
   it("the in-progress year auto-fills from the active Salary Profile", async () => {
     const summary = await caller.historical.computeSummary();
     const row = summary.history.find((h) => h.year === currentYear);
-    expect(row?.salaries["Current Earner"]).toBe(150000);
+    expect(row?.salaryDetails["Current Earner"]?.base).toBe(150000);
   });
 
   it("an explicitly recorded current year wins over the auto-fill", async () => {
@@ -543,7 +558,7 @@ describe("historical router — current year auto-fill", () => {
     });
     const summary = await caller.historical.computeSummary();
     const row = summary.history.find((h) => h.year === currentYear);
-    expect(row?.salaries["Current Earner"]).toBe(160000);
+    expect(row?.salaryDetails["Current Earner"]?.base).toBe(160000);
   });
 });
 
@@ -850,22 +865,21 @@ describe("historical router — salaries in history rows", () => {
 
   afterAll(() => cleanup());
 
-  it("history rows contain salaries object with person name as key", async () => {
+  it("a history row holds each person's salary by name", async () => {
     const summary = await caller.historical.computeSummary();
     const row2020 = summary.history.find((h) => h.year === 2020);
-    expect(row2020?.salaries).toBeDefined();
-    expect(row2020?.salaries["Salary Worker"]).toBe(80000);
+    expect(row2020?.salaryDetails["Salary Worker"]?.base).toBe(80000);
   });
 
   it("each year holds its own directly-recorded salary", async () => {
     const summary = await caller.historical.computeSummary();
     const row2022 = summary.history.find((h) => h.year === 2022);
-    expect(row2022?.salaries["Salary Worker"]).toBe(95000);
+    expect(row2022?.salaryDetails["Salary Worker"]?.base).toBe(95000);
   });
 
   it("an earlier year's record is untouched by a later year's", async () => {
     const summary = await caller.historical.computeSummary();
     const row2021 = summary.history.find((h) => h.year === 2021);
-    expect(row2021?.salaries["Salary Worker"]).toBe(80000);
+    expect(row2021?.salaryDetails["Salary Worker"]?.base).toBe(80000);
   });
 });

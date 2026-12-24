@@ -5,7 +5,8 @@ import type {
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
-import { brokerageGoalDraws, yearGapDraw } from "./goal-draws";
+import { brokerageGoalDraws } from "./goal-draws";
+import { yearGapDraw } from "../gap-year-draw";
 import type { sizeYearContributions } from "./year-contributions";
 import {
   creditYearLumpSums,
@@ -16,6 +17,9 @@ import { recordTaxYear, wholeTaxYear } from "./whole-tax-year";
 import { settle } from "./settle";
 import { growYear } from "./year-growth";
 import { shareOfYearReturn } from "./stated-need";
+import { yearTaxRates } from "../bracket-growth";
+import { growYearTaxTables } from "./year-tax-tables";
+import { gainsYearOf } from "./work-pay";
 
 /** The year's contributions credited and spread to each account, the gap
  *  year's draw, the year's growth and the brokerage withdrawals and goals. */
@@ -85,15 +89,14 @@ export function runWorkingYearFlows(
   );
   const income = wholeTaxYear(
     workingYearIncome(wages, gapRun?.income),
-    // The year's RMD money stays whole; a working year converts nothing, so sells nothing for it.
+    // RMD and one-time expense money stays whole; a working year converts nothing.
     {
       share: proRate,
       saleGains: 0,
-      ...(gapRun?.rmdMoney ?? { rmdAdded: 0, portfolioRmd: 0 }),
+      ...(gapRun?.wholeMoney ?? { rmdAdded: 0, portfolioRmd: 0 }),
     },
     ctx.input.filingStatus,
   );
-  if (income) recordTaxYear(state, year, income);
 
   // The year's growth, pro-rated in year 0 (UD-01).
   const effectiveReturn =
@@ -103,12 +106,30 @@ export function runWorkingYearFlows(
   const individualGrowth = growYear(ctx, state, effectiveReturn, false);
   settle(ctx, state, "accumulation.growth");
 
-  const { goalWithdrawals, brokerageWithdrawals } = brokerageGoalDraws(
+  // The sales' gains are taxed on the year's income, and its record holds them whole.
+  const rates = ctx.input.decumulationDefaults.distributionTaxRates;
+  const pricedOn = () =>
+    gainsYearOf(
+      ctx,
+      {
+        taxRates: yearTaxRates(rates, year),
+        tables: growYearTaxTables(ctx, state, year, setup.age),
+      },
+      income ?? workingYearIncome(0),
+    );
+  const planned = (ctx.input.brokerageWithdrawals ?? []).filter(
+    (w) => w.year === year,
+  );
+  const sold = brokerageGoalDraws(
     ctx,
     state,
-    year,
+    { year, planned, pricedOn },
     routeWarnings,
   );
+  const { goalWithdrawals, brokerageWithdrawals } = sold;
+  const recorded = sold.income ?? income;
+  if (recorded && (income || recorded.realizedGains > 0))
+    recordTaxYear(state, year, recorded);
   settle(ctx, state, "accumulation.goalDraws");
   // Nothing writes between the goal draws and the year's close, which reads
   // the rows.

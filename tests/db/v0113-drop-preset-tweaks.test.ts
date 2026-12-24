@@ -13,8 +13,7 @@ import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { SQL_TAG_ROW_COUNTS } from "@/lib/db/migrate/sql-row-counts";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
-import pgJournal from "../../drizzle/meta/_journal.json";
-import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import { TAG as ASSET_CLASS_SOURCE_TAG } from "./asset-class-source-cases";
 
 const TAGS = pgJournal.entries.map((e) => e.tag);
@@ -24,7 +23,6 @@ const KEPT = {
   id: 2,
   key: "default",
   label: "Example label",
-  default_trials: 1000,
   sort_order: 2,
   is_active: true,
 };

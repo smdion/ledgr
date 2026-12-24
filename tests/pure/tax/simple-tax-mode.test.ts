@@ -10,6 +10,7 @@ import {
   type SimpleTaxModeParts,
 } from "@/lib/pure/tax/simple-tax-mode";
 import { acct, household } from "../fixtures/two-person-household";
+import { noteTexts } from "../../helpers/note-texts";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 
@@ -48,7 +49,8 @@ function withNotes() {
 }
 
 /** The input's notes as a run shows them: its warnings, in their order. */
-const shown = (warnings: string[]) => warnings.filter((w) => NOTES.includes(w));
+const shown = (warnings: Parameters<typeof noteTexts>[0]) =>
+  noteTexts(warnings).filter((w) => NOTES.includes(w));
 
 describe("Simple mode's setup notes", () => {
   it("leaves out exactly the notes that describe the accounts, keeping the rest in order", () => {

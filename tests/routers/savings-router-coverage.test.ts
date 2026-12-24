@@ -28,14 +28,24 @@ import {
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
+import {
+  SK_ACTIVE_SALARY_PROFILE_ID,
+  SK_BUDGET_ACTIVE_COLUMN,
+} from "@/lib/constants/settings-keys";
+import {
+  computeMaxMonthlyFunding,
+  deriveBudgetMonthlyTotal,
+  type CapacityPerson,
+} from "@/lib/pure/savings/savings-capacity";
 import { goalClient } from "../helpers/goal-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
+import { budgetRouter } from "@/server/routers/budget";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { savingsRouter } from "@/server/routers/savings";
 import { paycheckRouter } from "@/server/routers/paycheck";
 
 const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
   paycheck: paycheckRouter,
   salaryProfile: salaryProfileRouter,
   savings: savingsRouter,
@@ -519,6 +529,69 @@ function getOverrideRow(
     )
     .all()[0];
 }
+
+describe("Pull In New Pay and Update % use the page's amount left", () => {
+  /** Two budget columns, $2,000 and $3,000 a month, with the second active; a $500 dollar
+   *  goal and a 50% goal holding $400. `left` is the amount left the Savings page works out. */
+  async function twoColumns(columnMonths: number[] | null) {
+    const ctx = await createTestCaller();
+    const { profileId } = seedStandardDataset(ctx.db);
+    ctx.db.delete(sqliteSchemaTables.budgetItems).run();
+    ctx.db
+      .update(sqliteSchemaTables.budgetProfiles)
+      .set({ columnLabels: ["Lean", "Usual"], columnMonths })
+      .where(eq(sqliteSchemaTables.budgetProfiles.id, profileId))
+      .run();
+    seedBudgetItem(ctx.db, profileId, { amounts: [2000, 3000] });
+    seedAppSetting(ctx.db, SK_BUDGET_ACTIVE_COLUMN, 1);
+    const goalId = seedSavingsGoal(ctx.db, { name: "Percent Goal" });
+    seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+      monthlyContribution: "400",
+      allocationPercent: "50",
+    });
+    const budget = await ctx.caller.budget.computeActiveSummary({
+      selectedColumn: 1,
+    });
+    const pay = await ctx.caller.paycheck.computeSummary();
+    const left = computeMaxMonthlyFunding(
+      pay.people as CapacityPerson[],
+      deriveBudgetMonthlyTotal(budget)!,
+    )!;
+    return { ctx, goalId, profileId, left };
+  }
+
+  it.each([
+    ["no month weights", null],
+    ["month weights", [4, 8]],
+  ])("with the second column active and %s", async (_, columnMonths) => {
+    const { ctx, goalId, profileId, left } = await twoColumns(columnMonths);
+    try {
+      expect(left).toBeGreaterThan(500);
+      await ctx.caller.savings.lockInAllocationPercent({ goalId });
+      const updated = getOverrideRow(ctx.db, goalId, profileId)!;
+      expect(Number(updated.allocationPercent)).toBeCloseTo(
+        (400 / (left - 500)) * 100,
+        1,
+      );
+
+      ctx.db
+        .update(sqliteSchemaTables.savingsGoalProfileAllocations)
+        .set({ allocationPercent: "50" })
+        .where(
+          eq(sqliteSchemaTables.savingsGoalProfileAllocations.goalId, goalId),
+        )
+        .run();
+      await ctx.caller.savings.recalculateAllocation({ goalId });
+      const pulled = getOverrideRow(ctx.db, goalId, profileId)!;
+      expect(Number(pulled.monthlyContribution)).toBeCloseTo(
+        (left - 500) / 2,
+        1,
+      );
+    } finally {
+      ctx.cleanup();
+    }
+  });
+});
 
 describe("savings.recalculateAllocation", () => {
   it("recomputes a percentage-based goal's monthlyContribution from the live pool and persists it as a profile override", async () => {
@@ -1891,6 +1964,28 @@ describe("savings.extraPaycheckRouting", () => {
     expect(jobs[0]).not.toHaveProperty("netPay");
   });
 
+  it("list holds each job that hasn't ended, with its days: a last day ahead and the next job too", async () => {
+    const personId = await seedPerson(db, "ChangingJobs");
+    const schedule = {
+      payPeriod: "biweekly" as const,
+      anchorPayDate: "2025-01-03",
+    };
+    const ended = seedJob(db, personId, { ...schedule, endDate: "2000-06-30" });
+    const leaving = seedJob(db, personId, {
+      ...schedule,
+      endDate: "2999-06-30",
+    });
+    const next = seedJob(db, personId, {
+      ...schedule,
+      startDate: "2999-07-01",
+    });
+    const jobs = await caller.savings.extraPaycheckRouting.list();
+    const ids = jobs.map((j) => j.id);
+    expect(ids).not.toContain(ended);
+    expect(jobs.find((j) => j.id === leaving)?.endDate).toBe("2999-06-30");
+    expect(jobs.find((j) => j.id === next)?.startDate).toBe("2999-07-01");
+  });
+
   it("list withNetPay gives each job its own net pay per check: the figure a save stores", async () => {
     const personId = await seedPerson(db, "TwoJobsPerson");
     const firstJobId = seedJob(db, personId, {
@@ -2109,6 +2204,104 @@ describe("savings.extraPaycheckRouting", () => {
     expect(baseNetPayPerCheck).toBeGreaterThan(3700);
     expect(baseNetPayPerCheck).toBeLessThan(4000);
     expect(baseNetPayPerCheck).toBe(3876.15);
+  });
+
+  describe("a month's override, and pausing", () => {
+    // One check is $3,876.15 (pinned above); no pay growth, so every year's is.
+    // Its own funds: other jobs' checks go to the suite's.
+    let goalId: number;
+    let otherGoalId: number;
+    const amounts = (goal: number) =>
+      db
+        .select()
+        .from(sqliteSchemaTables.savingsPlannedTransactions)
+        .all()
+        .filter((t) => t.source === "rule" && t.goalId === goal)
+        .map((t) => [t.transactionDate.slice(0, 7), Number(t.amount)] as const)
+        .sort(([a], [b]) => a.localeCompare(b));
+    const incomeMonths = () =>
+      db
+        .select()
+        .from(sqliteSchemaTables.budgetIncomeAdjustments)
+        .all()
+        .filter((r) => r.jobId === jobId)
+        .map((r) => [r.monthDate.slice(0, 7), Number(r.amount)] as const)
+        .sort(([a], [b]) => a.localeCompare(b));
+
+    beforeAll(async () => {
+      goalId = seedSavingsGoal(db, { name: "Rule fund" });
+      otherGoalId = seedSavingsGoal(db, { name: "Override fund" });
+      await caller.savings.extraPaycheckRouting.save({
+        jobId,
+        rules: [{ from: "2025-01", to: null, splits: [{ goalId, pct: 100 }] }],
+      });
+    });
+
+    it("saveOverride re-splits one month only; null puts the rule back", async () => {
+      const before = amounts(goalId);
+      expect(before.length).toBeGreaterThan(1);
+      const month = before[0]![0];
+      await caller.savings.extraPaycheckRouting.saveOverride({
+        jobId,
+        month,
+        splits: [
+          { goalId, pct: 25 },
+          { goalId: otherGoalId, pct: 75 },
+        ],
+      });
+      // 25% is 969.0375 and 75% is 2,907.1125, each to the cent.
+      expect(amounts(goalId)).toEqual([[month, 969.04], ...before.slice(1)]);
+      expect(amounts(otherGoalId)).toEqual([[month, 2907.11]]);
+
+      // Saving the same month again replaces its override.
+      await caller.savings.extraPaycheckRouting.saveOverride({
+        jobId,
+        month,
+        splits: [{ goalId: otherGoalId, pct: 100 }],
+      });
+      expect(getRouting(jobId)?.overrides).toEqual([
+        { month, splits: [{ goalId: otherGoalId, pct: 100 }] },
+      ]);
+      expect(amounts(otherGoalId)).toEqual([[month, 3876.15]]);
+
+      await expect(
+        caller.savings.extraPaycheckRouting.saveOverride({
+          jobId,
+          month,
+          splits: [{ goalId, pct: 90 }],
+        }),
+      ).rejects.toThrow(/add up to 100%/);
+
+      await caller.savings.extraPaycheckRouting.saveOverride({
+        jobId,
+        month,
+        splits: null,
+      });
+      expect(amounts(goalId)).toEqual(before);
+      expect(amounts(otherGoalId)).toEqual([]);
+    });
+
+    it("setEnabled false moves the money to budget income, keeping the rules; true moves it back", async () => {
+      const before = amounts(goalId);
+      expect(before[0]![1]).toBe(3876.15);
+      expect(incomeMonths()).toEqual([]);
+      const { rules } = getRouting(jobId)!;
+
+      await caller.savings.extraPaycheckRouting.setEnabled({
+        jobId,
+        enabled: false,
+      });
+      expect(amounts(goalId)).toEqual([]);
+      expect(incomeMonths()).toEqual(before);
+      expect(getRouting(jobId)).toMatchObject({ rules, enabled: false });
+
+      await caller.savings.extraPaycheckRouting.setEnabled({
+        jobId,
+        enabled: true,
+      });
+      expect(amounts(goalId)).toEqual(before);
+      expect(incomeMonths()).toEqual([]);
+    });
   });
 
   it("list resolves live from the job's own column when no routing rule has ever been saved for it", async () => {

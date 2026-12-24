@@ -115,7 +115,7 @@ describe("accountMoneyShares", () => {
     expect(employee(800, rows)).toEqual([400, 0, 400]);
   });
 
-  it("says whose card shows each row's own share: its own, its taker's or none", () => {
+  it("says whose card shows each row's own share: its own, its taker's, a line's or none", () => {
     const onCards = (contributions: number, rows: PayingRow[]) =>
       Object.fromEntries(
         accountMoneyShares(money(contributions), rows).onCards,
@@ -128,11 +128,18 @@ describe("accountMoneyShares", () => {
     expect(
       onCards(800, [own, row(2, 40, null, 2), row(3, 0, "joint")]),
     ).toEqual({ 1: "person", 2: "joint", 3: "joint" });
-    expect(onCards(800, [own, row(2, 40, null, 2)])).toEqual({ 1: "person" });
+    // No taker: a line of its own on person 2's cards, unless it has no share.
+    const other = row(1, 10, "person");
+    expect(onCards(800, [own, row(2, 40, null, 2)])).toEqual({
+      1: "person",
+      2: "person",
+    });
+    expect(onCards(800, [other, row(2, 0, null, 2)])).toEqual({ 1: "person" });
+    expect(onCards(800, [own, row(2, 40, null)])).toEqual({ 1: "person" });
     expect(onCards(0, [own, row(2, 40, null, 1)])).toEqual({});
   });
 
-  it("leaves it on no card for another person, or a job that hasn't ended", () => {
+  it("leaves the share on its own row beside another person's, or for a job that hasn't ended", () => {
     for (const endedJobOf of [2, null])
       expect(
         employee(300, [row(1, 100, "person"), row(2, 200, null, endedJobOf)]),

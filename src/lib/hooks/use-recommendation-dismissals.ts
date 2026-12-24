@@ -8,8 +8,10 @@ import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { SK_RECOMMENDATION_DISMISSALS } from "@/lib/constants/settings-keys";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { useToday } from "@/lib/hooks/use-today";
 import { toast } from "@/lib/hooks/use-toast";
 import {
+  applyDismissals,
   parseDismissals,
   snoozeUntil,
   type Dismissals,
@@ -29,7 +31,7 @@ export function useRecommendationDismissals() {
   const dismissals: Dismissals = parseDismissals(
     settings?.find((s) => s.key === SK_RECOMMENDATION_DISMISSALS)?.value,
   );
-  const today = calendarDateOf(new Date());
+  const today = calendarDateOf(useToday());
   // One change per request; the server applies it to the saved map in a
   // transaction, so two admins (or two quick clicks) never overwrite each
   // other.
@@ -42,6 +44,9 @@ export function useRecommendationDismissals() {
   return {
     dismissals,
     today,
+    /** The recommendations split into shown and dismissed, as of today. */
+    split: (all: readonly Recommendation[]) =>
+      applyDismissals(all, dismissals, today),
     canEdit,
     isPending: save.isPending,
     dismiss: (r: Recommendation, note: string) =>

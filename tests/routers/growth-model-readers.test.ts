@@ -60,7 +60,6 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         returnAfterRetirement: "0.05",
         annualInflation: "0.03",
         spendingRaise: "0.025",
-        withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
         withdrawalStrategy: "fixed",
@@ -230,7 +229,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
     expect(Math.abs(median(own) - 0.07)).toBeGreaterThan(0.005);
     // The page says why the two results differ, at the rate its growth tile shows.
     expect(own.simulationInputs!.whyResultsDiffer).toBe(
-      `The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about ${(median(own) * 100).toFixed(1)}%, from Vanguard's forecasts.`,
+      `The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about ${(median(own) * 100).toFixed(1)}%, from market history. Both include inflation.`,
     );
     db.insert(schema.appSettings).values({ key, value: true }).run();
     const centred = await simulate(customProfile);
@@ -354,6 +353,8 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         const moneyGuy = await named("moneyGuy");
         expect(balanced.presetLabel).toBe("Balanced");
         expect(moneyGuy.presetLabel).toBe("Money Guy");
+        expect(balanced.presetKey).toBe("default");
+        expect(moneyGuy.presetKey).toBe("moneyGuy");
         expect(moneyGuy.strategies).toEqual(balanced.strategies);
       });
     });
@@ -392,20 +393,18 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         db.insert(schema.appSettings).values({ key, value: true }).run();
         const ratesOn = async (
           glidePath: "default" | "moneyGuy",
-          retirementAge: number | null,
+          retirementAge: number,
         ) => {
           pick(glidePath);
           return pastYearRates(
             await loadGrowthModel(rawDb, moderateProfile, retirementAge),
+            retirementAge,
           );
         };
         expect(await ratesOn("default", 60)).toBeUndefined();
         const line = await ratesOn("moneyGuy", 60);
         expect(line![0]).toEqual({ label: "Age 0", rate: 0.1 });
         expect(line!.at(-1)).toEqual({ label: "Age 60", rate: 0.055 });
-        // No plan: the age the published mixes assume.
-        const noPlan = await ratesOn("moneyGuy", null);
-        expect(noPlan!.at(-1)).toEqual({ label: "Age 65", rate: 0.055 });
       });
     });
   });
@@ -422,5 +421,44 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         w.includes("balanced"),
       ),
     ).toBe(true);
+  });
+
+  it("each profile's returns: Vanguard's forecast above inflation on its own profile only; Money Guy keeps history", async () => {
+    const setProfile = (values: {
+      glidePath?: "default" | "moneyGuy";
+      returnSource?: string;
+    }) =>
+      db
+        .update(schema.retirementProfiles)
+        .set(values as never)
+        .where(eq(schema.retirementProfiles.id, moderateProfile))
+        .run();
+    const usEquities = async (profileId: number) => {
+      const model = await loadGrowthModel(rawDb, profileId, 65);
+      const us = model.dbAssetClasses.find((c) => c.name === "US Equities");
+      return { model, us };
+    };
+    setProfile({ glidePath: "default", returnSource: "forecast" });
+    const forecast = await usEquities(moderateProfile);
+    expect(forecast.model.returnSource).toBe("forecast");
+    expect(forecast.model.classesFrom).toBe("forecast");
+    expect(forecast.us?.storedReturn).toBeCloseTo(1.06 / 1.02 - 1, 9);
+    // The other profile keeps market history, as stored.
+    const other = await usEquities(customProfile);
+    expect(other.model.classesFrom).toBe("history");
+    expect(other.us?.storedReturn).toBeCloseTo(0.066, 9);
+    // Money Guy grows at its own rates: its classes stay on market history.
+    setProfile({ glidePath: "moneyGuy" });
+    const moneyGuy = await usEquities(moderateProfile);
+    expect(moneyGuy.model.returnSource).toBe("forecast");
+    expect(moneyGuy.model.classesFrom).toBe("history");
+    // A stored value this version doesn't know reads as history, with a note naming it.
+    setProfile({ glidePath: "default", returnSource: "oracle" });
+    const unknown = await usEquities(moderateProfile);
+    expect(unknown.model.classesFrom).toBe("history");
+    expect(unknown.model.unreadable.some((n) => n.includes("oracle"))).toBe(
+      true,
+    );
+    setProfile({ returnSource: "history" });
   });
 });

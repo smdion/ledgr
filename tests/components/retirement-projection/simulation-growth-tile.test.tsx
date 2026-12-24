@@ -17,6 +17,7 @@ vi.mock("@/components/ui/help-tip", () => ({
 const inputs = {
   blendedReturn: 0.0895,
   blendedMedianRate: 0.0812,
+  lifetimeMedianRate: 0.0701,
   blendedVol: 0.15,
 };
 
@@ -27,12 +28,11 @@ describe("the Simulation's growth tile", () => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the fields the tiles read
         si={inputs as any}
         mixLines={["100% US Stock"]}
-        rate={null}
-        anchors={false}
+        lastYear={undefined}
       />,
     );
-    const caption = screen.getByText(BLENDED_RETURN_TILE.caption);
-    const tile = caption.parentElement!;
+    const name = screen.getByText(BLENDED_RETURN_TILE.name);
+    const tile = name.parentElement!;
     expect(tile.textContent).toContain("8.12%");
     expect(tile.textContent).not.toContain("8.95%");
     const tip = tile

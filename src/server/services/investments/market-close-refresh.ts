@@ -1,16 +1,12 @@
 /**
- * Market prices off the request path: pages read stored closes and fetched benchmark prices
- * (the previous value); this refresh asks Tiingo for the missing ones. It runs after a SimpleFIN
- * sync or a Tiingo key is saved, and every half hour (instrumentation.node.ts).
+ * Market prices off the request path: pages read the stored closes (the previous value); this
+ * refresh asks Tiingo for the missing ones. It runs after a SimpleFIN sync or a Tiingo key is
+ * saved, and every half hour (instrumentation.node.ts).
  */
 import "server-only";
 import { min } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import {
-  BENCHMARKS,
-  BUCKET_INDEX_PROXIES,
-  resolveBenchmark,
-} from "@/lib/config/benchmarks";
+import { benchmarkTickers } from "@/lib/config/benchmarks";
 import { log } from "@/lib/logger";
 import { getTiingoApiKey } from "@/lib/tiingo/connection";
 import { valuationDateFor } from "@/lib/pure/investments/market-calendar";
@@ -19,40 +15,42 @@ import { loadLatestHoldings } from "@/server/data/investments";
 import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
 import { computeCurrentBalances } from "@/server/services/investments/current-balances";
 import {
+  benchmarkPricesFrom,
   getDailyMarketCloses,
-  refreshBenchmarkMonthlyPrices,
 } from "@/server/services/investments/market-prices";
 import type { Db } from "@/lib/db";
 
 /** Days of closes Holdings needs stored: its newest close, past a long weekend. */
 const HOLDINGS_WINDOW_DAYS = 10;
 
-/** Each benchmark and bucket proxy Benchmarks prices, from the first Performance year. */
-async function benchmarkTickers(db: Db, asOf: Date) {
+/** A benchmark's close is asked for this long after the market closes, once every fund's has
+ *  posted: one request a day each, so the hourly quota is left for the funds held. */
+const BENCHMARK_CLOSE_WAIT_MS = 12 * 60 * 60 * 1000;
+
+/** Stores each benchmark's and bucket proxy's closes, from the first Performance year. */
+async function refreshBenchmarkCloses(db: Db, asOf: Date): Promise<void> {
   const [first] = await db
     .select({ year: min(schema.accountPerformance.year) })
     .from(schema.accountPerformance);
-  const fromYear = first?.year;
-  if (fromYear == null) return new Map<string, number>();
-  const retirementYear = await householdWithdrawalsStart(db, asOf);
-  return new Map(
-    [
-      ...BENCHMARKS.map((b) => resolveBenchmark(b, retirementYear)?.ticker),
-      ...Object.values(BUCKET_INDEX_PROXIES).map((p) => p?.ticker),
-    ].flatMap((t) => (t ? [[t, fromYear] as const] : [])),
+  if (first?.year == null) return;
+  const from = benchmarkPricesFrom(first.year);
+  const latest = valuationDateFor(
+    new Date(asOf.getTime() - BENCHMARK_CLOSE_WAIT_MS),
+  );
+  const tickers = benchmarkTickers(await householdWithdrawalsStart(db, asOf));
+  await Promise.all(
+    tickers.map((t) => getDailyMarketCloses(db, t, from, latest)),
   );
 }
 
-/** Stores the closes Current Balances and Holdings read, for every fund held, and fetches
- *  the benchmark prices Benchmarks reads. Never throws. */
+/** Stores the closes pages read: the benchmarks' for Benchmarks, and every held fund's for
+ *  Current Balances and Holdings. Never throws. */
 export async function refreshMarketCloses(db: Db, asOf: Date): Promise<void> {
   try {
     const apiKey = await getTiingoApiKey(db);
     if (!apiKey) return;
-    await refreshBenchmarkMonthlyPrices(
-      apiKey,
-      await benchmarkTickers(db, asOf),
-    );
+    // First: a benchmark also held then has its whole history asked for, not the last days.
+    await refreshBenchmarkCloses(db, asOf);
     await computeCurrentBalances(db, asOf, getDailyMarketCloses);
     // Holdings prices every held fund, cash-like ones included.
     const today = valuationDateFor(asOf);

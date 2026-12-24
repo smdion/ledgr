@@ -47,6 +47,8 @@ export type PaceAccountInput = {
   latest: LatestContribution | null;
   /** The account's paycheck setup (null: none). */
   plan: PacePlan | null;
+  /** A contribution pays into it this year, an ended job's included. */
+  paidThisYear: boolean;
 };
 
 const FROM_LATEST: Record<LatestContributionVerdict, PaceStatus> = {
@@ -91,16 +93,16 @@ export function savingsPace(accounts: readonly PaceAccountInput[]) {
         status: status(a, saved),
         /** What the status was judged on (the card's hover). */
         latest: a.latest,
+        paidThisYear: a.paidThisYear,
       };
     })
     .filter((r) => r.planYear > 0 || r.saved !== 0)
     .sort((x, y) => y.planYear - x.planYear || y.saved - x.saved);
-  // Totals cover the accounts with a paycheck plan — the ones the
-  // Contributions card lists (money in a no-plan account, e.g. an ESPP,
-  // shows on its own row only).
-  const planned = rows.filter((r) => r.planYear > 0);
+  // Totals cover the accounts a contribution pays into this year, as Contributions' do. Money in
+  // any other account (an ESPP with no contribution set up) shows on its own row only.
+  const counted = rows.filter((r) => r.paidThisYear);
   const sum = (k: "saved" | "unposted" | "planYear" | "yearEnd") =>
-    roundToCents(planned.reduce((t, r) => t + r[k], 0));
+    roundToCents(counted.reduce((t, r) => t + r[k], 0));
   return {
     accounts: rows,
     total: {
@@ -108,8 +110,8 @@ export function savingsPace(accounts: readonly PaceAccountInput[]) {
       unposted: sum("unposted"),
       planYear: sum("planYear"),
       yearEnd: sum("yearEnd"),
-      status: totalStatus(rows.map((r) => r.status)),
-      estimated: planned.some((r) => r.pendingEstimated && r.pending !== 0),
+      status: totalStatus(counted.map((r) => r.status)),
+      estimated: counted.some((r) => r.pendingEstimated && r.pending !== 0),
     },
   };
 }

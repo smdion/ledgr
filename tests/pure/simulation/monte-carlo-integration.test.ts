@@ -8,6 +8,7 @@
 import { describe, it, expect } from "vitest";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { calculateProjection } from "@/lib/pure/engine";
+import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 import {
   WITHDRAWAL_STRATEGY_VALUES,
   type WithdrawalStrategyType,
@@ -18,12 +19,21 @@ import type {
   MonteCarloInput,
 } from "@/lib/pure/simulation/monte-carlo.types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
+import { noteTexts } from "../../helpers/note-texts";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput, type FixtureInput } from "../fixtures/engine-input";
+import { aboveInflation } from "../../fixtures/answer-key-simulation";
 
 const AS_OF = new Date("2025-03-07");
+/** makeInput's inflation. The pinned classes are stated with it and restated above it, so at
+ *  this rate each draw returns what the stated class draws. */
+const PLAN_INFLATION = 0.025;
+const STOCKS_AND_BONDS = [
+  { id: 1, name: "US Stocks", meanReturn: 0.1, stdDev: 0.18 },
+  { id: 2, name: "US Bonds", meanReturn: 0.04, stdDev: 0.06 },
+].map((c) => aboveInflation(c, PLAN_INFLATION));
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -128,7 +138,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       },
       annualExpenses: 72000,
       decumulationAnnualExpenses: 72000,
-      inflationRate: 0.025,
+      inflationRate: PLAN_INFLATION,
       returnRates: [{ label: "7%", rate: 0.07 }],
       socialSecurityAnnual: 36000,
       ssStartAge: 67,
@@ -184,10 +194,7 @@ describe("monte carlo integration", () => {
       engineInput,
       numTrials: 50,
       seed: 42,
-      assetClasses: [
-        { id: 1, name: "US Stocks", meanReturn: 0.1, stdDev: 0.18 },
-        { id: 2, name: "US Bonds", meanReturn: 0.04, stdDev: 0.06 },
-      ],
+      assetClasses: STOCKS_AND_BONDS,
       correlations: [{ classAId: 1, classBId: 2, correlation: 0.2 }],
       glidePath: [
         { age: 35, allocations: { 1: 0.8, 2: 0.2 } },
@@ -218,10 +225,7 @@ describe("monte carlo integration", () => {
       engineInput,
       numTrials: 50,
       seed: 42,
-      assetClasses: [
-        { id: 1, name: "US Stocks", meanReturn: 0.1, stdDev: 0.18 },
-        { id: 2, name: "US Bonds", meanReturn: 0.04, stdDev: 0.06 },
-      ],
+      assetClasses: STOCKS_AND_BONDS,
       correlations: [{ classAId: 1, classBId: 2, correlation: 0.2 }],
       glidePath: [
         { age: 35, allocations: { 1: 0.8, 2: 0.2 } },
@@ -239,7 +243,7 @@ describe("monte carlo integration", () => {
     // around the 3% inflation-risk mean, floored at 0%, and two
     // inflation-heavy trials ran out at 87–88).
     expect(result.successRate).toBe(1);
-    expect(result.medianEndBalance).toBeCloseTo(29936401.835, 1);
+    expect(result.medianEndBalance).toBeCloseTo(30484847.48, 1);
     expect(extractSummary(result)).toMatchSnapshot();
   });
 
@@ -254,10 +258,7 @@ describe("monte carlo integration", () => {
       engineInput,
       numTrials: 50,
       seed: 42,
-      assetClasses: [
-        { id: 1, name: "US Stocks", meanReturn: 0.1, stdDev: 0.18 },
-        { id: 2, name: "US Bonds", meanReturn: 0.04, stdDev: 0.06 },
-      ],
+      assetClasses: STOCKS_AND_BONDS,
       correlations: [{ classAId: 1, classBId: 2, correlation: 0.2 }],
       glidePath: [
         { age: 35, allocations: { 1: 0.4, 2: 0.6 } },
@@ -313,10 +314,7 @@ describe("monte carlo integration", () => {
       engineInput,
       numTrials: 50,
       seed: 42,
-      assetClasses: [
-        { id: 1, name: "US Stocks", meanReturn: 0.1, stdDev: 0.18 },
-        { id: 2, name: "US Bonds", meanReturn: 0.04, stdDev: 0.06 },
-      ],
+      assetClasses: STOCKS_AND_BONDS,
       correlations: [{ classAId: 1, classBId: 2, correlation: 0.2 }],
       glidePath: [
         { age: 60, allocations: { 1: 0.5, 2: 0.5 } },
@@ -449,10 +447,7 @@ describe("monte carlo integration", () => {
     const baseMcInput: Omit<MonteCarloInput, "seed"> = {
       engineInput,
       numTrials: 30,
-      assetClasses: [
-        { id: 1, name: "US Stocks", meanReturn: 0.1, stdDev: 0.18 },
-        { id: 2, name: "US Bonds", meanReturn: 0.04, stdDev: 0.06 },
-      ],
+      assetClasses: STOCKS_AND_BONDS,
       correlations: [{ classAId: 1, classBId: 2, correlation: 0.2 }],
       glidePath: [
         { age: 65, allocations: { 1: 0.5, 2: 0.5 } },
@@ -535,7 +530,7 @@ describe("monte carlo integration", () => {
 
     // No reconciliation/shortfall diagnostics fire in either phase.
     for (const y of years) {
-      const badWarnings = y.warnings.filter(
+      const badWarnings = noteTexts(y.warnings).filter(
         (w) =>
           w.includes("indBal/acctBal reconciliation") ||
           w.includes("Individual-account shortfall"),
@@ -615,7 +610,10 @@ describe("monte carlo integration", () => {
       numTrials: 40,
       seed: 7,
       assetClasses: [
-        { id: 1, name: "US Stocks", meanReturn: 0.06, stdDev: 0.22 },
+        aboveInflation(
+          { id: 1, name: "US Stocks", meanReturn: 0.06, stdDev: 0.22 },
+          PLAN_INFLATION,
+        ),
       ],
       correlations: [],
       glidePath: [{ age: 64, allocations: { 1: 1.0 } }],
@@ -791,7 +789,7 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     expect(end.middle).toBeGreaterThanOrEqual(endBand.p25);
     expect(end.middle).toBeLessThanOrEqual(endBand.p75);
     expect(
-      r.spendingStabilityBands?.stratRatio[0]?.exampleRuns,
+      r.spendingStabilityBands?.budgetRatio[0]?.exampleRuns,
     ).toBeUndefined();
   });
 
@@ -897,25 +895,23 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     expect(r.today.percentileBands[0]!.assumptions).toEqual(first!.assumptions);
   });
 
-  // Pins today's convention (answer key sim/K11, SIM-13): a year-end
-  // balance divided by its row's start-of-year index, one step early.
-  // Changes with v0.11 Simulation "Decided: deflate each balance by its own
-  // date" (decision F3, with D2). Runs at zero spread, so it can't tell
-  // per-trial deflation from the plan-rate method (K9).
-  it("today's dollars are each trial deflated by the inflation it ran with", () => {
+  // Runs at zero spread, so it can't tell per-trial deflation from the
+  // plan-rate method (K9).
+  it("today's dollars are each trial deflated by the inflation it ran with, at the date each year closes", () => {
     const input = makeInput({ inflationRate: 0.03 });
     const r = calculateMonteCarlo(mc(input, { stdDev: 0 }));
-    // No spread: every trial ran at 3%, so today's = nominal / 1.03^index.
+    // No spread: every trial ran at 3%, so today's = nominal / 1.03^(years to the close).
+    const left = planMonthsLeft(input.asOfDate) / 12;
     r.percentileBands.forEach((b, i) => {
       expect(r.today.percentileBands[i]!.p50).toBeCloseTo(
-        b.p50 / Math.pow(1.03, i),
-        -1,
+        b.p50 / Math.pow(1.03, i + left),
+        1,
       );
     });
     const last = r.percentileBands.length - 1;
     expect(r.today.medianEndBalance).toBeCloseTo(
-      r.medianEndBalance / Math.pow(1.03, last),
-      -1,
+      r.medianEndBalance / Math.pow(1.03, last + left),
+      1,
     );
   });
 });

@@ -7,6 +7,7 @@ import {
   formatDate,
   accountDisplayName,
 } from "@/lib/utils/format";
+import { calendarYear } from "@/lib/utils/date";
 import { computeGainLoss } from "@/lib/pure/investments/returns";
 import { getDisplayConfig } from "@/lib/config/account-types";
 import {
@@ -23,6 +24,8 @@ import {
   PERF_NOTE_MAX,
   type PerfField,
 } from "@/lib/pure/investments/performance-annotations";
+import { keepsEnteredGain } from "@/lib/pure/investments/performance-checks";
+import { Was } from "./row-difference";
 import type { UpdateFormRow, UpdatePerformanceFormProps } from "./types";
 
 type EndingBalanceSource = "snapshot" | "manual";
@@ -30,11 +33,16 @@ type EndingBalanceSource = "snapshot" | "manual";
 export function UpdatePerformanceForm({
   currentYear,
   accountRows: currentYearAccounts,
+  closing = false,
   onClose,
   onSaved,
 }: UpdatePerformanceFormProps) {
-  const { data: latestSnap, isLoading: loadingSnap } =
-    trpc.netWorth.portfolioSnapshots.getLatest.useQuery();
+  // The rows are filled once, so they wait for a refetch too, not only a first load.
+  const { data: lastSnap, isFetching: loadingSnap } =
+    trpc.netWorth.portfolioSnapshots.getLatest.useQuery({ year: currentYear });
+  // An earlier year's snapshot isn't how this year ended.
+  const snapshotYear = calendarYear(lastSnap?.snapshot.snapshotDate ?? "");
+  const yearSnap = snapshotYear === currentYear ? lastSnap : null;
   const batchMutation = trpc.performance.batchUpdateAccounts.useMutation({
     onSuccess: onSaved,
   });
@@ -60,9 +68,8 @@ export function UpdatePerformanceForm({
   // Build snapshot lookup: performanceAccountId → sum of amounts
   const snapshotByPerfAccount = useRef(new Map<number, number>());
   useEffect(() => {
-    if (!latestSnap?.accounts) return;
     const map = new Map<number, number>();
-    for (const a of latestSnap.accounts) {
+    for (const a of yearSnap?.accounts ?? []) {
       if (a.performanceAccountId) {
         map.set(
           a.performanceAccountId,
@@ -71,9 +78,8 @@ export function UpdatePerformanceForm({
       }
     }
     snapshotByPerfAccount.current = map;
-  }, [latestSnap]);
+  }, [yearSnap]);
 
-  // Initialize form rows from current year account data (once)
   useEffect(() => {
     if (didInit.current || loadingSnap) return;
     didInit.current = true;
@@ -113,7 +119,7 @@ export function UpdatePerformanceForm({
         fees: String(a.fees),
         endingBalance: String(a.endingBalance),
         yearlyGainLoss: String(a.yearlyGainLoss),
-        gainLossOverride: false,
+        gainLossOverride: keepsEnteredGain(a),
         note: a.note ?? "",
         estimatedFields: a.estimatedFields ?? [],
         snapshotEndingBalance: snapBalance,
@@ -125,6 +131,7 @@ export function UpdatePerformanceForm({
           rollovers: a.rollovers,
           fees: a.fees,
           endingBalance: a.endingBalance,
+          yearlyGainLoss: a.yearlyGainLoss,
         },
       };
     });
@@ -147,7 +154,6 @@ export function UpdatePerformanceForm({
     [],
   );
 
-  // Get the effective ending balance for a row
   const getEndingBalance = useCallback(
     (row: UpdateFormRow): number => {
       if (
@@ -161,7 +167,6 @@ export function UpdatePerformanceForm({
     [endingBalanceSource],
   );
 
-  // Compute gain/loss for a row using the pure function
   const getComputedGainLoss = useCallback(
     (row: UpdateFormRow): number => {
       const totalContrib =
@@ -179,10 +184,7 @@ export function UpdatePerformanceForm({
     [getEndingBalance],
   );
 
-  /**
-   * Prefill from SimpleFIN: stored figures plus what no saved fill has
-   * counted yet. Fields already edited in this form keep the edit.
-   */
+  /** Stored figures plus what no saved fill has counted; an edited field stays. */
   const fillFromSimplefin = () => {
     if (!rows || !found) return;
     const byId = new Map(
@@ -261,15 +263,16 @@ export function UpdatePerformanceForm({
               `Ledgr wasn't sure about ${s.uncertainCount} transaction${s.uncertainCount === 1 ? "" : "s"} and used its best guess — adjust the totals if they look off.`,
             s.leftOut &&
               `Left out ${formatCurrency(s.leftOut.amount)} of deposits that look like the money from ${s.leftOut.from} you already recorded under Rollovers.`,
-            s.suggested.endingBalance === null &&
-              "Ending balance: not every part of this account is linked — kept the snapshot.",
+            s.balanceTooLate
+              ? "Ending balance: SimpleFIN's latest balance is from after December 31, so this one was kept."
+              : s.suggested.endingBalance === null &&
+                "Ending balance: not every part of this account is linked — kept the snapshot.",
             kept && "Kept the figures you'd already edited.",
           ]
             .filter(Boolean)
             .join(" "),
         );
-        // Figures worked out from the paycheck setup are estimates to
-        // confirm against a statement.
+        // Figures from the paycheck setup are estimates, to confirm against a statement.
         const estimatedNow = new Set(r.estimatedFields);
         if (s.estimate || a.estimated) {
           if (untouched("employeeContrib", r.employeeContrib))
@@ -334,7 +337,6 @@ export function UpdatePerformanceForm({
 
   const currentRows = rows ?? [];
 
-  // Group rows by institution (sorted alphabetically)
   const groups = new Map<string, UpdateFormRow[]>();
   for (const row of currentRows) {
     if (!groups.has(row.institution)) groups.set(row.institution, []);
@@ -351,9 +353,9 @@ export function UpdatePerformanceForm({
     return sum + gl;
   }, 0);
 
-  const snapshotDate = latestSnap?.snapshot.snapshotDate ?? null;
-
-  if (loadingSnap) {
+  const snapshotDate = yearSnap?.snapshot.snapshotDate ?? null;
+  const saveLabel = closing ? "Save and continue" : "Save Update";
+  if (!rows) {
     return <p className="text-muted text-sm">Loading snapshot data...</p>;
   }
 
@@ -392,7 +394,7 @@ export function UpdatePerformanceForm({
             className="accent-blue-600"
           />
           <span>
-            From Latest Snapshot
+            From {currentYear}&apos;s last snapshot
             {snapshotDate && (
               <span className="text-faint ml-1">({snapshotDate})</span>
             )}
@@ -460,15 +462,13 @@ export function UpdatePerformanceForm({
         </span>
       </div>
 
-      {/* Actions */}
-      <div className="flex items-center gap-3">
-        <div className="flex-1" />
+      <div className="flex items-center justify-end gap-3">
         <button
           type="button"
           onClick={onClose}
           className="text-muted hover:text-primary border-strong rounded border px-3 py-1.5 text-sm"
         >
-          Cancel
+          {closing ? "Back" : "Cancel"}
         </button>
         <button
           type="button"
@@ -476,7 +476,7 @@ export function UpdatePerformanceForm({
           disabled={batchMutation.isPending || currentRows.length === 0}
           className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {batchMutation.isPending ? "Saving..." : "Save Update"}
+          {batchMutation.isPending ? "Saving..." : saveLabel}
         </button>
       </div>
 
@@ -712,14 +712,12 @@ function AccountFormRow({
               />
             </div>
           )}
-          {row.original.endingBalance !== effectiveEndingBalance && (
-            <span className="text-caption text-faint">
-              was {formatCurrency(row.original.endingBalance)}
-            </span>
-          )}
+          <Was
+            before={row.original.endingBalance}
+            now={effectiveEndingBalance}
+          />
         </div>
 
-        {/* Gain/loss */}
         <div className="flex items-center gap-1.5">
           <span className="text-muted text-xs">Gain/Loss:</span>
           {row.gainLossOverride ? (
@@ -783,6 +781,7 @@ function AccountFormRow({
               </button>
             </>
           )}
+          <Was before={row.original.yearlyGainLoss} now={gainLoss} />
           {displayCfg.employerContribKind === "discount" && (
             <HelpTip
               text={`${formatCurrency(
@@ -826,7 +825,7 @@ function CompactCurrencyField({
         <HelpTip text={PERF_FIELD_HELP[field].help} />
       </label>
       <div
-        className={`border-default flex items-center rounded border focus-within:ring-1 focus-within:ring-blue-500 transition-opacity${isZero ? "opacity-40 focus-within:opacity-100" : ""}`}
+        className={`border-default flex items-center rounded border transition-opacity focus-within:ring-1 focus-within:ring-blue-500 ${isZero ? "opacity-40 focus-within:opacity-100" : ""}`}
       >
         <span className="text-muted pl-1.5 text-xs select-none">$</span>
         <input

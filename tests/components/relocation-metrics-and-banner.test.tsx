@@ -12,22 +12,26 @@ vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 type Props = ComponentProps<typeof RelocationMetricsAndBanner>;
 
 const result: Props["result"] = {
-  currentAnnualExpenses: 48000,
-  relocationAnnualExpenses: 54000,
+  current: {
+    annualExpenses: 48000,
+    leftOverRate: 0.25,
+    fiTarget: 1000000,
+    fiAge: 55,
+    fiYear: 2041,
+  },
+  relocation: {
+    annualExpenses: 54000,
+    leftOverRate: 0.23,
+    fiTarget: 1150000,
+    fiAge: 57,
+    fiYear: 2043,
+  },
   annualExpenseDelta: 6000,
   monthlyExpenseDelta: 500,
   percentExpenseIncrease: 0.125,
-  currentSavingsRate: 0.25,
-  relocationSavingsRate: 0.23,
-  savingsRateDrop: 0.02,
-  currentFiTarget: 1000000,
-  relocationFiTarget: 1150000,
+  leftOverRateDrop: 0.02,
   additionalNestEggNeeded: 150000,
-  currentFiAge: 55,
-  relocationFiAge: 57,
   fiAgeDelay: 2,
-  currentFiYear: 2041,
-  relocationFiYear: 2043,
   recommendedPortfolioToRelocate: 800000,
   earliestRelocateAge: 45,
   earliestRelocateYear: 2031,
@@ -50,8 +54,8 @@ const engineResult: NonNullable<Props["engineResult"]> = {
   recommendedPortfolioToRelocate: 900000,
   projectionRows: [],
   blended: null,
-  inflationRate: 0.03,
-  baseYear: 2026,
+  annualInflation: 0.03,
+  planStart: { year: 2026, yearShareLeft: 1 },
   notes: [],
   reasons: [],
 };
@@ -72,6 +76,18 @@ describe("RelocationMetricsAndBanner", () => {
       screen.getByText(/Target: \$1,000,000\.00 → \$1,200,000\.00/),
     ).toBeInTheDocument();
     expect(screen.getByText("Portfolio at Retirement")).toBeInTheDocument();
+  });
+
+  it("never mixes the two sources: the engine's covered side stays with no target", () => {
+    render(
+      <RelocationMetricsAndBanner
+        result={result}
+        engineResult={{ ...engineResult, currentFiTarget: null }}
+        moveYear={null}
+      />,
+    );
+    expect(screen.getByText("+$1,200,000.00")).toBeInTheDocument();
+    expect(screen.queryByText(/Target: \$1,000,000/)).toBeNull();
   });
 
   it("shows each calculator warning", () => {
@@ -139,5 +155,35 @@ describe("RelocationMetricsAndBanner", () => {
       screen.getByText(/^The Relocation Budget's custom amount/),
     ).toBeInTheDocument();
     expect(screen.getByText("A calculator warning")).toBeInTheDocument();
+  });
+
+  it("lists every reason, then the card's notes in their order, then the engine's, each once", () => {
+    const noTerm = {
+      kind: "large-purchase-no-loan-term",
+      name: "Boat",
+      year: 2030,
+    } as const;
+    const { container } = render(
+      <RelocationMetricsAndBanner
+        result={{
+          ...result,
+          warnings: ["A raise note", noTerm, "A rate note"],
+        }}
+        engineResult={{
+          ...engineResult,
+          reasons: [{ kind: "fi-not-reached-by-retirement" }],
+          notes: ["An engine note", { ...noTerm }],
+        }}
+        moveYear={null}
+      />,
+    );
+    const notes = [...container.querySelectorAll(".text-amber-600")];
+    expect(notes.map((n) => n.textContent?.slice(0, 20))).toEqual([
+      "With the relocation ",
+      "A raise note",
+      'Large purchase "Boat',
+      "A rate note",
+      "An engine note",
+    ]);
   });
 });

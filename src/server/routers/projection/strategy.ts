@@ -3,7 +3,6 @@
  * procedures build decumulation defaults via `buildDecumulationDefaults` (projection-run.ts) and
  * override only the compared variable (withdrawalStrategy + strategyParams per candidate).
  */
-import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { strategyScopeInput } from "./strategy-scope-input";
 import {
@@ -12,9 +11,8 @@ import {
   scenarioProcedure,
   expensiveRateLimitMiddleware,
 } from "../../trpc";
-import * as schema from "@/lib/db/schema";
 import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
-import { upsertSetting } from "@/server/data/settings";
+import { saveAssetClassChanges } from "@/server/services/simulation/household-assumptions";
 import {
   computeStrategyComparison,
   analyzeStrategy,
@@ -45,19 +43,12 @@ export const strategyRouter = createTRPCRouter({
     .input(z.strictObject(strategyScopeInput).optional())
     .query(({ ctx, input }) => analyzeStrategy(ctx, input)),
 
-  /** Persist MC asset class return/volatility overrides to appSettings. */
+  /** Save changes to asset classes' return or volatility; a class not sent keeps what it has saved.
+   *  Null clears every class's change. */
   updateAssetClassOverrides: scenarioProcedure
-    .input(z.array(assetClassOverrideSchema))
+    .input(z.array(assetClassOverrideSchema).nullable())
     .mutation(async ({ ctx, input }) => {
-      const { db } = ctx;
-      const key = "mc_asset_class_overrides";
-      if (input.length === 0) {
-        await db
-          .delete(schema.appSettings)
-          .where(eq(schema.appSettings.key, key));
-        return { updated: true, count: 0 };
-      }
-      await upsertSetting(db, key, input);
-      return { updated: true, count: input.length };
+      const saved = await saveAssetClassChanges(ctx.db, input);
+      return { updated: true, count: saved.length };
     }),
 });

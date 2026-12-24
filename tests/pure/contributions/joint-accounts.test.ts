@@ -65,10 +65,8 @@ function jointMatches(rows: ContributionAccountRow[], names = accountNames) {
     [],
     names,
     payCalendarDayOf("2026-03-01"),
-    new Set(),
     new Map(),
     new Map(),
-    40,
     {},
     out,
     single,
@@ -169,10 +167,8 @@ function snapshots(
     jobs,
     new Map([[7, "Shared Brokerage"]]),
     asOf,
-    new Set(actual ? [7] : []),
     actual ? accountMoneyShares(actual, paying).shares : new Map(),
     new Map(),
-    40,
     limits,
     out,
     single,
@@ -191,7 +187,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     expect(card!.accountType).toBe("Shared Brokerage");
     expect(card!.employeeContrib).toBe(5000);
     expect(card!.totalContrib).toBe(5000);
-    expect(card!.afterTaxContrib).toBe(5000);
+    expect(card!.taxSides.projected.afterTax).toBe(5000);
     expect(card!.nonPayrollContrib).toBe(5000);
     expect(card!.views.projected.employeeContrib).toBe(5000);
     expect(card!.performanceAccountIds).toEqual([7]);
@@ -218,7 +214,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     );
   });
 
-  it("a group of a live account and an account with no live actuals adds each row's views", () => {
+  it("a row with no figures adds its planned year to the year's end and nothing so far", () => {
     const hsa = (id: number, value: number, performanceAccountId: number) =>
       row(id, value, {
         accountType: "hsa",
@@ -232,12 +228,12 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     const [card] = snapshots([liveRow, otherRow], live);
     const [alone] = snapshots([liveRow], live);
     const [other] = snapshots([otherRow], live);
-    for (const view of ["projected", "blended", "ytd"] as const)
+    for (const view of ["projected", "blended"] as const)
       expect(card!.views[view].employeeContrib).toBeCloseTo(
         alone!.views[view].employeeContrib + other!.views[view].employeeContrib,
         2,
       );
-    expect(card!.views.ytd.employeeContrib).toBe(1000 + 1200);
+    expect(card!.views.ytd.employeeContrib).toBe(1000);
     expect(card!.performanceAccountIds).toEqual([7, 8]);
   });
 
@@ -248,8 +244,9 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     expect(card!.views.blended.employeeContrib).toBe(5000);
   });
 
-  it("a card's limit reads its rows' coverages combined: Family if any row's is", () => {
-    const entry = newGroupEntry(contributionGroup(a, "Shared HSA"), a, true);
+  it("a card's limit coverage is its rows' combined: Family if any row's is", () => {
+    const group = contributionGroup(a, "Shared HSA");
+    const entry = newGroupEntry(group, a, null, true);
     const self = row(8, 100, {
       accountType: "hsa",
       hsaCoverageType: "self_only",
@@ -260,13 +257,30 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     });
     const card = jointGroupSnapshot(
       "k",
-      { entry, rows: [self, family], soFar: live },
+      { entry, rows: [self, family] },
       (r) => r.hsaCoverageType,
-      40,
-      limits,
     );
     expect(card.limitCoverage).toBe("family");
-    expect(card.limit).toBe(8750);
+  });
+
+  it("never shows more match received than is available, as a person's card", () => {
+    const entry = newGroupEntry(contributionGroup(a, "Shared"), a, null, true);
+    const card = jointGroupSnapshot(
+      "k",
+      {
+        entry: { ...entry, employee: 3000, match: 600, matchAvailable: 500 },
+        rows: [a],
+      },
+      () => null,
+    );
+    expect([card.employerMatch, card.employerMatchAvailable]).toEqual([
+      600, 600,
+    ]);
+    expect(card.totalContrib).toBe(3600);
+    expect([card.currentPctOfSalary, card.fullMatchPctOfSalary]).toEqual([
+      null,
+      null,
+    ]);
   });
 
   it("a group of one row reads as that row alone", () => {
@@ -285,7 +299,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     ]);
   });
 
-  it("adds two unlinked joint HSA rows into one HSA card at their family limit", () => {
+  it("adds two unlinked joint HSA rows into one HSA card", () => {
     const hsa = (id: number, value: number) =>
       row(id, value, {
         accountType: "hsa",
@@ -297,8 +311,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     const out = snapshots([hsa(4, 1000), hsa(5, 500)]);
     expect(out).toHaveLength(1);
     expect(out[0]!.employeeContrib).toBe(1500);
-    expect(out[0]!.hsaContrib).toBe(1500);
+    expect(out[0]!.taxSides.projected.hsa).toBe(1500);
     expect(out[0]!.limitCoverage).toBe("family");
-    expect(out[0]!.limit).toBe(snapshots([hsa(4, 1000)])[0]!.limit);
   });
 });

@@ -74,7 +74,7 @@ function RetirementCardImpl() {
   const {
     settings,
     retirementResult,
-    retPortfolio,
+    retirementPortfolio,
     retirementAge,
     endAge,
     currentAge,
@@ -82,7 +82,7 @@ function RetirementCardImpl() {
     portfolioTotal,
     annualContributions,
     employerContributions,
-    yearsToRet,
+    yearsToRetirement,
     sustainableWithdrawal,
     nestEggAge,
     nestEggDisplay,
@@ -102,14 +102,14 @@ function RetirementCardImpl() {
           />
           <div className="mt-3 space-y-1 text-sm">
             <PlanTimeRows
-              yearsToRet={yearsToRet}
+              yearsToRet={yearsToRetirement}
               result={retirementResult}
               yearOf={yearOf}
               retirementAge={retirementAge}
               portfolioTotal={portfolioTotal}
             />
             <RetirementAccountsBreakdown
-              retPortfolio={retPortfolio}
+              retPortfolio={retirementPortfolio}
               portfolioTotal={portfolioTotal}
             />
             <ContributionsRow

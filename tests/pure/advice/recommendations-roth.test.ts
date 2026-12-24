@@ -30,7 +30,7 @@ const view = (
     wageAgi: magi,
     investmentIncome: 0,
     preTaxIraByPerson: preTax ? [{ personId: 7, amount: preTax }] : [],
-    otherIraByPerson: [{ personId: 7, amount: 0 }],
+    otherIraByPerson: [{ personId: 7, amount: 0, roth: 0 }],
     marginOverride: null,
   });
 const recs = (
@@ -178,8 +178,8 @@ describe("recommendationsFromRothIra", () => {
       investmentIncome: 0,
       preTaxIraByPerson: [{ personId: 7, amount: 100_000 }],
       otherIraByPerson: [
-        { personId: 7, amount: 0 },
-        { personId: 8, amount: 0 },
+        { personId: 7, amount: 0, roth: 0 },
+        { personId: 8, amount: 0, roth: 0 },
       ],
       marginOverride: null,
     });
@@ -273,7 +273,7 @@ describe("a backdoor deposit waiting to be converted", () => {
       investmentIncome: 0,
       preTaxIraByPerson: [{ personId: 7, amount: preTax }],
       pendingConversionByPerson: [{ personId: 7, amount: pending }],
-      otherIraByPerson: [{ personId: 7, amount: 0 }],
+      otherIraByPerson: [{ personId: 7, amount: 0, roth: 0 }],
       marginOverride: null,
     });
 
@@ -332,8 +332,8 @@ describe("a backdoor deposit waiting to be converted", () => {
       preTaxIraByPerson: [{ personId: 8, amount: 107_000 }],
       pendingConversionByPerson: [{ personId: 8, amount: 7000 }],
       otherIraByPerson: [
-        { personId: 7, amount: 0 },
-        { personId: 8, amount: 0 },
+        { personId: 7, amount: 0, roth: 0 },
+        { personId: 8, amount: 0, roth: 0 },
       ],
       marginOverride: null,
     });

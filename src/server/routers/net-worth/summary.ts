@@ -1,18 +1,19 @@
-import { eq, asc, desc, and } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { listPerformanceAccounts } from "@/server/data/account-names";
+import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
+import { listAppSettings } from "@/server/data/settings";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
-import {
-  computeMortgageBalance,
-  leftOutMortgageNotes,
-} from "@/lib/pure/debts/mortgage-balance";
+import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
 import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { getEffectiveOtherAssetsDetailed } from "@/server/services/net-worth/other-assets";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getAllPeople } from "@/server/data/people";
 import { buildYearEnd } from "@/server/services/net-worth/year-end-history";
+import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
@@ -32,12 +33,9 @@ export const summaryProcedures = {
         apiConnections,
       ] = await Promise.all([
         getAllPeople(ctx.db),
-        ctx.db.select().from(schema.mortgageLoans),
-        ctx.db
-          .select()
-          .from(schema.mortgageExtraPayments)
-          .orderBy(asc(schema.mortgageExtraPayments.paymentDate)),
-        ctx.db.select().from(schema.appSettings),
+        getMortgageLoans(ctx.db),
+        getExtraPayments(ctx.db),
+        listAppSettings(ctx.db),
         getLatestSnapshot(ctx.db),
         ctx.db.select().from(schema.apiConnections),
       ]);
@@ -56,9 +54,7 @@ export const summaryProcedures = {
 
       if (snapshotData) {
         portfolioTotal = snapshotData.total;
-        const perfAccounts = await ctx.db
-          .select()
-          .from(schema.performanceAccounts);
+        const perfAccounts = await listPerformanceAccounts(ctx.db);
         const perfMap = new Map(perfAccounts.map((p) => [p.id, p]));
         const personMap = new Map(people.map((p) => [p.id, p.name]));
 
@@ -132,7 +128,6 @@ export const summaryProcedures = {
       });
       const otherLiabilities = otherLiabilitiesParts.total;
 
-      // Home value at market (estimated); its cost basis is the year-end row's
       const asOfDate = ctx.scope.asOf;
       const homeValueEstimated = homeMarketValue(mortgageLoans);
       const mortgageBalance = computeMortgageBalance(
@@ -140,11 +135,9 @@ export const summaryProcedures = {
         extraPayments,
         asOfDate,
       );
-      const warnings = leftOutMortgageNotes(mortgageLoans);
 
-      // The rows' metrics, and today's FI figures from the same build
       const yearEnd = await buildYearEnd(ctx.db, asOfDate, input);
-      const { rows: yearEndHistory, fi } = yearEnd;
+      const { rows: yearEndHistory, fi, notes: warnings } = yearEnd;
       const currentRow = asOfYearRow(yearEndHistory, asOfDate.getFullYear());
 
       // Today's figures; absent (null) with no row for today (no portfolio snapshot yet)
@@ -160,6 +153,7 @@ export const summaryProcedures = {
             wealthScoreCostBasis: currentRow.wealthScoreCostBasis,
             aawScoreMarket: currentRow.aawScoreMarket,
             aawScoreCostBasis: currentRow.aawScoreCostBasis,
+            scoreIncomeNeeded: currentRow.scoreIncomeNeeded,
             fiProgress: currentRow.fiProgress,
             homeValueConservative: currentRow.houseValueCostBasis,
           }
@@ -188,8 +182,7 @@ export const summaryProcedures = {
           ? { year: finalized.year, balance: Number(finalized.balance) }
           : null,
         snapshotDate: snapshotData?.snapshot.snapshotDate ?? null,
-        // The year whose dollars fiTarget is in.
-        asOfYear: asOfDate.getFullYear(),
+        asOf: planStartOf(asOfDate), // whose dollars fiTarget is in
         performanceLastUpdated,
         latestPerformanceYear,
         portfolioTotal,
@@ -216,6 +209,7 @@ export const summaryProcedures = {
         /** The target's spending: its mode and notes, never its amounts. */
         fiSpending: fi.fiSpendingBasis,
         warnings,
+        payNotes: yearEnd.payNotes,
       };
     }),
 };

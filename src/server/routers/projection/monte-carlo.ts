@@ -2,7 +2,7 @@
  * `computeSimulation` plus the mutation that edits its clamp (`updateClampBounds`).
  */
 import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys";
-import { DEFAULT_SIMULATION } from "@/lib/constants";
+import { SIMULATION_TAX_MODES } from "@/lib/constants/simulation-tax-modes";
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import {
@@ -26,15 +26,11 @@ import { computeMonteCarloProjection } from "@/server/services/simulation/monte-
 
 /** computeSimulation's input; the readings' plan input is built from it (readings.ts). */
 export const simulationInputSchema = z.strictObject({
-  numTrials: z
-    .number()
-    .int()
-    .min(100)
-    .max(10000)
-    .default(DEFAULT_SIMULATION.numTrials),
+  /** Unsent, as the pages send it: the household's saved Trials. */
+  numTrials: z.number().int().min(100).max(10000).optional(),
   seed: z.number().int().optional(),
-  /** Tax mode: 'simple' collapses to single tax-free balance (cFIREsim-comparable), 'advanced' uses full multi-account tax engine. */
-  taxMode: z.enum(["simple", "advanced"]).default(DEFAULT_SIMULATION.taxMode),
+  /** Unsent: the saved Tax Mode. 'simple' is one tax-free pot (cFIREsim-comparable), 'advanced' every account. */
+  taxMode: z.enum(SIMULATION_TAX_MODES).optional(),
   selection: profileSelectionSchema.optional(),
   /** Optional per-asset-class return/volatility overrides from the UI. */
   assetClassOverrides: z.array(assetClassOverrideSchema).optional(),

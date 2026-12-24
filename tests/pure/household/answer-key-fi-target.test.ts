@@ -166,23 +166,30 @@ describe("household: the FI target by FI-spending mode", () => {
 
 describe("household: Relocation's FI targets by FI-spending mode", () => {
   /** Current spending 10,000 a month (120,000 a year) = T1's Budget. */
-  const relocationInput = (mode: FiSpendingMode, s: Spending) => ({
-    currentMonthlyExpenses: s.budget / 12,
-    relocationMonthlyExpenses: 12_000,
+  const relocationInput = (
+    mode: FiSpendingMode,
+    s: Spending,
+    relocationMonthly = 12_000,
+  ) => ({
+    current: {
+      monthlyExpenses: s.budget / 12,
+      annualContributions: 30_000,
+      employerContributions: 10_000,
+      combinedSalary: 200_000,
+    },
+    relocation: {
+      monthlyExpenses: relocationMonthly,
+      annualContributions: 25_000,
+      employerContributions: 8_000,
+      combinedSalary: 220_000,
+    },
     yearAdjustments: [],
     contributionOverrides: [],
     largePurchases: [],
     currentAge: 30,
     retirementAge: 60,
     currentPortfolio: 200_000,
-    currentAnnualContributions: 30_000,
-    currentEmployerContributions: 10_000,
-    currentCombinedSalary: 200_000,
-    relocationAnnualContributions: 25_000,
-    relocationEmployerContributions: 8_000,
-    relocationCombinedSalary: 220_000,
-    currentSalaryGrowthRate: 0.03,
-    relocationSalaryGrowthRate: 0.04,
+    salaryGrowthRate: 0.03,
     withdrawalRate: s.rate,
     inflationRate: 0.03,
     nominalReturnRate: 0.07,
@@ -194,8 +201,8 @@ describe("household: Relocation's FI targets by FI-spending mode", () => {
     // One fiTarget: the Relocation card's "current" target equals Net Worth's
     // T1 figure, (90,000 − 40,000) / 0.04 = 1,250,000.
     near(
-      calculateRelocation(relocationInput("retirement_budget", T1))
-        .currentFiTarget,
+      calculateRelocation(relocationInput("retirement_budget", T1)).current
+        .fiTarget,
       1_250_000,
     );
   });
@@ -208,8 +215,8 @@ describe("household: Relocation's FI targets by FI-spending mode", () => {
     const r = calculateRelocation(
       relocationInput("retirement_budget", covered),
     );
-    expect(r.currentFiTarget).toBeNull();
-    near(r.relocationFiTarget, 2_600_000);
+    expect(r.current.fiTarget).toBeNull();
+    near(r.relocation.fiTarget, 2_600_000);
     near(r.additionalNestEggNeeded, 2_600_000);
   });
 
@@ -217,12 +224,11 @@ describe("household: Relocation's FI targets by FI-spending mode", () => {
     // The relocation arm spends 3,000 a month (36,000), below Social Security's
     // 40,000: no target (not $0). The current arm is (90,000 − 40,000) / 0.04 =
     // 1,250,000. Added: 0 − 1,250,000 = −1,250,000.
-    const r = calculateRelocation({
-      ...relocationInput("retirement_budget", T1),
-      relocationMonthlyExpenses: 3_000,
-    });
-    near(r.currentFiTarget, 1_250_000);
-    expect(r.relocationFiTarget).toBeNull();
+    const r = calculateRelocation(
+      relocationInput("retirement_budget", T1, 3_000),
+    );
+    near(r.current.fiTarget, 1_250_000);
+    expect(r.relocation.fiTarget).toBeNull();
     near(r.additionalNestEggNeeded, -1_250_000);
   });
 
@@ -231,7 +237,7 @@ describe("household: Relocation's FI targets by FI-spending mode", () => {
     // (144,000 − 40,000) / 0.04 = 2,600,000. The current arm reads the
     // Retirement budget: 1,250,000. Added: 2,600,000 − 1,250,000 = 1,350,000.
     const r = calculateRelocation(relocationInput("retirement_budget", T1));
-    near(r.relocationFiTarget, 2_600_000);
+    near(r.relocation.fiTarget, 2_600_000);
     near(r.additionalNestEggNeeded, 1_350_000);
   });
 
@@ -239,19 +245,19 @@ describe("household: Relocation's FI targets by FI-spending mode", () => {
     // The relocation arm: (120,000 − 40,000) / 0.04 = 2,000,000. The current
     // arm reads the Retirement budget (90,000), not today's spending:
     // 1,250,000. Added: 750,000 = (120,000 − 90,000) / 0.04.
-    const r = calculateRelocation({
-      ...relocationInput("retirement_budget", T1),
-      relocationMonthlyExpenses: 10_000,
-    });
-    near(r.currentFiTarget, 1_250_000);
-    near(r.relocationFiTarget, 2_000_000);
+    const r = calculateRelocation(
+      relocationInput("retirement_budget", T1, 10_000),
+    );
+    near(r.current.fiTarget, 1_250_000);
+    near(r.relocation.fiTarget, 2_000_000);
     near(r.additionalNestEggNeeded, 750_000);
   });
 
   it("household/SP4-RELOC-BUDGET [HH-47] Today's Budget mode: 3,000,000, the same as Net Worth", () => {
     // 120,000 / 0.04 = 3,000,000 on both screens.
     near(
-      calculateRelocation(relocationInput("todays_budget", T1)).currentFiTarget,
+      calculateRelocation(relocationInput("todays_budget", T1)).current
+        .fiTarget,
       3_000_000,
     );
   });

@@ -9,7 +9,6 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { KpiCard } from "../kpi-card";
 import type { ProjectionState } from "../projection-table-types";
-import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 import {
   computeLifetimeTaxSummary,
   type LifetimeTaxSummary,
@@ -20,7 +19,7 @@ export function TaxSummaryCard({ state }: { state: ProjectionState }) {
   if (!result) return null;
 
   const decumYears = result.projectionByYear.filter(
-    (y): y is EngineDecumulationYear => y.phase === "decumulation",
+    (y) => y.phase === "decumulation",
   );
   const summary = computeLifetimeTaxSummary(decumYears, deflate);
   if (!summary) return null;

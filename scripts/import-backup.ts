@@ -78,6 +78,13 @@ function reportImport(result: {
     );
 }
 
+/** The server's operator: the whole backup, as a local admin's, its group names included. */
+const OPERATOR = {
+  asAdmin: true,
+  mayNameAdminGroup: () => true,
+  user: "import-backup script",
+};
+
 async function run() {
   loadEnvFile();
   const args = process.argv.slice(2);
@@ -178,8 +185,7 @@ async function run() {
           // A non-admin's export: today's logins and credentials stay.
           householdOnly: backup.householdOnly === true ? true : undefined,
         },
-        // Run by the server's operator: the whole backup, as an admin's.
-        { asAdmin: true, user: "import-backup script" },
+        OPERATOR,
       );
       reportImport(result);
     } finally {
@@ -219,8 +225,7 @@ async function run() {
           // A non-admin's export: today's logins and credentials stay.
           householdOnly: backup.householdOnly === true ? true : undefined,
         },
-        // Run by the server's operator: the whole backup, as an admin's.
-        { asAdmin: true, user: "import-backup script" },
+        OPERATOR,
       );
       reportImport(result);
     } finally {

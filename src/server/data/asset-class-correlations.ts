@@ -3,7 +3,8 @@ import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
 import type { Db } from "@/lib/db";
 
-export async function listCorrelationPairs(db: Db) {
+/** Each stored pair with where its value comes from. */
+export async function listSourcedCorrelationPairs(db: Db) {
   // By id, so which of two conflicting rows is the newer never depends on storage order.
   const rows = await db
     .select()
@@ -13,5 +14,16 @@ export async function listCorrelationPairs(db: Db) {
     classAId: c.classAId,
     classBId: c.classBId,
     correlation: toNumber(c.correlation),
+    source: c.source,
   }));
 }
+export type SourcedCorrelation = Awaited<
+  ReturnType<typeof listSourcedCorrelationPairs>
+>[number];
+
+/** Each stored pair as the engine takes it. */
+export const enginePairs = (rows: readonly SourcedCorrelation[]) =>
+  rows.map(({ source: _source, ...pair }) => pair);
+
+export const listCorrelationPairs = async (db: Db) =>
+  enginePairs(await listSourcedCorrelationPairs(db));

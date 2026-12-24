@@ -110,7 +110,6 @@ async function seedRetirementSettings(
       personId,
       returnAfterRetirement: "0.04",
       annualInflation: "0.03",
-      withdrawalRate: "0.04",
       filingStatus: "MFJ",
       ...overrides,
     })
@@ -228,7 +227,7 @@ describe("buildEnginePayload — single-person household", () => {
     // "today"'s date.
     expect(payload!.age).toBeGreaterThanOrEqual(39);
     expect(payload!.age).toBeLessThanOrEqual(41);
-    expect(payload!.planRetirementAge).toBe(65);
+    expect(payload!.planWithdrawalsStartAge).toBe(65);
     expect(payload!.hasMultiplePeople).toBe(false);
     expect(payload!.baseEngineInput.salaryGrowthRateByPerson).toBeUndefined();
   });
@@ -245,7 +244,9 @@ describe("buildEnginePayload — single-person household", () => {
     expect(later!.baseEngineInput.retirementYear).toBe(
       base!.baseEngineInput.retirementYear + 2,
     );
-    expect(later!.planRetirementAge).toBe(base!.planRetirementAge + 2);
+    expect(later!.planWithdrawalsStartAge).toBe(
+      base!.planWithdrawalsStartAge + 2,
+    );
     // The saved settings are untouched.
     expect(later!.householdPerson.retirementAge).toBe(
       base!.householdPerson.retirementAge,

@@ -202,7 +202,7 @@ export function currentBalance(
 
 /** Each entry's figure less what the snapshot holds of it — money the
  *  snapshot never held isn't a change. */
-export function changeSinceSnapshot(balances: readonly CurrentBalance[]) {
+function changeSinceSnapshot(balances: readonly CurrentBalance[]) {
   return cents(
     balances
       .filter((b) => !b.noSnapshot)
@@ -223,6 +223,7 @@ export function snapshotDataDay(snapshotDate: string, savedAt: Date): string {
 
 export function summarizeCurrentBalances(balances: readonly CurrentBalance[]): {
   total: number;
+  sinceSnapshot: number;
   reportedTotal: number;
   /** Balances taken from the snapshot though a feed covers them. */
   behindCount: number;
@@ -241,6 +242,7 @@ export function summarizeCurrentBalances(balances: readonly CurrentBalance[]): {
       .at(-1) ?? null;
   return {
     total: cents(balances.reduce((t, b) => t + b.current, 0)),
+    sinceSnapshot: changeSinceSnapshot(balances),
     reportedTotal: cents(balances.reduce((t, b) => t + (b.reported ?? 0), 0)),
     behindCount: balances.filter(
       (b) => b.source === "snapshot" && b.reported !== null,

@@ -10,6 +10,7 @@ import type {
   ProfileGrowthModel,
   saveCustomGlidePathInputSchema,
   setGlidePathInputSchema,
+  setReturnSourceInputSchema,
 } from "@/lib/config/growth-model.schema";
 import type { z } from "zod/v4";
 import type { Db, DbOrTx } from "@/lib/db";
@@ -33,9 +34,9 @@ import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
 import type { RequestScope } from "@/server/data/request-scope";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
-import { planRetirementAge } from "@/lib/pure/household/household-timeline";
+import { planWithdrawalsStartAge } from "@/lib/pure/household/household-timeline";
 import { publishedLimit } from "./built-in-mix";
-import { growthModelView, loadGrowthModel } from "./growth-model";
+import { growthModelView, loadGrowthModel, returnsOf } from "./growth-model";
 import { pickOwnRates } from "./pick-own-rates";
 
 /** What a read needs of the request: its database and scope. */
@@ -137,7 +138,7 @@ export async function getProfileGrowthModel(
     .then(firstRow);
   if (!row) throw notFound();
   const plan = await profilePlanAges(db, ctx.scope.asOf, profileId, ctx.scope);
-  const retirementAge = plan && planRetirementAge(plan);
+  const retirementAge = plan && planWithdrawalsStartAge(plan);
   const [model, stored, { classes, classBucketRows }] = await Promise.all([
     loadGrowthModel(db, profileId, retirementAge),
     customRowsOf(db, profileId),
@@ -172,6 +173,7 @@ export async function getProfileGrowthModel(
         }),
     notes: model.unreadable,
     revision: profileRevision(row, custom),
+    returns: returnsOf(model),
   };
 }
 
@@ -221,6 +223,22 @@ export async function setProfileGlidePath(
       .set({ glidePath: input.glidePath })
       .where(eq(schema.retirementProfiles.id, id));
   });
+  return getProfileGrowthModel(ctx, id);
+}
+
+/** Picks where the profile's Simulation takes its returns. */
+export async function setProfileReturnSource(
+  ctx: Ctx,
+  input: z.infer<typeof setReturnSourceInputSchema>,
+) {
+  const r = schema.retirementProfiles;
+  const id = input.retirementProfileId;
+  const saved = await ctx.db
+    .update(r)
+    .set({ returnSource: input.returnSource })
+    .where(eq(r.id, id))
+    .returning({ id: r.id });
+  if (saved.length === 0) throw notFound();
   return getProfileGrowthModel(ctx, id);
 }
 

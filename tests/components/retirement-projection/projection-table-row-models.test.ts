@@ -7,6 +7,10 @@
  * `deflate` halves every amount, so a figure that skips it shows.
  */
 import { describe, it, expect, beforeAll } from "vitest";
+import {
+  wordedRun,
+  type WordedRun,
+} from "@/lib/config/display-labels/projection-notes";
 import { calculateProjection } from "@/lib/pure/engine";
 import type {
   EngineAccumulationYear,
@@ -77,7 +81,7 @@ const dataOf = (node: unknown) => node as TooltipData;
 const moneyOf = (node: unknown) =>
   node as Extract<TooltipData, { kind: "money" }>;
 
-let projection: ProjectionResult;
+let projection: WordedRun<ProjectionResult>;
 const accum = (year: number) =>
   projection.projectionByYear.find(
     (y) => y.year === year && y.phase === "accumulation",
@@ -88,7 +92,7 @@ const decum = (year: number) =>
   ) as EngineDecumulationYear;
 
 beforeAll(() => {
-  projection = calculateProjection(annAndBo());
+  projection = wordedRun(calculateProjection(annAndBo()));
 });
 
 describe("accumulation row view model", () => {

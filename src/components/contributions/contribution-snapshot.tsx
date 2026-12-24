@@ -16,9 +16,9 @@ import {
   ContributionPeriodToggle,
   getContributionMultiplier,
   getPeriodSuffix,
-  householdPeriodsPerYear,
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
+import { showsMatch, shownPeople } from "./shown-people";
 import { FundingBar } from "../paycheck/funding-bar";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import {
@@ -61,7 +61,10 @@ export function ContributionSnapshot() {
   if (!data?.people.length) return null;
 
   const { people, jointAccountTypes = [] } = data;
-  const activePeople = people.filter((p) => p.accountTypes.length > 0);
+  const { people: activePeople, avgPeriodsPerYear } = shownPeople(
+    people,
+    viewMode,
+  );
   if (activePeople.length === 0 && jointAccountTypes.length === 0) return null;
 
   // Each group once (its first row) across all people and joint accounts, in order
@@ -73,9 +76,6 @@ export function ContributionSnapshot() {
     if (!allTypes.some((a) => a.groupKey === at.groupKey)) allTypes.push(at);
   }
 
-  const avgPeriodsPerYear = householdPeriodsPerYear(
-    activePeople.map((p) => p.checksThisYear),
-  );
   const householdMult = getContributionMultiplier(
     contributionPeriod,
     avgPeriodsPerYear,
@@ -202,13 +202,10 @@ export function ContributionSnapshot() {
               {/* Joint accounts: show once without per-person breakdown */}
               {isJoint &&
                 renderJointAccount(
-                  categoryKey,
-                  employerMatchLabel,
-                  hasDiscountBar,
+                  jointAccountTypes.find((a) => a.groupKey === type),
+                  viewMode,
                   householdMult,
-                  jointAccountTypes,
                   periodSuffix,
-                  type,
                 )}
 
               {!isJoint &&
@@ -251,6 +248,8 @@ export function ContributionSnapshot() {
                     return null;
                   }
 
+                  const own = at.views[viewMode].employeeContrib;
+                  const { preTax, taxFree } = at.taxSides[viewMode];
                   // Compute match percentage of the limit for the funding bar
                   const matchPercentOfLimit =
                     hasLimit &&
@@ -271,9 +270,7 @@ export function ContributionSnapshot() {
                       <div className="flex items-baseline justify-between text-sm">
                         <div>
                           <span className="font-medium">
-                            {formatCurrency(
-                              at.views[viewMode].employeeContrib * mult,
-                            )}
+                            {formatCurrency(own * mult)}
                           </span>
                           {at.currentPctOfSalary !== null && (
                             <span className="text-faint ml-1 text-xs">
@@ -290,7 +287,7 @@ export function ContributionSnapshot() {
                             </span>
                           )}
                         </div>
-                        {at.employerMatch > 0 && (
+                        {showsMatch(at, viewMode) && (
                           <span className="text-muted text-sm">
                             +
                             {formatCurrency(
@@ -365,10 +362,8 @@ export function ContributionSnapshot() {
                             <p className="text-caption mt-0.5 text-red-600">
                               Over by{" "}
                               {formatCurrency(
-                                ((matchCountsTowardLimit
-                                  ? at.views[viewMode].totalContrib
-                                  : at.views[viewMode].employeeContrib) -
-                                  at.limit) *
+                                (at.views[viewMode].fundingPct - 1) *
+                                  at.limit *
                                   mult,
                               )}
                               {periodSuffix} — reduce to avoid excess
@@ -406,20 +401,18 @@ export function ContributionSnapshot() {
                             </p>
                           )}
                           {/* Trad/Roth split */}
-                          {(at.tradContrib > 0 || at.taxFreeContrib > 0) &&
-                            at.tradContrib !== at.employeeContrib &&
-                            at.taxFreeContrib !== at.employeeContrib && (
+                          {(preTax > 0 || taxFree > 0) &&
+                            preTax !== own &&
+                            taxFree !== own && (
                               <div className="text-caption text-faint mt-0.5 flex gap-2">
-                                {at.tradContrib > 0 && (
+                                {preTax > 0 && (
                                   <span>
-                                    Pre-Tax:{" "}
-                                    {formatCurrency(at.tradContrib * mult)}
+                                    Pre-Tax: {formatCurrency(preTax * mult)}
                                   </span>
                                 )}
-                                {at.taxFreeContrib > 0 && (
+                                {taxFree > 0 && (
                                   <span>
-                                    Tax-Free:{" "}
-                                    {formatCurrency(at.taxFreeContrib * mult)}
+                                    Tax-Free: {formatCurrency(taxFree * mult)}
                                   </span>
                                 )}
                               </div>

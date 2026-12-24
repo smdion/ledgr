@@ -1,7 +1,7 @@
 "use client";
 
 /** Names a category row holding money that no account row of its year
- *  counts: on the Performance year row and in the finalize review. */
+ *  counts: on the Performance year row and in the closing review. */
 import { Badge } from "@/components/ui/badge";
 import {
   UNCOUNTED_ROW_HELP,

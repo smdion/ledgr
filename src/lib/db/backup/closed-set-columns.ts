@@ -9,6 +9,7 @@ import { TAX_DATA_ORIGIN_VALUES } from "../migrate/reference-reconcile-core";
 import { log } from "@/lib/logger";
 import { isPostgres } from "../dialect";
 import { BackupRefusal, type BackupSource } from "./backup-refusal";
+import type { RestoredTables } from "./installation-rows";
 import { refuseOversizeNumbers } from "./numeric-columns";
 import { nullDanglingLinks } from "./restore-dangling-links";
 import {
@@ -25,6 +26,7 @@ import {
 import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { GROWTH_CHOICES } from "@/lib/constants/growth-choice";
+import { RETURN_SOURCES } from "@/lib/constants/return-source";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import {
   ACCOUNT_OWNERSHIP_VALUES,
@@ -115,9 +117,10 @@ export function closedSetColumns(): ClosedSetColumn[] {
       {
         glidePath: SIMULATION_PRESET_KEYS,
         growth: GROWTH_CHOICES,
+        returnSource: RETURN_SOURCES,
         fiSpending: FI_SPENDING_VALUES,
       },
-      ["glidePath", "growth"],
+      ["glidePath", "growth", "returnSource"],
     ),
     ...columnsOf(s.netWorthAnnual, { fiSpending: FI_SPENDING_VALUES }),
     ...columnsOf(s.savingsGoals, { targetMode: TARGET_MODE_VALUES }, [
@@ -306,20 +309,20 @@ function checkClosedSetValues(
 
 /** A backup's rows with its dangling SET NULL links set to null
  *  (restore-dangling-links), then its closed-set values checked; the notes
- *  of both. On PostgreSQL a number too large for its column is refused. */
+ *  of both, after the group names'. On PostgreSQL a number too large for its column is refused. */
 function checkBackupRows(
-  tables: Record<string, unknown[]>,
+  { tables, ...access }: RestoredTables,
   from: BackupSource,
 ) {
   if (isPostgres()) refuseOversizeNumbers(tables, from);
   const { tables: linked, linkNotes } = nullDanglingLinks(tables, from);
-  return { ...checkClosedSetValues(linked, from), linkNotes };
+  return { ...access, ...checkClosedSetValues(linked, from), linkNotes };
 }
 
 /** The check on a stored version's rows (a refusal says to restore another). */
-export const checkRestoredValues = (tables: Record<string, unknown[]>) =>
-  checkBackupRows(tables, "restore");
+export const checkRestoredValues = (restored: RestoredTables) =>
+  checkBackupRows(restored, "restore");
 
 /** The check on an uploaded backup file's rows. */
-export const checkImportedValues = (tables: Record<string, unknown[]>) =>
-  checkBackupRows(tables, "import");
+export const checkImportedValues = (restored: RestoredTables) =>
+  checkBackupRows(restored, "import");

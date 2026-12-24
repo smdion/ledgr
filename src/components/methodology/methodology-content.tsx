@@ -1,15 +1,10 @@
 "use client";
 
 import { ProseSection } from "@/components/ui/prose-section";
-import { MethodologyTableHead } from "./methodology-table";
 import { GlidePathSourcesText } from "./glide-path-sources-text";
 import { ReturnSamplingText } from "./return-sampling-text";
-import {
-  CLASS_FORECAST_SOURCE,
-  CLASS_FORECASTS,
-} from "@/lib/config/class-forecasts";
+import { AssetClassFiguresText } from "./asset-class-figures-text";
 import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/retirement-projection";
-import { formatPercent } from "@/lib/utils/percent";
 
 export function MethodologyContent() {
   return (
@@ -23,11 +18,11 @@ export function MethodologyContent() {
         <p>
           The Simulation runs {SIMULATION_METHOD_FIGURES.trials} possible
           futures for the portfolio by default. Instead of assuming one fixed
-          return every year, each trial draws random annual returns from a
-          statistical model built on Vanguard&apos;s 30-year forecasts. The
-          result is a <strong>fan chart</strong> showing the range of outcomes
-          and a <strong>success rate</strong> — the percentage of trials where
-          your portfolio lasted through retirement.
+          return every year, each trial draws random annual returns from a model
+          built on market history, or Vanguard&apos;s forecasts if a profile
+          picks them. The result is a <strong>fan chart</strong> showing the
+          range of outcomes and a <strong>success rate</strong> — the percentage
+          of trials where your portfolio lasted through retirement.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -120,9 +115,9 @@ export function MethodologyContent() {
           Data) use <strong>historical sequence returns</strong> — each trial
           replays an actual 30+ year historical period. We use{" "}
           <strong>parametric log-normal returns</strong> — each trial draws from
-          a distribution built on Vanguard&apos;s 30-year forecasts. This means
-          our engine can generate return sequences that never actually occurred,
-          which may slightly differ in tail risk behavior.
+          a distribution built on market history or Vanguard&apos;s forecasts.
+          This means our engine can generate return sequences that never
+          actually occurred, which may slightly differ in tail risk behavior.
         </p>
         <p>
           Additionally, in Advanced mode, our tax-aware withdrawal engine adds
@@ -153,44 +148,13 @@ export function MethodologyContent() {
           Inflation is not fixed — each year draws from a normal distribution
           centred on the plan&apos;s inflation rates, with a{" "}
           {SIMULATION_METHOD_FIGURES.inflationSpread} std dev by default, the
-          same for every glide path. Returns are nominal, so a higher inflation
-          rate raises spending but not returns.
+          same for every glide path. Returns are growth above inflation, and
+          each year&apos;s inflation goes on top, so a higher rate raises
+          spending and returns alike. A run centred on growth rates, Money
+          Guy&apos;s included, keeps those rates, which include inflation.
         </p>
 
-        <h4 className="text-secondary mt-4 font-semibold">
-          Asset class parameters
-        </h4>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs">
-            <MethodologyTableHead
-              headers={[
-                "Asset Class",
-                "Return a year, compounded",
-                "Volatility",
-                "Vanguard's name for it",
-              ]}
-            />
-            <tbody className="divide-y">
-              {Object.entries(CLASS_FORECASTS).map(([name, c]) => (
-                <tr key={name}>
-                  <td className="py-1.5 pr-3">{name}</td>
-                  <td className="pr-3">{formatPercent(c.compounded, 1)}</td>
-                  <td className="pr-3">{formatPercent(c.volatility, 1)}</td>
-                  <td>{c.publishedAs}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="text-faint mt-1 text-xs">
-          These are Vanguard&apos;s 30-year forecasts,{" "}
-          {CLASS_FORECAST_SOURCE.date}. Half of Vanguard&apos;s simulated
-          futures did better, half worse. They assume 2.0% inflation. Your plan
-          keeps its own inflation rate, so a higher one lowers what these
-          returns buy. How the classes move together is Ledgr&apos;s own
-          estimate. Your values are in Simulation Assumptions on the Retirement
-          page. Every glide path reads these same figures.
-        </p>
+        <AssetClassFiguresText />
 
         <h4 className="text-secondary mt-4 font-semibold">
           Tax gross-up (Advanced mode)
@@ -216,8 +180,8 @@ export function MethodologyContent() {
           (draw from accounts in a fixed priority order), and{" "}
           <strong>percentage</strong> (draw from each account type in fixed
           proportions). On top of any routing mode, nine spending strategies are
-          available — from <strong>Fixed Real</strong> (the Retirement budget,
-          raised each year) to dynamic methods like{" "}
+          available — from <strong>Fixed</strong> (the Retirement budget, raised
+          each year) to dynamic methods like{" "}
           <strong>Guyton-Klinger guardrails</strong>,{" "}
           <strong>Constant Percentage</strong>, <strong>Endowment</strong>, and{" "}
           <strong>Vanguard Dynamic</strong> (based on Morningstar&apos;s 2025
@@ -459,13 +423,13 @@ export function MethodologyContent() {
             used to fine-tune.
           </li>
           <li>
-            <strong>Social Security is modeled but simplified.</strong> The
-            engine applies a flat monthly benefit starting at the configured SS
-            start age (default 67). It reduces withdrawal needs accordingly and
-            uses the IRS provisional income formula (3-tier: 0%/50%/85% taxable)
-            for accurate SS taxation. However, it does not model spousal
-            benefits, early/delayed claiming strategies, or benefit reductions
-            for early retirement.
+            <strong>Social Security is modeled but simplified.</strong> If you
+            enter a PIA (the benefit at full retirement age), Ledgr adjusts it
+            for claiming early or late, and can add a spousal benefit. A typed
+            monthly amount is used as typed. Benefits grow with the plan&apos;s
+            inflation, and up to 85% is taxed, by the IRS formula. The
+            Retirement page can compare claiming ages. Ledgr doesn&apos;t raise
+            a survivor&apos;s benefit at the first death.
           </li>
           <li>
             <strong>

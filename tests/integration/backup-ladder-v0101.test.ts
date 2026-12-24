@@ -137,14 +137,22 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
     const tables = await exported(HOUSEHOLDS[0]!);
     expect(tables["retirement_settings"]!.length).toBeGreaterThan(0);
     expect(tables["retirement_profiles"]!.length).toBeGreaterThan(0);
-    const input = { ...structuredClone(tables), retirement_profiles: [] };
+    const { retirement_profiles: _none, ...unchanged } = tables;
+    // A v0.10.1 row also holds the Initial Withdrawal Rate, which the restore drops.
+    const input = {
+      ...structuredClone(tables),
+      retirement_profiles: [],
+      retirement_settings: tables["retirement_settings"]!.map((r) => ({
+        ...r,
+        withdrawal_rate: "0.035",
+      })),
+    };
     const { tables: out } = transformBackupToCurrentSchema(
       input,
       V0101,
       CURRENT,
     );
     const { retirement_profiles: added, ...others } = out;
-    const { retirement_profiles: _none, ...unchanged } = input;
     expect(others).toEqual(
       withSettledMarker(
         withOverlay(withMatchRates(structuredClone(unchanged))),
@@ -161,13 +169,9 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
         description: expect.any(String),
         created_at: expect.any(String),
         tax_params_year: null,
-        fi_rate: expect.any(String),
+        // The household row's Initial Withdrawal Rate.
+        fi_rate: "0.035",
       },
     ]);
-    // Its FI rate is a settings row's Initial Withdrawal Rate (the household row's).
-    const rates = out["retirement_settings"]!.map((r) =>
-      String((r as Row)["withdrawal_rate"]),
-    );
-    expect(rates).toContain((added as Row[])[0]!["fi_rate"]);
   });
 });

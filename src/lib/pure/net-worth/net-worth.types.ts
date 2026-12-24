@@ -11,8 +11,8 @@ export type NetWorthInput = {
   mortgageBalance: number; // current amortized balance
   otherLiabilities: number;
   averageAge: number; // average of all people's ages (was: primary person only)
-  effectiveIncome: number; // combinedAgi, optionally 3yr averaged (was: annualSalary)
-  lifetimeEarnings: number; // cumulative AGI through this year
+  effectiveIncome: number | null; // wealthFormulaIncome, optionally 3yr averaged; null: not known
+  lifetimeEarnings: number | null; // the same income, added up through this year; null: some year's isn't known
   annualExpenses: number;
   fiRate: number; // e.g. 0.04 for the 4% rule: the active Retirement Profile's FI rate
   asOfDate: Date;
@@ -26,10 +26,10 @@ export type NetWorthResult = {
   netWorth: number; // alias for netWorthMarket (primary display)
   totalAssets: number;
   totalLiabilities: number;
-  wealthScoreMarket: number; // netWorthMarket / lifetimeEarnings
-  wealthScoreCostBasis: number; // netWorthCostBasis / lifetimeEarnings
-  aawScoreMarket: number; // Money Guy formula using market NW
-  aawScoreCostBasis: number; // Money Guy formula using cost basis NW
+  wealthScoreMarket: number | null; // netWorthMarket / lifetimeEarnings
+  wealthScoreCostBasis: number | null; // netWorthCostBasis / lifetimeEarnings
+  aawScoreMarket: number | null; // Money Guy formula using market NW
+  aawScoreCostBasis: number | null; // Money Guy formula using cost basis NW
   /** Null with fiTarget: Social Security covers the Retirement budget. */
   fiProgress: number | null;
   fiTarget: number | null;

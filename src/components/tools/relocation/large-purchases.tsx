@@ -91,7 +91,7 @@ export function RelocationLargePurchases({
         <div className="mb-2 flex items-center justify-between">
           <h4 className="text-secondary text-sm font-medium">
             Large Purchases
-            <HelpTip text="One-time purchases tied to the relocation — home, car, furniture, etc. Cash portion is withdrawn from portfolio; financed portions add monthly payments to expenses." />
+            <HelpTip text="One-time purchases tied to the relocation — home, car, furniture, etc. Cash portion is withdrawn from portfolio; financed portions add monthly payments to expenses. These costs are added to your Retirement budget. If that budget already includes this purchase, it counts twice." />
           </h4>
           <button
             className="text-xs text-blue-600 hover:underline"

@@ -1,5 +1,4 @@
 /** Form and UI state for the projection card — withdrawal config, override forms, view toggles, and MC settings. Overrides are loaded from DB on mount. */
-import { DEFAULT_SIMULATION } from "@/lib/constants";
 import {
   useCallback,
   useRef,
@@ -9,7 +8,6 @@ import {
 } from "react";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { trpc } from "@/lib/trpc";
-import { type AssetClassOverride } from "@/components/retirement-projection/simulation/mc-simulation-types";
 import {
   defaultDecumulationConfig,
   getDefaultDecumulationOrder,
@@ -22,7 +20,6 @@ import {
 import type { AccumOverride, DecumOverride } from "./types";
 import type { ProjectionView } from "./simulation-line-view";
 import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
-import { SIMULATION_DEFAULT_TRIALS } from "@/lib/constants";
 import { SK_DIAG_MODE } from "@/lib/constants/settings-keys";
 import { RETIREMENT_PAGE_BAND } from "@/lib/config/retirement-page-view";
 
@@ -124,23 +121,13 @@ export function useProjectionFormState() {
   const [projectionMode, setProjectionMode] = useState<
     "deterministic" | "monteCarlo"
   >("monteCarlo");
-  const [simulationTrials, setSimulationTrials] = useState(
-    SIMULATION_DEFAULT_TRIALS,
-  );
-  // Default Advanced (real per-account tax tracking): Simple's one bucket misleads as an
-  // account breakdown. Simple stays available for a cFIREsim-comparable view.
-  const [simulationTaxMode, setSimulationTaxMode] = useState<
-    "simple" | "advanced"
-  >(DEFAULT_SIMULATION.taxMode);
-  const [simulationAssetClassOverrides, setSimulationAssetClassOverrides] =
-    useState<AssetClassOverride[]>([]);
   const [balanceView, setBalanceView] = useState<"taxType" | "account">(
     "taxType",
   );
   const [contributionView, setContributionView] = useState<
     "account" | "taxType"
   >("account");
-  const [chartView, setChartView] = useState<"balance" | "strategy" | "budget">(
+  const [chartView, setChartView] = useState<"balance" | "stability">(
     "balance",
   );
   const [projectionView, setProjectionView] =
@@ -227,12 +214,6 @@ export function useProjectionFormState() {
     setDecumOverrides,
     projectionMode,
     setProjectionMode,
-    simulationTrials,
-    setSimulationTrials,
-    simulationTaxMode,
-    setSimulationTaxMode,
-    simulationAssetClassOverrides,
-    setSimulationAssetClassOverrides,
     balanceView,
     setBalanceView,
     contributionView,

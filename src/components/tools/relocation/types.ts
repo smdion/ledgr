@@ -9,22 +9,16 @@ import type {
   RelocationAnalysisResult,
   YearAdjustmentBudget,
 } from "@/lib/pure/retirement/relocation.types";
+import type { PlanStart } from "@/lib/pure/household/household-timeline";
 import type { RouterOutputs } from "@/lib/trpc";
-import type { RelocationReason } from "@/lib/config/relocation-reasons";
+import type {
+  RelocationNote,
+  RelocationReason,
+} from "@/lib/config/relocation-reasons";
 
-type RelocationAnalysis = Extract<
-  RouterOutputs["projection"]["computeRelocationAnalysis"],
-  { currentContribProfile: unknown }
->;
-
-/** `budgetInfo` payload (non-null branch). */
-export type RelocationBudgetInfo = NonNullable<
-  RelocationAnalysis["budgetInfo"]
->;
-
-/** A contribution profile summary on the query result. */
-export type RelocationContributionProfile = NonNullable<
-  RelocationAnalysis["currentContribProfile"]
+/** Each side's Budget Profile totals and contribution summary (non-null branch). */
+export type RelocationScenarios = NonNullable<
+  RouterOutputs["projection"]["computeRelocationAnalysis"]["scenarios"]
 >;
 
 /** Re-export of the analysis card's result under the local name so
@@ -122,12 +116,12 @@ export type RelocationEngineResult = {
     /** Whether the plan holds on this path (assessPlan). */
     succeeds: boolean;
   } | null;
-  /** Annual inflation rate from settings — used for real-dollar deflation. */
-  inflationRate: number;
-  /** Calendar year of the projection start — deflation base year. */
-  baseYear: number;
-  /** What building the scenarios' inputs left out (the engine's input warnings). */
-  notes: string[];
+  /** With `annualInflation`, what the table's Today's $ deflates by and from. */
+  planStart: PlanStart;
+  annualInflation: number;
+  /** What building the scenarios' inputs left out (the engine's input warnings), and each large
+   *  purchase read differently. */
+  notes: RelocationNote[];
   /** Why the projection reads the comparison differently from what was typed; the banner words them. */
   reasons: RelocationReason[];
 };

@@ -13,14 +13,19 @@ import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import {
   ClosedSetRefusal,
   closedSetColumns,
-  checkImportedValues,
-  checkRestoredValues,
+  checkImportedValues as checkImported,
+  checkRestoredValues as checkRestored,
 } from "@/lib/db/backup/closed-set-columns";
 import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { VERSION_PREVIEW_WITHHELD_TABLES } from "@/lib/db/backup/version-tables";
 import { log } from "@/lib/logger";
 
 vi.mock("@/lib/logger", () => ({ log: vi.fn(), logWarnOnce: vi.fn() }));
+
+const checkImportedValues = (tables: Record<string, unknown[]>) =>
+  checkImported({ tables, refusedAdminGroup: null });
+const checkRestoredValues = (tables: Record<string, unknown[]>) =>
+  checkRestored({ tables, refusedAdminGroup: null });
 
 type Schema = typeof pgSchema;
 type TableExport = {
@@ -73,6 +78,7 @@ const UNION_TYPED: Record<UnionTypedColumn, "checked" | "not versioned"> = {
   "portfolioAccounts.taxType": "checked",
   "retirementProfiles.glidePath": "checked",
   "retirementProfiles.growth": "checked",
+  "retirementProfiles.returnSource": "checked",
   "retirementSettings.filingStatus": "checked",
   "retirementProfiles.fiSpending": "checked",
   "netWorthAnnual.fiSpending": "checked",
@@ -141,6 +147,7 @@ describe("the closed-set table", () => {
       "retirement_settings.withdrawal_routing_mode=bracket_filling",
       "retirement_profiles.glide_path=default",
       "retirement_profiles.growth=table",
+      "retirement_profiles.return_source=history",
       "savings_goals.target_mode=fixed",
       "contribution_accounts.parent_category=Retirement",
       "portfolio_accounts.parent_category=Retirement",
@@ -388,7 +395,7 @@ describe("the follow-up defaults and refusals", () => {
 
 describe("the stored-strategy lookup", () => {
   it("finds a current key and nothing for an Object member's name", () => {
-    expect(storedStrategyConfig("fixed")?.label).toBe("Fixed Real");
+    expect(storedStrategyConfig("fixed")?.label).toBe("Fixed");
     for (const key of [
       "constructor",
       "toString",

@@ -171,7 +171,7 @@ export type DecumulationDefaults = {
 
   /**
    * How far smoothing may raise the effective conversion target rate (never lowers a configured
-   * one). Unset falls back to a default in `override-resolution.ts`.
+   * one). Unset follows the year's `rothBracketTarget`.
    */
   rmdSmoothingMaxBracketTarget?: number;
 };
@@ -216,7 +216,7 @@ export type ResolvedDecumulationConfig = {
    *  undefined) — defaults to `false`. */
   rmdSmoothingEnabled: boolean;
   /** See DecumulationDefaults.rmdSmoothingMaxBracketTarget. Always resolved
-   *  (never undefined) — defaults to `RMD_SMOOTHING_MAX_BRACKET_TARGET_FALLBACK`. */
+   *  (never undefined) — defaults to the year's `rothBracketTarget`. */
   rmdSmoothingMaxBracketTarget: number;
   /** See DecumulationDefaults.discretionaryWithdrawalOrder. Always
    *  resolved (never undefined) — defaults to `"roth_first"`. */

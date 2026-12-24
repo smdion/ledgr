@@ -9,18 +9,22 @@ import * as sqliteSchema from "@/lib/db/schema-sqlite";
 
 vi.mock("@/server/services/investments/market-prices", () => ({
   readLatestMarketCloses: vi.fn(async () => new Map()),
-  readBenchmarkMonthlyPrices: vi.fn((ticker: string) => {
+  readBenchmarkMonthlyPrices: vi.fn(async () => {
     // Stocks +1%/month, bonds flat.
-    if (ticker !== "VTI" && ticker !== "BND") return null;
-    const growth = ticker === "VTI" ? 0.01 : 0;
-    const m = new Map<string, number>();
-    let p = 100;
-    m.set("2023-12", p);
-    for (let mo = 1; mo <= 12; mo++) {
-      p *= 1 + growth;
-      m.set(`2024-${String(mo).padStart(2, "0")}`, p);
-    }
-    return m;
+    const series = (growth: number) => {
+      const m = new Map<string, number>();
+      let p = 100;
+      m.set("2023-12", p);
+      for (let mo = 1; mo <= 12; mo++) {
+        p *= 1 + growth;
+        m.set(`2024-${String(mo).padStart(2, "0")}`, p);
+      }
+      return m;
+    };
+    return new Map([
+      ["VTI", series(0.01)],
+      ["BND", series(0)],
+    ]);
   }),
 }));
 

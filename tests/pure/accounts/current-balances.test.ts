@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  changeSinceSnapshot,
   currentBalance,
   addedIntoClose,
   moveIntoClose,
@@ -268,17 +267,17 @@ describe("summarizeCurrentBalances", () => {
   });
 });
 
-describe("changeSinceSnapshot", () => {
+describe("summarizeCurrentBalances' sinceSnapshot", () => {
   it("money the snapshot never held isn't a change", () => {
     expect(
-      changeSinceSnapshot([
+      summarizeCurrentBalances([
         currentBalance(account(), "2026-10-28", T),
         currentBalance(
           account({ key: "x", noSnapshot: true, snapshot: 0 }),
           "2026-10-29",
           T,
         ),
-      ]),
+      ]).sinceSnapshot,
     ).toBe(5_000);
   });
 });

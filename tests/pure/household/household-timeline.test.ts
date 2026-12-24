@@ -3,7 +3,7 @@ import {
   householdTimeline,
   planAgeInYear,
   planEndAge,
-  planRetirementAge,
+  planWithdrawalsStartAge,
   planWithdrawalsStartYear,
 } from "@/lib/pure/household/household-timeline";
 
@@ -116,7 +116,7 @@ describe("plan ages", () => {
   };
   it("reads years on the primary person's scale", () => {
     expect(planAgeInYear(plan, 2030)).toBe(43);
-    expect(planRetirementAge(plan)).toBe(59);
+    expect(planWithdrawalsStartAge(plan)).toBe(59);
     expect(planEndAge(plan)).toBe(99);
   });
 });

@@ -22,6 +22,7 @@ import type {
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
 import { noPortfolioMoney } from "../fixtures/no-held-ledger";
+import { noteTexts } from "../../helpers/note-texts";
 
 const decumYears = (input: ProjectionInput) =>
   calculateProjection(input).projectionByYear.filter(
@@ -118,7 +119,7 @@ describe("per-owner RMDs through the engine", () => {
     );
     // 440,000 at Table II 78/65 = 24.1 (Bo is 13 years younger).
     expect(person(years[0]!, 1)!.amount).toBeCloseTo(440000 / 24.1, 0);
-    const warned = years.flatMap((y) => y.warnings ?? []);
+    const warned = noteTexts(years.flatMap((y) => y.warnings));
     expect(warned.filter((w) => w.includes("has no owner"))).toHaveLength(1);
   });
 
@@ -140,7 +141,7 @@ describe("per-owner RMDs through the engine", () => {
     expect(person(next!, 1)!.priorYearEndTradBalance).toBeGreaterThan(
       person(without!, 1)?.priorYearEndTradBalance ?? 0,
     );
-    const warned = ira(100000).flatMap((y) => y.warnings ?? []);
+    const warned = noteTexts(ira(100000).flatMap((y) => y.warnings));
     expect(warned.filter((w) => w.includes("has no owner"))).toEqual([]);
   });
 
@@ -171,7 +172,7 @@ describe("per-owner RMDs through the engine", () => {
     expect(person(year, 1)!.amount).toBeGreaterThan(0);
     expect(person(year, 1)!.shortfall).toBeUndefined();
     expect(year.rmdShortfallAmount).toBe(0);
-    const warned = year.warnings ?? [];
+    const warned = noteTexts(year.warnings);
     expect(warned.filter((w) => w.includes("RMD SHORTFALL"))).toEqual([]);
     const portfolioBrokerage = year.individualAccountBalances.filter(
       (a) => a.category === "brokerage" && a.parentCategory === "Portfolio",

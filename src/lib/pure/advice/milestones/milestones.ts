@@ -127,19 +127,19 @@ export function sinceLastYear(years: readonly MilestoneYear[]): {
   fromYear: number;
   netWorth: [number, number];
   liquidMultiple: [number, number] | null;
-  wealthScore: [number, number];
+  wealthScore: [number, number] | null;
 } | null {
   const now = years[years.length - 1];
   const before = [...years].reverse().find((y) => !y.isCurrent && y !== now);
   if (!now || !before) return null;
   const mult = (y: MilestoneYear) =>
-    y.grossIncome > 0 ? y.liquid / y.grossIncome : null;
-  const a = mult(before);
-  const b = mult(now);
+    y.grossIncome ? y.liquid / y.grossIncome : null;
+  const both = (a: number | null, b: number | null): [number, number] | null =>
+    a !== null && b !== null ? [a, b] : null;
   return {
     fromYear: before.year,
     netWorth: [before.netWorth, now.netWorth],
-    liquidMultiple: a !== null && b !== null ? [a, b] : null,
-    wealthScore: [before.wealthScore, now.wealthScore],
+    liquidMultiple: both(mult(before), mult(now)),
+    wealthScore: both(before.wealthScore, now.wealthScore),
   };
 }

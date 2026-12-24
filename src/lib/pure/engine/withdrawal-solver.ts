@@ -46,6 +46,7 @@ function fixedWithdrawalEstimate(
   );
   const shortfall = roundToCents(amount - deliveredOf({ W, e: evalResult }));
   const figures = {
+    priced: evalResult.priced,
     taxableSS,
     estimatedTax: evalResult.taxCost,
     estimatedPenalty: evalResult.penaltyCost,
@@ -87,14 +88,12 @@ export function estimateWithdrawalTaxCost(
 
   const targetWithdrawal = trial.W;
   const totalCost = trial.e.totalCost;
-  // Reporting only: grossUpFactor/effectiveTaxRate/grossedUpNeed come from the
-  // accepted evaluation and don't drive targetWithdrawal.
+  // Reporting only: the rate and factor read the accepted trial and don't drive the target.
   const effectiveTaxRate =
     afterTaxNeed > 0 ? totalCost / (afterTaxNeed + totalCost) : 0;
   const grossUpFactor =
     shouldGrossUp && effectiveTaxRate < 1 ? 1 / (1 - effectiveTaxRate) : 1;
-  // Without gross-up the need is withdrawn as is: short only of what the
-  // pool or the router couldn't deliver.
+  // Without gross-up, short only of what the pool or the router couldn't deliver.
   const shortfall = shouldGrossUp
     ? residualOf(trial)
     : roundToCents(afterTaxNeed - deliveredOf(trial));
@@ -105,6 +104,7 @@ export function estimateWithdrawalTaxCost(
       : targetWithdrawal;
 
   const figures = {
+    priced: trial.e.priced,
     taxableSS: trial.e.routedWithSS,
     estimatedTax: trial.e.taxCost,
     estimatedPenalty: trial.e.penaltyCost,

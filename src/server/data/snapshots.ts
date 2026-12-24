@@ -1,6 +1,7 @@
 /** Reads a portfolio snapshot with its accounts and total. */
 import { eq, desc, asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
+import { getLastSnapshotRow } from "@/server/data/snapshot-rows";
 import { toNumber } from "@/lib/utils/numbers";
 import type { Db, DbOrTx } from "@/lib/db";
 import type { TaxBucketSnapshotAccount } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
@@ -28,12 +29,7 @@ export async function getLatestSnapshot(
       .limit(1);
     snapshot = rows[0];
   } else {
-    const rows = await db
-      .select()
-      .from(schema.portfolioSnapshots)
-      .orderBy(desc(schema.portfolioSnapshots.snapshotDate))
-      .limit(1);
-    snapshot = rows[0];
+    snapshot = await getLastSnapshotRow(db);
   }
   if (!snapshot) return null;
 

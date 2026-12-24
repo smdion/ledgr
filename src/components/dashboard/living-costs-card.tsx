@@ -2,6 +2,7 @@
 
 import React, { useState, memo } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { useToday } from "@/lib/hooks/use-today";
 import { useFullYearNote } from "@/lib/hooks/use-full-year-note";
 import { Card, ProgressBar } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -90,6 +91,7 @@ function BudgetSummary({
 }
 
 function LivingCostsCardImpl() {
+  const thisYear = useToday().getFullYear();
   const fullYearNote = useFullYearNote();
   const [budgetColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
@@ -337,10 +339,7 @@ function LivingCostsCardImpl() {
   // Counted from this year's 3rd-paycheck months times the current toggle, not from the
   // materialized transactions, which miss months that passed before a rule existed.
   const { total: extraPaycheckAllocatedThisYear, noBasePay } =
-    extraPaycheckSavingsForYear(
-      extraPaycheckJobs ?? [],
-      new Date().getFullYear(),
-    );
+    extraPaycheckSavingsForYear(extraPaycheckJobs ?? [], thisYear);
   // Take-home of bonuses set to "extra spending" (their taxes and contributions
   // are in the other bars); same in both modes. Each job's Salary Profile entry
   // says where its bonus goes.
@@ -556,7 +555,7 @@ function LivingCostsCardImpl() {
       {noBasePay.length > 0 && (
         <p className="text-micro mt-1 text-amber-600">
           Extra Paycheck leaves out {noBasePay.join(", ")}: no base pay is saved
-          for its routing. Opening the routing on Savings saves one.
+          for its routing. Saving one of its rules on Savings saves one.
         </p>
       )}
       <div className="text-caption text-faint mt-2 flex gap-3">

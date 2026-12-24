@@ -10,7 +10,6 @@ import type { accumulationOverrideArraySchema } from "@/server/services/projecti
 import {
   applyAssetClassOverrides,
   loadHouseholdAssumptions,
-  withCompoundedReturn,
   type AssetClassOverride,
 } from "@/server/services/simulation/household-assumptions";
 import { assertActiveAssetClasses } from "./asset-class-overrides";
@@ -24,15 +23,14 @@ import { centreRatesFor } from "./simulation-centre";
 import { simulationEngineInput } from "./simulation-engine-input";
 import { retirementSpendingGrowth } from "@/lib/pure/engine";
 import { sumBy } from "@/lib/utils/math";
-import { toNumber } from "@/lib/utils/numbers";
-import { toSimpleTaxMode } from "@/lib/pure/tax/simple-tax-mode";
+import type { SimulationTaxMode } from "@/lib/constants/simulation-tax-modes";
+import { simulationRun } from "./simulation-run";
 import {
   prepareEngineInput,
   prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
 import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
-import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
-import { gkAnchorRangeOf } from "@/lib/pure/simulation/anchor-range";
+import { gkAnchorRangeOf, gkBandOf } from "@/lib/pure/simulation/anchor-range";
 import { glidePathDescription } from "@/lib/config/display-labels/simulation";
 import {
   hashEngineInput,
@@ -43,9 +41,10 @@ import {
 export async function computeMonteCarloProjection(
   ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
   input: {
-    numTrials: number;
+    /** Unsent: the household's saved Trials and Tax Mode (simulation-run.ts). */
+    numTrials?: number;
     seed?: number;
-    taxMode: "simple" | "advanced";
+    taxMode?: SimulationTaxMode;
     selection?: ProfileSelection;
     assetClassOverrides?: AssetClassOverride[];
     decumulationDefaults: z.output<typeof decumulationDefaultsInputSchema>;
@@ -59,7 +58,7 @@ export async function computeMonteCarloProjection(
   },
 ) {
   // The plan's payload; its growth model holds the saved changes. With no plan, the household's.
-  const { profiles, payload } = await prepareProjectionRun(ctx, {
+  const { profiles, data, payload } = await prepareProjectionRun(ctx, {
     selection: input.selection,
     snapshotId: input.snapshotId,
   });
@@ -77,7 +76,7 @@ export async function computeMonteCarloProjection(
   const {
     settings,
     age,
-    planRetirementAge,
+    planWithdrawalsStartAge,
     planEndAge,
     totalCompensation,
     accumulationExpenses,
@@ -88,12 +87,7 @@ export async function computeMonteCarloProjection(
   const engineInput = await prepareEngineInput(ctx, payload, input);
 
   const retirementBuckets = payload.simpleTaxMode.retirementBuckets;
-
-  // Simple tax mode: retirement money only, as one tax-free pot (cFIREsim-comparable).
-  const simInput =
-    input.taxMode === "simple"
-      ? toSimpleTaxMode(engineInput, payload.simpleTaxMode)
-      : engineInput;
+  const run = simulationRun(data, payload, engineInput, input);
 
   // ----- The profile's glide path and growth (services/simulation/growth-model.ts) -----
   const { growthModel: model } = payload;
@@ -104,8 +98,7 @@ export async function computeMonteCarloProjection(
     model.savedAssetOverrides,
     input.assetClassOverrides,
   );
-  const mcGlidePath = model.mix;
-  const mcCorrelations = model.correlations;
+  const { mix: mcGlidePath, correlations: mcCorrelations } = model;
   // Nothing to draw returns from: say so rather than run on 0%.
   const notConfigured = simulationNotConfigured(
     { found: model.found },
@@ -125,7 +118,7 @@ export async function computeMonteCarloProjection(
   // The run's fixed-return line always grows at the plan's own rates, whatever the trials do.
   const mcEngineInput = await simulationEngineInput(
     ctx.db,
-    simInput,
+    run.engineInput,
     mcGlidePath,
   );
   const centreRates = centreRatesFor(model)(mcEngineInput);
@@ -134,7 +127,7 @@ export async function computeMonteCarloProjection(
   // explicit seed hits cache, and an unseeded request reuses the seed already minted.
   const simulationInputHash = hashEngineInput("monteCarlo", {
     mcEngineInput,
-    numTrials: input.numTrials,
+    numTrials: run.numTrials,
     mcAssetClasses,
     mcCorrelations,
     mcGlidePath,
@@ -172,7 +165,7 @@ export async function computeMonteCarloProjection(
       simulationInputHash,
       {
         engineInput: mcEngineInput,
-        numTrials: input.numTrials,
+        numTrials: run.numTrials,
         seed: input.seed,
         assetClasses: mcAssetClasses,
         correlations: mcCorrelations,
@@ -192,7 +185,7 @@ export async function computeMonteCarloProjection(
       seed: usedSeed,
       computedAt: computedAt?.toISOString() ?? null,
       currentAge: age,
-      retirementAge: planRetirementAge,
+      retirementAge: planWithdrawalsStartAge,
       endAge: planEndAge,
       // Retirement money only: what the simulation's answers count.
       startingBalance:
@@ -210,12 +203,11 @@ export async function computeMonteCarloProjection(
           (v) => v,
         ),
       annualExpenses: accumulationExpenses,
-      // The rates, held as the engine holds them, that trials vary around (inflation risk is the spread).
-      inflationRate: clampInflationRate(mcEngineInput.inflationRate),
+      // The rates, as the engine runs them, that trials vary around (inflation risk is the spread).
+      inflationRate: mcEngineInput.inflationRate,
       spendingRaiseRate: retirementSpendingGrowth(mcEngineInput),
       spendingRaiseSet: mcEngineInput.postRetirementRaise !== undefined,
       salary: totalCompensation,
-      assetClasses: mcAssetClasses.map(withCompoundedReturn),
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
       preset: model.glidePath,
@@ -225,16 +217,16 @@ export async function computeMonteCarloProjection(
       presetDescription: glidePathDescription(model.glidePath),
       inflationRisk: effectiveInflationRisk,
       gkAnchorRange: gkAnchorRangeOf(result?.percentileBands),
-      withdrawalRate: toNumber(settings.withdrawalRate),
       withdrawalStrategy: settings.withdrawalStrategy,
+      guardrails: gkBandOf(mcEngineInput.decumulationDefaults),
       decumulationExpenseOverride: payload.retirementBudget.annualExpenses,
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,
-      taxMode: input.taxMode,
+      taxMode: run.taxMode,
       ...growthToday(model, {
         age,
         assetClasses: mcAssetClasses,
         centreRates,
-        returnRates: mcEngineInput.returnRates,
+        plan: mcEngineInput,
         overrides: input.assetClassOverrides,
       }),
       correlations: mcCorrelations,

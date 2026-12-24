@@ -4,6 +4,7 @@ import React, { useId, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { useToday } from "@/lib/hooks/use-today";
 import { AddTransactionForm } from "./add-transaction-form";
 import { PlannedTxForm, emptyTxForm } from "./types";
 import {
@@ -19,8 +20,7 @@ function txToForm(tx: PlannedTransaction): PlannedTxForm {
     amount: String(tx.amount),
     description: tx.description,
     isRecurring: tx.isRecurring,
-    recurrenceMonths:
-      tx.recurrenceMonths != null ? String(tx.recurrenceMonths) : "",
+    recurrenceMonths: String(tx.recurrenceMonths ?? ""),
   };
 }
 
@@ -56,7 +56,7 @@ export function FundTransactionList({
   updateTxPending?: boolean;
   canEdit?: boolean;
 }) {
-  const today = calendarDateOf(new Date());
+  const today = calendarDateOf(useToday());
   const upcomingCount = transactions.filter(
     (tx) => tx.transactionDate >= today,
   ).length;

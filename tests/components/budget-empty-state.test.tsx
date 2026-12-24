@@ -45,6 +45,7 @@ vi.mock("@/components/profiles/what-if/what-if-tab", () => ({
 }));
 
 import { BudgetContent } from "@/app/(dashboard)/budget/budget-content";
+import { ProfilesContent } from "@/app/(dashboard)/profiles/profiles-content";
 
 beforeEach(() => {
   resetTrpcMock();
@@ -75,7 +76,7 @@ describe("Budget page with no budget profile", () => {
 describe("Profiles page with no active budget profile", () => {
   const show = (tab: string) => {
     search = new URLSearchParams({ tab });
-    render(<BudgetContent section="profiles" />);
+    render(<ProfilesContent />);
   };
   const emptyNote = () => screen.queryByText(/No budget profile yet/);
 

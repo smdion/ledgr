@@ -4,6 +4,7 @@ import type {
   ViewAwareTotals,
 } from "@/lib/pure/contributions/view-metrics";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import type { TaxSideMoney } from "./tax-side-money";
 
 export type AccountTypeSnapshot = {
   accountType: string; // display label (e.g. '401k', 'ESPP', 'Long Term Brokerage')
@@ -21,8 +22,7 @@ export type AccountTypeSnapshot = {
   capMessages: string[];
   employeeContrib: number;
   employerMatch: number;
-  /** The full match at the plan's cap — employerMatch when nothing is left
-   *  on the table (FOO step 2). */
+  /** The full match at the plan's cap: employerMatch when nothing is left on the table (FOO step 2). */
   employerMatchAvailable: number;
   totalContrib: number; // employee + employer (toward limit where applicable)
   views: Record<ViewMode, AccountViewMetrics>;
@@ -32,20 +32,11 @@ export type AccountTypeSnapshot = {
   /** The percent of pay (whole number) that gets the full employer match;
    *  null when the match doesn't depend on the contribution rate. */
   fullMatchPctOfSalary: number | null;
-  /** True pre-tax (Traditional) contributions only — hsa/afterTax are NOT
-   *  folded in here; see afterTaxContrib/hsaContrib below. */
-  tradContrib: number;
-  taxFreeContrib: number; // Roth
-  /** Taxable/brokerage contributions (taxTreatment: "after_tax"). */
-  afterTaxContrib: number;
-  /** HSA contributions (taxTreatment: "hsa"), never folded into tradContrib. */
-  hsaContrib: number;
-  /** Contributions not deducted from the paycheck (IRA, manually-funded brokerage/HSA), resolved
-   *  like buildContribAccounts' isPayrollDeducted. Not tax treatment: a Roth 401k is post-tax
-   *  but payroll-deducted, so it is not here. */
+  taxSides: Record<ViewMode, TaxSideMoney>; // each view's own money by tax side
+  /** Contributions not deducted from the paycheck (IRA, manually-funded brokerage/HSA), as
+   *  buildContribAccounts' isPayrollDeducted. Not tax treatment: a Roth 401k is not here. */
   nonPayrollContrib: number;
-  /** The complement of nonPayrollContrib — deducted from the paycheck
-   *  before net pay is computed, regardless of tax treatment. */
+  /** The complement of nonPayrollContrib: taken from the paycheck, whatever its tax treatment. */
   payrollDeductedContrib: number;
   bonusContrib: number; // estimated 401k from bonus
   isJoint: boolean;
@@ -55,6 +46,8 @@ export type AccountTypeSnapshot = {
   /** The tracked (Performance) accounts this row's contributions feed — joins it to live status. */
   performanceAccountIds: number[];
   allocationPriority: number; // overflow routing priority (lower = higher priority)
+  /** Only on an ended job's line (addEndedJobLines), which plans $0. */
+  endedJob?: true;
   priorYear?: {
     amount: number; // total designated for prior tax year across this type's groups
     limit: number; // prior year's IRS limit
@@ -66,7 +59,7 @@ export type AccountTypeSnapshot = {
 /** Per-raw-contrib computed data: consumers (the Paycheck page) read it, not re-deriving it. */
 export type PerContributionData = {
   contribId: number;
-  annualAmount: number;
+  annualAmount: number; // employee money, the bonus check's included
   employerMatchAnnual: number;
   limit: number; // resolved IRS limit (with coverage variant + catchup)
   siblingAnnualTotal: number; // the person's other rows in the limit group, plus others' money on a shared limit
@@ -80,9 +73,9 @@ export type PerContributionData = {
 
 export type PersonSnapshot = {
   person: { id: number; name: string };
-  salary: number;
+  salary: number | null; // null, as totalCompensation: the person's job has no pay recorded
   /** This tax year's pay: the job's salary and bonus on its checks this year (payByView's `yearPay`). */
-  totalCompensation: number;
+  totalCompensation: number | null;
   bonusGross: number;
   periodsPerYear: number;
   checksThisYear: number; // the checks the job pays this tax year: the per-paycheck divisor

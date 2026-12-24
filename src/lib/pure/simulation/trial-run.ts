@@ -1,11 +1,12 @@
 /** The Simulation's trials: each one's draws, its engine run and what it records. */
 import { planEndAge } from "@/lib/pure/household/household-timeline";
+import { closingPriceLevels } from "./run-prices";
 import { assessPlan, type PlanFailureReason } from "../retirement/plan-outcome";
 import { calculateProjection } from "../engine";
 import { runPhases, stabilityReading, yearRatio } from "./stability-reading";
 import { runInflationPath } from "../engine/inflation-path";
 import { createPRNG, sampleNormalMeanStd } from "./random";
-import { trialYearReturn } from "./return-centre";
+import { trialYearDraws, trialYearReturns } from "./return-centre";
 import { deepestCut } from "./spending-cuts";
 import type { TrialRange, TrialSetup } from "./monte-carlo.types";
 import type { ProjectionInput } from "../engine/types";
@@ -40,7 +41,6 @@ export function runTrials(
     engineInput,
   );
   const numDecumulationYears = phases.spending.length;
-  const stratRatiosByDecumulationYear = perYear(numDecumulationYears);
   const budgetRatiosByDecumulationYear = perYear(numDecumulationYears);
 
   const terminalBalances: number[] = [];
@@ -61,7 +61,6 @@ export function runTrials(
   };
   const sustainableWithdrawals: number[] = [];
   const sustainableWithdrawalsPV: number[] = [];
-  let spendingStableCount = 0;
   let budgetStableCount = 0;
 
   // Each trial's draws and price level by year, for the assumptions on the bands.
@@ -86,15 +85,8 @@ export function runTrials(
     }
     const rng = createPRNG(setup.seed + trial);
 
-    // Generate randomized return rates for this trial
-    const trialReturnRates: { label: string; rate: number }[] = [];
-    for (let yearIndex = 0; yearIndex < numYears; yearIndex++) {
-      const age = startAge + yearIndex;
-      const annualReturn = trialYearReturn(rng, setup, yearIndex, age);
-
-      trialReturnRates.push({ label: `Age ${age}`, rate: annualReturn });
-      returnsByYear[yearIndex]!.push(annualReturn);
-    }
+    // This trial's draws above inflation; its inflation goes on below.
+    const draws = trialYearDraws(rng, setup, numYears);
 
     // Optional inflation risk: one shock per year around the household's inflation (the engine
     // reads the same path; here only its price levels). No spread = the plan's exact rates.
@@ -111,10 +103,9 @@ export function runTrials(
         postRetirementRaise: engineInput.postRetirementRaise,
       },
     );
-    // Today's dollars: deflated by the inflation this trial ran with (the general
-    // rate each year), so a hot trial reads poorer than a cool one, same balance.
-    const todayDeflator = (yearIndex: number) =>
-      trialInflation.growth(yearIndex);
+    // Today's dollars by this trial's own inflation, so a hot trial reads poorer than a cool one.
+    const todayDeflator = trialInflation.growth;
+    const closingDeflator = closingPriceLevels(todayDeflator, engineInput);
     if (inflationShocks)
       for (let yearIndex = 0; yearIndex < numYears; yearIndex++) {
         priceLevelsByYear[yearIndex]!.push(todayDeflator(yearIndex));
@@ -123,6 +114,10 @@ export function runTrials(
           raisesByYear[yearIndex]!.push(trialInflation.postRate(yearIndex));
       }
     const pvDeflator = todayDeflator(phases.sustainableIndex);
+    const trialReturnRates = trialYearReturns(setup, draws, (i) =>
+      trialInflation.rate(i + 1),
+    );
+    trialReturnRates.forEach((r, i) => returnsByYear[i]!.push(r.rate));
 
     // Build modified engine input for this trial.
     const trialInput: ProjectionInput = {
@@ -143,7 +138,7 @@ export function runTrials(
       const balance = result.projectionByYear[yearIndex]!.retirementBalance;
       balancesByYear[yearIndex]!.push(roundToCents(balance));
       balancesTodayByYear[yearIndex]!.push(
-        roundToCents(balance / todayDeflator(yearIndex)),
+        roundToCents(balance / closingDeflator(yearIndex)),
       );
     }
 
@@ -152,7 +147,7 @@ export function runTrials(
     terminalBalances.push(roundToCents(lastYear?.retirementBalance ?? 0));
     terminalBalancesToday.push(
       roundToCents(
-        (lastYear?.retirementBalance ?? 0) / todayDeflator(lastIndex),
+        (lastYear?.retirementBalance ?? 0) / closingDeflator(lastIndex),
       ),
     );
 
@@ -181,29 +176,23 @@ export function runTrials(
     if (result.strategyAnchorRate !== null)
       gkAnchorRates.push(result.strategyAnchorRate);
     // Spending stability: each year that spends, as a rate a year (stabilityReading, shared with
-    // the chart). Strategy: the draw against the strategy's own target for the year.
+    // the chart).
     const readings = stabilityReading(result.projectionByYear);
     if (readings.length > 0) {
-      // Each year's ratio (yearRatio) feeds both the trial's verdict and the chart's bands.
-      // Budget: delivered spending against the year's real budget (budgetOnlyExpenses, never
-      // changed by a strategy's guardrails); a year that went short reads what it delivered.
-      const stratRatios = readings.map((entry) =>
-        yearRatio(entry.draw, entry.target, entry.unfunded),
-      );
+      // Each year's ratio (yearRatio) feeds both the trial's verdict and the chart's bands:
+      // delivered spending against the year's real budget (budgetOnlyExpenses, never changed
+      // by a strategy's guardrails). A year that went short reads what it delivered.
       const budgetRatios = readings.map((entry) =>
-        yearRatio(entry.spending, entry.budget, false),
+        yearRatio(entry.spending, entry.budget),
       );
       const holds = (r: number) => r >= SIMULATION_SPENDING_STABILITY_THRESHOLD;
-      if (stratRatios.every(holds)) spendingStableCount++;
       if (budgetRatios.every(holds)) budgetStableCount++;
       deepestCuts.push(deepestCut(readings));
-      stratRatios.slice(0, numDecumulationYears).forEach((ratio, di) => {
-        stratRatiosByDecumulationYear[di]!.push(ratio);
-        budgetRatiosByDecumulationYear[di]!.push(budgetRatios[di]!);
+      budgetRatios.slice(0, numDecumulationYears).forEach((ratio, di) => {
+        budgetRatiosByDecumulationYear[di]!.push(ratio);
       });
     } else {
-      spendingStableCount++; // no decumulation = vacuously stable
-      budgetStableCount++;
+      budgetStableCount++; // no decumulation = vacuously stable
     }
 
     // Sustainable withdrawal (nominal and present value)
@@ -221,7 +210,6 @@ export function runTrials(
     balancesByYear,
     balancesTodayByYear,
     numDecumulationYears,
-    stratRatiosByDecumulationYear,
     budgetRatiosByDecumulationYear,
     terminalBalances,
     terminalBalancesToday,
@@ -232,7 +220,6 @@ export function runTrials(
     failureReasonCounts,
     sustainableWithdrawals,
     sustainableWithdrawalsPV,
-    spendingStableCount,
     budgetStableCount,
     deepestCuts,
     gkAnchorRates,

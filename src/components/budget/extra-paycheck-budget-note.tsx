@@ -13,6 +13,7 @@ import {
   isExtraPaycheckBudgetMode,
 } from "@/lib/pure/paycheck/extra-paycheck-months";
 import { currentMonthKey } from "@/lib/utils/date-keys";
+import { useToday } from "@/lib/hooks/use-today";
 
 const HORIZON_MONTHS = 12;
 
@@ -24,9 +25,9 @@ function fmtMonth(mk: string): string {
 export function ExtraPaycheckBudgetNote() {
   const { data: jobs } = trpc.savings.extraPaycheckRouting.list.useQuery();
 
-  if (!jobs || jobs.length === 0) return null;
+  const thisMonthKey = currentMonthKey(useToday());
 
-  const thisMonthKey = currentMonthKey(new Date());
+  if (!jobs || jobs.length === 0) return null;
 
   const entries = jobs
     .filter((j) => j.payPeriod === "biweekly" && j.anchorPayDate)
@@ -38,6 +39,7 @@ export function ExtraPaycheckBudgetNote() {
         j.payPeriod!,
         thisMonthKey,
         HORIZON_MONTHS,
+        j,
       );
       return {
         jobId: j.id,

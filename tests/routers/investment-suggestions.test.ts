@@ -6,7 +6,16 @@
  */
 import "./setup-mocks";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
-import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  beforeEach,
+  afterEach,
+  vi,
+} from "vitest";
 import { eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import {
@@ -235,6 +244,12 @@ describe("investment suggestions", () => {
       .run();
   });
   afterAll(() => ctx.cleanup());
+  // A fill gives an ending balance only while its year is running.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-19T12:00:00"));
+  });
+  afterEach(() => vi.useRealTimers());
 
   it("adds what came in since the last update onto each Performance row", async () => {
     const s = await ctx.caller.investments.listPerformanceSuggestions({

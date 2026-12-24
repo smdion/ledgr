@@ -6,7 +6,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
-import { Badge } from "@/components/ui/badge";
+import { YearBadge } from "@/components/historical/year-badge";
 import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
@@ -29,6 +29,7 @@ import {
   ACCOUNT_TYPE_CONFIG,
 } from "@/lib/config/account-types";
 import Link from "next/link";
+import { WarningBox } from "@/components/ui/warning-lines";
 import {
   ColHeader,
   StickyLeftHeader,
@@ -43,13 +44,15 @@ import {
   changeColor,
 } from "@/components/historical/cells";
 import type { HIItem, OAItem } from "@/components/historical/cells";
+import { PayCells, type PayEditing } from "@/components/historical/pay-cells";
+import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import {
   withNetWorthChanges,
   type NetWorthChange,
 } from "@/lib/pure/net-worth/year-end-change";
 
-// All possible portfolio breakdown columns from config
 const ALL_portfolioBreakdownCols = getAllCategories().map((cat) => ({
   key: cat,
   label: ACCOUNT_TYPE_CONFIG[cat].displayLabel,
@@ -85,12 +88,8 @@ export function HistoricalContent() {
   const targeting = useYearEndTargetingInput();
   const summary = trpc.historical.computeSummary.useQuery(targeting);
   const { data } = summary;
-  const utils = trpc.useUtils();
 
-  const invalidateAll = () => {
-    utils.historical.invalidate();
-    utils.netWorth.invalidate();
-  };
+  const invalidateAll = useInvalidateYearEnd();
 
   const updateMutation = trpc.historical.update.useMutation({
     onSuccess: invalidateAll,
@@ -98,9 +97,7 @@ export function HistoricalContent() {
   const upsertNoteMutation = trpc.historical.upsertNote.useMutation({
     onSuccess: invalidateAll,
   });
-  // Salary/bonus are direct per-person-per-year facts (historical_salaries)
-  // — a job has no salary/bonus of its own, so these are NOT net_worth_annual
-  // fields and need their own mutation (see historical.upsertSalary).
+  // Each person's salary and bonus for a year have their own table.
   const upsertSalaryMutation = trpc.historical.upsertSalary.useMutation({
     onSuccess: invalidateAll,
   });
@@ -108,11 +105,7 @@ export function HistoricalContent() {
   const toggleGroup = (group: ColumnGroup) => {
     setHiddenGroups((prev) => {
       const next = new Set(prev);
-      if (next.has(group)) {
-        next.delete(group);
-      } else {
-        next.add(group);
-      }
+      if (!next.delete(group)) next.add(group);
       return next;
     });
   };
@@ -132,25 +125,37 @@ export function HistoricalContent() {
     );
   }
 
+  const payEditing: PayEditing = {
+    personIdByName: data?.personIdByName ?? {},
+    notes: data?.notes ?? {},
+    onSavePay: (personId, year, pay) =>
+      upsertSalaryMutation.mutate({ personId, year, ...pay }),
+    onUpsertNote: (year, field, note) =>
+      upsertNoteMutation.mutate({ year, field, note }),
+    isSaving:
+      updateMutation.isPending ||
+      upsertNoteMutation.isPending ||
+      upsertSalaryMutation.isPending,
+  };
   if (!data || data.history.length === 0) {
     return (
       <div>
         <PageHeader title="Historical" />
         <EmptyState
           message="No historical data available yet."
-          hint="Add portfolio snapshots and finalize year-end performance to build history."
+          hint="Add portfolio snapshots and close a year on the Performance page to build history."
         />
       </div>
     );
   }
 
-  const { history, notes, personIdByName } = data;
+  const { history } = data;
   const sorted = withNetWorthChanges(history).sort((a, b) => b.year - a.year);
   const latest = sorted[0]!;
   const earliest = sorted[sorted.length - 1]!;
   const totalGrowth = earliest.changeToLatest;
   const peopleNames = Array.from(
-    new Set(history.flatMap((h) => Object.keys(h.salaries))),
+    new Set(history.flatMap((h) => Object.keys(h.salaryDetails))),
   );
 
   return (
@@ -167,13 +172,14 @@ export function HistoricalContent() {
           {showJobHistory ? "Hide" : "Show"} Job History
         </button>
       </PageHeader>
-
+      <StoredDataNotes notes={data.payNotes} />
       {showJobHistory && (
         <Card title="Job History" className="mb-6">
           <JobsSettings />
         </Card>
       )}
 
+      <WarningBox warnings={data.warnings} className="mb-6" />
       {/* Summary cards */}
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card
@@ -210,7 +216,7 @@ export function HistoricalContent() {
           title={
             <>
               Years Tracked{" "}
-              <HelpTip text="Number of year-end snapshots recorded, including the current year if in progress" />
+              <HelpTip text="Number of years in the table below, including the current year and a year not closed yet" />
             </>
           }
         >
@@ -245,24 +251,9 @@ export function HistoricalContent() {
         <HistoricalTable
           rows={sorted}
           peopleNames={peopleNames}
-          personIdByName={personIdByName}
           hiddenGroups={hiddenGroups}
-          notes={notes}
           onSave={(year, fields) => updateMutation.mutate({ year, fields })}
-          onSaveSalary={(personId, year, salary) =>
-            upsertSalaryMutation.mutate({ personId, year, salary })
-          }
-          onSaveBonus={(personId, year, bonus) =>
-            upsertSalaryMutation.mutate({ personId, year, bonus })
-          }
-          onUpsertNote={(year, field, note) =>
-            upsertNoteMutation.mutate({ year, field, note })
-          }
-          isSaving={
-            updateMutation.isPending ||
-            upsertNoteMutation.isPending ||
-            upsertSalaryMutation.isPending
-          }
+          payEditing={payEditing}
         />
       </Card>
     </div>
@@ -276,6 +267,8 @@ export function HistoricalContent() {
 type HistoricalRow = {
   year: number;
   isCurrent: boolean;
+  /** The year that just ended, until it is closed. */
+  notClosed?: true;
   netWorth: number;
   portfolioTotal: number;
   portfolioByType: Record<string, number>;
@@ -304,13 +297,12 @@ type HistoricalRow = {
   otherAssetItems: OAItem[];
   mortgageBalance: number;
   otherLiabilities: number;
-  grossIncome: number;
-  combinedAgi: number;
+  grossIncome: number | null;
+  combinedAgi: number | null;
   ssaEarnings: number | null;
   effectiveTaxRate: number | null;
   taxesPaid: number | null;
   propertyTaxes: number | null;
-  salaries: Record<string, number>;
   salaryDetails: Record<string, { base: number; bonus: number; total: number }>;
 };
 
@@ -343,26 +335,17 @@ function ColumnGroupLink({ href, title }: { href: string; title: string }) {
 function HistoricalTable({
   rows,
   peopleNames,
-  personIdByName,
   hiddenGroups,
-  notes,
   onSave,
-  onSaveSalary,
-  onSaveBonus,
-  onUpsertNote,
-  isSaving,
+  payEditing,
 }: {
   rows: (HistoricalRow & NetWorthChange)[];
   peopleNames: string[];
-  personIdByName: Record<string, number>;
   hiddenGroups: Set<ColumnGroup>;
-  notes: Record<string, string>;
-  onSave: (year: number, fields: Record<string, number>) => void;
-  onSaveSalary: (personId: number, year: number, salary: number) => void;
-  onSaveBonus: (personId: number, year: number, bonus: number) => void;
-  onUpsertNote: (year: number, field: string, note: string) => void;
-  isSaving: boolean;
+  onSave: (year: number, fields: Record<string, number | null>) => void;
+  payEditing: PayEditing;
 }) {
+  const { notes, onUpsertNote, isSaving } = payEditing;
   const showNW = !hiddenGroups.has("netWorth");
   const showPerf = !hiddenGroups.has("performance");
   const showPortfolio = !hiddenGroups.has("portfolio");
@@ -571,8 +554,8 @@ function HistoricalTable({
         </thead>
         <tbody>
           {rows.map((row) => {
-            const dollarChange = row.change;
-            const percentChange = row.changePercent;
+            const { change: dollarChange, changePercent: percentChange } = row;
+            const readOnly = row.isCurrent || row.notClosed === true;
             return (
               <tr
                 key={row.year}
@@ -583,11 +566,7 @@ function HistoricalTable({
                 {/* Year — sticky left */}
                 <StickyLeftCell offset={0} borderRight>
                   <span className="font-medium">{row.year}</span>
-                  {row.isCurrent && (
-                    <Badge color="blue" size="sm" className="ml-1">
-                      YTD
-                    </Badge>
-                  )}
+                  <YearBadge {...row} />
                 </StickyLeftCell>
                 {/* Net Worth group — scrollable, toggleable */}
                 {showNW && (
@@ -598,7 +577,7 @@ function HistoricalTable({
                         field="netWorth"
                         notes={notes}
                         onUpsertNote={onUpsertNote}
-                        isCurrent={row.isCurrent}
+                        isCurrent={readOnly}
                       >
                         <Tooltip
                           side="bottom"
@@ -755,7 +734,7 @@ function HistoricalTable({
                       type="homeImprovement"
                       notes={notes}
                       onUpsertNote={onUpsertNote}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                     />
                     <ReadOnlyLineItemCell
                       value={row.otherAssets}
@@ -770,7 +749,7 @@ function HistoricalTable({
                       type="otherAsset"
                       notes={notes}
                       onUpsertNote={onUpsertNote}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                     />
                   </>
                 )}
@@ -782,7 +761,7 @@ function HistoricalTable({
                       value={row.otherLiabilities}
                       field="otherLiabilities"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       isSaving={isSaving}
                       red
@@ -792,15 +771,15 @@ function HistoricalTable({
                     />
                   </>
                 )}
-                {/* Income & Tax */}
                 {showIncome && (
                   <>
                     <EditableCell
                       value={row.grossIncome}
                       field="grossIncome"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
+                      onClear={() => onSave(row.year, { grossIncome: null })}
                       isSaving={isSaving}
                       border
                       notes={notes}
@@ -818,7 +797,7 @@ function HistoricalTable({
                       value={row.combinedAgi}
                       field="combinedAgi"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       isSaving={isSaving}
                       notes={notes}
@@ -829,7 +808,7 @@ function HistoricalTable({
                       value={row.ssaEarnings}
                       field="ssaEarnings"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       isSaving={isSaving}
                       notes={notes}
@@ -840,7 +819,7 @@ function HistoricalTable({
                       value={row.taxesPaid}
                       field="taxesPaid"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       isSaving={isSaving}
                       red
@@ -852,7 +831,7 @@ function HistoricalTable({
                       value={row.effectiveTaxRate}
                       field="effectiveTaxRate"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       isSaving={isSaving}
                       notes={notes}
@@ -862,7 +841,7 @@ function HistoricalTable({
                       value={row.propertyTaxes}
                       field="propertyTaxes"
                       year={row.year}
-                      isCurrent={row.isCurrent}
+                      isCurrent={readOnly}
                       onSave={onSave}
                       isSaving={isSaving}
                       red
@@ -872,55 +851,15 @@ function HistoricalTable({
                     />
                   </>
                 )}
-                {/* Salary: editing writes a historical_salaries row for that
-                    person/year; the current year stays read-only (isCurrent). */}
-                {showSalary &&
-                  peopleNames.map((name, index) => {
-                    const personId = personIdByName[name];
-                    return (
-                      <EditableCell
-                        key={`salary-${name}`}
-                        value={row.salaries[name] ?? null}
-                        field="salary"
-                        year={row.year}
-                        isCurrent={row.isCurrent}
-                        onSave={(year, fields) => {
-                          if (personId == null || fields.salary === undefined)
-                            return;
-                          onSaveSalary(personId, year, fields.salary);
-                        }}
-                        isSaving={isSaving}
-                        border={index === 0}
-                        notes={notes}
-                        onUpsertNote={onUpsertNote}
-                      />
-                    );
-                  })}
-                {/* Gross Bonus — writes the same direct historical_salaries
-                    row's bonus field. The current year auto-fills from the
-                    active Salary Profile until a real bonus is recorded. */}
-                {showSalary &&
-                  peopleNames.map((name, index) => {
-                    const personId = personIdByName[name];
-                    return (
-                      <EditableCell
-                        key={`bonus-${name}`}
-                        value={row.salaryDetails[name]?.bonus ?? null}
-                        field="bonus"
-                        year={row.year}
-                        isCurrent={row.isCurrent}
-                        onSave={(year, fields) => {
-                          if (personId == null || fields.bonus === undefined)
-                            return;
-                          onSaveBonus(personId, year, fields.bonus);
-                        }}
-                        isSaving={isSaving}
-                        border={index === 0}
-                        notes={notes}
-                        onUpsertNote={onUpsertNote}
-                      />
-                    );
-                  })}
+                {showSalary && (
+                  <PayCells
+                    names={peopleNames}
+                    year={row.year}
+                    isCurrent={readOnly}
+                    details={row.salaryDetails}
+                    {...payEditing}
+                  />
+                )}
               </tr>
             );
           })}

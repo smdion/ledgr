@@ -11,6 +11,7 @@ import {
 import { GoalProjection } from "./types";
 import { monthKey } from "@/lib/pure/savings/savings-projection";
 import { FUND_COLORS } from "@/lib/utils/colors";
+import { roundToCents } from "@/lib/utils/math";
 import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
 import {
   goalFundingAfterEdit,
@@ -69,11 +70,10 @@ function DefaultContributionCell({
 
   // Already-funded funds show a special indicator instead of editable $0
   const isFunded = isGoalMet(gp);
-
   const startEdit = (field: "dollar" | "percent") => {
     setEditing(field);
     setTyped(null);
-    setDollarValue(String(Math.round(gp.monthlyAllocation)));
+    setDollarValue(String(roundToCents(gp.monthlyAllocation)));
     setPercentValue(share === null ? "" : share.toFixed(1));
   };
 
@@ -83,7 +83,7 @@ function DefaultContributionCell({
     const funding = edited(field, val)?.funding;
     if (!funding) return;
     if (field === "percent")
-      setDollarValue(String(Math.round(funding.monthlyContribution)));
+      setDollarValue(String(roundToCents(funding.monthlyContribution)));
     else setPercentValue(funding.allocationPercent?.toFixed(1) ?? "");
   };
 

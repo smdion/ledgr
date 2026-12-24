@@ -1,13 +1,13 @@
 "use client";
 
-/** Financial tools page (Relocation calculator): owns queries, mutations and
- *  state; sub-sections live in `src/components/tools/relocation/`. */
+/** The Relocation calculator's page: owns queries, mutations and state; sections are in `components/tools/relocation/`. */
 
 import { useState, useMemo, useCallback } from "react";
 import { skipToken } from "@tanstack/react-query";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { useToday } from "@/lib/hooks/use-today";
 import { calendarYear } from "@/lib/utils/date";
 import { planYear } from "@/lib/utils/plan-year";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
@@ -41,12 +41,13 @@ import {
 } from "@/lib/constants";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { useCurrentArmColumn } from "./use-current-arm-column";
-import { useRelocationArmColumn } from "./use-relocation-arm-column";
+import { useRelocationArmBudget } from "./use-relocation-arm-budget";
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 
 export function ToolsContent() {
   const user = useUser();
+  const currentYear = useToday().getFullYear();
   const [relocCurrentProfileId, setRelocCurrentProfileId] = useState<
     number | null
   >(null);
@@ -56,7 +57,10 @@ export function ToolsContent() {
   >(null);
   const [relocTargetCol, setRelocTargetCol] = useState<number | null>(null);
   const [relocCurrentOverride, setRelocCurrentOverride] = useState<string>("");
-  const [relocTargetOverride, setRelocTargetOverride] = useState<string>("");
+  // Null: not picked. An empty string is a cleared amount, so the column applies.
+  const [relocTargetOverride, setRelocTargetOverride] = useState<string | null>(
+    null,
+  );
   const [relocYearAdjustments, setRelocYearAdjustments] = useState<
     YearAdjustmentRow[]
   >([]);
@@ -65,7 +69,7 @@ export function ToolsContent() {
     "manual",
   );
   const [relocAdjForm, setRelocAdjForm] = useState<RelocAdjFormState>({
-    year: String(new Date().getFullYear() + 2),
+    year: String(currentYear + 2),
     monthlyExpenses: "",
     profileId: "",
     budgetColumn: "0",
@@ -77,7 +81,7 @@ export function ToolsContent() {
   const [purchaseForm, setPurchaseForm] = useState<PurchaseFormState>({
     name: "",
     purchasePrice: "",
-    purchaseYear: String(new Date().getFullYear() + 1),
+    purchaseYear: String(currentYear + 1),
     financed: false,
     downPaymentPercent: String(DEFAULT_LOAN_DOWN_PAYMENT_PERCENT),
     loanRate: String(DEFAULT_LOAN_RATE),
@@ -86,7 +90,6 @@ export function ToolsContent() {
     saleProceeds: "",
   });
 
-  // Contribution profile selectors (null until picked: the first profile is pre-selected below)
   const [
     relocCurrentContributionProfileId,
     setRelocCurrentContributionProfileId,
@@ -127,17 +130,18 @@ export function ToolsContent() {
     relocProfiles.find((p) => p.isActive)?.id ?? relocProfiles[0]?.id;
   const effectiveCurrentProfileId =
     relocCurrentProfileId ?? relocDefaultProfileId;
-  const effectiveTargetProfileId =
-    relocTargetProfileId ?? relocDefaultProfileId;
   const currentArmColumn = useCurrentArmColumn(
     relocProfiles.find((p) => p.id === effectiveCurrentProfileId),
     relocCurrentCol,
   );
-  const relocationArmColumn = useRelocationArmColumn(
-    relocProfiles.find((p) => p.id === effectiveTargetProfileId),
+  const relocationArm = useRelocationArmBudget(
     relocProfiles,
+    relocDefaultProfileId,
+    relocTargetProfileId,
     relocTargetCol,
+    relocTargetOverride,
   );
+  const relocationArmInput = relocationArm.input;
 
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
   const contributionProfiles = contributionProfilesQuery.data ?? [];
@@ -182,9 +186,8 @@ export function ToolsContent() {
   const relocInput = useMemo(
     () =>
       effectiveCurrentProfileId === undefined ||
-      effectiveTargetProfileId === undefined ||
       currentArmColumn === null ||
-      relocationArmColumn === null
+      relocationArmInput === null
         ? null
         : {
             currentProfileId: effectiveCurrentProfileId,
@@ -192,11 +195,7 @@ export function ToolsContent() {
             currentExpenseOverride: relocCurrentOverride
               ? parseFloat(relocCurrentOverride)
               : null,
-            relocationProfileId: effectiveTargetProfileId,
-            relocationBudgetColumn: relocationArmColumn,
-            relocationExpenseOverride: relocTargetOverride
-              ? parseFloat(relocTargetOverride)
-              : null,
+            ...relocationArmInput,
             yearAdjustments: relocYearAdjustments,
             contributionOverrides: [] as never[],
             largePurchases: relocLargePurchases,
@@ -209,9 +208,7 @@ export function ToolsContent() {
       effectiveCurrentProfileId,
       currentArmColumn,
       relocCurrentOverride,
-      effectiveTargetProfileId,
-      relocationArmColumn,
-      relocTargetOverride,
+      relocationArmInput,
       relocYearAdjustments,
       relocLargePurchases,
       effectiveCurrentContributionProfileId,
@@ -357,10 +354,10 @@ export function ToolsContent() {
           setSaveScenarioName={setSaveScenarioName}
           onSaveDialogSubmit={handleSaveDialogSubmit}
         />
-        {relocQuery.data?.budgetInfo && relocInput ? (
+        {relocQuery.data?.scenarios && relocInput ? (
           <div className="space-y-4">
             <RelocationBudgetSelectors
-              budgetInfo={relocQuery.data.budgetInfo}
+              scenarios={relocQuery.data.scenarios}
               effectiveCurrentProfileId={relocInput.currentProfileId}
               setRelocCurrentProfileId={setRelocCurrentProfileId}
               relocCurrentCol={relocInput.currentBudgetColumn}
@@ -371,7 +368,7 @@ export function ToolsContent() {
               setRelocTargetProfileId={setRelocTargetProfileId}
               relocTargetCol={relocInput.relocationBudgetColumn}
               setRelocTargetCol={setRelocTargetCol}
-              relocTargetOverride={relocTargetOverride}
+              relocTargetOverride={relocationArm.customAmount}
               setRelocTargetOverride={setRelocTargetOverride}
               contributionProfiles={contributionProfiles}
               effectiveCurrentContributionProfileId={
@@ -385,10 +382,6 @@ export function ToolsContent() {
               }
               setRelocTargetContributionProfileId={
                 setRelocTargetContributionProfileId
-              }
-              currentContribProfile={relocQuery.data.currentContribProfile}
-              relocationContribProfile={
-                relocQuery.data.relocationContribProfile
               }
             />
 
@@ -411,7 +404,7 @@ export function ToolsContent() {
                     : "—"
                 }
                 value={relocMoveYearInput}
-                min={new Date().getFullYear()}
+                min={currentYear}
                 max={2100}
                 onChange={(e) => {
                   const raw = e.target.value;
@@ -463,7 +456,7 @@ export function ToolsContent() {
             />
 
             <RelocationYearAdjustments
-              budgetInfo={relocQuery.data.budgetInfo}
+              profiles={relocQuery.data.scenarios.relocation.budgetProfiles}
               relocYearAdjustments={relocYearAdjustments}
               setRelocYearAdjustments={setRelocYearAdjustments}
               relocAdjMode={relocAdjMode}

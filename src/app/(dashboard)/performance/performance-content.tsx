@@ -1,71 +1,49 @@
 "use client";
 
-/** Performance page client content: time-weighted returns across accounts and
- *  periods. performance/page.tsx prefetches its queries. */
+/** Performance page content; performance/page.tsx prefetches its queries. */
 
 import React, { useState } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
+import { useToday } from "@/lib/hooks/use-today";
 import { useUser, hasPermission } from "@/lib/context/user-context";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
-import {
-  accountDisplayName,
-  formatCurrency,
-  formatDate,
-} from "@/lib/utils/format";
-import {
-  findBasisGaps,
-  findMissingCostBasis,
-} from "@/lib/pure/accounts/basis-consistency";
+import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
+import { formatDate } from "@/lib/utils/format";
 import { parseBasisEditField } from "@/components/performance/basis-cell";
-import {
-  PERF_CATEGORY_ALL,
-  accountTypeToPerformanceCategory,
-} from "@/lib/config/display-labels";
+import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { PageHeader } from "@/components/ui/page-header";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HelpTip } from "@/components/ui/help-tip";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
-import { sumBy } from "@/lib/utils/math";
+import { closeYearHelp } from "@/lib/config/close-year-words";
+import { CloseYearWindow } from "@/components/performance/close-year-window";
 import { RealizedVsAssumedCard } from "@/components/performance/realized-vs-assumed-card";
 import { LifetimeSummaryCards } from "@/components/performance/lifetime-summary-cards";
-import { CategoryTabs, TabGroup } from "@/components/performance/category-tabs";
+import { CategoryTabs } from "@/components/performance/category-tabs";
 import { PerformanceTable } from "@/components/performance/performance-table";
-import {
-  finalizableRows,
-  FinalizeYearModal,
-} from "@/components/performance/finalize-year-modal";
 import { AccountNotesDialog } from "@/components/performance/account-notes-dialog";
 import { PastYearEditDialog } from "@/components/performance/past-year-edit-dialog";
 import { UpdatePerformanceForm } from "@/components/performance/update-performance-form";
 import { UpdateBasisForm } from "@/components/performance/update-basis-form";
-import { AccountPicker } from "@/components/performance/account-picker";
-import {
-  YearRangePicker,
-  type YearRange,
-} from "@/components/performance/year-range-picker";
-import { FilteredSummary } from "@/components/performance/filtered-summary";
-import { selectedAccountIdsFrom } from "@/lib/pure/investments/selected-account-ids";
-import { FilteredAccountTable } from "@/components/performance/filtered-account-table";
 import type {
   AnnualRow,
   AccountRow,
   MasterAccount,
   EditingCell,
 } from "@/components/performance/types";
-import {
-  aggregateAccountsByYear,
-  chainReturns,
-  type AccountRowLike,
-} from "@/lib/pure/investments/returns";
-import { linkableRollupReturn } from "@/lib/pure/investments/return-capital";
-import { isRetirementMoney } from "@/lib/config/account-types";
 import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
+import {
+  FilteredPerformance,
+  usePerformanceFilter,
+} from "./filtered-performance";
+import { PerformanceWarnings } from "./performance-warnings";
 
 export function PerformanceContent() {
+  const nowYear = useToday().getFullYear();
   const user = useUser();
   const canEdit = hasPermission(user, "performance");
   const performance = trpc.performance.computeSummary.useQuery();
@@ -74,12 +52,12 @@ export function PerformanceContent() {
   const utils = trpc.useUtils();
   const [activeCategory, setActiveCategory] = useState(PERF_CATEGORY_ALL);
   const [expandedYears, setExpandedYears] = useState<Set<number>>(new Set());
-  const [showFinalizeModal, setShowFinalizeModal] = useState(false);
+  // The year whose window is open: the close itself moves `currentYear` on.
+  const [closing, setClosing] = useState<number | null>(null);
   const [showUpdatePerformance, setShowUpdatePerformance] = useState(false);
   const [showUpdateBasis, setShowUpdateBasis] = useState(false);
   const [tableLocked, setTableLocked] = useState(true);
-  // Basis columns are hidden by default — most views don't need them, and
-  // they add width to every row.
+  // Hidden by default: most views don't need basis columns, which add width.
   const [showBasisColumn, setShowBasisColumn] = usePersistedSetting<boolean>(
     "performance_show_basis_column",
     false,
@@ -91,18 +69,11 @@ export function PerformanceContent() {
     false,
   );
 
-  // ── Custom account/year filtering (opt-in, separate from CategoryTabs).
-  // Persisted as string-encoded scalars: usePersistedSetting can't hold Sets.
   const [useCustomFilter, setUseCustomFilter] = usePersistedSetting<boolean>(
     "performance_use_custom_filter",
     false,
   );
-  const [selectedAccountIdsStr, setSelectedAccountIdsStr] =
-    usePersistedSetting<string>("performance_selected_account_ids", "");
-  const [yearRangeStr, setYearRangeStr] = usePersistedSetting<string>(
-    "performance_year_range",
-    "",
-  );
+  const filter = usePerformanceFilter();
 
   const updateAnnual = trpc.performance.updateAnnual.useMutation({
     onSuccess: () => utils.performance.computeSummary.invalidate(),
@@ -113,8 +84,7 @@ export function PerformanceContent() {
   const updateCostBasis = trpc.performance.updateCostBasis.useMutation({
     onSuccess: () => utils.performance.computeSummary.invalidate(),
   });
-  // Reuses Tax Buckets' own mutation (not a second write path for the same
-  // account_basis row) — this table and Tax Buckets edit the same figure.
+  // Tax Buckets' own mutation: this table and Tax Buckets edit the same figure.
   const updateRothBasis = trpc.taxBuckets.updateRothBasis.useMutation({
     onSuccess: () => {
       utils.performance.computeSummary.invalidate();
@@ -127,9 +97,7 @@ export function PerformanceContent() {
     field: string;
     value: string;
   } | null>(null);
-  const finalizeYear = trpc.performance.finalizeYear.useMutation({
-    onSuccess: () => utils.performance.computeSummary.invalidate(),
-  });
+  const invalidateYearEnd = useInvalidateYearEnd();
 
   const {
     editingKey: editingCell,
@@ -204,7 +172,7 @@ export function PerformanceContent() {
     return (
       <EmptyState
         message="No performance data available."
-        hint="Finalize a year in the Performance page after adding portfolio snapshots."
+        hint="Close a year in the Performance page after adding portfolio snapshots."
       />
     );
   }
@@ -219,258 +187,12 @@ export function PerformanceContent() {
     lifetimeTotals,
     lastSnapshotDate,
     performanceLastUpdated,
-    balanceMismatch,
   } = data;
   // Router always produces valid PerfCategory values via getEffectiveCategory.
   const annualRows = annualRowsRaw as AnnualRow[];
   const filtered = annualRows.filter((r) => r.category === activeCategory);
 
-  // ── Custom filter derived state ──
   const typedMasterAccounts = masterAccounts as MasterAccount[];
-  // The default selection includes INACTIVE accounts: they hold past balances
-  // the category rollups count, so excluding them would break whole-category
-  // matches for history. "Show inactive" only affects the picker list.
-  const allAccountIds = new Set(typedMasterAccounts.map((m) => m.id));
-  const selectedAccountIds = selectedAccountIdsFrom(
-    selectedAccountIdsStr,
-    allAccountIds,
-  );
-  const setSelectedAccountIds = (ids: Set<number>) => {
-    const isDefault =
-      ids.size === allAccountIds.size &&
-      [...allAccountIds].every((id) => ids.has(id));
-    setSelectedAccountIdsStr(
-      isDefault
-        ? ""
-        : ids.size === 0
-          ? "none"
-          : [...ids].sort((a, b) => a - b).join(","),
-    );
-  };
-
-  const nowYear = new Date().getFullYear();
-  const accountYears = (accountRows as Array<{ year: number }>).map(
-    (r) => r.year,
-  );
-  const minYear = accountYears.length
-    ? Math.min(...accountYears)
-    : (currentYear ?? nowYear);
-  const maxYear = accountYears.length
-    ? Math.max(...accountYears)
-    : (currentYear ?? nowYear);
-
-  const yearRange: YearRange | null =
-    typeof yearRangeStr === "string" && yearRangeStr
-      ? (() => {
-          const [start, end] = yearRangeStr.split("-").map(Number);
-          return { start: start ?? minYear, end: end ?? maxYear };
-        })()
-      : null;
-  const setYearRange = (range: YearRange | null) =>
-    setYearRangeStr(range ? `${range.start}-${range.end}` : "");
-  const effectiveYearRange = yearRange ?? { start: minYear, end: maxYear };
-
-  const accountRowLikes: AccountRowLike[] = (
-    accountRows as Array<{
-      performanceAccountId: number | null;
-      year: number;
-      beginningBalance: number;
-      totalContributions: number;
-      yearlyGainLoss: number;
-      endingBalance: number;
-      employerContributions: number;
-      distributions: number;
-      fees: number;
-      rollovers: number;
-    }>
-  ).map((r) => ({
-    performanceAccountId: r.performanceAccountId,
-    year: r.year,
-    beginningBalance: String(r.beginningBalance),
-    totalContributions: String(r.totalContributions),
-    yearlyGainLoss: String(r.yearlyGainLoss),
-    endingBalance: String(r.endingBalance),
-    employerContributions: String(r.employerContributions),
-    distributions: String(r.distributions),
-    fees: String(r.fees),
-    rollovers: String(r.rollovers),
-  }));
-
-  // Finalized annual rows can differ from a fresh account sum (finalize-time
-  // overrides, seeded history). A whole-category selection uses the stored
-  // annual row so it agrees with the main table; anything else sums live.
-  function setsEqual(a: Set<number>, b: Set<number>): boolean {
-    return a.size === b.size && [...a].every((x) => b.has(x));
-  }
-  // Portfolio = every account-type category. Retirement = the accounts whose
-  // own stored parent category is Retirement, the rollup's rule.
-  function matchedCategoryForYear(year: number): string | null {
-    const yearAccounts = (accountRows as AccountRow[]).filter(
-      (r) => r.year === year,
-    );
-    const selectionThisYear = new Set(
-      [...selectedAccountIds].filter((id) =>
-        yearAccounts.some((r) => r.performanceAccountId === id),
-      ),
-    );
-    if (selectionThisYear.size === 0) return null;
-
-    for (const cat of accountTypeCategories) {
-      const catIds = new Set(
-        yearAccounts
-          .filter(
-            (r) => accountTypeToPerformanceCategory(r.accountType) === cat,
-          )
-          .map((r) => r.performanceAccountId)
-          .filter((id): id is number => id != null),
-      );
-      if (catIds.size > 0 && setsEqual(catIds, selectionThisYear)) return cat;
-    }
-    if (parentCategories.includes("Retirement")) {
-      const retIds = new Set(
-        yearAccounts
-          .filter((r) => isRetirementMoney(r.parentCategory))
-          .map((r) => r.performanceAccountId)
-          .filter((id): id is number => id != null),
-      );
-      if (retIds.size > 0 && setsEqual(retIds, selectionThisYear)) {
-        return "Retirement";
-      }
-    }
-    if (parentCategories.includes("Portfolio")) {
-      const allIds = new Set(
-        yearAccounts
-          .map((r) => r.performanceAccountId)
-          .filter((id): id is number => id != null),
-      );
-      if (allIds.size > 0 && setsEqual(allIds, selectionThisYear)) {
-        return "Portfolio";
-      }
-    }
-    return null;
-  }
-
-  const filteredYearRows = useCustomFilter
-    ? aggregateAccountsByYear(
-        accountRowLikes,
-        selectedAccountIds,
-        effectiveYearRange,
-      ).map((row) => {
-        const matchedCategory = matchedCategoryForYear(row.year);
-        if (!matchedCategory) return row;
-        const stored = annualRows.find(
-          (r) =>
-            r.year === row.year &&
-            r.category === matchedCategory &&
-            r.isFinalized,
-        );
-        if (!stored) return row;
-        return {
-          year: row.year,
-          beginBal: stored.beginningBalance,
-          contribs: stored.totalContributions,
-          gainLoss: stored.yearlyGainLoss,
-          endBal: stored.endingBalance,
-          employer: stored.employerContributions,
-          distributions: stored.distributions,
-          fees: stored.fees,
-          rollovers: stored.rollovers,
-          returnPct: stored.annualReturnPct,
-        };
-      })
-    : [];
-  const chained = chainReturns(filteredYearRows.map(linkableRollupReturn));
-  const isMultiYearRange = effectiveYearRange.end > effectiveYearRange.start;
-  const filteredTotalGainLoss = filteredYearRows.reduce(
-    (s, r) => s + r.gainLoss,
-    0,
-  );
-  const filteredEndingBalance =
-    filteredYearRows.length > 0
-      ? filteredYearRows[filteredYearRows.length - 1]!.endBal
-      : 0;
-
-  // Quick-select toggles reuse CategoryTabs' TabGroup, so they look and
-  // behave like the category page's "By Account" / "Rollup" split.
-  const accountTypeQuickSelects = accountTypeCategories.map((cat) => ({
-    label: cat,
-    ids: new Set(
-      typedMasterAccounts
-        .filter((m) => accountTypeToPerformanceCategory(m.accountType) === cat)
-        .map((m) => m.id),
-    ),
-  }));
-  const rollupQuickSelects: { label: string; ids: Set<number> }[] = [
-    {
-      label: "Retirement",
-      ids: new Set(
-        typedMasterAccounts
-          .filter((m) => isRetirementMoney(m.parentCategory))
-          .map((m) => m.id),
-      ),
-    },
-    { label: "Portfolio", ids: allAccountIds },
-  ].filter((o) =>
-    (parentCategories as readonly string[] | undefined)?.includes(o.label),
-  );
-  const allQuickSelects = [...accountTypeQuickSelects, ...rollupQuickSelects];
-  const activeQuickSelect =
-    allQuickSelects.find((o) => setsEqual(o.ids, selectedAccountIds))?.label ??
-    "";
-  const onQuickSelectChange = (label: string) => {
-    const match = allQuickSelects.find((o) => o.label === label);
-    if (match) setSelectedAccountIds(new Set(match.ids));
-  };
-
-  const basisGaps = findBasisGaps(
-    accountRows.flatMap((a) =>
-      a.performanceAccountId === null
-        ? []
-        : a.basisByOwner.map((b) => ({
-            performanceAccountId: a.performanceAccountId!,
-            ownerPersonId: b.ownerPersonId,
-            year: a.year,
-            conversionBasis: b.conversionBasis,
-            latestConversionYear: b.latestConversionYear,
-          })),
-    ),
-  );
-  // Active brokerages holding money with no cost basis: the projection
-  // taxes all of it as gains (0 also means "not entered"). Balance from
-  // each account's latest year, so it holds before this year's row exists.
-  const missingCostBasis = findMissingCostBasis(
-    typedMasterAccounts
-      .filter((m) => m.isActive)
-      .map((m) => {
-        const rows = accountRows.filter((r) => r.performanceAccountId === m.id);
-        const latest = Math.max(...rows.map((r) => r.year));
-        return {
-          account: m,
-          category: m.accountType,
-          balance: sumBy(
-            rows.filter((r) => r.year === latest),
-            (r) => r.endingBalance,
-          ),
-          costBasis: Number(m.costBasis ?? 0),
-        };
-      }),
-  );
-  const basisGapLabel = (g: (typeof basisGaps)[number]) => {
-    const a = accountRows.find(
-      (r) => r.performanceAccountId === g.performanceAccountId,
-    );
-    const owner = a?.basisByOwner.find(
-      (b) => b.ownerPersonId === g.ownerPersonId,
-    )?.ownerName;
-    return a
-      ? `${owner ? `${owner} — ` : ""}${accountDisplayName({
-          institution: a.institution,
-          // lint-violation-ok: passing accountLabel into the blessed accountDisplayName helper, not rendering it directly
-          accountLabel: a.accountLabel,
-          accountType: a.accountType,
-        })}`
-      : "An account";
-  };
 
   // The account whose notes dialog is open.
   const notesAccount =
@@ -517,15 +239,12 @@ export function PerformanceContent() {
             </button>
             <span className="inline-flex items-center gap-1">
               <button
-                onClick={() => setShowFinalizeModal(true)}
-                disabled={finalizeYear.isPending}
-                className="rounded-md bg-amber-600 px-3 py-1.5 text-sm text-white transition-colors hover:bg-amber-700 disabled:opacity-50"
+                onClick={() => setClosing(currentYear)}
+                className="rounded-md bg-amber-600 px-3 py-1.5 text-sm text-white transition-colors hover:bg-amber-700"
               >
-                {finalizeYear.isPending
-                  ? "Finalizing..."
-                  : `Finalize ${currentYear}`}
+                Close {currentYear}
               </button>
-              <HelpTip text="Locks in this year's performance data as the source of truth, computes lifetime totals, and creates next year's rows for all active accounts with beginning balances carried forward. Finalized values can still be manually edited afterward." />
+              <HelpTip text={closeYearHelp(currentYear)} />
             </span>
           </span>
         )}
@@ -539,61 +258,7 @@ export function PerformanceContent() {
       )}
 
       <StoredDataNotes notes={data.notes} />
-      {/* Roth conversion basis entered on a later year but not its own */}
-      {basisGaps.length > 0 && (
-        <div className="mb-3 rounded-md border border-amber-400/60 bg-amber-50/40 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
-          {basisGaps.map((g) => (
-            <p key={`${g.performanceAccountId}-${g.ownerPersonId}-${g.year}`}>
-              {basisGapLabel(g)}: {g.year} conversion basis is{" "}
-              {formatCurrency(g.recorded)}, but {g.fromYear} says the latest
-              conversion was in {g.year} with {formatCurrency(g.expected)} —{" "}
-              {g.year}&apos;s row is probably missing it. Turn on the Basis
-              columns and fix their line on the {g.year} row.
-            </p>
-          ))}
-        </div>
-      )}
-
-      {/* Brokerages with money and no cost basis entered */}
-      {missingCostBasis.length > 0 && (
-        <div className="mb-3 rounded-md border border-amber-400/60 bg-amber-50/40 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
-          {missingCostBasis.map(({ account, balance }) => (
-            <p key={account.id}>
-              {accountDisplayName(account)} holds {formatCurrency(balance)} with
-              no cost basis entered, so projections tax everything drawn from it
-              as capital gains. Turn on the Basis columns and enter what you
-              paid on its {currentYear} row.
-            </p>
-          ))}
-        </div>
-      )}
-
-      {/* Ending balance consistency warning */}
-      {balanceMismatch && (
-        <div className="mb-3 flex items-start gap-2 rounded-md border border-orange-400/60 bg-orange-50/40 px-3 py-2 text-xs text-orange-800 dark:bg-orange-950/20 dark:text-orange-300">
-          <svg
-            aria-hidden="true"
-            className="mt-0.5 h-4 w-4 flex-shrink-0 text-orange-500"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
-            />
-          </svg>
-          <span>
-            <span className="font-semibold">Balance mismatch:</span> Performance
-            account totals ({formatCurrency(balanceMismatch.perfTotal)}) differ
-            from portfolio snapshot ({formatCurrency(balanceMismatch.snapTotal)}
-            ) by {formatCurrency(Math.abs(balanceMismatch.delta))}. Check that
-            ending balances and snapshot values are consistent.
-          </span>
-        </div>
-      )}
+      <PerformanceWarnings data={data} masterAccounts={typedMasterAccounts} />
 
       {canEdit && currentYear && (
         <SlidePanel
@@ -692,69 +357,16 @@ export function PerformanceContent() {
       )}
 
       {useCustomFilter && (
-        <div className="mb-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2">
-                <span className="text-muted text-xs font-medium tracking-wide uppercase">
-                  Accounts
-                </span>
-                <AccountPicker
-                  masterAccounts={typedMasterAccounts}
-                  selectedAccountIds={selectedAccountIds}
-                  onChange={setSelectedAccountIds}
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-muted text-xs font-medium tracking-wide uppercase">
-                  Years
-                </span>
-                <YearRangePicker
-                  minYear={minYear}
-                  maxYear={maxYear}
-                  currentYear={currentYear ?? nowYear}
-                  value={yearRange}
-                  onChange={setYearRange}
-                />
-              </div>
-              <TabGroup
-                label="By Account"
-                helpText="Select every account of a given type"
-                categories={accountTypeQuickSelects.map((o) => o.label)}
-                activeCategory={activeQuickSelect}
-                onCategoryChange={onQuickSelectChange}
-              />
-              <TabGroup
-                label="Rollup"
-                helpText="Select the full account set behind a rollup"
-                categories={rollupQuickSelects.map((o) => o.label)}
-                activeCategory={activeQuickSelect}
-                onCategoryChange={onQuickSelectChange}
-              />
-            </div>
-            <button
-              onClick={() => setUseCustomFilter(false)}
-              className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 whitespace-nowrap transition-colors"
-              title="Switch back to the preset category/rollup view (Since Inception, all accounts by type)"
-            >
-              ← Back to Category View
-            </button>
-          </div>
-
-          {isMultiYearRange && (
-            <FilteredSummary
-              chained={chained}
-              totalYears={effectiveYearRange.end - effectiveYearRange.start + 1}
-              endingBalance={filteredEndingBalance}
-              totalGainLoss={filteredTotalGainLoss}
-            />
-          )}
-
-          <FilteredAccountTable rows={filteredYearRows} />
-        </div>
+        <FilteredPerformance
+          data={data}
+          annualRows={annualRows}
+          masterAccounts={typedMasterAccounts}
+          filter={filter}
+          nowYear={nowYear}
+          onBack={() => setUseCustomFilter(false)}
+        />
       )}
 
-      {/* Actual returns vs the projections' assumption (display only) */}
       <RealizedVsAssumedCard />
 
       {pastEdit && (
@@ -765,7 +377,7 @@ export function PerformanceContent() {
           onClose={() => setPastEdit(null)}
           onSaved={() => {
             setPastEdit(null);
-            utils.performance.computeSummary.invalidate();
+            void invalidateYearEnd();
           }}
         />
       )}
@@ -776,20 +388,12 @@ export function PerformanceContent() {
           onChanged={() => utils.performance.computeSummary.invalidate()}
         />
       ) : null}
-      {showFinalizeModal && currentYear && (
-        <FinalizeYearModal
-          year={currentYear}
-          rows={finalizableRows(annualRows, currentYear)}
-          accounts={accountRows.filter((a) => a.year === currentYear)}
-          onConfirm={(overrides) =>
-            // The server derives Portfolio from the categories it finalizes.
-            finalizeYear.mutate(
-              { year: currentYear, overrides },
-              { onSuccess: () => setShowFinalizeModal(false) },
-            )
-          }
-          onCancel={() => setShowFinalizeModal(false)}
-          isPending={finalizeYear.isPending}
+      {closing && (
+        <CloseYearWindow
+          year={closing}
+          annualRows={annualRows}
+          accountRows={accountRows}
+          onClose={() => setClosing(null)}
         />
       )}
     </div>

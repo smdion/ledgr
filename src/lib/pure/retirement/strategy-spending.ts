@@ -1,8 +1,12 @@
-import {
-  type BudgetUse,
-  seedsFromBudget,
-  type SpendingRule,
+import type {
+  BudgetUse,
+  SpendingRule,
 } from "@/lib/config/withdrawal-strategies";
+
+/** Year 1 spends the Retirement budget (Fixed, Forgo, Spending Decline, Guardrails). */
+export function seedsFromBudget({ yearOne }: SpendingRule): boolean {
+  return yearOne === "budget" || yearOne === "budget_anchor";
+}
 
 /** Whether the rule grows later years' spending by the Spending raise, whatever set year 1. */
 export function spendingGrowsByRaise(

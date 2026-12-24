@@ -6,6 +6,7 @@
  * changes it after that. Silent on failure (demo / read-only).
  */
 import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { SK_HOUSEHOLD_TIMEZONE } from "@/lib/constants/settings-keys";
@@ -16,7 +17,11 @@ export function useHouseholdTimeZoneDefault(): void {
     undefined,
     { staleTime: 60_000, enabled: admin },
   );
-  const upsert = trpc.settings.appSettings.upsert.useMutation();
+  const router = useRouter();
+  // The layout sends the server's zone to every page's "today" (`useToday`).
+  const upsert = trpc.settings.appSettings.upsert.useMutation({
+    onSuccess: () => router.refresh(),
+  });
   const tried = useRef(false);
   useEffect(() => {
     if (!admin || !settings || tried.current) return;

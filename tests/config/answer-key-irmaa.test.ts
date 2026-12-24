@@ -61,6 +61,7 @@ import {
 } from "@/lib/config/irmaa-tables";
 import { growIrmaaBrackets } from "@/lib/pure/engine/bracket-growth";
 import { engineHousehold } from "../fixtures/answer-key-household";
+import { noteTexts } from "../helpers/note-texts";
 import { shippedTaxTables } from "../helpers/tax-data";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
@@ -556,7 +557,9 @@ describe("answer key: a person not on Part D", () => {
     expect(year.phase).toBe("decumulation");
     if (year.phase !== "decumulation") return;
     cents(year.irmaaCost, 2884.8);
-    expect(year.warnings.join("\n")).toContain("no Part B/Part D split");
+    expect(noteTexts(year.warnings).join("\n")).toContain(
+      "no Part B/Part D split",
+    );
   });
 });
 

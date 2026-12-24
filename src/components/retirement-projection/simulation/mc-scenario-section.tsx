@@ -1,7 +1,7 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { AssumptionRow } from "./assumption-row";
-import { InflationRiskRow, withdrawalRateRows } from "./mc-scenario-inputs";
+import { InflationRiskRow, strategyRows } from "./mc-scenario-inputs";
 import type { Dispatch, SetStateAction } from "react";
 import { SpendingRaiseRow } from "./simulation-raise";
 import { ScenarioYears } from "./scenario-years";
@@ -77,7 +77,7 @@ export function ScenarioInputs({
           value={formatPercent(inputs.blendedVol, 1)}
           tip="Standard deviation of the mix's yearly return, counting how the asset classes move together. Higher = wider range of outcomes. Typical range: 8-19% (diversified to all-equity)."
         />
-        {withdrawalRateRows(inputs)}
+        {strategyRows(inputs)}
       </div>
     </div>
   );

@@ -84,18 +84,22 @@ function savingsRateParts(r: Reading, f: F): EnvelopeParts {
       asOf: null,
       pageSays,
       answers: [],
-      missing: [
-        {
-          key: "pay",
-          label: ledgr(M.pay.label),
-          status: "notEntered",
-          says: ledgr(SAVINGS_RATE_SENTENCES.noPay),
-          enterOn: {
-            page: ledgr("Paycheck"),
-            card: ledgr("Pay stub (one check)"),
-          },
-        },
-      ],
+      // Pay that is still to come is entered already: pageSays alone says why there is no rate.
+      missing:
+        r.verdict.kind === "noPayYet"
+          ? []
+          : [
+              {
+                key: "pay",
+                label: ledgr(M.pay.label),
+                status: "notEntered",
+                says: ledgr(SAVINGS_RATE_SENTENCES.noPay),
+                enterOn: {
+                  page: ledgr("Paycheck"),
+                  card: ledgr("Pay stub (one check)"),
+                },
+              },
+            ],
       notes,
     };
   const { switches, verdict } = r;

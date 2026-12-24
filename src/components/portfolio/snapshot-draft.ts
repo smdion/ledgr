@@ -20,6 +20,15 @@ export type AccountRow = {
   filled?: true;
 };
 
+/** The rows with each amount SimpleFIN filled put back to its previous one. */
+export function withoutFill(rows: AccountRow[]): AccountRow[] {
+  return rows.map((r) =>
+    r.filled
+      ? { ...r, amount: String(r.previousAmount), filled: undefined }
+      : r,
+  );
+}
+
 // ── Local draft (browser only) ──────────────────────────────────────────
 // Lets the ~30-field snapshot form be resumed. Keyed by snapshot date, so a new date
 // never inherits a stale draft; one per date per browser, not shared across devices.
@@ -45,6 +54,7 @@ export type SnapshotDraft = {
     label: string | null;
     ownerPersonId: number | null;
     amount: string;
+    filled?: true;
   }[];
 };
 
@@ -130,14 +140,13 @@ export function reconcileDraft(
   base: AccountRow[],
   draft: SnapshotDraft,
 ): AccountRow[] {
-  const amounts = new Map<string, string[]>();
-  for (const r of draft.rows) {
+  const drafted = new Map<string, Pick<AccountRow, "amount" | "filled">[]>();
+  for (const { amount, filled, ...r } of draft.rows) {
     const key = draftRowKey(r);
-    amounts.set(key, [...(amounts.get(key) ?? []), r.amount]);
+    drafted.set(key, [...(drafted.get(key) ?? []), { amount, filled }]);
   }
   return base.map((row) => {
     if (row.isClosedAccount) return row; // server zeroes these regardless
-    const draftAmount = amounts.get(draftRowKey(row))?.shift();
-    return draftAmount === undefined ? row : { ...row, amount: draftAmount };
+    return { ...row, ...drafted.get(draftRowKey(row))?.shift() };
   });
 }

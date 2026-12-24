@@ -13,11 +13,8 @@ import {
 import { asBool, isRow, jsonObject } from "../migrate/converter-rows";
 import { restoreLinks } from "./restore-links";
 import { convertRestoredBackup } from "./restore-conversions";
-import pgJournal from "../../../../drizzle/meta/_journal.json";
+import { TAGS_SINCE_V09 } from "./schema-tags";
 import { writeStamp } from "@/lib/utils/clock";
-
-/** The tags since the v0.9.0 squash, in journal order (both dialects share them). */
-const CURRENT_LINE_TAGS = pgJournal.entries.map((e) => e.tag);
 
 // ---------------------------------------------------------------------------
 // Known schema versions
@@ -68,8 +65,8 @@ const V08_SCHEMA_TAGS = [
   "0014_v090_tax_data_updates",
   "0015_v090_utility_feed",
   "0016_v090_debts",
-  // The current line, from the journal: a new migration needs no edit here.
-  ...CURRENT_LINE_TAGS,
+  // Every later tag, the journal's included: a new migration needs no edit here.
+  ...TAGS_SINCE_V09,
 ] as const;
 
 /** First tags whose backups carry asset_class_buckets (PG, SQLite). */
@@ -504,7 +501,7 @@ export function schemaEra(
 
 /**
  * v0.1.x → v0.2.0, cumulative by source tag: 0002+ renames "Retirement" → "401k/IRA", 0003–0008
- * add their columns where missing, and api_sync_enabled / lt_brokerage_enabled get `is_` names.
+ * add their columns where missing, and api_sync_enabled gets its `is_` name.
  */
 function transformV01xToV020(
   tables: TableData,
@@ -568,18 +565,12 @@ function transformV01xToV020(
     );
   }
 
-  // --- Always apply: v0.2.0 boolean column renames ---
+  // --- Always apply: v0.2.0 boolean column rename ---
   renameColumn(
     tables,
     "savings_goals",
     "api_sync_enabled",
     "is_api_sync_enabled",
-  );
-  renameColumn(
-    tables,
-    "retirement_scenarios",
-    "lt_brokerage_enabled",
-    "is_lt_brokerage_enabled",
   );
 
   return tables;
@@ -910,7 +901,7 @@ export function transformBackupToCurrentSchema(
 ): TransformResult {
   // The install's own version is the journal head, whatever it reads as.
   const current = label === currentVersion;
-  const schemaVersion = current ? CURRENT_LINE_TAGS.at(-1)! : label;
+  const schemaVersion = current ? TAGS_SINCE_V09.at(-1)! : label;
   if (!KNOWN_SCHEMA_VERSIONS.includes(schemaVersion as KnownSchemaVersion)) {
     throw new Error(
       `Unknown schema version: "${schemaVersion}". ` +

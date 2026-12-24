@@ -36,6 +36,7 @@ import {
 } from "@/lib/config/display-labels/withdrawal";
 import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
 import type { ProjectionRequest } from "@/lib/pure/household/profile-selection.schema";
+import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 
 interface PlanHealthCardProps {
   /** The server's plan-health facts: the accumulation order, today's age and stock share (the
@@ -56,6 +57,8 @@ interface PlanHealthCardProps {
   hasBudgetLink?: boolean;
   /** True when the household has a non-zero Social Security benefit configured. */
   hasSocialSecurity?: boolean;
+  /** The strategy the active profile runs; a starting point naming it is left out. */
+  runningStrategy?: WithdrawalStrategyType;
   /** The profiles and snapshot the page shows; the stress test runs on them. */
   projectionInput: ProjectionRequest;
 }
@@ -126,15 +129,17 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
     );
   }
 
-  // A common starting point for the withdrawal strategy
-  let strategyRec: WithdrawalStrategyRecommendation | null = null;
-  if (typeof props.retirementHorizonYears === "number") {
-    strategyRec = recommendWithdrawalStrategy({
-      retirementHorizonYears: props.retirementHorizonYears,
-      hasBudgetLink: props.hasBudgetLink ?? false,
-      hasSocialSecurity: props.hasSocialSecurity ?? false,
-      mostlyTaxAdvantaged: false,
-    });
+  // A common starting point for the withdrawal strategy, unless it already runs
+  const strategyRec: WithdrawalStrategyRecommendation | null =
+    typeof props.retirementHorizonYears === "number"
+      ? recommendWithdrawalStrategy({
+          retirementHorizonYears: props.retirementHorizonYears,
+          hasBudgetLink: props.hasBudgetLink ?? false,
+          hasSocialSecurity: props.hasSocialSecurity ?? false,
+          mostlyTaxAdvantaged: false,
+        })
+      : null;
+  if (strategyRec && strategyRec.strategy !== props.runningStrategy) {
     callouts.push(
       <CalloutLine key="m4-strategy" severity="info">
         <strong>A common starting point:</strong> {strategyRec.label}.{" "}

@@ -12,7 +12,12 @@ import { SkeletonChart } from "@/components/ui/skeleton";
 import { UtilitiesQueryBoundary } from "./utilities-query-boundary";
 import { queryPending } from "@/components/ui/query-boundary";
 import dynamic from "next/dynamic";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { useToday } from "@/lib/hooks/use-today";
+import {
+  formatCurrency,
+  formatPercent,
+  MONTH_NAMES_SHORT,
+} from "@/lib/utils/format";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { UtilityFeedCard } from "@/components/upkeep/utility-feed-card";
 import { AddUtilityForm } from "@/components/upkeep/add-utility-form";
@@ -34,21 +39,6 @@ const CostTrendChart = dynamic(
     ),
   },
 );
-
-const MONTH_NAMES = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
 
 // Per-kind accent for the trend chart — references CHART_COLORS, never raw hex.
 const KIND_COLOR: Record<string, string> = {
@@ -90,7 +80,7 @@ function UtilityCard({
 
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [newYear, setNewYear] = useState(String(new Date().getFullYear()));
+  const [newYear, setNewYear] = useState(String(useToday().getFullYear()));
   const [newMonth, setNewMonth] = useState("1");
   const [newCost, setNewCost] = useState("");
   const [newUsage, setNewUsage] = useState("");
@@ -176,7 +166,7 @@ function UtilityCard({
             onChange={(e) => setNewMonth(e.target.value)}
             className="border-strong bg-surface-primary rounded border px-2 py-1 text-xs focus:ring-1 focus:ring-blue-300 focus:outline-none"
           >
-            {MONTH_NAMES.map((m, i) => (
+            {MONTH_NAMES_SHORT.map((m, i) => (
               <option key={m} value={String(i + 1)}>
                 {m}
               </option>
@@ -282,7 +272,7 @@ function UtilityCard({
                       editingId === r.id ? (
                         <tr key={r.id} className="bg-blue-50/30">
                           <td className="text-muted py-1.5 pl-6">
-                            {MONTH_NAMES[r.month - 1]}
+                            {MONTH_NAMES_SHORT[r.month - 1]}
                           </td>
                           <td className="py-1.5 text-right">
                             <input
@@ -354,7 +344,7 @@ function UtilityCard({
                         >
                           <td className="text-muted py-1.5 pl-6">
                             <CellButton enabled={isUnlocked}>
-                              {MONTH_NAMES[r.month - 1]}
+                              {MONTH_NAMES_SHORT[r.month - 1]}
                             </CellButton>
                           </td>
                           <td className="py-1.5 text-right font-medium tabular-nums">

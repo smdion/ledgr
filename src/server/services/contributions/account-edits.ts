@@ -10,8 +10,8 @@ import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import type { DbOrTx, Db } from "@/lib/db";
 import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
-import { startedFirst } from "@/lib/pure/household/profiles";
-import { isCurrentJob } from "@/server/data/current-jobs";
+import { filterActiveJobs } from "@/lib/pure/household/profiles";
+import { listJobs } from "@/server/data/people";
 
 /** Inverse of computeAnnualContribution for flat-dollar methods (budget-linked accounts have
  *  jobId === null, so percent_of_salary is rejected loudly rather than written as $0). */
@@ -36,14 +36,15 @@ function computeContributionValueFromMonthly(
 
 /**
  * Each edited account's pay periods per year (rowPaySchedule; 0 = no schedule applies), from the
- * jobs the globally active Salary Profile pays, so a batch resolves them once.
+ * jobs held on `asOf` and paid by the globally active Salary Profile: the budget line's schedule.
  */
 async function resolvePeriodsPerYearByAccount(
   db: DbOrTx,
   accountIds: number[],
+  asOf: Date,
 ): Promise<Map<number, number>> {
-  const [rawActiveJobs, accounts] = await Promise.all([
-    db.select().from(schema.jobs).where(isCurrentJob()),
+  const [allJobs, accounts] = await Promise.all([
+    listJobs(db),
     db
       .select()
       .from(schema.contributionAccounts)
@@ -51,9 +52,8 @@ async function resolvePeriodsPerYearByAccount(
   ]);
   // Pay schedules: the globally active Salary Profile's, never the Contribution Profile's.
   const salaryProfileActiveMap = await loadEffectiveSalaryProfile(db, null);
-  // A person's job (rowPaySchedule's personJobIn) is the first of theirs in findActiveJob's order.
   const activeJobs = mergeSalaryProfileJobFields(
-    [...rawActiveJobs].sort(startedFirst),
+    filterActiveJobs(allJobs, asOf),
     salaryProfileActiveMap,
   );
   return new Map(
@@ -123,12 +123,10 @@ export async function applyContributionAccountEdit(
   /** The save check (assertContributionSave) — required, so no budget edit
    *  can save a contribution over its limit or a second matched split. */
   check: ContribSaveChecker,
+  asOf: Date,
 ): Promise<void> {
-  await applyContributionAccountEditsBatch(
-    db,
-    [{ contributionAccountId, monthlyAmount, contributionProfileId }],
-    check,
-  );
+  const edit = { contributionAccountId, monthlyAmount, contributionProfileId };
+  await applyContributionAccountEditsBatch(db, [edit], check, asOf);
 }
 
 /**
@@ -145,12 +143,14 @@ export async function applyContributionAccountEditsBatch(
   }[],
   /** The save check (assertContributionSave) — required. */
   check: ContribSaveChecker,
+  asOf: Date,
 ): Promise<void> {
   if (edits.length === 0) return;
 
   const periodsByAccount = await resolvePeriodsPerYearByAccount(
     db,
     edits.map((e) => e.contributionAccountId),
+    asOf,
   );
 
   const byProfile = new Map<number, typeof edits>();

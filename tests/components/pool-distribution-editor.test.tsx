@@ -47,6 +47,19 @@ describe("PoolDistributionEditor", () => {
     ]);
   });
 
+  it("Distribute shares the whole pool in proportion to the funds", () => {
+    const onChange = vi.fn();
+    render(
+      <PoolDistributionEditor pool={1000} funds={funds} onChange={onChange} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Distribute" }));
+    // 300 and 200 are 60% and 40% of $1,000
+    expect(onChange).toHaveBeenCalledWith([
+      { ...funds[0], amount: 600 },
+      { ...funds[1], amount: 400 },
+    ]);
+  });
+
   it("commits an edited fund percent, converting to a rounded dollar amount", () => {
     const onChange = vi.fn();
     render(
@@ -92,6 +105,20 @@ describe("PoolDistributionEditor", () => {
 
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByText("$300.00")).toBeInTheDocument();
+  });
+
+  it("opens the pool with its cents, so an edit keeps them", () => {
+    render(
+      <PoolDistributionEditor
+        pool={500.45}
+        funds={funds}
+        onChange={vi.fn()}
+        onPoolChange={vi.fn()}
+        poolEditable
+      />,
+    );
+    fireEvent.click(screen.getByText("$500.45/mo"));
+    expect(screen.getByDisplayValue("500.45")).toBeInTheDocument();
   });
 
   it("commits an edited pool amount when poolEditable, via onPoolChange", () => {

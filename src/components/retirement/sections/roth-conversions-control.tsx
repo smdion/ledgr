@@ -8,7 +8,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 import { rothTargetOf } from "./helpers";
-import { ConversionRateOptions, conversionRateValue } from "./rate-options";
+import { ConversionRateOptions, savedRateValue } from "./rate-options";
 
 type Props = {
   settings: Settings;
@@ -48,7 +48,7 @@ export function RothConversionsControl({
         {settings.enableRothConversions && (
           <select
             aria-label="Roth conversion target bracket"
-            value={conversionRateValue(settings.rothConversionTarget)}
+            value={savedRateValue(settings.rothConversionTarget)}
             onChange={(e) => {
               upsertSettings.mutate(
                 buildSettingsPatch(settings, {

@@ -11,7 +11,8 @@ import {
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 import { arithmeticMean } from "@/lib/pure/simulation/random";
-import { CLASS_FORECASTS } from "@/lib/config/class-forecasts";
+import { CLASS_CORRELATIONS } from "@/lib/config/class-correlations";
+import { CLASS_HISTORY } from "@/lib/config/class-history";
 import { capsFromBaseLimits, withCapsAge } from "../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../helpers/tax-data";
 import { onePerson } from "../fixtures/engine-people";
@@ -240,7 +241,7 @@ export function makeTrinityInput(
       },
       annualExpenses: startingBalance * withdrawalRate,
       decumulationAnnualExpenses: startingBalance * withdrawalRate,
-      inflationRate: 0.03,
+      inflationRate: BENCHMARK_INFLATION,
       returnRates: [{ label: "7%", rate: 0.07 }],
       socialSecurityAnnual: 0,
       ssStartAge: 99,
@@ -347,12 +348,12 @@ export function makeStandardInput(
 // Monte Carlo helpers
 // ---------------------------------------------------------------------------
 
-/** The shipped asset classes (class-forecasts.ts), International Bonds aside, as the engine takes
- *  them: each compounds at Vanguard's published 30-year median. */
+/** The shipped asset classes (class-history.ts), International Bonds aside, as the engine takes
+ *  them: each compounds at its market history's growth above inflation. */
 export const ASSET_CLASSES = (
   ["US Equities", "International Equities", "US Bonds", "TIPS", "Cash"] as const
 ).map((name, i) => {
-  const { compounded, volatility: stdDev } = CLASS_FORECASTS[name];
+  const { compounded, volatility: stdDev } = CLASS_HISTORY[name];
   return {
     id: i + 1,
     name,
@@ -361,27 +362,35 @@ export const ASSET_CLASSES = (
   };
 });
 
-/** Historical returns for the Trinity Study and cFIREsim comparisons: stocks
- *  from Damodaran's histretSP (S&P 500 incl. dividends, 1928-2025, arithmetic
- *  mean and sample SD), bonds a Ledgr estimate. */
-export const HISTORICAL_CLASSES = [
+/** The inflation the Trinity and cFIREsim scenarios run at. */
+export const BENCHMARK_INFLATION = 0.03;
+
+/** Historical returns for the Trinity Study and cFIREsim comparisons, as published:
+ *  stocks from Damodaran's histretSP (S&P 500 incl. dividends, 1928-2025, arithmetic
+ *  mean and sample SD), bonds a Ledgr estimate. Both include inflation. */
+const PUBLISHED_HISTORICAL = [
   { id: 1, name: "US Equities", meanReturn: 0.118547, stdDev: 0.194034 },
   { id: 3, name: "US Bonds", meanReturn: 0.055, stdDev: 0.05 },
 ];
 
-/** Correlation data from seed-monte-carlo.ts. */
-export const CORRELATIONS = [
-  { classAId: 1, classBId: 2, correlation: 0.75 },
-  { classAId: 1, classBId: 3, correlation: -0.1 },
-  { classAId: 1, classBId: 4, correlation: 0.0 },
-  { classAId: 1, classBId: 5, correlation: 0.0 },
-  { classAId: 2, classBId: 3, correlation: -0.05 },
-  { classAId: 2, classBId: 4, correlation: 0.0 },
-  { classAId: 2, classBId: 5, correlation: 0.0 },
-  { classAId: 3, classBId: 4, correlation: 0.5 },
-  { classAId: 3, classBId: 5, correlation: 0.3 },
-  { classAId: 4, classBId: 5, correlation: 0.2 },
-];
+/** The same classes above the scenarios' inflation, as the engine reads a class figure:
+ *  it adds the plan's inflation once (the restatement `classesAtReturnSource` applies). */
+export const HISTORICAL_CLASSES = PUBLISHED_HISTORICAL.map((c) => ({
+  ...c,
+  meanReturn: (1 + c.meanReturn) / (1 + BENCHMARK_INFLATION) - 1,
+  stdDev: c.stdDev / (1 + BENCHMARK_INFLATION),
+}));
+
+/** The shipped correlations (class-correlations.ts) between those classes. */
+export const CORRELATIONS = CLASS_CORRELATIONS.flatMap(
+  ([a, b, correlation]) => {
+    const classA = ASSET_CLASSES.find((c) => c.name === a);
+    const classB = ASSET_CLASSES.find((c) => c.name === b);
+    return classA && classB
+      ? [{ classAId: classA.id, classBId: classB.id, correlation }]
+      : [];
+  },
+);
 
 /** Hybrid glide path: Vanguard TDF accumulation + FIRE retirement (50% equity floor). Matches projection.ts Default preset. */
 export const CURRENT_GLIDE_PATH = [

@@ -65,7 +65,7 @@ describe.skipIf(skipWithoutPostgres)("match writes (PostgreSQL)", () => {
     const caller = createCallerFactory(appRouter)({
       db,
       session: adminSession,
-      demoSchema: null,
+      source: { kind: "household" },
     });
     const one = async (sql: string, params: unknown[] = []) =>
       (await admin.query<Record<string, unknown>>(sql, params)).rows[0]!;

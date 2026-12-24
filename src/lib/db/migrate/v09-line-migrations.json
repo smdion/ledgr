@@ -1,0 +1,247 @@
+[
+  {
+    "tag": "0000_v9_initial_schema",
+    "pg": "4ed68e830f616dd677dddd9e0dd48a0b84a3b758a5766acffea2da1090cca153",
+    "sqlite": "0dfafe5a943f0754cf55b18f34e5e53febf809b61e7894265d50cd73cbd2d4ef"
+  },
+  {
+    "tag": "0001_v090_tax_data_origin",
+    "pg": "d210c1418b4e930b2244c6bd723b5a9672f33621c753fa59fcb8cde5a467adf6",
+    "sqlite": "cba92c774752cec9cfaad4da14cdedc9630ca2a41629df75266421d1019f9650"
+  },
+  {
+    "tag": "0002_v090_tax_data_updates",
+    "pg": "8031a00f15f435979edae028edd12267db92c427f7cd333b5949a343fffcbaf4",
+    "sqlite": "a01e7a7b33089f5323480426197adb843dbcff7617ef34386923bb36957c5dde"
+  },
+  {
+    "tag": "0003_v090_utility_feed",
+    "pg": "5dbf28830857afa5c706a3186d2038f849575e81732b8362de57d7cbd62fb34d",
+    "sqlite": "2308c2ab9fc95f163499f7841c971ee6464db73b7c3c6a821044b3e2490695ea"
+  },
+  {
+    "tag": "0004_v090_debts",
+    "pg": "d835e0d55fdd16f70497e222b3f5113f2f73365a24063a3d0430001b37d75534",
+    "sqlite": "306d250e6f70f394b3d9b6eff3825b37de50372dc195ca917b5dec001db4067f"
+  },
+  {
+    "tag": "0005_v092_filing_status_auto",
+    "pg": "fc5a04adc960cfb5f6b2aca6c670a1a7574dc29d22bfeb275698de2d92d6f0c6",
+    "sqlite": "f994b7c66d9a02dc5d8c64f1e6e25c33e4d96ccfee338107edc5600529ec659d"
+  },
+  {
+    "tag": "0006_v095_milestones",
+    "pg": "34805b1b06399bee36372f4a957f544c6bc9a8f2e001a290c75201e6d40c2471",
+    "sqlite": "ad79a4392f76fcc1fb2662c9684a275fdcc5eb01354477023bb425f618bd6d63"
+  },
+  {
+    "tag": "0007_v095_redact_change_log",
+    "pg": "343a1cdb129eb7364a0c952f416452e670fe62dbcf051751b8b98283a0804e87",
+    "sqlite": "81097d9b22a404e6516c6a5eecf7051c3f34ac12e16f4b5d391a79d24ec3cd66"
+  },
+  {
+    "tag": "0008_v095_irmaa_budget",
+    "pg": "f9d735d3807b08de4b79ae9ee0ef0484fffde20b88824342ef2aef65a467a9e6",
+    "sqlite": "dc51fd8ed87bf30c9ca403973c0ddd117e1a76b140fb4b8730af6484ac40be2d"
+  },
+  {
+    "tag": "0009_v095_holding_reports",
+    "pg": "3191a9cd884c7a1ea667d17481dae32ee2478373fd74ba53e3b392bd5ed18e49",
+    "sqlite": "e953028bbfe3a57b93db6da938588bbffb490577745a1b764833932a0af63564"
+  },
+  {
+    "tag": "0010_v095_market_closes",
+    "pg": "57558a9b1f60616f4d97ba5e72c3c19871d6b86abd19b9bfdf9b75402a28c1cb",
+    "sqlite": "c1559149fef50d036462bb0497b547139ea64d8b8e1dc56cc562f23d1e98cc28"
+  },
+  {
+    "tag": "0011_v096_budget_mortgage_link",
+    "pg": "2c7456d55beddc75a64cfb14264d1dbc709449840ea1a26b74719abe9f8037cf",
+    "sqlite": "e3bdb94050e8e4b4221d2a493c15d300e01364ad464ef9cec02dfd27ac52cb10"
+  },
+  {
+    "tag": "0012_v096_gap_year_settings",
+    "pg": "bad45447de248cb8792bc68c9381b58f20bff7da4ad1468a79f86ccd63d715f8",
+    "sqlite": "9ca942cc532b3c5524dc45f45423329bfa65069daf8b57e6d97ebe9525fd1f22"
+  },
+  {
+    "tag": "0013_v097_loan_feed",
+    "pg": "739d0889a3cfcfc773f0779a5a11d498375217f225b62b59674463cac297ca45",
+    "sqlite": "43ad058c5699721299d6112ef5952955422455ff05229e41999de7a8227baf22"
+  },
+  {
+    "tag": "0014_v0102_display_name_custom",
+    "pg": "f6a995a4ad3a47665cc3ecf2c42bee9954cffb07a66567a071f05bd6f375947f",
+    "sqlite": "52e3bd48d087b87b1142a264e0388e6ab4e844439a9bdb428ebc5ee04e1dccd5"
+  },
+  {
+    "tag": "0015_v0102_dead_data",
+    "pg": "c41aa6e42551aed35e99e0563dfb3eb92028339c05ed03aae284b156e8e76290",
+    "sqlite": "7bf9aa02d101f189ff202db4d01500a9941bfca5d3177ca1b8e48ff42c716328"
+  },
+  {
+    "tag": "0016_v0102_match_rate",
+    "pg": "31ab62c139d8a09cb5f12ecb62c2818e8f3162421207d73de557555e00e08ac4",
+    "sqlite": "18fae1b13a7522de6d2156add99dcfc5fce9dea81620844d7fb921f425f68046"
+  },
+  {
+    "tag": "0017_v0102_match_value",
+    "pg": "2a939b2ef489e13cafbdb6edd08385c5f742bc9970bf816db5ad29d5a193d58c",
+    "sqlite": "2a939b2ef489e13cafbdb6edd08385c5f742bc9970bf816db5ad29d5a193d58c"
+  },
+  {
+    "tag": "0018_v0106_money",
+    "pg": "3b0678dfe95c7032e78a260f74a75318fe8236cfda958c00109156e64a19a521",
+    "sqlite": "3b0678dfe95c7032e78a260f74a75318fe8236cfda958c00109156e64a19a521"
+  },
+  {
+    "tag": "0019_v0106_credentials",
+    "pg": "966b75df204558b1f3ecbc4b68ed2c8f7e6323a88d77ab96222d84cc741e7c61",
+    "sqlite": "966b75df204558b1f3ecbc4b68ed2c8f7e6323a88d77ab96222d84cc741e7c61"
+  },
+  {
+    "tag": "0020_v0106_stored_json",
+    "pg": "04c71a71d6cf04be87941659a06b190b39ce740aadeb8eea7ed22223d12b9786",
+    "sqlite": "04c71a71d6cf04be87941659a06b190b39ce740aadeb8eea7ed22223d12b9786"
+  },
+  {
+    "tag": "0021_v0110_job_entries",
+    "pg": "ef791fe849b6244cb7d224dc07faa227ab54774aade33cf6ffb1f28e2feaa974",
+    "sqlite": "ef791fe849b6244cb7d224dc07faa227ab54774aade33cf6ffb1f28e2feaa974"
+  },
+  {
+    "tag": "0022_v0111_roth_overlay",
+    "pg": "c4f5816aaa23664c0f39915f0581069bef49f52cd18e8c704ad77435f632bfcb",
+    "sqlite": "4655b5367f6ee01ab0ad939a22f951e3ac8b37310841aea71dec7f7d808649c9"
+  },
+  {
+    "tag": "0023_v0111_lump_sum_targets",
+    "pg": "9c75fcbfa24a420e3f647f85a6005f1cb46ea488c2dfacca93e62301fec618a7",
+    "sqlite": "9c75fcbfa24a420e3f647f85a6005f1cb46ea488c2dfacca93e62301fec618a7"
+  },
+  {
+    "tag": "0024_v0111_spouse_link",
+    "pg": "0b54d54bb789d5710dc9cb63be9556979a79793f292f42e8086851bf36be4703",
+    "sqlite": "3bd7d4b9d627c60240bb88fc27dbcc4ea4a91b0fc2f0ac209fe61456dbbfd0a1"
+  },
+  {
+    "tag": "0025_v0112_limit_value",
+    "pg": "217152f5a00008ceb66e623fa104026a0bf273080cf7142060c4151626654ca9",
+    "sqlite": "cda24e83fc94183d9e6036b5ee1dc8158587d7dd0dac424f7800c45d1274e6b4"
+  },
+  {
+    "tag": "0026_v0112_retirement_one_source",
+    "pg": "76d2ff2bceeb7192cde78b259a78bfc339cd27f5ea7ce9981e04408f4183f894",
+    "sqlite": "fd7a9e5b44f6b2ffaec660ceed147b9d86431dcf3be5c1eaac4515b42d21824c"
+  },
+  {
+    "tag": "0027_v0112_first_retirement_profile",
+    "pg": "5386948cebd41c87849bba9f496ec2e659605bd0900250ddbe281963d333667c",
+    "sqlite": "5fdaa793f5a77cbf4f259d548abcb38ad8d523f6d76daa864c3e6751c13c4458"
+  },
+  {
+    "tag": "0028_v0112_retirement_raise_rate",
+    "pg": "9b2b68549da119d833ce686bcab2c63595e655741e80b71737261741205a03c9",
+    "sqlite": "c9d51751bc843f713319f71177da3975cca4787af1a8b91c1333238ccf2e7bc0"
+  },
+  {
+    "tag": "0029_v0112_bonus_year",
+    "pg": "e774f6cdfe98a351544648dfeb3fa26e0f86b069ee432f71484888d33347117d",
+    "sqlite": "e774f6cdfe98a351544648dfeb3fa26e0f86b069ee432f71484888d33347117d"
+  },
+  {
+    "tag": "0030_v0112_retirement_budget",
+    "pg": "23c2d2f98f85b6c240021d87945f6390e9b12193201028da4cd3115d1fa739d8",
+    "sqlite": "2694a05d1ae5478f09d8c392dae11dbd49c2b12315cdfd19801f6cd5e7fb0951"
+  },
+  {
+    "tag": "0031_v0112_budget_changes",
+    "pg": "e37e8ae422e4e062a57316d37d3180ff1c8e3abd1a65e64538a7618ac2f6a23b",
+    "sqlite": "47efe682d39555b9c87e875306bbc48db8c35e6509da7353175f41061591342c"
+  },
+  {
+    "tag": "0032_v0112_part_d",
+    "pg": "e54204e1481a4a56af23c747e2dd688fe7a1e044e7e5246fee40c0b1759feb6c",
+    "sqlite": "58b6367c81b6081cc264879091dcb60575b5428094e962a60217a5e60d97fb48"
+  },
+  {
+    "tag": "0033_v0113_year_adjustment_budget",
+    "pg": "89881f87d8f9c8b2e7e59d8bf0c4171fbd272fd25643c03e23e78a0c330892da",
+    "sqlite": "89881f87d8f9c8b2e7e59d8bf0c4171fbd272fd25643c03e23e78a0c330892da"
+  },
+  {
+    "tag": "0034_v0113_sqlite_json_quote",
+    "pg": "d7dbfe6a313aaedac1dc656b2244922bacb641165b5036cf7d7c6e7c3efa8094",
+    "sqlite": "2e89a1f009199ab093c2b83a75c5cef3b2c10e5bc803636ce3a8dfc3171dc640"
+  },
+  {
+    "tag": "0035_v0113_growth_model",
+    "pg": "3f8da746f19631ad3f1ce9ba94fdb76843c6d1202f679d6230b2cdcaf5ad9c84",
+    "sqlite": "12d342f43156c30d488dff967f285f998f8c003e3dbb2078edc141baadeab9a5"
+  },
+  {
+    "tag": "0036_v0113_first_admin_latch",
+    "pg": "29c02091cbf6ffe8cc0b34be018fc6dba4a9732f4f3085850b8deffc93e0d47c",
+    "sqlite": "1971aa96c88267a63e702bde24cb52519f13499ceb0a6353c2155fd0d490bfa5"
+  },
+  {
+    "tag": "0037_v0113_retirement_person_values",
+    "pg": "ae9d0b1f1a040ae4206ef14250d1e03dd99320906a081f5995167d134befa294",
+    "sqlite": "3c6faf72e9a89e5010199c0e57d10571c10fdce1ab628152b75482d5a664bf4c"
+  },
+  {
+    "tag": "0038_v0113_drop_retirement_budget_overrides",
+    "pg": "649468ae4b0c3ac76f54412da1a4098828b6fead2e506cc33c762723059b572e",
+    "sqlite": "b7f64d87f2768080934a43b4049cf6557cf40e3ad3e3001e4a1e798e7a38c36c"
+  },
+  {
+    "tag": "0039_v0113_one_active_budget_profile",
+    "pg": "4c27702b06d1ccddf7093b495a513d995be69af635cc6447e1cd9d0a0e38c4f9",
+    "sqlite": "1b2164bb8a4406e684971a3f4ef8d9c6f820c40904227fe118879c6faa248c62"
+  },
+  {
+    "tag": "0040_v0113_filing_status",
+    "pg": "c899ec029dd2223f30ed796a646f7bfffdec23991ab0c9e88229f8df72632af1",
+    "sqlite": "c899ec029dd2223f30ed796a646f7bfffdec23991ab0c9e88229f8df72632af1"
+  },
+  {
+    "tag": "0041_v0113_more_stocks_mix",
+    "pg": "060f372ae39ca812bd1ad9675b6dc27855eb1eae93e27b35f61474bc014c591a",
+    "sqlite": "060f372ae39ca812bd1ad9675b6dc27855eb1eae93e27b35f61474bc014c591a"
+  },
+  {
+    "tag": "0042_v0113_asset_class_source",
+    "pg": "e63a412f1c74978ba0ff85bb2c257c2d5558f879bbcba32fef4af42ac282089a",
+    "sqlite": "c8eaa0690b648cf58872d339c3fd317a10a515a3cc532bbefdfff3af64229140"
+  },
+  {
+    "tag": "0043_v0113_drop_preset_tweaks",
+    "pg": "4620623ecf9730dde5aac88156d921c581d68c0f57309d890e9a9fa291c00735",
+    "sqlite": "0f2ef903f1c7b949a213c144cf87440e85c08768070e63b037d0559fbb82a034"
+  },
+  {
+    "tag": "0044_v0113_drop_whatif_refinance",
+    "pg": "72842bc619fb44bd6edd447d971f825fce0e59f6299fab1de42a23da8241c946",
+    "sqlite": "9eef650938ad31f32505ccfb0effdf556dc6d37f47f370105dc62524542126f5"
+  },
+  {
+    "tag": "0045_v0113_fi_rate",
+    "pg": "24b84c64522d6ea7ddc9eba47014687cd080f50a08a380ac73b943a745563179",
+    "sqlite": "0d7e4d6950663bae7c24f28bad882a1a43c530bca81f0878e088bd5d8862febb"
+  },
+  {
+    "tag": "0046_v0113_fi_spending",
+    "pg": "69e05cdec0cf47f971e361c05473111f6b41c15db02078b2500925ccc76c7a5e",
+    "sqlite": "026d2725ff54efa34d01a9bdfd94b62e801c85b9db08e461cbdb38db076c0178"
+  },
+  {
+    "tag": "0047_v0113_published_mixes",
+    "pg": "97d17e8e43c962aa6bc558a715d7607f4756e457d7931a52d2280802aba7513f",
+    "sqlite": "97d17e8e43c962aa6bc558a715d7607f4756e457d7931a52d2280802aba7513f"
+  },
+  {
+    "tag": "0048_v0113_vanguard_returns",
+    "pg": "ccaf1aa0618988f52a9dbaf46f5fb68e242150b48b9482cd72aaa0b92ce142b2",
+    "sqlite": "ccaf1aa0618988f52a9dbaf46f5fb68e242150b48b9482cd72aaa0b92ce142b2"
+  }
+]

@@ -38,7 +38,7 @@ vi.mock("@/components/dashboard/utils", () => ({
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 vi.mock("@/components/ui/edit-lock-toggle", () => ({
   EDIT_LOCK_KEYS: { profileEditLocked: "profile-edit-locked" },
-  EditLockToggle: () => null,
+  ProfileLockToggle: () => null,
   useEditLock: () => [false, vi.fn()],
 }));
 vi.mock("@/lib/hooks/use-debounced-value", () => ({
@@ -72,7 +72,6 @@ const settingsWith = (withdrawalStrategy: string) => ({
   salaryAnnualIncrease: "0.03",
   salaryCap: null,
   withdrawalStrategy,
-  withdrawalRate: "0.04",
   filingStatus: null,
   spendingRaise: "0.03",
   socialSecurityMonthly: "2000",
@@ -111,13 +110,13 @@ const metadataWith = (withdrawalStrategy: string) => ({
 });
 
 const NOTE =
-  "Your saved strategy (retired_strategy) isn't one Ledgr has now; pick one.";
+  "Your saved strategy (retired_strategy) isn't one Ledgr has now, so the plan runs Fixed. Pick one.";
 
 /** The select holding the strategy options. */
 function strategySelect(): HTMLSelectElement {
   const select = screen
     .getAllByRole<HTMLSelectElement>("combobox")
-    .find((s) => within(s).queryByRole("option", { name: /Fixed Real/ }));
+    .find((s) => within(s).queryByRole("option", { name: /^Fixed$/ }));
   if (!select) throw new Error("no strategy select");
   return select;
 }
@@ -222,7 +221,7 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
     const select = strategySelect();
     expect(select.value).toBe("retired_strategy");
     expect(screen.getByText(/Your saved strategy/).textContent).toBe(NOTE);
-    expect(screen.getByText("Initial Withdrawal Rate")).toBeInTheDocument();
+    expect(screen.getByText("Spending raise")).toBeInTheDocument();
     fireEvent.change(select, { target: { value: "fixed" } });
     expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([
       expect.objectContaining({ profileId: 1, withdrawalStrategy: "fixed" }),
@@ -239,7 +238,8 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
   it("Profile settings band: a known key shows its chips and no note", async () => {
     await renderBand("fixed");
     expect(strategySelect().value).toBe("fixed");
-    expect(screen.getByText("Initial Withdrawal Rate")).toBeInTheDocument();
+    expect(screen.getByText("Spending raise")).toBeInTheDocument();
+    expect(screen.queryByText("Initial Withdrawal Rate")).toBeNull();
     expect(screen.queryByText(/Your saved strategy/)).toBeNull();
   });
 });

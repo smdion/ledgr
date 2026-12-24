@@ -1,6 +1,11 @@
-/** The Simulation bar: what was run, its stat tiles and its run controls. */
+/** The Simulation bar: what was run, its figures and its run controls. */
 import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import {
+  RETURNS_PICK_LABELS,
+  SIMULATION_BAR_LABELS,
+} from "@/lib/config/display-labels/simulation";
+import type { PlanYear } from "@/lib/utils/plan-year";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { ControlZone } from "../pill-btn";
@@ -11,7 +16,9 @@ import type { ProjectionState } from "../projection-table-types";
 import {
   SimulationRateTiles,
   SimulationRunTiles,
+  SimulationRunCount,
   SimulationRunControls,
+  Dot,
 } from "./mc-summary-tiles";
 
 export type SimulationBarProps = {
@@ -25,14 +32,25 @@ export type SimulationBarProps = {
   result: ProjectionState["result"];
   deflate: ProjectionState["deflate"];
   dollarMode: ProjectionState["dollarMode"];
-  handleRerun: ProjectionState["rerunAllMc"];
+  handleRerun: ProjectionState["runMonteCarlo"];
   isRerunning: ProjectionState["isRerunning"];
   handleClearCache: () => void;
   clearProjectionCacheMutation: ProjectionState["clearProjectionCacheMutation"];
   setShowAssumptions: ProjectionState["setShowAssumptions"];
+  /** The plan's last year with every person's age; none before the plan's first row loads. */
+  lastYear?: PlanYear;
 };
 
-/** The Simulation bar: the preset, the stat tiles and the run controls. */
+/** Each glide path's colour on the mix's pill. */
+const MIX_PILL: Record<SimulationBarProps["si"]["preset"], string> = {
+  aggressive: "text-white bg-red-500",
+  default: "text-white bg-blue-500",
+  conservative: "text-white bg-green-600",
+  moneyGuy: "text-white bg-amber-600",
+  custom: "text-white bg-purple-500",
+};
+
+/** The Simulation bar: what was run on its top line, then one row of figures. */
 export function SimulationBar({
   si,
   mcr,
@@ -44,9 +62,10 @@ export function SimulationBar({
   handleClearCache,
   clearProjectionCacheMutation,
   setShowAssumptions,
+  lastYear,
 }: SimulationBarProps) {
   // The first retirement year that spends: its `spending` (under the active strategy and
-  // overrides, not si.withdrawalRate), as a rate a year, feeds the first-year spending tile.
+  // overrides), as a rate a year, feeds the first-year spending figure.
   const firstDecumYear: EngineDecumulationYear | null =
     (result && firstSpendingYear(result.projectionByYear)) ?? null;
 
@@ -54,103 +73,85 @@ export function SimulationBar({
   const anchor = result?.strategyAnchorRate ?? null;
   const rate = anchor ?? (result ? yearOneRate(result.projectionByYear) : null);
 
-  const presetBar: Record<
-    typeof si.preset,
-    { border: string; pill: string; accent: string }
-  > = {
-    aggressive: {
-      border: "border-red-200",
-      pill: "text-white bg-red-500",
-      accent: "text-red-700",
-    },
-    default: {
-      border: "border-blue-200",
-      pill: "text-white bg-blue-500",
-      accent: "text-blue-700",
-    },
-    conservative: {
-      border: "border-green-200",
-      pill: "text-white bg-green-600",
-      accent: "text-green-700",
-    },
-    moneyGuy: {
-      border: "border-amber-200",
-      pill: "text-white bg-amber-600",
-      accent: "text-amber-700",
-    },
-    custom: {
-      border: "border-purple-200",
-      pill: "text-white bg-purple-500",
-      accent: "text-purple-700",
-    },
-  };
-  const ps = presetBar[si.preset];
-  // Asset mix behind the blended return/volatility tiles — same
-  // weights (current glide-path allocation) for both, so one
-  // description serves both tooltips.
+  // Asset mix behind the growth and swing figures: same weights (current glide-path
+  // allocation) for both, so one description serves both tips.
   const mixLines = si.assetClasses
     .map((ac) => {
       const w = si.currentAllocation[ac.id] ?? 0;
       return w > 0
-        ? `${formatPercent(w, 0)} ${ac.name} (${formatPercent(ac.compoundedReturn, 1)} a year compounded, ${formatPercent(ac.stdDev, 1)} volatility)`
+        ? `${formatPercent(w, 0)} ${ac.name} (${formatPercent(ac.compoundedReturn, 1)} a year above inflation, compounded, ${formatPercent(ac.stdDev, 1)} volatility)`
         : null;
     })
     .filter((l): l is string => l !== null);
+  const { unusedBecause } = si.returns;
   return (
     <ControlZone tone="results" title="Simulation" why="what was run">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <div className="flex items-center gap-2">
-          <span
-            className={`text-caption rounded-md px-2 py-0.5 font-bold tracking-wider uppercase shadow-sm ${ps.pill}`}
-          >
-            {si.presetLabel}
-          </span>
-          <HelpTip
-            maxWidth={280}
-            text={`${si.presetDescription} Every trial in this simulation draws from these same return/volatility/inflation assumptions — the withdrawal strategy below (${runningStrategyConfig(si.withdrawalStrategy).label}) only decides how much gets spent each year, not what the market does.`}
-          />
-          {si.taxMode === "advanced" && (
-            <span className="text-caption inline-flex items-center rounded bg-orange-100 px-1.5 py-0.5 font-medium text-orange-700">
-              Tax-aware
-              <HelpTip
-                maxWidth={260}
-                text="Advanced tax mode: every simulated trial tracks each account's own tax treatment (Traditional/Roth/HSA/brokerage) separately when computing withdrawals. Simple mode collapses these into one approximate balance instead, trading some precision for speed. It counts retirement money only, so Portfolio savings and the Brokerage page's annual increase are left out."
-              />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="text-label text-secondary flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="inline-flex items-center gap-0.5">
+            <span
+              className={`rounded-md px-2 py-0.5 font-semibold shadow-sm ${MIX_PILL[si.preset]}`}
+            >
+              {SIMULATION_BAR_LABELS.mix(si.presetLabel, si.preset)}
             </span>
+            <HelpTip
+              maxWidth={280}
+              text={`${si.presetDescription} Every trial in this simulation draws from these same return/volatility/inflation assumptions — the withdrawal strategy in the Profile panel (${runningStrategyConfig(si.withdrawalStrategy).label}) only decides how much gets spent each year, not what the market does.`}
+            />
+          </span>
+          <Dot />
+          <span>
+            {unusedBecause === null
+              ? `${RETURNS_PICK_LABELS.returns}: ${RETURNS_PICK_LABELS.sources[si.returns.source]}`
+              : RETURNS_PICK_LABELS.centredOn[unusedBecause]}
+          </span>
+          {si.taxMode === "advanced" && (
+            <>
+              <Dot />
+              <span className="inline-flex items-center gap-0.5">
+                Tax-aware
+                <HelpTip
+                  maxWidth={260}
+                  text="Advanced tax mode: every trial taxes each account by its own rules (Traditional, Roth, HSA, brokerage) as it draws. Simple mode, the other choice, holds retirement money as one untaxed pot. It leaves out Portfolio savings and the Brokerage page's annual increase."
+                />
+              </span>
+            </>
           )}
           {si.hasAssetClassOverrides && (
-            <Badge color="amber" size="sm" case="normal">
-              Your figures
-              <HelpTip
-                maxWidth={260}
-                text="One or more asset classes are using changed return/volatility figures instead of their stored ones — the return, volatility, and asset-mix figures below already reflect your numbers."
-              />
-            </Badge>
+            <>
+              <Dot />
+              <Badge color="amber" size="sm" case="normal">
+                Your figures
+                <HelpTip
+                  maxWidth={260}
+                  text="One or more asset classes are using changed return/volatility figures instead of their stored ones — the return, volatility, and asset-mix figures below already reflect your numbers."
+                />
+              </Badge>
+            </>
           )}
-        </div>
-        <div className="text-muted flex items-center gap-3 text-xs">
-          <SimulationRateTiles
-            si={si}
-            mixLines={mixLines}
-            rate={rate}
-            anchors={anchor !== null}
-          />
-          <SimulationRunTiles
-            firstDecumYear={firstDecumYear}
-            deflate={deflate}
-            si={si}
-            dollarMode={dollarMode}
-            mcr={mcr}
+          <Dot />
+          <SimulationRunCount
+            numTrials={mcr.numTrials}
+            computedAt={si.computedAt}
           />
         </div>
         <SimulationRunControls
-          si={si}
           handleRerun={handleRerun}
           isRerunning={isRerunning}
           handleClearCache={handleClearCache}
           clearProjectionCacheMutation={clearProjectionCacheMutation}
           setShowAssumptions={setShowAssumptions}
-          ps={ps}
+        />
+      </div>
+      <div className="flex flex-wrap gap-x-8 gap-y-3 border-t border-dashed border-current/15 pt-2.5">
+        <SimulationRateTiles si={si} mixLines={mixLines} lastYear={lastYear} />
+        <SimulationRunTiles
+          firstDecumYear={firstDecumYear}
+          deflate={deflate}
+          si={si}
+          dollarMode={dollarMode}
+          rate={rate}
+          anchors={anchor !== null}
         />
       </div>
     </ControlZone>

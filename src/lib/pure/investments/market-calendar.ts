@@ -4,6 +4,7 @@
  * except New Year's on a Saturday. One-off closures are not modelled.
  */
 
+import { calendarDayIn } from "@/lib/utils/calendar-date";
 import { addDays } from "@/lib/utils/date";
 
 const MARKET_TIME_ZONE = "America/New_York";
@@ -112,13 +113,7 @@ export function valuationDateFor(reportedAt: Date): string {
 
 /** A moment's Eastern calendar day. */
 export function easternDay(at: Date): string {
-  const f = new Intl.DateTimeFormat("en-CA", {
-    timeZone: MARKET_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  return f.format(at);
+  return calendarDayIn(at, MARKET_TIME_ZONE);
 }
 
 /** The calendar day a report covers through: its Eastern day, minus one

@@ -5,12 +5,12 @@ import { useScrollToFocus } from "@/components/ui/focus-target";
 import { useFocusMatch, useFocusReveal } from "@/lib/hooks/use-focus";
 import dynamic from "next/dynamic";
 import { Popover } from "@/components/ui/popover";
+import { useToday } from "@/lib/hooks/use-today";
 import { formatCurrency } from "@/lib/utils/format";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { safeDivide } from "@/lib/utils/math";
 
-// Code-split Recharts mini chart: every FundCard shares one chunk fetched on
-// hydrate. ssr:false because Recharts isn't SSR-friendly.
+// One chunk for every FundCard; ssr:false because Recharts isn't SSR-friendly.
 const FundMiniChart = dynamic(
   () => import("./fund-mini-chart").then((m) => ({ default: m.FundMiniChart })),
   {
@@ -31,6 +31,7 @@ import {
   FundBalanceHeadline,
   FundMonthlySaving,
   FundProgressAndTargetDate,
+  type GoalEdit,
 } from "./fund-card-progress";
 import {
   AddSubGoal,
@@ -61,14 +62,15 @@ interface SavingsGoalSummary {
   monthsToTarget: number | null;
 }
 
-/** Determine goal status for clear visual indicator */
-function getGoalStatus(
+/** A goal's status badge, as of the household's day. */
+function useGoalStatus(
   savingsGoal: SavingsGoalSummary,
   rawGoal: RawGoal,
   projection: GoalProjection,
   transactions: PlannedTransaction[],
   efundResult?: EfundCardFigures | null,
 ): { label: string; color: string; bgColor: string; borderColor: string } {
+  const today = useToday();
   // Balance goes negative — needs attention regardless
   const goesNegative = projection.balances.some((b) => b < 0);
   if (goesNegative) {
@@ -131,11 +133,8 @@ function getGoalStatus(
       };
     }
     // No target date (or past) means the target is "now" — treat as behind
-    const targetDate = rawGoal.targetDate
-      ? new Date(rawGoal.targetDate + "T00:00:00")
-      : null;
-    const isPast = !targetDate || targetDate <= new Date();
-    if (isPast) {
+    const { targetDate } = rawGoal;
+    if (!targetDate || new Date(targetDate + "T00:00:00") <= today) {
       return {
         label: "Behind",
         color: "text-red-600",
@@ -306,7 +305,7 @@ export function FundCard({
   const [reassigningChildId, setReassigningChildId] = useState<number | null>(
     null,
   );
-  const status = getGoalStatus(
+  const status = useGoalStatus(
     savingsGoal,
     rawGoal,
     projection,
@@ -319,6 +318,13 @@ export function FundCard({
       ? Math.min(efundResult.progress, 1)
       : Math.min(safeDivide(savingsGoal.current, savingsGoal.target, 0)!, 1);
   const progressPercent = (progress * 100).toFixed(0);
+  const goalEdit: GoalEdit = {
+    canEdit,
+    rawGoal,
+    projection,
+    onGoalUpdate,
+    onGoalUpdateMulti,
+  };
 
   const serviceLabel = budgetApiServiceLabel(apiServiceName);
 
@@ -387,32 +393,22 @@ export function FundCard({
           {/* ── Goal progress: the main story ── */}
           <div className="bg-surface-sunken border-subtle/50 mt-3 mb-3 rounded-lg border p-3">
             <FundBalanceHeadline
-              rawGoal={rawGoal}
+              goalEdit={goalEdit}
               efundResult={efundResult}
               savingsGoal={savingsGoal}
-              canEdit={canEdit}
-              onGoalUpdate={onGoalUpdate}
-              projection={projection}
               transactions={transactions}
             />
 
             <FundProgressAndTargetDate
+              goalEdit={goalEdit}
               savingsGoal={savingsGoal}
-              rawGoal={rawGoal}
               progress={progress}
               progressPercent={progressPercent}
               efundResult={efundResult}
-              canEdit={canEdit}
-              onGoalUpdate={onGoalUpdate}
-              projection={projection}
             />
             <FundMonthlySaving
-              canEdit={canEdit}
-              projection={projection}
+              goalEdit={goalEdit}
               pool={pool}
-              onGoalUpdateMulti={onGoalUpdateMulti}
-              onGoalUpdate={onGoalUpdate}
-              rawGoal={rawGoal}
               onLockInAllocationPercent={onLockInAllocationPercent}
               lockInAllocationPercentPending={lockInAllocationPercentPending}
               onRecalculateAllocation={onRecalculateAllocation}

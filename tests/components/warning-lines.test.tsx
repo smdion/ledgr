@@ -1,13 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { WarningLines } from "@/components/ui/warning-lines";
+import { WarningBox } from "@/components/ui/warning-lines";
 import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
 
-describe("WarningLines", () => {
+describe("WarningBox", () => {
+  it("shows nothing with no warnings", () => {
+    const { container } = render(<WarningBox warnings={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("shows two warnings that read the same, with no duplicate-key error", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     render(
-      <WarningLines
+      <WarningBox
         warnings={["Old loan was left out.", "Old loan was left out."]}
       />,
     );

@@ -499,16 +499,9 @@ describe("buildYearEndHistory", () => {
   });
 
   it("includes property taxes when available", async () => {
-    const loans = ctx.db.select().from(ctx.schema.mortgageLoans).all();
-    const loanId = loans[0]!.id;
-
     ctx.db
       .insert(ctx.schema.propertyTaxes)
-      .values({
-        loanId,
-        year: 2023,
-        taxAmount: "4500",
-      })
+      .values({ year: 2023, taxAmount: "4500" })
       .run();
 
     const rows = await buildYearEndHistory(ctx.rawDb, AS_OF);

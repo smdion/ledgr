@@ -141,7 +141,7 @@ describe("capContributions — the pages' year-0 caps are the engine's row 0", (
       asOf,
       [],
       [],
-      [],
+      { jobSalaries: [], endedThisYear: [] },
     ).limitsMap["401k_employee_limit"];
   const engineYear0 = (year: number) =>
     yearCapContext(

@@ -70,7 +70,7 @@ const ctx = {
 const money = (factorOf: (id: number) => number) =>
   rowYearMoney(
     rows,
-    rowAmountsOverChecks(rows, ctx.activeJobs, ctx.jobSalaries),
+    rowAmountsOverChecks(rows, ctx),
     ctx,
     factorOf,
     // No cap on any row: no IRS room bounds the match available here.

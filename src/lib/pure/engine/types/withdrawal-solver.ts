@@ -1,7 +1,20 @@
 /** What the withdrawal solver (`withdrawal-solver.ts`) returns. */
+import type { YearIncome } from "@/lib/pure/tax/year-income";
+
+/** A draw's income, by the streams a year's tax reads. */
+export type DrawIncome = Pick<
+  YearIncome,
+  "traditionalDraws" | "rothTaxableGrowth" | "realizedGains"
+>;
 
 /** The figures every solver result carries. */
 export interface SolverFigures {
+  /** The accepted trial as priced: its draw's income. */
+  priced: {
+    totalTraditionalWithdrawal: number;
+    rothTaxableGrowth: number;
+    brokerageGainsPortion: number;
+  };
   /** The taxable Social Security the accepted trial routed with (bracket caps
    *  read it). The real year routes with this same figure to reproduce the
    *  trial's slots, then prices its own taxable share from them. */

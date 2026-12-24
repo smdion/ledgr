@@ -8,14 +8,18 @@ import { pickProfileSettingsRow } from "@/lib/pure/household/retirement-profile"
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import * as schema from "@/lib/db/schema";
+import { toNumber } from "@/lib/utils/numbers";
 import type { Db } from "@/lib/db";
-import { getAllPeople } from "@/server/data/people";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import type { Reads } from "@/server/data/request-scope";
 import { getLatestSnapshotHead } from "@/server/data/snapshots";
 import {
   activeProfileRows,
   settingsFor,
 } from "@/server/services/projection/engine-payload/settings-for";
+
+/** A profile's plan years and the plan's own inflation rate, as the engine payload reads it. */
+export type ProfilePlan = PlanYears & { inflationRate: number };
 
 /**
  * The plan's first day, ages and retirement year under `profileId`, as the engine payload counts
@@ -27,7 +31,7 @@ export async function profilePlanAges(
   asOf: Date,
   profileId: number,
   reads: Reads,
-): Promise<PlanYears | null> {
+): Promise<ProfilePlan | null> {
   const [people, profilePeople, settingsRows, snapshot, jobs] =
     await Promise.all([
       reads.load(getAllPeople),
@@ -40,13 +44,13 @@ export async function profilePlanAges(
         .from(schema.retirementSettings)
         .where(eq(schema.retirementSettings.profileId, profileId)),
       reads.load(getLatestSnapshotHead),
-      db.select().from(schema.jobs),
+      listJobs(db),
     ]);
   const primary = getPrimaryPerson(people);
   const settings =
     primary && pickProfileSettingsRow(settingsRows, profileId, primary.id);
   const rows = settings && activeProfileRows(profilePeople, settings.personId);
-  if (!primary || !rows) return null;
+  if (!primary || !settings || !rows) return null;
   const asOfDate = snapshot ? parseLocalDateOnly(snapshot.snapshotDate) : asOf;
   const { currentAge, projectionEndYear, retirementYear } = householdTimeline({
     people: people.map((p) => ({
@@ -58,5 +62,11 @@ export async function profilePlanAges(
     earnerIds: projectionJobs(jobs, asOfDate).map((j) => j.personId),
     baseYear: asOfDate.getFullYear(),
   });
-  return { asOfDate, currentAge, projectionEndYear, retirementYear };
+  return {
+    asOfDate,
+    currentAge,
+    projectionEndYear,
+    retirementYear,
+    inflationRate: toNumber(settings.annualInflation),
+  };
 }

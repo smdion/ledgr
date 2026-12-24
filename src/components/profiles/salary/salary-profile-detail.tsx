@@ -1,20 +1,20 @@
 import React from "react";
 import { trpc } from "@/lib/trpc";
-import { formatCurrency } from "@/lib/utils/format";
+import { currencyOrDash } from "@/lib/utils/format";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import {
   Detail,
   SalaryTableHead,
   TABLE_COLUMNS,
+  totalPay,
   rowClass,
   TotalsFooter,
   EntrySections,
 } from "./salary-profile-entry";
 
 /**
- * Read-only detail view — used when canEdit is false and whenever the padlock
- * is locked. A job either has a real entry in this profile (shown plainly)
- * or it doesn't (shown as "—", contributing $0).
+ * Read-only detail view, for a viewer who can't edit or a locked padlock. A job
+ * with no entry in this profile shows "—" and adds nothing to the total.
  */
 export function ProfileDetail({
   profileId,
@@ -34,7 +34,7 @@ export function ProfileDetail({
         sd.hasEntry ? "text-secondary" : "text-faint"
       }`}
     >
-      {sd.hasEntry ? formatCurrency(sd.salary) : "—"}
+      {currencyOrDash(sd.effectiveSalary)}
     </td>
   );
 
@@ -68,11 +68,11 @@ export function ProfileDetail({
                       sd.hasEntry ? "text-secondary" : "text-faint"
                     }`}
                   >
-                    {sd.hasEntry ? formatCurrency(sd.estimatedBonus) : "—"}
+                    {currencyOrDash(sd.estimatedBonus)}
                   </td>
                   <td className="py-1.5 pr-4 pl-3 text-right">
                     <span className="text-secondary font-medium tabular-nums">
-                      {formatCurrency(sd.effectiveSalary + sd.estimatedBonus)}
+                      {currencyOrDash(totalPay(sd))}
                     </span>
                   </td>
                 </tr>

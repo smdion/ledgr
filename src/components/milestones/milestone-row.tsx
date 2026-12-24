@@ -16,8 +16,9 @@ import {
 import { ProgressBar } from "@/components/ui/card";
 import { MILESTONE_SOURCE_LABELS } from "@/lib/config/milestones";
 import { MILESTONE_STATUS_LABELS } from "@/lib/config/display-labels";
+import { budgetFitNote } from "@/lib/config/display-labels/savings";
 import { STATUS_COLORS } from "@/lib/utils/colors";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, maskAmountsInText } from "@/lib/utils/format";
 import type {
   MilestoneResult,
   MilestoneStatus,
@@ -200,6 +201,9 @@ export function MilestoneRow({
                 result.nextStep
               )}
             </p>
+          )}
+          {result.budgetFit && (
+            <p>{maskAmountsInText(budgetFitNote(result.budgetFit))}</p>
           )}
           <div className="flex items-center gap-3">
             {FOCUS_HOMES[result.focus.topic].route !== pathname && (

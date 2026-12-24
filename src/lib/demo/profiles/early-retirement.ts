@@ -357,7 +357,7 @@ export const earlyRetirementProfile: DemoProfile = {
     returnAfterRetirement: "0.05",
     annualInflation: "0.03",
     salaryAnnualIncrease: "0.04",
-    withdrawalRate: "0.035",
+    fiRate: "0.035",
     withdrawalStrategy: "vanguard_dynamic",
     socialSecurityMonthly: "2800",
     ssStartAge: 67,
@@ -631,21 +631,18 @@ export const earlyRetirementProfile: DemoProfile = {
 
   propertyTaxes: [
     {
-      loanName: "Condo",
       year: 2023,
       assessedValue: "350000",
       taxAmount: "4200",
       note: null,
     },
     {
-      loanName: "Condo",
       year: 2024,
       assessedValue: "365000",
       taxAmount: "4380",
       note: null,
     },
     {
-      loanName: "Condo",
       year: 2025,
       assessedValue: "375000",
       taxAmount: "4500",

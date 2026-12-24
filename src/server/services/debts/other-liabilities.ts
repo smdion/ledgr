@@ -34,9 +34,8 @@ export async function getEffectiveOtherLiabilities(
     0,
   );
   const day = calendarDateOf(asOf);
-  const openDebts = (await db.select().from(schema.debts)).filter((d) =>
-    isOpenDebt(d, day),
-  );
+  const debts = await db.select().from(schema.debts).orderBy(schema.debts.id);
+  const openDebts = debts.filter((d) => isOpenDebt(d, day));
   const itemized = openDebts.reduce((s, d) => s + debtBalance(d).balance, 0);
   const creditCards = await getEffectiveCreditCardDebt(
     db as Parameters<typeof getEffectiveCreditCardDebt>[0],

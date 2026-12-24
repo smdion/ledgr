@@ -30,3 +30,8 @@ export function clampPostRetirementRaise(
   if (raise > MAX_POST_RETIREMENT_RAISE) return MAX_POST_RETIREMENT_RAISE;
   return raise < MIN_POST_RETIREMENT_RAISE ? MIN_POST_RETIREMENT_RAISE : raise;
 }
+
+/** A return above inflation combined with a year's inflation: the return including it. */
+export function withInflation(aboveInflation: number, inflation: number) {
+  return (1 + aboveInflation) * (1 + inflation) - 1;
+}

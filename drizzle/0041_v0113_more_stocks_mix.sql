@@ -1,4 +1,0 @@
--- v0.11.3 More stocks mix (the More stocks mix tag). No schema change: the entry
--- keeps both journals in step. The converter in src/lib/db/migrate/v0113-more-stocks-mix.ts
--- runs after this SQL and on restore of an older backup. The built-in More stocks glide path
--- takes its new rows at 65, 75 and 85 only while it still holds the old shipped mix.

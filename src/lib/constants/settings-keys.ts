@@ -111,6 +111,8 @@ export const SK_SIMULATION_CUSTOM_CLAMP_BOUNDS = "mc_custom_clamp_bounds";
  *  path's own returns. Unset = off. */
 export const SK_SIMULATION_CENTRE_ON_RATE_TABLE =
   "simulation_centre_on_rate_table";
+/** The Trials and Tax Mode every Simulation runs on: `{ numTrials?, taxMode? }` (run-settings.ts). */
+export const SK_SIMULATION_RUN_SETTINGS = "simulation_run_settings";
 
 // ── Chat (shapes and defaults: server/data/chat-settings.ts) ────────
 /** Every chat key's start. Only an admin writes them, but for the usage count, so a
@@ -137,6 +139,8 @@ export const DATA_SETTING_KEYS: readonly string[] = [
   SK_ACTIVE_SALARY_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
   SK_LAST_APPLIED_PLAN_ID,
+  SK_RETIREMENT_SNAPSHOT_ID,
+  SK_TAX_RETURN_FILER,
   SK_MILESTONE_FIRST_REACHED,
   SK_MILESTONE_CHECKLIST,
   SK_MILESTONE_CUSTOM_GOALS,

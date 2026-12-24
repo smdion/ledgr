@@ -3,6 +3,7 @@
 import { FocusLink } from "@/components/ui/focus-link";
 import type { ReactNode } from "react";
 import { Clock, TriangleAlert } from "lucide-react";
+import { budgetFitNote } from "@/lib/config/display-labels/savings";
 import { MILESTONE_SOURCE_LABELS } from "@/lib/config/milestones";
 import { STATUS_COLORS } from "@/lib/utils/colors";
 import { formatCurrency, maskAmountsInText } from "@/lib/utils/format";
@@ -75,6 +76,11 @@ export function RecommendationRow({
         <div className="text-secondary text-xs">
           {maskAmountsInText(r.context)}
         </div>
+        {r.budgetFit && (
+          <div className="text-secondary text-xs">
+            {maskAmountsInText(budgetFitNote(r.budgetFit))}
+          </div>
+        )}
         <div className="text-caption text-muted">
           {sourceLabel}
           {fromMilestone && (

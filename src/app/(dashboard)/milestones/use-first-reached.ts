@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
+import { useToday } from "@/lib/hooks/use-today";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { isNewlyReached } from "@/lib/pure/advice/milestone-first-reached";
 import type { MilestoneResult } from "@/lib/pure/advice/milestones/milestones";
@@ -32,7 +33,7 @@ export function useFirstReached(
     asked.current = true;
     record.mutate();
   }, [record, somethingNew]);
-  const today = calendarDateOf(new Date());
+  const today = calendarDateOf(useToday());
   return (id) => {
     const date = data?.reached[id];
     // Only a full date: a year comes from the history (the note already

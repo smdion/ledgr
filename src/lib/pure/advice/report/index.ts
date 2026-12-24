@@ -2,6 +2,7 @@
  *  combines the individual section builders into one `ReportNarrative`.
  *  Pure function: same inputs, same output, no React, no side effects. */
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
+import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import {
@@ -20,7 +21,7 @@ import type { PlanPerson } from "@/lib/utils/plan-year";
  * the fresh `mcResult` this requires.
  */
 export function buildReportNarrative(
-  projectionResult: ProjectionResult,
+  projectionResult: Worded<ProjectionResult>,
   mcResult: MonteCarloResult,
   opts: {
     deflate: (value: number, year: number) => number;

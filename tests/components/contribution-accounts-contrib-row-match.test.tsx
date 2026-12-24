@@ -196,6 +196,40 @@ describe("the contribution row's owner", () => {
   });
 });
 
+describe("the new contribution form's owner", () => {
+  const form = (people: { id: number; name: string }[], onSave = vi.fn()) => (
+    <AddContributionForm
+      accountType="401k"
+      parentCategory="Retirement"
+      performanceAccountId={1}
+      ownerPersonId={null}
+      people={people}
+      jobs={[]}
+      onSave={onSave}
+      onCancel={vi.fn()}
+    />
+  );
+
+  it("with no people listed, says to add a person and saves nothing", () => {
+    const onSave = vi.fn();
+    render(form([], onSave));
+    const button = screen.getByText("Add a person first");
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("people who load after the form opens give it its owner", () => {
+    const onSave = vi.fn();
+    const { rerender } = render(form([], onSave));
+    rerender(form([{ id: 7, name: "Alex" }], onSave));
+    fireEvent.click(screen.getByText("Create"));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ personId: 7 }),
+    );
+  });
+});
+
 describe("the new contribution form's labels", () => {
   it("clicking a label reaches its field", () => {
     render(

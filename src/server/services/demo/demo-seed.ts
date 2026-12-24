@@ -370,19 +370,8 @@ export async function seedProfile(
   }
 
   // 17. Property taxes
-  const loanIdByName = new Map<string, number>();
-  for (const _ml of profile.mortgageLoans) {
-    const rows = await db
-      .select({ id: schema.mortgageLoans.id, name: schema.mortgageLoans.name })
-      .from(schema.mortgageLoans);
-    for (const r of rows) loanIdByName.set(r.name, r.id);
-    break; // Only need one query
-  }
   for (const pt of profile.propertyTaxes) {
-    const lid = loanIdByName.get(pt.loanName);
-    if (!lid) continue;
     await db.insert(schema.propertyTaxes).values({
-      loanId: lid,
       year: pt.year,
       assessedValue: pt.assessedValue,
       taxAmount: pt.taxAmount,

@@ -1,6 +1,7 @@
 "use client";
 
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
+import { limitUsed } from "@/lib/pure/contributions/auto-max";
 import { useState } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -42,8 +43,6 @@ export function ContributionsSection({
   coverageNote,
   coverageNoteGroup,
   otherJointContribs,
-  salary,
-  periodsPerYear,
   isExpanded,
   onToggleExpand,
   sharedGroupOrder,
@@ -73,8 +72,6 @@ export function ContributionsSection({
   coverageNote?: string;
   coverageNoteGroup?: string;
   otherJointContribs?: JointContrib[];
-  salary?: number;
-  periodsPerYear?: number;
   isExpanded: boolean;
   onToggleExpand: () => void;
   sharedGroupOrder?: string[];
@@ -200,20 +197,12 @@ export function ContributionsSection({
             )
               return null;
 
-            // A shared-limit group's yearly money against its limit; a spouse's on a family HSA too
-            let sharedLimitAmount: number | undefined;
-            let sharedLimitUsed = 0;
-            if (isSharedLimit && contribs.length > 0) {
-              const firstData = perContributionMap.get(contribs[0]!.id);
-              if (firstData) {
-                sharedLimitAmount = firstData.limit;
-                sharedLimitUsed = contribs.reduce(
-                  (sum, c) =>
-                    sum + (perContributionMap.get(c.id)?.annualAmount ?? 0),
-                  othersOnLimit(contribs),
-                );
-              }
-            }
+            // The group's limit and the money this card's rows put on it a year
+            const first = isSharedLimit ? contribs[0] : undefined;
+            const shared = first && perContributionMap.get(first.id);
+            const sharedLimitAmount = shared?.limit;
+            const sharedLimitUsed =
+              first && shared ? limitUsed(first.accountType, shared) : 0;
 
             return (
               <div key={groupKey}>
@@ -262,12 +251,7 @@ export function ContributionsSection({
                         onDeleteContribution={onDeleteContrib}
                         onUpdateInstitution={onUpdateInstitution}
                         _methodLabel={methodLabel}
-                        salary={salary}
-                        periodsPerYear={periodsPerYear}
                         annualLimit={pcd?.limit}
-                        siblingAnnualContributions={
-                          pcd?.siblingAnnualTotal ?? 0
-                        }
                         employerMatchAnnual={pcd?.employerMatchAnnual ?? 0}
                         readOnly={readOnly}
                         contributionValueReadOnly={contribValueReadOnly}

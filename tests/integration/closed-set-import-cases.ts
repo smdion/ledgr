@@ -8,12 +8,11 @@
  */
 import { it, expect } from "vitest";
 import { and, eq } from "drizzle-orm";
+import { admin } from "../fixtures/restore-callers";
 import type { FenceDb } from "./backup-fence-cases";
 
 type Db = FenceDb["db"];
 type Backup = { tables: Record<string, Record<string, unknown>[]> };
-
-const admin = { asAdmin: true, user: "Admin" };
 
 async function app() {
   const schema = await import("@/lib/db/schema");

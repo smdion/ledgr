@@ -167,7 +167,7 @@ describe.skipIf(skipWithoutPostgres)("seeded routers on PostgreSQL", () => {
     return createCallerFactory(appRouter)({
       db,
       session: adminSession,
-      demoSchema: null,
+      source: { kind: "household" },
     });
   }
 

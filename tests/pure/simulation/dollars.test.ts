@@ -1,69 +1,94 @@
 /**
- * flatDeflator and toTodaysDollars: a view's flat-rate today's dollars.
+ * Today's dollars at the plan's flat rate: each figure by its own date.
  */
 import { describe, it, expect } from "vitest";
 import {
   flatDeflator,
+  pricesAt,
   runDeflator,
-  toTodaysDollars,
+  viewDeflator,
+  yearsToFigure,
 } from "@/lib/pure/simulation/dollars";
 import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 
-describe("runDeflator: from a run's first year", () => {
-  it("deflates from the first year when the run has one", () => {
-    const deflator = runDeflator(2025, 0.03);
-    expect(deflator.baseYear).toBe(2025);
-    expect(toTodaysDollars(103, 2026, deflator)).toBeCloseTo(100, 10);
+/** As of July 1 2026: half of 2026 is left. */
+const MIDYEAR = { year: 2026, yearShareLeft: 0.5 };
+const plan = (annualInflation: string | number, planStart = MIDYEAR) => ({
+  planStart,
+  annualInflation,
+});
+
+describe("yearsToFigure: the date of a Today's $ figure", () => {
+  it("a flow is as many years on as its year", () => {
+    expect(yearsToFigure(MIDYEAR, 2026)).toBe(0);
+    expect(yearsToFigure(MIDYEAR, 2030)).toBe(4);
   });
 
-  it("leaves every figure as it is with no run", () => {
-    for (const firstYear of [null, undefined]) {
-      const deflator = runDeflator(firstYear, 0.03);
-      expect(toTodaysDollars(5_000, 2090, deflator)).toBe(5_000);
-    }
+  it("a year closes the share of year 0 still ahead later", () => {
+    expect(yearsToFigure(MIDYEAR, 2026, "end")).toBe(0.5);
+    expect(yearsToFigure(MIDYEAR, 2030, "end")).toBe(4.5);
+    const january = { year: 2026, yearShareLeft: 1 };
+    expect(yearsToFigure(january, 2029, "end")).toBe(4);
+  });
+
+  it("nothing is earlier than today", () => {
+    expect(yearsToFigure(MIDYEAR, 2025, "end")).toBe(0);
+    expect(yearsToFigure(MIDYEAR, 2020)).toBe(0);
   });
 });
 
-describe("toTodaysDollars with a flat deflator", () => {
-  const deflator = flatDeflator(2026, 0.03);
+describe("runDeflator: Today's $ from the plan's start", () => {
+  const deflate = runDeflator(plan("0.03"));
 
-  it("divides by (1 + rate)^years after the base year", () => {
+  it("divides a flow by (1 + rate)^years after the plan's year", () => {
     // $10,000 in 2036 at 3%: 10,000 / 1.03^10 = 7,440.94 (hand-worked).
-    expect(toTodaysDollars(10_000, 2036, deflator)).toBeCloseTo(7_440.94, 2);
-    expect(toTodaysDollars(103, 2027, deflator)).toBeCloseTo(100, 10);
+    expect(deflate(10_000, 2036)).toBeCloseTo(7_440.94, 2);
+    expect(deflate(5_000, 2026)).toBe(5_000);
+    expect(deflate(5_000, 2020)).toBe(5_000);
   });
 
-  it("leaves the base year and earlier years as they are", () => {
-    expect(toTodaysDollars(5_000, 2026, deflator)).toBe(5_000);
-    expect(toTodaysDollars(5_000, 2020, deflator)).toBe(5_000);
-    expect(deflator.indexOf(2026)).toBe(1);
-    expect(deflator.baseYear).toBe(2026);
+  it("divides a closing balance by its own date", () => {
+    // $1,008,000 on December 31 2026, as of January 1: 1,008,000 / 1.03 = 978,640.78.
+    const january = runDeflator(plan(0.03, { year: 2026, yearShareLeft: 1 }));
+    expect(january(1_008_000, 2026, "end")).toBeCloseTo(978_640.78, 2);
+    // As of July 1, half a year on: 1,000 / 1.03^0.5 = 985.33.
+    expect(deflate(1_000, 2026, "end")).toBeCloseTo(985.33, 2);
   });
 
-  it("is the identity at a zero rate", () => {
-    expect(toTodaysDollars(1_234.56, 2060, flatDeflator(2026, 0))).toBe(
-      1_234.56,
-    );
+  it("lowers every year's close by one factor, so balances keep their order", () => {
+    const factor = (year: number) =>
+      deflate(1_000, year) / deflate(1_000, year, "end");
+    expect(factor(2050)).toBeCloseTo(factor(2026), 12);
   });
 
-  it("gives the same figure as the formula the views used before", () => {
-    const old = (value: number, year: number) =>
-      year - 2026 > 0 ? value / Math.pow(1 + 0.031, year - 2026) : value;
-    const d = flatDeflator(2026, 0.031);
-    for (const [value, year] of [
-      [987_654.32, 2051],
-      [-4_200, 2030],
-      [0, 2090],
-      [55.5, 2026],
-    ] as const) {
-      expect(toTodaysDollars(value, year, d)).toBe(old(value, year));
-    }
+  it("is the identity at a zero rate, and with no plan", () => {
+    expect(runDeflator(plan(0))(1_234.56, 2060, "end")).toBe(1_234.56);
+    for (const none of [null, undefined])
+      expect(runDeflator(none)(5_000, 2090, "end")).toBe(5_000);
   });
+});
 
-  it("compounds the engine's rate: a stored rate past -10%..20% is held at that bound", () => {
-    expect(flatDeflator(2026, 0.3).indexOf(2027)).toBe(1.2);
-    expect(flatDeflator(2026, -0.5).indexOf(2027)).toBe(0.9);
+describe("viewDeflator: the view's Dollars toggle", () => {
+  it("shows today's dollars, or each year's own", () => {
+    expect(viewDeflator("real", plan(0.03))(1_030, 2027)).toBeCloseTo(1_000, 9);
+    expect(viewDeflator("nominal", plan(0.03))(1_030, 2027, "end")).toBe(1_030);
+  });
+});
+
+describe("flatDeflator: a year's price index", () => {
+  it("is 1 to the base year, then compounds the rate, falling prices too", () => {
+    expect(flatDeflator(2026, 0.03).indexOf(2020)).toBe(1);
+    expect(flatDeflator(2026, 0.03).indexOf(2026)).toBe(1);
+    expect(flatDeflator(2026, 0.03).indexOf(2028)).toBe(1.03 ** 2);
     expect(flatDeflator(2026, -0.02).indexOf(2027)).toBe(0.98);
+  });
+});
+
+describe("pricesAt: the prices a target meets a figure at", () => {
+  it("compounds from today to the figure's date", () => {
+    expect(pricesAt(plan("0.21"), 2026)).toBe(1);
+    expect(pricesAt(plan("0.21"), 2026, "end")).toBeCloseTo(1.1, 12);
+    expect(pricesAt(plan(0.21), 2027, "end")).toBeCloseTo(1.331, 12);
   });
 });
 

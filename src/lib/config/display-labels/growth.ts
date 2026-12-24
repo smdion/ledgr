@@ -31,7 +31,7 @@ export const ownRatesSource = (file: {
  *  at, today and when the plan retires. */
 export const OWN_RATES_TEXT = {
   rule: (rule: { startAge: number; startRate: number; endRate: number }) =>
-    `A typical Simulation run grows at Money Guy's yearly rates: ${percent(rule.startRate)} up to age ${rule.startAge}, sliding evenly to ${percent(rule.endRate)} when the plan retires, and ${percent(rule.endRate)} after.`,
+    `A typical Simulation run grows at Money Guy's yearly rates, which include inflation: ${percent(rule.startRate)} up to age ${rule.startAge}, sliding evenly to ${percent(rule.endRate)} when the plan retires, and ${percent(rule.endRate)} after.`,
   today: (today: { age: number; retirementAge: number; rate: number }) =>
     today.age < today.retirementAge
       ? `On this profile that is ${percent(today.rate)} a year now, at age ${today.age}. The slide ends at age ${today.retirementAge}.`
@@ -41,7 +41,7 @@ export const OWN_RATES_TEXT = {
     mixRates: { now: number; atRetirement: number },
     onForecasts: boolean,
   ) =>
-    `These rates are Money Guy's own, not a forecast. ${onForecasts ? "On Vanguard's forecasts" : "On your asset class figures"}, the Balanced mix would grow at about ${percent(mixRates.now)} a year now${plan.age < plan.retirementAge ? ` and ${percent(mixRates.atRetirement)} at age ${plan.retirementAge}` : ""}.`,
+    `These rates are Money Guy's own, not a forecast. ${onForecasts ? "On market history" : "On your asset class figures"}, the Balanced mix would grow at about ${percent(mixRates.now)} a year now${plan.age < plan.retirementAge ? ` and ${percent(mixRates.atRetirement)} at age ${plan.retirementAge}` : ""}, including your plan's inflation.`,
   swings: "The swings from year to year come from the Balanced mix below.",
   typedTable: "Your growth rate table sets only the Fixed-return plan.",
 } as const;

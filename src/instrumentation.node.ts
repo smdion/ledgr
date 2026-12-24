@@ -18,13 +18,64 @@ let simplefinInterval: ReturnType<typeof setInterval> | undefined;
 let secInterval: ReturnType<typeof setInterval> | undefined;
 let taxDataInterval: ReturnType<typeof setInterval> | undefined;
 let marketCloseInterval: ReturnType<typeof setInterval> | undefined;
+let netPayInterval: ReturnType<typeof setInterval> | undefined;
+/** The household's year the saved net pay was last renewed in. */
+let netPayYear: number | undefined;
 
-export function registerNodeHandlers() {
-  // Server date math runs in the household's zone from the first request.
-  void Promise.all([
-    import("@/lib/db"),
-    import("@/server/data/household-timezone"),
-  ]).then(([{ db }, tz]) => tz.loadHouseholdTimeZone(db));
+/** Settles once server date math runs in the household's zone and the saved net pay is renewed:
+ *  Next serves no request before. A zone that can't be loaded is logged; the server starts in the
+ *  container's. */
+export async function registerNodeHandlers(): Promise<void> {
+  startBackgroundWork();
+  try {
+    const [{ db }, tz] = await Promise.all([
+      import("@/lib/db"),
+      import("@/server/data/household-timezone"),
+    ]);
+    await tz.loadHouseholdTimeZone(db);
+  } catch (err) {
+    log("warn", "household_timezone_load_failed", { error: String(err) });
+  }
+  await startNetPayRenewal();
+}
+
+/** Renews the saved extra-paycheck net pay before the first request, then through its route
+ *  each time the household's year changes. A demo-only server's data is left as seeded. */
+async function startNetPayRenewal() {
+  if (process.env.DEMO_ONLY === "true") return;
+  const now = new Date();
+  netPayYear = now.getFullYear();
+  try {
+    const [{ db }, { netPayInputChanged }] = await Promise.all([
+      import("@/lib/db"),
+      import("@/server/services/paycheck/net-pay-renewal"),
+    ]);
+    // A release's tax tables are installed before start: no request or job runs yet.
+    await netPayInputChanged({ db, scope: { asOf: now } });
+  } catch (err) {
+    log("warn", "net_pay_renewal_start_failed", { error: String(err) });
+  }
+  netPayInterval = setInterval(runNetPayNewYearCheck, 60_000);
+}
+
+/** The routes run in another module instance than this one, so the year's renewal goes through
+ *  its route, as the other jobs do. A failed ask is asked again at the next tick. */
+async function runNetPayNewYearCheck() {
+  const now = new Date();
+  const cronSecret = process.env.CRON_SECRET;
+  if (now.getFullYear() === netPayYear || !cronSecret) return;
+  try {
+    const res = await fetch(`${getBaseUrl()}/api/paycheck/net-pay-renewal`, {
+      headers: { "X-Cron-Secret": cronSecret },
+    });
+    if (res.ok) netPayYear = now.getFullYear();
+    else log("warn", "net_pay_renewal_unexpected", { status: res.status });
+  } catch (err) {
+    log("error", "net_pay_renewal_failed", { error: String(err) });
+  }
+}
+
+function startBackgroundWork() {
   startEventLoopLagLog();
 
   process.on("unhandledRejection", (reason) => {
@@ -43,6 +94,7 @@ export function registerNodeHandlers() {
     if (secInterval) clearInterval(secInterval);
     if (taxDataInterval) clearInterval(taxDataInterval);
     if (marketCloseInterval) clearInterval(marketCloseInterval);
+    if (netPayInterval) clearInterval(netPayInterval);
     process.exit(0);
   });
 
@@ -78,8 +130,8 @@ export function registerNodeHandlers() {
     taxDataInterval = setInterval(runTaxDataWeeklyCheck, 60 * 60 * 1000);
   }, 90_000 + taxDataJitterMs);
 
-  // Market prices: pages read only stored closes and fetched benchmark prices, so they
-  // are fetched here every half hour: a close while it is missing, a benchmark every 12 h.
+  // Market prices: pages read only stored closes, so the missing ones are asked for here
+  // every half hour.
   setTimeout(() => {
     runMarketCloseRefresh();
     marketCloseInterval = setInterval(runMarketCloseRefresh, 30 * 60 * 1000);

@@ -8,7 +8,7 @@ type EndedJobPay = Pick<JobYearPay, "job" | "ended" | "totalComp">;
 
 /** Ended jobs' pay this year (the cap pass's `jobPay`), beside the money it earned so far: the
  *  person's when a card of theirs holds some of it, else the joint cards' when one of them does.
- *  With its money on no card (splitYtdActuals' `jobsOnCards`), a job's pay counts nowhere. */
+ *  With no figures for its money (splitYtdActuals' `jobsOnCards`), a job's pay counts nowhere. */
 export function endedPayByCard(
   jobPay: readonly EndedJobPay[],
   jobsOnCards: Record<ShownCard, ReadonlySet<number | null>>,
@@ -26,12 +26,12 @@ export function endedPayByCard(
 }
 
 /** Projected: the current job's pay on its checks this year (`yearPay`). Year-end: that and the
- *  ended jobs' pay. Year to date: the pay so far; with none, or with no actual contributions (the
- *  view then shows the planned year), the Year-end pay. */
+ *  ended jobs' pay. Year to date: the pay so far, $0 before the first check; the Year-end pay
+ *  where the view shows the planned year instead of money so far (`showsMoneySoFar` false). */
 export function payByView(
   current: { yearPay: number; checksPaid: number; checks: number },
   endedPay: number,
-  hasActuals: boolean,
+  showsMoneySoFar: boolean,
 ): Record<ViewMode, number> {
   const { yearPay, checksPaid, checks } = current;
   const yearEnd = yearPay + endedPay;
@@ -39,6 +39,6 @@ export function payByView(
   return {
     projected: yearPay,
     blended: yearEnd,
-    ytd: hasActuals && soFar > 0 ? soFar : yearEnd,
+    ytd: showsMoneySoFar ? soFar : yearEnd,
   };
 }

@@ -26,9 +26,15 @@ import {
   captureYearRollups,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
-import { updateInputOf, zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
+import {
+  updateInputOf,
+  zId,
+  zInt4,
+  zNonNegativeDecimal,
+} from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { listTrackedAccounts } from "@/server/data/account-names";
+import { writtenRow } from "@/server/data/written-row";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
 import { personForSave } from "@/server/services/household/person-for-save";
@@ -50,7 +56,7 @@ const performanceAccountInput = z.object({
     .enum(CONTRIBUTION_SCALING_VALUES)
     .default("scales_with_salary"),
   allowPenalizedWithdrawals: z.boolean().default(false),
-  costBasis: zDecimal.default("0"),
+  costBasis: zNonNegativeDecimal.default("0"),
   parentCategory: z.enum(parentCategoryEnum()),
   isActive: z.boolean().default(true),
   displayOrder: zInt4.default(0),
@@ -63,7 +69,7 @@ export const accountProcedures = {
       z
         .object({
           performanceAccountId: zId,
-          costBasis: zDecimal,
+          costBasis: zNonNegativeDecimal,
         })
         .superRefine(accountBounds),
     )
@@ -71,7 +77,9 @@ export const accountProcedures = {
       await ctx.db
         .update(schema.performanceAccounts)
         .set({ costBasis: input.costBasis })
-        .where(eq(schema.performanceAccounts.id, input.performanceAccountId));
+        .where(eq(schema.performanceAccounts.id, input.performanceAccountId))
+        .returning()
+        .then(writtenRow("Account"));
       return { ok: true };
     }),
 
@@ -155,7 +163,7 @@ export const accountProcedures = {
             before.push(await captureYearRollups(tx, year));
 
           // 1. Update the master record
-          const [updated] = await tx
+          const updated = await tx
             .update(schema.performanceAccounts)
             .set({
               ...data,
@@ -165,8 +173,8 @@ export const accountProcedures = {
               label: data.label ?? null,
             })
             .where(eq(schema.performanceAccounts.id, id))
-            .returning();
-          if (!updated) return null;
+            .returning()
+            .then(writtenRow("Account"));
 
           // 2. Cascade denormalized fields to accountPerformance rows
           await tx

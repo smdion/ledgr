@@ -3,7 +3,6 @@
  * tag, of which the lowest id stays active after it; a budget item on each, which stays where it
  * is. Names and amounts are invented.
  */
-export { ONE_ACTIVE_BUDGET_PROFILE_TAG as TAG } from "@/lib/db/migrate/v0113-one-active-budget-profile";
 
 /** [id, name, active before the tag, active after it]. */
 export const PROFILES: [number, string, boolean, boolean][] = [

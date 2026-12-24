@@ -31,14 +31,18 @@ export const zMoneyNumber = z.number().min(-MONEY_LIMIT).max(MONEY_LIMIT);
  *  dollar amount a save writes into a JSON column. Never for a percent. */
 export const zCentsNumber = zMoneyNumber.overwrite(roundToCents);
 
-/** A dollar amount a request sends as a decimal string for a figure that
- *  can't be below zero (a balance, a basis), within what a money column
- *  holds. For router inputs, never for stored JSON. */
-export const zNonNegativeDecimal = zDecimal
-  .refine((v) => Number(v) >= 0, { message: "Must be zero or more" })
-  .refine((v) => Number(v) <= MONEY_LIMIT, {
-    message: "Too large for a dollar amount",
-  });
+/** A dollar amount, of either sign, a request sends as a decimal string:
+ *  within what a money column holds. Text that isn't a number is refused by
+ *  zDecimal alone. For router inputs, never for stored JSON. */
+export const zMoneyDecimal = zDecimal.refine(
+  (v) => !(Math.abs(Number(v)) > MONEY_LIMIT),
+  { message: "Too large for a dollar amount" },
+);
+
+/** zMoneyDecimal for a figure that can't be below zero (a balance, a basis). */
+export const zNonNegativeDecimal = zMoneyDecimal.refine((v) => Number(v) >= 0, {
+  message: "Must be zero or more",
+});
 
 /** A row id a request names: a whole number from 1 to the largest an
  *  integer column holds (PostgreSQL int4). */

@@ -65,9 +65,9 @@ describe("answer key: a job's last check", () => {
       [],
       () => ({
         endedJobs: [],
-        endedYears: [],
+        years: [],
         undatedBonusEmployers: [],
-        endedWithheld: { federal: 0, fica: 0 },
+        withheld: { federal: 0, fica: 0 },
       }),
       {},
     );

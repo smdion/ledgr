@@ -67,6 +67,9 @@ export const assetClassCorrelations = sqliteTable(
       .notNull()
       .references(() => assetClassParams.id, { onDelete: "cascade" }),
     correlation: decimalText("correlation").notNull(),
+    /** Where the value comes from, or that it was set on this install. Null: no converter or
+     *  seed has marked the row. */
+    source: text("source"),
   },
   (table) => [
     uniqueIndex("asset_class_correlations_pair_idx").on(
@@ -130,7 +133,6 @@ export const simulationPresets = sqliteTable(
     id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
     key: text("key").notNull().unique(), // 'aggressive', 'default', 'conservative'
     label: text("label").notNull(),
-    defaultTrials: integer("default_trials").notNull().default(5000),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
   },

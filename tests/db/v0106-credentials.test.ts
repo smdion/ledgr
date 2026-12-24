@@ -19,8 +19,7 @@ import {
 } from "@/lib/db/migrate/migration-converters";
 import { MATCH_VALUE_TAG } from "@/lib/db/migrate/v0102-match-value";
 import { MigrationRefusal } from "@/lib/db/migrate/converter-refusal";
-import pgJournal from "../../drizzle/meta/_journal.json";
-import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   CONNECTIONS,

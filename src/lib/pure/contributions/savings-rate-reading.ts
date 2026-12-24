@@ -7,16 +7,17 @@ import { SAVINGS_RATE_SENTENCES } from "@/lib/config/display-labels/savings-rate
 import { personSavedIn, personSavingsRate } from "./contributions-reading";
 import type { ViewMode } from "./view-mode";
 import {
+  countedPeople,
   householdSavings,
   householdTotalCompensation,
   isHighIncomeHousehold,
-  withCurrentJob,
   type SavingsRatePerson,
 } from "./savings-rate";
 import { excludesSavingsMatch } from "./savings-match-switch";
 import { savingsRateBarsOf, savingsRateLevel } from "./savings-rate-bars";
 
-/** Who counts: everyone with a current job, or one person without the joint accounts. */
+/** Who counts: countedPeople, or one person without the joint accounts. A person with only an
+ *  ended job's line has $0 of pay and money in Projected. */
 export type SavingsRatePeople = "withJob" | { personId: number };
 
 export type SavingsRateChoices = {
@@ -65,7 +66,7 @@ export function savingsRateReadingOf(
   const one = typeof who === "object";
   const people = one
     ? summary.people.filter((p) => p.person.id === who.personId)
-    : withCurrentJob(summary.people);
+    : countedPeople(summary.people);
   const joint = one ? [] : summary.jointAccountTypes;
   // Projected is the current jobs' year: no ended job's pay.
   const jointPay =
@@ -82,11 +83,18 @@ export function savingsRateReadingOf(
       jointPay,
     }),
   });
+  // Year to date, before the first check: pay is still to come this year, and none counts so far.
+  const noPayYet = ({ totals: { views } }: SavingsRatePerson) =>
+    viewMode === "ytd" &&
+    views.ytd.compensation === 0 &&
+    views.blended.compensation > 0;
   const withMatch = side(false);
   const withoutMatch = side(true);
   const kind: keyof typeof SAVINGS_RATE_SENTENCES =
     withMatch.all.compensation === 0
-      ? "noPay"
+      ? people.some(noPayYet)
+        ? "noPayYet"
+        : "noPay"
       : excludeMatch
         ? matchSwitch === "exclude"
           ? "matchLeftOut"
@@ -95,7 +103,11 @@ export function savingsRateReadingOf(
           ? "matchCountedAboveLine"
           : "matchCounted";
   const leads =
-    kind === "noPay" ? "none" : excludeMatch ? "withoutMatch" : "withMatch";
+    kind === "noPay" || kind === "noPayYet"
+      ? "none"
+      : excludeMatch
+        ? "withoutMatch"
+        : "withMatch";
   const bars = savingsRateBarsOf(saved.bars);
   const shown = excludeMatch ? withoutMatch : withMatch;
   return {
@@ -117,6 +129,7 @@ export function savingsRateReadingOf(
     /** Each person's own rate on the side the switches show, joint accounts left out. */
     perPerson: summary.people.map((p) => ({
       personId: p.person.id,
+      noPayYet: noPayYet(p),
       rate: personSavingsRate(personSavedIn(p.totals.views[viewMode]), {
         excludeMatch,
         includePortfolio,

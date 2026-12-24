@@ -1,4 +1,5 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { useToday } from "@/lib/hooks/use-today";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
 import type { EfundCardFigures, GoalProjection, RawGoal } from "./types";
@@ -11,47 +12,48 @@ import {
   type PlannedTransaction,
 } from "@/lib/pure/savings/savings-projection";
 
-function upcomingExpensesNote(rows: PlannedTransaction[], months: number) {
-  const occurrences = upcomingOccurrences(rows, new Date(), months);
+function useUpcomingExpensesNote(rows: PlannedTransaction[], months: number) {
+  const occurrences = upcomingOccurrences(rows, useToday(), months);
   const planned = sumBy(plannedWithdrawals(occurrences), (o) => -o.tx.amount);
-  if (planned > 0) {
-    return (
-      <div>
-        <div className="text-muted text-xs tabular-nums">
-          {formatCurrency(planned)} planned
-        </div>
-        <div className="text-caption text-muted">in upcoming expenses</div>
+  if (planned <= 0) return null;
+  return (
+    <div>
+      <div className="text-muted text-xs tabular-nums">
+        {formatCurrency(planned)} planned
       </div>
-    );
-  }
-  return null;
+      <div className="text-caption text-muted">in upcoming expenses</div>
+    </div>
+  );
 }
 
+/** One fund's edit in place: the fund, its projection, whether it can be edited and how it saves. */
+export type GoalEdit = {
+  canEdit: boolean | undefined;
+  rawGoal: RawGoal;
+  projection: GoalProjection;
+  onGoalUpdate: (goalId: number, field: string, value: string) => void;
+  onGoalUpdateMulti:
+    | ((goalId: number, fields: Record<string, string | null>) => void)
+    | undefined;
+};
+
 export function FundMonthlySaving({
-  canEdit,
-  projection,
+  goalEdit,
   pool,
-  onGoalUpdateMulti,
-  onGoalUpdate,
-  rawGoal,
   onLockInAllocationPercent,
   lockInAllocationPercentPending,
   onRecalculateAllocation,
   recalculateAllocationPending,
 }: {
-  canEdit: boolean | undefined;
-  projection: GoalProjection;
+  goalEdit: GoalEdit;
   pool: SavingsPool;
-  onGoalUpdateMulti:
-    | ((goalId: number, fields: Record<string, string | null>) => void)
-    | undefined;
-  onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  rawGoal: RawGoal;
   onLockInAllocationPercent: (() => void) | undefined;
   lockInAllocationPercentPending: boolean | undefined;
   onRecalculateAllocation: (() => void) | undefined;
   recalculateAllocationPending: boolean | undefined;
 }) {
+  const { canEdit, rawGoal, projection, onGoalUpdate, onGoalUpdateMulti } =
+    goalEdit;
   const share = poolShareText(pool, projection.goalId);
   return (
     <>
@@ -122,24 +124,19 @@ export function FundMonthlySaving({
 }
 
 export function FundProgressAndTargetDate({
+  goalEdit,
   savingsGoal,
-  rawGoal,
   progress,
   progressPercent,
   efundResult,
-  canEdit,
-  onGoalUpdate,
-  projection,
 }: {
+  goalEdit: GoalEdit;
   savingsGoal: { current: number; target: number };
-  rawGoal: RawGoal;
   progress: number;
   progressPercent: string;
   efundResult: EfundCardFigures | null | undefined;
-  canEdit: boolean | undefined;
-  onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  projection: GoalProjection;
 }) {
+  const { canEdit, rawGoal, projection, onGoalUpdate } = goalEdit;
   return (
     <>
       {/* Progress bar — fixed goals and e-fund only */}
@@ -205,22 +202,17 @@ export function FundProgressAndTargetDate({
 }
 
 export function FundBalanceHeadline({
-  rawGoal,
+  goalEdit,
   efundResult,
   savingsGoal,
-  canEdit,
-  onGoalUpdate,
-  projection,
   transactions,
 }: {
-  rawGoal: RawGoal;
+  goalEdit: GoalEdit;
   efundResult: EfundCardFigures | null | undefined;
   savingsGoal: { current: number; target: number };
-  canEdit: boolean | undefined;
-  onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  projection: GoalProjection;
   transactions: PlannedTransaction[];
 }) {
+  const { canEdit, rawGoal, projection, onGoalUpdate } = goalEdit;
   return (
     <>
       <div className="mb-2 flex items-baseline justify-between">
@@ -277,7 +269,7 @@ export function FundBalanceHeadline({
         </div>
 
         <div className="text-right">
-          {upcomingExpensesNote(transactions, projection.balances.length)}
+          {useUpcomingExpensesNote(transactions, projection.balances.length)}
         </div>
       </div>
     </>

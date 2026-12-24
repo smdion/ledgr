@@ -399,8 +399,6 @@ export function PersonPaycheck({
             coverageNote={coverageNote}
             coverageNoteGroup={coverageNoteGroup}
             otherJointContribs={otherJointContribs}
-            salary={salary}
-            periodsPerYear={paycheck.periodsPerYear}
             isExpanded={contribExpanded}
             onToggleExpand={onToggleContrib}
             sharedGroupOrder={sharedGroupOrder}

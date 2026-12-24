@@ -3,10 +3,10 @@ import { TRPCError } from "@trpc/server";
 import { eq, asc } from "drizzle-orm";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
-import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-paycheck-materializer";
-import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/budget-income-materializer";
+import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
 import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
+import { writtenRow } from "@/server/data/written-row";
 import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { personForUpdate } from "@/server/services/household/person-for-update";
@@ -52,8 +52,7 @@ export const jobsProcedures = {
           .values(jobData)
           .returning()
           .then(firstRow);
-        await materializeExtraPaycheckSavings(ctx.db, ctx.scope.asOf);
-        await materializeBudgetIncomeAdjustments(ctx.db, ctx.scope.asOf);
+        await renewAndRebuild(ctx);
         return result;
       }),
     /**
@@ -74,9 +73,8 @@ export const jobsProcedures = {
           .set(data)
           .where(eq(schema.jobs.id, id))
           .returning()
-          .then(firstRow);
-        await materializeExtraPaycheckSavings(ctx.db, ctx.scope.asOf);
-        await materializeBudgetIncomeAdjustments(ctx.db, ctx.scope.asOf);
+          .then(writtenRow("Job"));
+        await renewAndRebuild(ctx);
         return result;
       }),
     /**
@@ -98,8 +96,7 @@ export const jobsProcedures = {
           });
         }
         await deleteJobsAndEntries(ctx.db, [input.id]);
-        await materializeExtraPaycheckSavings(ctx.db, ctx.scope.asOf);
-        await materializeBudgetIncomeAdjustments(ctx.db, ctx.scope.asOf);
+        await renewAndRebuild(ctx);
         return { ok: true };
       }),
   }),

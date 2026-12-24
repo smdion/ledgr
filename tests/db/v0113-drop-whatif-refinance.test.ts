@@ -9,8 +9,7 @@ import { DROP_PRESET_TWEAKS_TAG } from "@/lib/db/migrate/v0113-drop-preset-tweak
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { SQL_TAG_ROW_COUNTS } from "@/lib/db/migrate/sql-row-counts";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import pgJournal from "../../drizzle/meta/_journal.json";
-import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import {
   KEPT_ROW,
   TABLE as WHATIF_TABLE,

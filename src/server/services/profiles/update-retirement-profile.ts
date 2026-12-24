@@ -2,10 +2,10 @@
  *  target spending. */
 import { eq } from "drizzle-orm";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
-import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
-import { firstRow } from "@/lib/utils/first-row";
+import { lockPickedProfile } from "@/server/data/lock-row";
+import { writtenRow } from "@/server/data/written-row";
 
 export type RetirementProfileUpdate = {
   id: number;
@@ -24,7 +24,7 @@ export type RetirementProfileUpdate = {
 
 /** Writes the fields given; a Budget Profile id that names no profile is refused.
  *  A column indexes its own Budget Profile, so a profile given without one clears it. */
-export async function updateRetirementProfile(
+export function updateRetirementProfile(
   db: Db,
   { id, retirementBudgetAmount, ...fields }: RetirementProfileUpdate,
 ) {
@@ -32,30 +32,23 @@ export async function updateRetirementProfile(
     fields.retirementBudgetProfileId !== undefined &&
     fields.retirementBudgetColumn === undefined;
   const budgetProfileId = fields.retirementBudgetProfileId;
-  if (budgetProfileId != null) {
-    const found = await db
-      .select({ id: schema.budgetProfiles.id })
-      .from(schema.budgetProfiles)
-      .where(eq(schema.budgetProfiles.id, budgetProfileId));
-    if (found.length === 0)
-      throw new TRPCError({
-        code: "NOT_FOUND",
-        message: "That Budget Profile doesn't exist.",
-      });
-  }
-  return db
-    .update(schema.retirementProfiles)
-    .set({
-      ...fields,
-      ...(clearsColumn && { retirementBudgetColumn: null }),
-      ...(retirementBudgetAmount !== undefined && {
-        retirementBudgetAmount:
-          retirementBudgetAmount === null
-            ? null
-            : retirementBudgetAmount.toFixed(2),
-      }),
-    })
-    .where(eq(schema.retirementProfiles.id, id))
-    .returning()
-    .then(firstRow);
+  return db.transaction(async (tx) => {
+    if (budgetProfileId != null)
+      await lockPickedProfile(tx, schema.budgetProfiles, budgetProfileId);
+    return tx
+      .update(schema.retirementProfiles)
+      .set({
+        ...fields,
+        ...(clearsColumn && { retirementBudgetColumn: null }),
+        ...(retirementBudgetAmount !== undefined && {
+          retirementBudgetAmount:
+            retirementBudgetAmount === null
+              ? null
+              : retirementBudgetAmount.toFixed(2),
+        }),
+      })
+      .where(eq(schema.retirementProfiles.id, id))
+      .returning()
+      .then(writtenRow("Retirement Profile"));
+  });
 }

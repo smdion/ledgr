@@ -52,7 +52,6 @@ export function ledgerSettings(
     returnAfterRetirement,
     annualInflation,
     salaryAnnualIncrease,
-    withdrawalRate: "0.04",
     filingStatus,
     withdrawalStrategy: "fixed",
     withdrawalRoutingMode: "waterfall",
@@ -78,5 +77,5 @@ export function plainSettings(
     salaryAnnualIncrease: "0.03",
   },
 ): Settings {
-  return { ...rates, withdrawalRate: "0.04", filingStatus, withdrawalStrategy };
+  return { ...rates, filingStatus, withdrawalStrategy };
 }

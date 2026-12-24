@@ -523,6 +523,7 @@ describe("applyContributionAccountEdit — periodsPerYear resolves from the glob
         monthlyAmount,
         profileAId,
         (db, check) => assertWithinIrsLimits(db, check, new Date()),
+        new Date(),
       );
       const valueA = await readContributionValue(db, profileAId, accountId);
 
@@ -532,6 +533,7 @@ describe("applyContributionAccountEdit — periodsPerYear resolves from the glob
         monthlyAmount,
         profileBId,
         (db, check) => assertWithinIrsLimits(db, check, new Date()),
+        new Date(),
       );
       const valueB = await readContributionValue(db, profileBId, accountId);
 

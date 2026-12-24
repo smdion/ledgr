@@ -8,7 +8,11 @@ import {
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 import { GROWTH_CARD_ANCHOR } from "@/lib/config/growth-links";
-import { MIX_CHIP_LABELS } from "@/lib/config/display-labels/simulation";
+import {
+  MIX_CHIP_LABELS,
+  RETURNS_PICK_LABELS,
+} from "@/lib/config/display-labels/simulation";
+import { RETURN_SOURCES } from "@/lib/constants/return-source";
 import { RunBadge } from "@/components/retirement/run-badge";
 import { BuiltInMixAbout } from "./built-in-mix-about";
 import { GlidePathMixEditor } from "./glide-path-mix-editor";
@@ -22,6 +26,7 @@ export type ProfileGrowthCardProps = {
   editable: boolean;
   pending: boolean;
   onPick: (glidePath: ProfileGrowthModel["glidePath"]) => void;
+  onPickReturns: (source: ProfileGrowthModel["returns"]["source"]) => void;
   /** The editor stays open until the returned save settles, so a failed save keeps the typing. */
   onSaveCustom: (rows: MixSaveRows) => void | Promise<unknown>;
 };
@@ -35,10 +40,11 @@ export function ProfileGrowthCard({
   editable,
   pending,
   onPick,
+  onPickReturns,
   onSaveCustom,
 }: ProfileGrowthCardProps) {
   const isCustom = model.glidePath === "custom";
-  const { ownRates } = model;
+  const { ownRates, returns } = model;
   return (
     <section
       id={GROWTH_CARD_ANCHOR}
@@ -71,6 +77,26 @@ export function ProfileGrowthCard({
             {MIX_CHIP_LABELS.builtInEditedInSettings}
           </a>
         )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-label text-muted font-semibold tracking-wider uppercase">
+          {RETURNS_PICK_LABELS.returns}
+        </span>
+        <SegmentedControl
+          ariaLabel={RETURNS_PICK_LABELS.returns}
+          value={returns.source}
+          disabled={!editable || pending || returns.unusedBecause !== null}
+          options={RETURN_SOURCES.map((key) => ({
+            value: key,
+            label: RETURNS_PICK_LABELS.sources[key],
+          }))}
+          onChange={onPickReturns}
+        />
+        <span className="text-caption text-muted">
+          {returns.unusedBecause
+            ? RETURNS_PICK_LABELS.unusedBecause[returns.unusedBecause]
+            : RETURNS_PICK_LABELS.tip}
+        </span>
       </div>
       {isCustom ? (
         <GlidePathMixEditor

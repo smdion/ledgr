@@ -14,8 +14,9 @@ import { getActiveBudgetApi, getApiConnection } from "@/lib/budget-api";
 import { readStoredCredentials } from "@/lib/db/stored-credentials";
 import { BUDGET_API_SERVICE_VALUES } from "@/lib/config/budget-apps";
 import { credentialsRefusal } from "@/lib/config/display-labels";
-import { serviceEnum } from "./_shared";
+import { savedConnection, serviceEnum } from "./_shared";
 import { upsertSetting } from "@/server/data/settings";
+import { lockPickedProfile } from "@/server/data/lock-row";
 
 const YNAB_APP_URL = "https://app.youneedabudget.com/";
 
@@ -68,22 +69,30 @@ export const syncConfigRouter = createTRPCRouter({
         profileId: zId.nullable(),
       }),
     )
-    .mutation(async ({ ctx, input }) => {
-      await ctx.db
-        .update(schema.apiConnections)
-        .set({ linkedProfileId: input.profileId })
-        .where(eq(schema.apiConnections.service, input.service));
-      return { ok: true };
-    }),
+    .mutation(({ ctx, input: { service, profileId } }) =>
+      ctx.db.transaction(async (tx) => {
+        if (profileId !== null)
+          await lockPickedProfile(tx, schema.budgetProfiles, profileId);
+        const [written] = await tx
+          .update(schema.apiConnections)
+          .set({ linkedProfileId: profileId })
+          .where(eq(schema.apiConnections.service, service))
+          .returning({ id: schema.apiConnections.id });
+        savedConnection(written, service, ctx.scope.can);
+        return { ok: true };
+      }),
+    ),
 
   /** Set which budget column (mode) syncs with the budget API. */
   setLinkedColumn: adminProcedure
     .input(z.object({ service: serviceEnum, columnIndex: zInt4.min(0) }))
     .mutation(async ({ ctx, input }) => {
-      await ctx.db
+      const [written] = await ctx.db
         .update(schema.apiConnections)
         .set({ linkedColumnIndex: input.columnIndex })
-        .where(eq(schema.apiConnections.service, input.service));
+        .where(eq(schema.apiConnections.service, input.service))
+        .returning({ id: schema.apiConnections.id });
+      savedConnection(written, input.service, ctx.scope.can);
       return { ok: true };
     }),
 
@@ -91,9 +100,11 @@ export const syncConfigRouter = createTRPCRouter({
   skipCategory: adminProcedure
     .input(z.object({ service: serviceEnum, categoryId: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
-      const conn = await getApiConnection(ctx.db, input.service);
-      if (!conn)
-        throw new TRPCError({ code: "NOT_FOUND", message: "No connection" });
+      const conn = savedConnection(
+        await getApiConnection(ctx.db, input.service),
+        input.service,
+        ctx.scope.can,
+      );
       const current = conn.skippedCategoryIds ?? [];
       if (current.includes(input.categoryId)) return { ok: true };
       await ctx.db
@@ -107,9 +118,11 @@ export const syncConfigRouter = createTRPCRouter({
   unskipCategory: adminProcedure
     .input(z.object({ service: serviceEnum, categoryId: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
-      const conn = await getApiConnection(ctx.db, input.service);
-      if (!conn)
-        throw new TRPCError({ code: "NOT_FOUND", message: "No connection" });
+      const conn = savedConnection(
+        await getApiConnection(ctx.db, input.service),
+        input.service,
+        ctx.scope.can,
+      );
       const current = conn.skippedCategoryIds ?? [];
       await ctx.db
         .update(schema.apiConnections)

@@ -1,8 +1,13 @@
-// Withdrawal-strategy configuration: the ONLY place strategy-specific knowledge lives; the
-// engine only reads properties like `paramFields` and `spendingRule`.
+// Withdrawal-strategy configuration: the ONLY place strategy-specific knowledge lives (names come
+// from withdrawal-strategy-names.ts); the engine only reads properties like `spendingRule`.
 // References: Morningstar "State of Retirement Income: 2025"
 
 import { DEFAULT_ENDOWMENT_ROLLING_YEARS } from "../constants";
+import {
+  WITHDRAWAL_STRATEGY_NAMES,
+  type WithdrawalStrategyName,
+  type WithdrawalStrategyType,
+} from "./withdrawal-strategy-names";
 
 type ParamFieldType = "percent" | "number" | "boolean";
 
@@ -68,13 +73,11 @@ type StrategyGuide = {
   weaknesses: readonly string[];
   /** Who this strategy is best for. */
   bestFor: string;
-  /** What moves this strategy's Lifetime Stability rings ("vs strategy", "vs budget"). */
+  /** What moves this strategy's Lifetime Stability ring ("vs budget"). */
   stabilityNote: string;
 };
 
-type WithdrawalStrategyConfig = {
-  /** Display name for UI dropdown. */
-  label: string;
+type WithdrawalStrategyConfig = WithdrawalStrategyName & {
   /** Abbreviated label for chart legends. */
   shortLabel: string;
   /** One-line explanation. */
@@ -90,8 +93,6 @@ type WithdrawalStrategyConfig = {
   /** Reacts only to return VOLATILITY (guardrails, loss years), which the smooth projection never
    *  has: the Yearly Stability chart hides its deterministic bars (spending-stability-chart.tsx). */
   reactsToVolatility: boolean;
-  /** No yearly rule: spending is the budget grown by the raise, and the engine runs none. */
-  noSpendingRule?: true;
   /** Strategy guide content for the flyout panel. */
   guide: StrategyGuide;
 };
@@ -100,12 +101,11 @@ type WithdrawalStrategyConfig = {
 
 export const WITHDRAWAL_STRATEGY_CONFIG = {
   fixed: {
-    label: "Fixed Real",
+    ...WITHDRAWAL_STRATEGY_NAMES.fixed,
     shortLabel: "Fixed",
     description:
       "Inflation-adjusted constant withdrawal — the classic safe withdrawal rate approach",
     morningstarRef: "Base Case",
-    noSpendingRule: true,
     spendingRule: { yearOne: "budget", laterYears: "raise" },
     reactsToVolatility: false,
     paramFields: [],
@@ -128,7 +128,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
   },
 
   forgo_inflation_after_loss: {
-    label: "Forgo Inflation After Loss",
+    ...WITHDRAWAL_STRATEGY_NAMES.forgo_inflation_after_loss,
     shortLabel: "Forgo Infl.",
     description:
       "Skip inflation adjustment in years following a portfolio loss — cumulative real cuts",
@@ -137,11 +137,11 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     reactsToVolatility: true,
     paramFields: [],
     guide: {
-      how: "Identical to Fixed Real, except: if the portfolio had a negative return last year, this year's spending stays flat (no inflation adjustment). This creates cumulative real spending cuts over time.",
+      how: "Identical to Fixed, except: if the portfolio had a negative return last year, this year's spending stays flat (no inflation adjustment). This creates cumulative real spending cuts over time.",
       strengths: [
-        "Simple, conservative tweak to Fixed Real",
+        "Simple, conservative tweak to Fixed",
         "Automatically reduces spending pressure after bad years",
-        "Higher sustainable withdrawal rate than Fixed Real (~4.4% vs ~3.9%)",
+        "Higher sustainable withdrawal rate than Fixed (~4.4% vs ~3.9%)",
       ],
       weaknesses: [
         'Skipped raises are permanent — spending never "catches up" after market recovery',
@@ -156,7 +156,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
   },
 
   rmd_spending: {
-    label: "RMD-Based Spending",
+    ...WITHDRAWAL_STRATEGY_NAMES.rmd_spending,
     shortLabel: "RMD",
     description:
       "Withdraw based on IRS Required Minimum Distribution factor, scaled by a multiplier",
@@ -216,7 +216,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
   },
 
   guyton_klinger: {
-    label: "Guardrails (Guyton-Klinger)",
+    ...WITHDRAWAL_STRATEGY_NAMES.guyton_klinger,
     shortLabel: "G-K",
     description:
       "Dynamic spending guardrails that increase or decrease withdrawals based on portfolio performance",
@@ -304,12 +304,12 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who prioritize portfolio survival and accept variable income for safety.",
       stabilityNote:
-        'The target includes every guardrail cut and skipped raise, so a cut doesn\'t lower "vs strategy". Enough cuts can take a year below {stabilityFloor} of your Retirement budget, which counts against "vs budget".',
+        'Guardrail cuts and skipped raises can take spending below your Retirement budget. Enough of them can take a year below {stabilityFloor} of it, which counts against "vs budget".',
     },
   },
 
   spending_decline: {
-    label: "Spending Decline",
+    ...WITHDRAWAL_STRATEGY_NAMES.spending_decline,
     shortLabel: "Decline",
     description:
       "Annual real spending decline reflecting reduced consumption in later retirement (Morningstar's 2%, from EBRI data)",
@@ -335,7 +335,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       how: "Based on Morningstar's 2% a year, its steady-rate reading of EBRI spending data. Spending grows with CPI (maintaining nominal value) but the {annualDeclineRate} real decline means purchasing power intentionally reduces each year.",
       strengths: [
         "Matches actual retiree behavior — most people spend less as they age",
-        "Higher initial withdrawal rate than Fixed Real (~5.0% vs ~3.9%)",
+        "Higher initial withdrawal rate than Fixed (~5.0% vs ~3.9%)",
         "Very conservative over time — builds large legacy",
       ],
       weaknesses: [
@@ -345,12 +345,12 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who want higher early spending and expect to naturally slow down.",
       stabilityNote:
-        'The target includes the yearly decline, so it doesn\'t lower "vs strategy". With the default {annualDeclineRate} decline, a Spending raise that follows inflation and no budget changes, year 16 falls below {stabilityFloor} of your Retirement budget. A Projection that reaches that year reads 0% "vs budget", by design.',
+        'With the default {annualDeclineRate} decline, a Spending raise that follows inflation and no budget changes, year 16 falls below {stabilityFloor} of your Retirement budget. A Projection that reaches that year reads 0% "vs budget", by design.',
     },
   },
 
   constant_percentage: {
-    label: "Constant Percentage",
+    ...WITHDRAWAL_STRATEGY_NAMES.constant_percentage,
     shortLabel: "Const %",
     description:
       "Fixed percentage of current portfolio balance each year, with a floor to prevent severe cuts",
@@ -418,7 +418,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
   },
 
   endowment: {
-    label: "Endowment",
+    ...WITHDRAWAL_STRATEGY_NAMES.endowment,
     shortLabel: "Endow.",
     description:
       "Fixed percentage of N-year rolling average balance — smooths volatility like an endowment fund",
@@ -500,7 +500,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
   },
 
   vanguard_dynamic: {
-    label: "Vanguard Dynamic (Floor & Ceiling)",
+    ...WITHDRAWAL_STRATEGY_NAMES.vanguard_dynamic,
     shortLabel: "Vanguard",
     description:
       "Base percentage of balance with ceiling and floor on year-over-year spending changes",
@@ -582,7 +582,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
   },
 
   vpw: {
-    label: "Variable Percentage (VPW)",
+    ...WITHDRAWAL_STRATEGY_NAMES.vpw,
     shortLabel: "VPW",
     description:
       "Bogleheads' Variable Percentage Withdrawal — a percentage of the balance that rises with age and allocation, spending the portfolio down by a set age",
@@ -655,9 +655,9 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         'Spending follows the balance and age, not your Retirement budget. A year below {stabilityFloor} of the budget counts against "vs budget".',
     },
   },
-} as const satisfies Record<string, WithdrawalStrategyConfig>;
+} as const satisfies Record<WithdrawalStrategyType, WithdrawalStrategyConfig>;
 
-export type WithdrawalStrategyType = keyof typeof WITHDRAWAL_STRATEGY_CONFIG;
+export type { WithdrawalStrategyType };
 
 // Query helpers — all derived from config
 
@@ -676,11 +676,6 @@ export function getStrategyMeta(
   key: WithdrawalStrategyType,
 ): WithdrawalStrategyConfig {
   return WITHDRAWAL_STRATEGY_CONFIG[key];
-}
-
-/** Year 1 spends the Retirement budget (Fixed, Forgo, Spending Decline, Guardrails). */
-export function seedsFromBudget({ yearOne }: SpendingRule): boolean {
-  return yearOne === "budget" || yearOne === "budget_anchor";
 }
 
 type FieldsOf<K extends WithdrawalStrategyType> =

@@ -1,6 +1,6 @@
 /**
- * Benchmarks reads month-end prices the background refresh fetched, never
- * Tiingo while the page loads. Invented account, balances and prices;
+ * Benchmarks reads month-end prices from the closes the background refresh
+ * stored, never Tiingo while the page loads. Invented account, balances and prices;
  * Tiingo is a stubbed fetch, never the real service.
  */
 import "./setup-mocks";
@@ -20,32 +20,36 @@ vi.mock("@/lib/tiingo/connection", () => ({
   getTiingoApiKey: async () => "example-key",
 }));
 
-/** Every month-end from the start asked to Dec 2025, up 1% a month from 100 at Nov 2023. */
+/** One close a month from the start asked to Dec 2025, up 1% a month from 100 at Nov 2023,
+ *  then each January day closed by now. */
 const tiingoCalls = vi.fn((url: string) => {
-  const asked = (url.match(/startDate=(\d{4})-(\d{2})/) ?? []).slice(1);
-  const rows = [];
-  for (let m = 0; m < 26; m++) {
-    const month = new Date(Date.UTC(2023, 10 + m, 28));
-    const key = month.toISOString().slice(0, 7);
-    if (key < `${asked[0]}-${asked[1]}`) continue;
-    rows.push(
-      tiingoPrice({
-        date: `${key}-28T00:00:00.000Z`,
-        adjClose: 100 * 1.01 ** m,
-      }),
+  const asked = /startDate=([\d-]+)/.exec(url)![1]!;
+  const days: [string, number][] = [];
+  for (let m = 0; m < 26; m++)
+    days.push([
+      new Date(Date.UTC(2023, 10 + m, 28)).toISOString().slice(0, 10),
+      100 * 1.01 ** m,
+    ]);
+  for (const day of ["2026-01-14", "2026-01-15"])
+    if (Date.now() > Date.parse(`${day}T21:00:00.000Z`)) days.push([day, 130]);
+  const rows = days
+    .filter(([date]) => date >= asked)
+    .map(([date, close]) =>
+      tiingoPrice({ date: `${date}T00:00:00.000Z`, close }),
     );
-  }
   return Promise.resolve(new Response(JSON.stringify(rows)));
 });
 vi.stubGlobal("fetch", tiingoCalls);
 
+/** Thursday 1 pm Eastern. */
 const TODAY = new Date("2026-01-15T18:00:00.000Z");
+const hoursLater = (h: number) => new Date(TODAY.getTime() + h * 3600 * 1000);
 const tickers = new Set([
   ...BENCHMARKS.flatMap((b) => (b.ticker ? [b.ticker] : [])),
   ...Object.values(BUCKET_INDEX_PROXIES).flatMap((p) => (p ? [p.ticker] : [])),
 ]);
 
-describe("Benchmarks reads prices the refresh fetched", () => {
+describe("Benchmarks reads prices the refresh stored", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;
 
   beforeAll(async () => {
@@ -81,7 +85,7 @@ describe("Benchmarks reads prices the refresh fetched", () => {
     const r = await ctx.caller.investments.computeComparison({});
     expect(tiingoCalls).not.toHaveBeenCalled();
     expect(r.benchmarks.some((b) => b.available)).toBe(false);
-    // Connected: the prices are only not fetched yet.
+    // Connected: the closes are only not stored yet.
     expect(r.pricesConnected).toBe(true);
   });
 
@@ -89,10 +93,7 @@ describe("Benchmarks reads prices the refresh fetched", () => {
     await refreshMarketCloses(ctx.rawDb, new Date());
     const urls = tiingoCalls.mock.calls.map(([u]) => u);
     expect(urls).toHaveLength(tickers.size);
-    for (const u of urls) {
-      expect(u).toContain("startDate=2023-11-01");
-      expect(u).toContain("resampleFreq=monthly");
-    }
+    for (const u of urls) expect(u).toContain("startDate=2023-11-01");
   });
 
   it("the next read prices each benchmark from that series, with no Tiingo call", async () => {
@@ -107,13 +108,17 @@ describe("Benchmarks reads prices the refresh fetched", () => {
     expect(sp500.years[0]!.end).toBeCloseTo(10800 * 1.01 ** 12, 0);
   });
 
-  it("a series is fetched again only once it is 12 h old", async () => {
+  it("a day's close is asked for once, 12 hours after the market closes", async () => {
     tiingoCalls.mockClear();
-    vi.setSystemTime(new Date(TODAY.getTime() + 11 * 3600 * 1000));
+    // 3:30 am Eastern, then 4:30 am.
+    vi.setSystemTime(hoursLater(14.5));
     await refreshMarketCloses(ctx.rawDb, new Date());
     expect(tiingoCalls).not.toHaveBeenCalled();
-    vi.setSystemTime(new Date(TODAY.getTime() + 12 * 3600 * 1000 + 1000));
-    await refreshMarketCloses(ctx.rawDb, new Date());
+    for (const h of [15.5, 16.5]) {
+      vi.setSystemTime(hoursLater(h));
+      await refreshMarketCloses(ctx.rawDb, new Date());
+    }
     expect(tiingoCalls).toHaveBeenCalledTimes(tickers.size);
+    expect(tiingoCalls.mock.calls[0]![0]).toContain("startDate=2026-01-04");
   });
 });

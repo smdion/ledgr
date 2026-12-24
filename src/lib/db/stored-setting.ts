@@ -13,10 +13,12 @@ import {
   SK_CHAT_MODEL,
   SK_DATA_BROWSER_TABLE,
   SK_ONBOARDING_COMPLETED,
+  SK_SIMULATION_RUN_SETTINGS,
   SK_TAX_FILING_STATUS_UPGRADE,
   SK_TAX_RETURN_FILER,
 } from "@/lib/constants/settings-keys";
 import { FILING_STATUS_UPGRADE_VALUES } from "@/lib/config/filing-status";
+import { isAccessSettingKey } from "@/lib/config/permissions";
 import { KNOWN_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import { BUDGET_CHANGES_COPIED_KEY } from "@/lib/db/migrate/v0112-budget-changes";
 import { RETIREMENT_BUDGET_KEYS } from "@/lib/db/migrate/v0112-retirement-budget";
@@ -80,6 +82,7 @@ const REFUSED_SETTING_KEYS: ReadonlyMap<string, string> = new Map([
   [SK_CHAT_ALLOWED_MODELS, CHAT_CARD],
   [SK_CHAT_EFFORT, CHAT_CARD],
   [SK_TAX_RETURN_FILER, "Choose who files the return in Settings → People."],
+  [SK_SIMULATION_RUN_SETTINGS, "Set Trials and Tax Mode on Retirement."],
   // The first-admin gate: only onboarding and settleFirstRunGate write it.
   [
     SK_ONBOARDING_COMPLETED,
@@ -92,7 +95,9 @@ export const writableSettingKey = z
   .string()
   .min(1)
   .superRefine((key, context) => {
-    const message = REFUSED_SETTING_KEYS.get(key);
+    const message = isAccessSettingKey(key)
+      ? "Set this in Settings → Access Control → RBAC Groups."
+      : REFUSED_SETTING_KEYS.get(key);
     if (message !== undefined) context.addIssue({ code: "custom", message });
   });
 

@@ -18,10 +18,9 @@ export function isDemoProfileSlug(slug: string): slug is DemoProfileSlug {
   return SLUGS.has(slug);
 }
 
-/** The Postgres schema of the demo profile `slug` names, or null when it
- *  names none. */
-export function demoSchemaName(slug: string): string | null {
-  return isDemoProfileSlug(slug) ? `demo_${slug.replace(/-/g, "_")}` : null;
+/** The Postgres schema of a demo profile. */
+export function demoSchemaName(slug: DemoProfileSlug): string {
+  return `demo_${slug.replace(/-/g, "_")}`;
 }
 
 /** The HttpOnly cookie that holds the active demo profile's slug. */

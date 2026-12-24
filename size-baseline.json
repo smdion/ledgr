@@ -2,22 +2,22 @@
   "files": {
     "src/app/(dashboard)/assets/assets-content.tsx": 429,
     "src/app/(dashboard)/brokerage/brokerage-content.tsx": 131,
-    "src/app/(dashboard)/brokerage/brokerage-figures.ts": 79,
+    "src/app/(dashboard)/brokerage/brokerage-figures.ts": 74,
     "src/app/(dashboard)/brokerage/brokerage-funding.tsx": 291,
     "src/app/(dashboard)/brokerage/brokerage-goal-status.tsx": 62,
     "src/app/(dashboard)/brokerage/brokerage-sections.tsx": 226,
     "src/app/(dashboard)/brokerage/brokerage-year-table-head.tsx": 36,
     "src/app/(dashboard)/brokerage/brokerage-year-table.tsx": 285,
     "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 119,
-    "src/app/(dashboard)/budget/budget-content.tsx": 598,
+    "src/app/(dashboard)/budget/budget-content.tsx": 408,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
-    "src/app/(dashboard)/contributions/contributions-content.tsx": 899,
-    "src/app/(dashboard)/expenses/expenses-content.tsx": 789,
-    "src/app/(dashboard)/historical/historical-content.tsx": 931,
-    "src/app/(dashboard)/house/house-content.tsx": 725,
-    "src/app/(dashboard)/networth/networth-content.tsx": 301,
+    "src/app/(dashboard)/contributions/contributions-content.tsx": 379,
+    "src/app/(dashboard)/expenses/expenses-content.tsx": 787,
+    "src/app/(dashboard)/historical/historical-content.tsx": 870,
+    "src/app/(dashboard)/house/house-content.tsx": 254,
+    "src/app/(dashboard)/networth/networth-content.tsx": 297,
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
-    "src/app/(dashboard)/performance/performance-content.tsx": 797,
+    "src/app/(dashboard)/performance/performance-content.tsx": 401,
     "src/app/(dashboard)/portfolio/portfolio-content.tsx": 155,
     "src/app/(dashboard)/portfolio/portfolio-panels.tsx": 87,
     "src/app/(dashboard)/portfolio/portfolio-sections.tsx": 125,
@@ -30,47 +30,47 @@
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 100,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
-    "src/app/(dashboard)/savings/savings-content.tsx": 829,
+    "src/app/(dashboard)/savings/savings-content.tsx": 562,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": 97,
-    "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 136,
+    "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 131,
     "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 29,
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 321,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
-    "src/app/(dashboard)/tools/tools-content.tsx": 508,
-    "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 517,
-    "src/app/(dashboard)/versions/versions-content.tsx": 743,
-    "src/components/budget/budget-summary-table.tsx": 570,
+    "src/app/(dashboard)/tools/tools-content.tsx": 501,
+    "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 507,
+    "src/app/(dashboard)/versions/versions-content.tsx": 287,
+    "src/components/budget/budget-summary-table.tsx": 565,
     "src/components/contributions/contrib-account-form.tsx": 592,
-    "src/components/contributions/contrib-card.tsx": 359,
+    "src/components/contributions/contrib-card.tsx": 352,
     "src/components/contributions/contribution-accounts-card.tsx": 641,
-    "src/components/contributions/contribution-accounts-contrib-row.tsx": 649,
+    "src/components/contributions/contribution-accounts-contrib-row.tsx": 648,
     "src/components/contributions/contribution-accounts.tsx": 415,
-    "src/components/contributions/contribution-snapshot.tsx": 569,
-    "src/components/contributions/contributions-section.tsx": 414,
-    "src/components/dashboard/contributions-card.tsx": 556,
-    "src/components/dashboard/linked-balance-card.tsx": 428,
-    "src/components/dashboard/living-costs-card.tsx": 593,
-    "src/components/dashboard/retirement-card-figures.ts": 99,
+    "src/components/contributions/contribution-snapshot.tsx": 562,
+    "src/components/contributions/contributions-section.tsx": 398,
+    "src/components/dashboard/contributions-card.tsx": 480,
+    "src/components/dashboard/linked-balance-card.tsx": 426,
+    "src/components/dashboard/living-costs-card.tsx": 592,
+    "src/components/dashboard/retirement-card-figures.ts": 27,
     "src/components/dashboard/retirement-card-plan-rows.tsx": 52,
     "src/components/dashboard/retirement-card-rows.tsx": 87,
     "src/components/dashboard/retirement-card-stats.tsx": 195,
     "src/components/dashboard/retirement-card.tsx": 154,
     "src/components/dashboard/savings-goals-card.tsx": 383,
-    "src/components/debts/debts-card.tsx": 514,
+    "src/components/debts/debts-card.tsx": 513,
     "src/components/debts/loan-form-fields.tsx": 262,
-    "src/components/debts/mortgage-settings.tsx": 546,
+    "src/components/debts/mortgage-settings.tsx": 545,
     "src/components/help/help-content.tsx": 1030,
-    "src/components/historical/cells.tsx": 667,
+    "src/components/historical/cells.tsx": 664,
     "src/components/investments/fund-holding-row.tsx": 496,
     "src/components/investments/holding-history-section.tsx": 522,
     "src/components/investments/holdings-section.tsx": 637,
     "src/components/layout/scenario-bar.tsx": 489,
     "src/components/layout/sidebar.tsx": 521,
     "src/components/methodology/decumulation-content.tsx": 854,
-    "src/components/methodology/methodology-content.tsx": 518,
+    "src/components/methodology/methodology-content.tsx": 482,
     "src/components/methodology/validation-content.tsx": 521,
     "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": 461,
     "src/components/onboarding/admin-step.tsx": 111,
@@ -85,11 +85,11 @@
     "src/components/onboarding/wizard-navigation.ts": 120,
     "src/components/onboarding/wizard-saves.ts": 144,
     "src/components/onboarding/wizard-state.ts": 32,
-    "src/components/paycheck/person-paycheck.tsx": 440,
-    "src/components/performance/update-performance-form.tsx": 848,
-    "src/components/performance/year-row.tsx": 737,
+    "src/components/paycheck/person-paycheck.tsx": 438,
+    "src/components/performance/update-performance-form.tsx": 847,
+    "src/components/performance/year-row.tsx": 717,
     "src/components/portfolio/account-live-data.tsx": 346,
-    "src/components/portfolio/new-snapshot-form.tsx": 710,
+    "src/components/portfolio/new-snapshot-form.tsx": 677,
     "src/components/portfolio/portfolio-chart.tsx": 460,
     "src/components/profiles/contribution/contribution-profile-manager.tsx": 154,
     "src/components/profiles/contribution/inline-account-cells.tsx": 228,
@@ -103,17 +103,17 @@
     "src/components/profiles/contribution/profile-detail-rows.tsx": 61,
     "src/components/profiles/contribution/profile-editor.tsx": 102,
     "src/components/profiles/contribution/profile-inline-editor.tsx": 137,
-    "src/components/profiles/contribution/profile-manager-parts.tsx": 278,
+    "src/components/profiles/contribution/profile-manager-parts.tsx": 276,
     "src/components/profiles/contribution/use-inline-editor.ts": 208,
     "src/components/profiles/contribution/use-new-profile-save.ts": 121,
     "src/components/profiles/contribution/use-profile-manager-state.ts": 103,
-    "src/components/profiles/retirement/retirement-profile-tab.tsx": 407,
+    "src/components/profiles/retirement/retirement-profile-tab.tsx": 393,
     "src/components/profiles/salary/salary-profile-create-panel.tsx": 58,
     "src/components/profiles/salary/salary-profile-detail.tsx": 102,
     "src/components/profiles/salary/salary-profile-edit-actions.ts": 83,
     "src/components/profiles/salary/salary-profile-edit-panel.tsx": 158,
-    "src/components/profiles/salary/salary-profile-edit-rows.tsx": 137,
-    "src/components/profiles/salary/salary-profile-entry.tsx": 256,
+    "src/components/profiles/salary/salary-profile-edit-rows.tsx": 132,
+    "src/components/profiles/salary/salary-profile-entry.tsx": 255,
     "src/components/profiles/salary/salary-profile-list.tsx": 138,
     "src/components/profiles/salary/salary-profile-manager.tsx": 150,
     "src/components/profiles/savings/savings-allocation-panel.tsx": 434,
@@ -130,163 +130,164 @@
     "src/components/profiles/what-if/what-if-savings-step.tsx": 46,
     "src/components/profiles/what-if/what-if-step.tsx": 59,
     "src/components/profiles/what-if/what-if-tab.tsx": 550,
-    "src/components/retirement-projection/coast-fire-card.tsx": 222,
+    "src/components/retirement-projection/coast-fire-card.tsx": 174,
     "src/components/retirement-projection/decumulation-config.tsx": 424,
-    "src/components/retirement-projection/index.tsx": 134,
+    "src/components/retirement-projection/index.tsx": 131,
     "src/components/retirement-projection/overrides/override-field-parts.tsx": 117,
-    "src/components/retirement-projection/overrides/override-forms.tsx": 378,
+    "src/components/retirement-projection/overrides/override-forms.tsx": 376,
     "src/components/retirement-projection/overrides/override-items.ts": 179,
     "src/components/retirement-projection/overrides/override-options.ts": 67,
     "src/components/retirement-projection/overrides/override-wizard-steps.tsx": 209,
     "src/components/retirement-projection/overrides/overrides-list.tsx": 126,
-    "src/components/retirement-projection/overrides/overrides-panel.tsx": 383,
+    "src/components/retirement-projection/overrides/overrides-panel.tsx": 380,
     "src/components/retirement-projection/projection-card/chart-area.tsx": 54,
     "src/components/retirement-projection/projection-card/coast-fire-custom-age.tsx": 84,
     "src/components/retirement-projection/projection-card/compute-controls.tsx": 54,
     "src/components/retirement-projection/projection-card/compute-zone.tsx": 65,
     "src/components/retirement-projection/projection-card/decumulation-panel.tsx": 51,
-    "src/components/retirement-projection/projection-card/display-controls.tsx": 59,
-    "src/components/retirement-projection/projection-card/display-secondary-row.tsx": 141,
+    "src/components/retirement-projection/projection-card/display-controls.tsx": 57,
+    "src/components/retirement-projection/projection-card/display-secondary-row.tsx": 114,
     "src/components/retirement-projection/projection-card/dollars-pills.tsx": 38,
     "src/components/retirement-projection/projection-card/engine-notices.tsx": 51,
     "src/components/retirement-projection/projection-card/hero-panel.tsx": 36,
     "src/components/retirement-projection/projection-card/loader-strip.tsx": 60,
     "src/components/retirement-projection/projection-card/person-view-pills.tsx": 48,
-    "src/components/retirement-projection/projection-card/projection-results.tsx": 113,
-    "src/components/retirement-projection/projection-card/recalculating-banner.tsx": 82,
-    "src/components/retirement-projection/projection-card/report-controls.tsx": 85,
-    "src/components/retirement-projection/projection-card/simulation-settings.tsx": 67,
-    "src/components/retirement-projection/projection-card/slide-panels.tsx": 121,
+    "src/components/retirement-projection/projection-card/projection-results.tsx": 103,
+    "src/components/retirement-projection/projection-card/recalculating-banner.tsx": 75,
+    "src/components/retirement-projection/projection-card/report-controls.tsx": 58,
+    "src/components/retirement-projection/projection-card/simulation-settings.tsx": 60,
+    "src/components/retirement-projection/projection-card/slide-panels.tsx": 120,
     "src/components/retirement-projection/projection-card/table-area.tsx": 36,
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 680,
     "src/components/retirement-projection/projection-display.ts": 56,
-    "src/components/retirement-projection/projection-hero-kpis.tsx": 316,
+    "src/components/retirement-projection/projection-hero-kpis.tsx": 301,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 304,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 98,
-    "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 116,
+    "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 114,
     "src/components/retirement-projection/simulation/mc-assumptions-overview.tsx": 92,
     "src/components/retirement-projection/simulation/mc-assumptions-toggle.tsx": 40,
     "src/components/retirement-projection/simulation/mc-bounds.tsx": 176,
-    "src/components/retirement-projection/simulation/mc-correlation-section.tsx": 23,
+    "src/components/retirement-projection/simulation/mc-correlation-section.tsx": 22,
     "src/components/retirement-projection/simulation/mc-glide-path-section.tsx": 29,
     "src/components/retirement-projection/simulation/mc-glide-path.tsx": 60,
     "src/components/retirement-projection/simulation/mc-outcome-distribution.tsx": 92,
-    "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 126,
+    "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 118,
     "src/components/retirement-projection/simulation/mc-scenario-section.tsx": 84,
     "src/components/retirement-projection/simulation/mc-simulation-assumptions.tsx": 139,
     "src/components/retirement-projection/simulation/mc-simulation-types.ts": 29,
-    "src/components/retirement-projection/simulation/projection-mc-results.tsx": 101,
-    "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 108,
-    "src/components/retirement-projection/spending-stability-chart.tsx": 493,
-    "src/components/retirement-projection/strategy-analyzer.tsx": 161,
+    "src/components/retirement-projection/simulation/projection-mc-results.tsx": 83,
+    "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 103,
+    "src/components/retirement-projection/spending-stability-chart.tsx": 459,
+    "src/components/retirement-projection/strategy-analyzer.tsx": 156,
     "src/components/retirement-projection/table/account-notes.ts": 200,
     "src/components/retirement-projection/table/bucket-slots.ts": 79,
     "src/components/retirement-projection/table/lump-sums.ts": 32,
     "src/components/retirement-projection/table/projection-columns.ts": 112,
     "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 181,
     "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 206,
-    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 689,
-    "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 222,
-    "src/components/retirement-projection/table/projection-table-decum-row.tsx": 711,
+    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 686,
+    "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 221,
+    "src/components/retirement-projection/table/projection-table-decum-row.tsx": 704,
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 212,
-    "src/components/retirement-projection/table/projection-table.tsx": 420,
+    "src/components/retirement-projection/table/projection-table.tsx": 419,
     "src/components/retirement-projection/tooltip-renderer.tsx": 382,
-    "src/components/retirement-projection/use-projection-derived.ts": 537,
-    "src/components/retirement-projection/use-projection-queries.ts": 691,
+    "src/components/retirement-projection/use-projection-derived.ts": 529,
+    "src/components/retirement-projection/use-projection-queries.ts": 642,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
-    "src/components/retirement-projection/withdrawal-comparison.tsx": 284,
-    "src/components/retirement/profile-settings-band.tsx": 249,
-    "src/components/retirement/sections/taxes.tsx": 395,
+    "src/components/retirement-projection/withdrawal-comparison.tsx": 253,
+    "src/components/retirement/profile-settings-band.tsx": 222,
+    "src/components/retirement/sections/taxes.tsx": 393,
     "src/components/savings/api-sync-section.tsx": 575,
     "src/components/savings/contribution-grid.tsx": 469,
     "src/components/savings/extra-paycheck-growth.tsx": 231,
     "src/components/savings/extra-paycheck-month-overrides.tsx": 263,
-    "src/components/savings/extra-paycheck-rules-editor.tsx": 631,
+    "src/components/savings/extra-paycheck-rules-editor.tsx": 616,
     "src/components/savings/extra-paycheck-rules.tsx": 314,
     "src/components/savings/fund-card-menu.tsx": 136,
-    "src/components/savings/fund-card-progress.tsx": 285,
+    "src/components/savings/fund-card-progress.tsx": 277,
     "src/components/savings/fund-card-sub-goals.tsx": 217,
     "src/components/savings/fund-card-summary.tsx": 135,
-    "src/components/savings/fund-card.tsx": 538,
-    "src/components/savings/fund-management-section.tsx": 622,
+    "src/components/savings/fund-card.tsx": 534,
+    "src/components/savings/fund-management-section.tsx": 616,
     "src/components/savings/fund-transaction-list.tsx": 440,
     "src/components/savings/savings-trajectory-table.tsx": 545,
-    "src/components/savings/transactions/all-transactions-tab.tsx": 661,
+    "src/components/savings/transactions/all-transactions-tab.tsx": 653,
     "src/components/savings/transactions/editor.tsx": 375,
     "src/components/savings/transactions/filters.tsx": 207,
-    "src/components/savings/transactions/row.tsx": 596,
-    "src/components/settings/general.tsx": 411,
+    "src/components/savings/transactions/row.tsx": 582,
+    "src/components/settings/general.tsx": 366,
     "src/components/settings/integrations-simplefin.tsx": 435,
     "src/components/settings/integrations.tsx": 688,
     "src/components/settings/integrations/budget-section.tsx": 677,
     "src/components/settings/integrations/portfolio-mapping-lists.tsx": 334,
     "src/components/settings/integrations/portfolio-section.tsx": 333,
     "src/components/tools/relocation/large-purchase-fields.tsx": 214,
-    "src/components/tools/relocation/projection-table.tsx": 408,
+    "src/components/tools/relocation/projection-table.tsx": 404,
     "src/lib/budget-api/actual-client.ts": 537,
     "src/lib/budget-api/actual-mappers.ts": 162,
     "src/lib/budget-api/ynab-client.ts": 292,
     "src/lib/budget-api/ynab-mappers.ts": 132,
     "src/lib/config/account-types.ts": 788,
     "src/lib/config/milestones.ts": 291,
-    "src/lib/config/withdrawal-strategies.ts": 720,
-    "src/lib/constants.ts": 336,
-    "src/lib/db/backup/backup-transforms.ts": 976,
-    "src/lib/db/backup/version-logic.ts": 513,
-    "src/lib/db/migrate/reference-reconcile-core.ts": 704,
+    "src/lib/config/withdrawal-strategies.ts": 715,
+    "src/lib/constants.ts": 324,
+    "src/lib/db/backup/backup-transforms.ts": 967,
+    "src/lib/db/backup/backup-writer.ts": 217,
+    "src/lib/db/backup/version-logic.ts": 314,
+    "src/lib/db/migrate/reference-reconcile-core.ts": 702,
     "src/lib/db/pg/api-sync.ts": 550,
-    "src/lib/db/pg/retirement.ts": 386,
+    "src/lib/db/pg/retirement.ts": 329,
     "src/lib/db/shapes/json-schemas.ts": 340,
-    "src/lib/demo/profiles/debt-payoff.ts": 446,
-    "src/lib/demo/profiles/dual-income-family.ts": 838,
-    "src/lib/demo/profiles/early-retirement.ts": 666,
-    "src/lib/demo/profiles/recently-retired.ts": 932,
+    "src/lib/demo/profiles/debt-payoff.ts": 444,
+    "src/lib/demo/profiles/dual-income-family.ts": 835,
+    "src/lib/demo/profiles/early-retirement.ts": 663,
+    "src/lib/demo/profiles/recently-retired.ts": 928,
     "src/lib/demo/profiles/single-income.ts": 475,
     "src/lib/pure/accounts/eligibility.ts": 315,
     "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": 269,
     "src/lib/pure/advice/milestones/custom-goals.ts": 129,
     "src/lib/pure/advice/milestones/financial-order-of-operations.ts": 380,
-    "src/lib/pure/advice/milestones/habits.ts": 385,
+    "src/lib/pure/advice/milestones/habits.ts": 382,
     "src/lib/pure/advice/milestones/housing.ts": 135,
-    "src/lib/pure/advice/milestones/input.ts": 640,
+    "src/lib/pure/advice/milestones/input.ts": 637,
     "src/lib/pure/advice/milestones/investing.ts": 212,
-    "src/lib/pure/advice/milestones/journey.ts": 158,
+    "src/lib/pure/advice/milestones/journey.ts": 153,
     "src/lib/pure/advice/milestones/milestones.ts": 145,
     "src/lib/pure/advice/milestones/wealth.ts": 157,
     "src/lib/pure/budget/active-profile.ts": 8,
-    "src/lib/pure/budget/annual-total.ts": 49,
-    "src/lib/pure/contributions/account-type-snapshots.ts": 215,
+    "src/lib/pure/budget/annual-total.ts": 48,
+    "src/lib/pure/contributions/account-type-snapshots.ts": 172,
     "src/lib/pure/contributions/accumulation-order.ts": 28,
-    "src/lib/pure/contributions/cap-pass.ts": 186,
+    "src/lib/pure/contributions/cap-pass.ts": 173,
     "src/lib/pure/contributions/category-totals.ts": 135,
     "src/lib/pure/contributions/contribution-amount.ts": 77,
-    "src/lib/pure/contributions/contribution-caps.ts": 507,
+    "src/lib/pure/contributions/contribution-caps.ts": 503,
     "src/lib/pure/contributions/contribution-caps.types.ts": 45,
     "src/lib/pure/contributions/contribution-order.ts": 83,
     "src/lib/pure/contributions/contribution-rows.ts": 105,
     "src/lib/pure/contributions/display-specs.ts": 123,
     "src/lib/pure/contributions/irs-limits.ts": 193,
-    "src/lib/pure/contributions/joint-accounts.ts": 114,
+    "src/lib/pure/contributions/joint-accounts.ts": 97,
     "src/lib/pure/contributions/paycheck-accounts.ts": 142,
     "src/lib/pure/contributions/person-snapshot.ts": 202,
     "src/lib/pure/contributions/profile-contrib-data.ts": 305,
     "src/lib/pure/contributions/profile-fields.ts": 45,
-    "src/lib/pure/contributions/roth-ira.ts": 172,
-    "src/lib/pure/contributions/savings-rate.ts": 140,
-    "src/lib/pure/contributions/summary.types.ts": 104,
+    "src/lib/pure/contributions/roth-ira.ts": 168,
+    "src/lib/pure/contributions/savings-rate.ts": 132,
+    "src/lib/pure/contributions/summary.types.ts": 97,
     "src/lib/pure/contributions/view-metrics.ts": 182,
     "src/lib/pure/contributions/ytd-actuals.ts": 75,
     "src/lib/pure/debts/debt-balance.ts": 28,
     "src/lib/pure/debts/mortgage.ts": 331,
     "src/lib/pure/engine/aca-check.ts": 72,
-    "src/lib/pure/engine/contribution-routing.ts": 392,
+    "src/lib/pure/engine/contribution-routing.ts": 391,
     "src/lib/pure/engine/individual-accounts/contributions.ts": 268,
     "src/lib/pure/engine/individual-accounts/ledger.ts": 113,
     "src/lib/pure/engine/individual-accounts/reconcile.ts": 179,
-    "src/lib/pure/engine/individual-accounts/withdrawals.ts": 319,
-    "src/lib/pure/engine/irmaa-check.ts": 83,
+    "src/lib/pure/engine/individual-accounts/withdrawals.ts": 318,
+    "src/lib/pure/engine/irmaa-check.ts": 82,
     "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 134,
     "src/lib/pure/engine/projection-year-handlers/contribution-credits.ts": 140,
     "src/lib/pure/engine/projection-year-handlers/contribution-slots.ts": 229,
@@ -294,13 +295,13 @@
     "src/lib/pure/engine/projection-year-handlers/decumulation-income.ts": 61,
     "src/lib/pure/engine/projection-year-handlers/decumulation-row.ts": 159,
     "src/lib/pure/engine/projection-year-handlers/decumulation-year.ts": 144,
-    "src/lib/pure/engine/projection-year-handlers/funding-shortfall.ts": 57,
-    "src/lib/pure/engine/projection-year-handlers/goal-draws.ts": 95,
+    "src/lib/pure/engine/projection-year-handlers/funding-shortfall.ts": 55,
+    "src/lib/pure/engine/projection-year-handlers/goal-draws.ts": 87,
     "src/lib/pure/engine/projection-year-handlers/portfolio-contributions.ts": 58,
     "src/lib/pure/engine/projection-year-handlers/rate-ceiling.ts": 60,
-    "src/lib/pure/engine/projection-year-handlers/rmd-step.ts": 98,
-    "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 232,
-    "src/lib/pure/engine/projection-year-handlers/year-cliffs.ts": 45,
+    "src/lib/pure/engine/projection-year-handlers/rmd-step.ts": 96,
+    "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 231,
+    "src/lib/pure/engine/projection-year-handlers/year-cliffs.ts": 40,
     "src/lib/pure/engine/projection-year-handlers/year-deduction.ts": 47,
     "src/lib/pure/engine/projection-year-handlers/year-draws.ts": 125,
     "src/lib/pure/engine/projection-year-handlers/year-end-accounts.ts": 58,
@@ -317,18 +318,18 @@
     "src/lib/pure/engine/types/routing.ts": 81,
     "src/lib/pure/engine/withdrawal-cost-ranking.ts": 309,
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 443,
-    "src/lib/pure/engine/withdrawal-routing/caps.ts": 49,
+    "src/lib/pure/engine/withdrawal-routing/caps.ts": 48,
     "src/lib/pure/engine/withdrawal-routing/index.ts": 266,
-    "src/lib/pure/engine/withdrawal-routing/percentage.ts": 200,
+    "src/lib/pure/engine/withdrawal-routing/percentage.ts": 199,
     "src/lib/pure/engine/withdrawal-routing/roth-bracket-overlay.ts": 55,
     "src/lib/pure/engine/withdrawal-routing/types.ts": 72,
-    "src/lib/pure/engine/withdrawal-routing/waterfall.ts": 151,
+    "src/lib/pure/engine/withdrawal-routing/waterfall.ts": 148,
     "src/lib/pure/engine/withdrawal-solver.ts": 117,
     "src/lib/pure/engine/withdrawal-trial.ts": 210,
-    "src/lib/pure/household/compensation.ts": 316,
+    "src/lib/pure/household/compensation.ts": 310,
     "src/lib/pure/household/retirement-profile.ts": 64,
     "src/lib/pure/investments/account-fees.ts": 31,
-    "src/lib/pure/investments/finalize-year.ts": 156,
+    "src/lib/pure/investments/finalize-year.ts": 154,
     "src/lib/pure/investments/holding-periods.ts": 408,
     "src/lib/pure/investments/performance-account-rows.ts": 198,
     "src/lib/pure/investments/performance-annual-rows.ts": 317,
@@ -336,62 +337,62 @@
     "src/lib/pure/investments/year-close.ts": 93,
     "src/lib/pure/net-worth/snapshot-groups.ts": 16,
     "src/lib/pure/net-worth/year-end-metrics.ts": 94,
-    "src/lib/pure/net-worth/year-end-rows.ts": 514,
+    "src/lib/pure/net-worth/year-end-rows.ts": 500,
     "src/lib/pure/paycheck/bonus.ts": 173,
     "src/lib/pure/paycheck/check-withholding.ts": 65,
     "src/lib/pure/paycheck/extra-paycheck-months.ts": 115,
     "src/lib/pure/paycheck/pay-periods-in-year.ts": 256,
     "src/lib/pure/paycheck/paystub-check.ts": 427,
-    "src/lib/pure/paycheck/per-check.ts": 229,
-    "src/lib/pure/paycheck/person-paycheck.ts": 150,
+    "src/lib/pure/paycheck/per-check.ts": 225,
+    "src/lib/pure/paycheck/person-paycheck.ts": 143,
     "src/lib/pure/paycheck/taxable-wages.ts": 23,
     "src/lib/pure/paycheck/year-schedule.ts": 187,
     "src/lib/pure/retirement/parent-category-filter.ts": 165,
     "src/lib/pure/retirement/relocation-earliest-move.ts": 46,
-    "src/lib/pure/retirement/relocation.ts": 451,
+    "src/lib/pure/retirement/relocation.ts": 445,
     "src/lib/pure/simulation/inflation-risk.ts": 21,
-    "src/lib/pure/simulation/monte-carlo.ts": 230,
+    "src/lib/pure/simulation/monte-carlo.ts": 227,
     "src/lib/pure/simulation/stress-test-run.ts": 57,
-    "src/lib/pure/simulation/trial-run.ts": 245,
-    "src/lib/pure/simulation/trial-summary.ts": 234,
+    "src/lib/pure/simulation/trial-run.ts": 232,
+    "src/lib/pure/simulation/trial-summary.ts": 222,
     "src/lib/pure/sync/budget-preview.ts": 354,
     "src/lib/simplefin/client.ts": 460,
     "src/lib/tax-data/validate.ts": 393,
     "src/lib/utils/colors.ts": 375,
     "src/server/data/budget-profiles.ts": 37,
-    "src/server/data/investments.ts": 634,
+    "src/server/data/investments.ts": 630,
     "src/server/data/jobs.ts": 17,
-    "src/server/data/retirement-profiles.ts": 18,
+    "src/server/data/retirement-profiles.ts": 16,
     "src/server/data/salaries.ts": 22,
-    "src/server/data/snapshots.ts": 103,
-    "src/server/routers/assets.ts": 254,
+    "src/server/data/snapshots.ts": 99,
+    "src/server/routers/assets.ts": 227,
     "src/server/routers/budget/index.ts": 21,
     "src/server/routers/contribution-profiles.ts": 384,
     "src/server/routers/demo.ts": 65,
     "src/server/routers/milestones.ts": 50,
-    "src/server/routers/net-worth/comparison.ts": 235,
+    "src/server/routers/net-worth/comparison.ts": 92,
     "src/server/routers/net-worth/index.ts": 19,
     "src/server/routers/net-worth/portfolio-snapshot-input.ts": 27,
     "src/server/routers/net-worth/portfolio-snapshots.ts": 37,
     "src/server/routers/net-worth/snapshot-totals.ts": 76,
     "src/server/routers/net-worth/snapshots.ts": 241,
-    "src/server/routers/net-worth/summary.ts": 221,
+    "src/server/routers/net-worth/summary.ts": 215,
     "src/server/routers/performance/finalize-year.ts": 11,
     "src/server/routers/performance/index.ts": 13,
     "src/server/routers/performance/summary.ts": 12,
     "src/server/routers/projection/_shared.ts": 12,
     "src/server/routers/projection/coast-fire.ts": 57,
-    "src/server/routers/projection/monte-carlo.ts": 116,
+    "src/server/routers/projection/monte-carlo.ts": 112,
     "src/server/routers/projection/relocation.ts": 74,
     "src/server/routers/projection/scenarios.ts": 19,
-    "src/server/routers/projection/strategy.ts": 63,
+    "src/server/routers/projection/strategy.ts": 54,
     "src/server/routers/projection/tax-optimization.ts": 433,
     "src/server/routers/retirement/index.ts": 13,
-    "src/server/routers/salary-profiles.ts": 286,
+    "src/server/routers/salary-profiles.ts": 219,
     "src/server/routers/savings/api-sync.ts": 15,
     "src/server/routers/savings/index.ts": 28,
-    "src/server/routers/savings/profile-allocations.ts": 328,
-    "src/server/routers/settings/admin.ts": 344,
+    "src/server/routers/savings/profile-allocations.ts": 275,
+    "src/server/routers/settings/admin.ts": 323,
     "src/server/routers/settings/tax-limits.ts": 637,
     "src/server/routers/simplefin/accounts.ts": 80,
     "src/server/routers/simplefin/index.ts": 16,
@@ -399,43 +400,43 @@
     "src/server/routers/sync/preview.ts": 14,
     "src/server/routers/utility-bills.ts": 563,
     "src/server/services/budget/account-balances.ts": 147,
-    "src/server/services/budget/active-summary.ts": 295,
-    "src/server/services/budget/annual-expenses.ts": 53,
+    "src/server/services/budget/active-summary.ts": 275,
+    "src/server/services/budget/annual-expenses.ts": 49,
     "src/server/services/budget/linked-items.ts": 169,
     "src/server/services/contributions/account-edits.ts": 187,
-    "src/server/services/contributions/caps.ts": 302,
-    "src/server/services/contributions/live-data.ts": 83,
+    "src/server/services/contributions/caps.ts": 299,
+    "src/server/services/contributions/live-data.ts": 73,
     "src/server/services/contributions/profile-detail.ts": 130,
-    "src/server/services/contributions/profile.ts": 285,
-    "src/server/services/contributions/summary.ts": 604,
-    "src/server/services/debts/other-liabilities.ts": 53,
-    "src/server/services/demo/demo-seed.ts": 424,
-    "src/server/services/investments/current-balances.ts": 459,
+    "src/server/services/contributions/profile.ts": 284,
+    "src/server/services/contributions/summary.ts": 575,
+    "src/server/services/debts/other-liabilities.ts": 52,
+    "src/server/services/demo/demo-seed.ts": 413,
+    "src/server/services/investments/current-balances.ts": 455,
     "src/server/services/investments/sec-facts.ts": 576,
     "src/server/services/net-worth/other-assets.ts": 88,
-    "src/server/services/net-worth/snapshot-write.ts": 282,
-    "src/server/services/net-worth/year-assets.ts": 211,
-    "src/server/services/net-worth/year-end-history.ts": 503,
+    "src/server/services/net-worth/snapshot-write.ts": 262,
+    "src/server/services/net-worth/year-assets.ts": 203,
+    "src/server/services/net-worth/year-end-history.ts": 468,
     "src/server/services/paycheck/household-totals.ts": 93,
-    "src/server/services/paycheck/job-net-pay.ts": 247,
-    "src/server/services/paycheck/summary.ts": 305,
-    "src/server/services/performance/finalize-year.ts": 375,
+    "src/server/services/paycheck/job-net-pay.ts": 234,
+    "src/server/services/paycheck/summary.ts": 304,
+    "src/server/services/performance/finalize-year.ts": 286,
     "src/server/services/performance/summary.ts": 147,
-    "src/server/services/profiles/first-retirement-profile.ts": 77,
+    "src/server/services/profiles/first-retirement-profile.ts": 74,
     "src/server/services/profiles/retirement-year.ts": 48,
-    "src/server/services/profiles/salary-profile.ts": 161,
-    "src/server/services/projection/coast-fire.ts": 250,
+    "src/server/services/profiles/salary-profile.ts": 148,
+    "src/server/services/projection/coast-fire.ts": 198,
     "src/server/services/projection/engine-payload/age-steps.ts": 94,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 731,
-    "src/server/services/projection/engine-payload/load.ts": 125,
-    "src/server/services/projection/engine-payload/profile-switches.ts": 356,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 628,
+    "src/server/services/projection/engine-payload/load.ts": 121,
+    "src/server/services/projection/engine-payload/profile-switches.ts": 330,
     "src/server/services/projection/projection-cache.ts": 183,
-    "src/server/services/projection/relocation-analysis.ts": 340,
+    "src/server/services/projection/relocation-analysis.ts": 327,
     "src/server/services/projection/relocation-projection.ts": 346,
-    "src/server/services/projection/strategy-analysis.ts": 559,
+    "src/server/services/projection/strategy-analysis.ts": 555,
     "src/server/services/savings/summary.ts": 327,
     "src/server/services/simulation/mc-inputs.ts": 20,
-    "src/server/services/simulation/monte-carlo-projection.ts": 246,
+    "src/server/services/simulation/monte-carlo-projection.ts": 238,
     "src/server/services/simulation/simulation-engine-input.ts": 18,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
     "src/server/services/sync/budget-api-push.ts": 405,
@@ -444,14 +445,14 @@
     "src/server/services/sync/simplefin.ts": 282,
     "src/server/services/sync/simplefin/ingest.ts": 529,
     "src/server/services/sync/simplefin/sync.ts": 458,
-    "src/server/services/sync/sync-all.ts": 250,
+    "src/server/services/sync/sync-all.ts": 248,
     "src/server/services/sync/sync-names.ts": 171,
     "src/server/services/tax/figure-provenance.ts": 176,
-    "src/server/trpc.ts": 499
+    "src/server/trpc.ts": 495
   },
   "functions": {
     "src/app/(dashboard)/assets/assets-content.tsx": {
-      "AssetsContent": 385
+      "AssetsContent": 384
     },
     "src/app/(dashboard)/benchmarks/methodology/page.tsx": {
       "MethodologyPage": 200
@@ -460,7 +461,7 @@
       "BrokerageGoalsSection": 293
     },
     "src/app/(dashboard)/budget/budget-content.tsx": {
-      "BudgetContent": 525
+      "BudgetContent": 358
     },
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": {
       "useBudgetDerivedData": 221
@@ -469,58 +470,56 @@
       "useBudgetPageState": 200
     },
     "src/app/(dashboard)/contributions/contributions-content.tsx": {
-      "ContributionsContent": 804,
-      "ContributionsContent.map()": 219,
-      "ContributionsContent.map().map()": 160
+      "ContributionsContent": 340
     },
     "src/app/(dashboard)/data-browser/data-browser-content.tsx": {
       "DataBrowserContent": 250
     },
     "src/app/(dashboard)/expenses/expenses-content.tsx": {
-      "ExpensesContent": 568
+      "ExpensesContent": 563
     },
     "src/app/(dashboard)/historical/historical-content.tsx": {
-      "HistoricalContent": 189,
-      "HistoricalTable": 589,
-      "HistoricalTable.map()": 354
+      "HistoricalContent": 177,
+      "HistoricalTable": 536,
+      "HistoricalTable.map()": 310
     },
     "src/app/(dashboard)/house/house-content.tsx": {
-      "HouseContent": 701
+      "HouseContent": 229
     },
     "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
-      "LiabilitiesContent": 190
+      "LiabilitiesContent": 186
     },
     "src/app/(dashboard)/milestones/milestones-content.tsx": {
       "MilestonesContent": 217
     },
     "src/app/(dashboard)/networth/networth-content.tsx": {
-      "NetWorthContent": 260
+      "NetWorthContent": 256
     },
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": {
       "PaycheckContent": 574,
       "PaycheckContent.map()": 308
     },
     "src/app/(dashboard)/performance/performance-content.tsx": {
-      "PerformanceContent": 730
+      "PerformanceContent": 357
     },
     "src/app/(dashboard)/recommendations/recommendations-content.tsx": {
       "RecommendationsContent": 182
     },
     "src/app/(dashboard)/retirement/retirement-content.tsx": {
-      "RetirementContent": 234
+      "RetirementContent": 230
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 743
+      "SavingsContent": 494
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
-      "ToolsContent": 461
+      "ToolsContent": 454
     },
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": {
       "UtilityCard": 344,
       "UtilityCard.map()": 186
     },
     "src/app/(dashboard)/versions/versions-content.tsx": {
-      "VersionsContent": 690
+      "VersionsContent": 236
     },
     "src/app/login/login-form.tsx": {
       "LoginForm": 162
@@ -538,10 +537,10 @@
       "BudgetModeManager": 174
     },
     "src/components/budget/budget-summary-bar.tsx": {
-      "BudgetSummaryBar": 166
+      "BudgetSummaryBar": 165
     },
     "src/components/budget/budget-summary-table.tsx": {
-      "BudgetSummaryTable": 517
+      "BudgetSummaryTable": 511
     },
     "src/components/budget/use-budget-item-mutations.ts": {
       "useBudgetItemMutations": 177
@@ -559,19 +558,18 @@
       "ContributionAccountsSettings": 383
     },
     "src/components/contributions/contribution-snapshot.tsx": {
-      "ContributionSnapshot": 529,
-      "ContributionSnapshot.map()": 373,
-      "ContributionSnapshot.map().map()": 314
+      "ContributionSnapshot": 522,
+      "ContributionSnapshot.map()": 366,
+      "ContributionSnapshot.map().map()": 310
     },
     "src/components/contributions/contributions-section.tsx": {
-      "ContributionsSection": 381,
-      "ContributionsSection.map()": 161
+      "ContributionsSection": 364
     },
     "src/components/contributions/use-contribution-accounts-mutations.ts": {
       "useContributionAccountsMutations": 271
     },
     "src/components/dashboard/contributions-card.tsx": {
-      "ContributionsCardImpl": 510,
+      "ContributionsCardImpl": 433,
       "ContributionsCardImpl.map()": 269,
       "ContributionsCardImpl.map().map()": 251
     },
@@ -579,22 +577,22 @@
       "HouseholdIncomeCardImpl": 157
     },
     "src/components/dashboard/linked-balance-card.tsx": {
-      "LinkedBalanceCardImpl": 171
+      "LinkedBalanceCardImpl": 170
     },
     "src/components/dashboard/living-costs-card.tsx": {
-      "LivingCostsCardImpl": 500
+      "LivingCostsCardImpl": 498
     },
     "src/components/dashboard/savings-goals-card.tsx": {
       "SavingsGoalsCardImpl": 359
     },
     "src/components/debts/debts-card.tsx": {
-      "DebtsCard": 454
+      "DebtsCard": 452
     },
     "src/components/debts/loan-form-fields.tsx": {
       "LoanFormFields": 223
     },
     "src/components/debts/mortgage-settings.tsx": {
-      "MortgageSettings": 525
+      "MortgageSettings": 524
     },
     "src/components/debts/refinance-calculator.tsx": {
       "RefinanceCalculator": 179
@@ -612,7 +610,7 @@
       "JobsSettings": 176
     },
     "src/components/investments/comparison-section.tsx": {
-      "ComparisonSection": 278
+      "ComparisonSection": 266
     },
     "src/components/investments/glide-path-chart.tsx": {
       "GlidePathChart": 185
@@ -639,7 +637,7 @@
       "DecumulationMethodologyContent": 839
     },
     "src/components/methodology/methodology-content.tsx": {
-      "MethodologyContent": 505
+      "MethodologyContent": 474
     },
     "src/components/methodology/validation-content.tsx": {
       "ValidationContent": 500
@@ -648,7 +646,7 @@
       "AssetsLiabilitiesCards": 224
     },
     "src/components/net-worth/net-worth-compare.tsx": {
-      "NetWorthCompare": 329
+      "NetWorthCompare": 233
     },
     "src/components/net-worth/spreadsheet/spreadsheet-view.tsx": {
       "SpreadsheetView": 185
@@ -667,16 +665,13 @@
       "PaystubCheck": 195
     },
     "src/components/paycheck/person-paycheck.tsx": {
-      "PersonPaycheck": 348
+      "PersonPaycheck": 346
     },
     "src/components/performance/account-notes-dialog.tsx": {
       "AccountNotesDialog": 195
     },
     "src/components/performance/account-picker.tsx": {
       "AccountPicker": 182
-    },
-    "src/components/performance/finalize-year-modal.tsx": {
-      "FinalizeYearModal": 198
     },
     "src/components/performance/performance-table.tsx": {
       "PerformanceTable": 181
@@ -685,32 +680,30 @@
       "UpdateBasisForm": 290
     },
     "src/components/performance/update-performance-form.tsx": {
-      "AccountFormRow": 308,
-      "UpdatePerformanceForm": 461
+      "AccountFormRow": 307,
+      "UpdatePerformanceForm": 458
     },
     "src/components/performance/year-range-picker.tsx": {
       "YearRangePicker": 158
     },
     "src/components/performance/year-row.tsx": {
-      "YearRow": 709,
-      "YearRow.map()": 384
+      "YearRow": 687,
+      "YearRow.map()": 365
     },
     "src/components/portfolio/new-snapshot-form.tsx": {
-      "NewSnapshotForm": 592,
-      "NewSnapshotForm.iife()": 180,
-      "NewSnapshotForm.iife().map()": 164
+      "NewSnapshotForm": 557
     },
     "src/components/portfolio/portfolio-chart.tsx": {
-      "PortfolioChart": 261
+      "PortfolioChart": 260
     },
     "src/components/portfolio/portfolio-quick-look-stats.ts": {
       "derivePortfolioQuickLookStats": 265
     },
     "src/components/portfolio/portfolio-quick-look.tsx": {
-      "PortfolioQuickLook": 296
+      "PortfolioQuickLook": 293
     },
     "src/components/profiles/retirement/retirement-profile-tab.tsx": {
-      "RetirementProfileTab": 354
+      "RetirementProfileTab": 341
     },
     "src/components/profiles/savings/savings-allocation-panel.tsx": {
       "SavingsAllocationTable": 259
@@ -732,26 +725,26 @@
       "LumpSumForm": 155
     },
     "src/components/retirement-projection/overrides/overrides-panel.tsx": {
-      "OverridesPanel": 347,
-      "OverridesPanel.renderFields": 168
+      "OverridesPanel": 343,
+      "OverridesPanel.renderFields": 166
     },
     "src/components/retirement-projection/projection-chart.tsx": {
       "ProjectionChart": 624
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 291
+      "ProjectionHeroKpis": 275
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 243
     },
     "src/components/retirement-projection/spending-stability-chart.tsx": {
-      "SpendingStabilityChart": 451
+      "SpendingStabilityChart": 415
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
-      "AccumulationRow": 557
+      "AccumulationRow": 554
     },
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
-      "DecumulationRow": 576
+      "DecumulationRow": 569
     },
     "src/components/retirement-projection/table/projection-table.tsx": {
       "ProjectionTable": 382
@@ -760,22 +753,22 @@
       "renderTooltip": 308
     },
     "src/components/retirement-projection/use-projection-derived.ts": {
-      "useProjectionDerived": 492
+      "useProjectionDerived": 485
     },
     "src/components/retirement-projection/use-projection-form-state.ts": {
-      "useProjectionFormState": 263
+      "useProjectionFormState": 247
     },
     "src/components/retirement-projection/use-projection-queries.ts": {
-      "useProjectionQueries": 652
+      "useProjectionQueries": 603
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
-      "WithdrawalComparisonCard": 237
+      "WithdrawalComparisonCard": 202
     },
     "src/components/retirement/sections/income.tsx": {
       "IncomeSection": 156
     },
     "src/components/retirement/sections/rmd-handling.tsx": {
-      "RmdHandlingSection": 219
+      "RmdHandlingSection": 201
     },
     "src/components/retirement/sections/social-security.tsx": {
       "SocialSecuritySection": 229
@@ -785,27 +778,27 @@
       "StrategyParamsSection.renderField": 173
     },
     "src/components/retirement/sections/taxes.tsx": {
-      "TaxesSection": 333
+      "TaxesSection": 331
     },
     "src/components/savings/api-sync-section.tsx": {
       "ApiSyncSection": 165,
-      "useApiSync": 302
+      "useApiSync": 301
     },
     "src/components/savings/contribution-grid.tsx": {
       "ContributionGrid": 221,
-      "DefaultContributionCell": 203
+      "DefaultContributionCell": 202
     },
     "src/components/savings/emergency-fund-detail.tsx": {
       "EmergencyFundDetail": 176
     },
     "src/components/savings/extra-paycheck-rules-editor.tsx": {
-      "ExtraPaycheckJobPanel": 404
+      "ExtraPaycheckJobPanel": 384
     },
     "src/components/savings/fund-card.tsx": {
-      "FundCard": 351
+      "FundCard": 348
     },
     "src/components/savings/fund-management-section.tsx": {
-      "FundManagementSection": 472
+      "FundManagementSection": 465
     },
     "src/components/savings/fund-mini-chart.tsx": {
       "FundMiniChart": 186
@@ -821,7 +814,7 @@
       "MonthOverrideModal": 333
     },
     "src/components/savings/pool-distribution-editor.tsx": {
-      "PoolDistributionEditor": 302
+      "PoolDistributionEditor": 278
     },
     "src/components/savings/savings-trajectory-chart.tsx": {
       "SavingsTrajectoryChart": 213
@@ -831,7 +824,7 @@
       "SavingsTrajectoryTable.map()": 236
     },
     "src/components/savings/transactions/all-transactions-tab.tsx": {
-      "AllTransactionsTab": 620
+      "AllTransactionsTab": 610
     },
     "src/components/savings/upcoming-goals.tsx": {
       "UpcomingGoals": 173
@@ -877,19 +870,19 @@
       "SavingsSection": 240
     },
     "src/components/settings/rbac-groups.tsx": {
-      "RbacGroupsSettings": 213
+      "RbacGroupsSettings": 160
     },
     "src/components/settings/tax-brackets.tsx": {
       "TaxBracketsSettings": 295
     },
     "src/components/settings/tax-data.tsx": {
-      "TaxDataSettings": 196
+      "TaxDataSettings": 195
     },
     "src/components/tax-optimization/roth-explorer.tsx": {
       "RothExplorer": 233
     },
     "src/components/tools/relocation/budget-selectors.tsx": {
-      "RelocationBudgetSelectors": 298
+      "RelocationBudgetSelectors": 291
     },
     "src/components/tools/relocation/large-purchases.tsx": {
       "RelocationLargePurchases": 194
@@ -898,7 +891,7 @@
       "RelocationMetricsAndBanner": 157
     },
     "src/components/tools/relocation/projection-table.tsx": {
-      "ComparisonTable": 216
+      "ComparisonTable": 214
     },
     "src/components/tools/relocation/year-adjustments.tsx": {
       "RelocationYearAdjustments": 228
@@ -928,7 +921,7 @@
       "computeTaxBucketProjection": 180
     },
     "src/lib/pure/advice/milestones/input.ts": {
-      "buildMilestoneInput": 189
+      "buildMilestoneInput": 188
     },
     "src/lib/pure/contributions/contribution-caps.ts": {
       "capContributionsByLimitGroup": 185
@@ -943,7 +936,7 @@
       "distributeContributions": 206
     },
     "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": {
-      "runPreYearSetup": 256
+      "runPreYearSetup": 238
     },
     "src/lib/pure/engine/rmd-enforcement.ts": {
       "enforceOwnerRmds": 152
@@ -961,89 +954,86 @@
       "checkPaystub": 162
     },
     "src/lib/pure/paycheck/per-check.ts": {
-      "calculatePaycheck": 200
+      "calculatePaycheck": 196
     },
     "src/lib/pure/retirement/relocation.ts": {
-      "calculateRelocation": 309
+      "calculateRelocation": 302
     },
     "src/lib/pure/simulation/trial-run.ts": {
-      "runTrials": 228
+      "runTrials": 214
     },
     "src/lib/tax-data/validate.ts": {
       "validateTaxDataFile": 156
-    },
-    "src/server/routers/net-worth/comparison.ts": {
-      "comparisonProcedures.computeComparison.query()": 202
     },
     "src/server/routers/net-worth/snapshots.ts": {
       "snapshotProcedures.listSnapshots.query()": 212
     },
     "src/server/routers/net-worth/summary.ts": {
-      "summaryProcedures.computeSummary.query()": 196
+      "summaryProcedures.computeSummary.query()": 189
     },
     "src/server/services/budget/active-summary.ts": {
       "computeBudgetActiveSummary": 214
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 504,
-      "computeContributionSummary.results.map()": 305
+      "computeContributionSummary": 472,
+      "computeContributionSummary.results.map()": 281
     },
     "src/server/services/demo/demo-seed.ts": {
-      "seedProfile": 407
+      "seedProfile": 396
     },
     "src/server/services/investments/current-balances.ts": {
-      "computeCurrentBalances": 369
+      "computeCurrentBalances": 364
     },
     "src/server/services/investments/sec-facts.ts": {
       "refreshOne": 203
     },
     "src/server/services/net-worth/snapshot-write.ts": {
-      "createPortfolioSnapshot": 260
+      "createPortfolioSnapshot": 240
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 406
+      "computeYearEndHistory": 364
     },
     "src/server/services/paycheck/job-net-pay.ts": {
-      "computeJobNetPayPerCheck": 188
+      "computeJobNetPayPerCheck": 173
     },
     "src/server/services/paycheck/summary.ts": {
-      "computePaycheckSummary": 276,
-      "computePaycheckSummary.results.map()": 200
+      "computePaycheckSummary": 275,
+      "computePaycheckSummary.results.map()": 199
     },
     "src/server/services/performance/finalize-year.ts": {
-      "finalizePerformanceYear": 327,
-      "finalizePerformanceYear.transaction()": 316
+      "finalizePerformanceYear": 234,
+      "finalizePerformanceYear.transaction()": 223
     },
     "src/server/services/projection/coast-fire.ts": {
-      "computeCoastFireSimulation": 198
+      "computeCoastFireSimulation": 152
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 651
+      "buildEnginePayload": 560
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
-      "buildProfileSwitches": 276
+      "buildProfileSwitches": 252
     },
     "src/server/services/projection/relocation-analysis.ts": {
-      "computeRelocationAnalysis": 270
+      "computeRelocationAnalysis": 260
     },
     "src/server/services/projection/relocation-projection.ts": {
-      "computeRelocationFiProjection": 313
+      "computeRelocationFiProjection": 309
     },
     "src/server/services/projection/strategy-analysis.ts": {
-      "analyzeStrategy": 307,
-      "computeStrategyComparison": 199
+      "analyzeStrategy": 305,
+      "computeStrategyComparison": 192
     },
     "src/server/services/savings/summary.ts": {
-      "computeSavingsSummary": 306
+      "computeSavingsSummary": 305
     },
     "src/server/services/simulation/monte-carlo-projection.ts": {
-      "computeMonteCarloProjection": 204
+      "computeMonteCarloProjection": 198
     },
     "src/server/services/sync/budget-api-push.ts": {
       "pushSnapshotToBudgetApi": 234
     },
     "src/server/services/sync/preview.ts": {
-      "computeSyncPreview": 377
+      "computeSyncPreview": 371
     },
     "src/server/services/sync/savings-goal-push.ts": {
       "pushContributionsToApi": 159
@@ -1052,7 +1042,7 @@
       "runSimplefinSync": 190
     },
     "src/server/services/sync/sync-all.ts": {
-      "syncAll": 223
+      "syncAll": 220
     },
     "src/server/services/sync/sync-names.ts": {
       "syncAllNames": 159

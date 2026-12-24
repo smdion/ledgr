@@ -90,7 +90,7 @@ export const withdrawal = defineReading({
   tool: {
     name: "retirement_withdrawal",
     answers:
-      "Call this for any question about the sustainable withdrawal, or how much the household can withdraw in retirement, for today's saved plan. It gives two different figures: year 1's withdrawal at fixed returns, and the median of that figure over the last Simulation run (never started here). Name each by its label and never merge them.",
+      "Call this for any question about the first-year withdrawal (once called the sustainable withdrawal), or how much the household can withdraw in retirement, for today's saved plan. It gives two different figures: year 1's withdrawal at fixed returns, and the median of that figure over the last Simulation run (never started here). Name each by its label and never merge them.",
     notFor:
       "Call neither a safe or tested amount: retirement_verdict says whether the plan holds.",
     input: z.strictObject({}),

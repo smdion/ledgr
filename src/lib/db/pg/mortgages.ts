@@ -173,17 +173,12 @@ export const propertyTaxes = pgTable(
   "property_taxes",
   {
     id: serial("id").primaryKey(),
-    loanId: integer("loan_id")
-      .notNull()
-      .references(() => mortgageLoans.id, { onDelete: "cascade" }),
     year: integer("year").notNull(),
     assessedValue: decimal("assessed_value", { precision: 14, scale: 2 }),
     taxAmount: decimal("tax_amount", { precision: 14, scale: 2 }).notNull(),
     note: text("note"),
   },
-  (table) => [
-    uniqueIndex("property_taxes_loan_year_idx").on(table.loanId, table.year),
-  ],
+  (table) => [uniqueIndex("property_taxes_year_idx").on(table.year)],
 );
 
 // Utility services — one row per metered house utility (gas / water / electric).

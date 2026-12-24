@@ -157,7 +157,8 @@ export type DemoProfile = {
     returnAfterRetirement: string;
     annualInflation: string;
     salaryAnnualIncrease: string;
-    withdrawalRate: string;
+    /** The demo's Retirement Profile's FI rate. */
+    fiRate: string;
     withdrawalStrategy: WithdrawalStrategyType;
     socialSecurityMonthly: string;
     ssStartAge: number;
@@ -170,7 +171,6 @@ export type DemoProfile = {
     personName: string;
     retirementAge?: number;
     endAge?: number;
-    withdrawalRate?: string;
     socialSecurityMonthly: string;
     ssStartAge: number;
   }[];
@@ -230,8 +230,6 @@ export type DemoProfile = {
   }[];
 
   propertyTaxes: {
-    /** References mortgageLoans by name */
-    loanName: string;
     year: number;
     assessedValue: string | null;
     taxAmount: string;

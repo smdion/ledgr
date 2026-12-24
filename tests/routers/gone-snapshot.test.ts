@@ -20,7 +20,7 @@ const createTestCaller = createTestCallerFor({
 });
 
 const GONE_NOTE =
-  "The chosen Portfolio Snapshot no longer exists, so this uses the latest snapshot. Choose another on the Retirement page.";
+  "The chosen Portfolio Snapshot no longer exists, so this uses the latest snapshot. An admin can choose another on the Retirement page.";
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 
@@ -38,7 +38,6 @@ describe("a projection on a snapshot that no longer exists", () => {
         personId: ids.personId,
         returnAfterRetirement: "0.05",
         annualInflation: "0.03",
-        withdrawalRate: "0.04",
         filingStatus: "MFJ",
       })
       .run();

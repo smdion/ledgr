@@ -142,9 +142,8 @@ describe("resolveYearAssets", () => {
   ];
 
   it("takes the line items' totals in a year that has them", () => {
-    const row = { year: 2023, homeImprovements: 1, otherAssets: 2 };
+    const row = { year: 2023, otherAssets: 2 };
     expect(resolveYearAssets(row, homeImprovements, otherAssets)).toEqual({
-      homeImprovements: 20000.5,
       homeImprovementItems: [
         { id: 2, year: 2023, description: "Deck", cost: 8000.5, note: "cedar" },
       ],
@@ -153,20 +152,19 @@ describe("resolveYearAssets", () => {
     });
   });
 
-  it("keeps the row's stored figures in a year with no line items", () => {
-    const row = { year: 2020, homeImprovements: 500, otherAssets: 900 };
+  it("keeps the row's stored other assets in a year with no line items", () => {
+    const row = { year: 2020, otherAssets: 900 };
     expect(resolveYearAssets(row, homeImprovements, otherAssets)).toEqual({
-      homeImprovements: 500,
       homeImprovementItems: [],
       otherAssets: 900,
       otherAssetItems: [],
     });
   });
 
-  it("keeps the stored home improvements in a year with none of its own, while other assets carry forward", () => {
-    const row = { year: 2022, homeImprovements: 300, otherAssets: 0 };
-    const result = resolveYearAssets(row, homeImprovements, otherAssets);
-    expect(result.homeImprovements).toBe(300);
-    expect(result.otherAssets).toBe(15000);
+  it("carries other assets forward into a year with no entry of its own", () => {
+    const row = { year: 2024, otherAssets: 0 };
+    expect(
+      resolveYearAssets(row, homeImprovements, otherAssets).otherAssets,
+    ).toBe(15000);
   });
 });

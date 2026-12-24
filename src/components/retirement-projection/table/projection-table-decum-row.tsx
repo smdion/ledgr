@@ -4,7 +4,8 @@ import { useScrollToFocus } from "@/components/ui/focus-target";
 import { Tooltip } from "@/components/ui/tooltip";
 import { BalanceCell } from "./balance-cell";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
-import { taxTypeLabel } from "@/lib/config/display-labels";
+import { taxTypeLabel, unmetBasisNote } from "@/lib/config/display-labels";
+import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -76,9 +77,8 @@ import {
 } from "./parts-shown.model";
 
 type DecumulationRowProps = {
-  /** A link landed on this year — scrolled to and ringed. */
-  focused?: boolean;
-  yearRow: EngineDecumulationYear;
+  focused?: boolean; // a link landed on this year: scrolled to and ringed
+  yearRow: Worded<EngineDecumulationYear>;
   state: ProjectionState;
   parentCategoryFilter?: string;
   isPhaseTransition: boolean;
@@ -116,7 +116,7 @@ function decumPortfolioBalanceTooltip(
     const bVal = dpt ? dpt.byTaxType[b] : yearRow.balanceByTaxType[b];
     return {
       label: taxTypeLabel(b),
-      amount: deflate(bVal, yearRow.year),
+      amount: deflate(bVal, yearRow.year, "end"),
       percent: percentOf(bVal, tb),
     };
   });
@@ -190,7 +190,9 @@ export function DecumulationRow({
   const dSlotMap = new Map<AccountCategory, DecumulationSlot>(
     dyr.slots.map((s) => [s.category, s]),
   );
+  const closing = (balance: number) => deflate(balance, yearRow.year, "end");
   const dpt = getPersonYearTotals(yearRow);
+  const closingTotal = closing(dpt ? dpt.balance : rowTotal(yearRow));
   const yearLumpSums = dyr.config.lumpSums;
   const cellLumpSums = lumpSumsShown(yearLumpSums, personFilter);
   const totalLumpSum = lumpSumTotal(cellLumpSums);
@@ -409,7 +411,7 @@ export function DecumulationRow({
             return (
               <BalanceCell
                 key={bucket}
-                amount={deflate(balance, yearRow.year)}
+                amount={closing(balance)}
                 color={taxTypeTextColor(bucket)}
                 tooltip={taxTypeBalanceTooltip(
                   bucketAccounts,
@@ -484,7 +486,7 @@ export function DecumulationRow({
                     });
                   decumulationAccountItems.push({
                     label: accountName,
-                    amount: deflate(Math.max(0, spBalance), yearRow.year),
+                    amount: closing(Math.max(0, spBalance)),
                     percent: Math.round(frac * 100),
                     taxType: itemTaxType(catKey, entryTaxType),
                     sub: subItems.length > 0 ? subItems : undefined,
@@ -506,7 +508,7 @@ export function DecumulationRow({
                   color: "violet",
                 });
               }
-              const decumulationDeflatedBalance = deflate(bal, yearRow.year);
+              const decumulationDeflatedBalance = closing(bal);
               const decumulationYear = columnYear({
                 yearRow,
                 personFilter,
@@ -530,7 +532,7 @@ export function DecumulationRow({
               return (
                 <BalanceCell
                   key={col.key}
-                  amount={deflate(bal, yearRow.year)}
+                  amount={closing(bal)}
                   color={col.color}
                   tooltip={renderTooltip({
                     kind: "money",
@@ -579,19 +581,10 @@ export function DecumulationRow({
         side="top"
       >
         <td className="px-2 py-1.5 text-right font-semibold">
-          {formatCurrency(
-            Math.max(
-              0,
-              deflate(dpt ? dpt.balance : rowTotal(yearRow), yearRow.year),
-            ),
-          )}
+          {formatCurrency(Math.max(0, closingTotal))}
         </td>
       </Tooltip>
-      {renderSimulationCell(
-        yearRow,
-        deflate(dpt ? dpt.balance : rowTotal(yearRow), yearRow.year),
-        simulationCellOpts,
-      )}
+      {renderSimulationCell(yearRow, closingTotal, simulationCellOpts)}
       <td className="text-caption text-faint border-subtle border-l py-1.5 pl-2 whitespace-nowrap">
         {dyr.taxCost > 0 && (
           <Tooltip
@@ -640,7 +633,7 @@ export function DecumulationRow({
                 : []),
               ...(dyr.unmetNeed != null && dyr.unmetNeed > 0
                 ? [
-                    `UNMET NEED: ${formatCurrency(deflate(dyr.unmetNeed, yearRow.year))}`,
+                    `UNMET NEED${unmetBasisNote(dyr.unmetNeedBasis)}: ${formatCurrency(deflate(dyr.unmetNeed, yearRow.year))}`,
                   ]
                 : []),
               `Routing: ${dyr.config.withdrawalRoutingMode}`,

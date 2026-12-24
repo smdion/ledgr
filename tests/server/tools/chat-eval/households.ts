@@ -203,7 +203,7 @@ function yearEnd(db: Db, year: number, taxesPaid?: number) {
     .run();
 }
 
-/** Alex and Sam, both earning; Sam retires two years first. Fixed Real, three budget
+/** Alex and Sam, both earning; Sam retires two years first. Fixed, three budget
  *  columns with the middle one active, a brokerage account outside retirement. */
 export async function couple(
   db: Db,

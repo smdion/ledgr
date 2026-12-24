@@ -1,84 +1,69 @@
 /**
- * Tiingo market prices, fetched only by the background refresh: month-end total-return series
- * for benchmarks, kept in memory for 12 h, and daily closes, stored. Pages read them.
+ * Tiingo market prices: daily closes, fetched only by the background refresh and stored. Pages
+ * read the stored ones; a benchmark's month-end prices are built from them.
  */
 import "server-only";
-import { and, asc, eq, gte, inArray, max } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, max } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { excluded } from "@/lib/db/compat";
 import {
   getDailyCloses,
-  getMonthlyPrices,
   tiingoBlockedUntil,
+  type TiingoDailyClose,
 } from "@/lib/tiingo/client";
 import { getTiingoApiKey } from "@/lib/tiingo/connection";
 import { BudgetApiError } from "@/lib/budget-api/errors";
 import { log } from "@/lib/logger";
 import type { DailyClose } from "@/lib/pure/accounts/current-balances";
-import { totalReturnSeries } from "@/lib/pure/investments/total-return";
+import {
+  monthEndPrices,
+  totalReturnSeries,
+  type RawClose,
+} from "@/lib/pure/investments/total-return";
 import { addDays } from "@/lib/utils/date";
 import type { Db } from "@/lib/db";
 
-const TTL_MS = 12 * 60 * 60 * 1000;
-/** Each benchmark ticker's "YYYY-MM" → adjusted close, from `fromYear - 1`'s November. */
-const monthly = new Map<
-  string,
-  { at: number; fromYear: number; prices: Map<string, number> }
->();
-/** The first year each ticker a page found missing needs: the next refresh fetches it. */
-const wantedMonthly = new Map<string, number>();
+const CLOSE_COLUMNS = {
+  date: schema.marketCloses.date,
+  close: schema.marketCloses.close,
+  divCash: schema.marketCloses.divCash,
+  splitFactor: schema.marketCloses.splitFactor,
+};
+const rawCloseOf = (r: Record<keyof RawClose, string>): RawClose => ({
+  date: r.date,
+  close: Number(r.close),
+  divCash: Number(r.divCash),
+  splitFactor: Number(r.splitFactor),
+});
 
-/** A benchmark's month-end prices from `fromYear - 1`'s November, as the refresh fetched them; null until then. */
-export function readBenchmarkMonthlyPrices(
-  ticker: string,
+/** The first day of closes a comparison from `year` needs: the December month-end before it,
+ *  and the month before that. */
+export const benchmarkPricesFrom = (year: number) => `${year - 1}-11-01`;
+
+/** Each ticker's month-end total-return prices for a comparison from `fromYear`, built from
+ *  its stored closes in one query; a ticker with none stored is absent. */
+export async function readBenchmarkMonthlyPrices(
+  db: Db,
+  tickers: readonly string[],
   fromYear: number,
-): Map<string, number> | null {
-  const hit = monthly.get(ticker);
-  if (!hit || hit.fromYear > fromYear) {
-    const wanted = Math.min(fromYear, wantedMonthly.get(ticker) ?? fromYear);
-    wantedMonthly.set(ticker, wanted);
-    return null;
-  }
-  const first = `${fromYear - 1}-11`;
-  return new Map([...hit.prices].filter(([month]) => month >= first));
-}
-
-/**
- * Fetches each benchmark series in `want` (ticker → first year) or a page found missing, when
- * it is missing, starts too late or is 12 h old. Tiingo's adjusted close doesn't depend on the
- * start asked, so a longer series holds the same prices. For the background refresh only.
- */
-export async function refreshBenchmarkMonthlyPrices(
-  apiKey: string,
-  want: ReadonlyMap<string, number>,
-): Promise<void> {
-  const all = new Map(want);
-  for (const [t, y] of wantedMonthly) all.set(t, Math.min(y, all.get(t) ?? y));
-  await Promise.all(
-    [...all].map(async ([ticker, year]) => {
-      const hit = monthly.get(ticker);
-      if (hit && hit.fromYear <= year && Date.now() - hit.at < TTL_MS) return;
-      if (tiingoBlockedUntil()) return;
-      const fromYear = Math.min(year, hit?.fromYear ?? year);
-      try {
-        const rows = await getMonthlyPrices(
-          apiKey,
-          ticker,
-          `${fromYear - 1}-11-01`,
-        );
-        const prices = new Map(
-          rows.map((r) => [r.date.slice(0, 7), r.adjClose]),
-        );
-        monthly.set(ticker, { at: Date.now(), fromYear, prices });
-        if ((wantedMonthly.get(ticker) ?? fromYear) >= fromYear)
-          wantedMonthly.delete(ticker);
-      } catch (err) {
-        log("warn", "benchmark_prices_failed", {
-          ticker,
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-    }),
+): Promise<Map<string, Map<string, number>>> {
+  const t = schema.marketCloses;
+  const rows = await db
+    .select({ ticker: t.ticker, ...CLOSE_COLUMNS })
+    .from(t)
+    .where(
+      and(
+        inArray(t.ticker, [...tickers]),
+        gte(t.date, benchmarkPricesFrom(fromYear)),
+      ),
+    )
+    .orderBy(asc(t.ticker), asc(t.date));
+  const byTicker = Map.groupBy(rows, (r) => r.ticker);
+  return new Map(
+    [...byTicker].map(([ticker, own]) => [
+      ticker,
+      monthEndPrices(own.map(rawCloseOf)),
+    ]),
   );
 }
 
@@ -114,6 +99,9 @@ const DAILY_RETRY_MS = 30 * 60 * 1000;
 /** Weekend plus a holiday: a stored series starting this far after `from`
  *  is missing its start. */
 const MAX_MARKET_GAP_DAYS = 4;
+/** Each ask for a new close re-reads the stored days this far back: a distribution or a
+ *  correction can post after its day's close was stored. */
+const REREAD_DAYS = 10;
 type DailySeries = Map<string, DailyClose>;
 /** When each ticker may be asked again. */
 const nextAsk = new Map<string, number>();
@@ -156,16 +144,57 @@ export async function getDailyMarketCloses(
 async function storedCloses(db: Db, ticker: string, from: string) {
   const t = schema.marketCloses;
   const rows = await db
-    .select()
+    .select(CLOSE_COLUMNS)
     .from(t)
     .where(and(eq(t.ticker, ticker), gte(t.date, from)))
     .orderBy(asc(t.date));
-  return rows.map((r) => ({
-    date: r.date,
-    close: Number(r.close),
-    divCash: Number(r.divCash),
-    splitFactor: Number(r.splitFactor),
-  }));
+  return rows.map(rawCloseOf);
+}
+
+/** The day to ask Tiingo from so a ticker's stored closes never skip a day: its newest stored
+ *  close before `from`, else `from`. */
+async function askFrom(db: Db, ticker: string, from: string) {
+  const t = schema.marketCloses;
+  const [before] = await db
+    .select({ date: max(t.date) })
+    .from(t)
+    .where(and(eq(t.ticker, ticker), lt(t.date, from)));
+  return before?.date ?? from;
+}
+
+/** Rows one insert binds: 6 values each, under SQLite's 32,766 and PostgreSQL's 65,535. */
+const ROWS_PER_INSERT = 1000;
+
+/** Stores the closes in one transaction: a failure part way leaves no gap in the series. */
+async function storeCloses(
+  db: Db,
+  ticker: string,
+  closes: readonly TiingoDailyClose[],
+): Promise<void> {
+  const t = schema.marketCloses;
+  await db.transaction(async (tx) => {
+    for (let i = 0; i < closes.length; i += ROWS_PER_INSERT)
+      await tx
+        .insert(t)
+        .values(
+          closes.slice(i, i + ROWS_PER_INSERT).map((r) => ({
+            ticker,
+            date: r.date,
+            close: String(r.close),
+            divCash: String(r.divCash),
+            splitFactor: String(r.splitFactor),
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [t.ticker, t.date],
+          set: {
+            close: excluded(t.close),
+            divCash: excluded(t.divCash),
+            splitFactor: excluded(t.splitFactor),
+            fetchedAt: excluded(t.fetchedAt),
+          },
+        });
+  });
 }
 
 async function loadDailyCloses(
@@ -192,31 +221,11 @@ async function loadDailyCloses(
     const fetched = await getDailyCloses(
       apiKey,
       ticker,
-      missingStart ? from : stored.at(-1)!.date,
+      missingStart
+        ? await askFrom(db, ticker, from)
+        : addDays(stored.at(-1)!.date, -REREAD_DAYS),
     );
-    if (fetched.length > 0) {
-      const t = schema.marketCloses;
-      await db
-        .insert(t)
-        .values(
-          fetched.map((r) => ({
-            ticker,
-            date: r.date,
-            close: String(r.close),
-            divCash: String(r.divCash),
-            splitFactor: String(r.splitFactor),
-          })),
-        )
-        .onConflictDoUpdate({
-          target: [t.ticker, t.date],
-          set: {
-            close: excluded(t.close),
-            divCash: excluded(t.divCash),
-            splitFactor: excluded(t.splitFactor),
-            fetchedAt: excluded(t.fetchedAt),
-          },
-        });
-    }
+    await storeCloses(db, ticker, fetched);
     const merged = await storedCloses(db, ticker, from);
     // Nothing at all: Tiingo has no prices for it yet, so not asked again today.
     if (merged.length === 0) nextAsk.set(ticker, now + SETTLED_RETRY_MS);

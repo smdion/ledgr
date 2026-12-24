@@ -13,11 +13,3 @@ export function withHistoryYears<
     (a, b) => b.year - a.year,
   );
 }
-
-/** A list row's key: a stored row by its id, a history row (no id) by its year. */
-export function propertyTaxRowKey(row: {
-  id: number | null;
-  year: number;
-}): string {
-  return row.id === null ? `year-${row.year}` : `row-${row.id}`;
-}

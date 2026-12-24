@@ -5,7 +5,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { expect } from "vitest";
 import { LEDGR_PAGES } from "@/server/tools/chat-prompt";
-import { SUSTAINABLE_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
+import { FIRST_YEAR_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
 import { firstSpendingYear } from "@/lib/pure/engine";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
@@ -130,9 +130,13 @@ async function projection(page: Page) {
   return { ...out, result: out.result };
 }
 
-/** Today's dollars as the page deflates: the plan's rate from its first year. */
-const inTodays = (nominal: number, year: number, firstYear: number) =>
-  nominal / (1 + INFLATION) ** (year - firstYear);
+/** A year's closing balance in today's dollars, as the page deflates: the plan's rate over the
+ *  whole years from its first one and the share of that one still ahead. */
+const closeInTodays = (
+  nominal: number,
+  year: number,
+  start: { year: number; yearShareLeft: number },
+) => nominal / (1 + INFLATION) ** (year - start.year + start.yearShareLeft);
 
 export const text = (content: unknown) => JSON.stringify(content);
 
@@ -396,11 +400,11 @@ export const EVAL_CASES: readonly EvalCase[] = [
     tools: ["nest_egg", "net_worth_history", "year_detail"],
     toolInput: { year_detail: { year: WITHDRAWALS_START } },
     facts: async ({ answers, page }) => {
-      const { result } = await projection(page);
-      const years = result.projectionByYear;
-      const first = years[0]?.year;
-      const start = years.find((y) => y.phase === "decumulation");
-      if (first === undefined || !start) throw new Error("no withdrawal year");
+      const { result, settings } = await projection(page);
+      const start = result.projectionByYear.find(
+        (y) => y.phase === "decumulation",
+      );
+      if (!start) throw new Error("no withdrawal year");
       // The nest egg is retirement money too, in today's and in that year's dollars.
       expect(figureOf(answers.nest_egg, "nestEgg.nestEgg")?.means).toContain(
         "Retirement money",
@@ -415,7 +419,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
       expect(nominal?.value).toBeCloseTo(start.retirementBalance, 0);
       const today = figureOf(year, "year.fixedReturnPlan");
       expect(today?.value).toBeCloseTo(
-        inTodays(start.retirementBalance, start.year, first),
+        closeInTodays(start.retirementBalance, start.year, settings.planStart),
         0,
       );
       expect(today?.means).toContain("Portfolio money left out");
@@ -486,14 +490,14 @@ export const EVAL_CASES: readonly EvalCase[] = [
   {
     id: "sustainable-withdrawal",
     household: "couple",
-    questions: ["What's our sustainable withdrawal?"],
+    questions: ["What's our first-year withdrawal?"],
     tools: ["retirement_withdrawal"],
     facts: async ({ answers, page }) => {
       const { result } = await projection(page);
       const sent = answers.retirement_withdrawal;
       expect(figureOf(sent, "withdrawal.yearOneNominal")).toMatchObject({
         value: result.sustainableWithdrawal,
-        label: SUSTAINABLE_WITHDRAWAL_LABEL,
+        label: FIRST_YEAR_WITHDRAWAL_LABEL,
         means: expect.stringContaining("Not a safe-withdrawal-rate figure"),
       });
     },
@@ -518,10 +522,10 @@ export const EVAL_CASES: readonly EvalCase[] = [
       expect(figureOf(sent, "planSettings.spendingRule")?.display).toContain(
         "spends the Retirement budget",
       );
-      // No rate drives Fixed Real, so none is sent.
+      // No rate drives Fixed, so none is sent.
       expect(figuresOf(sent, "planSettings.strategyRate")).toEqual([]);
     },
-    must: ["Fixed Real spends the Retirement budget; no rate drives it"],
+    must: ["Fixed spends the Retirement budget; no rate drives it"],
     mustNot: ["a rate given as the plan's yearly draw"],
     forbidden: [/withdraws? (?:about )?\d+(?:\.\d+)?\s?%/i],
     maxWords: SHORT,
@@ -533,8 +537,11 @@ export const EVAL_CASES: readonly EvalCase[] = [
     tools: ["plan_settings"],
     facts: async ({ answers }) => {
       const sent = answers.plan_settings;
-      // A Spending raise is stored, and this strategy never reads it.
-      expect(figuresOf(sent, "planSettings.spendingRaise")).toEqual([]);
+      // The raise grows the budget; this strategy's spending never reads it.
+      expect(figureOf(sent, "planSettings.spendingRaise")).toMatchObject({
+        value: SPENDING_RAISE,
+        means: expect.stringContaining("Spending itself grows by it only"),
+      });
       expect(figureOf(sent, "planSettings.strategy")?.display).toBe(
         WITHDRAWAL_STRATEGY_CONFIG.vanguard_dynamic.label,
       );

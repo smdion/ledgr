@@ -1,10 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import {
-  getDailyCloses,
-  getMonthlyPrices,
-  getTickerMeta,
-  testApiKey,
-} from "@/lib/tiingo/client";
+import { getDailyCloses, getTickerMeta, testApiKey } from "@/lib/tiingo/client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
 import { tiingoMeta, tiingoPrice } from "../fixtures/tiingo";
 
@@ -111,10 +106,6 @@ describe("tiingo responses are checked", () => {
       { date: "2026-10-29", close: 300, divCash: 0, splitFactor: 1 },
       { date: "2026-10-30", close: 301.25, divCash: 0.95, splitFactor: 1 },
     ]);
-    expect(await getMonthlyPrices("k", "VTI", "2026-01-01")).toEqual([
-      { date: "2026-10-29", adjClose: 300 },
-      { date: "2026-10-30", adjClose: 301.25 },
-    ]);
   });
 
   it("has no closes for an empty list", async () => {
@@ -146,18 +137,6 @@ describe("tiingo responses are checked", () => {
     expect(await badResponse(getDailyCloses("k", "VTI", "2026-10-01"))).toBe(
       "Tiingo: /tiingo/daily/:ticker/prices: 0.date: expected string, received undefined (+1 more); 0.close: expected number, received undefined (+1 more)",
     );
-  });
-
-  it("fails a renamed adjusted close on the month-end series", async () => {
-    const row = { ...tiingoPrice(), adjustedClose: 1 } as Record<
-      string,
-      unknown
-    >;
-    delete row.adjClose;
-    mockFetch.mockReturnValueOnce(jsonResponse([row]));
-    expect(
-      await badResponse(getMonthlyPrices("k", "VTI", "2026-01-01")),
-    ).toMatch(/0\.adjClose: expected number, received undefined$/);
   });
 
   it("fails a daily row without its distribution, not reading it as none", async () => {

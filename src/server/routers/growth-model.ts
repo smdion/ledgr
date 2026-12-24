@@ -11,12 +11,14 @@ import {
   saveGrowthRatesInputSchema,
   saveSystemGlidePathInputSchema,
   setGlidePathInputSchema,
+  setReturnSourceInputSchema,
   setSimulationCentreInputSchema,
 } from "@/lib/config/growth-model.schema";
 import {
   getProfileGrowthModel,
   saveCustomGlidePath,
   setProfileGlidePath,
+  setProfileReturnSource,
 } from "@/server/services/simulation/growth-model-edit";
 import {
   getGrowthRates,
@@ -45,6 +47,11 @@ export const growthModelRouter = createTRPCRouter({
   setGlidePath: scenarioProcedure
     .input(setGlidePathInputSchema)
     .mutation(({ ctx, input }) => setProfileGlidePath(ctx, input)),
+  /** Picks where the profile's Simulation takes its returns: market history or Vanguard's
+   *  forecast. */
+  setReturnSource: scenarioProcedure
+    .input(setReturnSourceInputSchema)
+    .mutation(({ ctx, input }) => setProfileReturnSource(ctx, input)),
   /** Replaces the profile's Custom rows and picks Custom; a stale revision is a CONFLICT. */
   saveCustomGlidePath: scenarioProcedure
     .input(saveCustomGlidePathInputSchema)

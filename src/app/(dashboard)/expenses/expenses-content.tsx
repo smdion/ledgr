@@ -5,19 +5,22 @@
 import { useState, useMemo, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { SkeletonChart } from "@/components/ui/skeleton";
+import { useToday } from "@/lib/hooks/use-today";
 import { trpc } from "@/lib/trpc";
 import { PageHeader } from "@/components/ui/page-header";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { ProgressBar } from "@/components/ui/card";
 import { ExpandRowButton } from "@/components/ui/expand-row-button";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
+import { currentMonthKey } from "@/lib/utils/date-keys";
+import { takeHomeInMonth } from "@/lib/pure/paycheck/monthly-take-home";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { MerchantSearch } from "@/components/expenses/merchant-search";
-// From config, never @/lib/budget-api: the barrel and the YNAB client are
-// server-only (DB, node:crypto) and once shipped ~430 KB to this page.
+// From config, never @/lib/budget-api: that barrel is server-only (DB, node:crypto).
 import { YNAB_EXPENSE_EXCLUDED_GROUPS } from "@/lib/config/ynab";
 import {
   EXPENSE_PIE_COLORS,
@@ -71,7 +74,7 @@ function formatSafePercent(value: number, total: number): string {
 // ── Component ──
 
 export function ExpensesContent() {
-  const now = new Date();
+  const now = useToday();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
 
@@ -201,16 +204,13 @@ export function ExpensesContent() {
       priorEnd,
     });
 
-  // ── Derived data ──
-
-  // Monthly net income from paycheck
-  const monthlyNetIncome = useMemo(() => {
-    if (!paycheckData?.people) return 0;
-    return paycheckData.people.reduce((sum, p) => {
-      if (!p.paycheck) return sum;
-      return sum + (p.paycheck.netPay * p.paycheck.periodsPerYear) / 12;
-    }, 0);
-  }, [paycheckData]);
+  // The four cards read this month; the period buttons move only the Year-over-Year table.
+  const { income, extra } = takeHomeInMonth(
+    paycheckData?.people ?? [],
+    currentMonthKey(now),
+  );
+  const monthlyNetIncome = income ?? 0;
+  const noIncomeNote = paycheckData ? "no paycheck" : "";
 
   // Build budget-vs-actual by matching API categories to budget items
   const budgetVsActual = useMemo(() => {
@@ -314,13 +314,8 @@ export function ExpensesContent() {
       };
     }, [budgetVsActual]);
 
-  const leftOverShare = useMemo(
-    () =>
-      monthlyNetIncome > 0
-        ? (monthlyNetIncome - totalActual) / monthlyNetIncome
-        : 0,
-    [monthlyNetIncome, totalActual],
-  );
+  const leftOver = monthlyNetIncome - totalActual;
+  const leftOverShare = monthlyNetIncome > 0 ? leftOver / monthlyNetIncome : 0;
 
   const toggleGroup = useCallback((name: string) => {
     setExpandedGroups((prev) => {
@@ -344,19 +339,21 @@ export function ExpensesContent() {
     );
   }
 
-  // ── Render ──
-
   return (
     <div>
       <PageHeader title="Expenses" />
 
-      {/* ── Summary Bar ── */}
+      <StoredDataNotes notes={paycheckData?.unknownTypeNotes ?? []} />
       <CardBoundary title="Expense Summary">
         <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <SummaryCard
             label="Monthly Net Income"
-            value={formatCurrency(monthlyNetIncome)}
-            sub="from paycheck"
+            value={income === null ? "—" : formatCurrency(income)}
+            sub={
+              extra > 0
+                ? `includes ${formatCurrency(extra)} extra paycheck`
+                : "from paycheck"
+            }
             color="text-primary"
           />
           <SummaryCard
@@ -375,8 +372,9 @@ export function ExpensesContent() {
             label="Left Over After Spending"
             value={monthlyNetIncome > 0 ? formatPercent(leftOverShare, 1) : "—"}
             sub={
-              formatCurrency(Math.max(0, monthlyNetIncome - totalActual)) +
-              " left over"
+              income === null
+                ? noIncomeNote
+                : `${formatCurrency(Math.max(0, income - totalActual))} left over`
             }
             color={
               leftOverShare >= 0.2

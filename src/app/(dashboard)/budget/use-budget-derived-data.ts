@@ -262,7 +262,7 @@ export function useBudgetDerivedData({
     numCols,
     columnMonths,
     isWeighted,
-    perColumnPaycheckData,
+    payNotes: paycheckData?.unknownTypeNotes ?? [],
     payrollBreakdowns,
     matchContribution,
     allColumnResults,

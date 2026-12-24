@@ -158,7 +158,7 @@ async function run() {
     exportedAt: new Date().toISOString(),
     tables,
     // "postgres", not "postgresql" — matches BackupData.sourceDialect in
-    // src/lib/db/backup/version-logic.ts, which importBackupPg's jsonb encoding
+    // src/lib/db/backup/backup-writer.ts, which importBackupPg's jsonb encoding
     // branches on.
     sourceDialect: dialect === "postgresql" ? "postgres" : "sqlite",
   };

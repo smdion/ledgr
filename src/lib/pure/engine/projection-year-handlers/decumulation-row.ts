@@ -46,7 +46,7 @@ export function decumulationYearRow(
   const { year, age, config, eligibility } = thisYear;
   const { ssIncome, ssIncomeByPerson, estTraditionalPortion } = thisYear;
   const { returnRate, strategyAction, spendingShare } = thisYear.setup;
-  const { afterTaxNeed, targetWithdrawal, pay } = flow.need;
+  const { afterTaxNeed, targetWithdrawal, pay } = flow.need.recurring;
   const { preWithdrawalAcctBal, routeResult, slots, routeWarnings } =
     flow.route;
   const { totalWithdrawal, totalRothWithdrawal, totalTraditionalWithdrawal } =
@@ -61,7 +61,7 @@ export function decumulationYearRow(
   const { totalQcd, qcdByPerson } = parts.qcd;
   const { reinvested } = parts.settle;
   const { deliveredAfterTax, shortfallMaterialityFloor } = parts.shortfall;
-  const { unmetNeedRaw, unmetNeedMaterial } = parts.shortfall;
+  const { unmet, unmetNeedMaterial } = parts.shortfall;
   const { penaltyAvoidedShortfall, nonRetirementShortfall } = parts.shortfall;
   const { paid } = parts.shortfall.irmaaPayment;
   const leftAfterRmd = deliveredAfterTax - paid - reinvested.rmd;
@@ -82,7 +82,7 @@ export function decumulationYearRow(
     brokerageContribution: flow.contributions.decumBrokerageContribution,
     brokerageRampContribution: flow.contributions.decumRampAmount,
     targetWithdrawal,
-    grossedUpNeed: flow.need.taxEstimate.grossedUpNeed,
+    grossedUpNeed: flow.need.recurring.taxEstimate.grossedUpNeed,
     config,
     slots,
     totalWithdrawal,
@@ -104,7 +104,7 @@ export function decumulationYearRow(
     discretionaryTierBreakdown: routeResult.tierBreakdown,
     rothBasisCapacity: routeResult.rothBasisCapacity,
     brokerageZeroLtcgCapacity: routeResult.brokerageZeroLtcgCapacity,
-    unmetNeed: unmetNeedRaw,
+    ...unmet,
     unmetNeedMaterial,
     netUnmetNeed: parts.shortfall.netUnmetNeed,
     shortfallMaterialityFloor,

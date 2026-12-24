@@ -4,6 +4,7 @@
  */
 import type { DecumulationSlot } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
+import type { ProjectionReason } from "../../config/projection-notes";
 import type {
   IndividualAccountInput,
   AccountBalances,
@@ -50,9 +51,9 @@ interface RmdEnforcementResult {
   rmdAdded: number;
   totalTraditionalWithdrawal: number;
   totalWithdrawal: number;
-  warnings: string[];
+  warnings: ProjectionReason[];
   /** Part of `rmdAmount` that couldn't be distributed (real IRS exposure, priced in the
-   *  `RMD SHORTFALL` warning's 25% excise estimate); the Portfolio exclusion can cause it. */
+   *  shortfall note's 25% excise estimate); the Portfolio exclusion can cause it. */
   rmdShortfallAmount: number;
 }
 
@@ -84,7 +85,7 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
     input;
   let { totalTraditionalWithdrawal, totalWithdrawal } = input;
 
-  const warnings: string[] = [];
+  const warnings: ProjectionReason[] = [];
   let rmdAmount = 0;
   let distributed = 0;
   let rmdShortfallAmount = 0;
@@ -204,14 +205,13 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
           // draw counted in totalTraditionalWithdrawal.
           const met = roundToCents(routedTraditional + distributed);
           rmdShortfallAmount = roundToCents(toDraw - met);
-          const penalty = roundToCents(
-            rmdShortfallAmount * RMD_EXCISE_TAX_RATE,
-          );
-          warnings.push(
-            `RMD SHORTFALL: $${toDraw.toFixed(0)} of Traditional distribution still required this year but only $${met.toFixed(0)} available. ` +
-              `IRS penalty (25% excise tax) on the $${rmdShortfallAmount.toFixed(0)} shortfall would be ~$${penalty.toFixed(0)}. ` +
-              `The rest of the balance is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the RMD.`,
-          );
+          warnings.push({
+            kind: "rmd-short",
+            required: toDraw,
+            met,
+            shortfall: rmdShortfallAmount,
+            penalty: roundToCents(rmdShortfallAmount * RMD_EXCISE_TAX_RATE),
+          });
         }
       }
     }
@@ -291,7 +291,7 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
   const pins = new Map<string, number>();
   const pinByCat = new Map<AccountCategory, number>();
   const shortfallByPerson = new Map<number, number>();
-  const warnings: string[] = [];
+  const warnings: ProjectionReason[] = [];
 
   for (const { personId, personName, required } of owners) {
     if (required <= 0) continue;
@@ -342,18 +342,18 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
     }
     if (remaining > 0.01) {
       shortfallByPerson.set(personId, remaining);
-      const penalty = roundToCents(remaining * RMD_EXCISE_TAX_RATE);
-      warnings.push(
-        `RMD SHORTFALL: ${personName}'s accounts can pay $${(required - remaining).toFixed(0)} of the $${required.toFixed(0)} Traditional distribution required this year. ` +
-          `IRS penalty (25% excise tax) on the $${remaining.toFixed(0)} shortfall would be ~$${penalty.toFixed(0)}. ` +
-          `The rest of ${personName}'s balance is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the RMD.`,
-      );
+      const due = { person: personName, required, met: required - remaining };
+      warnings.push({
+        kind: "person-rmd-short",
+        ...due,
+        shortfall: remaining,
+        penalty: roundToCents(remaining * RMD_EXCISE_TAX_RATE),
+      });
     }
   }
 
-  // Reshape: each slot's Traditional = its pins + a share of the rest.
-  // Only the Traditional-bearing categories are reshaped, so only they
-  // count here — the total also holds any HSA draw, which stays put.
+  // Reshape: each slot's Traditional = its pins + a share of the rest. Only the Traditional-
+  // bearing categories count here: the total also holds any HSA draw, which stays put.
   const routed = routedTraditionalDraw(slots);
   const pinned = roundToCents(
     [...pinByCat.values()].reduce((a, b) => a + b, 0),

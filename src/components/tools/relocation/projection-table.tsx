@@ -7,7 +7,8 @@ import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Toggle } from "@/components/ui/toggle";
 import { formatCurrency } from "@/lib/utils/format";
-import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases";
+import { viewDeflator, type Deflate } from "@/lib/pure/simulation/dollars";
 import { FI_TARGET_RULE } from "@/lib/config/display-labels";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import type {
@@ -48,10 +49,7 @@ export function RelocationProjectionTable({
 }: Props) {
   const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
 
-  const inflationRate = engineResult?.inflationRate ?? 0;
-  const deflator = runDeflator(engineResult?.baseYear, inflationRate);
-  const deflate = (value: number, year: number) =>
-    dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
+  const deflate = viewDeflator(dollarMode, engineResult);
 
   return (
     <div className="border-t pt-3">
@@ -137,7 +135,7 @@ function ComparisonTable({
   displayAge: (year: number) => number | null;
   ageTooltip: (year: number) => string | undefined;
   engineResult?: RelocationEngineResult | null;
-  deflate: (value: number, year: number) => number;
+  deflate: Deflate;
   dollarMode: DollarBasis;
   moveYear?: number | null;
 }) {
@@ -179,27 +177,29 @@ function ComparisonTable({
     );
   }
 
-  const milestoneYears = new Set<number>();
-  milestoneYears.add(rows[0]!.year);
-  milestoneYears.add(rows[rows.length - 1]!.year);
+  const milestoneYears = new Set([rows[0]!.year, rows[rows.length - 1]!.year]);
   for (const row of rows) {
     if (row.age % 5 === 0) milestoneYears.add(row.year);
   }
-  if (r.currentFiAge !== null) {
-    const fiRow = rows.find((row) => row.age === r.currentFiAge);
+  if (r.current.fiAge !== null) {
+    const fiRow = rows.find((row) => row.age === r.current.fiAge);
     if (fiRow) milestoneYears.add(fiRow.year);
   }
-  if (r.relocationFiAge !== null) {
-    const fiRow = rows.find((row) => row.age === r.relocationFiAge);
+  if (r.relocation.fiAge !== null) {
+    const fiRow = rows.find((row) => row.age === r.relocation.fiAge);
     if (fiRow) milestoneYears.add(fiRow.year);
   }
   if (engineResult?.earliestRelocateYear != null) {
     milestoneYears.add(engineResult.earliestRelocateYear);
   }
   for (const adj of relocYearAdjustments) milestoneYears.add(adj.year);
-  for (const p of relocLargePurchases) milestoneYears.add(p.purchaseYear);
-
-  const purchaseYears = new Set(relocLargePurchases.map((p) => p.purchaseYear));
+  // A purchase the move skips is never bought, so its year isn't marked.
+  const purchaseYears = new Set(
+    purchasesOfMove(relocLargePurchases, moveYear ?? 0, rows[0]!.year).map(
+      (p) => p.purchaseYear,
+    ),
+  );
+  for (const year of purchaseYears) milestoneYears.add(year);
   const lastProjectedYear = rows[rows.length - 1]?.year;
 
   const displayRows = showAllYears
@@ -239,19 +239,15 @@ function ComparisonTable({
           // Only show earliest-viable badge when no explicit move year is set;
           // when moveYear is set, that hint already appears below the banner.
           const isEarliestMoveYear =
-            moveYear == null &&
-            engineResult?.earliestRelocateYear != null &&
-            row.year === engineResult.earliestRelocateYear;
+            moveYear == null && row.year === engineResult?.earliestRelocateYear;
 
-          // With a move year, the move-path column reads the blended rows.
+          // With a move year, the move-path columns read the blended rows.
           const blended = moveYear != null ? blendedByYear.get(row.year) : null;
-          const moveContribution = blended
-            ? blended.contribution
-            : row.relocationContribution;
-          const moveBalance = blended ? blended.balance : row.relocationBalance;
-          const moveExpenses = blended
-            ? blended.expenses
-            : row.relocationExpenses;
+          const moveContribution =
+            blended?.contribution ?? row.relocationContribution;
+          const moveBalance = blended?.balance ?? row.relocationBalance;
+          const moveExpenses = blended?.expenses ?? row.relocationExpenses;
+          const { largePurchaseImpact } = blended ?? row;
           const gap = moveBalance - row.currentBalance;
 
           return (
@@ -259,8 +255,8 @@ function ComparisonTable({
               key={row.year}
               className={`border-subtle border-b ${
                 row.hasAdjustment ? "bg-blue-50 dark:bg-blue-900/20" : ""
-              } ${row.age === r.currentFiAge ? "bg-green-50 dark:bg-green-900/20" : ""} ${
-                row.age === r.relocationFiAge
+              } ${row.age === r.current.fiAge ? "bg-green-50 dark:bg-green-900/20" : ""} ${
+                row.age === r.relocation.fiAge
                   ? "bg-purple-50 dark:bg-purple-900/20"
                   : ""
               } ${isPlannedMoveYear || isEarliestMoveYear ? "bg-cyan-50 dark:bg-cyan-900/20" : ""} ${
@@ -272,12 +268,12 @@ function ComparisonTable({
               <td className="py-1 pr-3">{row.year}</td>
               <td className="py-1 pr-3" title={ageTooltip(row.year)}>
                 {displayAge(row.year) ?? row.age}
-                {row.age === r.currentFiAge && (
+                {row.age === r.current.fiAge && (
                   <span className="text-caption ml-1 text-green-600">
                     Retire
                   </span>
                 )}
-                {row.age === r.relocationFiAge && (
+                {row.age === r.relocation.fiAge && (
                   <span className="text-caption ml-1 text-purple-600">
                     Retire (reloc)
                   </span>
@@ -285,7 +281,7 @@ function ComparisonTable({
                 {(isPlannedMoveYear || isEarliestMoveYear) && (
                   <span className="text-caption ml-1 text-cyan-600">MOVE</span>
                 )}
-                {isLastRow && r.currentFiAge === null && (
+                {isLastRow && r.current.fiAge === null && (
                   <span className="text-caption ml-1 text-red-500">
                     No retire date
                   </span>
@@ -295,29 +291,29 @@ function ComparisonTable({
                 {formatCurrency(deflate(row.currentContribution, row.year))}
               </td>
               <td className="py-1 pr-3 text-right font-mono">
-                {formatCurrency(deflate(row.currentBalance, row.year))}
+                {formatCurrency(deflate(row.currentBalance, row.year, "end"))}
               </td>
               <td className="py-1 pr-3 text-right font-mono">
                 {formatCurrency(deflate(moveContribution, row.year))}
               </td>
               <td className="py-1 pr-3 text-right font-mono">
-                {formatCurrency(deflate(moveBalance, row.year))}
+                {formatCurrency(deflate(moveBalance, row.year, "end"))}
               </td>
               <td
                 className={`py-1 pr-3 text-right font-mono ${gap < 0 ? "text-red-600" : gap > 0 ? "text-green-600" : "text-muted"}`}
               >
                 {gap > 0 ? "+" : gap === 0 ? "" : ""}
-                {formatCurrency(deflate(gap, row.year))}
+                {formatCurrency(deflate(gap, row.year, "end"))}
               </td>
               <td className="py-1 text-right font-mono">
                 {formatCurrency(moveExpenses / 12)}/mo
                 {row.hasAdjustment && blended?.phase === "relocation" && (
                   <span className="ml-1 text-blue-500">*</span>
                 )}
-                {row.largePurchaseImpact !== 0 && (
+                {largePurchaseImpact !== 0 && (
                   <span
                     className="ml-1 text-orange-500"
-                    title={`Portfolio: ${row.largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(row.largePurchaseImpact)}`}
+                    title={`Portfolio: ${largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(largePurchaseImpact)}`}
                   >
                     $
                   </span>

@@ -20,7 +20,6 @@ export function finalizedAnnualFields(row: YearRow) {
   return {
     isFinalized: true,
     isCurrentYear: false,
-    isImmutable: true,
     ...rowColumns(row),
   };
 }
@@ -107,8 +106,8 @@ export function nextYearAnnualRow(
   };
 }
 
-/** The household's gross income (salary + bonus) for the year, whether anyone's
- *  income for it was recorded, and each person's (`resolvePersonYearIncome`). */
+/** The household's gross income (salary + bonus) for the year, and each
+ *  person's (`resolvePersonYearIncome`; null adds nothing). */
 export function yearGrossIncome<P extends { id: number }>(
   year: number,
   currentYear: number,
@@ -132,11 +131,10 @@ export function yearGrossIncome<P extends { id: number }>(
     ),
   }));
   const grossIncome = perPerson.reduce(
-    (sum, { income }) => sum + (income.salary + income.bonus),
+    (sum, { income }) => (income ? sum + (income.salary + income.bonus) : sum),
     0,
   );
-  const anyIncomeRecorded = perPerson.some(({ income }) => income.recorded);
-  return { grossIncome, anyIncomeRecorded, perPerson };
+  return { grossIncome, perPerson };
 }
 
 /** Of the two snapshots bracketing Dec 31, the one nearest it, or none. */

@@ -138,6 +138,17 @@ export const BUCKET_INDEX_PROXIES: Readonly<
   other: null,
 };
 
+/** Every fund Benchmarks prices for this household, once each: its benchmarks and the bucket
+ *  proxies. */
+export const benchmarkTickers = (retirementYear: number | null): string[] => [
+  ...new Set(
+    [
+      ...BENCHMARKS.map((b) => resolveBenchmark(b, retirementYear)),
+      ...Object.values(BUCKET_INDEX_PROXIES),
+    ].flatMap((fund) => (fund ? [fund.ticker] : [])),
+  ),
+];
+
 /** An observed holding period ends when the fund set changes or daily data skips more than
  *  `observedMaxGapTradingDays` trading days (share moves never split one). Entered weights
  *  must sum to 1 within `weightSumTolerance`. */

@@ -4,7 +4,7 @@ import {
   LOST_MONEY_LABEL,
   YEAR_READING_LABELS as L,
 } from "@/lib/config/display-labels/retirement-projection";
-import { UNMET_PART_LABEL } from "@/lib/config/display-labels";
+import { UNMET_PART_LABEL, unmetBasisNote } from "@/lib/config/display-labels";
 import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
 import { RETIREMENT_PAGE_BAND } from "@/lib/config/retirement-page-view";
 import type { Meaning } from "@/server/tools/figures";
@@ -89,7 +89,7 @@ export const YEAR_MEANINGS = {
   returnRate: {
     label: plan(L.rates.return),
     means:
-      "The Projection's yearly return this year, nominal, from the return-rate table by age.",
+      "The Projection's yearly return this year, nominal, from the growth rate table by age.",
     calculation: "ENG-45",
   },
   returnDrawn: {
@@ -167,6 +167,10 @@ export const YEAR_MEANINGS = {
     "Giving from an IRA this year (a qualified charitable distribution).",
   ),
   unmetNeed: money("Unmet need", "Spending left unfunded this year."),
+  unmetNeedBeforeTax: money(
+    `Unmet need${unmetBasisNote("before_tax")}`,
+    "The portfolio withdrawal this year couldn't make, before tax: a strategy sized the year's withdrawal from the balance.",
+  ),
   unmetNonRetirement: unmetPart(
     "nonRetirement",
     "because it is Portfolio money",

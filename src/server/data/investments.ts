@@ -5,7 +5,6 @@
 import {
   and,
   asc,
-  desc,
   eq,
   gte,
   inArray,
@@ -40,6 +39,7 @@ import {
 } from "@/server/data/sub-accounts";
 import { loadTrackedAccountNames } from "@/server/data/account-names";
 import type { Reads } from "@/server/data/request-scope";
+import { getLatestSnapshotHead } from "@/server/data/snapshots";
 import { toNumber } from "@/lib/utils/numbers";
 import type { FeedAccount } from "@/lib/pure/investments/flow-suggestions";
 import {
@@ -133,11 +133,7 @@ export async function loadFeedContext(db: Db): Promise<FeedContext> {
       .from(f)
       .where(countedFeed),
     loadLatestSubAccounts(db),
-    db
-      .select({ date: schema.portfolioSnapshots.snapshotDate })
-      .from(schema.portfolioSnapshots)
-      .orderBy(desc(schema.portfolioSnapshots.snapshotDate))
-      .limit(1),
+    getLatestSnapshotHead(db),
     db
       .select({ id: t.simplefinAccountId, day: max(t.posted) })
       .from(t)
@@ -163,7 +159,7 @@ export async function loadFeedContext(db: Db): Promise<FeedContext> {
   return {
     feeds,
     subs,
-    snapshotDate: latest[0]?.date ?? null,
+    snapshotDate: latest?.snapshotDate ?? null,
     lastTransactionDay: new Map(
       last.filter((l) => l.day !== null).map((l) => [l.id, l.day!]),
     ),

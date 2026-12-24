@@ -40,7 +40,11 @@ const row = (age: number, balance: number) => ({
 });
 const baseline = {
   result: { projectionByYear: [row(60, 400_000), row(65, 500_000)] },
-  settings: { retirementAge: 65, annualInflation: "0" },
+  settings: {
+    retirementAge: 65,
+    annualInflation: "0",
+    planStart: { year: 2026, yearShareLeft: 1 },
+  },
   perPersonSettings: [
     { name: "Alex", birthYear: 1966 },
     { name: "Sam", birthYear: 1969 },

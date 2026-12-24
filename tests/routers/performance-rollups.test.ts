@@ -131,7 +131,7 @@ afterEach(() => t.cleanup());
 
 describe("a finalized year takes only the edit's change", () => {
   let brokerageRow: number;
-  const locked = { isFinalized: true, isImmutable: true };
+  const locked = { isFinalized: true };
 
   beforeEach(() => {
     acctRow(2030, k401, {
@@ -547,7 +547,7 @@ describe("computeSummary carries each row's checks", () => {
 });
 
 describe("editing a row: balance, next year, preview", () => {
-  const lockedYear = { isFinalized: true, isImmutable: true };
+  const lockedYear = { isFinalized: true };
   let n: number;
   let next: number;
 
@@ -634,6 +634,25 @@ describe("editing a row: balance, next year, preview", () => {
     expect(acct(next)).toMatchObject({
       beginningBalance: "925",
       yearlyGainLoss: "90",
+    });
+  });
+
+  it("next year's accepted difference ends when its new beginning balances it", async () => {
+    const unbalanced = { amount: -75, note: "on purpose", on: "2031-12-31" };
+    t.db
+      .update(schema.accountPerformance)
+      .set({ yearlyGainLoss: "175", acceptedChecks: { unbalanced } })
+      .where(eq(schema.accountPerformance.id, next))
+      .run();
+    await t.caller.performance.updateAccount({
+      id: n,
+      endingBalance: "925",
+      chainNextYear: true,
+    });
+    expect(acct(next)).toMatchObject({
+      beginningBalance: "925",
+      yearlyGainLoss: "175",
+      acceptedChecks: {},
     });
   });
 
@@ -763,7 +782,7 @@ describe("an open category's first row keeps what it carried in", () => {
 });
 
 describe("an edit to a category row's own flows keeps its return true to them", () => {
-  const locked = { isFinalized: true, isImmutable: true };
+  const locked = { isFinalized: true };
   const stored = (year: number, category: string) =>
     row(year, category)!.annualReturnPct;
   const shown = async (year: number, category: string) =>

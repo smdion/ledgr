@@ -31,11 +31,21 @@ const hashOf = (tag: string) =>
 
 describe("pendingJournalEntries", () => {
   it("lists migrations not yet recorded and labels the backup with the last recorded one", () => {
-    const tags = journal.entries.map((e) => e.tag);
-    const recorded = new Set(tags.slice(0, -2).map(hashOf));
+    const folder = mkdtempSync(path.join(tmpdir(), "ledgr-pending-"));
+    const tags = ["0000_a", "0001_b", "0002_c"];
+    for (const tag of tags) writeFileSync(path.join(folder, `${tag}.sql`), tag);
+    const recorded = new Set([
+      createHash("sha256").update("0000_a").digest("hex"),
+    ]);
     expect(
-      pendingJournalEntries(journal, "./drizzle", recorded, crypto),
-    ).toEqual({ pendingTags: tags.slice(-2), lastAppliedTag: tags.at(-3) });
+      pendingJournalEntries(
+        { entries: tags.map((tag) => ({ tag })) },
+        folder,
+        recorded,
+        crypto,
+      ),
+    ).toEqual({ pendingTags: ["0001_b", "0002_c"], lastAppliedTag: "0000_a" });
+    rmSync(folder, { recursive: true });
   });
 
   it("has nothing pending when every migration is recorded", () => {

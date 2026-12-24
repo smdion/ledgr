@@ -68,6 +68,35 @@ describe("net_worth_history meets the reading contract", () => {
     ).toEqual(expect.arrayContaining([`Taxes paid in ${UNRECORDED_YEAR}`]));
   });
 
+  it("names a year's unknown gross income as missing, never as $0", async () => {
+    // An admin: only they edit the Historical page.
+    const { caller, db, cleanup } = await createTestCaller();
+    cleanups.push(cleanup);
+    await coupleWithRecords(db);
+    await caller.historical.update({
+      year: LAST_YEAR,
+      fields: { grossIncome: null },
+    });
+    const asked = await caller.projection.readings.getNetWorthHistory({
+      year: LAST_YEAR,
+    });
+    const envelope = (await shapedBy(history, asked, {
+      year: LAST_YEAR,
+    })) as Envelope;
+    expect(
+      envelope.figures.filter((f) => f.key === "netWorthHistory.grossIncome"),
+    ).toEqual([]);
+    expect(envelope.missing).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          key: "grossIncome",
+          status: "notEntered",
+          says: `Gross income in ${LAST_YEAR} isn't recorded; the Historical page enters it.`,
+        }),
+      ]),
+    );
+  });
+
   it("sends a year asked for in full, and says so when it has no row", async () => {
     const caller = await household();
     const asked = await caller.projection.readings.getNetWorthHistory({

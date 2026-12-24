@@ -334,7 +334,7 @@ export function SavingsTrajectoryTable({
                 <React.Fragment key={date.toISOString()}>
                   {/* Main month row */}
                   <tr
-                    className={`hover:bg-surface-elevated/40 border-b transition-colors${anyNegative ? "bg-red-500/5" : ""}`}
+                    className={`hover:bg-surface-elevated/40 border-b transition-colors ${anyNegative ? "bg-red-500/5" : ""}`}
                   >
                     <td className="bg-surface-primary text-muted sticky left-0 z-10 border-r px-3 py-1.5 text-xs whitespace-nowrap">
                       {monthLabel(date)}

@@ -20,6 +20,7 @@ function person(
 function baseInput(
   overrides: Partial<RmdSmoothingInput> = {},
 ): RmdSmoothingInput {
+  const need = overrides.currentProjectedAnnualSpendingNeed ?? 80000;
   return {
     enabled: true,
     people: [person()],
@@ -28,9 +29,8 @@ function baseInput(
     householdAge: 60,
     returnRateMap: new Map([[0, 0.05]]), // flat 5% for every age (fallback)
     traditionalShare: 0.5, // half the Retirement money is Traditional
-    currentProjectedAnnualSpendingNeed: 80000,
-    inflationRate: 0,
-    postRetirementRaise: 0.02,
+    currentProjectedAnnualSpendingNeed: need,
+    laterNeed: (yearsOn) => need * 1.02 ** (yearsOn - 1), // a 2% raise
     ...overrides,
   };
 }

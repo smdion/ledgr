@@ -1,14 +1,11 @@
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { protectedProcedure } from "../../trpc";
-import * as schema from "@/lib/db/schema";
+import { listActiveFundIds } from "@/server/data/savings-funds";
 
 export const historyProcedures = {
   /** All recorded monthly balances for active savings goals (for history view). */
   getMonthlyHistory: protectedProcedure.query(async ({ ctx }) => {
-    const activeGoals = await ctx.db
-      .select({ id: schema.savingsGoals.id })
-      .from(schema.savingsGoals)
-      .where(eq(schema.savingsGoals.isActive, true));
+    const activeGoals = await listActiveFundIds(ctx.db);
 
     if (activeGoals.length === 0) return { rows: [] };
 

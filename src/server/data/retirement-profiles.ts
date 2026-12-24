@@ -1,9 +1,7 @@
 import type { DbOrTx } from "@/lib/db";
 import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
-import {
-  listAppSettings,
-  listRetirementProfiles,
-} from "@/server/data/active-retirement-profile";
+import { listRetirementProfiles } from "@/server/data/active-retirement-profile";
+import { listAppSettings } from "@/server/data/settings";
 
 /** The active Retirement Profile's id, for a caller in a transaction or
  *  with no request's shared reads. */

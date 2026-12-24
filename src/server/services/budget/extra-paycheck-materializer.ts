@@ -8,9 +8,11 @@ import { eq, and, gte, notInArray, inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { ExtraPaycheckRule } from "@/lib/db/schema-pg";
 import { currentMonthKey } from "@/lib/utils/date-keys";
-import { projectedNetPay } from "@/lib/pure/paycheck/net-pay-growth";
+import { savedExtraPaycheck } from "@/lib/pure/paycheck/extra-paycheck-pay";
 import { loadExtraPaycheckJobs } from "./extra-paycheck-months";
 import type { Db } from "@/lib/db";
+import { listPersonNames } from "@/server/data/people";
+import { listActiveFundIds } from "@/server/data/savings-funds";
 
 // Serializes concurrent materializer calls within the same Node.js process.
 // Prevents the delete→insert race when two mutations (e.g. two auto-upgrades)
@@ -39,10 +41,7 @@ async function _materialize(db: Db, now: Date): Promise<void> {
   const jobsWithRules = await loadExtraPaycheckJobs(db, now, "savings");
 
   // Load active goal ids
-  const activeGoals = await db
-    .select({ id: schema.savingsGoals.id })
-    .from(schema.savingsGoals)
-    .where(eq(schema.savingsGoals.isActive, true));
+  const activeGoals = await listActiveFundIds(db);
   const activeGoalIds = new Set<number>(
     (activeGoals as { id: number }[]).map((g) => g.id),
   );
@@ -57,9 +56,7 @@ async function _materialize(db: Db, now: Date): Promise<void> {
   const desired = new Map<string, TxRow>(); // key = "goalId:YYYY-MM-01"
 
   // Load person names for descriptions
-  const people = await db
-    .select({ id: schema.people.id, name: schema.people.name })
-    .from(schema.people);
+  const people = await listPersonNames(db);
   const personNameMap = new Map(
     (people as { id: number; name: string }[]).map((p) => [p.id, p.name]),
   );
@@ -70,12 +67,6 @@ async function _materialize(db: Db, now: Date): Promise<void> {
     const routing = job.routing!;
     const rules = routing.rules;
     const overrides = routing.overrides ?? [];
-    const yearlyGrowth = routing.yearlyGrowth ?? {};
-    const baseNetPay = routing.baseNetPayPerCheck;
-    // A routing saved without base pay (the editor saves it on open) has no
-    // amount to route yet: it writes no rows, never $0 ones.
-    if (baseNetPay === undefined) continue;
-    const baseYear = routing.baseYear ?? nowYear;
     const personName = personNameMap.get(job.personId) ?? "Unknown";
 
     for (const transactionDate of job.monthDates) {
@@ -88,14 +79,10 @@ async function _materialize(db: Db, now: Date): Promise<void> {
 
       const splits = override?.splits ?? rule.splits;
 
-      // Net pay: the routing's base pay grown to the month's year.
-      const targetYear = parseInt(monthKey.slice(0, 4));
-      const netPay = projectedNetPay(
-        baseNetPay,
-        targetYear,
-        baseYear,
-        yearlyGrowth,
-      );
+      // A routing saved without net pay (the editor saves it on open) has no
+      // amount to route yet: it writes no rows, never $0 ones.
+      const netPay = savedExtraPaycheck(routing, monthKey, nowYear);
+      if (netPay === undefined) continue;
 
       for (const split of splits) {
         if (!activeGoalIds.has(split.goalId)) continue;

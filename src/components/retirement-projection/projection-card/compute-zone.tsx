@@ -24,7 +24,7 @@ export function ScenarioPills({
   projectionView: ProjectionState["projectionView"];
   setProjectionView: ProjectionState["setProjectionView"];
 }) {
-  const todayOff = COAST_FIRE_RUN_LABELS.todaySameScenario(coastFireRun);
+  const todayOff = COAST_FIRE_RUN_LABELS.todayOff(coastFireRun, retired);
   return (
     <LabeledPillGroup
       label={COAST_FIRE_RUN_LABELS.stopSavingGroup}

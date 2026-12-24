@@ -17,7 +17,7 @@ import { TEST_TAX_DATA_KEY as keys } from "../helpers/tax-data-keys";
 
 import { createTestCallerFor, adminSession, viewerSession } from "./setup";
 import { readTaxData } from "../helpers/tax-data";
-import { signTaxData } from "@/lib/tax-data/signature";
+import { packSignedTaxData, signTaxData } from "@/lib/tax-data/signature";
 import * as schema from "@/lib/db/schema-sqlite";
 import { settingsRouter } from "@/server/routers/settings";
 
@@ -140,6 +140,61 @@ describe("settings.taxDataSync", () => {
       ).toBeNull();
       expect(Number((await ira2026(caller)).value)).toBe(7500);
     } finally {
+      cleanup();
+    }
+  });
+
+  it("an admin turns checking on and off", async () => {
+    const { caller, cleanup } = await createTestCaller(adminSession);
+    try {
+      const sync = caller.settings.taxDataSync;
+      await sync.setEnabled({ enabled: true });
+      expect(await sync.getStatus()).toMatchObject({
+        enabled: true,
+        offReason: null,
+      });
+      await sync.setEnabled({ enabled: false });
+      expect(await sync.getStatus()).toMatchObject({
+        enabled: false,
+        offReason: "setting",
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("checking now keeps a newer signed release for review, once a minute", async () => {
+    const { caller, cleanup } = await createTestCaller(adminSession);
+    const f = readTaxData();
+    f.dataVersion += 1;
+    f.years["2026"]!.limits.ira_limit!.value = 7600;
+    const fileText = JSON.stringify(f);
+    const github = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          packSignedTaxData(fileText, [
+            signTaxData(fileText, keys.privateKey, "test"),
+          ]),
+        ),
+    );
+    vi.stubGlobal("fetch", github);
+    try {
+      // The setting is off: an admin's own check still runs.
+      expect(await caller.settings.taxDataSync.checkNow()).toMatchObject({
+        result: "pending",
+      });
+      expect(await caller.settings.taxDataSync.getStatus()).toMatchObject({
+        enabled: false,
+        lastCheck: { result: "pending" },
+        pending: { dataVersion: f.dataVersion },
+      });
+      expect(Number((await ira2026(caller)).value)).toBe(7500);
+      await expect(
+        caller.settings.taxDataSync.checkNow(),
+      ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+      expect(github).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
       cleanup();
     }
   });

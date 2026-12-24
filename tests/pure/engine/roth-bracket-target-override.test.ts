@@ -22,6 +22,7 @@ import {
 } from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput, type FixtureInput } from "../fixtures/engine-input";
+import { noteTexts } from "../../helpers/note-texts";
 
 const isDecumulationYear = (y: {
   phase: string;
@@ -230,8 +231,8 @@ describe("the Roth bracket overlay switch in a projection", () => {
     const missing = waterfall(null);
     const on = waterfall(true);
     expect(draws(missing)).toEqual(draws(on));
-    expect(missing.warnings.join("\n")).toMatch(NO_SWITCH);
-    expect(on.warnings.join("\n")).not.toMatch(NO_SWITCH);
+    expect(noteTexts(missing.warnings).join("\n")).toMatch(NO_SWITCH);
+    expect(noteTexts(on.warnings).join("\n")).not.toMatch(NO_SWITCH);
   });
 
   it("off, the waterfall keeps its own order: the years route differently", () => {

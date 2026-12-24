@@ -6,7 +6,7 @@ import { useState, useMemo, useCallback } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { WarningLines } from "@/components/ui/warning-lines";
+import { WarningBox } from "@/components/ui/warning-lines";
 import { formatDate } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import dynamic from "next/dynamic";
@@ -79,9 +79,7 @@ export function NetWorthContent() {
   const handleSettingUpdate = useCallback(
     (key: string, value: string) => {
       const num = parseFloat(value);
-      if (!isNaN(num)) {
-        upsertSetting.mutate({ key, value: num });
-      }
+      if (!isNaN(num)) upsertSetting.mutate({ key, value: num });
     },
     [upsertSetting],
   );
@@ -91,9 +89,8 @@ export function NetWorthContent() {
     if (!loc) return new Map<string, number>();
     const map = new Map<string, number>();
     for (const bucket of [loc.retirement, loc.portfolio]) {
-      for (const [key, val] of Object.entries(bucket)) {
+      for (const [key, val] of Object.entries(bucket))
         map.set(key, (map.get(key) ?? 0) + val);
-      }
     }
     return map;
   }, [data?.portfolioByTaxLocation]);
@@ -278,7 +275,7 @@ export function NetWorthContent() {
           <CardBoundary title="Financial Independence">
             <FinancialIndependenceCard
               fiTarget={data.fiTarget}
-              fiTargetYear={data.asOfYear}
+              asOf={data.asOf}
               fiProgress={result?.fiProgress ?? null}
               hasSnapshot={result !== null}
               portfolioTotal={portfolioTotal}
@@ -291,11 +288,10 @@ export function NetWorthContent() {
         </>
       )}
 
-      {data.warnings.length > 0 && (
-        <div className="mt-4 rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-          <WarningLines warnings={data.warnings} />
-        </div>
-      )}
+      <WarningBox
+        warnings={[...data.warnings, ...data.payNotes]}
+        className="mt-4"
+      />
     </div>
   );
 }

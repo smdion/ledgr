@@ -20,6 +20,7 @@ import { CoastFireCard } from "@/components/retirement-projection/coast-fire-car
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import {
   FIXED_RETURN_PLAN,
+  fixedReturnFigure,
   glidePathName,
 } from "@/lib/config/display-labels/retirement-projection";
 
@@ -64,22 +65,20 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   );
   const nestEgg =
     retYear && retPt
-      ? deflate(retPt.balance, retYear.year)
+      ? deflate(retPt.balance, retYear.year, "end")
       : household
-        ? deflate(household.nominal, household.year)
+        ? deflate(household.nominal, household.year, "end")
         : 0;
-  const peakYear = result.projectionByYear.reduce((best, yearRow) => {
-    const yearB = getPersonYearTotals(yearRow)?.balance ?? rowTotal(yearRow);
-    const bestB = getPersonYearTotals(best)?.balance ?? rowTotal(best);
-    return deflate(yearB, yearRow.year) > deflate(bestB, best.year)
-      ? yearRow
-      : best;
-  });
-  const peakPt = getPersonYearTotals(peakYear);
-  const peakBalance = deflate(
-    peakPt ? peakPt.balance : rowTotal(peakYear),
-    peakYear.year,
+  const closing = (yearRow: (typeof result.projectionByYear)[number]) =>
+    deflate(
+      getPersonYearTotals(yearRow)?.balance ?? rowTotal(yearRow),
+      yearRow.year,
+      "end",
+    );
+  const peakYear = result.projectionByYear.reduce((best, yearRow) =>
+    closing(yearRow) > closing(best) ? yearRow : best,
   );
+  const peakBalance = closing(peakYear);
   // The view's run (`viewSimulation`): Coast FIRE's views read only their own. Null while
   // it loads; the `!simulation && simulationLoading` skeleton covers that.
   const simulation = viewSimulation.run;
@@ -101,12 +100,9 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
       ? ` · ${glidePathName(simInputs.preset)}`
       : "";
   const lastYear = result.projectionByYear.at(-1);
-  const lastPt = lastYear ? getPersonYearTotals(lastYear) : null;
   const ownEnd = simulatedOrBaseline({
     bands: simulationBands,
-    baseline: lastYear
-      ? deflate(lastPt ? lastPt.balance : rowTotal(lastYear), lastYear.year)
-      : 0,
+    baseline: lastYear ? closing(lastYear) : 0,
     // The last projected year, the plan's end age: the baseline's own row.
     targetAge: lastYear?.age ?? 0,
     personFiltered: isPersonFiltered,
@@ -141,9 +137,6 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
       : verdict && "successRate" in verdict.simulated
         ? verdict.simulated
         : null;
-    const stabilityRing = (rate: number) => (
-      <CompactRing rate={rate} tone={simulationRateTone(rate)} size={56} />
-    );
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <PortfolioSurvivalCard
@@ -154,34 +147,29 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           lastYear={lastYear?.year}
         />
 
-        {/* Card 2: Lifetime Stability */}
+        {/* Lifetime Stability */}
         <KpiCard
           label="Lifetime Stability"
           tooltip={[...LIFETIME_STABILITY_TIPS]}
         >
-          <div className="flex flex-1 items-center justify-center gap-4">
-            <div className="flex flex-col items-center gap-1">
-              {stabilityRing(simulation.spendingStabilityRate)}
-              <div className="text-micro text-faint text-center leading-tight">
-                vs strategy <br />
-                tracks survival
-              </div>
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              {stabilityRing(simulation.budgetStabilityRate)}
-              <div className="text-micro text-faint">vs budget</div>
-            </div>
+          <div className="flex flex-1 flex-col items-center justify-center gap-1">
+            <CompactRing
+              rate={simulation.budgetStabilityRate}
+              tone={simulationRateTone(simulation.budgetStabilityRate)}
+              size={56}
+            />
+            <div className="text-micro text-faint">vs budget</div>
           </div>
         </KpiCard>
 
-        {/* Card 3: Nest Egg at Retirement */}
+        {/* Nest Egg at Retirement */}
         <KpiCard
           reading="nestEgg"
           label={
             isPersonFiltered
               ? `${personFilterName}'s Nest Egg`
               : alreadyRetired
-                ? "Current Portfolio"
+                ? "Portfolio at Year End"
                 : "Nest Egg at Retirement"
           }
         >
@@ -200,7 +188,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {presetNote}
               </div>
               <div className="text-caption text-faint leading-tight">
-                {FIXED_RETURN_PLAN}: {formatCurrency(nestEggDisplay.baseline)}
+                {fixedReturnFigure(formatCurrency(nestEggDisplay.baseline))}
               </div>
             </>
           ) : (
@@ -211,7 +199,6 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           )}
         </KpiCard>
 
-        {/* Card 4: End Balance */}
         <KpiCard label="End Balance">
           <div className="text-primary text-xl font-bold tabular-nums">
             {formatCurrency(
@@ -227,7 +214,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {formatCurrency(endDisplay.high)} in {lastYear?.year ?? "?"}
               </div>
               <div className="text-caption text-faint leading-tight">
-                {FIXED_RETURN_PLAN}: {formatCurrency(endDisplay.baseline)}
+                {fixedReturnFigure(formatCurrency(endDisplay.baseline))}
               </div>
             </>
           ) : (
@@ -238,7 +225,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           )}
         </KpiCard>
 
-        {/* Card 5: Coast FIRE */}
+        {/* Coast FIRE */}
         <CoastFireCard
           input={debouncedBaseInput}
           coastFireSimulationLoading={coastFireSimulationQuery.isFetching}
@@ -256,7 +243,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           isPersonFiltered
             ? `${personFilterName}'s Nest Egg`
             : alreadyRetired
-              ? "Current Portfolio"
+              ? "Portfolio at Year End"
               : "Nest Egg at Retirement"
         }
       >
@@ -267,9 +254,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           className="text-caption text-faint mt-1"
           title={retYear && state.yearText(retYear.year)}
         >
-          {alreadyRetired
-            ? `${result.projectionByYear[0]?.year} (today's $)`
-            : `In ${yearOfAge(engineSettings.retirementAge)}`}
+          {`In ${yearOfAge(alreadyRetired ? currentAge : engineSettings.retirementAge)}`}
         </div>
       </KpiCard>
 

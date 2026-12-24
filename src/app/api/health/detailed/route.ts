@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db, pool, isPostgres } from "@/lib/db";
+import { db, pool } from "@/lib/db";
 import { queryRaw } from "@/lib/db/compat";
 import { sql } from "drizzle-orm";
 import { getActiveBudgetApi } from "@/lib/budget-api";
@@ -26,7 +26,8 @@ export async function GET(request: NextRequest) {
   try {
     await queryRaw(db, sql`SELECT 1`);
     status.database = "connected";
-    if (isPostgres() && pool) {
+    // SQLite has no pool.
+    if (pool) {
       status.pool = {
         total: pool.totalCount,
         idle: pool.idleCount,

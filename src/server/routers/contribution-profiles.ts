@@ -44,6 +44,10 @@ import {
   duplicateProfile,
   setActiveProfile,
 } from "@/server/services/profiles/profile-lifecycle";
+import {
+  netPayInputChanged,
+  renewedAfter,
+} from "@/server/services/paycheck/net-pay-renewal";
 import { loadContributionProfileDetailNoted } from "@/server/services/contributions/profile-detail-notes";
 import {
   assertContributionSave,
@@ -57,16 +61,13 @@ import {
 const ContributionActiveFieldsSchema = contributionActiveFieldsWriteSchema;
 
 export const contributionProfileRouter = createTRPCRouter({
-  /**
-   * List all contribution profiles with resolved summary totals.
-   */
+  /** List all contribution profiles with resolved summary totals. */
   list: protectedProcedure.query(async ({ ctx }) => {
     const profiles = await ctx.db
       .select()
       .from(schema.contributionProfiles)
       .orderBy(schema.contributionProfiles.createdAt);
 
-    // Load live data for resolving summaries
     const {
       contribs,
       jobs,
@@ -81,7 +82,7 @@ export const contributionProfileRouter = createTRPCRouter({
       ctx.scope.asOf,
     );
 
-    const resolved = profiles.map((profile) => {
+    return profiles.map((profile) => {
       const r = resolveProfile(
         profile,
         contribs,
@@ -116,9 +117,8 @@ export const contributionProfileRouter = createTRPCRouter({
         description: profile.description,
         createdAt: profile.createdAt.toISOString(),
         activeFieldCount: Object.keys(accountActiveFields).length,
-        // How many live accounts this profile has no value for at all —
-        // surfaced so an incomplete profile is never a silent gap (see
-        // getIncompleteContribAccountIds).
+        // How many live accounts this profile has no value for at all: an
+        // incomplete profile is never a silent gap (getIncompleteContribAccountIds).
         incompleteAccountCount: getIncompleteContribAccountIds(
           rawContribRows,
           accountActiveFields,
@@ -130,8 +130,6 @@ export const contributionProfileRouter = createTRPCRouter({
         },
       };
     });
-
-    return resolved;
   }),
 
   /**
@@ -145,7 +143,7 @@ export const contributionProfileRouter = createTRPCRouter({
       .from(schema.contributionProfiles)
       .orderBy(schema.contributionProfiles.createdAt);
 
-    const { rawContribRows, peopleMap, jobs, perfAccountMap } =
+    const { rawContribRows, peopleMap, namingJobs, perfAccountMap } =
       await loadLiveContribData(ctx.db, ctx.scope.asOf, ctx.scope);
     // contributionAccountName wants id → name; peopleMap is id → person row.
     const nameMap = new Map(
@@ -155,12 +153,11 @@ export const contributionProfileRouter = createTRPCRouter({
     const accounts = rawContribRows.map((row) => {
       const accountName = contributionAccountName(
         row,
-        { performanceAccountsById: perfAccountMap, jobs },
+        { performanceAccountsById: perfAccountMap, jobs: namingJobs },
         nameMap,
       );
-      // Same-person/same-type siblings need disambiguating, same rule
-      // getById's accountDetails uses — otherwise two 401k rows for one
-      // person would render as identical column labels.
+      // Same-person, same-type siblings get their tax label, as in getById's
+      // accountDetails: two 401k rows for one person get distinct labels.
       const sameName = rawContribRows.filter(
         (r) =>
           r.id !== row.id &&
@@ -243,18 +240,15 @@ export const contributionProfileRouter = createTRPCRouter({
       ),
     ),
 
-  /**
-   * Update an existing contribution profile.
-   */
+  /** Update an existing contribution profile. */
   update: contributionProfileProcedure
     .input(
       z.object({
         id: zId,
         name: z.string().min(1).max(100).optional(),
         description: z.string().max(500).nullish(),
-        // Without the schema's own default: absent means "unchanged" — a
-        // rename or description edit must never replace the profile's
-        // values with the empty default.
+        // Without the schema's own default: absent means "unchanged", so a rename
+        // or description edit never replaces the profile's values with the empty default.
         contributionActiveFields:
           ContributionActiveFieldsSchema.unwrap().optional(),
       }),
@@ -287,6 +281,7 @@ export const contributionProfileRouter = createTRPCRouter({
         },
         columns,
       );
+      await netPayInputChanged(ctx, input.id);
       // Set inside the change callback, which TypeScript doesn't follow.
       return { ...row, limitWarning: limitWarning as string | null };
     }),
@@ -336,6 +331,7 @@ export const contributionProfileRouter = createTRPCRouter({
         },
         match.prepare,
       );
+      await netPayInputChanged(ctx, input.profileId);
       // Set inside the check callback, which TypeScript doesn't follow.
       return { ...row, limitWarning: limitWarning as string | null };
     }),
@@ -354,14 +350,18 @@ export const contributionProfileRouter = createTRPCRouter({
       }),
     )
     .mutation(({ ctx, input }) =>
-      patchActiveFieldEntry(ctx.db, input.profileId, {
-        bucket: "deductions",
-        entryId: input.deductionId,
-        fields: input.fields,
-        unset: input.unset,
-        entrySchema: deductionActiveFieldsSchema,
-        errorLabel: "deduction fields",
-      }),
+      renewedAfter(
+        ctx,
+        patchActiveFieldEntry(ctx.db, input.profileId, {
+          bucket: "deductions",
+          entryId: input.deductionId,
+          fields: input.fields,
+          unset: input.unset,
+          entrySchema: deductionActiveFieldsSchema,
+          errorLabel: "deduction fields",
+        }),
+        input.profileId,
+      ),
     ),
 
   /**
@@ -379,6 +379,6 @@ export const contributionProfileRouter = createTRPCRouter({
   setActive: contributionProfileProcedure
     .input(z.object({ id: zId.nullable() }))
     .mutation(({ ctx, input }) =>
-      setActiveProfile(ctx.db, "contribution", input.id),
+      renewedAfter(ctx, setActiveProfile(ctx.db, "contribution", input.id)),
     ),
 });

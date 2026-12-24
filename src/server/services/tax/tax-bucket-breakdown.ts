@@ -3,6 +3,10 @@
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { calendarYear } from "@/lib/utils/date";
+import { listPerformanceAccounts } from "@/server/data/account-names";
+import { listJobAccountLinks } from "@/server/data/contribution-accounts";
+import { listJobs } from "@/server/data/people";
+import { listAccountBasis } from "@/server/data/performance-rows";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { computeTaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 import { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
@@ -56,19 +60,13 @@ export async function loadTaxBuckets(db: DbOrTx, asOf: Date) {
   const [people, perfAccounts, snapshotData, rothBasisRows, contributionLinks] =
     await Promise.all([
       db.select().from(schema.people),
-      db.select().from(schema.performanceAccounts),
+      listPerformanceAccounts(db),
       getLatestSnapshot(db),
-      db.select().from(schema.accountBasis),
-      db
-        .select({
-          performanceAccountId:
-            schema.contributionAccounts.performanceAccountId,
-          jobId: schema.contributionAccounts.jobId,
-        })
-        .from(schema.contributionAccounts),
+      listAccountBasis(db),
+      listJobAccountLinks(db),
     ]);
 
-  const jobs = await db.select().from(schema.jobs);
+  const jobs = await listJobs(db);
 
   const breakdown = computeTaxBucketBreakdown(
     snapshotData,

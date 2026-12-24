@@ -1,4 +1,4 @@
-import { SavingsAllocationPanel } from "@/components/budget";
+import { SavingsAllocationPanel } from "../savings/savings-allocation-panel";
 import { WhatIfStep } from "./what-if-step";
 import type { Dispatch, SetStateAction } from "react";
 

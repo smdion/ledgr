@@ -53,6 +53,11 @@ function propsOf(node: { props: unknown }): Props {
   return node.props as Props;
 }
 
+/** A function component: the pages' parts take no hooks, so calling one renders it. */
+function isPart(type: unknown): type is (props: unknown) => ReactNode {
+  return typeof type === "function";
+}
+
 /** A node's text, flat. */
 function textOf(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return `${node}`;
@@ -89,6 +94,9 @@ function excerptsOf(page: string, content: ReactNode): MethodologyExcerpt[] {
     else if (Array.isArray(node)) node.forEach(walk);
     else if (!isValidElement(node) || node.type === "table") return;
     else if (node.type === "h4") start(current.section, textOf(node).trim());
+    // A part with no children (a page's text kept in its own file) is read through what it renders.
+    else if (isPart(node.type) && propsOf(node).children === undefined)
+      walk(node.type(node.props));
     else {
       if (node.type === ProseSection) start(propsOf(node).title ?? page, null);
       if (node.type === "li") line += "- ";

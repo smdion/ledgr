@@ -9,73 +9,26 @@ import {
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
-  computeMaxMonthlyFunding,
-  deriveBudgetMonthlyTotal,
   fillSavingsPool,
   lockInPercents,
-  type CapacityPerson,
   type LockInRefusal,
 } from "@/lib/pure/savings/savings-capacity";
-import { computePaycheckSummary } from "@/server/services/paycheck/summary";
-import { computeBudgetActiveSummary } from "@/server/services/budget/active-summary";
+import { computeLiveMaxMonthlyFunding } from "@/server/services/savings/monthly-left";
 import {
   getResolvedGoalAllocations,
   upsertGoalProfileAllocation,
   resetProfileAllocationsToZero,
 } from "@/server/services/savings/savings-allocation";
-import { loadSavingsFunds } from "@/server/data/savings-funds";
+import { listBudgetProfileIds } from "@/server/data/budget-rows";
+import {
+  listActiveFundIds,
+  loadSavingsFunds,
+} from "@/server/data/savings-funds";
 import { requireBudgetProfile } from "@/server/services/budget/budget-client";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import { NO_INCOME_POOL_REFUSAL } from "@/lib/config/display-labels";
-import {
-  payProfileSelectionSchema,
-  type PayProfileSelection,
-} from "@/lib/pure/household/profile-selection.schema";
-
-/**
- * Live savings-capacity pool ((take-home - budgeted) across earners) from the paycheck and
- * budget summaries, for the only two mutations that move a percentage goal's amounts.
- * `profileId` targets a budget profile (default: active). Not computeSavingsSummary's pool.
- */
-async function computeLiveMaxMonthlyFunding(
-  ctx: { db: Db; scope: RequestScope },
-  profileId?: number,
-  /** The page's Contribution/Salary Profile ids for the paycheck side, and
-   *  its budget summary's selection for the budget side, so the pool
-   *  matches its preview. */
-  income?: {
-    contributionProfileId?: number;
-    salaryProfileId?: number;
-    selection?: PayProfileSelection;
-  },
-): Promise<number | null> {
-  const paycheckInput = {
-    ...(income?.contributionProfileId != null
-      ? { contributionProfileId: income.contributionProfileId }
-      : {}),
-    ...(income?.salaryProfileId != null
-      ? { salaryProfileId: income.salaryProfileId }
-      : {}),
-  };
-  const [paycheckData, budgetSummary] = await Promise.all([
-    computePaycheckSummary(
-      ctx,
-      Object.keys(paycheckInput).length > 0 ? paycheckInput : undefined,
-    ),
-    computeBudgetActiveSummary(ctx, {
-      ...(profileId ? { profileId } : {}),
-      ...(income?.selection ? { selection: income.selection } : {}),
-    }),
-  ]);
-  const budgetMonthlyTotal = deriveBudgetMonthlyTotal(budgetSummary);
-  return budgetMonthlyTotal !== null
-    ? computeMaxMonthlyFunding(
-        paycheckData.people as CapacityPerson[],
-        budgetMonthlyTotal,
-      )
-    : null;
-}
+import { NO_INCOME_POOL_REFUSAL } from "@/lib/config/pay-refusals";
+import { payProfileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 
 type PoolInput =
   ({ goalId?: number; profileId?: number } & PoolIncome) | undefined;
@@ -95,7 +48,6 @@ async function fillLivePool(
     requireBudgetProfile(ctx.db, input?.profileId),
   ]);
   const profileId = targetProfile.id;
-  // Percentage vs flat-dollar is decided per profile.
   const resolvedByGoal = await getResolvedGoalAllocations(
     ctx.db,
     goals,
@@ -178,9 +130,7 @@ export const profileAllocationProcedures = {
           .select()
           .from(schema.savingsGoals)
           .where(eq(schema.savingsGoals.isActive, true)),
-        ctx.db
-          .select({ id: schema.budgetProfiles.id })
-          .from(schema.budgetProfiles),
+        listBudgetProfileIds(ctx.db),
       ]);
       return Promise.all(
         profiles.map(async (p) => {
@@ -226,10 +176,7 @@ export const profileAllocationProcedures = {
     resetAllToZero: savingsProcedure
       .input(z.object({ profileId: zId }))
       .mutation(async ({ ctx, input }) => {
-        const goals = await ctx.db
-          .select({ id: schema.savingsGoals.id })
-          .from(schema.savingsGoals)
-          .where(eq(schema.savingsGoals.isActive, true));
+        const goals = await listActiveFundIds(ctx.db);
         // All goals or none.
         await ctx.db.transaction((tx) =>
           resetProfileAllocationsToZero(

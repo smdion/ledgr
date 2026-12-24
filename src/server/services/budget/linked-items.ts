@@ -1,6 +1,6 @@
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
-import { getAllPeople } from "@/server/data/people";
+import { getAllPeople, listJobs } from "@/server/data/people";
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
@@ -12,6 +12,7 @@ import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-pr
 import {
   type SalaryOverrideEntry,
   type SalaryActiveMap,
+  NO_YEAR_PAY,
   applySandboxSalaryEntries,
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
@@ -71,7 +72,7 @@ export async function resolveLinkedBudgetItemAmounts<
     .from(schema.contributionAccounts)
     .where(eq(schema.contributionAccounts.isActive, true));
   const rawContributionIds = new Set(rawContribs.map((c) => c.id));
-  const allJobs = await db.select().from(schema.jobs);
+  const allJobs = await listJobs(db);
   const effectiveSalaryMap: SalaryActiveMap = applySandboxSalaryEntries(
     opts?.sandboxSalaryEntries,
     new Map(),
@@ -108,13 +109,12 @@ export async function resolveLinkedBudgetItemAmounts<
   const activeJobs = filterActiveJobs(profileResult.jobs, scope.asOf);
 
   // Base salary only (a bonus check isn't monthly cash flow); What-If: current job only.
-  const salaryOf = (j: (typeof activeJobs)[number]) =>
-    thisYearJobPay(
-      j,
-      salaryProfileActiveMap,
-      whatIfForJob(j, activeJobs, scope.asOf, effectiveSalaryMap),
-      scope.asOf.getFullYear(),
-    ).salary;
+  const salaryOf = (j: (typeof activeJobs)[number]) => {
+    const whatIf = whatIfForJob(j, activeJobs, scope.asOf, effectiveSalaryMap);
+    const year = scope.asOf.getFullYear();
+    const pay = thisYearJobPay(j, salaryProfileActiveMap, whatIf, year);
+    return (pay ?? NO_YEAR_PAY).salary;
+  };
 
   for (const c of activeContributions) {
     if (!linkedContributionIds.has(c.id)) continue;

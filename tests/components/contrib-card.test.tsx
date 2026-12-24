@@ -76,6 +76,10 @@ const baseContrib: RawContrib = {
   allocationPriority: 0,
   notes: null,
   performanceAccountId: null,
+  // The cap pass's room: 23% of $100,000 fills the $23,000 limit.
+  maxValue: 23,
+  yearUnit: 1_000,
+  othersInGroup: 0,
 };
 
 const defaultProps = {
@@ -84,10 +88,7 @@ const defaultProps = {
   onToggleAutoMax: vi.fn(),
   onDeleteContribution: vi.fn(),
   _methodLabel: (m: string) => m,
-  salary: 100000,
-  periodsPerYear: 26,
   annualLimit: 23000,
-  siblingAnnualContributions: 0,
   employerMatchAnnual: 0,
 };
 
@@ -142,8 +143,7 @@ describe("ContribCard", () => {
   });
 
   it("computes an auto-max preview for percent_of_salary contributions with remaining room", () => {
-    // salary=100000, current 5% => $5,000/yr, remainingLimit = 23000 (no
-    // siblings/match), targetPct = floor(23000/100000*100) = 23%
+    // salary=100000, current 5% => $5,000/yr; the cap pass leaves 23%
     render(<ContributionCard {...defaultProps} />);
     expect(screen.getByText(/→ 23% of salary/)).toBeInTheDocument();
   });
@@ -154,7 +154,6 @@ describe("ContribCard", () => {
       <ContributionCard {...defaultProps} onToggleAutoMax={onToggleAutoMax} />,
     );
     fireEvent.click(screen.getByRole("switch", { name: "Auto-max" }));
-    // 23% target computed from remainingLimit(23000)/salary(100000)*100 floored
     expect(onToggleAutoMax).toHaveBeenCalledWith(1, true, 23);
   });
 
@@ -178,8 +177,26 @@ describe("ContribCard", () => {
       />,
     );
     expect(
-      screen.getByText("Set to 5% of salary ($5,000/yr toward $23,000 limit)"),
+      screen.getByText(
+        "Set to 5% of salary ($5,000 this year toward $23,000 limit)",
+      ),
     ).toBeInTheDocument();
+  });
+
+  it("hides the auto-maxed line for a job that has already ended this year", () => {
+    render(
+      <ContributionCard
+        {...defaultProps}
+        contrib={{
+          ...baseContrib,
+          autoMaximize: true,
+          maxValue: undefined,
+          yearUnit: 0,
+        }}
+      />,
+    );
+    expect(screen.getByText("Auto-max")).toBeInTheDocument();
+    expect(screen.queryByText(/^Set to /)).not.toBeInTheDocument();
   });
 
   it("names a per-paycheck amount per paycheck, in the preview and once auto-maxed", () => {
@@ -187,6 +204,8 @@ describe("ContribCard", () => {
       ...baseContrib,
       contributionMethod: "fixed_per_period" as const,
       contributionValue: "500",
+      maxValue: 23000 / 26,
+      yearUnit: 26,
     };
     const { unmount } = render(
       <ContributionCard {...defaultProps} contrib={perPaycheck} />,
@@ -202,17 +221,32 @@ describe("ContribCard", () => {
     );
     expect(
       screen.getByText(
-        /^Set to \$500(\.00)?\/paycheck \(\$13,000\/yr toward \$23,000 limit\)$/,
+        /^Set to \$500(\.00)?\/paycheck \(\$13,000 this year toward \$23,000 limit\)$/,
       ),
     ).toBeInTheDocument();
   });
 
-  it("accounts for sibling contributions sharing the same IRS limit", () => {
+  it("sizes the preview at the cap pass's room, other rows on the limit counted", () => {
+    // Another row puts $20,000 on the $23,000 limit: the pass leaves 3%.
     render(
-      <ContributionCard {...defaultProps} siblingAnnualContributions={20000} />,
+      <ContributionCard
+        {...defaultProps}
+        contrib={{ ...baseContrib, maxValue: 3, othersInGroup: 20000 }}
+      />,
     );
-    // remainingLimit = 23000 - 20000 = 3000; targetPct = floor(3000/100000*100) = 3%
     expect(screen.getByText(/→ 3% of salary/)).toBeInTheDocument();
+  });
+
+  it("shows the money put in this year, not a whole year at the rate", () => {
+    // $20,000 already in; $60,000 of pay left (a unit of $600) leaves room for 7% = $4,200.
+    render(
+      <ContributionCard
+        {...defaultProps}
+        contrib={{ ...baseContrib, maxValue: 7.5, yearUnit: 600 }}
+      />,
+    );
+    expect(screen.getByText("5% ($3,000 this year)")).toBeInTheDocument();
+    expect(screen.getByText("7% ($4,200 this year)")).toBeInTheDocument();
   });
 
   it("calls onUpdateContrib when contribution value is changed via method dropdown", () => {

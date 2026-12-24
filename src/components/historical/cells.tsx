@@ -7,10 +7,6 @@ import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
 import { useClickOutside } from "@/lib/hooks/use-click-outside";
 import { RATE_8_6, rateNumberToStore } from "@/lib/utils/match-rate";
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
 export type HIItem = {
   id: number;
   year: number;
@@ -20,15 +16,7 @@ export type HIItem = {
 };
 export type OAItem = { name: string; value: number; note: string | null };
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
 const STICKY_COL_W = 80; // px per sticky-left column
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 export function changeColor(value: number | null): string {
   if (value === null) return "text-faint";
@@ -386,6 +374,7 @@ export function EditableCell({
   year,
   isCurrent,
   onSave,
+  onClear,
   isSaving,
   border,
   red,
@@ -399,6 +388,8 @@ export function EditableCell({
   year: number;
   isCurrent: boolean;
   onSave: (year: number, fields: Record<string, number>) => void;
+  /** Set where a saved figure can be blanked back to not known. */
+  onClear?: () => void;
   isSaving: boolean;
   border?: boolean;
   red?: boolean;
@@ -407,6 +398,7 @@ export function EditableCell({
   editableFields?: Set<string>;
   tooltipLines?: string[];
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const {
     editingKey,
     editValue,
@@ -415,10 +407,13 @@ export function EditableCell({
     commit,
     handleKeyDown,
   } = useInlineNumberEdit<true>({
+    allowBlankCommit: onClear !== undefined,
     onCommit: (_key, draft) => {
+      // A number box also reads blank while it holds text that isn't a number.
+      const isBlank = draft === "" && !inputRef.current?.validity.badInput;
+      if (isBlank && value !== null) onClear?.();
       const parsed = parseFloat(draft);
-      // homeImprovements is derived from the home_improvement_items table —
-      // it is read-only in this table and not persisted via this save path.
+      // homeImprovements is the sum of its items, and isn't saved here.
       if (!isNaN(parsed) && parsed !== value && field !== "homeImprovements") {
         onSave(year, { [field]: parsed });
       }
@@ -436,6 +431,7 @@ export function EditableCell({
     return (
       <td className={`px-0.5 py-0.5 ${border ? "border-l" : ""}`}>
         <input
+          ref={inputRef}
           type="number"
           value={editValue}
           onChange={(e) => setEditValue(e.target.value)}
@@ -451,13 +447,14 @@ export function EditableCell({
 
   const isEditable =
     !isCurrent && (editableFields ? editableFields.has(field) : true);
+  const editHint = `Double-click to edit${onClear ? ". Leave blank if not known." : ""}`;
   return (
     <td
       className={`px-1.5 py-1.5 text-right ${border ? "border-l" : ""} ${
         red && value ? "text-red-600" : ""
       } ${isEditable ? "cursor-pointer transition-colors hover:bg-blue-50" : ""}`}
       onDoubleClick={isEditable ? startEdit : undefined}
-      title={isEditable ? "Double-click to edit" : undefined}
+      title={isEditable ? editHint : undefined}
     >
       <span className="group/cell relative inline-flex items-center gap-0.5">
         {tooltipLines && tooltipLines.length > 0 ? (

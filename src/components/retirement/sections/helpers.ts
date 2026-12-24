@@ -51,6 +51,11 @@ export function buildPercentPatch(
     : buildSettingsPatch(current, { [field]: decimal });
 }
 
+/** The inflation rate a field edits, as a whole percent: the stored one, so a save of the rate
+ *  the plan is held to is a change. */
+export const storedInflationPercent = (settings: Settings): string =>
+  decimalToWhole(settings.inflationHeld?.stored ?? settings.annualInflation);
+
 /** A stored Roth bracket target as a number: null or undefined gives the
  *  default; an empty string gives 0, as `Number("")` does. */
 export function rothTargetOf(stored: string | null | undefined): number {

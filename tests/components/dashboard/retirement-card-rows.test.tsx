@@ -22,9 +22,9 @@ describe("the baseline withdrawal row's strategy", () => {
     ).toBeTruthy();
   });
 
-  it("names Fixed Real, not a varying strategy, for a key no strategy has", () => {
+  it("names Fixed, not a varying strategy, for a key no strategy has", () => {
     rowFor("retired_strategy");
-    expect(screen.getByText(/\(Fixed Real\)/)).toBeTruthy();
+    expect(screen.getByText(/\(Fixed\)/)).toBeTruthy();
     expect(screen.queryByText(/varies/)).toBeNull();
   });
 });
@@ -49,7 +49,7 @@ describe("the Coast FIRE row's answer, worded as the Retirement card words it", 
   it("says Baseline's 'already' plainly, not as a final answer", () => {
     coastRowFor({ status: "already_coast", age: 46 }, undefined);
     expect(screen.getByText("Fixed-return plan: already there")).toBeTruthy();
-    expect(screen.queryByText(/Already Coast/)).toBeNull();
+    expect(screen.queryByText(/^Already there/)).toBeNull();
   });
 
   it("shows the later of the two answers once the Simulation has run", () => {
@@ -64,7 +64,7 @@ describe("the Coast FIRE row's answer, worded as the Retirement card words it", 
       { status: "found", age: 48 },
     );
     expect(screen.getByText("2028")).toBeTruthy();
-    expect(screen.queryByText(/Already Coast/)).toBeNull();
+    expect(screen.queryByText(/^Already there/)).toBeNull();
   });
 });
 

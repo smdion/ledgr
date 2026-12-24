@@ -3,10 +3,18 @@ import * as schema from "@/lib/db/schema";
 import { isPostgres, type Db, type DbOrTx } from "@/lib/db";
 import { execRaw } from "@/lib/db/compat";
 import { firstRow } from "@/lib/utils/first-row";
+import { lockPickedProfile } from "@/server/data/lock-row";
+import { storedRowId } from "@/lib/utils/stored-integer";
 import {
+  SK_ACTIVE_RETIREMENT_PROFILE_ID,
   SK_TAX_FILING_STATUS,
   SK_TAX_FILING_STATUS_UPGRADE,
 } from "@/lib/constants/settings-keys";
+
+/** Every app setting. Returns the thenable query builder, for `Promise.all`. */
+export function listAppSettings(db: DbOrTx) {
+  return db.select().from(schema.appSettings);
+}
 
 /** Insert one app setting, or replace the whole stored value on a key conflict (SQLite and
  *  PostgreSQL alike); the saved row. To change part of a stored map without losing a
@@ -24,11 +32,18 @@ export function upsertSetting(
     .then(firstRow);
 }
 
-/** Save one app setting, or delete it on null (the default applies); the
- *  saved row, or null. A write of the household's filing status also settles
- *  the upgrade marker, in the same transaction, so the confirm prompt ends. */
+/** Save one app setting, or delete it on null (the default applies); the saved row, or null.
+ *  The filing status also settles the upgrade marker, so the confirm prompt ends. The active
+ *  Retirement Profile is refused when that profile is gone. All in one transaction. */
 export function writeAppSetting(db: Db, key: string, value: unknown) {
   return db.transaction(async (tx) => {
+    if (key === SK_ACTIVE_RETIREMENT_PROFILE_ID && value !== null)
+      // A value that is no row id names no profile: no row has the id 0.
+      await lockPickedProfile(
+        tx,
+        schema.retirementProfiles,
+        storedRowId(value, 0),
+      );
     if (key === SK_TAX_FILING_STATUS)
       await upsertSetting(tx, SK_TAX_FILING_STATUS_UPGRADE, "settled");
     if (value === null) {

@@ -31,7 +31,7 @@ import {
   contribAccountActiveFieldsSchema,
   deductionActiveFieldsSchema,
 } from "@/lib/db/shapes/json-schemas";
-import pgJournal from "../../drizzle/meta/_journal.json";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   ACCOUNTS,

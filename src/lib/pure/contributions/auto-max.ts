@@ -1,135 +1,112 @@
-/** The IRS-limit card's auto-max: the room left under the limit and the
- *  contribution that fills it, in the account's own method. */
+/** The IRS-limit card's auto-max: the contribution that fills the row's room this year (the cap
+ *  pass's), in the account's own method. */
 import {
   categoriesWithIrsLimit,
   getAccountTypeConfig,
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { ContributionMethod } from "@/lib/config/enum-values";
-import { computeAnnualContribution } from "@/lib/pure/contributions/contribution-amount";
+import type { CapPassed } from "./contribution-caps";
 
-export type AutoMaxInput = {
+/** A row as the auto-max reads it: its value, and the cap pass's room for it this year. */
+export type AutoMaxRow = Pick<
+  CapPassed,
+  "cap" | "maxValue" | "othersInGroup" | "yearUnit"
+> & {
   accountType: AccountCategory;
   contributionMethod: ContributionMethod;
-  /** In the method's unit: percent, per paycheck, per month or per year. */
-  currentValue: number;
-  annualLimit: number | undefined;
-  employerMatchAnnual: number;
-  /** What the account's other accounts under the same limit put in a year. */
-  siblingAnnualContributions: number;
-  salary: number | undefined;
-  periodsPerYear: number | undefined;
+  contributionValue: string | number;
+};
+
+export type AutoMaxInput = {
+  row: AutoMaxRow;
 };
 
 /** The contribution that fills the room left, beside the current one. */
 export type AutoMaxTarget = {
   method:
     "percent_of_salary" | "fixed_per_period" | "fixed_monthly" | "fixed_annual";
-  /** Each in the method's unit, and per year. */
+  /** Each in the method's unit, and as the money put in from now to the year's end. */
   current: number;
-  currentAnnual: number;
+  currentThisYear: number;
   target: number;
-  targetAnnual: number;
+  targetThisYear: number;
   wouldChange: boolean;
 };
 
 export type AutoMaxView = {
   /** The account type has an IRS limit; without one there's no auto-max. */
   hasIrsLimit: boolean;
-  /** The limit less the other accounts' and any counted match; 0 if none. */
-  remainingLimit: number;
-  /** Null when there's no room, or the method can't be sized. */
+  /** Null when there's no room or no bound. */
   target: AutoMaxTarget | null;
-  /** The other accounts already use the whole limit. */
+  /** No room is left, and other money on the limit fills it. */
   limitUsedByOthers: boolean;
-  /** What the current value comes to in a year, for the auto-maxed line. */
-  currentAnnual: number;
+  /** What the current value puts in this year, for the auto-maxed line; unknown without the
+   *  cap pass's unit for the row. */
+  currentThisYear: number | undefined;
 };
 
 /** Rounded down to the cent, so the target never passes the limit. */
 const floorToCent = (amount: number) => Math.floor(amount * 100) / 100;
 
-const FIXED_METHODS = [
-  "fixed_per_period",
-  "fixed_monthly",
-  "fixed_annual",
-] as const;
+/** The target in the method's unit: whole percents, or cents, rounded down. */
+const targetOf = (method: ContributionMethod, most: number) =>
+  method === "percent_of_salary" ? Math.floor(most) : floorToCent(most);
 
-function sizeTarget(
-  input: AutoMaxInput,
-  remainingLimit: number,
-): AutoMaxTarget | null {
-  const { contributionMethod, currentValue: current, salary } = input;
-  if (contributionMethod === "percent_of_salary" && salary && salary > 0) {
-    const target = Math.floor((remainingLimit / salary) * 100);
-    return {
-      method: contributionMethod,
-      current,
-      currentAnnual: annualOf(input),
-      target,
-      targetAnnual: computeAnnualContribution(
-        contributionMethod,
-        target,
-        salary,
-        0,
-      ),
-      wouldChange: target !== current,
-    };
-  }
-  const method = FIXED_METHODS.find((m) => m === contributionMethod);
-  const perYear =
-    method === "fixed_per_period"
-      ? input.periodsPerYear
-      : method === "fixed_monthly"
-        ? 12
-        : 1;
-  if (!method || !perYear) return null;
-  const target =
-    method === "fixed_annual"
-      ? remainingLimit
-      : floorToCent(remainingLimit / perYear);
+function sizeTarget(input: AutoMaxInput, most: number): AutoMaxTarget | null {
+  const { contributionMethod: method, yearUnit } = input.row;
+  if (yearUnit === undefined) return null; // the pass gives a most and a unit together
+  const current = Number(input.row.contributionValue);
+  const target = targetOf(method, most);
   return {
     method,
     current,
-    currentAnnual: annualOf(input),
+    currentThisYear: current * yearUnit,
     target,
-    targetAnnual: computeAnnualContribution(method, target, 0, perYear),
-    wouldChange: Math.abs(target - current) > 0.01,
+    targetThisYear: target * yearUnit,
+    wouldChange:
+      method === "percent_of_salary"
+        ? target !== current
+        : Math.abs(target - current) > 0.01,
   };
 }
 
-/** What the current value comes to in a year, in its method's unit. */
-function annualOf(input: AutoMaxInput): number {
-  const { contributionMethod, currentValue, salary, periodsPerYear } = input;
-  if (contributionMethod === "percent_of_salary" && !salary) return 0; // no pay
-  return computeAnnualContribution(
-    contributionMethod,
-    currentValue,
-    salary ?? Number.NaN, // read by a percent only, which has pay here
-    periodsPerYear ?? Number.NaN, // no pay schedule: no per-check figure
+/** The money a row's IRS limit counts in a year: the row's own, its other rows', and the row's
+ *  employer money where the limit counts it (an HSA's). */
+export function limitUsed(
+  accountType: AccountCategory,
+  row: {
+    annualAmount: number;
+    employerMatchAnnual: number;
+    siblingAnnualTotal: number;
+  },
+): number {
+  const matchCounts =
+    categoriesWithIrsLimit().includes(accountType) &&
+    getAccountTypeConfig(accountType).matchCountsTowardLimit;
+  return (
+    row.annualAmount +
+    row.siblingAnnualTotal +
+    (matchCounts ? row.employerMatchAnnual : 0)
   );
 }
 
-/** The auto-max preview and target for one contribution. */
+/** The auto-max preview and target for one contribution: the most the cap pass leaves the row
+ *  this year (`maxValue`, money already in and every other row on the limit counted). */
 export function autoMaxView(input: AutoMaxInput): AutoMaxView {
-  const { annualLimit, siblingAnnualContributions } = input;
-  const category = input.accountType;
-  const irsCategory = categoriesWithIrsLimit().includes(category);
-  const matchCounts =
-    irsCategory && getAccountTypeConfig(category).matchCountsTowardLimit;
-  const employerToward = matchCounts ? input.employerMatchAnnual : 0;
-  const hasLimit = annualLimit !== undefined && annualLimit > 0;
-  const remainingLimit = hasLimit
-    ? Math.max(0, annualLimit - siblingAnnualContributions - employerToward)
-    : 0;
+  const { row } = input;
+  const most = row.maxValue;
+  const full =
+    most !== undefined && targetOf(row.contributionMethod, most) <= 0;
+  // A row with a most has its other money too (rowRooms sets them together).
+  const othersFill = full && row.othersInGroup! + row.cap!.othersShare > 0;
   return {
-    hasIrsLimit: irsCategory,
-    remainingLimit,
-    target: remainingLimit > 0 ? sizeTarget(input, remainingLimit) : null,
-    limitUsedByOthers:
-      remainingLimit <= 0 &&
-      hasLimit &&
-      siblingAnnualContributions >= annualLimit,
-    currentAnnual: annualOf(input),
+    hasIrsLimit: categoriesWithIrsLimit().includes(row.accountType),
+    target: most !== undefined && !full ? sizeTarget(input, most) : null,
+    limitUsedByOthers: othersFill,
+    currentThisYear:
+      row.yearUnit === undefined
+        ? undefined
+        : Number(row.contributionValue) * row.yearUnit,
   };
 }

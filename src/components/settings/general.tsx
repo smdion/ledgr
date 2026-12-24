@@ -2,7 +2,9 @@
 
 /** General settings tab containing the living-cost category mapping editor, which assigns budget categories to Dave Ramsey spending ranges. */
 import { RETIREMENT_AUTO_RUN_LABELS } from "@/lib/config/display-labels/retirement-auto-run";
+import { useSimulationRunSettings } from "@/lib/hooks/use-simulation-run-settings";
 import { DataSourcesSettings } from "./data-sources";
+import { HouseholdSettings } from "./household";
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import {
@@ -20,7 +22,6 @@ import {
   SK_RETIREMENT_MC_AUTOLOAD,
   SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD,
   SK_SETTINGS_GENERAL_SECTION,
-  SK_HOUSEHOLD_TIMEZONE,
 } from "@/lib/constants/settings-keys";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
@@ -82,51 +83,6 @@ export function GeneralSettings() {
   );
 }
 
-function HouseholdSettings() {
-  const [timeZone, setTimeZone] = usePersistedSetting<string | null>(
-    SK_HOUSEHOLD_TIMEZONE,
-    null,
-  );
-  const zones = useMemo(() => Intl.supportedValuesOf("timeZone"), []);
-  const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-  return (
-    <div>
-      <h3 className="text-primary mb-1 text-sm font-semibold">Household</h3>
-      <p className="text-muted mb-3 text-xs">
-        Settings that apply to everyone using this Ledgr.
-      </p>
-      <div className="divide-subtle divide-y rounded-lg border">
-        <div className="flex items-center justify-between gap-4 px-3 py-3">
-          <div>
-            <div className="text-primary text-sm font-medium">Time zone</div>
-            <div className="text-muted mt-0.5 text-xs">
-              What &ldquo;today&rdquo; means for the server: year-end snapshots,
-              paycheck and budget dates, and daily syncs.
-              {timeZone !== browserZone && (
-                <> This browser is on {browserZone}.</>
-              )}
-            </div>
-          </div>
-          <select
-            className="bg-surface-primary text-secondary rounded border px-2 py-1 text-sm"
-            value={timeZone ?? ""}
-            onChange={(e) => setTimeZone(e.target.value || null)}
-            aria-label="Household time zone"
-          >
-            <option value="">Not set (server default, usually UTC)</option>
-            {zones.map((z) => (
-              <option key={z} value={z}>
-                {z}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function RetirementSettings() {
   const [engineAutoload, setEngineAutoload] = usePersistedToggle(
     SK_RETIREMENT_SIMULATION_AUTOLOAD,
@@ -136,14 +92,13 @@ export function RetirementSettings() {
     SK_RETIREMENT_MC_AUTOLOAD,
     true,
   );
-  // Default false: the Coast FIRE simulation runs on demand; this opts into
-  // running it on every open. Must match the default in use-projection-queries.ts.
   const [coastFireSimulationAutoload, setCoastFireSimulationAutoload] =
-    usePersistedToggle(SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD, false);
+    usePersistedToggle(SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD, false); // as use-projection-queries.ts
   const labels = RETIREMENT_AUTO_RUN_LABELS;
+  const { numTrials } = useSimulationRunSettings();
   const rows = [
     [labels.projection, engineAutoload, setEngineAutoload],
-    [labels.simulation, simulationAutoload, setSimulationAutoload],
+    [labels.simulation(numTrials), simulationAutoload, setSimulationAutoload],
     [
       labels.coastFireSimulation,
       coastFireSimulationAutoload,

@@ -5,6 +5,7 @@ import { FormError } from "@/components/ui/form-error";
 import type { usePlanNamesUsing } from "@/lib/hooks/use-plans";
 import { planInUseMessage } from "@/lib/pure/household/plans";
 import { toast } from "@/lib/hooks/use-toast";
+import { useToday } from "@/lib/hooks/use-today";
 import { ProfileBarAmount } from "@/components/profiles/profile-tab-layout";
 import {
   ProfileListRow,
@@ -106,6 +107,7 @@ export function ProfileBarFigures({
   summary: RouterOutputs["contributionProfile"]["list"][number]["summary"];
   isViewingNonActive: boolean;
 }) {
+  const year = useToday().getFullYear();
   return (
     <>
       <ProfileBarAmount
@@ -116,13 +118,9 @@ export function ProfileBarFigures({
         label="Employer Match"
         amount={summary.annualEmployerMatch}
       />
-      {/* Held to this year's IRS limits at this year's ages; a
-          profile used as a switch is capped at each year's
-          ages in the projection (its save warning names them). */}
+      {/* A profile used as a switch is capped at each year's ages in the projection (its save warning names them). */}
       {isViewingNonActive && (
-        <span className="text-faint">
-          at {new Date().getFullYear()}&apos;s IRS limits and ages
-        </span>
+        <span className="text-faint">at {year}&apos;s IRS limits and ages</span>
       )}
     </>
   );

@@ -8,7 +8,12 @@ import {
   glidePathStocksText,
   stocksNowText,
 } from "@/lib/config/display-labels/retirement-projection";
-import { MIX_CHIP_LABELS } from "@/lib/config/display-labels/simulation";
+import { pickHasNoMixOfItsOwn } from "@/lib/config/display-labels/glide-path-names";
+import {
+  MIX_CHIP_LABELS,
+  RETURNS_PICK_LABELS,
+} from "@/lib/config/display-labels/simulation";
+import { RETURN_SOURCES } from "@/lib/constants/return-source";
 import { GROWTH_CARD_HREF } from "@/lib/config/growth-links";
 import {
   SettingChip,
@@ -52,9 +57,9 @@ function ChipSelect<K extends string>({
   );
 }
 
-/** The Profile settings band's Mix chip: the glide path with its stock share today. Editing, it
- *  is a picker of the five mixes, which saves as the profile's growth card does; locked, it is
- *  text. Custom's rows are edited only in the profile. The page reads the growth model. */
+/** The Profile settings band's Mix and Returns chips: the glide path with its stock share today,
+ *  and where its returns come from. Editing, each is a picker that saves as the profile's growth
+ *  card does; locked, text. Custom's rows are edited only in the profile. */
 export function ProfileGrowthChips({
   retirementProfileId,
   editable,
@@ -86,13 +91,40 @@ export function ProfileGrowthChips({
               disabled={writes.pending || growth.isPlaceholderData}
               onChange={writes.pick}
             />
-            {data.stocksNowPercent !== null && (
-              <span>· {stocksNowText(data.stocksNowPercent)}</span>
-            )}
+            {data.stocksNowPercent !== null &&
+              !pickHasNoMixOfItsOwn(data.glidePath) && (
+                <span>· {stocksNowText(data.stocksNowPercent)}</span>
+              )}
           </>
         ) : (
           <span>
             {glidePathStocksText(data.glidePath, data.stocksNowPercent)}
+          </span>
+        )}
+      </SettingChip>
+      <SettingChip
+        label={RETURNS_PICK_LABELS.returns}
+        tip={RETURNS_PICK_LABELS.tip}
+      >
+        {editable ? (
+          <ChipSelect
+            label={RETURNS_PICK_LABELS.returns}
+            value={data.returns.source}
+            keys={RETURN_SOURCES}
+            labels={RETURNS_PICK_LABELS.sources}
+            disabled={
+              writes.pending ||
+              growth.isPlaceholderData ||
+              data.returns.unusedBecause !== null
+            }
+            onChange={writes.pickReturns}
+          />
+        ) : (
+          <span>{RETURNS_PICK_LABELS.sources[data.returns.source]}</span>
+        )}
+        {data.returns.unusedBecause && (
+          <span className="text-muted">
+            · {RETURNS_PICK_LABELS.unusedBecause[data.returns.unusedBecause]}
           </span>
         )}
       </SettingChip>

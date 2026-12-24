@@ -1,8 +1,8 @@
 name: Migrator sweep
 
-# The two migrator replay suites sample their journal points on every
-# `pnpm test` (tests/helpers/journal-sample.ts: first, last and four seeded
-# others, the seed printed). This weekly run on main sweeps every point.
+# The squash upgrade suite samples its journal points on every `pnpm test`
+# (tests/helpers/journal-sample.ts: first, last and four seeded others, the
+# seed printed). This weekly run on main sweeps every point.
 # It is outside ci.yml on purpose: scripts/ci-gate.ts reads only ci.yml.
 on:
   schedule:
@@ -30,7 +30,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Both replay suites at every journal point
-        run: pnpm test tests/db/v090-squash-upgrade.test.ts tests/db/sqlite-replay-recreate.test.ts
+      - name: The squash upgrade suite at every journal point
+        run: pnpm test tests/db/v0114-squash-upgrade.test.ts
         env:
           LEDGR_FULL_MIGRATOR_SWEEP: "1"

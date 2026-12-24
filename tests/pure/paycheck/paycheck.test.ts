@@ -570,8 +570,40 @@ describe("anchor-payday date-walk (pinned)", () => {
         "biweekly",
         "2025-03-01",
         18,
+        { startDate: null, endDate: null },
       ),
     ).toEqual(["2025-08-01", "2026-01-01", "2026-07-01"]);
+  });
+
+  // Paid Jan 3, 2025 and every 14 days: three checks in January and August 2025,
+  // January and July 2026.
+  it("getExtraPaycheckMonthKeys — counts only the paydays inside the job's days", () => {
+    const anchor = new Date("2025-01-03");
+    const months = (startDate: string | null, endDate: string | null) =>
+      getExtraPaycheckMonthKeys(anchor, "biweekly", "2025-01-01", 24, {
+        startDate,
+        endDate,
+      });
+    // Last day June 30, 2025: nothing after it.
+    expect(months(null, "2025-06-30")).toEqual(["2025-01-01"]);
+    // Last day Aug 15, 2025: August's third check (Aug 29) is after it.
+    expect(months(null, "2025-08-15")).toEqual(["2025-01-01"]);
+    // Starts Jan 10, 2025 (after January's first check): from August on.
+    expect(months("2025-01-10", null)).toEqual([
+      "2025-08-01",
+      "2026-01-01",
+      "2026-07-01",
+    ]);
+    // A payday on the start or the last day counts.
+    expect(months("2025-01-03", "2025-01-31")).toEqual(["2025-01-01"]);
+  });
+
+  it("extraPaycheckMonths — a job ending mid-year lists none after its last day", () => {
+    const result = calculatePaycheck({
+      ...PERSON_A_PAYCHECK_INPUT,
+      endDate: payCalendarDayOf("2025-06-30"),
+    });
+    expect(result.extraPaycheckMonths).toEqual(["January"]);
   });
 
   // A bonus is paid on the first payday on or after its date (no day: the month's first).
@@ -907,9 +939,9 @@ describe("a job ending this year", () => {
         [],
         () => ({
           endedJobs: [],
-          endedYears: [],
+          years: [],
           undatedBonusEmployers: [],
-          endedWithheld: { federal: 0, fica: 0 },
+          withheld: { federal: 0, fica: 0 },
         }),
         {},
       );

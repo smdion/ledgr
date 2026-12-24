@@ -9,8 +9,13 @@ import { SK_HOUSEHOLD_TIMEZONE } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
 import { isValidTimeZone } from "@/lib/utils/time-zone";
 
-/** The container's own zone, before any household setting applied. */
-const containerTimeZone = process.env.TZ;
+// Next loads the server's start and its routes as separate module instances. The container's
+// own zone sits on globalThis, read by whichever loads first, before a household zone applies.
+declare global {
+  var ledgrContainerTimeZone: { zone: string | undefined } | undefined;
+}
+globalThis.ledgrContainerTimeZone ??= { zone: process.env.TZ };
+const containerTimeZone = globalThis.ledgrContainerTimeZone.zone;
 
 /** Run server date math in `tz`; null/invalid falls back to the container's zone. */
 export function applyHouseholdTimeZone(tz: unknown): void {
@@ -21,8 +26,8 @@ export function applyHouseholdTimeZone(tz: unknown): void {
   log("info", "household_timezone_applied", { timeZone: next ?? "UTC" });
 }
 
-/** Apply the saved household zone (server start). Never throws.
- *  @public — loaded by instrumentation.node.ts's dynamic import, which knip can't follow. */
+/** Apply the saved household zone: at the server's start, and after a restore or import, which
+ *  can replace the setting. Never throws; a zone that can't be read leaves the one in use. */
 export async function loadHouseholdTimeZone(db: Db): Promise<void> {
   try {
     const [row] = await db

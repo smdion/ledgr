@@ -8,6 +8,7 @@ import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { flatDeflator } from "@/lib/pure/simulation/dollars";
 import type {
+  LargePurchaseReadField,
   RelocationReason,
   RelocationSide,
 } from "@/lib/config/relocation-reasons";
@@ -15,15 +16,11 @@ import {
   purchaseMonthlyForYear,
   type precomputePurchases,
 } from "@/lib/pure/retirement/relocation";
+import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases";
 import type {
   RelocationLargePurchase,
   RelocationYearAdjustment,
 } from "@/lib/pure/retirement/relocation.types";
-import {
-  largePurchaseNoTermNote,
-  largePurchaseReadNote,
-  type LargePurchaseReadField,
-} from "@/lib/config/display-labels/relocation";
 import { yearAdjustmentGap } from "@/lib/pure/retirement/year-adjustment-gap";
 import { yearAdjustmentBudget } from "@/lib/pure/retirement/year-adjustment-budget";
 
@@ -53,10 +50,12 @@ function profileColumnMonthly(
   );
 }
 
-/** A comparison's two typed monthly amounts as stored, null where a scenario has none. */
-type TypedAmounts = {
+/** A comparison's two typed monthly amounts as stored, null where a scenario has none, and the
+ *  relocation side's yearly one, read in place of its monthly one when the request sends it. */
+export type TypedAmounts = {
   currentExpenseOverride: number | null;
   relocationExpenseOverride: number | null;
+  relocationYearlyExpense?: number | null;
 };
 
 /**
@@ -75,9 +74,13 @@ export function readTypedAmounts(typed: TypedAmounts): {
     reasons.push({ kind: "typed-amount-below-zero", side, monthly: amount });
     return null;
   };
+  const yearly = typed.relocationYearlyExpense ?? null;
   return {
     current: read(typed.currentExpenseOverride, "current"),
-    relocation: read(typed.relocationExpenseOverride, "relocation"),
+    relocation:
+      yearly === null
+        ? read(typed.relocationExpenseOverride, "relocation")
+        : yearly / 12,
     reasons,
   };
 }
@@ -101,14 +104,14 @@ const PURCHASE_FIELD_READS: readonly [
 ];
 
 /**
- * Each large purchase as read, and a note per field read differently. A stored purchase can hold
+ * Each large purchase as read, and a reason per field read differently. A stored purchase can hold
  * a value the save refuses; that field reads as the nearest value the save takes. A financed
  * purchase with no loan term (or a term of 0) has no payments to spread, so it reads as all cash.
  */
 export function readLargePurchases(
   purchases: readonly RelocationLargePurchase[],
-): { purchases: RelocationLargePurchase[]; notes: string[] } {
-  const notes: string[] = [];
+): { purchases: RelocationLargePurchase[]; reasons: RelocationReason[] } {
+  const reasons: RelocationReason[] = [];
   const read = purchases.map((purchase) => {
     const readPurchase = { ...purchase };
     for (const [field, nearest] of PURCHASE_FIELD_READS) {
@@ -117,19 +120,29 @@ export function readLargePurchases(
       const value = nearest(stored);
       if (value === stored) continue;
       readPurchase[field] = value;
-      notes.push(largePurchaseReadNote(purchase.name, field, stored, value));
+      reasons.push({
+        kind: "large-purchase-field-read",
+        name: purchase.name,
+        field,
+        stored,
+        read: value,
+      });
     }
     const financed = (readPurchase.downPaymentPercent ?? 1) < 1;
     if (financed && !readPurchase.loanTermYears) {
       readPurchase.downPaymentPercent = 1;
-      notes.push(largePurchaseNoTermNote(purchase.name, purchase.purchaseYear));
+      reasons.push({
+        kind: "large-purchase-no-loan-term",
+        name: purchase.name,
+        year: purchase.purchaseYear,
+      });
     }
     return readPurchase;
   });
-  return { purchases: read, notes };
+  return { purchases: read, reasons };
 }
 
-/** A comparison's typed amounts and large purchases as both queries read them, the typed amounts' reasons and the purchases' notes. */
+/** A comparison's typed amounts and large purchases as both queries read them, the typed amounts' reasons, and the purchases' as `notes`, which the banner lists after every reason. */
 export function readScenarioAmounts(
   scenario: TypedAmounts & {
     largePurchases: readonly RelocationLargePurchase[];
@@ -142,7 +155,7 @@ export function readScenarioAmounts(
     relocation: typed.relocation,
     largePurchases: purchases.purchases,
     reasons: typed.reasons,
-    notes: purchases.notes,
+    notes: purchases.reasons,
   };
 }
 
@@ -193,9 +206,9 @@ export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
 }
 
 /**
- * The relocation's monthly spending as budget overrides for every working year from a year on.
- * Years are keyed to the engine's year 0 (the snapshot's year, which can trail the calendar),
- * so year N carries N years of inflation exactly like the engine's own un-overridden expenses.
+ * A move year's monthly spending as budget overrides, for every working year from it on, with the
+ * large purchases that move makes. Year N carries N years of inflation from the engine's year 0
+ * (the snapshot's year, which can trail the calendar), as its un-overridden expenses do.
  */
 export function relocationExpenseSchedule(
   base: Pick<ProjectionInput, "asOfDate" | "expenseEndings" | "retirementYear">,
@@ -203,30 +216,29 @@ export function relocationExpenseSchedule(
   adjustments: readonly ResolvedYearAdjustment[],
   purchases: ReturnType<typeof precomputePurchases>,
 ) {
-  const prices = flatDeflator(
-    base.asOfDate.getFullYear(),
-    spending.inflationRate,
-  );
+  const yearZero = base.asOfDate.getFullYear();
+  const prices = flatDeflator(yearZero, spending.inflationRate);
   const adjustmentByYear = new Map(adjustments.map((a) => [a.year, a]));
   const inflation = (y: number) => prices.indexOf(y);
   // A year's spending, monthly, inflated from today: its adjustment, else the budget less the
   // lines ended by then (the engine's own trimming); plus its large purchases.
-  const monthlyFor = (y: number) => {
+  const monthlyFor = (y: number, made: typeof purchases) => {
     const adjustment = adjustmentByYear.get(y);
     const spent = adjustment
       ? adjustment.monthlyExpenses * inflation(y)
       : (spending.annual / 12) *
         inflation(y) *
         budgetShareLeft(base.expenseEndings, "accumulation", y);
-    return spent + purchaseMonthlyForYear(y, purchases);
+    return spent + purchaseMonthlyForYear(y, made, inflation(y));
   };
   // Stops at the first retirement year: a budget override there replaces the seeded
   // retirement budget (and later years inflate from it).
   // Each row is already inflated to its year, so the engine spends it as typed.
   return (from: number) => {
+    const made = purchasesOfMove(purchases, from, yearZero);
     const schedule: BudgetYearOverride[] = [];
     for (let y = from; isWorkingYear(base, y); y++)
-      schedule.push({ year: y, value: monthlyFor(y), nominal: true });
+      schedule.push({ year: y, value: monthlyFor(y, made), nominal: true });
     return schedule;
   };
 }

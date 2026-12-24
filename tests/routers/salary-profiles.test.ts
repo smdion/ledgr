@@ -32,12 +32,13 @@ import {
   resolveCompensation,
 } from "@/lib/pure/household/compensation";
 import { fetchSalaryProfile } from "@/server/data/salaries";
-import { loadAndApplySalaryProfile } from "@/server/services/profiles/salary-profile";
 import { canDeleteSalaryProfile } from "@/lib/pure/household/profiles";
+import { paycheckRouter } from "@/server/routers/paycheck";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { settingsRouter } from "@/server/routers/settings";
 
 const createTestCaller = createTestCallerFor({
+  paycheck: paycheckRouter,
   salaryProfile: salaryProfileRouter,
   settings: settingsRouter,
 });
@@ -188,7 +189,7 @@ describe("salaryProfile router", () => {
       }
     });
 
-    it("reports $0/no entry for a job the profile doesn't mention", async () => {
+    it("reports no pay for a job the profile doesn't mention", async () => {
       const { caller, db, cleanup } = await createTestCaller(adminSession);
       try {
         const personId = await seedPerson(db, "Alex");
@@ -201,8 +202,112 @@ describe("salaryProfile router", () => {
         const result = await caller.salaryProfile.getById({ id: profileId });
         const sd = result!.salaryDetails[0]!;
         expect(sd.hasEntry).toBe(false);
+        // `salary` is the blank entry an editor starts from; the job's pay is missing.
         expect(sd.salary).toBe(0);
-        expect(sd.effectiveSalary).toBe(0);
+        expect(sd.effectiveSalary).toBeNull();
+      } finally {
+        cleanup();
+      }
+    });
+
+    // The clock is held at 2026-03-07.
+    it.each<{
+      label: string;
+      jobs: { employerName: string; startDate: string; endDate?: string }[];
+      /** The jobs the profile has pay for. */
+      priced: string[];
+      opensOn: string;
+    }>([
+      {
+        label: "two current jobs: the one started first",
+        jobs: [
+          { employerName: "First Co", startDate: "2020-01-01" },
+          { employerName: "Second Co", startDate: "2024-01-01" },
+        ],
+        priced: ["First Co", "Second Co"],
+        opensOn: "First Co",
+      },
+      {
+        label: "a job that hasn't started: the current one",
+        jobs: [
+          { employerName: "Now Co", startDate: "2020-01-01" },
+          { employerName: "Later Co", startDate: "2026-10-01" },
+        ],
+        priced: ["Now Co", "Later Co"],
+        opensOn: "Now Co",
+      },
+      {
+        label: "a current job with an end date: that job",
+        jobs: [
+          {
+            employerName: "Ending Co",
+            startDate: "2020-01-01",
+            endDate: "2026-09-30",
+          },
+          { employerName: "Later Co", startDate: "2026-10-01" },
+        ],
+        priced: [],
+        opensOn: "Ending Co",
+      },
+      {
+        label: "only another job priced: the current one, with no pay recorded",
+        jobs: [
+          { employerName: "Now Co", startDate: "2020-01-01" },
+          { employerName: "Later Co", startDate: "2026-10-01" },
+        ],
+        priced: ["Later Co"],
+        opensOn: "Now Co",
+      },
+    ])(
+      "opens on the job Paycheck shows: $label",
+      async ({ jobs, priced, opensOn }) => {
+        const { caller, db, cleanup } = await createTestCaller(adminSession);
+        try {
+          const personId = await seedPerson(db, "Alex");
+          const salaries = Object.fromEntries(
+            jobs.flatMap((job, i) => {
+              const id = seedJob(db, personId, job);
+              return priced.includes(job.employerName)
+                ? [[String(id), entry({ salary: 50_000 * (i + 1) })]]
+                : [];
+            }),
+          );
+          const profileId = seedSalaryProfile(db, { name: "Pay", salaries });
+          await caller.salaryProfile.setActive({ id: profileId });
+
+          const view = await caller.salaryProfile.getById({ id: profileId });
+          const paycheck = await caller.paycheck.computeSummary();
+          const row = view!.salaryDetails[0]!;
+          expect(row.employerName).toBe(opensOn);
+          expect(paycheck.people[0]!.job!.id).toBe(row.jobId);
+          expect(view!.combinedIncome).toBe(paycheck.people[0]!.salary);
+        } finally {
+          cleanup();
+        }
+      },
+    );
+
+    it("with no current job, opens on a job this profile prices, else the next to start", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const personId = await seedPerson(db, "Alex");
+        const ended = seedJob(db, personId, {
+          startDate: "2020-01-01",
+          endDate: "2025-12-31",
+        });
+        const next = seedJob(db, personId, { startDate: "2026-10-01" });
+        const opensOn = async (
+          name: string,
+          salaries: Record<string, SalaryEntry>,
+        ) => {
+          const id = seedSalaryProfile(db, { name, salaries });
+          const view = await caller.salaryProfile.getById({ id });
+          return view!.salaryDetails[0]!.jobId;
+        };
+        expect(await opensOn("Priced", { [String(ended)]: entry() })).toBe(
+          ended,
+        );
+        expect(await opensOn("Empty", {})).toBe(next);
       } finally {
         cleanup();
       }
@@ -557,6 +662,103 @@ describe("salaryProfile router", () => {
         stored[String(jobId)]!.extraPaycheckRouting.baseNetPayPerCheck,
       ).not.toBe(1);
       expect(stored[gone]!.extraPaycheckRouting.baseNetPayPerCheck).toBe(1);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("the routing refresh dates the renewed net pay with this year, so this year's growth isn't added again", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const thisYear = new Date().getFullYear();
+      const jobId = seedJob(db, await seedPerson(db, "Alex"), {
+        annualSalary: "100000",
+      });
+      const id = seedSalaryProfile(db, {
+        name: "Invented raise",
+        salaries: {
+          [String(jobId)]: entry({
+            extraPaycheckRouting: {
+              rules: [
+                {
+                  from: "2020-01",
+                  to: null,
+                  splits: [{ goalId: 1, pct: 100 }],
+                },
+              ],
+              overrides: [],
+              baseNetPayPerCheck: 1,
+              baseYear: thisYear - 1,
+              yearlyGrowth: { [thisYear]: { type: "pct", value: 10 } },
+              payPeriod: "biweekly",
+              anchorPayDate: "2025-01-03",
+            },
+          }),
+        },
+      });
+      await caller.salaryProfile.setActive({ id });
+      await caller.salaryProfile.patchEntry({
+        id,
+        jobId,
+        fields: { salary: 150000 },
+      });
+      const routing = (
+        db
+          .select()
+          .from(sqliteSchema.salaryProfiles)
+          .where(eq(sqliteSchema.salaryProfiles.id, id))
+          .get()!.salaries as Record<
+          string,
+          { extraPaycheckRouting: { baseNetPayPerCheck: number } }
+        >
+      )[String(jobId)]!.extraPaycheckRouting;
+      expect(routing.baseNetPayPerCheck).not.toBe(1);
+      // The renewed amount is this year's pay: this year's 10% is already in it.
+      expect(routing).toMatchObject({ baseYear: thisYear });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("the routing refresh rewrites a Budget-mode job's extra income rows with the renewed net pay", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const jobId = seedJob(db, await seedPerson(db, "Alex"), {
+        annualSalary: "100000",
+      });
+      const id = seedSalaryProfile(db, {
+        name: "Invented budget mode",
+        salaries: {
+          [String(jobId)]: entry({
+            anchorPayDate: "2025-01-03",
+            extraPaycheckRouting: {
+              rules: [
+                {
+                  from: "2020-01",
+                  to: null,
+                  splits: [{ goalId: 1, pct: 100 }],
+                },
+              ],
+              overrides: [],
+              enabled: false,
+              baseNetPayPerCheck: 1,
+              payPeriod: "biweekly",
+              anchorPayDate: "2025-01-03",
+            },
+          }),
+        },
+      });
+      await caller.salaryProfile.setActive({ id });
+      await caller.salaryProfile.patchEntry({
+        id,
+        jobId,
+        fields: { salary: 150000 },
+      });
+      const rows = db.select().from(sqliteSchema.budgetIncomeAdjustments).all();
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.every((r) => r.jobId === jobId && Number(r.amount) > 1)).toBe(
+        true,
+      );
     } finally {
       cleanup();
     }
@@ -1045,8 +1247,10 @@ describe("salary profile merge helpers", () => {
       // 0 is no longer a sentinel — it's just an id that doesn't exist.
       expect(await fetchSalaryProfile(rawDb, 0)).toBeNull();
 
-      expect((await loadAndApplySalaryProfile(rawDb, null)).size).toBe(0);
-      expect((await loadAndApplySalaryProfile(rawDb, 9999)).size).toBe(0);
+      for (const id of [null, 9999])
+        expect(
+          applySalaryProfileRow(await fetchSalaryProfile(rawDb, id)).size,
+        ).toBe(0);
     } finally {
       cleanup();
     }
@@ -1062,7 +1266,9 @@ describe("salary profile merge helpers", () => {
           "202": entry({ salary: 90000 }),
         },
       });
-      const map = await loadAndApplySalaryProfile(rawDb, profileId);
+      const map = applySalaryProfileRow(
+        await fetchSalaryProfile(rawDb, profileId),
+      );
       expect(map.get(201)?.salary).toBe(200000);
       expect(map.get(202)?.salary).toBe(90000);
       expect(map.has(203)).toBe(false);
@@ -1073,9 +1279,8 @@ describe("salary profile merge helpers", () => {
 });
 
 describe("resolveCompensation — the single definition of pay under a profile", () => {
-  it("no entry: salary and bonus are both zero", () => {
-    const c = resolveCompensation(new Map(), 1, 2026);
-    expect(c).toMatchObject({ salary: 0, bonus: 0, totalComp: 0 });
+  it("no entry: no pay recorded, not $0", () => {
+    expect(resolveCompensation(new Map(), 1, 2026)).toBeNull();
   });
 
   it("a complete entry resolves salary and bonus together", () => {
@@ -1092,7 +1297,7 @@ describe("resolveCompensation — the single definition of pay under a profile",
     const map = new Map([
       [1, entry({ salary: 200000, bonusPercent: 0.25, bonusMultiplier: 2 })],
     ]);
-    expect(resolveCompensation(map, 1, 2026).totalComp).toBe(
+    expect(resolveCompensation(map, 1, 2026)?.totalComp).toBe(
       200000 + 200000 * 0.25 * 2,
     );
   });
@@ -1101,14 +1306,11 @@ describe("resolveCompensation — the single definition of pay under a profile",
     const map = new Map([
       [1, entry({ salary: 100000, bonusPercent: 0.1, monthsInBonusYear: 6 })],
     ]);
-    expect(resolveCompensation(map, 1, 2026).bonus).toBe(5000);
+    expect(resolveCompensation(map, 1, 2026)?.bonus).toBe(5000);
   });
 
   it("an entry for a DIFFERENT job never applies", () => {
     const map = new Map([[11, entry({ salary: 90000 })]]);
-    expect(resolveCompensation(map, 1, 2026)).toMatchObject({
-      salary: 0,
-      bonus: 0,
-    });
+    expect(resolveCompensation(map, 1, 2026)).toBeNull();
   });
 });

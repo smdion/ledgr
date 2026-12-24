@@ -55,7 +55,6 @@ function depletedAt(age: number, year: number): Partial<ProjectionResult> {
 function mcResult(overrides: Partial<MonteCarloResult> = {}): MonteCarloResult {
   return {
     successRate: 0.9,
-    spendingStabilityRate: 0.9,
     budgetStabilityRate: 0.9,
     penaltyAvoidedShortfallRate: 0,
     medianPenaltyAvoidedShortfallPV: 0,
@@ -219,8 +218,7 @@ describe("buildExecutiveSummary", () => {
     expect(labels).toContain("Simulation success rate");
     expect(
       summary.keyNumbers.find(
-        (k) =>
-          k.label === "Simulated sustainable withdrawal (median, before tax)",
+        (k) => k.label === "Simulated first-year withdrawal (median)",
       )?.value,
     ).toMatch(/^\$[\d,.]+ \(today's dollars\)$/);
     expect(summary.narrative).not.toMatch(/holds up|spending level/);

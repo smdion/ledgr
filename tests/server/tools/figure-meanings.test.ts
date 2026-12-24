@@ -67,8 +67,6 @@ describe("unexplainedFigures", () => {
 });
 
 describe("the readings' labels", () => {
-  // A statute's age, kept as the law writes it.
-  const KEPT = /59½/;
   const meanings: Meaning[] = [
     ...READINGS.flatMap((r) => Object.values(r.figures)).map(
       (spec) => spec.meaning,
@@ -76,9 +74,10 @@ describe("the readings' labels", () => {
     ...Object.values(PLAN_YEAR_MEANINGS),
     ...Object.values(SIMULATION_MEANINGS),
   ];
-  it("write numbers in words, so the model can repeat a label", () => {
+  // A label's digits are fine only in a name the answer check masks (59½, a band's name).
+  it("hold no number the answer check would read, so the model can repeat a label", () => {
     const labels = meanings.map((m) => m.label);
-    expect(labels.filter((l) => /\d/.test(l) && !KEPT.test(l))).toEqual([]);
+    expect(labels.filter((l) => numberTokens(l).length > 0)).toEqual([]);
   });
 
   it("and no label or meaning writes a number the answer check would refuse", () => {

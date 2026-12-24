@@ -1,8 +1,7 @@
 "use client";
 
-/** New portfolio snapshot editor — prefills rows from the latest snapshot,
- *  lets the user adjust each account balance (grouped by performance account),
- *  and submits via the portfolioSnapshots.create mutation. */
+/** New portfolio snapshot editor: prefills each account's balance from the latest snapshot
+ *  (grouped by performance account) and saves through portfolioSnapshots.create. */
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
@@ -13,15 +12,20 @@ import {
   personDisplayName,
 } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { calendarYear } from "@/lib/utils/date";
+import { useToday } from "@/lib/hooks/use-today";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
 import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
+import { SimplefinFillNote } from "@/components/portfolio/simplefin-fill-note";
+import { SnapshotDateAndNotes } from "@/components/portfolio/snapshot-date-and-notes";
 import {
   clearDraft,
   readDraft,
   reconcileDraft,
+  withoutFill,
   writeDraft,
   type AccountRow,
   type SnapshotDraft,
@@ -68,9 +72,7 @@ function groupFormRows(
       const perfName = accountDisplayName(
         pa ?? {
           displayName: null,
-          // null, not a hand-built fallback string — lets accountDisplayName
-          // fall through to its casing-aware construction instead of
-          // returning a raw lowercase DB key verbatim.
+          // null, so accountDisplayName builds the name with its own casing.
           accountLabel: null,
           accountType: row.accountType,
           institution: row.institution,
@@ -117,14 +119,19 @@ function groupFormRows(
 }
 
 export function NewSnapshotForm({
+  closing,
   onClose,
   onSaved,
 }: {
+  /** Closing a year: the day is fixed, and the rows start from that year's last snapshot. */
+  closing?: { year: number; date: string };
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { data: latestSnap, isLoading: loadingLatest } =
-    trpc.netWorth.portfolioSnapshots.getLatest.useQuery();
+    trpc.netWorth.portfolioSnapshots.getLatest.useQuery(
+      closing && { year: closing.year },
+    );
   const { data: perfAccounts, isLoading: loadingPerfAccounts } =
     trpc.performance.performanceAccounts.list.useQuery();
   const { data: people, isLoading: loadingPeople } =
@@ -164,8 +171,9 @@ export function NewSnapshotForm({
     Map<number, NonNullable<typeof suggestions>["accounts"][number]>
   >(new Map());
 
-  const today = calendarDateOf(new Date());
-  const [snapshotDate, setSnapshotDate] = useState<string>(today);
+  const today = calendarDateOf(useToday());
+  const firstDate = closing?.date ?? today;
+  const [snapshotDate, setSnapshotDate] = useState<string>(firstDate);
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<AccountRow[] | null>(null);
   const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
@@ -189,9 +197,7 @@ export function NewSnapshotForm({
           label: a.label ?? null,
           taxType: a.taxType,
           ownerPersonId: a.ownerPersonId,
-          // A closed account's balance is always recorded as $0 by the
-          // server (see resolveSnapshotAccountAmounts) — show it that way
-          // here too rather than a stale amount the save won't match.
+          // The server saves a closed account as $0 (resolveSnapshotAccountAmounts).
           amount: isClosedAccount ? "0" : a.amount,
           previousAmount: isClosedAccount ? 0 : parseFloat(a.amount),
           performanceAccountId: a.performanceAccountId ?? null,
@@ -201,16 +207,15 @@ export function NewSnapshotForm({
     );
   }, [latestSnap, perfAccounts]);
 
-  // Once latest snapshot data loads, pre-fill rows (only once). If a local
-  // draft exists for this date AND the date isn't already a saved
-  // snapshot, surface a resume prompt rather than restoring it silently.
+  // Fill the rows once, when the data loads. A local draft for this date is
+  // offered, not restored, unless the date already has a saved snapshot.
   useEffect(() => {
     if (didInit.current || loadingLatest || loadingPerfAccounts) return;
     didInit.current = true;
     setRows(buildInitialRows());
 
-    const dateTaken = (snapshotTotals ?? []).some((s) => s.date === today);
-    const draft = readDraft(today);
+    const dateTaken = (snapshotTotals ?? []).some((s) => s.date === firstDate);
+    const draft = readDraft(firstDate);
     if (draft && draft.rows.length > 0 && !dateTaken) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time init: surface a localStorage draft, same pattern as setRows above
       setPendingDraft(draft);
@@ -220,7 +225,7 @@ export function NewSnapshotForm({
     loadingPerfAccounts,
     buildInitialRows,
     snapshotTotals,
-    today,
+    firstDate,
   ]);
 
   const resumeDraft = useCallback(() => {
@@ -239,8 +244,9 @@ export function NewSnapshotForm({
     setNotes("");
   }, [snapshotDate, buildInitialRows]);
 
-  // Autosave the working state, debounced. Keyed by date so a date change
-  // starts a fresh draft slot.
+  // SimpleFIN knows only today's balances, so an earlier year's date drops its fill.
+  const pastYear = calendarYear(snapshotDate) < calendarYear(today);
+  // Autosave, debounced and keyed by date: a date change starts a new draft.
   useEffect(() => {
     if (!didInit.current || !rows || pendingDraft) return;
     const t = setTimeout(() => {
@@ -250,7 +256,7 @@ export function NewSnapshotForm({
         notes,
         sourceSnapshotId: latestSnap?.snapshot.id ?? null,
         savedAt,
-        rows: rows.map((r) => ({
+        rows: (pastYear ? withoutFill(rows) : rows).map((r) => ({
           performanceAccountId: r.performanceAccountId,
           institution: r.institution,
           accountType: r.accountType,
@@ -259,12 +265,13 @@ export function NewSnapshotForm({
           label: r.label,
           ownerPersonId: r.ownerPersonId,
           amount: r.amount,
+          filled: r.filled,
         })),
       });
       setDraftSavedAt(savedAt);
     }, 800);
     return () => clearTimeout(t);
-  }, [rows, notes, snapshotDate, latestSnap, pendingDraft]);
+  }, [rows, pastYear, notes, snapshotDate, latestSnap, pendingDraft]);
 
   const updateRow = useCallback(
     (key: string, field: keyof AccountRow, value: string | number) => {
@@ -278,10 +285,7 @@ export function NewSnapshotForm({
     [],
   );
 
-  /**
-   * Prefill from SimpleFIN: each linked sub-account's live balance. Amounts
-   * already typed in this form keep the edit.
-   */
+  /** Each linked sub-account's live balance; a typed amount stays. */
   const fillFromSimplefin = () => {
     if (!rows || !suggestions) return;
     const byKey = new Map(suggestions.amounts.map((s) => [s.key, s.amount]));
@@ -306,9 +310,10 @@ export function NewSnapshotForm({
     );
   };
 
+  const currentRows = pastYear ? withoutFill(rows ?? []) : (rows ?? []);
   const handleSave = () => {
     if (!rows) return;
-    const accounts = rows
+    const accounts = currentRows
       .filter((r) => r.institution.trim() !== "")
       .map((r) => ({
         institution: r.institution,
@@ -328,7 +333,6 @@ export function NewSnapshotForm({
     });
   };
 
-  const currentRows = rows ?? [];
   const newTotal = currentRows.reduce(
     (s, r) => s + (parseFloat(r.amount) || 0),
     0,
@@ -340,6 +344,19 @@ export function NewSnapshotForm({
     return (
       <p className="text-muted text-sm">Loading latest snapshot data...</p>
     );
+  }
+
+  const allGroups = groupFormRows(
+    currentRows,
+    perfAccounts ?? [],
+    people ?? [],
+  );
+  // Bucket by institution (order preserved from groupFormRows sort)
+  const byInstitution = new Map<string, typeof allGroups>();
+  for (const g of allGroups) {
+    const arr = byInstitution.get(g.institution) ?? [];
+    arr.push(g);
+    byInstitution.set(g.institution, arr);
   }
 
   return (
@@ -373,7 +390,7 @@ export function NewSnapshotForm({
         </div>
       )}
 
-      {suggestions && suggestions.amounts.length > 0 && (
+      {!pastYear && suggestions && suggestions.amounts.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded bg-blue-50 p-2 text-xs text-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
           <span>
             {filled
@@ -426,215 +443,161 @@ export function NewSnapshotForm({
         </div>
       )}
 
-      {/* Date + notes */}
-      <div className="flex items-end gap-4">
-        <div>
-          <label className="text-muted mb-1 block text-xs font-medium">
-            Snapshot Date
-          </label>
-          <input
-            type="date"
-            value={snapshotDate}
-            onChange={(e) => setSnapshotDate(e.target.value)}
-            className="border-strong rounded border px-2 py-1 text-sm"
-          />
-        </div>
-        <div className="flex-1">
-          <label className="text-muted mb-1 block text-xs font-medium">
-            Notes (optional)
-          </label>
-          <input
-            type="text"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="e.g. Monthly snapshot"
-            className="border-strong w-full rounded border px-2 py-1 text-sm"
-          />
-        </div>
-      </div>
+      {!closing && (
+        <SnapshotDateAndNotes
+          date={snapshotDate}
+          onDate={setSnapshotDate}
+          notes={notes}
+          onNotes={setNotes}
+        />
+      )}
 
       {/* Account rows — grouped by performance account */}
       <div>
-        {(() => {
-          const allGroups = groupFormRows(
-            currentRows,
-            perfAccounts ?? [],
-            people ?? [],
-          );
-          // Bucket by institution (order preserved from groupFormRows sort)
-          const byInstitution = new Map<string, typeof allGroups>();
-          for (const g of allGroups) {
-            const arr = byInstitution.get(g.institution) ?? [];
-            arr.push(g);
-            byInstitution.set(g.institution, arr);
-          }
-          return Array.from(byInstitution.entries()).map(
-            ([institution, instGroups]) => {
-              const instTotal = instGroups.reduce(
-                (s, g) =>
-                  s +
-                  g.rows.reduce((rs, r) => rs + (parseFloat(r.amount) || 0), 0),
-                0,
-              );
-              const instPrev = instGroups.reduce(
-                (s, g) =>
-                  s + g.rows.reduce((rs, r) => rs + r.previousAmount, 0),
-                0,
-              );
-              const instDelta = instTotal - instPrev;
-              return (
-                <div key={institution} className="mb-4 last:mb-0">
-                  {/* Institution header */}
-                  <div className="border-strong flex items-center gap-3 border-b-2 py-1.5">
-                    <span className="text-primary flex-1 text-sm font-bold">
-                      {institution}
+        {Array.from(byInstitution.entries()).map(
+          ([institution, instGroups]) => {
+            const instTotal = instGroups.reduce(
+              (s, g) =>
+                s +
+                g.rows.reduce((rs, r) => rs + (parseFloat(r.amount) || 0), 0),
+              0,
+            );
+            const instPrev = instGroups.reduce(
+              (s, g) => s + g.rows.reduce((rs, r) => rs + r.previousAmount, 0),
+              0,
+            );
+            const instDelta = instTotal - instPrev;
+            return (
+              <div key={institution} className="mb-4 last:mb-0">
+                {/* Institution header */}
+                <div className="border-strong flex items-center gap-3 border-b-2 py-1.5">
+                  <span className="text-primary flex-1 text-sm font-bold">
+                    {institution}
+                  </span>
+                  <span className="text-primary text-sm font-bold tabular-nums">
+                    {formatCurrency(instTotal)}
+                  </span>
+                  {instPrev > 0 && instDelta !== 0 && (
+                    <span
+                      className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${
+                        instDelta > 0 ? "text-green-600" : "text-red-600"
+                      }`}
+                    >
+                      {instDelta > 0 ? (
+                        <TrendingUp className="h-3 w-3 flex-shrink-0" />
+                      ) : (
+                        <TrendingDown className="h-3 w-3 flex-shrink-0" />
+                      )}
+                      {formatCurrency(Math.abs(instDelta))}
                     </span>
-                    <span className="text-primary text-sm font-bold tabular-nums">
-                      {formatCurrency(instTotal)}
-                    </span>
-                    {instPrev > 0 && instDelta !== 0 && (
-                      <span
-                        className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${
-                          instDelta > 0 ? "text-green-600" : "text-red-600"
-                        }`}
-                      >
-                        {instDelta > 0 ? (
-                          <TrendingUp className="h-3 w-3 flex-shrink-0" />
-                        ) : (
-                          <TrendingDown className="h-3 w-3 flex-shrink-0" />
-                        )}
-                        {formatCurrency(Math.abs(instDelta))}
-                      </span>
-                    )}
-                  </div>
-                  {instGroups.map((group) => {
-                    const groupTotal = group.rows.reduce(
-                      (s, r) => s + (parseFloat(r.amount) || 0),
-                      0,
-                    );
-                    const groupPrev = group.rows.reduce(
-                      (s, r) => s + r.previousAmount,
-                      0,
-                    );
-                    const groupDelta = groupTotal - groupPrev;
-                    return (
-                      <div key={group.key} className="mb-2 last:mb-0">
-                        {/* Account sub-header */}
-                        <div className="border-strong flex items-center gap-3 border-b py-1 pl-3">
-                          <span className="text-primary flex-1 text-xs font-semibold">
-                            {group.perfName}
-                          </span>
-                          <span className="text-primary text-xs font-semibold tabular-nums">
-                            {formatCurrency(groupTotal)}
-                          </span>
-                          {groupPrev > 0 && groupDelta !== 0 && (
-                            <span
-                              className={`text-caption inline-flex items-center gap-0.5 font-medium tabular-nums ${
-                                groupDelta > 0
-                                  ? "text-green-600"
-                                  : "text-red-600"
-                              }`}
-                            >
-                              {groupDelta > 0 ? (
-                                <TrendingUp className="h-3 w-3 flex-shrink-0" />
-                              ) : (
-                                <TrendingDown className="h-3 w-3 flex-shrink-0" />
-                              )}
-                              {formatCurrency(Math.abs(groupDelta))}
-                            </span>
-                          )}
-                        </div>
-                        {(() => {
-                          const id = group.rows[0]?.performanceAccountId;
-                          const note =
-                            id != null ? accountNotes.get(id) : undefined;
-                          if (!note || !group.rows.some((r) => r.filled))
-                            return null;
-                          const asOf = note.balanceDate
-                            ? ` as of ${formatDate(note.balanceDate, "medium")}`
-                            : "";
-                          return (
-                            <p
-                              className={`text-caption py-1 pl-6 ${note.split ? "text-amber-700 dark:text-amber-400" : "text-faint"}`}
-                            >
-                              {note.split
-                                ? `SimpleFIN reports one balance for this account (${formatCurrency(note.total)}${asOf}), so it's divided across these parts: ${
-                                    note.newMoney
-                                      ? `${formatCurrency(note.newMoney)} of new contributions placed by your paycheck setup${note.newMoneyEstimated ? " (estimated — this account sends only a balance)" : ""}, then `
-                                      : ""
-                                  }the rest divided by each part's size${suggestions?.snapshotTooOld ? " (your last snapshot is too old to place new contributions from the paycheck setup)" : ""}. Check against your statement.`
-                                : `From SimpleFIN${asOf}.`}
-                            </p>
-                          );
-                        })()}
-                        {/* Sub-rows */}
-                        {group.rows.map((row) => {
-                          const amt = parseFloat(row.amount) || 0;
-                          const delta = amt - row.previousAmount;
-                          const changed =
-                            row.previousAmount > 0 && Math.abs(delta) > 0.005;
-                          return (
-                            <div
-                              key={row.key}
-                              className="border-subtle flex items-center gap-3 border-b py-1.5 pl-6"
-                            >
-                              <span className="text-muted flex-1 text-xs">
-                                {row.subLabel}
-                                {row.isClosedAccount && (
-                                  <span className="text-micro bg-surface-strong text-muted ml-1.5 rounded px-1 py-0.5 font-semibold">
-                                    CLOSED
-                                  </span>
-                                )}
-                              </span>
-                              <div className="flex flex-col items-end gap-0.5">
-                                <div
-                                  className={`border-default flex items-center rounded border focus-within:ring-1 focus-within:ring-blue-500 ${row.isClosedAccount ? "opacity-50" : ""}`}
-                                  title={
-                                    row.isClosedAccount
-                                      ? "This account is closed — its balance is always recorded as $0"
-                                      : undefined
-                                  }
-                                >
-                                  <span className="text-muted pl-1.5 text-xs select-none">
-                                    $
-                                  </span>
-                                  <input
-                                    type="number"
-                                    step="0.01"
-                                    value={row.amount}
-                                    disabled={row.isClosedAccount}
-                                    onChange={(e) =>
-                                      updateRow(
-                                        row.key,
-                                        "amount",
-                                        e.target.value,
-                                      )
-                                    }
-                                    className="text-primary focus-visible:ring-offset-surface-primary w-28 rounded bg-transparent px-1 py-0.5 text-right text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-1 disabled:cursor-not-allowed"
-                                  />
-                                </div>
-                                {row.isClosedAccount ? null : row.previousAmount ===
-                                  0 ? (
-                                  <span className="text-caption bg-surface-sunken text-faint rounded px-1 py-0.5 font-medium">
-                                    new
-                                  </span>
-                                ) : changed ? (
-                                  <span className="text-caption text-faint tabular-nums">
-                                    was {formatCurrency(row.previousAmount)}
-                                  </span>
-                                ) : null}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })}
+                  )}
                 </div>
-              );
-            },
-          );
-        })()}
+                {instGroups.map((group) => {
+                  const groupTotal = group.rows.reduce(
+                    (s, r) => s + (parseFloat(r.amount) || 0),
+                    0,
+                  );
+                  const groupPrev = group.rows.reduce(
+                    (s, r) => s + r.previousAmount,
+                    0,
+                  );
+                  const groupDelta = groupTotal - groupPrev;
+                  const id = group.rows[0]?.performanceAccountId;
+                  const note = id != null ? accountNotes.get(id) : undefined;
+                  return (
+                    <div key={group.key} className="mb-2 last:mb-0">
+                      {/* Account sub-header */}
+                      <div className="border-strong flex items-center gap-3 border-b py-1 pl-3">
+                        <span className="text-primary flex-1 text-xs font-semibold">
+                          {group.perfName}
+                        </span>
+                        <span className="text-primary text-xs font-semibold tabular-nums">
+                          {formatCurrency(groupTotal)}
+                        </span>
+                        {groupPrev > 0 && groupDelta !== 0 && (
+                          <span
+                            className={`text-caption inline-flex items-center gap-0.5 font-medium tabular-nums ${
+                              groupDelta > 0 ? "text-green-600" : "text-red-600"
+                            }`}
+                          >
+                            {groupDelta > 0 ? (
+                              <TrendingUp className="h-3 w-3 flex-shrink-0" />
+                            ) : (
+                              <TrendingDown className="h-3 w-3 flex-shrink-0" />
+                            )}
+                            {formatCurrency(Math.abs(groupDelta))}
+                          </span>
+                        )}
+                      </div>
+                      {note && group.rows.some((r) => r.filled) && (
+                        <SimplefinFillNote
+                          note={note}
+                          snapshotTooOld={suggestions?.snapshotTooOld}
+                        />
+                      )}
+                      {/* Sub-rows */}
+                      {group.rows.map((row) => {
+                        const amt = parseFloat(row.amount) || 0;
+                        const delta = amt - row.previousAmount;
+                        const changed =
+                          row.previousAmount > 0 && Math.abs(delta) > 0.005;
+                        return (
+                          <div
+                            key={row.key}
+                            className="border-subtle flex items-center gap-3 border-b py-1.5 pl-6"
+                          >
+                            <span className="text-muted flex-1 text-xs">
+                              {row.subLabel}
+                              {row.isClosedAccount && (
+                                <span className="text-micro bg-surface-strong text-muted ml-1.5 rounded px-1 py-0.5 font-semibold">
+                                  CLOSED
+                                </span>
+                              )}
+                            </span>
+                            <div className="flex flex-col items-end gap-0.5">
+                              <div
+                                className={`border-default flex items-center rounded border focus-within:ring-1 focus-within:ring-blue-500 ${row.isClosedAccount ? "opacity-50" : ""}`}
+                                title={
+                                  row.isClosedAccount
+                                    ? "This account is closed — its balance is always recorded as $0"
+                                    : undefined
+                                }
+                              >
+                                <span className="text-muted pl-1.5 text-xs select-none">
+                                  $
+                                </span>
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  value={row.amount}
+                                  disabled={row.isClosedAccount}
+                                  onChange={(e) =>
+                                    updateRow(row.key, "amount", e.target.value)
+                                  }
+                                  className="text-primary focus-visible:ring-offset-surface-primary w-28 rounded bg-transparent px-1 py-0.5 text-right text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-1 disabled:cursor-not-allowed"
+                                />
+                              </div>
+                              {row.isClosedAccount ? null : row.previousAmount ===
+                                0 ? (
+                                <span className="text-caption bg-surface-sunken text-faint rounded px-1 py-0.5 font-medium">
+                                  new
+                                </span>
+                              ) : changed ? (
+                                <span className="text-caption text-faint tabular-nums">
+                                  was {formatCurrency(row.previousAmount)}
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          },
+        )}
         {/* Total */}
         <div className="border-strong mt-2 flex items-center gap-3 border-t-2 py-2">
           <span className="flex-1 text-sm font-semibold">Total</span>
@@ -681,7 +644,7 @@ export function NewSnapshotForm({
           onClick={onClose}
           className="text-muted hover:text-primary border-strong rounded border px-3 py-1.5 text-sm"
         >
-          Close
+          {closing ? "Cancel" : "Close"}
         </button>
         <button
           type="button"
@@ -689,7 +652,11 @@ export function NewSnapshotForm({
           disabled={createMutation.isPending || currentRows.length === 0}
           className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {createMutation.isPending ? "Saving..." : "Save Snapshot"}
+          {createMutation.isPending
+            ? "Saving..."
+            : closing
+              ? "Save and continue"
+              : "Save Snapshot"}
         </button>
       </div>
 

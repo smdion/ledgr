@@ -4,11 +4,11 @@ import type {
   ParentCategory,
 } from "@/lib/config/account-types";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
-import { eq, desc, sql, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import { roundToCents, safeDivide, toDecimalColumn } from "@/lib/utils/math";
-import { getSnapshotRows } from "@/server/data/snapshot-rows";
+import { getPreviousRows, getSnapshotRows } from "@/server/data/snapshot-rows";
 import {
   refreshSnapshotYearDerivatives,
   pushSnapshotIfConfigured,
@@ -21,7 +21,7 @@ import {
 } from "@/lib/pure/accounts/portfolio";
 
 export async function createPortfolioSnapshot(
-  ctx: { db: Db },
+  ctx: { db: Db; scope: { today: string } },
   input: {
     snapshotDate: string;
     notes?: string | null;
@@ -38,8 +38,7 @@ export async function createPortfolioSnapshot(
     }[];
   },
 ) {
-  // Friendly pre-check for the `snapshot_date` unique constraint —
-  // the catch below is the authoritative backstop against a race.
+  // A friendly message for a date already taken; the catch below covers a race.
   const existingForDate = await ctx.db
     .select({ id: schema.portfolioSnapshots.id })
     .from(schema.portfolioSnapshots)
@@ -56,6 +55,8 @@ export async function createPortfolioSnapshot(
   // Budget API push happens after (external side effect, not rollback-able).
   const snapshot = await ctx.db
     .transaction(async (tx) => {
+      // Read before the insert, so the snapshot never follows itself.
+      const previousRows = await getPreviousRows(tx, input.snapshotDate);
       const rows = await tx
         .insert(schema.portfolioSnapshots)
         .values({
@@ -95,30 +96,8 @@ export async function createPortfolioSnapshot(
       );
 
       if (resolvedAccounts.length > 0) {
-        // Carry forward isActive from previous snapshot's matching accounts
-        const prevSnapshots = await tx
-          .select({ id: schema.portfolioSnapshots.id })
-          .from(schema.portfolioSnapshots)
-          .where(sql`${schema.portfolioSnapshots.id} != ${snap.id}`)
-          .orderBy(desc(schema.portfolioSnapshots.snapshotDate))
-          .limit(1);
-        let prevInactiveKeys = new Set<string>();
-        if (prevSnapshots.length > 0) {
-          const prevAccounts = await tx
-            .select({
-              performanceAccountId:
-                schema.portfolioAccounts.performanceAccountId,
-              taxType: schema.portfolioAccounts.taxType,
-              subType: schema.portfolioAccounts.subType,
-              ownerPersonId: schema.portfolioAccounts.ownerPersonId,
-              isActive: schema.portfolioAccounts.isActive,
-            })
-            .from(schema.portfolioAccounts)
-            .where(
-              eq(schema.portfolioAccounts.snapshotId, prevSnapshots[0]!.id),
-            );
-          prevInactiveKeys = buildPrevInactiveKeys(prevAccounts);
-        }
+        // Carry forward isActive from the previous matching accounts
+        const prevInactiveKeys = buildPrevInactiveKeys(previousRows);
 
         await tx.insert(schema.portfolioAccounts).values(
           resolvedAccounts.map((a) => ({
@@ -160,8 +139,7 @@ export async function createPortfolioSnapshot(
       return snap;
     })
     .catch((e: unknown) => {
-      // Race backstop for the `snapshot_date` unique constraint —
-      // the pre-check above catches the common case.
+      // Another save took the date after the check above.
       const code =
         e && typeof e === "object" && "code" in e
           ? (e as { code?: string }).code
@@ -176,7 +154,9 @@ export async function createPortfolioSnapshot(
       throw e;
     });
 
-  // Auto-pull portfolio balances from budget API for linked accounts (before push)
+  // The budget app knows today's balances, so a snapshot from an earlier year
+  // neither pulls from it nor pushes to it. Any other pulls first, then pushes.
+  const pastYear = input.snapshotDate.slice(0, 4) < ctx.scope.today.slice(0, 4);
   let apiPullResult: { pulled: number; error?: string } = { pulled: 0 };
   try {
     const {
@@ -185,7 +165,7 @@ export async function createPortfolioSnapshot(
     } = await import("@/lib/budget-api");
     const { getApiAccountBalanceMap: getMapForPull } =
       await import("@/server/services/sync/api-balance-resolution");
-    const activeForPull = await getActiveForPull(ctx.db);
+    const activeForPull = pastYear ? "none" : await getActiveForPull(ctx.db);
     if (activeForPull !== "none") {
       const connForPull = await getConnForPull(ctx.db, activeForPull);
       const pullMappings = (connForPull?.accountMappings ?? []).filter(
@@ -269,14 +249,14 @@ export async function createPortfolioSnapshot(
     };
   }
 
-  // Auto-push to budget API tracking accounts if configured — same
-  // helper the latest-snapshot balance edit uses (mode differs there).
-  const apiSyncResult = await pushSnapshotIfConfigured(ctx.db, {
-    snapshotId: snapshot.id,
-    snapshotDate: input.snapshotDate,
-    mode: "create",
-    asOfDate: new Date(), // after the fetch
-  });
+  const apiSyncResult = pastYear
+    ? { pushed: false, accountsPushed: 0 }
+    : await pushSnapshotIfConfigured(ctx.db, {
+        snapshotId: snapshot.id,
+        snapshotDate: input.snapshotDate,
+        mode: "create",
+        asOfDate: new Date(), // after the fetch
+      });
 
   return { ...snapshot, apiSyncResult, apiPullResult };
 }

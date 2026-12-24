@@ -6,8 +6,7 @@
 import { describe, it, expect } from "vitest";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import pgJournal from "../../drizzle/meta/_journal.json";
-import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 
 const TAG = "0024_v0111_spouse_link";
 const TAGS = pgJournal.entries.map((e) => e.tag);

@@ -4,7 +4,6 @@
  */
 import { sumBy } from "@/lib/utils/math";
 import type { CapPerson, CapRow } from "./contribution-caps.types";
-import type { LimitCoverage } from "./limit-coverage";
 
 /** Every month of the year, as a covered-months mask. */
 export const WHOLE_YEAR = 0xfff;
@@ -13,7 +12,7 @@ export const WHOLE_YEAR = 0xfff;
 export const isAlreadyIn = (r: CapRow) => r.alreadyIn === true;
 
 /** The share of a year's limit for the months in `mask` (bit 0 = January). */
-function monthShare(mask: number): number {
+export function monthShare(mask: number): number {
   let months = 0;
   for (let m = 0; m < 12; m++) if (mask & (1 << m)) months++;
   return months / 12;
@@ -25,7 +24,11 @@ type Size = { base: number; catchup: number };
  *  months; the base at theirs, or for a spouse on a shared family limit (223(b)(5)) at the months
  *  any spouse with HSA rows is covered (both when neither has rows). No coverage variant: as is. */
 export function monthsFor(
-  coverage: Pick<LimitCoverage, "matters" | "sharedFamily" | "pooled">,
+  coverage: {
+    matters: boolean;
+    sharedFamily: boolean;
+    pooled: (personId: number) => boolean;
+  },
   people: readonly CapPerson[],
   byPerson: ReadonlyMap<number, unknown>,
 ) {

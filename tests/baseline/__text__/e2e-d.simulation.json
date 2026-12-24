@@ -5022,6 +5022,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -5236,6 +5237,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -5450,6 +5452,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -5664,6 +5667,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -5878,6 +5882,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -6092,6 +6097,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -6306,6 +6312,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -6520,6 +6527,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -6734,6 +6742,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -6948,6 +6957,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -7162,6 +7172,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -7376,6 +7387,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -7590,6 +7602,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -7804,6 +7817,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -8018,6 +8032,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -8232,6 +8247,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -8446,6 +8462,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -8660,6 +8677,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -8874,6 +8892,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -9088,6 +9107,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -9302,6 +9322,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -9516,6 +9537,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -9730,6 +9752,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -9944,6 +9967,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -10158,6 +10182,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       },
@@ -10372,6 +10397,7 @@
         }
        ],
        "strategyAction": "floor_applied",
+       "unmetNeedBasis": "before_tax",
        "unmetNeedMaterial": true,
        "withdrawalSized": true
       }
@@ -15398,6 +15424,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -15612,6 +15639,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -15826,6 +15854,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -16040,6 +16069,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -16254,6 +16284,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -16468,6 +16499,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -16682,6 +16714,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -16896,6 +16929,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -17110,6 +17144,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -17324,6 +17359,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -17538,6 +17574,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -17752,6 +17789,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -17966,6 +18004,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -18180,6 +18219,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -18394,6 +18434,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -18608,6 +18649,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -18822,6 +18864,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -19036,6 +19079,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -19250,6 +19294,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -19464,6 +19509,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -19678,6 +19724,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -19892,6 +19939,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -20106,6 +20154,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -20320,6 +20369,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -20534,6 +20584,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
@@ -20748,6 +20799,7 @@
        }
       ],
       "strategyAction": "floor_applied",
+      "unmetNeedBasis": "before_tax",
       "unmetNeedMaterial": true,
       "withdrawalSized": true
      }
@@ -20783,21 +20835,26 @@
    "centred": false,
    "classFigures": {
     "published": {
-     "date": "October 31, 2026",
-     "document": "Vanguard's forecasts of asset class performance",
-     "note": "They assume 2.0% inflation; your plan keeps its own rate. How the classes move together is Ledgr's own estimate.",
-     "product": "30-year forecasts (Vanguard Capital Markets Model)",
-     "publisher": "Vanguard",
-     "url": "https://corporate.vanguard.com/content/corporatesite/us/en/corp/vemo/vemo-return-forecasts.html"
+     "document": "Ledgr's own calculation from public market data",
+     "note": "Growth above inflation; your plan's inflation goes on top.",
+     "product": "market history, 1961 to 2026",
+     "publisher": "Ledgr"
     }
+   },
+   "correlationSources": {
+    "estimate": false,
+    "history": "1961 to 2026"
    },
    "hasAssetClassOverrides": false,
    "preset": "default",
    "presetDescription": "Balanced glide path: a mix of asset classes by age.",
    "presetLabel": "Balanced",
+   "returns": {
+    "source": "history"
+   },
    "spendingRaiseSet": false,
    "taxMode": "advanced",
-   "whyResultsDiffer": "The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 5.9%, from Vanguard's forecasts.",
+   "whyResultsDiffer": "The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 3.8%, from market history. Both include inflation.",
    "withdrawalStrategy": "endowment"
   }
  }

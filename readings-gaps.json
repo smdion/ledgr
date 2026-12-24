@@ -2,14 +2,9 @@
   "otherQueries": [],
   "gaps": [
     {
-      "topic": "lifetimeIncomeStability",
-      "page": "Retirement",
-      "headline": "Lifetime Stability"
-    },
-    {
       "topic": "budgetStability",
       "page": "Retirement",
-      "headline": "Budget stability"
+      "headline": "Lifetime Stability"
     },
     {
       "topic": "peakBalance",

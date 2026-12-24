@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { SourceLinks } from "./source-links";
 import { TaxDataUpdates } from "./tax-data-updates";
+import { useToday } from "@/lib/hooks/use-today";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
@@ -51,6 +52,7 @@ export const OLD_TAX_TAB_KEYS: readonly string[] = [
 ];
 
 export function TaxDataSettings() {
+  const thisYear = useToday().getFullYear();
   const user = useUser();
   const { data: sectionSources } =
     trpc.settings.taxData.listSectionSources.useQuery();
@@ -99,7 +101,7 @@ export function TaxDataSettings() {
 
   const [persistedYear, setPersistedYear] = usePersistedSetting<number>(
     SK_SETTINGS_TAX_DATA_YEAR,
-    new Date().getFullYear(),
+    thisYear,
   );
   // Clamp: a persisted year missing from the union (e.g. its last row was
   // deleted) falls back to the newest year in it.
@@ -160,9 +162,7 @@ export function TaxDataSettings() {
               ariaLabel="Tax data year"
               onAddYearClick={() => {
                 setShowAddYear(!showAddYear);
-                setNewYear(
-                  String((unionYears[0] ?? new Date().getFullYear()) + 1),
-                );
+                setNewYear(String((unionYears[0] ?? thisYear) + 1));
               }}
               coverage={coverage}
             />

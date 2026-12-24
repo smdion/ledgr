@@ -204,16 +204,58 @@ describe("the paycheck reading equals the pages", () => {
     ).toEqual([]);
   });
 
-  it("says when a person's contributions aren't counted for want of an active job", async () => {
+  // An IRA needs pay: a spouse's on a joint return counts (IRC 219(c)); a household with none has no room.
+  it.each([
+    { who: "a working spouse", spouseWorks: true, employee: 3000 },
+    { who: "no pay in the household", spouseWorks: false, employee: 0 },
+  ])("with no current job, sends a person's own IRA: $who", async (c) => {
     const t = await createTestCaller();
     cleanups.push(t.cleanup);
     const alex = await seedPerson(t.db, "Alex", "1985-03-01");
-    seedContributionAccount(t.db, { personId: alex, accountType: "ira" });
+    if (c.spouseWorks) seedJob(t.db, alex, { annualSalary: "90000" });
+    const sam = await seedPerson(t.db, "Sam", "1987-08-01");
+    const ira = seedContributionAccount(t.db, {
+      personId: sam,
+      jobId: null,
+      accountType: "ira",
+    });
+    const value = seedContributionProfile(t.db, {
+      contributionActiveFields: {
+        contributionAccounts: {
+          [String(ira)]: {
+            contributionMethod: "fixed_annual",
+            contributionValue: "3000",
+          },
+        },
+      },
+    });
+    t.db
+      .insert(schema.appSettings)
+      .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value })
+      .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
+      .run();
+    t.db
+      .insert(schema.appSettings)
+      .values({ key: SK_TAX_FILING_STATUS, value: "MFJ" })
+      .run();
     const reading = await t.caller.projection.readings.getPaycheck();
     expect(reading.contributions.people).toMatchObject([
-      { personId: alex, status: "noActiveJob", accounts: [] },
+      { personId: alex, status: c.spouseWorks ? "counted" : "noActiveJob" },
+      {
+        personId: sam,
+        status: "counted",
+        accounts: [{ employee: c.employee }],
+      },
     ]);
-    const envelope = await envelopeOfReading(reading);
+  });
+
+  it("says a person with no current job and no contribution of their own has none counted", async () => {
+    const t = await createTestCaller();
+    cleanups.push(t.cleanup);
+    await seedPerson(t.db, "Alex", "1985-03-01");
+    const envelope = await envelopeOfReading(
+      await t.caller.projection.readings.getPaycheck(),
+    );
     expect(sent(envelope, "contributionsCounted")).toEqual([
       { of: ["Alex"], value: false },
     ]);

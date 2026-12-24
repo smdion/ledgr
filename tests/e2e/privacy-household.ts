@@ -8,10 +8,13 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
 
 /**
- * One invented household for the privacy spec, so CI's empty database has
- * amounts to hide (a page with no amounts passes a leak scan trivially):
- * one person, a job, a 401k with a balance, a budget, retirement settings
- * and a return rate, enough for the Retirement page's projection and full report.
+ * One invented household, so CI's empty database has amounts for the privacy
+ * spec to hide (a page with no amounts passes a leak scan trivially) and for
+ * the budget, savings, paycheck and dashboard specs to check: one person, a
+ * job, a 401k with a balance, cash, a budget, a savings fund, retirement
+ * settings and a return rate, enough for the Retirement page's projection
+ * and full report. Those specs work their figures out from the amounts here:
+ * change one and its spec's sums change too.
  *
  * Written straight into the SQLite file: CI's E2E server runs DEMO_ONLY,
  * which refuses every write procedure over HTTP. The rows are the ones the
@@ -39,9 +42,12 @@ export function seedPrivacyHousehold(sqlitePath: string): void {
   }
 }
 
-/** The same, into an open connection (one transaction). */
+/** The same, into an open connection. One transaction, locked from its first
+ *  read: two spec files can seed at once, and the second finds the first's. */
 export function seedPrivacyHouseholdInto(sqlite: Database.Database): void {
-  drizzle(sqlite, { schema }).transaction((tx) => seed(tx));
+  drizzle(sqlite, { schema }).transaction((tx) => seed(tx), {
+    behavior: "immediate",
+  });
 }
 
 function setting(db: Db, key: string): string | undefined {
@@ -171,7 +177,6 @@ function seed(db: Db): void {
       profileId: profile.id,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      withdrawalRate: "0.04",
       filingStatus: "Single",
     })
     .run();
@@ -211,6 +216,24 @@ function seed(db: Db): void {
       .run(),
   );
 
+  // A fund part way to its target, with money going in each month.
+  const fund = db
+    .insert(schema.savingsGoals)
+    .values({ name: "Car fund", targetAmount: "6000" })
+    .returning()
+    .get();
+  db.insert(schema.savingsMonthly)
+    .values({ goalId: fund.id, monthDate: "2026-03-01", balance: "1500" })
+    .run();
+  db.insert(schema.savingsGoalProfileAllocations)
+    .values({
+      goalId: fund.id,
+      budgetProfileId: budget.id,
+      monthlyContribution: "250",
+    })
+    .run();
+
+  upsertSetting(db, "current_cash", 12000);
   upsertSetting(db, "active_retirement_profile_id", profile.id);
   upsertSetting(db, "onboarding_completed", true);
 }

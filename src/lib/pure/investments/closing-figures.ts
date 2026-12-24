@@ -1,0 +1,44 @@
+/** What a year is closed with: its gross income, and the snapshot its tax split is read from. */
+import { calendarYear } from "@/lib/utils/date";
+import { sumBy } from "@/lib/utils/math";
+import { nearestToYearEnd } from "./finalize-year";
+
+/** The gross income a year closes with unless someone types another: the total of `yearGrossIncome`'s
+ *  people, or null (not known) while anyone who worked that year has no pay for it, or nobody has
+ *  any. `known` and `missing` name who is in it and who isn't. */
+export function closingIncome<P extends { id: number; name: string }>(
+  perPerson: readonly {
+    person: P;
+    income: { salary: number; bonus: number; recorded: boolean } | null;
+  }[],
+  worked: (person: P) => boolean,
+) {
+  const known = perPerson.flatMap(({ person, income }) =>
+    income?.recorded
+      ? [{ name: person.name, amount: income.salary + income.bonus }]
+      : [],
+  );
+  const missing = perPerson
+    .filter(({ person, income }) => !income?.recorded && worked(person))
+    .map(({ person }) => person.name);
+  const estimate =
+    known.length > 0 && missing.length === 0
+      ? sumBy(known, (pay) => pay.amount)
+      : null;
+  return { estimate, known, missing };
+}
+
+/** The snapshot a closed year's tax split is read from: the year's own last one, else of the two
+ *  bracketing Dec 31 the nearer. */
+export function yearEndSnapshot<T extends { snapshotDate: string }>(
+  yearEndDate: string,
+  onOrBefore: T | undefined,
+  onOrAfter: T | undefined,
+): T | undefined {
+  const ownYear =
+    onOrBefore &&
+    calendarYear(onOrBefore.snapshotDate) === calendarYear(yearEndDate);
+  return ownYear
+    ? onOrBefore
+    : nearestToYearEnd(yearEndDate, [onOrBefore, onOrAfter])[0];
+}

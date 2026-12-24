@@ -19,5 +19,5 @@ export default async function BudgetPage({
   const profileTab = PROFILE_TABS.find((t) => t.key === tab);
   if (profileTab) redirect(profilesHref(profileTab.key));
 
-  return <BudgetContent section="budget" />;
+  return <BudgetContent />;
 }

@@ -20,26 +20,22 @@ function typedRate(draft: string | undefined, shown: number) {
   return { rate: rateNumberToStore(percent), changed };
 }
 
-/** The saved changes after Apply: each class keeps what it had saved, and takes what was typed.
- *  A typed return is the compounded one, so it replaces a saved average return. */
-export function appliedOverrides(
+/** What Apply sends: only the classes and figures typed, which the save adds to what is stored.
+ *  A typed return is the compounded one. */
+export function typedChanges(
   classes: readonly ShownClass[],
-  saved: readonly AssetClassOverride[],
   returns: Drafts,
   vols: Drafts,
 ): AssetClassOverride[] {
   return classes.flatMap((ac) => {
-    const had = saved.find((o) => o.id === ac.id);
     const typedReturn = typedRate(returns[ac.id], ac.compoundedReturn);
     const typedVol = typedRate(vols[ac.id], ac.stdDev);
-    const next: AssetClassOverride = { ...had, id: ac.id };
+    const change: AssetClassOverride = { id: ac.id };
     // A new volatility can move a return stored as an average, so a return typed with it is saved
     // even when it is the one shown.
-    if (typedReturn && (typedReturn.changed || typedVol?.changed)) {
-      delete next.meanReturn;
-      next.compoundedReturn = typedReturn.rate;
-    }
-    if (typedVol?.changed) next.stdDev = typedVol.rate;
-    return Object.keys(next).length > 1 ? [next] : [];
+    if (typedReturn && (typedReturn.changed || typedVol?.changed))
+      change.compoundedReturn = typedReturn.rate;
+    if (typedVol?.changed) change.stdDev = typedVol.rate;
+    return Object.keys(change).length > 1 ? [change] : [];
   });
 }

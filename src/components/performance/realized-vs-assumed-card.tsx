@@ -12,10 +12,12 @@ import { formatPercent } from "@/lib/utils/format";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { realizedVsAssumed } from "@/lib/pure/investments/realized-vs-assumed";
 import { calendarYear } from "@/lib/utils/date";
+import { useToday } from "@/lib/hooks/use-today";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { useActiveGrowthModel } from "@/lib/hooks/use-active-growth-model";
 
 export function RealizedVsAssumedCard() {
+  const today = useToday();
   const { data: perf } = trpc.performance.computeSummary.useQuery();
   const { data: model } = useActiveGrowthModel();
   const { data: people } = trpc.people.list.useQuery();
@@ -30,7 +32,7 @@ export function RealizedVsAssumedCard() {
       .map((r) => ({ ...r, returnPct: r.annualReturnPct })),
     primaryYear > 1900 ? primaryYear : null,
     rates.map((r) => ({ age: r.age, rate: Number(r.rate) })),
-    new Date().getFullYear(),
+    today.getFullYear(),
   );
   if (rows.length === 0 || realizedAnnual === null || assumedAnnual === null)
     return null;

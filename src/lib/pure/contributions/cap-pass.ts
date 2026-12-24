@@ -12,19 +12,18 @@ import {
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { sumBy } from "@/lib/utils/math";
 import { jobPay, planFields } from "./annual-additions";
-import type { JobRef, ContributionRow } from "./contribution-rows";
+import type { ContributionRow } from "./contribution-rows";
 import {
-  type CapJobPay,
   type CapPassPerson,
+  type RowChecks,
   rowAmountsOverChecks,
 } from "./this-year-amounts";
 import { matchWithCuts, rowYearMoney } from "./year-money";
+import { rowRooms } from "./row-room";
 
 export type CappedRowFields = CapPassed;
 
-export type CapPassContext = {
-  activeJobs: readonly JobRef[];
-  jobSalaries: readonly CapJobPay[];
+export type CapPassContext = RowChecks & {
   people: readonly CapPassPerson[];
   limits: Record<string, number>;
   filingStatus: string;
@@ -33,10 +32,7 @@ export type CapPassContext = {
 
 /** What the pass needs from the household, the same for every row set in a request (this tax
  *  year) whichever profile's pay applies; CapRequestHousehold adds its date (capForRequest). */
-export type CapPassHousehold = Omit<
-  CapPassContext,
-  "activeJobs" | "jobSalaries"
->;
+export type CapPassHousehold = Omit<CapPassContext, keyof RowChecks>;
 export type CapRequestHousehold = CapPassHousehold & { asOf: Date };
 
 /** The fields of an effective row the pass reads (DB, profile, sandbox, engine rows). */
@@ -102,11 +98,7 @@ export function capPassWithYearMoney<R extends CapPassRow>(
     return r as R;
   });
   const passRows = configured.map(asContributionRow);
-  const amounts = rowAmountsOverChecks(
-    passRows,
-    ctx.activeJobs,
-    ctx.jobSalaries,
-  );
+  const amounts = rowAmountsOverChecks(passRows, ctx);
   const { annualById } = amounts;
   const matchCut = matchWithCuts(passRows, amounts, ctx.limits, () => null);
   const matchAt = (scaled: ReadonlySet<number>, factor: number) =>
@@ -147,16 +139,17 @@ export function capPassWithYearMoney<R extends CapPassRow>(
     },
   );
 
-  // A row's own most: the person's room in the group less their other rows there as configured.
-  const groupKey = (c: R) =>
-    `${c.personId ?? "joint"}:${getLimitGroup(c.accountType)}`;
-  const configuredByGroup = new Map<string, number>();
-  for (const c of configured)
-    if (getLimitGroup(c.accountType))
-      configuredByGroup.set(
-        groupKey(c),
-        (configuredByGroup.get(groupKey(c)) ?? 0) + byRow.get(c.id)!.annual,
-      );
+  // A row's room: one unit of its value is linear money this year (rowAmountsOverChecks).
+  const units = rowAmountsOverChecks(
+    passRows.map((r) => ({ ...r, contributionValue: 1 })),
+    ctx,
+  ).annualById;
+  const roomOf = rowRooms(
+    configured,
+    byRow,
+    (id) => units.get(id)!,
+    (c) => planFields(c.jobId, ctx.jobSalaries).alreadyIn === true,
+  );
   const limited = new Set(
     configured.filter((c) => getLimitGroup(c.accountType)).map((c) => c.id),
   );
@@ -165,19 +158,13 @@ export function capPassWithYearMoney<R extends CapPassRow>(
   const capped = configured.map((c): R & CappedRowFields => {
     const cap = byRow.get(c.id)!;
     if (!getLimitGroup(c.accountType)) return { ...c, capPassed: true };
-    const value = Number(c.contributionValue ?? 0);
-    const others = configuredByGroup.get(groupKey(c))! - cap.annual;
-    const rowMost =
-      cap.maxEmployee === null ? null : Math.max(0, cap.maxEmployee - others);
     return {
       ...c,
       capPassed: true,
       cap,
       payThisYear: amounts.salaryById.get(c.id)!,
-      cappedValue: value * keptShare(cap),
-      ...(rowMost !== null && { othersInGroup: others }),
-      ...(rowMost !== null &&
-        cap.annual > 0 && { maxValue: (value * rowMost) / cap.annual }),
+      cappedValue: Number(c.contributionValue ?? 0) * keptShare(cap),
+      ...roomOf(c),
     };
   });
   const yearMoney = () =>

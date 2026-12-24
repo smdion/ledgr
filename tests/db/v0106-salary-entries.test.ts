@@ -24,7 +24,7 @@ import {
 } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { salaryEntrySchema } from "@/lib/db/shapes/json-schemas";
-import pgJournal from "../../drizzle/meta/_journal.json";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import { SETTLED_MARKER } from "./filing-status-cases";
 import {

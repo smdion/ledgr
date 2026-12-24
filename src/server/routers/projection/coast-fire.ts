@@ -44,7 +44,7 @@ export const coastFireRouter = createTRPCRouter({
     .use(expensiveRateLimitMiddleware)
     .input(
       coastFireInputSchema.extend({
-        /** Bypass the projection cache and force a fresh search — the explicit "Re-run" action, not the default query path. */
+        /** Run the search again, past its cached answer and each age's cached run: the card's own Run button. */
         forceRefresh: z.boolean().optional(),
         /** Read-only cache peek — never runs the (expensive) binary search, just returns a cache hit or a null result. */
         peekOnly: z.boolean().optional(),

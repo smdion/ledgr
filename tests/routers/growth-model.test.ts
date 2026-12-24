@@ -81,7 +81,7 @@ describe("growth model", () => {
     const preset = (key: string) =>
       db
         .insert(sqlite.simulationPresets)
-        .values({ key, label: key, defaultTrials: 1000 })
+        .values({ key, label: key })
         .returning()
         .get().id;
     moderate = preset("default");

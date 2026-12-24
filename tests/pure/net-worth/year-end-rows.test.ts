@@ -91,7 +91,7 @@ function performance() {
 }
 
 describe("homeFiguresByYear", () => {
-  it("accumulates home improvements through each year and sums property taxes", () => {
+  it("accumulates home improvements through each year and reads each year's property tax", () => {
     const { homeImprovementsCumulativeByYear, propTaxByYear } =
       homeFiguresByYear(
         [
@@ -100,8 +100,8 @@ describe("homeFiguresByYear", () => {
         ],
         [{ yearEndDate: "2024-12-31" }],
         [
-          { year: 2024, taxAmount: "100" },
-          { year: 2024, taxAmount: "50" },
+          { year: 2023, taxAmount: "100" },
+          { year: 2024, taxAmount: "150" },
         ],
       );
     expect([...homeImprovementsCumulativeByYear]).toEqual([
@@ -109,7 +109,10 @@ describe("homeFiguresByYear", () => {
       [2024, 1000],
       [2025, 1500],
     ]);
-    expect(propTaxByYear.get(2024)).toBe(150);
+    expect([...propTaxByYear]).toEqual([
+      [2023, 100],
+      [2024, 150],
+    ]);
   });
 });
 
@@ -126,12 +129,23 @@ describe("yearEndPerformance", () => {
     ]);
   });
 
-  it("takes a finalized year's categories from its annual rows, an open year's from its accounts", () => {
+  it("takes each finalized category from its annual row, every other one from its accounts", () => {
     const { perfByCategoryByYear } = performance();
-    expect(Object.keys(perfByCategoryByYear.get(2024)!)).toEqual(["401k/IRA"]);
+    expect(Object.keys(perfByCategoryByYear.get(2024)!)).toEqual([
+      "401k/IRA",
+      "Brokerage",
+    ]);
     expect(perfByCategoryByYear.get(2024)!["401k/IRA"]!.endingBalance).toBe(
       999,
     );
+    expect(perfByCategoryByYear.get(2024)!.Brokerage).toEqual({
+      endingBalance: 500,
+      contributions: 0,
+      employerMatch: 0,
+      gainLoss: 20,
+      distributions: 0,
+      employerMatchDiscount: 0,
+    });
     expect(perfByCategoryByYear.get(2025)!["401k/IRA"]).toMatchObject({
       endingBalance: 1100,
       gainLoss: 100,
@@ -252,7 +266,10 @@ describe("storedYearEndRows", () => {
     });
     // The by-category and by-parent-category maps share a type: each
     // keeps its own keys.
-    expect(Object.keys(row!.performanceByCategory)).toEqual(["401k/IRA"]);
+    expect(Object.keys(row!.performanceByCategory)).toEqual([
+      "401k/IRA",
+      "Brokerage",
+    ]);
     expect(Object.keys(row!.performanceByParentCategory).sort()).toEqual([
       "Portfolio",
       "Retirement",

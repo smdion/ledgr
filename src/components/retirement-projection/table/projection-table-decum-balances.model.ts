@@ -80,6 +80,10 @@ export function totalWithdrawalTooltip(
   const rmdShortfallAmount = dyr.rmdShortfallAmount ?? 0;
   const rmdExcessAmount = dyr.rmdExcessAmount ?? 0;
   const rmdSatisfied = rmdShortfallAmount <= 0;
+  const part = (amount: number | undefined) =>
+    amount !== undefined && amount > 0
+      ? deflate(amount, yearRow.year)
+      : undefined;
   return renderTooltip({
     kind: "money",
     header: "Total Withdrawals",
@@ -88,14 +92,9 @@ export function totalWithdrawalTooltip(
     shortfall: dyr.unmetNeedMaterial
       ? {
           amount: deflate(dyr.unmetNeed ?? 0, yearRow.year),
-          nonRetirementAmount:
-            (dyr.nonRetirementShortfall ?? 0) > 0
-              ? deflate(dyr.nonRetirementShortfall!, yearRow.year)
-              : undefined,
-          penaltyAvoidedAmount:
-            (dyr.penaltyAvoidedShortfall ?? 0) > 0
-              ? deflate(dyr.penaltyAvoidedShortfall!, yearRow.year)
-              : undefined,
+          basis: dyr.unmetNeedBasis,
+          nonRetirementAmount: part(dyr.nonRetirementShortfall),
+          penaltyAvoidedAmount: part(dyr.penaltyAvoidedShortfall),
         }
       : undefined,
     rmd: hasRmd

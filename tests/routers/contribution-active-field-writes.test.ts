@@ -129,6 +129,7 @@ describe("contribution active-field writers on data this version can't read", ()
         rawDb,
         [{ ...edit, contributionProfileId: profileId }],
         async () => {},
+        new Date(),
       );
       expect(stored()).toEqual(JSON.parse(raw));
     }),

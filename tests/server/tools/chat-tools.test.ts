@@ -65,7 +65,7 @@ const session = createViewerSessionWithPermissions(["portfolio"]);
 async function household() {
   const { db, rawDb, cleanup } = await createTestCaller(session);
   cleanups.push(cleanup);
-  const ctx: Context = { db: rawDb, session, demoSchema: null };
+  const ctx: Context = { db: rawDb, session, source: { kind: "household" } };
   return { db, ctx };
 }
 
@@ -139,7 +139,11 @@ describe("the chat's tools", () => {
     const opened = await createTestCaller(session);
     cleanups.push(opened.cleanup);
     await investor(opened.db);
-    const ctx: Context = { db: opened.rawDb, session, demoSchema: null };
+    const ctx: Context = {
+      db: opened.rawDb,
+      session,
+      source: { kind: "household" },
+    };
     const [outcome] = await chatTools.run(ctx, [
       { name: "asset_mix", input: {} },
     ]);
@@ -210,7 +214,7 @@ describe("the chat's tools", () => {
       value: 0.06,
     });
     expect(figureOf(settings, "planSettings.strategy")).toMatchObject({
-      display: "Fixed Real",
+      display: "Fixed",
     });
     // The Spending raise never reads as a second inflation rate.
     expect(text).not.toMatch(

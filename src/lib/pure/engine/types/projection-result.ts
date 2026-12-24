@@ -6,6 +6,7 @@ import type { OwnerRmd, WorkingYearRmd } from "./rmd";
 import type { EarnerPaychecks } from "../../paycheck/paycheck.types";
 import type { IrsLimitYears } from "../../tax/stored-tax-year";
 import type { AccountCategory } from "@/lib/config/account-types";
+import type { ProjectionNote } from "@/lib/config/projection-notes";
 import type {
   TaxBuckets,
   AccountBalances,
@@ -332,7 +333,7 @@ export type EngineAccumulationYear = YearRowBase & {
   /** The annualized return rate (compound-derived from partial-year return for year 0, otherwise same as returnRate). */
   annualizedReturnRate: number;
   /** Per-year warnings (cap hits, overflow, redistribution). */
-  warnings: string[];
+  warnings: ProjectionNote[];
 };
 
 /** Year projection for the decumulation phase (post-retirement). */
@@ -413,9 +414,10 @@ export type EngineDecumulationYear = YearRowBase & {
    *  untouched (`freeDrawCapacities`). bracket_filling only; undefined otherwise. */
   rothBasisCapacity?: number;
   brokerageZeroLtcgCapacity?: number;
-  /** The need (`withdrawalSized`: gross; money gone, nothing drawn: the due, `withYearFunding`)
-   *  less delivered, plus unpaid IRMAA; never routing's gross shortfall. Counts penalty-avoided need. */
+  /** Need less delivered plus unpaid IRMAA (`withYearFunding`: the due); counts penalty-avoided need,
+   *  never routing's gross shortfall. Basis: before tax if a withdrawal-sized draw fell short. */
   unmetNeed?: number;
+  unmetNeedBasis?: "before_tax" | "after_tax";
   /** The one material-shortfall verdict (`unmetNeed` can hold rounding residue); UI alerts on it. */
   unmetNeedMaterial?: boolean;
   /** `unmetNeed` less a gross-up-off year's by-design tax and penalty; unset in a `withYearFunding` year. */
@@ -431,8 +433,8 @@ export type EngineDecumulationYear = YearRowBase & {
   /** Early-withdrawal penalty charged this year; nonzero only when penalized money was drawn.
    *  Not in `taxCost` (`ComputeTaxFromSlotsResult`). */
   penaltyCost?: number;
-  /** What the withdrawals delivered to spend after tax and penalty (totalWithdrawal − taxCost −
-   *  penaltyCost); compare with `afterTaxNeed`. */
+  /** What the withdrawals delivered to spend (totalWithdrawal − taxCost − penaltyCost, less what
+   *  they paid of a one-time expense); compare with `afterTaxNeed`. */
   deliveredAfterTax?: number;
   /** Retirement money (HSA aside) still locked by early-withdrawal rules and not opted into a
    *  penalized draw. Undefined without per-account tracking. */
@@ -496,18 +498,15 @@ export type EngineDecumulationYear = YearRowBase & {
   rothConversionAmount: number;
   /** All the tax the conversion adds (its gains tax and NIIT too), paid from Retirement brokerage. */
   rothConversionTaxCost: number;
-  /** True when the `irmaaAwareRothConversions` clamp reduced this year's conversion; undefined
-   *  otherwise. No numeric field changes. */
+  /** True when the `irmaaAwareRothConversions` clamp cut this year's conversion; else undefined. */
   rothConversionIrmaaCapped?: boolean;
   // --- Spending strategy fields ---
   /** Strategy action taken this year (e.g. 'increase', 'decrease', 'skip_inflation', 'floor_applied'). */
   strategyAction: string | null;
-  // --- NIIT (Net Investment Income Tax, 3.8% surtax) ---
   /** The year's NIIT (3.8% × min(gains, MAGI − threshold)), in `taxCost` + `rothConversionTaxCost`. */
   niitAmount: number;
   // --- IRMAA fields ---
-  /** Annual IRMAA surcharge, for everyone 65+ together (already multiplied
-   *  by that count). 0 below tier 1, or with no filing status (Simple mode). */
+  /** The IRMAA surcharge for everyone 65+ (times that count); 0 below tier 1 or with no filing status. */
   irmaaCost: number;
   /** What of `irmaaCost` is charged on top of the budget (a part the year can't pay is in `unmetNeed`); absent when none. */
   irmaaPaid?: number;
@@ -517,8 +516,10 @@ export type EngineDecumulationYear = YearRowBase & {
   acaSubsidyPreserved: boolean;
   /** MAGI headroom below ACA cliff ($0 if not applicable). */
   acaMagiHeadroom: number;
+  /** The year's savings goals, drawn from Portfolio money (`retiredGoalDraws`); absent with none. */
+  brokerageGoalWithdrawals?: BrokerageGoalDraw[];
   /** Per-year notes (cap hits, RMDs, ACA); never the year's unmet need (`unmetNeed`). */
-  warnings: string[];
+  warnings: ProjectionNote[];
 };
 
 /** A single year in the engine projection — either accumulation or decumulation. */
@@ -533,9 +534,8 @@ export type ProjectionResult = RunAccountFacts & {
   firstOverflowYear: number | null;
   firstOverflowAge: number | null;
   firstOverflowAmount: number | null;
-  /** The first year retirement money runs out (retirementBalance < $1;
-   *  null if it never does). A balance fact — unmet spending while money
-   *  remains is a shortfall, not depletion. */
+  /** The first year retirement money runs out (retirementBalance < $1; null if it never does). A
+   *  balance fact: unmet spending while money remains is a shortfall, not depletion. */
   retirementDepletionYear: number | null;
   retirementDepletionAge: number | null;
   /** The first spending year's withdrawal before tax, as a yearly rate, in that year's
@@ -555,5 +555,5 @@ export type ProjectionResult = RunAccountFacts & {
   }[];
   undrawnBrokerageWithdrawals?: PlannedBrokerageWithdrawal[]; // no working year
   unchargedOneTimeExpenses?: UnchargedOneTimeExpense[];
-  warnings: string[];
+  warnings: ProjectionNote[];
 };

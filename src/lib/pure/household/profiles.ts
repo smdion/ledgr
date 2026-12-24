@@ -3,7 +3,11 @@
  * No DB or I/O dependency.
  */
 
-import { localMidnight, parseLocalDateOnly } from "@/lib/utils/date";
+import {
+  calendarYear,
+  localMidnight,
+  parseLocalDateOnly,
+} from "@/lib/utils/date";
 
 // --- Profile deletion guards ---
 
@@ -165,6 +169,31 @@ export function findActiveJob<T extends JobLike & { id: number }>(
     .sort(startedFirst)[0];
 }
 
+/** Whether a person held a job on any day of `year`, going by its dates; never a speculative one. */
+export function workedInYear(
+  jobs: readonly JobLike[],
+  personId: number,
+  year: number,
+): boolean {
+  return jobs.some(
+    (job) =>
+      job.personId === personId &&
+      !job.isSpeculative &&
+      calendarYear(job.startDate) <= year &&
+      (job.endDate === null || calendarYear(job.endDate) >= year),
+  );
+}
+
+/** Each person's one counted job on `asOf` (findActiveJob), the one started first leading. */
+export function countedJobs<T extends JobLike & { id: number }>(
+  jobs: readonly T[],
+  asOf: Date,
+): T[] {
+  return filterActiveJobs(jobs, asOf).filter(
+    (job) => findActiveJob(jobs, job.personId, asOf)?.id === job.id,
+  );
+}
+
 /** A job's What-If tweak: the person's current job's only (findActiveJob, as Paycheck reads it);
  *  every other job keeps its Salary Profile pay. */
 export function whatIfForJob<T extends JobLike & { id: number }, W>(
@@ -179,7 +208,7 @@ export function whatIfForJob<T extends JobLike & { id: number }, W>(
 }
 
 /** Employers of a person's current jobs beside the one picked (findActiveJob):
- *  only that one is counted; empty when it is their only current job. */
+ *  Paycheck shows only that one; empty when it is their only current job. */
 export function otherCurrentJobs<T extends JobLike & { employerName: string }>(
   jobs: readonly T[],
   picked: T,

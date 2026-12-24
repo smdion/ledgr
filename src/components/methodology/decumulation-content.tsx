@@ -151,19 +151,19 @@ export function DecumulationMethodologyContent() {
 
         <div className="mb-3 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
           <strong>Why do dynamic strategies often last longer?</strong> Fixed
-          Real has no feedback loop — if the portfolio drops 40%, the withdrawal
-          stays the same dollar amount, which can deplete it. Dynamic strategies
-          automatically reduce spending when the portfolio drops. The trade-off:
-          your annual spending will vary year to year instead of being perfectly
-          predictable. {STRATEGY_LASTING_NOTE}
+          has no feedback loop — if the portfolio drops 40%, the withdrawal
+          stays the same dollar amount, which can deplete it. Most dynamic
+          strategies spend less after a drop. Forgo Inflation After Loss only
+          skips a raise, and Spending Decline ignores the market. The trade-off:
+          your spending varies from year to year. {STRATEGY_LASTING_NOTE}
         </div>
 
         <ul className="list-disc space-y-3 pl-5">
           <li>
-            <strong>Fixed Real (SWR ~3.9%)</strong> — year 1 spends the
-            Retirement budget; each year after grows it by the Spending raise,
-            in dollars, whatever the market does. No feedback loop — spending
-            never changes based on how the portfolio is doing.
+            <strong>Fixed (SWR ~3.9%)</strong> — year 1 spends the Retirement
+            budget; each year after grows it by the Spending raise, in dollars,
+            whatever the market does. No feedback loop — spending never changes
+            based on how the portfolio is doing.
             <br />
             <span className="text-faint text-label">
               Best for: retirees who need perfectly predictable income and are
@@ -173,8 +173,8 @@ export function DecumulationMethodologyContent() {
           </li>
           <li>
             <strong>Forgo Inflation After Loss (SWR ~4.4%)</strong> — identical
-            to Fixed Real, except the annual inflation adjustment is skipped in
-            any year following a negative portfolio return. A minimal feedback
+            to Fixed, except the annual inflation adjustment is skipped in any
+            year following a negative portfolio return. A minimal feedback
             mechanism — spending doesn&apos;t increase after bad years, giving
             the portfolio time to recover.
             <br />
@@ -188,9 +188,9 @@ export function DecumulationMethodologyContent() {
             <strong>RMD-Based Spending (SWR ~5.4%)</strong> — withdraw each year
             based on the IRS Required Minimum Distribution factor for each
             owner&apos;s age, scaled by a configurable multiplier. Before RMD
-            age, falls back to fixed-real spending. Withdrawals scale with the
-            portfolio and increase as a percentage in later years (the IRS table
-            assumes you&apos;ll spend it down).
+            age, spends the Retirement budget, grown with inflation. Withdrawals
+            scale with the portfolio and increase as a percentage in later years
+            (the IRS table assumes you&apos;ll spend it down).
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want a simple, IRS-aligned rule that
@@ -278,7 +278,7 @@ export function DecumulationMethodologyContent() {
               Best for: retirees who want market-responsive spending with
               bounded volatility. You get some upside when markets are good, but
               your worst-case annual cut is limited. A good middle ground
-              between Fixed Real and Constant Percentage.
+              between Fixed and Constant Percentage.
             </span>
           </li>
           <li>

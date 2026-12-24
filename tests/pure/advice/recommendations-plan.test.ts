@@ -20,6 +20,7 @@ const simulation = (over: Partial<Simulation> = {}): Simulation => ({
     raise: 0.02,
     from: year(2031),
     to: year(2075),
+    spendingApart: null,
   },
   cuts: { strategy: "Guardrails (Guyton-Klinger)", deepest: 0.384 },
   ...over,
@@ -68,7 +69,25 @@ describe("recommendationsFromPlanSettings", () => {
     expect(ids(simulation({ cuts: cut(null) }))).toEqual(only);
   });
 
-  it("shows nothing for a strategy sized from the balance, or with no Simulation", () => {
+  it("says the raise doesn't grow the spending of a strategy sized from the balance", () => {
+    const power = {
+      ...simulation().budgetBuyingPower!,
+      spendingApart: {
+        strategy: "Constant Percentage",
+        use: "reference" as const,
+      },
+    };
+    const items = recommendationsFromPlanSettings(
+      simulation({ budgetBuyingPower: power, cuts: null }),
+    );
+    expect(items.map((r) => r.id)).toEqual(["plan:budgetBuyingPower"]);
+    expect(items[0]!.context).toContain(
+      'prices rise 3.5%. Constant Percentage\'s spending is sized from your balance. The raise changes the budget that spending is measured against, not the spending. A budget that buys less makes "vs budget" easier to meet. The Spending raise is set on the Retirement page.',
+    );
+    expect(items[0]!.context).not.toContain("That can be the plan");
+  });
+
+  it("shows nothing with no year that spends, or with no Simulation", () => {
     expect(ids(simulation({ budgetBuyingPower: null, cuts: null }))).toEqual(
       [],
     );

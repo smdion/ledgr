@@ -23,9 +23,10 @@ import {
   ContributionPeriodToggle,
   getContributionMultiplier,
   getPeriodSuffix,
-  householdPeriodsPerYear,
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
+import { JointAccountBar } from "../contributions/joint-account-bar";
+import { showsMatch, shownPeople } from "../contributions/shown-people";
 import {
   getAllCategories,
   getAccountTypeConfig,
@@ -71,9 +72,16 @@ function ContributionsCardImpl() {
   if (queryPending(queries) || !reading.data)
     return <CardQueryBoundary title="Contributions" query={queries} />;
 
-  const people = data?.people.filter((d) => d.accountTypes.length > 0) ?? [];
+  const { people, avgPeriodsPerYear } = shownPeople(
+    data?.people ?? [],
+    viewMode,
+  );
 
-  const jointAts = data?.jointAccountTypes ?? [];
+  // The joint accounts with the view's money in place of the planned year's.
+  const jointAts = (data?.jointAccountTypes ?? []).map((a) => ({
+    ...a,
+    ...a.views[viewMode],
+  }));
   // Footer totals: the savings rate reading's, with and without the match.
   const { withMatch, withoutMatch, switches } = reading.data;
   const { excludeMatch, includePortfolio } = switches;
@@ -102,14 +110,13 @@ function ContributionsCardImpl() {
     },
   ];
 
-  const avgPeriodsPerYear = householdPeriodsPerYear(
-    people.map((p) => p.checksThisYear),
-  );
   const householdMult = getContributionMultiplier(
     contributionPeriod,
     avgPeriodsPerYear,
   );
   const suffix = getPeriodSuffix(contributionPeriod);
+  // A year-to-date amount isn't a rate.
+  const jointSuffix = viewMode === "ytd" ? "" : suffix;
 
   return (
     <Card
@@ -139,6 +146,8 @@ function ContributionsCardImpl() {
               <div className="space-y-2.5">
                 {p.accountTypes.map((at) => {
                   const hasLimit = at.limit > 0;
+                  const own = at.views[viewMode].employeeContrib;
+                  const { preTax, taxFree } = at.taxSides[viewMode];
                   const isKnownCategory = (
                     getAllCategories() as string[]
                   ).includes(at.categoryKey);
@@ -166,9 +175,7 @@ function ContributionsCardImpl() {
                         </span>
                         <div className="text-right">
                           <span className="text-primary font-medium">
-                            {formatCurrency(
-                              at.views[viewMode].employeeContrib * mult,
-                            )}
+                            {formatCurrency(own * mult)}
                           </span>
                           {at.currentPctOfSalary !== null && (
                             <span className="text-faint text-caption ml-1">
@@ -267,20 +274,20 @@ function ContributionsCardImpl() {
                             </p>
                           )}
                           {/* Trad/Roth split */}
-                          {(at.tradContrib > 0 || at.taxFreeContrib > 0) &&
-                            at.tradContrib !== at.employeeContrib &&
-                            at.taxFreeContrib !== at.employeeContrib && (
+                          {(preTax > 0 || taxFree > 0) &&
+                            preTax !== own &&
+                            taxFree !== own && (
                               <div className="text-caption text-faint mt-0.5 flex gap-2">
-                                {at.tradContrib > 0 && (
+                                {preTax > 0 && (
                                   <span>
                                     {taxTypeLabel("preTax")}:{" "}
-                                    {formatCurrency(at.tradContrib * mult)}
+                                    {formatCurrency(preTax * mult)}
                                   </span>
                                 )}
-                                {at.taxFreeContrib > 0 && (
+                                {taxFree > 0 && (
                                   <span>
                                     {taxTypeLabel("taxFree")}:{" "}
-                                    {formatCurrency(at.taxFreeContrib * mult)}
+                                    {formatCurrency(taxFree * mult)}
                                   </span>
                                 )}
                               </div>
@@ -371,7 +378,7 @@ function ContributionsCardImpl() {
                           </div>
                           <div className="text-caption mt-0.5 flex justify-between">
                             <span className="text-faint">No IRS limit</span>
-                            {at.employerMatch > 0 && (
+                            {showsMatch(at, viewMode) && (
                               <span
                                 className={`${accountTextColor(at.categoryKey)} font-medium`}
                               >
@@ -407,99 +414,16 @@ function ContributionsCardImpl() {
                       {paceOf(at.performanceAccountIds)}
                     </span>
                     <span className="text-primary font-medium">
-                      {formatCurrency(
-                        at.views[viewMode].employeeContrib * householdMult,
-                      )}
-                      {/* A year-to-date amount isn't a rate. */}
-                      {viewMode !== "ytd" && suffix}
+                      {formatCurrency(at.employeeContrib * householdMult)}
+                      {jointSuffix}
                     </span>
                   </div>
-                  {/* Bar for joint accounts */}
-                  {at.hasDiscountBar && at.employerMatch > 0 ? (
-                    <div className="mt-1">
-                      <div className="bg-surface-strong relative h-2 w-full rounded-full">
-                        <div
-                          className={`${accountColor(at.categoryKey)} absolute top-0 left-0 h-2 rounded-l-full`}
-                          style={{
-                            width: `${(at.employeeContrib / (at.employeeContrib + at.employerMatch)) * 100}%`,
-                          }}
-                          title={`You: ${formatCurrency(at.employeeContrib * householdMult)}${suffix}`}
-                        />
-                        <div
-                          className={`${accountMatchColor(at.categoryKey)} absolute top-0 h-2 rounded-r-full`}
-                          style={{
-                            left: `${(at.employeeContrib / (at.employeeContrib + at.employerMatch)) * 100}%`,
-                            width: `${(at.employerMatch / (at.employeeContrib + at.employerMatch)) * 100}%`,
-                          }}
-                          title={`${at.employerMatchLabel}: ${formatCurrency(at.employerMatch * householdMult)}${suffix}`}
-                        />
-                      </div>
-                      <div className="text-caption mt-0.5 flex justify-between">
-                        <span className={accountTextColor(at.categoryKey)}>
-                          Value:{" "}
-                          {formatCurrency(
-                            (at.employeeContrib + at.employerMatch) *
-                              householdMult,
-                          )}
-                          {suffix}
-                        </span>
-                        <span
-                          className={`${accountTextColor(at.categoryKey)} font-medium`}
-                        >
-                          +
-                          {formatPercent(
-                            safeDivide(
-                              at.employerMatch,
-                              at.employeeContrib,
-                              0,
-                            )!,
-                          )}{" "}
-                          {at.employerMatchLabel}
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-1">
-                      <div className="bg-surface-strong relative h-2 w-full rounded-full">
-                        {at.employerMatch > 0 ? (
-                          <>
-                            <div
-                              className={`${accountColor(at.categoryKey)} absolute top-0 left-0 h-2 rounded-l-full`}
-                              style={{
-                                width: `${(at.employeeContrib / (at.employeeContrib + at.employerMatch)) * 100}%`,
-                              }}
-                              title={`You: ${formatCurrency(at.employeeContrib * householdMult)}${suffix}`}
-                            />
-                            <div
-                              className={`${accountMatchColor(at.categoryKey)} absolute top-0 h-2 rounded-r-full`}
-                              style={{
-                                left: `${(at.employeeContrib / (at.employeeContrib + at.employerMatch)) * 100}%`,
-                                width: `${(at.employerMatch / (at.employeeContrib + at.employerMatch)) * 100}%`,
-                              }}
-                              title={`${at.employerMatchLabel}: ${formatCurrency(at.employerMatch * householdMult)}${suffix}`}
-                            />
-                          </>
-                        ) : (
-                          <div
-                            className={`${accountColor(at.categoryKey)} h-2 rounded-full`}
-                            style={{ width: "100%" }}
-                            title={`${formatCurrency(at.employeeContrib * householdMult)}${suffix}`}
-                          />
-                        )}
-                      </div>
-                      <div className="text-caption mt-0.5 flex justify-between">
-                        <span className="text-faint">No IRS limit</span>
-                        {at.employerMatch > 0 && (
-                          <span
-                            className={`${accountTextColor(at.categoryKey)} font-medium`}
-                          >
-                            +{formatCurrency(at.employerMatch * householdMult)}
-                            {suffix} {at.employerMatchLabel}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                  <JointAccountBar
+                    account={at}
+                    multiplier={householdMult}
+                    suffix={jointSuffix}
+                    valueLabel="Value"
+                  />
                 </div>
               ))}
             </div>

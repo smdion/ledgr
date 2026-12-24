@@ -56,7 +56,7 @@ HSA$40,000.00
 After-tax$1,500,000.00
 Contributions$0.00/yr
 Retirement budget$90,000.00/yr
-Sustainable withdrawal (before tax)?$119,500.00/yr(Endowment, varies)
+First-year withdrawal?$119,500.00/yr(Endowment, varies)
 Coast FIRE?Already retired: the plan doesn't pass(simulated: not run yet)
 DurationRuns out 2048
 Sam IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.

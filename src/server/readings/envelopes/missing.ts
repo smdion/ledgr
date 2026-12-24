@@ -1,6 +1,7 @@
 /** What a retirement reading can't give yet: the Projection's setup, the Simulation's run. */
 import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
 import { NO_SPENDING_YEAR } from "@/lib/config/display-labels/coast-fire-sentences";
+import { FIRST_YEAR_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import type { Missing } from "@/lib/pure/readings/reading-state";
 import {
@@ -13,7 +14,7 @@ import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
 
 /** Why a retirement figure isn't ready, in the pages' words, and where it is set up. */
 const NOT_READY = {
-  not_set_up: `Not set up: add a person (Settings → General: People) and retirement settings (${RETIREMENT_PROFILE_PLACE}) to see the Projection.`,
+  not_set_up: `Not set up: an admin can add a person (Settings → General: People) and retirement settings (${RETIREMENT_PROFILE_PLACE}) to see the Projection.`,
   no_return_rate: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate} Growth rates are in Settings → Reference Data → Growth and glide paths.`,
   ...SIMULATION_NOT_CONFIGURED_MESSAGE,
 };
@@ -44,11 +45,11 @@ export function projectionMissing(
   };
 }
 
-/** A plan with no year of withdrawals has no sustainable withdrawal to compare with spending. */
+/** A plan with no year of withdrawals has no first-year withdrawal to compare with spending. */
 export function noSpendingYearMissing(): Missing<LedgrText> {
   return {
     key: "sustainableWithdrawal",
-    label: ledgr("Sustainable withdrawal and spending"),
+    label: ledgr(`${FIRST_YEAR_WITHDRAWAL_LABEL} and spending`),
     status: "unavailable",
     says: ledgr(NO_SPENDING_YEAR),
     enterOn: RETIREMENT_PROFILE_CARD,

@@ -18,7 +18,7 @@ vi.mock("@/server/services/investments/market-prices", () => ({
           .map((t) => [t, { date: "2026-10-09", close: 50 }]),
       ),
   ),
-  readBenchmarkMonthlyPrices: vi.fn(() => null),
+  readBenchmarkMonthlyPrices: vi.fn(async () => new Map()),
 }));
 const syncCalls = vi.hoisted(() => ({ ids: [] as number[][] }));
 vi.mock("@/server/services/investments/sec-facts", () => ({
@@ -39,6 +39,7 @@ vi.mock("@/server/services/investments/sec-facts", () => ({
 import {
   createTestCallerFor,
   createViewerSessionWithPermissions,
+  seedProfilePlan,
 } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import { investmentsRouter } from "@/server/routers/investments";
@@ -86,13 +87,14 @@ describe("fund facts", () => {
       })
       .returning()
       .get().id;
-    void person;
-    // The target: the active Retirement Profile's own Custom glide path.
+    // The target: the active Retirement Profile's own Custom glide path. Its plan's 3%
+    // inflation goes on top of the mix's return.
     id.profile = db
       .insert(sqliteSchema.retirementProfiles)
       .values({ name: "Example Plan", glidePath: "custom" })
       .returning()
       .get().id;
+    await seedProfilePlan(db, id.profile, person, "0.03");
     db.insert(sqliteSchema.retirementProfileGlidePaths)
       .values(
         [
@@ -285,13 +287,18 @@ describe("fund facts", () => {
     expect(o.cost.coveredShare).toBeCloseTo(5000 / 6000);
     // Every class here is 7% ± 15% with no correlation stored: the mix's
     // deviation is 15% × √Σw², and it compounds at that blend's median rate,
-    // above one class's own (diversification lowers the drag).
+    // above one class's own (diversification lowers the drag). The plan's 3% goes on top.
     const held = o.allocation.rows.map((r) => r.value);
     const total = held.reduce((s, v) => s + v, 0);
     const spread =
       0.15 * Math.sqrt(held.reduce((s, v) => s + (v / total) ** 2, 0));
-    expect(o.expectedReturn).toBeCloseTo(geometricMean(0.07, spread), 10);
-    expect(o.expectedReturn!).toBeGreaterThan(geometricMean(0.07, 0.15));
+    expect(o.expectedReturn).toBeCloseTo(
+      (1 + geometricMean(0.07, spread)) * 1.03 - 1,
+      10,
+    );
+    expect(o.expectedReturn!).toBeGreaterThan(
+      (1 + geometricMean(0.07, 0.15)) * 1.03 - 1,
+    );
   });
 
   it("leaves money linked to an inactive class out of the mix's return, and names it", async () => {
@@ -310,8 +317,72 @@ describe("fund facts", () => {
         bucket: "us_bond",
         value: expect.any(Number),
       });
-      expect(o.expectedReturn).toBeCloseTo(geometricMean(0.07, 0.15), 10);
+      expect(o.expectedReturn).toBeCloseTo(
+        (1 + geometricMean(0.07, 0.15)) * 1.03 - 1,
+        10,
+      );
     } finally {
+      setBondsActive(true);
+    }
+  });
+
+  it("takes the mix's return from the classes the profile's Simulation draws from", async () => {
+    const classes = sqliteSchema.assetClassParams;
+    const settings = sqliteSchema.appSettings;
+    const profiles = sqliteSchema.retirementProfiles;
+    const overridesKey = "mc_asset_class_overrides";
+    const setBondsActive = (isActive: boolean) =>
+      ctx.db
+        .update(classes)
+        .set({ isActive })
+        .where(eq(classes.id, id.bonds!))
+        .run();
+    const setStocks = (values: Partial<typeof classes.$inferInsert>) =>
+      ctx.db
+        .update(classes)
+        .set(values)
+        .where(eq(classes.id, id.stocks!))
+        .run();
+    const setReturns = (returnSource: "history" | "forecast") =>
+      ctx.db
+        .update(profiles)
+        .set({ returnSource })
+        .where(eq(profiles.id, id.profile!))
+        .run();
+    // Stocks alone, as a shipped class Vanguard covers: one class compounds at its own rate.
+    setBondsActive(false);
+    setStocks({
+      name: "US Equities",
+      meanReturn: "0.066",
+      kind: "compounded",
+      source: "Ledgr, market history",
+    });
+    try {
+      const history = await ctx.caller.investments.getHoldingsOverview();
+      expect(history.expectedReturn).toBeCloseTo(1.066 * 1.03 - 1, 8);
+      // Vanguard's 6.0% includes 2.0% inflation: 1.06 / 1.02 above it, then the plan's 3%.
+      setReturns("forecast");
+      const forecast = await ctx.caller.investments.getHoldingsOverview();
+      expect(forecast.expectedReturn).toBeCloseTo((1.06 / 1.02) * 1.03 - 1, 8);
+      // The household's saved change to the class wins, as in the Simulation.
+      ctx.db
+        .insert(settings)
+        .values({
+          key: overridesKey,
+          value: [{ id: id.stocks!, compoundedReturn: 0.05 }],
+        })
+        .run();
+      const changed = await ctx.caller.investments.getHoldingsOverview();
+      expect(changed.expectedReturn).toBeCloseTo(1.05 * 1.03 - 1, 8);
+    } finally {
+      ctx.db.delete(settings).where(eq(settings.key, overridesKey)).run();
+      setReturns("history");
+      setStocks({
+        name: "Example Stocks",
+        meanReturn: "0.07",
+        kind: null,
+        source: null,
+      });
       setBondsActive(true);
     }
   });

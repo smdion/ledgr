@@ -94,6 +94,7 @@ describe("growth model contract", () => {
         'This profile\'s glide path "newer" is not one this version knows',
       ],
       revision: "r1",
+      returns: { source: "forecast", unusedBecause: "ownRates" },
     });
     expect(model.success).toBe(true);
   });

@@ -42,6 +42,7 @@ export function ProfileGrowth({
         editable={hasPermission(user, "scenario") && !locked}
         pending={writes.pending}
         onPick={writes.pick}
+        onPickReturns={writes.pickReturns}
         onSaveCustom={(rows) => writes.saveCustom(rows, model.revision)}
       />
       {failed && (

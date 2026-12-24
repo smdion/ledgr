@@ -8,11 +8,7 @@ import { roundToCents } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
 import type { BonusTerms } from "@/lib/pure/paycheck/paycheck.types";
 
-// ---------------------------------------------------------------------------
-// What-If sandbox tier: a request-scoped layer over the Salary Profile, never saved.
-// ---------------------------------------------------------------------------
-
-/** A partial What-If salary/bonus tweak, unlike a Salary Profile entry: each
+/** A partial What-If salary/bonus tweak, for one request and never saved: each
  *  absent field falls through to what the Salary Profile resolved. */
 export type SalaryOverrideEntry = {
   salary?: number;
@@ -24,10 +20,7 @@ export type SalaryOverrideEntry = {
 /** personId → the What-If sandbox's salary/bonus tweak, if any. */
 export type SalaryActiveMap = Map<number, SalaryOverrideEntry>;
 
-/**
- * Apply a salary active-value map to an already-resolved raw salary — the
- * single "final merge" step (`active ?? raw`).
- */
+/** A person's What-If salary where one is set, else the resolved `rawSalary`. */
 export function applyActiveSalary(
   personId: number,
   rawSalary: number,
@@ -36,10 +29,8 @@ export function applyActiveSalary(
   return salaryActiveMap.get(personId)?.salary ?? rawSalary;
 }
 
-/**
- * Merges a What-If entry's bonus terms onto a Salary Profile's resolved terms,
- * per field and independent of salary, like applyActiveSalary.
- */
+/** Merges a What-If entry's bonus terms onto a Salary Profile's resolved terms,
+ *  per field and independent of salary, like applyActiveSalary. */
 export function applyActiveBonusTerms(
   entry: SalaryOverrideEntry | undefined,
   terms: BonusTerms,
@@ -100,10 +91,6 @@ export function applySandboxSalaryEntries(
   return map;
 }
 
-// ---------------------------------------------------------------------------
-// Salary Profile resolution — complete entries, no pinning
-// ---------------------------------------------------------------------------
-
 /** A Salary Profile's own `salaries` map, keyed by jobId (string key) —
  *  a profile targets a specific job's terms. */
 export type SalaryEntryMap = Record<string, SalaryEntry>;
@@ -111,31 +98,37 @@ export type SalaryEntryMap = Record<string, SalaryEntry>;
 /** jobId → that job's complete entry in the active Salary Profile, if any. */
 export type SalaryProfileActiveMap = Map<number, SalaryEntry>;
 
-/**
- * What one job earns under a Salary Profile in `year` (the caller's household year): its
- * entry, or $0 if absent. `bonus`/`totalComp` are formula figures (projections grow them);
- * `bonusOverride` is the set bonus only when it was set for `year`, unapplied, else null.
- */
-export function resolveCompensation(
-  salaryProfileActiveMap: SalaryProfileActiveMap,
-  jobId: number,
-  year: number,
-): {
+/** What one job earns under a Salary Profile. `bonus`/`totalComp` are formula figures
+ *  (projections grow them); `bonusOverride` is the asked year's set bonus, unapplied, else null. */
+export type Compensation = {
   salary: number;
   bonus: number;
   totalComp: number;
   terms: BonusTerms;
   bonusOverride: number | null;
-} {
+};
+
+const NO_PAY_RECORDED: Compensation = {
+  salary: 0,
+  bonus: 0,
+  totalComp: 0,
+  terms: { bonusPercent: null, bonusMultiplier: null, monthsInBonusYear: null },
+  bonusOverride: null,
+};
+
+/** A job's pay inside a calculation: one with none recorded counts as $0, so the page that shows
+ *  the result names the job (`noPayRecordedNote`, `payloadJobYears`). Never for showing pay itself. */
+export const countedPay = (pay: Compensation | null) => pay ?? NO_PAY_RECORDED;
+
+/** One job's pay in `year` (the caller's household year), or null when the Salary Profile has
+ *  no entry for it: no pay is recorded, which is not $0. */
+export function resolveCompensation(
+  salaryProfileActiveMap: SalaryProfileActiveMap,
+  jobId: number,
+  year: number,
+): Compensation | null {
   const entry = salaryProfileActiveMap.get(jobId);
-  if (!entry) {
-    const terms: BonusTerms = {
-      bonusPercent: null,
-      bonusMultiplier: null,
-      monthsInBonusYear: null,
-    };
-    return { salary: 0, bonus: 0, totalComp: 0, terms, bonusOverride: null };
-  }
+  if (!entry) return null;
   const terms: BonusTerms = {
     bonusPercent: String(entry.bonusPercent),
     bonusMultiplier: String(entry.bonusMultiplier),
@@ -156,8 +149,8 @@ export function resolveCompensation(
 
 /**
  * One person's income for a year: their historical_salaries row, else (current
- * year only) the active Salary Profile entry for their active job. `recorded` is
- * false when neither exists, so callers don't persist a false $0.
+ * year only) the active Salary Profile entry for their active job. Null when that job
+ * has no pay recorded; `recorded` is false when there is no row and no job to read.
  */
 export function resolvePersonYearIncome(
   year: number,
@@ -165,7 +158,7 @@ export function resolvePersonYearIncome(
   historicalRow: { salary: string | null; bonus: string | null } | undefined,
   activeJobId: number | null | undefined,
   salaryProfileActiveMap: SalaryProfileActiveMap,
-): { salary: number; bonus: number; recorded: boolean } {
+): { salary: number; bonus: number; recorded: boolean } | null {
   if (historicalRow) {
     return {
       salary: toNumber(historicalRow.salary),
@@ -174,17 +167,15 @@ export function resolvePersonYearIncome(
     };
   }
   if (year === currentYear && activeJobId != null) {
-    const hasEntry = salaryProfileActiveMap.has(activeJobId);
     const job = { id: activeJobId };
     const pay = thisYearJobPay(job, salaryProfileActiveMap, undefined, year);
-    return { salary: pay.salary, bonus: pay.bonusGross, recorded: hasEntry };
+    return pay && { salary: pay.salary, bonus: pay.bonusGross, recorded: true };
   }
   return { salary: 0, bonus: 0, recorded: false };
 }
 
 /**
- * Synchronous twin of loadAndApplySalaryProfile for batch-fetched contexts —
- * builds the map from an already-fetched row without issuing a query.
+ * A fetched Salary Profile's entries by job id; empty with no profile.
  */
 export function applySalaryProfileRow(
   profile: { salaries: SalaryEntryMap } | null | undefined,
@@ -270,10 +261,7 @@ export function thisYearBonusGross(
   return computeBonusGross(salary, terms);
 }
 
-/**
- * Compute total compensation (salary + bonus). Used for display and
- * projection purposes where total comp is always the relevant number.
- */
+/** Total compensation: salary + the formula bonus. */
 export function getTotalCompensation(
   baseSalary: number,
   bonusTerms: BonusTerms,
@@ -299,15 +287,21 @@ export function computeBonusGross(
   return roundToCents(salary * pct * mult * (months / 12));
 }
 
+/** This year's pay inside a calculation for a job with none recorded (see `countedPay`). */
+export const NO_YEAR_PAY = { salary: 0, bonusGross: 0, totalComp: 0 };
+
 /** This year's pay for a job: Salary Profile compensation plus the job's own What-If tweak
- *  (whatIfForJob: the current job's only), and `year`'s set bonus when there is one (`totalComp`). */
+ *  (whatIfForJob: the current job's only), and `year`'s set bonus when there is one (`totalComp`).
+ *  Null when neither gives a salary. */
 export function thisYearJobPay(
   job: { id: number },
   salaryProfileActiveMap: SalaryProfileActiveMap,
   whatIf: SalaryOverrideEntry | undefined,
   year: number,
 ) {
-  const comp = resolveCompensation(salaryProfileActiveMap, job.id, year);
+  const recorded = resolveCompensation(salaryProfileActiveMap, job.id, year);
+  if (!recorded && whatIf?.salary === undefined) return null;
+  const comp = countedPay(recorded);
   const salary = whatIf?.salary ?? comp.salary;
   const bonusTerms = applyActiveBonusTerms(whatIf, comp.terms);
   const bonusGross = thisYearBonusGross(salary, bonusTerms, comp.bonusOverride);

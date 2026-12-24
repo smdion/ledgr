@@ -10,6 +10,7 @@ import {
   isTaxFreeBucket,
   isRetirementMoney,
 } from "../../../config/account-types";
+import type { ProjectionReason } from "../../../config/projection-notes";
 import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { placeWhole } from "@/lib/pure/accounts/place-whole";
@@ -80,18 +81,17 @@ export function distributeWithdrawals(
   /** Traditional draws an owner's RMD fixes to an account (rmd-enforcement.ts
    *  `enforceOwnerRmds`): applied first; the rest of the slot fans out as usual. */
   pins?: ReadonlyMap<string, number>,
-): { decumulationIndWithdrawal: Map<string, number>; warnings: string[] } {
+) {
   const decumulationIndWithdrawal = new Map<string, number>();
-  const warnings: string[] = [];
-  const reportShortfall = (shortfall: number, label: string) => {
-    if (shortfall <= 0.005) return;
-    warnings.push(
-      `Individual-account shortfall: $${shortfall.toFixed(2)} of ${label} withdrawal could not be allocated to any tracked account`,
-    );
-  };
+  const warnings: ProjectionReason[] = [];
 
   for (const slot of slots) {
     if (slot.withdrawal <= 0) continue;
+    const { category } = slot;
+    const reportShortfall = (amount: number, side?: "traditional" | "roth") => {
+      if (amount > 0.005)
+        warnings.push({ kind: "draw-unallocated", amount, category, side });
+    };
     // Portfolio-parented accounts are never a withdrawal target: a hard
     // guarantee behind the category-level exclusion upstream (subtractExcluded).
     const catAccounts = indAccounts.filter(
@@ -132,7 +132,7 @@ export function distributeWithdrawals(
             decumulationIndWithdrawal,
             eligibility,
           ),
-          `${slot.category} traditional`,
+          "traditional",
         );
       }
       // Distribute roth withdrawal to taxFree accounts (#33/#35)
@@ -146,7 +146,7 @@ export function distributeWithdrawals(
             decumulationIndWithdrawal,
             eligibility,
           ),
-          `${slot.category} Roth`,
+          "roth",
         );
       }
     } else {
@@ -160,7 +160,6 @@ export function distributeWithdrawals(
           decumulationIndWithdrawal,
           eligibility,
         ),
-        slot.category,
       );
     }
   }

@@ -24,6 +24,10 @@ import {
   interpolateAllocations,
   portfolioMedianRate,
 } from "@/lib/pure/simulation/random";
+import {
+  clampInflationRate,
+  withInflation,
+} from "@/lib/pure/simulation/inflation-rate";
 import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { MixSource } from "@/lib/config/published-mix";
@@ -40,11 +44,7 @@ import { toFactRows } from "@/server/data/fund-facts";
 import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { loadMarkedPrimaryPerson } from "@/server/data/people";
-import { loadActiveMix } from "@/server/services/simulation/growth-model";
-import {
-  applyAssetClassOverrides,
-  storedAssetClass,
-} from "@/server/services/simulation/household-assumptions";
+import { loadActiveMix } from "@/server/services/simulation/active-growth-model";
 import type { Db } from "@/lib/db";
 import type { Reads } from "@/server/data/request-scope";
 
@@ -89,7 +89,7 @@ async function targetByAssetClass(
   db: Db,
   asOf: Date,
   reads: Reads,
-  activeClasses: readonly { id: number; name: string }[],
+  activeClasses: Parameters<typeof loadActiveMix>[3],
 ) {
   const [person, model] = await Promise.all([
     loadMarkedPrimaryPerson(reads),
@@ -108,6 +108,8 @@ async function targetByAssetClass(
   const age = person ? ageOnDate(person.dateOfBirth, asOf) : null;
   return {
     target: age === null ? {} : interpolateAllocations(usable, age),
+    inflationRate: model.inflationRate,
+    assetClasses: model.assetClasses,
     pick,
     chart: {
       age,
@@ -208,24 +210,26 @@ function uninvestedCash(
   return Math.max(0, account.balance - reported);
 }
 
-/** The mix's expected return: its median compounding rate (portfolioMedianRate), each class
- *  weighted by the money in it; what the compounded fund cost grows at. Null: no money. */
+/** The mix's expected return including the active plan's inflation: its median compounding rate
+ *  (portfolioMedianRate) on the classes the profile's Simulation draws from, each weighted by the
+ *  money in it; what the compounded fund cost grows at. Null: no money, or no plan. */
 async function mixMedianRate(
   db: Db,
-  rows: readonly Parameters<typeof storedAssetClass>[0][],
+  classes: Awaited<ReturnType<typeof loadActiveMix>>["assetClasses"],
   byClass: ReadonlyMap<number, number>,
+  inflationRate: number | null,
 ) {
   const classTotal = sumBy([...byClass.values()], (v) => v);
-  if (classTotal <= 0) return null;
-  const classes = applyAssetClassOverrides(rows.map(storedAssetClass));
+  if (classTotal <= 0 || inflationRate === null) return null;
   const correlations = await listCorrelationPairs(db);
-  return portfolioMedianRate(
+  const aboveInflation = portfolioMedianRate(
     classes,
     buildCorrelationMatrix(classes, correlations),
     Object.fromEntries(
       [...byClass.entries()].map(([id, v]) => [id, v / classTotal]),
     ),
   );
+  return withInflation(aboveInflation, clampInflationRate(inflationRate));
 }
 
 /** Holdings valued today, with each fund's facts; allocation vs target; blended cost. */
@@ -264,7 +268,12 @@ export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
       );
   const { buckets, unknown, total } = portfolioBuckets(valued);
   const { byClass, unlinked } = valueByClass(buckets, links);
-  const expectedReturn = await mixMedianRate(db, assetClasses, byClass);
+  const expectedReturn = await mixMedianRate(
+    db,
+    target.assetClasses,
+    byClass,
+    target.inflationRate,
+  );
   const byAccount = new Map<number, typeof valued>();
   for (const v of valued)
     byAccount.set(v.simplefinAccountId, [

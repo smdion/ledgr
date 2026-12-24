@@ -4,12 +4,9 @@
  * projects salary and expenses, dispatches the spending strategy.
  */
 import { expenseEndingFactor } from "../expense-endings";
-import { socialSecurityForYear } from "../social-security-income";
-import { ageInYear } from "../../../utils/date";
 import { recordStatedNeed, yearShares } from "./stated-need";
 import { getStrategyMeta } from "@/lib/config/withdrawal-strategies";
 import { spendingGrowsByRaise } from "@/lib/pure/retirement/strategy-spending";
-import { applySpendingStrategy } from "../spending-strategy";
 import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts";
 import { resolveReturnRateForAge } from "../growth-application";
 import { scopedBalances } from "../balance-utils";
@@ -17,7 +14,7 @@ import { yearPhase } from "./year-phase";
 import { payAtWork, type YearPay } from "./at-work";
 import { projectSalary } from "./year-salary";
 import { spendingSourceOf } from "./spending-source";
-import { rmdOwnersOf } from "./rmd-owners";
+import { sizeStrategyYear } from "./strategy-year";
 import type { ContributionSpec } from "../types/contribution-spec";
 import type {
   PreYearSetup,
@@ -233,17 +230,10 @@ export function runPreYearSetup(
   state.portfolioWithdrawal = null;
 
   if (seedYear !== null && !getStrategyMeta(activeStrategy).noSpendingRule) {
-    const { ssIncome, ssIncomeToday, ssGrowthFactor } = socialSecurityForYear(
-      input,
-      year,
-      inflation.growth(yearIndex),
-      // A whole year's rate: year 0 counts in full; a claim year, its months owed.
-      { spendingShare: 1, planShare: 1 },
-    );
-    const ssForStrategy = { ssIncome, ssIncomeToday, ssGrowthFactor };
-    const result = applySpendingStrategy(activeStrategy, activeStrategyParams, {
+    const prices = inflation.growth(yearIndex);
+    const at = { year, balance: retirementBalance, prices };
+    const result = sizeStrategyYear(ctx, state, at, {
       projectedExpenses: state.projectedExpenses,
-      portfolioBalance: retirementBalance,
       effectiveInflation,
       cpiInflation: inflation.rate(yearIndex),
       // From year 1 of retirement, the year its spending was seeded.
@@ -253,17 +243,6 @@ export function runPreYearSetup(
       ),
       hasBudgetOverride: source.spendingSource === "typed",
       expenseEndingFactor: endingFactor,
-      yearIndex,
-      yearsToProjectionEnd: input.projectionEndYear - year,
-      age,
-      // A couple's VPW uses the younger spouse's age.
-      youngestAge:
-        input.perPersonBirthYears && input.perPersonBirthYears.length > 0
-          ? ageInYear(Math.max(...input.perPersonBirthYears), year)
-          : undefined,
-      stockShare: input.stockShareByAge?.[Math.round(age)],
-      rmdOwners: rmdOwnersOf(ctx, state.indBalance, year, retirementBalance),
-      ...ssForStrategy,
       crossYearState: state.spendingState,
     });
     state.projectedExpenses = result.projectedExpenses;

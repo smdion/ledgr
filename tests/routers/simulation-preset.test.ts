@@ -9,11 +9,14 @@ import { createTestCallerFor } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import * as sqlite from "@/lib/db/schema-sqlite";
 import { presetOf } from "@/server/services/simulation/simulation-preset";
-import { applyAssetClassOverrides } from "@/server/services/simulation/household-assumptions";
+import {
+  applyAssetClassOverrides,
+  withCompoundedReturn,
+} from "@/server/services/simulation/household-assumptions";
 import { loadGrowthModel } from "@/server/services/simulation/growth-model";
 import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
-import { geometricMean } from "@/lib/pure/simulation/random";
+import { arithmeticMean, geometricMean } from "@/lib/pure/simulation/random";
 import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 
@@ -49,7 +52,7 @@ describe("glide paths by key", () => {
       .run();
     const def = db
       .insert(sqlite.simulationPresets)
-      .values({ key: "default", label: "default", defaultTrials: 1000 })
+      .values({ key: "default", label: "default" })
       .returning()
       .get().id;
     db.insert(sqlite.simulationPresetGlidePaths)
@@ -149,6 +152,16 @@ describe("glide paths by key", () => {
       );
       expect(run({ meanReturn: 0.07 }).meanReturn).toBe(0.07);
     }
+  });
+
+  it("a class's shown return is above inflation, with the plan's inflation beside it", () => {
+    const shown = withCompoundedReturn(
+      { meanReturn: arithmeticMean(0.05, 0.15), stdDev: 0.15 },
+      0.03,
+    );
+    expect(shown.compoundedReturn).toBeCloseTo(0.05, 12);
+    // (1 + 5%) × (1 + 3%) − 1
+    expect(shown.compoundedWithInflation).toBeCloseTo(0.0815, 12);
   });
 
   it("a save refuses one class with both returns", () => {

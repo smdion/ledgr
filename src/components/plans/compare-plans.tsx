@@ -14,8 +14,8 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/format";
 import {
-  SUSTAINABLE_WITHDRAWAL_LABEL,
-  SUSTAINABLE_WITHDRAWAL_TIP,
+  FIRST_YEAR_WITHDRAWAL_LABEL,
+  FIRST_YEAR_WITHDRAWAL_TIP,
 } from "@/lib/config/display-labels/withdrawal";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { useConfirmApplyPlan, usePlans } from "@/lib/hooks/use-plans";
@@ -28,6 +28,8 @@ import {
 import { planProfileIds } from "@/lib/pure/household/plans";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
+import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
+import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 
 const MAX_COMPARED = 3;
 
@@ -49,9 +51,11 @@ function PlanColumn({
   onApply?: () => void;
   applying: boolean;
 }) {
+  // A Plan stores no budget column: the active one, as its projection below reads.
+  const [selectedColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
   const budget = trpc.budget.computeActiveSummary.useQuery(
     {
-      selectedColumn: 0,
+      selectedColumn,
       ...(ids.budget != null ? { profileId: ids.budget } : {}),
       selection: { contribution: ids.contribution, salary: ids.salary },
     },
@@ -140,8 +144,8 @@ function PlanColumn({
         <FieldRow
           label={
             <>
-              {SUSTAINABLE_WITHDRAWAL_LABEL}
-              <HelpTip text={SUSTAINABLE_WITHDRAWAL_TIP} />
+              {FIRST_YEAR_WITHDRAWAL_LABEL}
+              <HelpTip text={FIRST_YEAR_WITHDRAWAL_TIP} />
             </>
           }
         >

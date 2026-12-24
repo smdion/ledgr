@@ -6,7 +6,7 @@
 export const WORST_RUNS = "the worst tenth of Simulation runs";
 
 /** When the Simulation last ran, or that it hasn't: the Dashboard row, the Coast FIRE card,
- *  the Simulation tiles (`short`, under the time) and the chat's Simulation readings read it. */
+ *  the Simulation bar (`short`, before the time) and the chat's Simulation readings read it. */
 export const SIMULATION_RUN_LABELS = {
   lastRun: "Simulated, last run",
   short: "last run",
@@ -25,9 +25,9 @@ export const PERCENTILE_ROW_NAMES = {
 /** The Simulation's bands by their percentiles, each named by the middle share of runs it
  *  holds. Every surface names a band here. */
 export const SIMULATION_BAND_NAMES = {
-  "p25-p75": "Middle half of runs",
-  "p10-p90": "Middle four-fifths of runs",
-  "p5-p95": "Middle nine-tenths of runs",
+  "p25-p75": "Middle 50% of runs",
+  "p10-p90": "Middle 80% of runs",
+  "p5-p95": "Middle 90% of runs",
 } as const;
 
 /** Each band with its name, `share` on the toggle, `tail` the runs each edge leaves out, and
@@ -35,19 +35,19 @@ export const SIMULATION_BAND_NAMES = {
 export const SIMULATION_BANDS = {
   "p25-p75": {
     name: SIMULATION_BAND_NAMES["p25-p75"],
-    share: "Half",
+    share: "50%",
     tail: "a quarter",
     view: "Tightest view, shows the most likely range.",
   },
   "p10-p90": {
     name: SIMULATION_BAND_NAMES["p10-p90"],
-    share: "Four-fifths",
+    share: "80%",
     tail: "a tenth",
     view: "Includes moderately good and bad scenarios.",
   },
   "p5-p95": {
     name: SIMULATION_BAND_NAMES["p5-p95"],
-    share: "Nine-tenths",
+    share: "90%",
     tail: "a twentieth",
     view: "Widest view.",
   },

@@ -7,7 +7,10 @@ import { zId } from "@/lib/utils/zod-fields";
 import { protectedProcedure, budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
+import { listBudgetProfiles } from "@/server/data/budget-rows";
 import { listTrackedAccounts } from "@/server/data/account-names";
+import { listAppSettings } from "@/server/data/settings";
+import { writtenRow } from "@/server/data/written-row";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { TAX_TREATMENT_LABELS } from "@/lib/config/display-labels";
 
@@ -22,9 +25,9 @@ export const itemLinkProcedures = {
       const [active, settings, loans, profiles, items, retirementProfiles] =
         await Promise.all([
           getActiveBudgetProfile(ctx.db),
-          ctx.db.select().from(schema.appSettings),
+          listAppSettings(ctx.db),
           ctx.db.select().from(schema.mortgageLoans),
-          ctx.db.select().from(schema.budgetProfiles),
+          listBudgetProfiles(ctx.db),
           ctx.db
             .select()
             .from(schema.budgetItems)
@@ -99,7 +102,9 @@ export const itemLinkProcedures = {
                 eq(schema.budgetItems.id, input.itemId),
                 eq(schema.budgetItems.profileId, input.budgetProfileId),
               ),
-            );
+            )
+            .returning()
+            .then(writtenRow("Budget item"));
         }
       });
       return { ok: true };
@@ -117,7 +122,9 @@ export const itemLinkProcedures = {
       await ctx.db
         .update(schema.budgetItems)
         .set({ contributionAccountId: input.contributionAccountId })
-        .where(eq(schema.budgetItems.id, input.budgetItemId));
+        .where(eq(schema.budgetItems.id, input.budgetItemId))
+        .returning()
+        .then(writtenRow("Budget item"));
       return { ok: true };
     }),
 
@@ -128,7 +135,9 @@ export const itemLinkProcedures = {
       await ctx.db
         .update(schema.budgetItems)
         .set({ contributionAccountId: null })
-        .where(eq(schema.budgetItems.id, input.budgetItemId));
+        .where(eq(schema.budgetItems.id, input.budgetItemId))
+        .returning()
+        .then(writtenRow("Budget item"));
       return { ok: true };
     }),
 
@@ -140,7 +149,8 @@ export const itemLinkProcedures = {
         ctx.db
           .select()
           .from(schema.contributionAccounts)
-          .where(eq(schema.contributionAccounts.isActive, true)),
+          .where(eq(schema.contributionAccounts.isActive, true))
+          .orderBy(asc(schema.contributionAccounts.id)),
         ctx.db.select().from(schema.people),
         listTrackedAccounts(ctx.scope),
       ]);

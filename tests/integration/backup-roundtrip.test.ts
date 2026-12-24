@@ -28,13 +28,12 @@ import {
   exportBackup,
   importBackup,
   restoreVersion,
-  type BackupData,
 } from "@/lib/db/backup/version-logic";
+import type { BackupData } from "@/lib/db/backup/backup-writer";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
+import { admin as asAdmin, notAdmin } from "../fixtures/restore-callers";
 
 type TestCtx = Awaited<ReturnType<typeof createTestCaller>>;
-
-const asAdmin = { asAdmin: true, user: "Admin" };
 
 /** Every versioned table's rows, ordered by id where there is one. */
 async function snapshotTables(db: TestCtx["rawDb"]) {
@@ -358,7 +357,6 @@ describe("Backup Round-Trip (real version-logic)", () => {
 describe("Backup connections fence", () => {
   let a: TestCtx;
   let b: TestCtx;
-  const notAdmin = { asAdmin: false, user: "Viewer" };
 
   function connect(db: TestCtx["db"], service: string, serverUrl: string) {
     db.insert(sqliteSchema.apiConnections)

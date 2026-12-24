@@ -282,7 +282,7 @@ export const debtPayoffProfile: DemoProfile = {
     returnAfterRetirement: "0.05",
     annualInflation: "0.03",
     salaryAnnualIncrease: "0.025",
-    withdrawalRate: "0.04",
+    fiRate: "0.04",
     withdrawalStrategy: "fixed",
     socialSecurityMonthly: "1800",
     ssStartAge: 67,
@@ -388,14 +388,12 @@ export const debtPayoffProfile: DemoProfile = {
 
   propertyTaxes: [
     {
-      loanName: "Primary Residence",
       year: 2024,
       assessedValue: "245000",
       taxAmount: "3200",
       note: null,
     },
     {
-      loanName: "Primary Residence",
       year: 2025,
       assessedValue: "255000",
       taxAmount: "3350",

@@ -6,27 +6,33 @@ import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import { Badge } from "@/components/ui/badge";
-import { PERMISSION_LABELS } from "@/lib/config/display-labels";
+import {
+  PERMISSION_LABELS,
+  PERMISSION_SCOPES,
+} from "@/lib/config/display-labels";
+import {
+  DEFAULT_ADMIN_GROUP,
+  DEFAULT_PERMISSION_GROUPS,
+  PERMISSIONS,
+  type Permission,
+} from "@/lib/config/permissions";
 
 export function RbacGroupsSettings() {
   const utils = trpc.useUtils();
   const query = trpc.settings.rbacGroups.get.useQuery();
   const { data } = query;
-  const upsert = trpc.settings.appSettings.upsert.useMutation({
+  const save = trpc.settings.rbacGroups.save.useMutation({
     onSuccess: () => {
-      utils.settings.rbacGroups.get.invalidate();
-      utils.settings.appSettings.list.invalidate();
-    },
-  });
-  const deleteSetting = trpc.settings.appSettings.delete.useMutation({
-    onSuccess: () => {
+      setDirty(false);
       utils.settings.rbacGroups.get.invalidate();
       utils.settings.appSettings.list.invalidate();
     },
   });
 
   const [adminGroup, setAdminGroup] = useState("");
-  const [permGroups, setPermGroups] = useState<Record<string, string>>({});
+  const [permGroups, setPermGroups] = useState<
+    Partial<Record<Permission, string>>
+  >({});
   const [dirty, setDirty] = useState(false);
 
   // Sync local state when query data changes
@@ -34,7 +40,7 @@ export function RbacGroupsSettings() {
     if (!data) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync external data to local state
     setAdminGroup(data.adminGroup);
-    const groups: Record<string, string> = {};
+    const groups: Partial<Record<Permission, string>> = {};
     for (const p of data.permissions) {
       groups[p.permission] = p.group;
     }
@@ -45,38 +51,9 @@ export function RbacGroupsSettings() {
   if (queryPending(query) || !data)
     return <SettingsQueryBoundary query={query} />;
 
-  const handleSave = async () => {
-    // Save admin group
-    if (adminGroup !== "ledgr-admin") {
-      await upsert.mutateAsync({ key: "rbac_admin_group", value: adminGroup });
-    } else if (data.isAdminCustom) {
-      await deleteSetting.mutateAsync({ key: "rbac_admin_group" });
-    }
-
-    // Save permission groups
-    for (const p of data.permissions) {
-      const currentValue = permGroups[p.permission] ?? "";
-      const defaultValue = `ledgr-${p.permission}`;
-      if (currentValue !== defaultValue) {
-        await upsert.mutateAsync({
-          key: `rbac_group_${p.permission}`,
-          value: currentValue,
-        });
-      } else if (p.isCustom) {
-        await deleteSetting.mutateAsync({ key: `rbac_group_${p.permission}` });
-      }
-    }
-
-    setDirty(false);
-  };
-
   const handleReset = () => {
-    setAdminGroup("ledgr-admin");
-    const groups: Record<string, string> = {};
-    for (const p of data.permissions) {
-      groups[p.permission] = `ledgr-${p.permission}`;
-    }
-    setPermGroups(groups);
+    setAdminGroup(DEFAULT_ADMIN_GROUP);
+    setPermGroups(DEFAULT_PERMISSION_GROUPS);
     setDirty(true);
   };
 
@@ -90,14 +67,13 @@ export function RbacGroupsSettings() {
 
       {/* RBAC setup guide */}
       <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-        <h3 className="mb-2 text-sm font-semibold text-blue-900">
+        <h3 className="mb-2 text-sm font-semibold text-blue-900 dark:text-blue-800">
           RBAC Group Setup
         </h3>
         <ol className="list-inside list-decimal space-y-1.5 text-xs text-blue-800">
           <li>
             In Authentik, go to <strong>Directory &rarr; Groups</strong> and
-            create groups matching the names below (e.g.{" "}
-            <code className="rounded bg-blue-100 px-1">ledgr-admin</code>).
+            create groups matching the names below.
           </li>
           <li>
             Assign users to the <strong>Admin</strong> group for full access, or
@@ -106,9 +82,12 @@ export function RbacGroupsSettings() {
           <li>
             Permissions are additive &mdash; a user in both{" "}
             <strong>Plan</strong> and <strong>Portfolio</strong> groups can
-            manage both. Admin implicitly has all permissions.
+            manage both. A group that several permissions name grants them all.
           </li>
-          <li>Users not in any group are read-only viewers.</li>
+          <li>
+            People in no group can view most pages and try a demo profile, but
+            can&apos;t change your data.
+          </li>
           <li>
             Group name changes below take effect on next user login (existing
             sessions keep their current permissions).
@@ -118,44 +97,21 @@ export function RbacGroupsSettings() {
           <strong>Permission scope:</strong>
         </div>
         <ul className="mt-1 ml-2 list-inside list-disc space-y-0.5 text-xs text-blue-700">
-          <li>
-            <strong>Plan</strong> &mdash; Create, edit, delete and apply Plans
-          </li>
-          <li>
-            <strong>Portfolio</strong> &mdash; Create and delete portfolio
-            snapshots
-          </li>
-          <li>
-            <strong>Performance</strong> &mdash; Manage performance accounts and
-            annual entries
-          </li>
-          <li>
-            <strong>Budget</strong> &mdash; Edit budget items, columns, and
-            modes
-          </li>
-          <li>
-            <strong>Savings</strong> &mdash; Manage savings goals, allocations,
-            and planned transactions
-          </li>
-          <li>
-            <strong>Brokerage</strong> &mdash; Manage brokerage goals and
-            planned transactions
-          </li>
-          <li>
-            <strong>Version</strong> &mdash; Create, restore, and delete data
-            versions; import/export backups
-          </li>
-          <li>
-            <strong>ContributionProfile</strong> &mdash; Create, edit, and
-            delete contribution profiles (what-if salary/contribution scenarios)
-          </li>
+          {PERMISSIONS.map((permission) => (
+            <li key={permission}>
+              <strong>{PERMISSION_LABELS[permission]}</strong> &mdash;{" "}
+              {PERMISSION_SCOPES[permission]}
+            </li>
+          ))}
         </ul>
       </div>
 
       <Card title="Authentik Group Mapping">
         <p className="text-muted mb-4 text-xs">
           Map Authentik group names to app permissions. Change these if your
-          Authentik groups use different naming conventions.
+          Authentik groups use different naming conventions. If you sign in
+          through Authentik, you can change the Admin group only to one you are
+          in.
         </p>
 
         <div className="space-y-3">
@@ -171,7 +127,7 @@ export function RbacGroupsSettings() {
                 setDirty(true);
               }}
               className="border-strong flex-1 rounded border px-3 py-1.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              placeholder="ledgr-admin"
+              placeholder={DEFAULT_ADMIN_GROUP}
             />
           </div>
 
@@ -191,7 +147,7 @@ export function RbacGroupsSettings() {
                   setDirty(true);
                 }}
                 className="border-strong flex-1 rounded border px-3 py-1.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                placeholder={`ledgr-${p.permission}`}
+                placeholder={DEFAULT_PERMISSION_GROUPS[p.permission]}
               />
               {p.isCustom && (
                 <Badge color="amber" size="sm" case="normal">
@@ -204,11 +160,11 @@ export function RbacGroupsSettings() {
 
         <div className="border-subtle mt-4 flex gap-2 border-t pt-3">
           <button
-            onClick={handleSave}
-            disabled={!dirty || upsert.isPending}
+            onClick={() => save.mutate({ adminGroup, groups: permGroups })}
+            disabled={!dirty || save.isPending}
             className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {upsert.isPending ? "Saving..." : "Save"}
+            {save.isPending ? "Saving..." : "Save"}
           </button>
           <button
             onClick={handleReset}

@@ -59,6 +59,21 @@ describe("settings.contributionLimits", () => {
     }
   });
 
+  it("refuses a limit below zero", async () => {
+    const { caller, cleanup } = await createTestCaller(adminSession);
+    try {
+      await expect(
+        caller.settings.contributionLimits.create({
+          taxYear: 2099,
+          limitType: "fica_ss_rate",
+          value: "-0.062",
+        }),
+      ).rejects.toThrow("Must be zero or more");
+    } finally {
+      cleanup();
+    }
+  });
+
   it("created limit appears in list", async () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {

@@ -5,17 +5,17 @@
  * and, for the Retirement budget and FI rate, `retirementProfiles.update`. Edits are admin-only, but
  * the growth card's, which follow the growth model's procedures; the profile tabs' padlock locks all.
  */
-
 import { useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import { toast } from "@/lib/hooks/use-toast";
+import { useToday } from "@/lib/hooks/use-today";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { RunBadge } from "@/components/retirement/run-badge";
-import { InlineEdit } from "@/components/ui/inline-edit";
+import { InflationField } from "./inflation-field";
 import { formatPercent } from "@/lib/utils/format";
 import { RetirementSetup } from "@/components/retirement/retirement-setup";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -32,11 +32,10 @@ import { IncomeSection } from "@/components/retirement/sections/income";
 import { StrategyParamsSection } from "@/components/retirement/sections/strategy-params";
 import { StrategyPickerSection } from "@/components/retirement/sections/strategy-picker";
 import { PerPhaseBudgetSection } from "@/components/retirement/sections/per-phase-budget";
-import { RaiseAndRateSection } from "@/components/retirement/sections/raise-and-rate";
+import { SpendingRaiseSection } from "@/components/retirement/sections/spending-raise";
 import { FiRateSection } from "@/components/retirement/sections/fi-rate";
 import {
   buildPercentPatch,
-  decimalToWhole,
   wholeToDecimal,
 } from "@/components/retirement/sections/helpers";
 import { buildSettingsPatch } from "@/components/retirement/sections/settings-patch";
@@ -60,7 +59,7 @@ export function RetirementProfileTab({
   /** The profile tabs' shared padlock; locked shows every section read-only. */
   locked: boolean;
 }) {
-  const currentYear = new Date().getFullYear();
+  const currentYear = useToday().getFullYear();
   const user = useUser();
   const editable = isAdmin(user) && !locked;
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
@@ -212,7 +211,7 @@ export function RetirementProfileTab({
         fallback={
           <div className="space-y-4">
             <Skeleton className="h-8 w-1/3" />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 @xl:grid-cols-3">
               <SkeletonChart height={128} />
               <SkeletonChart height={128} />
               <SkeletonChart height={128} />
@@ -235,9 +234,9 @@ export function RetirementProfileTab({
         <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
           Projection Assumptions
         </h4>
-        <div className="space-y-4">
+        <div className="space-y-4 [&_select]:max-w-full">
           {/* Two-column layout: Timeline+Income (left) | Retirement budget and strategy (right) */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 @5xl:grid-cols-2">
             <div className="bg-surface-sunken space-y-4 rounded-lg p-3">
               <TimelineSection
                 settings={settings}
@@ -303,7 +302,7 @@ export function RetirementProfileTab({
                 isEditable={editable}
               />
 
-              <RaiseAndRateSection
+              <SpendingRaiseSection
                 settings={settings}
                 upsertSettings={upsertSettingsMutation}
                 isEditable={editable}
@@ -325,25 +324,12 @@ export function RetirementProfileTab({
               <RunBadge />
               <div className="flex-1 border-t" />
             </div>
-            <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-              <div>
-                <span className="text-muted">
-                  Inflation
-                  <HelpTip text="Constant CPI rate used for the deterministic projection — expense growth and real-dollar conversions. In simulation mode, this is replaced by the Stochastic Inflation setting from your simulation preset (View Assumptions)." />
-                </span>
-                <div className="font-medium">
-                  <InlineEdit
-                    value={decimalToWhole(settings.annualInflation)}
-                    onSave={(v) =>
-                      handleSettingPercentUpdate("annualInflation", v)
-                    }
-                    formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
-                    type="number"
-                    className="text-sm"
-                    isEditable={editable}
-                  />
-                </div>
-              </div>
+            <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm @lg:grid-cols-2">
+              <InflationField
+                settings={settings}
+                onSave={(v) => handleSettingPercentUpdate("annualInflation", v)}
+                isEditable={editable}
+              />
               <div>
                 <span className="text-muted">
                   IRS Limit Growth

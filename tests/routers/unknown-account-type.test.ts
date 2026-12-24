@@ -111,7 +111,6 @@ function seedHousehold(db: BetterSQLite3Database<typeof schema>) {
       personId: ids.personId,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      withdrawalRate: "0.04",
       filingStatus: "MFJ",
     })
     .run();
@@ -577,7 +576,7 @@ describe("saved settings naming an account type this version doesn't know", () =
   });
 
   /** Each saved setting's note is there, and no note twice. */
-  function expectEachNamedOnce(notes: string[]) {
+  function expectEachNamedOnce(notes: readonly unknown[]) {
     expect(notes).toEqual(
       expect.arrayContaining([
         left("the saved withdrawal order"),

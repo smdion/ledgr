@@ -33,8 +33,7 @@ import { AssetsLiabilitiesCards } from "@/components/net-worth/assets-liabilitie
 import { FinancialIndependenceCard } from "@/components/net-worth/financial-independence-card";
 import {
   FI_SPENDING_BASIS,
-  FI_SPENDING_ISSUE_NOTES,
-  FI_SPENDING_NO_PROJECTION_NOTE,
+  fiSpendingNoProjectionNote,
 } from "@/lib/config/display-labels";
 import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 
@@ -44,6 +43,11 @@ let projectedFi: {
   isScenario: boolean;
   fi: { year: number; age: number } | null;
 } = { isLoading: false, hasProjection: false, isScenario: false, fi: null };
+let role: "admin" | "viewer" = "admin";
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => ({ role, name: "Test", permissions: [] }),
+}));
 vi.mock("@/lib/hooks/use-dashboard-projection", () => ({
   useProjectedFiYear: () => projectedFi,
 }));
@@ -154,7 +158,7 @@ describe("AssetsLiabilitiesCards smoke", () => {
 describe("FinancialIndependenceCard smoke", () => {
   const baseProps = {
     fiTarget: 1000000,
-    fiTargetYear: 2026,
+    asOf: { year: 2026, yearShareLeft: 0.5 },
     fiProgress: 0.5,
     hasSnapshot: true,
     portfolioTotal: 480000,
@@ -181,7 +185,9 @@ describe("FinancialIndependenceCard smoke", () => {
     expect(
       screen.getByText(FI_SPENDING_BASIS.retirement_budget),
     ).toBeInTheDocument();
-    expect(screen.queryByText(FI_SPENDING_NO_PROJECTION_NOTE)).toBeNull();
+    expect(
+      screen.queryByText(fiSpendingNoProjectionNote(() => true)),
+    ).toBeNull();
   });
 
   it("says when the Retirement budget is chosen but the target covers Today's Budget", () => {
@@ -195,26 +201,41 @@ describe("FinancialIndependenceCard smoke", () => {
       screen.getByText(FI_SPENDING_BASIS.todays_budget),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(FI_SPENDING_NO_PROJECTION_NOTE),
+      screen.getByText(fiSpendingNoProjectionNote(() => true)),
     ).toBeInTheDocument();
   });
 
-  it("names each Retirement budget issue", () => {
-    render(
+  it("names each Retirement budget issue, and who can mend it", () => {
+    const card = (
       <FinancialIndependenceCard
         {...baseProps}
         fiSpending={{
           mode: "retirement_budget",
-          noProjection: false,
+          noProjection: true,
           budgetIssues: ["profile_gone", "amount_unreadable"],
         }}
-      />,
+      />
     );
+    const { rerender } = render(card);
     expect(
-      screen.getByText(FI_SPENDING_ISSUE_NOTES.profile_gone),
+      screen.getByText(/for it\. Pick one on Profiles → Retirement\.$/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(FI_SPENDING_ISSUE_NOTES.amount_unreadable),
+      screen.getByText(/lines\. Set it again on Profiles → Retirement\.$/),
+    ).toBeInTheDocument();
+
+    // A member can save none of these, so each note names an admin.
+    role = "viewer";
+    rerender(<div>{card}</div>);
+    role = "admin";
+    expect(
+      screen.getByText(/An admin can pick one on Profiles → Retirement\.$/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/An admin can set it again on Profiles → Retirement\.$/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/An admin can add a primary person and Retirement/),
     ).toBeInTheDocument();
   });
 

@@ -73,6 +73,7 @@ export const BASELINE = {
   result: { projectionByYear: [yearOf(2030), yearOf(ASKED_YEAR)] },
   settings: {
     annualInflation: "0.03",
+    planStart: { year: 2030, yearShareLeft: 1 },
     spendingRaise: null,
     salaryAnnualIncrease: "0.03",
     withdrawalStrategy: "fixed",

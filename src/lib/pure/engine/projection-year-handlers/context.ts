@@ -11,12 +11,12 @@ import {
 } from "../../../config/account-types";
 import { MONTHS_PER_YEAR } from "../../../constants";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
-import { getStrategyDefaults } from "@/lib/config/withdrawal-strategies";
+import { runningStrategyParams } from "@/lib/config/strategy-params";
 import { makeIndKey } from "../individual-accounts/ledger";
 import { hasRealAccount } from "../../accounts/account-part";
 import { declareOpeningParts } from "../opening-state";
 import { getRmdStartAge } from "../../../config/rmd-tables";
-import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
+import { firstYearShare } from "./stated-need";
 import type { BrokerageGoal, ProjectionContext } from "./types";
 import { workingYearsOf } from "./at-work";
 import { hasPerPersonSalary } from "./other-wages";
@@ -96,7 +96,7 @@ export function buildProjectionContext(
     input.projectionEndYear - input.asOfDate.getFullYear() + 1,
   );
 
-  const firstYearFraction = planMonthsLeft(input.asOfDate) / MONTHS_PER_YEAR;
+  const firstYearFraction = firstYearShare(input);
 
   const rmdStartAge =
     input.birthYear != null ? getRmdStartAge(input.birthYear) : null;
@@ -114,10 +114,11 @@ export function buildProjectionContext(
   // Spending strategy tracking
   const activeStrategy: WithdrawalStrategyType =
     input.decumulationDefaults.withdrawalStrategy ?? "fixed";
-  const activeStrategyParams: Record<string, number | boolean> = {
-    ...getStrategyDefaults(activeStrategy),
-    ...(input.decumulationDefaults.strategyParams?.[activeStrategy] ?? {}),
-  };
+  const activeStrategyParams: Record<string, number | boolean> =
+    runningStrategyParams(
+      activeStrategy,
+      input.decumulationDefaults.strategyParams,
+    );
 
   return {
     input,

@@ -10,7 +10,7 @@ describe("RelocationYearAdjustments labels", () => {
   it("clicking Year, Source, Monthly Expenses and Notes reaches each field", () => {
     render(
       <RelocationYearAdjustments
-        budgetInfo={{ relocationProfiles: [] } as never}
+        profiles={[]}
         relocYearAdjustments={[]}
         setRelocYearAdjustments={vi.fn()}
         relocAdjMode="manual"
@@ -33,7 +33,7 @@ describe("RelocationYearAdjustments labels", () => {
   it("shows an adjustment naming a deleted Budget Profile as missing, not $0", () => {
     render(
       <RelocationYearAdjustments
-        budgetInfo={{ relocationProfiles: [] } as never}
+        profiles={[]}
         relocYearAdjustments={[
           {
             id: "a",
@@ -62,12 +62,8 @@ describe("RelocationYearAdjustments labels", () => {
   it("shows an adjustment naming a Budget Profile without its column as having no column, not the first one", () => {
     render(
       <RelocationYearAdjustments
-        budgetInfo={
-          {
-            relocationProfiles: [
-              { id: 7, name: "New City", columnLabels: ["Lean", "Full"] },
-            ],
-          } as never
+        profiles={
+          [{ id: 7, name: "New City", columnLabels: ["Lean", "Full"] }] as never
         }
         relocYearAdjustments={[
           {
@@ -97,7 +93,7 @@ describe("RelocationYearAdjustments labels", () => {
   it("shows a stored adjustment typed below $0 as spending the budget, with its amount", () => {
     render(
       <RelocationYearAdjustments
-        budgetInfo={{ relocationProfiles: [] } as never}
+        profiles={[]}
         relocYearAdjustments={[{ id: "a", year: 2030, monthlyExpenses: -200 }]}
         setRelocYearAdjustments={vi.fn()}
         relocAdjMode="manual"

@@ -42,7 +42,6 @@ function seedSingleFiler(t: TestCaller, personId: number) {
       personId,
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
-      withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
       enableRothConversions: false,

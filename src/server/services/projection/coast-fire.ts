@@ -7,9 +7,7 @@ import type {
   decumulationOverrideArraySchema,
 } from "@/lib/pure/engine/types";
 import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
-import { planRetirementAge as planRetirementAgeOf } from "@/lib/pure/household/household-timeline";
-import { simulationStockShareByAge } from "@/server/services/simulation/simulation-stock-share";
-import { COMPARISON_SEED, DEFAULT_SIMULATION } from "@/lib/constants";
+import { planWithdrawalsStartAge as withdrawalsStartAgeOf } from "@/lib/pure/household/household-timeline";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import {
@@ -21,7 +19,7 @@ import {
   type CoastFireAnswer,
 } from "@/lib/pure/retirement/coast-fire";
 import { coastFireProbes } from "@/server/services/projection/coast-fire-search-probes";
-import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
+import { coastFireRunBase } from "./coast-fire-run-base";
 import {
   hashEngineInput,
   readProjectionCache,
@@ -40,10 +38,6 @@ type CoastFireSimulationResult = CoastFireAnswer & {
   /** Median shortfall (today's $) among stop-now trials with a penalty-avoided
    *  shortfall (MonteCarloResult's medianPenaltyAvoidedShortfallPV). */
   stopNowMedianPenaltyAvoidedShortfallPV: number;
-  /** Full Simulation result for stopping at the current age, for the "Today" Stop saving
-   *  choice. Null when coastAge is already the current age (`mcResult` covers it). */
-  stopNowMcResult: MonteCarloResult | null;
-  spendingStabilityRate: number;
   confidenceThreshold: number;
   retired: boolean;
   probesRun: number;
@@ -63,48 +57,21 @@ export async function computeCoastFireSimulation(
     runId?: string;
   },
 ) {
-  const { payload } = await prepareProjectionRun(ctx, {
+  const { data, payload } = await prepareProjectionRun(ctx, {
     selection: input.selection,
     snapshotId: input.snapshotId,
   });
   // No return rate: the projection card says so; nothing to search.
   if (!payload || payload.notConfigured)
     return { result: null, computedAt: null };
-  // Like computeSimulation, on the profile's glide path but with no run changes, for reproducibility.
-  const simulation = simulationInputsOf(payload.growthModel);
-
   const engineInput = await prepareEngineInput(ctx, payload, input);
-
+  // Like computeSimulation, on the profile's glide path but with no run changes, for reproducibility.
+  const run = await coastFireRunBase(ctx.db, { data, payload }, engineInput);
   // Nothing to draw returns from: a state, not a verdict.
-  if (simulation.notConfigured)
-    return {
-      result: null,
-      computedAt: null,
-      notConfigured: simulation.notConfigured,
-    };
-
-  const { mcAssetClasses, mcCorrelations, mcGlidePath } = simulation;
-  const { returnClampMin, returnClampMax } = simulation.preset;
-  // VPW sizes by the stock share of the glide path the trials use.
-  const mcStockShareByAge = await simulationStockShareByAge(
-    ctx.db,
-    engineInput,
-    mcGlidePath,
-  );
-  const inflationRisk = simulation.effectiveInflationRisk;
-  const centreRates = simulation.centreRatesFor(engineInput);
-  // The probe seed is fixed, so the search is a pure function of these inputs.
-  const inputHash = hashEngineInput("coastFireMc", {
-    engineInput,
-    mcAssetClasses,
-    mcCorrelations,
-    mcGlidePath,
-    mcStockShareByAge,
-    returnClampMin,
-    returnClampMax,
-    inflationRisk,
-    centreRates,
-  });
+  if ("notConfigured" in run)
+    return { result: null, computedAt: null, notConfigured: run.notConfigured };
+  // The probe seed is fixed, so the search is a pure function of its base run.
+  const inputHash = hashEngineInput("coastFireMc", run.base);
   // peekOnly always reads the real cache, as the Simulation's run does.
   const cached =
     input.forceRefresh && !input.peekOnly
@@ -123,26 +90,18 @@ export async function computeCoastFireSimulation(
   }
 
   const CONFIDENCE = SIMULATION_CONFIDENCE_THRESHOLD;
-  const NUM_TRIALS = DEFAULT_SIMULATION.coastFireTrials;
-  // Past the plan's retirement age, as the baseline's findCoastFireAge reads it.
-  const retired = engineInput.currentAge >= planRetirementAgeOf(engineInput);
+  // Runs today, the year before retiring, then halves the ages between: about `steps` runs.
+  const maxCoastAge = withdrawalsStartAgeOf(engineInput) - 1;
+  const retired = engineInput.currentAge > maxCoastAge;
+  const span = maxCoastAge - engineInput.currentAge;
+  const steps = span < 1 ? 1 : 2 + Math.ceil(Math.log2(span));
   const verdict = { confidenceThreshold: CONFIDENCE, retired };
 
   const probes = coastFireProbes(
-    {
-      engineInput: { ...engineInput, stockShareByAge: mcStockShareByAge },
-      numTrials: NUM_TRIALS,
-      seed: COMPARISON_SEED,
-      assetClasses: mcAssetClasses,
-      returnClampMin,
-      returnClampMax,
-      correlations: mcCorrelations,
-      glidePath: mcGlidePath,
-      inflationRisk,
-      centreRates,
-    },
+    run.base,
     { priority: "coastFire", runId: input.runId, signal: ctx.signal },
     CONFIDENCE,
+    { db: ctx.db, fresh: input.forceRefresh, steps },
   );
   const { probeSimulation, passes, probeAt } = probes;
 
@@ -157,18 +116,15 @@ export async function computeCoastFireSimulation(
         fullResult.penaltyAvoidedShortfallRate,
       stopNowMedianPenaltyAvoidedShortfallPV:
         fullResult.medianPenaltyAvoidedShortfallPV,
-      spendingStabilityRate: fullResult.spendingStabilityRate,
       ...verdict,
       probesRun: probes.count(),
       mcResult: fullResult,
-      stopNowMcResult: null,
     };
     await writeProjectionCache(ctx.db, inputHash, result, null);
     return { result, computedAt: writeStamp().toISOString() };
   }
 
-  // Probe stopping today on every branch, so the client shows "Stopping today: X%"
-  // next to the found age (quantifies a deterministic-vs-Simulation gap).
+  // Stopping today runs on every branch: the card shows its rate next to the found age.
   const stopNowResult = await probeSimulation(engineInput.currentAge);
   const stopNowSuccessRate = stopNowResult.successRate;
   if (passes(stopNowResult)) {
@@ -181,18 +137,15 @@ export async function computeCoastFireSimulation(
         stopNowResult.penaltyAvoidedShortfallRate,
       stopNowMedianPenaltyAvoidedShortfallPV:
         stopNowResult.medianPenaltyAvoidedShortfallPV,
-      spendingStabilityRate: stopNowResult.spendingStabilityRate,
       ...verdict,
       probesRun: probes.count(),
       mcResult: stopNowResult,
-      stopNowMcResult: null,
     };
     await writeProjectionCache(ctx.db, inputHash, result, null);
     return { result, computedAt: writeStamp().toISOString() };
   }
 
   // Probe stopping the year before retirement — is the plan reachable at all?
-  const maxCoastAge = planRetirementAgeOf(engineInput) - 1;
   const stopLateResult = await probeSimulation(maxCoastAge);
   if (!passes(stopLateResult)) {
     const result: CoastFireSimulationResult = {
@@ -204,11 +157,9 @@ export async function computeCoastFireSimulation(
         stopNowResult.penaltyAvoidedShortfallRate,
       stopNowMedianPenaltyAvoidedShortfallPV:
         stopNowResult.medianPenaltyAvoidedShortfallPV,
-      spendingStabilityRate: stopLateResult.spendingStabilityRate,
       ...verdict,
       probesRun: probes.count(),
       mcResult: stopLateResult,
-      stopNowMcResult: stopNowResult,
     };
     await writeProjectionCache(ctx.db, inputHash, result, null);
     return { result, computedAt: writeStamp().toISOString() };
@@ -226,8 +177,7 @@ export async function computeCoastFireSimulation(
     }
   }
 
-  // `lo` passed in the search, or is stopLate's age: its run gives the spending
-  // stability rate and the full data the chart and hero card read.
+  // `lo` passed in the search, or is stopLate's age: the chart and hero card read its run.
   const finalResult = await probeSimulation(lo);
 
   const result: CoastFireSimulationResult = {
@@ -239,11 +189,9 @@ export async function computeCoastFireSimulation(
       stopNowResult.penaltyAvoidedShortfallRate,
     stopNowMedianPenaltyAvoidedShortfallPV:
       stopNowResult.medianPenaltyAvoidedShortfallPV,
-    spendingStabilityRate: finalResult.spendingStabilityRate,
     ...verdict,
     probesRun: probes.count(),
     mcResult: finalResult,
-    stopNowMcResult: stopNowResult,
   };
   await writeProjectionCache(ctx.db, inputHash, result, null);
   return { result, computedAt: writeStamp().toISOString() };

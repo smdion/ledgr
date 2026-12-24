@@ -8,14 +8,9 @@ import { isDevelopmentBuild } from "./auth-mode";
 import { log } from "@/lib/logger";
 import { authorizeLocalAdmin } from "./local-admin-login";
 import {
-  PERMISSIONS,
-  RBAC_ADMIN_GROUP_KEY,
-  RBAC_SETTINGS_PREFIX,
+  readGroupMapping,
   type Permission,
-} from "@/lib/config/permissions";
-export {
-  RBAC_ADMIN_GROUP_KEY,
-  RBAC_SETTINGS_PREFIX,
+  type SignedInBy,
 } from "@/lib/config/permissions";
 
 /*
@@ -24,61 +19,31 @@ export {
  * and the middleware; keep it pinned exact until a stable v5 ships.
  */
 
-/** Default Authentik group names per permission. */
-const DEFAULT_PERMISSION_GROUPS: Record<Permission, string> = {
-  scenario: "ledgr-scenario",
-  portfolio: "ledgr-portfolio",
-  performance: "ledgr-performance",
-  budget: "ledgr-budget",
-  savings: "ledgr-savings",
-  brokerage: "ledgr-brokerage",
-  version: "ledgr-version",
-  contributionProfile: "ledgr-contribution-profile",
-  sync: "ledgr-sync",
-};
-
-/** Default admin group name. */
-const DEFAULT_ADMIN_GROUP = "ledgr-admin";
+type GroupMapping = ReturnType<typeof readGroupMapping>;
 
 /**
- * Build the group→permission mapping from app_settings overrides (rbac_admin_group,
+ * The admin group and each permission's group, from app_settings overrides (rbac_admin_group,
  * rbac_group_*) + defaults. Exported so tests can call it with a mocked db.
  */
-export async function loadPermissionGroups(): Promise<{
-  adminGroup: string;
-  groupToPermission: Record<string, Permission>;
-}> {
+export async function loadPermissionGroups(): Promise<GroupMapping> {
   try {
-    const settings = await db.select().from(appSettings);
-    const map = new Map(settings.map((s) => [s.key, s.value]));
-
-    const adminGroup =
-      (typeof map.get(RBAC_ADMIN_GROUP_KEY) === "string"
-        ? (map.get(RBAC_ADMIN_GROUP_KEY) as string)
-        : null) || DEFAULT_ADMIN_GROUP;
-
-    const groupToPermission: Record<string, Permission> = {};
-    for (const perm of PERMISSIONS) {
-      const override = map.get(`${RBAC_SETTINGS_PREFIX}${perm}`);
-      const groupName =
-        (typeof override === "string" ? override : null) ||
-        DEFAULT_PERMISSION_GROUPS[perm];
-      groupToPermission[groupName] = perm;
-    }
-
-    return { adminGroup, groupToPermission };
+    return readGroupMapping(await db.select().from(appSettings));
   } catch (err) {
     // DB unavailable (e.g. during build) — use defaults
     log("warn", "rbac_db_unavailable", {
       error: err instanceof Error ? err.message : String(err),
       message: "Falling back to default RBAC groups",
     });
-    const groupToPermission: Record<string, Permission> = {};
-    for (const perm of PERMISSIONS) {
-      groupToPermission[DEFAULT_PERMISSION_GROUPS[perm]] = perm;
-    }
-    return { adminGroup: DEFAULT_ADMIN_GROUP, groupToPermission };
+    return readGroupMapping([]);
   }
+}
+
+/** The groups an Authentik admin's token keeps, so a change of the admin group can be
+ *  checked against them. None past this size: the cookie must fit a request's headers. */
+const MAX_KEPT_GROUPS_BYTES = 2_000;
+function keptGroups(groups: string[]): string[] | undefined {
+  const size = Buffer.byteLength(JSON.stringify(groups));
+  return size <= MAX_KEPT_GROUPS_BYTES ? groups : undefined;
 }
 
 declare module "next-auth" {
@@ -89,6 +54,8 @@ declare module "next-auth" {
       email: string;
       role: "admin" | "viewer";
       permissions: Permission[];
+      /** How they signed in. Absent: not known, so nothing is allowed by it. */
+      signedInBy?: SignedInBy;
     };
   }
 }
@@ -98,6 +65,7 @@ declare module "next-auth" {
     role: "admin" | "viewer";
     permissions: Permission[];
     authMethod?: "local" | "oidc";
+    adminGroups?: string[];
   }
 }
 
@@ -131,10 +99,7 @@ export async function assignRoleAndPermissions(
   token: Record<string, unknown>,
   user: unknown,
   account: { provider?: string } | null | undefined,
-  loadGroups: () => Promise<{
-    adminGroup: string;
-    groupToPermission: Record<string, Permission>;
-  }> = loadPermissionGroups,
+  loadGroups: () => Promise<GroupMapping> = loadPermissionGroups,
 ): Promise<Record<string, unknown> | null> {
   // No user object means this is a refresh, not a sign-in: keep the token
   // only if a known provider signed it in.
@@ -155,18 +120,20 @@ export async function assignRoleAndPermissions(
   // OIDC (Authentik): map groups to permissions.
   if (account?.provider === "authentik") {
     token.authMethod = "oidc";
-    const groups = (user as Record<string, unknown>).groups;
-    const { adminGroup, groupToPermission } = await loadGroups();
-    if (Array.isArray(groups) && groups.includes(adminGroup)) {
+    const claim = (user as Record<string, unknown>).groups;
+    // Only a list is matched: a string's `includes` would match part of a name.
+    const groups: string[] = Array.isArray(claim) ? claim : [];
+    const { adminGroup, permissions } = await loadGroups();
+    if (groups.includes(adminGroup)) {
       token.role = "admin";
       token.permissions = [];
+      token.adminGroups = keptGroups(groups);
     } else {
       token.role = "viewer";
-      token.permissions = groups
-        ? (groups as string[])
-            .map((g) => groupToPermission[g])
-            .filter((p): p is Permission => p !== undefined)
-        : [];
+      // A group that several permissions name grants all of them.
+      token.permissions = permissions
+        .filter(({ group }) => groups.includes(group))
+        .map(({ permission }) => permission);
     }
     return token;
   }
@@ -217,6 +184,13 @@ const fullAuthConfig: NextAuthConfig = {
         // A token from an older version may carry no permissions.
         session.user.permissions =
           (token.permissions as Permission[] | undefined) ?? [];
+        if (token.authMethod === "local") session.user.signedInBy = "local";
+        if (token.authMethod === "oidc")
+          session.user.signedInBy = {
+            authentikGroups: Array.isArray(token.adminGroups)
+              ? token.adminGroups
+              : null,
+          };
       }
       return session;
     },

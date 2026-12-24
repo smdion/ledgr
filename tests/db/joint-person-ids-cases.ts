@@ -4,18 +4,6 @@
  * which the step clears; rows it leaves; and one it can't decide (joint, a
  * person, no job, a profile setting it to a percent of salary).
  */
-export const PEOPLE = [
-  { id: 1, name: "Avery Invented", date_of_birth: "1980-01-01" },
-  { id: 2, name: "Blake Invented", date_of_birth: "1982-02-02" },
-];
-export const JOBS = [
-  {
-    id: 1,
-    person_id: 1,
-    employer_name: "Invented Co",
-    start_date: "2020-01-01",
-  },
-];
 
 const account = (
   id: number,

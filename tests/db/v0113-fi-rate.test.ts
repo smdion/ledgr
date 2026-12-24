@@ -7,8 +7,7 @@ import { describe, it, expect } from "vitest";
 import { FI_RATE_CONVERTER, FI_RATE_TAG } from "@/lib/db/migrate/v0113-fi-rate";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import pgJournal from "../../drizzle/meta/_journal.json";
-import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import { AFTER, PEOPLE, PROFILES, SETTINGS, TAG } from "./fi-rate-cases";
 

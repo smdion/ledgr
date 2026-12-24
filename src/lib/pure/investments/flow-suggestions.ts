@@ -155,6 +155,8 @@ export type ContributionMix = {
   employer: number;
   /** The Roth part of `employer` (plans that match into Roth). */
   employerRoth: number;
+  /** The parts a job pays, each with its first day of pay (null: no check paid yet). */
+  jobParts?: { from: string | null; employee: number; employer: number }[];
 };
 
 type ContributionSplit = {
@@ -320,27 +322,35 @@ export function initialBaseline(
 }
 
 /**
- * Contributions the paycheck setup should have sent between two days (after
- * `from`, through `to`), for an account with no feed. A pro-rated estimate —
- * pay dates and mid-year changes aren't modelled — so it's always labelled.
+ * What the paycheck setup should have sent to an account with no feed after `from`, through
+ * `to`: pro-rated by day, none for days before a job began. Pay dates and raises aren't
+ * modelled, so it's always labelled an estimate.
  */
 export function estimateFromPaycheck(
   mix: ContributionMix,
   from: string,
   to: string,
 ): { employee: number; employer: number } {
-  const days =
-    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+  const daysSince = (day: string) =>
+    (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
     86_400_000;
+  const days = daysSince(to);
   if (!(days > 0)) return { employee: 0, employer: 0 };
   const year = Number(to.slice(0, 4));
   const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
   const share = days / (leap ? 366 : 365);
+  /** What the jobs' parts would add for the window's days before each one's first day. */
+  const beforeJobs = (who: "employee" | "employer") =>
+    (mix.jobParts ?? []).reduce((t, p) => {
+      const before = p.from === null ? days : daysSince(p.from) - 1;
+      return t + p[who] * share * (Math.min(days, Math.max(0, before)) / days);
+    }, 0);
   return {
     employee: roundToCents(
-      (mix.employeePreTax + mix.employeeRoth + mix.employeeOther) * share,
+      (mix.employeePreTax + mix.employeeRoth + mix.employeeOther) * share -
+        beforeJobs("employee"),
     ),
-    employer: roundToCents(mix.employer * share),
+    employer: roundToCents(mix.employer * share - beforeJobs("employer")),
   };
 }
 
@@ -351,6 +361,8 @@ export type AccountContributionMix = ContributionMix & {
   remainingThisYear: number;
   /** One contribution's worth of the plan (a paycheck, or a month) — the pace allowance. */
   perContribution: number;
+  /** A contribution paid by no job, or by one held this year (an ended one too), pays into it. */
+  paidThisYear: boolean;
 };
 
 /**

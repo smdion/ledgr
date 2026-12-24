@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   RELOCATION_SIDES,
   YEAR_ADJUSTMENT_GAPS,
-  relocationReasonKey,
-  type LargePurchaseLeftOut,
+  type LargePurchaseReadField,
   type RelocationReason,
 } from "@/lib/config/relocation-reasons";
 import {
@@ -23,14 +22,35 @@ const leftOut = (
   names: string[],
   year: number,
   net: number,
-  why: LargePurchaseLeftOut,
+): RelocationReason => ({ kind: "large-purchase-left-out", names, year, net });
+const beforeMove = (
+  name: string,
+  year: number,
+  moveYear: number,
 ): RelocationReason => ({
-  kind: "large-purchase-left-out",
-  names,
+  kind: "large-purchase-before-move",
+  name,
   year,
-  net,
-  why,
+  moveYear,
 });
+const fieldRead = (
+  name: string,
+  field: LargePurchaseReadField,
+  stored: number,
+  read: number,
+): RelocationReason => ({
+  kind: "large-purchase-field-read",
+  name,
+  field,
+  stored,
+  read,
+});
+const noLoanTerm = (name: string, year: number): RelocationReason => ({
+  kind: "large-purchase-no-loan-term",
+  name,
+  year,
+});
+const fix = "To change it, remove the purchase and add it again.";
 
 describe("relocationReasonText", () => {
   it.each([
@@ -59,20 +79,52 @@ describe("relocationReasonText", () => {
       "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.",
     ],
     [
-      leftOut(["Boat"], 2040, -40000, "retirementYear"),
-      `Large purchase "Boat": its $40,000.00 cash paid in 2040 isn't in the FI projection's balances, because 2040 is a retirement year.`,
-    ],
-    [
-      leftOut(["Cabin"], 2041, 25000, "retirementYear"),
-      `Large purchase "Cabin": its $25,000.00 net sale gain in 2041 isn't in the FI projection's balances, because 2041 is a retirement year.`,
-    ],
-    [
-      leftOut(["Hut"], 2070, -500, "outsideProjection"),
+      leftOut(["Hut"], 2070, -500),
       `Large purchase "Hut": its $500.00 cash paid in 2070 isn't in the FI projection's balances, because 2070 is past the projection's last year.`,
     ],
     [
-      leftOut(["House", "Car"], 2045, -20000, "retirementYear"),
-      `Large purchase "House, Car": its $20,000.00 cash paid in 2045 isn't in the FI projection's balances, because 2045 is a retirement year.`,
+      leftOut(["House", "Cabin"], 2071, 25000),
+      `Large purchase "House, Cabin": its $25,000.00 net sale gain in 2071 isn't in the FI projection's balances, because 2071 is past the projection's last year.`,
+    ],
+    [
+      beforeMove("Lake house", 2029, 2030),
+      `Large purchase "Lake house" is dated before a move in 2030, so that move doesn't count it. To include it, date it 2030 or later.`,
+    ],
+    [
+      beforeMove(" ", 2029, 2030),
+      "The 2029 large purchase with no name is dated before a move in 2030, so that move doesn't count it. To include it, date it 2030 or later.",
+    ],
+    [
+      fieldRead("Cabin", "purchasePrice", -5000, 0),
+      `Large purchase "Cabin", Purchase Price: -$5,000.00. An amount is $0 or more, so it counts as $0.00. ${fix}`,
+    ],
+    [
+      fieldRead("Cabin", "downPaymentPercent", 1.5, 1),
+      `Large purchase "Cabin", Down Payment: 150%. A rate is 0% to 100%, so it counts as 100%. ${fix}`,
+    ],
+    [
+      fieldRead("Cabin", "loanRate", -0.01, 0),
+      `Large purchase "Cabin", Loan Rate: -1%. A rate is 0% to 100%, so it counts as 0%. ${fix}`,
+    ],
+    [
+      fieldRead("Cabin", "loanTermYears", 7.5, 8),
+      `Large purchase "Cabin", Loan Term: 7.5 years. A term is a whole number of years from 0 to 50, so it counts as 8 years. ${fix}`,
+    ],
+    [
+      fieldRead("Cabin", "ongoingMonthlyCost", -20, 0),
+      `Large purchase "Cabin", Ongoing Monthly Cost: -$20.00. An amount is $0 or more, so it counts as $0.00. ${fix}`,
+    ],
+    [
+      fieldRead("Cabin", "saleProceeds", -0.5, 0),
+      `Large purchase "Cabin", Sale Proceeds: -$0.50. An amount is $0 or more, so it counts as $0.00. ${fix}`,
+    ],
+    [
+      fieldRead("Boat", "loanTermYears", -1, 0),
+      `Large purchase "Boat", Loan Term: -1 year. A term is a whole number of years from 0 to 50, so it counts as 0 years. ${fix}`,
+    ],
+    [
+      noLoanTerm("Boat", 2030),
+      'Large purchase "Boat" is financed with no Loan Term, so it counts as paid in full in 2030. To spread its cost, remove the purchase and add it again with a Loan Term.',
     ],
   ])("words %j", (reason, text) => {
     expect(relocationReasonText(reason)).toBe(text);
@@ -99,31 +151,15 @@ describe("every relocation reason", () => {
     ...RELOCATION_SIDES.map((side) => typedBelowZero(side, -1)),
     ...YEAR_ADJUSTMENT_GAPS.map((kind) => gap(2030, kind)),
     { kind: "fi-not-reached-by-retirement" },
-    leftOut(["Car"], 2040, -1, "retirementYear"),
-    leftOut(["Car"], 2040, -1, "outsideProjection"),
+    leftOut(["Car"], 2040, -1),
+    beforeMove("Car", 2029, 2030),
+    fieldRead("Car", "loanRate", 2, 1),
+    noLoanTerm("Car", 2030),
   ];
 
-  it("has its own sentence, for each side, each gap, the FI target and each large purchase reason", () => {
+  it("has its own sentence, for each side, each gap, the FI target and each large purchase note", () => {
     const texts = every.map(relocationReasonText);
     expect(new Set(texts).size).toBe(every.length);
     for (const text of texts) expect(text).toMatch(/^[A-Z].*\.$/);
-  });
-
-  it("has its own key, and one fact the same key however it was built", () => {
-    const keyed = [
-      ...every,
-      gap(2031, "no-column"),
-      typedBelowZero("current", -2),
-      leftOut(["Car", "Boat"], 2040, -1, "retirementYear"),
-      leftOut(["Car, Boat"], 2040, -1, "retirementYear"),
-    ];
-    expect(new Set(keyed.map(relocationReasonKey)).size).toBe(keyed.length);
-    expect(relocationReasonKey(gap(2030, "no-column"))).toBe(
-      relocationReasonKey({
-        gap: "no-column",
-        year: 2030,
-        kind: "year-adjustment-gap",
-      }),
-    );
   });
 });

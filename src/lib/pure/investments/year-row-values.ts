@@ -55,36 +55,37 @@ export function rowColumns({ sums, lifetime }: YearRow) {
   };
 }
 
-/** A category's figures as the finalize review sends them back. */
-export type CategoryOverride = Parameters<typeof rowRollup>[0] &
-  StoredLifetime & { category: AnnualCategory };
-
-/** A category's finalized year: the figures the user reviewed, lifetime
- *  included, else its account rows' flows after its opening. */
+/** A category's finalized year: its account rows' flows after its opening. */
 export function resolveCategoryValues(
   categoryAccounts: AccountLike[],
-  override: CategoryOverride | undefined,
   prev: StoredRow | undefined,
   own?: StoredRow,
 ): YearRow {
-  if (!override) {
-    const sums = sumAccounts(categoryAccounts);
-    return { sums, lifetime: lifetimeFrom(prev, own, sums) };
-  }
-  return {
-    sums: rowRollup(override),
-    lifetime: {
-      lifetimeGains: toNumber(override.lifetimeGains),
-      lifetimeContributions: toNumber(override.lifetimeContributions),
-      lifetimeMatch: toNumber(override.lifetimeMatch),
-    },
-  };
+  const sums = sumAccounts(categoryAccounts);
+  return { sums, lifetime: lifetimeFrom(prev, own, sums) };
 }
 
 /** A stored annual_performance row, as the Portfolio row reads it. */
-type StoredRow = CategoryOverride & { year: number };
-/** A stored row's year, read as a reviewed row is: its columns as they stand. */
-const storedYear = (r: StoredRow) => resolveCategoryValues([], r, undefined);
+type StoredRow = Parameters<typeof rowRollup>[0] &
+  StoredLifetime & { category: AnnualCategory; year: number };
+/** A stored row's year: its columns as they stand. */
+const storedYear = (r: StoredRow): YearRow => ({
+  sums: rowRollup(r),
+  lifetime: {
+    lifetimeGains: toNumber(r.lifetimeGains),
+    lifetimeContributions: toNumber(r.lifetimeContributions),
+    lifetimeMatch: toNumber(r.lifetimeMatch),
+  },
+});
+
+/** A category row with no account rows: its own flows, its lifetime after its latest earlier row. */
+export const storedCategoryYear = (
+  own: StoredRow,
+  prev: StoredRow | undefined,
+): YearRow => ({
+  sums: rowRollup(own),
+  lifetime: lifetimeFrom(prev, own, rowRollup(own)),
+});
 
 /** Each category's latest row among `rows`. */
 export function latestByCategory<

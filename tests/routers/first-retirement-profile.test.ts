@@ -67,7 +67,7 @@ const activeSetting = () =>
     .find((s) => s.key === SK_ACTIVE_RETIREMENT_PROFILE_ID)?.value;
 
 /** A pre-v0.9.9 install's rows: saved settings with no profile. */
-function seedUnprofiledSettings(personId: number, withdrawalRate?: string) {
+function seedUnprofiledSettings(personId: number) {
   const {
     retirementAge: _r,
     endAge: _e,
@@ -76,7 +76,7 @@ function seedUnprofiledSettings(personId: number, withdrawalRate?: string) {
   } = anchor;
   ctx.db
     .insert(schema.retirementSettings)
-    .values({ personId, ...row, ...(withdrawalRate && { withdrawalRate }) })
+    .values({ personId, ...row })
     .run();
 }
 
@@ -190,9 +190,9 @@ describe("first Retirement profile", () => {
     ).rejects.toThrow(/zero or more/);
   });
 
-  it("takes its FI rate from the primary person's Initial Withdrawal Rate", async () => {
-    seedUnprofiledSettings(partner, "0.05");
-    seedUnprofiledSettings(primary, "0.035");
+  it("starts on the default FI rate, stored", async () => {
+    seedUnprofiledSettings(partner);
+    seedUnprofiledSettings(primary);
     const ages = { retirementAge: 65, endAge: 95 };
     await adoptFirstRetirementProfile(
       ctx.rawDb,
@@ -201,19 +201,21 @@ describe("first Retirement profile", () => {
         [partner, ages],
       ]),
     );
-    expect(profiles().map((p) => Number(p.fiRate))).toEqual([0.035]);
+    expect(profiles().map((p) => Number(p.fiRate))).toEqual([0.04]);
   });
 
   it("a profile's first settings row sets its empty FI rate; later saves leave it", async () => {
     const id = await seedRetirementProfile(ctx.db, "No settings yet");
-    const save = (withdrawalRate: string) =>
+    const save = () =>
       ctx.caller.retirement.retirementSettings.upsert({
         personId: primary,
         ...anchor,
-        withdrawalRate,
       });
-    await save("0.045");
-    await save("0.05");
+    expect(profiles()[0]!.fiRate).toBeNull();
+    await save();
+    expect(Number(profiles()[0]!.fiRate)).toBe(0.04);
+    ctx.db.update(schema.retirementProfiles).set({ fiRate: "0.045" }).run();
+    await save();
     expect(profiles().map((p) => [p.id, Number(p.fiRate)])).toEqual([
       [id, 0.045],
     ]);

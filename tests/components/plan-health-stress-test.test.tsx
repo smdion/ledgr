@@ -65,6 +65,25 @@ describe("PlanHealthCard's assumption callouts", () => {
   });
 });
 
+describe("PlanHealthCard's starting-point strategy", () => {
+  // A 30-year horizon gets Guyton-Klinger as its starting point.
+  const cases = [
+    ["fixed", true],
+    ["guyton_klinger", false],
+  ] as const;
+  it.each(cases)("running %s, shown: %s", (running, shown) => {
+    render(
+      <PlanHealthCard
+        projectionInput={latest}
+        retirementHorizonYears={30}
+        runningStrategy={running}
+      />,
+    );
+    const callout = screen.queryByText("A common starting point:");
+    expect(Boolean(callout)).toBe(shown);
+  });
+});
+
 describe("PlanHealthCard's stress test", () => {
   it("shows what the stress test's projection left out", () => {
     setQuery("projection.computeStressTest", {

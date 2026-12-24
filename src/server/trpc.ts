@@ -7,7 +7,7 @@ import { devBypass } from "./auth-mode";
 import { ZodError, z } from "zod/v4";
 import { externalFailure, userMessageFor } from "@/lib/budget-api/errors";
 import type { Session } from "next-auth";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { auth } from "./auth";
 import { type Permission, PERMISSIONS } from "@/lib/config/permissions";
 import { db, pool } from "@/lib/db";
@@ -19,8 +19,9 @@ import * as schema from "@/lib/db/schema";
 import { log } from "@/lib/logger";
 import { SQL_COUNTER, timeCall } from "@/lib/perf/call-work";
 import { redactSecrets } from "@/lib/utils/redact-secrets";
-import { DEMO_COOKIE, demoSchemaName } from "@/lib/demo/slugs";
+import { demoSchemaName } from "@/lib/demo/slugs";
 import { DemoSessionEnded, demoSessionEnded } from "@/lib/demo/session-ended";
+import { requestDataSource, type DataSource } from "./data-source";
 import { dataWrite } from "./data/data-write";
 import {
   createReadMemo,
@@ -36,7 +37,8 @@ type ProcedureMeta = { auth: AuthLevel };
 export type Context = {
   db: typeof db;
   session: Session | null;
-  demoSchema: string | null;
+  /** Whose data the request reads; demoSchemaMiddleware points `db` at it. */
+  source: DataSource;
   /** Set only by `internalCtx()` below, never from request data: a nested
    *  call for a signed-in request (e.g. Tax Buckets' `computeProjection`) skips the
    *  authenticated rate limit; every other middleware still runs. */
@@ -56,6 +58,7 @@ function devSession(role: "admin" | "viewer"): Session {
       email: "admin@dev.local",
       role,
       permissions: [],
+      signedInBy: "local",
     },
     expires: "2099-12-31T23:59:59.999Z",
   };
@@ -72,7 +75,6 @@ const demoOnlySession: Session = {
   expires: "2099-12-31T23:59:59.999Z",
 };
 
-// Block dangerous combination: ALLOW_DEV_MODE should never be set in production
 if (
   process.env.NODE_ENV === "production" &&
   process.env.ALLOW_DEV_MODE === "true"
@@ -91,17 +93,14 @@ export async function createContext(): Promise<Context> {
       ? devSession(bypass)
       : await auth();
 
-  // The demo profile's cookie; demoSchemaMiddleware switches search_path.
-  let demoSchema: string | null = null;
+  let source: DataSource = { kind: "household" };
   try {
-    const cookieStore = await cookies();
-    const demoSlug = cookieStore.get(DEMO_COOKIE)?.value;
-    if (demoSlug) demoSchema = demoSchemaName(demoSlug);
+    source = await requestDataSource();
   } catch {
     // cookies() may throw outside request context (e.g. during build)
   }
 
-  return { db, session, demoSchema, reads: createReadMemo() };
+  return { db, session, source, reads: createReadMemo() };
 }
 
 const t = initTRPC
@@ -145,25 +144,25 @@ export function internalCtx(ctx: Context): Context {
   return { ...ctx, internal: true };
 }
 
-// ── Shared change_log middleware (fire-and-forget, never blocks) ──
+// ── change_log, in the data the call changed (fire-and-forget, never blocks) ──
 
 /** Extract display label from OIDC/local session user. */
 export function getSessionUserLabel(session: Session): string {
   return session.user.name ?? session.user.email ?? "unknown"; // OIDC may send neither
 }
 
-function logMutation(session: Session, path: string, rawInput: unknown) {
+function logMutation(ctx: Context, path: string, rawInput: unknown) {
   const input = rawInput as Record<string, unknown> | undefined;
-  const recordId = typeof input?.id === "number" ? input.id : 0;
-  db.insert(schema.changeLog)
+  ctx.db
+    .insert(schema.changeLog)
     .values({
       tableName: path,
-      recordId,
+      recordId: typeof input?.id === "number" ? input.id : 0,
       fieldName: "*",
       oldValue: null,
       // Credentials never reach the audit log (redact-secrets.ts).
       newValue: input == null ? null : redactSecrets(input),
-      changedBy: getSessionUserLabel(session),
+      changedBy: getSessionUserLabel(requireSession(ctx)),
     })
     .catch((err: unknown) => {
       // Log audit errors but never break mutations
@@ -174,14 +173,11 @@ function logMutation(session: Session, path: string, rawInput: unknown) {
     });
 }
 
-// A demo profile gets one dedicated connection with search_path set, so no
-// query hops to another; serializeQueries runs Promise.all reads in turn.
+// On PostgreSQL a demo profile gets one dedicated connection with search_path set, so
+// no query hops to another; serializeQueries runs Promise.all reads in turn.
 const demoSchemaMiddleware = t.middleware(async ({ ctx, next, path }) => {
-  // Demo schemas require PG (uses SET search_path for isolation)
-  if (!ctx.demoSchema || !isPostgres()) return next({ ctx });
-
-  // ctx.demoSchema is a demo profile's (demoSchemaName); quoted defensively all the same.
-  const quotedSchema = `"${ctx.demoSchema.replace(/"/g, '""')}"`;
+  if (ctx.source.kind !== "demo" || !isPostgres()) return next({ ctx });
+  const demoSchema = demoSchemaName(ctx.source.profile);
   const client = await pool.connect();
   const serial = serializeQueries(client);
   try {
@@ -190,7 +186,7 @@ const demoSchemaMiddleware = t.middleware(async ({ ctx, next, path }) => {
     // refused (except demo.* procedures, which never read app data).
     const { rows } = (await client.query(
       DEMO_SCHEMA_STATE_SQL,
-      demoSchemaStateParams(ctx.demoSchema),
+      demoSchemaStateParams(demoSchema),
     )) as { rows: { complete: boolean }[] };
     if (!rows[0]?.complete) {
       if (path.startsWith("demo.")) return await next({ ctx });
@@ -198,7 +194,7 @@ const demoSchemaMiddleware = t.middleware(async ({ ctx, next, path }) => {
         "This demo profile needs to be set up again (Ledgr was updated). Choose a demo profile again to continue.",
       );
     }
-    await client.query(`SET search_path TO ${quotedSchema}, public`);
+    await client.query(`SET search_path TO "${demoSchema}", public`);
     const { drizzle: pgDrizzle } = await import("drizzle-orm/node-postgres");
     const demoDb = pgDrizzle(serial.client, {
       schema,
@@ -225,7 +221,7 @@ const demoOnlyGuard = t.middleware(async ({ ctx, next, type, path }) => {
       message: "This is a read-only demo instance. Data cannot be modified.",
     });
   }
-  if (!ctx.demoSchema)
+  if (ctx.source.kind !== "demo")
     throw demoSessionEnded("Choose a demo profile to continue.");
   return next({ ctx });
 });
@@ -463,7 +459,7 @@ export const adminProcedure = rateLimitedAuthedBase
     }
     const result = await next({ ctx: { ...ctx, session } });
     if (type === "mutation" && result.ok)
-      logMutation(session, path, await getRawInput().catch(() => undefined));
+      logMutation(ctx, path, await getRawInput().catch(() => undefined));
     return result;
   });
 
@@ -481,7 +477,7 @@ function withPermission(permission: Permission) {
       }
       const result = await next({ ctx: { ...ctx, session } });
       if (type === "mutation" && result.ok)
-        logMutation(session, path, await getRawInput().catch(() => undefined));
+        logMutation(ctx, path, await getRawInput().catch(() => undefined));
       return result;
     });
 }

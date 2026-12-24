@@ -51,9 +51,6 @@ export function mergeTrialRecords(
     inflationRatesByYear: years((part) => part.inflationRatesByYear),
     raisesByYear: years((part) => part.raisesByYear),
     priceLevelsByYear: years((part) => part.priceLevelsByYear),
-    stratRatiosByDecumulationYear: years(
-      (part) => part.stratRatiosByDecumulationYear,
-    ),
     budgetRatiosByDecumulationYear: years(
       (part) => part.budgetRatiosByDecumulationYear,
     ),
@@ -74,7 +71,6 @@ export function mergeTrialRecords(
     },
     sustainableWithdrawals: trials((part) => part.sustainableWithdrawals),
     sustainableWithdrawalsPV: trials((part) => part.sustainableWithdrawalsPV),
-    spendingStableCount: sum((part) => part.spendingStableCount),
     budgetStableCount: sum((part) => part.budgetStableCount),
     deepestCuts: trials((part) => part.deepestCuts),
     gkAnchorRates: trials((part) => part.gkAnchorRates),

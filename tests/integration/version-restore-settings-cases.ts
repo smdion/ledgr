@@ -8,6 +8,7 @@
  */
 import { it, expect } from "vitest";
 import { inArray } from "drizzle-orm";
+import { admin } from "../fixtures/restore-callers";
 import type { FenceDb } from "./backup-fence-cases";
 
 const SETTINGS: Record<string, unknown> = {
@@ -41,7 +42,7 @@ export function versionRestoreSettingsCases(fresh: () => Promise<FenceDb>) {
         .delete(schema.appSettings)
         .where(inArray(schema.appSettings.key, keys));
 
-      await restoreVersion(db, version.id, { asAdmin: true, user: "Admin" });
+      await restoreVersion(db, version.id, admin);
       const rows = await db
         .select({
           key: schema.appSettings.key,

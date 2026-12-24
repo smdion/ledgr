@@ -8,7 +8,6 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useUser, hasPermission } from "@/lib/context/user-context";
 import { formatCurrency } from "@/lib/utils/format";
-import { roundToCents } from "@/lib/utils/math";
 import {
   groupCurrentBalances,
   noHoldingsTitle,
@@ -317,9 +316,6 @@ function LinkedBalanceCardImpl() {
     ),
   );
   const inSnapshot = balances.filter((b) => !b.noSnapshot);
-  const since = roundToCents(
-    inSnapshot.reduce((t, b) => t + (b.current - b.snapshot), 0),
-  );
   const snapshotDate = current?.snapshotDate;
 
   // Coverage against every tracked account (not just the ones already
@@ -356,10 +352,12 @@ function LinkedBalanceCardImpl() {
 
       {/* Where the total comes from, and the change since the snapshot
           (ties this to Net Worth). */}
-      {inSnapshot.length > 0 && snapshotDate && (
+      {summary && inSnapshot.length > 0 && snapshotDate && (
         <p className="text-caption text-muted mb-2">
           {sourceLine(inSnapshot, shortDay(snapshotDate))}{" "}
-          <span className={moveColor(since)}>{signed(since)}</span>{" "}
+          <span className={moveColor(summary.sinceSnapshot)}>
+            {signed(summary.sinceSnapshot)}
+          </span>{" "}
           {inSnapshot.every((b) => b.source === "snapshot")
             ? "since"
             : `since your ${shortDay(snapshotDate)} snapshot`}

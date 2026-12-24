@@ -49,9 +49,9 @@ describe("missingSwitchProfileWarnings", () => {
         salary,
       ),
     ).toEqual([
-      "The 2032 row in Changes by year names a Contribution Profile that no longer exists, so that part of it changes nothing. Pick another profile or delete the row.",
-      "The 2035 row in Changes by year names a Contribution Profile that no longer exists, so that part of it changes nothing. Pick another profile or delete the row.",
-      "The 2035 row in Changes by year names a Salary Profile that no longer exists, so that part of it changes nothing. Pick another profile or delete the row.",
+      "The 2032 row in Changes by year names a Contribution Profile that no longer exists, so that part of it changes nothing. An admin can pick another profile or delete the row.",
+      "The 2035 row in Changes by year names a Contribution Profile that no longer exists, so that part of it changes nothing. An admin can pick another profile or delete the row.",
+      "The 2035 row in Changes by year names a Salary Profile that no longer exists, so that part of it changes nothing. An admin can pick another profile or delete the row.",
     ]);
   });
 });

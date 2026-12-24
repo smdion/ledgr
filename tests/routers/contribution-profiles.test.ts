@@ -636,6 +636,30 @@ describe("contributionProfiles coverage", () => {
     });
   });
 
+  it("names an account of an ended job by that job's employer, as its note does", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const personId = await seedPerson(db, "Alex");
+      const old = { employerName: "Old Co", endDate: "2026-02-13" };
+      const row = { personId, accountType: "401k" as const, label: null };
+      seedContribAccount(db, { ...row, jobId: seedJob(db, personId, old) });
+      const current = { employerName: "New Co", startDate: "2026-02-16" };
+      seedContribAccount(db, { ...row, jobId: seedJob(db, personId, current) });
+      const id = seedContribProfile(db, { name: "EndedJobTest" });
+      const detail = await caller.contributionProfile.getById({ id });
+      const compared = await caller.contributionProfile.getComparisonData();
+      const names = [
+        expect.stringContaining("401k (Old Co)"),
+        expect.stringContaining("401k (New Co)"),
+      ];
+      const shown = detail!.accountDetails.map((a) => a.liveAccountName);
+      expect(shown).toEqual(names);
+      expect(compared.accounts.map((a) => a.accountName)).toEqual(names);
+    } finally {
+      cleanup();
+    }
+  });
+
   // ── GETBYID: explicit performanceAccountId link ──
 
   describe("getById — explicit performanceAccountId link", () => {

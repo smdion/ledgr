@@ -84,7 +84,6 @@ const renderCard = () =>
       <TooltipProvider>
         <ProjectionCard
           people={people}
-          withdrawalRate={0.04}
           dollarMode="real"
           onDollarModeChange={vi.fn()}
         />

@@ -1,20 +1,22 @@
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import { TRPCError } from "@trpc/server";
-import { getAllPeople } from "@/server/data/people";
+import { listContributionAccounts } from "@/server/data/contribution-accounts";
+import { getAllPeople, listJobs } from "@/server/data/people";
+import { listAppSettings } from "@/server/data/settings";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import { returnFilerSetting } from "@/lib/pure/tax/filing-status";
 import { accountDisplayName } from "@/lib/utils/account-name";
 import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { getLimitGroup } from "@/lib/config/account-types";
-import { applyContribActiveFields } from "./profile";
+import { applyContribActiveFields, fetchContributionProfile } from "./profile";
 import type {
   JobRef,
   JobSalaryRef,
 } from "@/lib/pure/contributions/contribution-rows";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
+import { readsOf, type Reads } from "@/server/data/request-scope";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
 import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
@@ -30,8 +32,7 @@ import {
 import { activeProfileId } from "@/server/data/active-profile";
 import { loadYearIrsLimits } from "./year-irs-limits";
 
-/** The household's cap context for a request: birth years, spouses, the year's limits, this
- *  year's filing status (lib/pure/tax/filing-status.ts) and `asOf`; the one source for caps. */
+/** The household's cap context: birth years, spouses, limits, filing status; the one source for caps. */
 export async function loadCapHousehold(
   db: Db,
   people: readonly {
@@ -40,17 +41,17 @@ export async function loadCapHousehold(
     isPrimaryUser: boolean;
     spousePersonId: number | null;
   }[],
-  /** The year's limits; null = the tax year's (`loadYearIrsLimits`). */
-  limits: Record<string, number> | null,
+  limits: Record<string, number> | null, // null: the tax year's
   asOf: Date,
   taxYear = asOf.getFullYear(),
+  reads: Reads = readsOf(db),
 ) {
   const [appSettings, yearLimits] = await Promise.all([
-    db.select().from(schema.appSettings),
-    limits ?? loadYearIrsLimits(db, taxYear),
+    reads.load(listAppSettings),
+    limits ?? loadYearIrsLimits(reads, taxYear),
   ]);
   const settings = await loadActiveRetirementSettings(
-    db,
+    reads,
     appSettings,
     getPrimaryPerson([...people])?.id ?? null,
   );
@@ -121,20 +122,16 @@ async function irsLimitJudge(
   asOf: Date,
 ): Promise<(agesAsOf: number) => string[]> {
   const [allContribs, allJobs, people, salaryMap] = await Promise.all([
-    db.select().from(schema.contributionAccounts),
-    db.select().from(schema.jobs),
+    listContributionAccounts(db),
+    listJobs(db),
     getAllPeople(db),
     loadEffectiveSalaryProfile(db, null),
   ]);
   let profileFields: AccountFields = {};
   if (check.before === undefined || check.after === undefined) {
-    const [judged] =
-      judgedProfileId !== null
-        ? await db
-            .select()
-            .from(schema.contributionProfiles)
-            .where(eq(schema.contributionProfiles.id, judgedProfileId))
-        : [];
+    const judged =
+      judgedProfileId !== null &&
+      (await fetchContributionProfile(db, judgedProfileId));
     profileFields = judged
       ? readContributionActiveFields(judged.contributionActiveFields, judged.id)
           .contributionAccounts

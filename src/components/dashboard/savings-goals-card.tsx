@@ -2,7 +2,7 @@
 
 import { FocusLink } from "@/components/ui/focus-link";
 import { memo } from "react";
-
+import { useToday } from "@/lib/hooks/use-today";
 import { trpc } from "@/lib/trpc";
 import { Card, ProgressBar } from "@/components/ui/card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -21,6 +21,7 @@ import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
 import { efundGoalStatus, renderEfundNeeded } from "./savings-goals-card-efund";
 
 function SavingsGoalsCardImpl() {
+  const now = useToday();
   const [efundBudgetColumn, setEfundBudgetColumn] = useIntegerSetting(
     SK_EFUND_BUDGET_COLUMN,
     -1,
@@ -58,7 +59,6 @@ function SavingsGoalsCardImpl() {
     needed?: number;
   };
   const goalStatusMap = new Map<number, GoalStatus>();
-  const now = new Date();
   const monthsToSimulate = projectionYears * 12;
   const settledOccurrences = buildSettledOccurrencesSet(plannedTransactions);
   const shortMonthNames = [

@@ -41,13 +41,13 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
     expect(screen.getByText("10%")).toBeInTheDocument();
   });
 
-  it("a stored key no strategy has reads as Fixed Real, the strategy it runs as", () => {
+  it("a stored key no strategy has reads as Fixed, the strategy it runs as", () => {
     render(
       <ReportAssumptionsSummary
         settings={{ fiRate: 0.04, withdrawalStrategy: "retired_strategy" }}
       />,
     );
-    expect(screen.getByText("Fixed Real")).toBeInTheDocument();
+    expect(screen.getByText("Fixed")).toBeInTheDocument();
     expect(screen.queryByText("retired_strategy")).not.toBeInTheDocument();
   });
 

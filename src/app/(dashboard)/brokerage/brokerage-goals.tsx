@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { useToday } from "@/lib/hooks/use-today";
 import { useUser, hasPermission } from "@/lib/context/user-context";
 import { Card, Metric } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils/format";
@@ -23,13 +24,13 @@ interface NewGoalForm {
   notes: string;
 }
 
-const emptyGoalForm: NewGoalForm = {
+const emptyFormFrom = (today: Date): NewGoalForm => ({
   name: "",
   targetAmount: "",
-  targetYear: String(new Date().getFullYear() + 5),
+  targetYear: String(today.getFullYear() + 5),
   priority: "0",
   notes: "",
-};
+});
 
 /** The goals card while its list loads or after it fails. */
 function GoalsQueryBoundary({ query }: { query: BoundaryQuery }) {
@@ -47,8 +48,8 @@ function GoalsQueryBoundary({ query }: { query: BoundaryQuery }) {
 }
 
 export function BrokerageGoalsSection() {
-  const user = useUser();
-  const canEdit = hasPermission(user, "brokerage");
+  const emptyGoalForm = emptyFormFrom(useToday());
+  const canEdit = hasPermission(useUser(), "brokerage");
   const utils = trpc.useUtils();
   const goalsQuery = trpc.brokerage.listGoals.useQuery();
   const { data: goals } = goalsQuery;

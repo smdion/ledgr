@@ -44,10 +44,7 @@ export function ContributionCard({
   onDeleteContribution,
   onUpdateInstitution,
   _methodLabel,
-  salary,
-  periodsPerYear,
   annualLimit,
-  siblingAnnualContributions = 0,
   employerMatchAnnual = 0,
   readOnly,
   contributionValueReadOnly,
@@ -131,7 +128,7 @@ export function ContributionCard({
           {c.jobId === null && (
             <span
               className="text-caption rounded bg-indigo-50 px-0.5 leading-tight font-semibold text-indigo-600"
-              title="Also tracked as a budget item. Values are independent — editing here won't change the budget."
+              title="Not tied to a job, so a budget item can link to it. A linked budget item follows this amount. With no link, your budget leaves it out."
             >
               BG
             </span>
@@ -346,10 +343,6 @@ export function ContributionCard({
         <AutoMax
           contribution={c}
           annualLimit={annualLimit}
-          employerMatchAnnual={employerMatchAnnual}
-          siblingAnnualContributions={siblingAnnualContributions}
-          salary={salary}
-          periodsPerYear={periodsPerYear}
           readOnly={readOnly}
           onToggleAutoMax={onToggleAutoMax}
         />

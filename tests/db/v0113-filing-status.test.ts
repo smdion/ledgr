@@ -13,8 +13,7 @@ import { SK_TAX_FILING_STATUS_UPGRADE } from "@/lib/constants/settings-keys";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { parsedJson } from "@/lib/db/migrate/converter-rows";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
-import pgJournal from "../../drizzle/meta/_journal.json";
-import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   CASES,

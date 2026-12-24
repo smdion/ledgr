@@ -3,6 +3,7 @@ import type { RequestScope } from "@/server/data/request-scope";
 import { ageStepAt } from "@/server/services/projection/engine-payload/age-steps";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { calculateProjection, isWorkingYear } from "@/lib/pure/engine";
+import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { toNumber } from "@/lib/utils/numbers";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
@@ -21,7 +22,10 @@ import {
 import type { RelocationInput } from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "@/lib/pure/retirement/relocation-earliest-move";
 import { cachedEarliestMove } from "@/server/services/projection/earliest-move-cache";
-import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
+import {
+  relocationExpenseSchedule,
+  type TypedAmounts,
+} from "@/lib/pure/retirement/relocation-spending";
 import {
   purchaseCash,
   purchaseImpactByYear,
@@ -33,14 +37,12 @@ import {
 
 export async function computeRelocationFiProjection(
   ctx: { db: Db; scope: RequestScope },
-  input: {
+  input: TypedAmounts & {
     currentProfileId: number;
     currentBudgetColumn: number;
-    currentExpenseOverride: number | null;
     currentContributionProfileId: number | null;
     relocationProfileId: number;
     relocationBudgetColumn: number;
-    relocationExpenseOverride: number | null;
     relocationContributionProfileId: number | null;
     salaryProfileId: number | null;
     yearAdjustments: RelocationInput["yearAdjustments"];
@@ -76,8 +78,7 @@ export async function computeRelocationFiProjection(
   );
   if (!currentProfile || !relocProfile) return null;
 
-  // Each payload spends its Budget Profile and column (lines resolved, loan lines ending,
-  // column clamped) or its typed monthly amount; its paychecks and notes read its profiles.
+  // Each payload spends its Budget Profile and column or its typed amount, on its own profiles.
   const typed = annualScenarioAmounts(input);
   const currentPayload = await buildEnginePayload(ctx.db, currentData, {
     asOf: ctx.scope.asOf,
@@ -126,7 +127,6 @@ export async function computeRelocationFiProjection(
   // The engine's year 0: the snapshot's year (relocationExpenseSchedule).
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
   const resolved = await scenarioYearAdjustments(ctx, relocData, input);
-  settingNotes.push(...typed.notes);
   const relocExpensesFrom = relocationExpenseSchedule(
     relocBase,
     {
@@ -239,7 +239,6 @@ export async function computeRelocationFiProjection(
     );
 
   const isViableNow = moveHolds(engineBaseYear);
-
   const currentAccRowsByYear = new Map(currentAccRows.map((r) => [r.year, r]));
   const adjustmentYears = new Set(resolved.adjustments.map((a) => a.year));
   const largePurchaseImpactByYear = purchaseImpactByYear(purchasePrecomp);
@@ -299,6 +298,7 @@ export async function computeRelocationFiProjection(
         currentPayload,
       ),
   );
+  const skipped = cash.skippedBy(input.moveYear, earliestRelocateYear);
 
   const blend = (moveYear: number) => {
     const run = moveRun(moveYear);
@@ -325,6 +325,8 @@ export async function computeRelocationFiProjection(
     return { rows: blendedRows, balanceAtRetirement, succeeds };
   };
 
+  // What building the two scenarios' inputs left out, each named once.
+  const setup = setupNotes([currentBase, relocBase], settingNotes);
   return {
     currentBalanceAtRetirement,
     relocationBalanceAtRetirement,
@@ -336,11 +338,9 @@ export async function computeRelocationFiProjection(
     recommendedPortfolioToRelocate,
     projectionRows,
     blended: input.moveYear === null ? null : blend(input.moveYear),
-    inflationRate: toNumber(currentPayload.settings.annualInflation),
-    // Today's $ deflates from the engine's year 0, as on the Retirement page.
-    baseYear: engineBaseYear,
-    // What building the two scenarios' inputs left out, each named once.
-    notes: setupNotes([currentBase, relocBase], settingNotes),
-    reasons: [...typed.reasons, ...resolved.reasons, ...leftOut],
+    annualInflation: toNumber(currentPayload.settings.annualInflation),
+    planStart: planStartOf(relocPayload.baseEngineInput.asOfDate),
+    notes: [...setup, ...typed.notes],
+    reasons: [...typed.reasons, ...resolved.reasons, ...leftOut, ...skipped],
   };
 }

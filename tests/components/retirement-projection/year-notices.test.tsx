@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import {
   unmetNeedNotice,
@@ -22,7 +23,7 @@ function retirementYear(facts: {
   retirementBalance?: number;
   payLeftOut?: true;
   warnings?: string[];
-}): EngineYearProjection {
+}): Worded<EngineYearProjection> {
   return {
     year: 2027,
     phase: "decumulation",
@@ -30,7 +31,7 @@ function retirementYear(facts: {
     retirementBalance: 2_200_000,
     warnings: [],
     ...facts,
-  } as unknown as EngineYearProjection;
+  } as unknown as Worded<EngineYearProjection>;
 }
 
 function gapYear(gapDraw: { need: number; unmetNeed: number }) {
@@ -39,7 +40,7 @@ function gapYear(gapDraw: { need: number; unmetNeed: number }) {
     phase: "accumulation",
     gapDraw,
     warnings: ["Traditional withdrawal cap hit"],
-  } as unknown as EngineYearProjection;
+  } as unknown as Worded<EngineYearProjection>;
 }
 
 describe("a year's unmet need in the table row's notices", () => {
@@ -50,6 +51,23 @@ describe("a year's unmet need in the table row's notices", () => {
         asIs,
       ),
     ).toBe("$41,200.00 of this year's spending can't be funded.");
+  });
+
+  it("names an unmet need counted before tax, and words one after tax as before", () => {
+    const year = (unmetNeedBasis: "before_tax" | "after_tax") =>
+      unmetNeedNotice(
+        {
+          ...retirementYear({ unmetNeed: 12000, unmetNeedMaterial: true }),
+          unmetNeedBasis,
+        } as Worded<EngineYearProjection>,
+        asIs,
+      );
+    expect(year("before_tax")).toBe(
+      "$12,000.00 (before tax) of this year's spending can't be funded.",
+    );
+    expect(year("after_tax")).toBe(
+      "$12,000.00 of this year's spending can't be funded.",
+    );
   });
 
   it("states what penalty-locked money could cover, of it", () => {

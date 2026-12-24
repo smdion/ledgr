@@ -12,7 +12,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { decimal } from "../pg-decimal";
 import { jsonb } from "../pg-jsonb";
-import { DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import { contributionProfiles, salaryProfiles } from "./contribution-profiles";
 import { people } from "./people";
@@ -45,9 +44,6 @@ export const retirementSettings = pgTable(
       scale: 6,
     }),
     salaryCap: decimal("salary_cap", { precision: 14, scale: 2 }),
-    withdrawalRate: decimal("withdrawal_rate", { precision: 8, scale: 6 })
-      .notNull()
-      .default(DEFAULT_WITHDRAWAL_RATE.toString()),
     taxMultiplier: decimal("tax_multiplier", { precision: 8, scale: 6 })
       .notNull()
       .default("1.0"),
@@ -198,8 +194,7 @@ export const retirementSettings = pgTable(
       .notNull()
       .default(false),
     /** How far smoothing may raise the effective conversion target above `rothBracketTarget` /
-     *  `rothConversionTarget`; never lowers it. Null = not set: the UI seeds it from the current
-     *  `rothBracketTarget`, not a hardcoded value. */
+     *  `rothConversionTarget`; never lowers it. Null = follows the year's `rothBracketTarget`. */
     rmdSmoothingMaxBracketTarget: decimal("rmd_smoothing_max_bracket_target", {
       precision: 8,
       scale: 6,
@@ -332,55 +327,3 @@ export const projectionOverrides = pgTable(
     uniqueIndex("projection_overrides_type_idx").on(table.overrideType),
   ],
 );
-
-export const retirementScenarios = pgTable("retirement_scenarios", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  withdrawalRate: decimal("withdrawal_rate", {
-    precision: 8,
-    scale: 6,
-  }).notNull(),
-  targetAnnualIncome: decimal("target_annual_income", {
-    precision: 14,
-    scale: 2,
-  }).notNull(),
-  annualInflation: decimal("annual_inflation", {
-    precision: 8,
-    scale: 6,
-  }).notNull(),
-  distributionTaxRateTraditional: decimal("distribution_tax_rate_traditional", {
-    precision: 8,
-    scale: 6,
-  })
-    .notNull()
-    .default("0.22"),
-  distributionTaxRateRoth: decimal("distribution_tax_rate_roth", {
-    precision: 8,
-    scale: 6,
-  })
-    .notNull()
-    .default("0"),
-  distributionTaxRateHsa: decimal("distribution_tax_rate_hsa", {
-    precision: 8,
-    scale: 6,
-  })
-    .notNull()
-    .default("0"),
-  distributionTaxRateBrokerage: decimal("distribution_tax_rate_brokerage", {
-    precision: 8,
-    scale: 6,
-  })
-    .notNull()
-    .default("0.15"),
-  isLtBrokerageEnabled: boolean("is_lt_brokerage_enabled")
-    .notNull()
-    .default(true),
-  ltBrokerageAnnualContribution: decimal("lt_brokerage_annual_contribution", {
-    precision: 14,
-    scale: 2,
-  })
-    .notNull()
-    .default("0"),
-  isSelected: boolean("is_selected").notNull().default(false),
-  notes: text("notes"),
-});

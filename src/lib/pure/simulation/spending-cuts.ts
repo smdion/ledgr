@@ -7,11 +7,13 @@ const WORST_RUNS_ONE_IN = 10;
 
 /** A run's deepest cut: 1 less its lowest yearly ratio of the spending delivered to the
  *  Retirement budget, as a share of the budget; 0 when spending never fell below. An unfunded
- *  year reads a ratio of 0, as the plan judge fails it (`yearRatio`). */
+ *  year reads a ratio of 0, as the plan judge fails it. */
 export function deepestCut(
   years: readonly { spending: number; budget: number; unfunded: boolean }[],
 ): number {
-  const ratios = years.map((y) => yearRatio(y.spending, y.budget, y.unfunded));
+  const ratios = years.map((y) =>
+    y.unfunded ? 0 : yearRatio(y.spending, y.budget),
+  );
   return Math.max(0, 1 - Math.min(1, ...ratios));
 }
 

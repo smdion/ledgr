@@ -23,6 +23,7 @@ export async function loadContributionProfileDetail(
   const {
     contribs,
     jobs,
+    namingJobs,
     jobSalaries,
     rawContribRows,
     peopleMap,
@@ -55,7 +56,7 @@ export async function loadContributionProfileDetail(
 
     const accountName = contributionAccountName(
       row,
-      { performanceAccountsById: perfAccountMap, jobs },
+      { performanceAccountsById: perfAccountMap, jobs: namingJobs },
       nameMap,
     );
 
@@ -83,8 +84,7 @@ export async function loadContributionProfileDetail(
       personId: row.personId,
       taxTreatment: row.taxTreatment,
       parentCategory: row.parentCategory,
-      // Live values: no method or value (only a profile's entry has
-      // them; see applyContribActiveFields).
+      // Live values: no method or value (only a profile's entry has them).
       liveMatchType: row.employerMatchType,
       liveMatchValue: row.employerMatchValue,
       liveMatchRate: row.employerMatchRate,
@@ -99,9 +99,9 @@ export async function loadContributionProfileDetail(
     };
   });
 
-  // Deductions have no live value of their own: exclude-if-absent, like a
-  // contribution account's contributionValue (see applyDeductionActiveFields).
-  const allDeductions = await ctx.db.select().from(schema.paycheckDeductions);
+  // Deductions have no live value: exclude-if-absent (see applyDeductionActiveFields).
+  const lines = schema.paycheckDeductions;
+  const allDeductions = await ctx.db.select().from(lines).orderBy(lines.id);
   const deductionDetails = allDeductions.map((d) => {
     const activeFields = deductionActiveFields[String(d.id)];
     const job = jobs.find((j) => j.id === d.jobId);

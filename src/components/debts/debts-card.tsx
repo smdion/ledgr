@@ -19,6 +19,7 @@ import {
   ownerDisplayName,
 } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { useToday } from "@/lib/hooks/use-today";
 import { DEBT_KIND_CONFIG } from "@/lib/config/debts";
 import { readDebtKind } from "@/lib/config/stored-debt-kind";
 import { DEBT_KIND_VALUES, type DebtKind } from "@/lib/config/enum-values";
@@ -40,12 +41,12 @@ type Draft = {
   paidOffDate: string;
   notes: string;
 };
-const blank = (): Draft => ({
+const blank = (today: string): Draft => ({
   name: "",
   kind: "student_loan",
   ownerPersonId: "",
   balance: "",
-  balanceAsOf: calendarDateOf(new Date()),
+  balanceAsOf: today,
   ratePct: "",
   monthlyPayment: "",
   originalAmount: "",
@@ -75,7 +76,8 @@ export function DebtsCard() {
   const remove = trpc.debts.delete.useMutation({ onSuccess: done });
 
   const [editing, setEditing] = useState<number | "new" | null>(null);
-  const [draft, setDraft] = useState<Draft>(blank);
+  const today = calendarDateOf(useToday());
+  const [draft, setDraft] = useState<Draft>(() => blank(today));
   const [showPaid, setShowPaid] = useState(false);
   const set = (k: keyof Draft) => (v: string) =>
     setDraft((d) => ({ ...d, [k]: v }));
@@ -340,7 +342,7 @@ export function DebtsCard() {
         admin && editing === null ? (
           <button
             onClick={() => {
-              setDraft(blank());
+              setDraft(blank(today));
               setEditing("new");
             }}
             className="text-caption bg-surface-elevated text-muted hover:bg-surface-strong rounded px-2 py-1 font-medium"
@@ -433,10 +435,7 @@ export function DebtsCard() {
                         onClick={(e) => {
                           e.stopPropagation();
                           if (confirm(`Mark ${d.name} paid off today?`))
-                            markPaidOff.mutate({
-                              id: d.id,
-                              date: calendarDateOf(new Date()),
-                            });
+                            markPaidOff.mutate({ id: d.id, date: today });
                         }}
                         title="Mark paid off today"
                       >

@@ -6,6 +6,7 @@ import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { eq } from "drizzle-orm";
 import { createTestCaller } from "../routers/setup-app";
+import { notAdmin } from "../fixtures/restore-callers";
 import * as schema from "@/lib/db/schema";
 import {
   createVersion,
@@ -16,7 +17,6 @@ import {
 
 type Db = Awaited<ReturnType<typeof createTestCaller>>["rawDb"];
 
-const notAdmin = { asAdmin: false, user: "Viewer" };
 const serverUrl = (url: string) => ({ serverUrl: url, apiKey: "key" });
 
 /** `db`, running `edit` once just before its first transaction opens. */

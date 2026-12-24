@@ -6,20 +6,19 @@ import { safeDivide } from "../../utils/math";
 export const yearlyRate = (amount: number, proRateFraction: number | null) =>
   safeDivide(amount, proRateFraction ?? 1, 0);
 
-/** A year's draw as a rate a year. A part year draws its share of its target, or less when the
- *  money runs short, unless the RMD (whole by law, already a year's) forces more: so its rate is
- *  what it drew up to its target, over its share, or what it drew, whichever is larger. */
+/** A year's draw as a rate a year, a one-time expense's withdrawal left out. A part year's is what
+ *  it drew up to its target, over its share, or all it drew when that is larger: an RMD, whole by
+ *  law, can force more than the target. */
 export const yearlyDraw = (y: {
   totalWithdrawal: number;
   targetWithdrawal: number;
   proRateFraction: number | null;
-}) =>
-  y.proRateFraction === null
-    ? y.totalWithdrawal
-    : Math.max(
-        yearlyRate(
-          Math.min(y.totalWithdrawal, y.targetWithdrawal),
-          y.proRateFraction,
-        ),
-        y.totalWithdrawal,
-      );
+  oneTimeExpense?: { withdrawal: number };
+}) => {
+  const drawn = y.oneTimeExpense
+    ? y.totalWithdrawal - y.oneTimeExpense.withdrawal
+    : y.totalWithdrawal;
+  if (y.proRateFraction === null) return drawn;
+  const asked = Math.min(drawn, y.targetWithdrawal);
+  return Math.max(yearlyRate(asked, y.proRateFraction), drawn);
+};

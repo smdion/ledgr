@@ -49,7 +49,7 @@ export const SAVINGS_RATE_MEANINGS = {
   },
   pay: {
     label: "Gross pay",
-    means: `The salary and bonus the rate divides by, for ${YEAR}, of everyone with a current job (a salary of zero included). Someone with no current job is left out, with their own contributions.`,
+    means: `The salary and bonus the rate divides by, for ${YEAR}, of everyone with a current job (a salary of zero included). Someone with no current job adds no pay, but what they pay in outside payroll counts as saved.`,
     ...RATE,
   },
   checkupLight: {

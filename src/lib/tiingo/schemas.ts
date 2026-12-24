@@ -11,11 +11,6 @@ export const tickerMetaSchema = z.looseObject({
   startDate: day.nullable(),
 });
 
-/** `/prices?resampleFreq=monthly`: month-end total-return closes. */
-export const monthlyPricesSchema = z.array(
-  z.looseObject({ date: day, adjClose: z.number() }),
-);
-
 /** `/prices?startDate=`: every daily row carries its distribution (0 when
  *  none) and split factor (1 when none). */
 export const dailyClosesSchema = z.array(

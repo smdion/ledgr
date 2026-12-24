@@ -2,7 +2,7 @@
  * Pending migrations on SQLite, through the real migrator (runSQLite): a
  * statement that fails, or a migration that leaves the schema short of its
  * snapshot, stops the run with nothing recorded and nothing changed. Only a
- * squash replay may skip "already done" errors (v090-squash-upgrade.test.ts);
+ * squash replay may skip "already done" errors (v0114-squash-cases.ts);
  * skipping them here once recorded a migration whose column was never added.
  *
  * Each test migrates a fresh database to the shipped journal, then adds one

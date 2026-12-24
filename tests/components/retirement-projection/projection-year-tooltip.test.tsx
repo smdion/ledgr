@@ -42,7 +42,7 @@ describe("ProjectionYearTooltip", () => {
 
   it("keeps each row's label on one line, and lets a range wrap at its dash", () => {
     tooltip(false);
-    expect(screen.getByText("Middle half of runs")).toHaveClass(
+    expect(screen.getByText("Middle 50% of runs")).toHaveClass(
       "whitespace-nowrap",
     );
     const range = screen.getByText("$800,000.00 – $1,200,000.00");
@@ -77,6 +77,37 @@ describe("ProjectionYearTooltip withdrawal line", () => {
     );
     expect(screen.getByText(YEAR_WITHDRAWAL_LABEL)).toBeInTheDocument();
     expect(screen.queryByText("Portfolio withdrawal")).not.toBeInTheDocument();
+  });
+
+  it("names an unmet need counted before tax", () => {
+    render(
+      <ProjectionYearTooltip
+        reading={{
+          ...reading,
+          flows: {
+            withdrawal: 30_000,
+            socialSecurity: 0,
+            socialSecurityStarts: false,
+            rmd: 0,
+            rmdStarts: false,
+            qcd: 0,
+            rmdShortfall: 0,
+            unmetNeed: {
+              amount: 12_000,
+              basis: "before_tax",
+              nonRetirement: null,
+              penaltyAvoided: null,
+            },
+            strategyAction: null,
+          },
+        }}
+        showRuns={false}
+        reinvested={[]}
+        routingNote={null}
+        strategyEvent={undefined}
+      />,
+    );
+    expect(screen.getByText("⚠ Unmet need (before tax)")).toBeInTheDocument();
   });
 });
 

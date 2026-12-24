@@ -43,8 +43,9 @@ const LAYERS = {
   // held to the tools' rules.
   tools: "^src/server/(tools|chat|readings)/",
   serverCore: "^src/server/(trpc|auth|auth\\.config|trpc-server)\\.ts$",
-  // Sign-in helpers below the server core: the environment and local admins.
-  serverAuth: "^src/server/(auth-mode|local-admin-login)\\.ts$",
+  // Request helpers below the server core: the environment, local admins and
+  // whose data a request reads.
+  serverAuth: "^src/server/(auth-mode|local-admin-login|data-source)\\.ts$",
   apiRoutes: "^src/app/api/",
   serverPages: serverPageFiles().map((f) => `^${escape(f)}$`),
   // Client components under app/ (every app file that isn't a server page
@@ -57,7 +58,7 @@ const LAYERS = {
 /** The src/ modules db-migrate.ts imports: esbuild bundles them into the
  *  image's migrator, which runs with no src/, env or Next. */
 const MIGRATOR_SRC =
-  "^src/lib/(db/(migrate/(reference-reconcile-core|reference-return-rates|shipped-asset-class|demo-schema-marker|migration-converters|converter-rows|converter-refusal|converter-writes|v0102-match-rate|v0102-match-value|v0106-retirement-people|v0106-budget-amounts|v0106-net-pay-snapshot|v0106-credentials|v0106-mapping-ids|v0106-joint-person-ids|v0106-cached-months|v0106-stored-json|v0106-salary-entries|v0106-active-fields|v0106-performance-category|v0106-retired-limits|v0106-after-tax-exempt|v0110-job-entries|v0111-roth-overlay|v0111-lump-sum-targets|v0112-retirement-one-source|v0112-retirement-raise-rate|converter-pg|v0112-bonus-year|v0112-retirement-budget|v0112-budget-changes|v0113-year-adjustment-budget|v0113-sqlite-json-quote|v0113-growth-model|v0113-retirement-person-values|v0113-drop-budget-overrides|v0113-one-active-budget-profile|v0113-filing-status|v0113-more-stocks-mix|v0113-asset-class-source|v0113-vanguard-returns|sql-row-counts|v0113-drop-preset-tweaks|v0113-fi-rate|v0113-published-mixes|shipped-built-in-mixes|frozen-shape)|shapes/year-adjustment-budget-entry|backup/(version-tables|backup-file)|env-file)|config/(enum-values|budget-apps|filing-status|published-mix)|pure/tax/withholding-tables|utils/(match-rate|date|math|clock|time-zone|stored-integer)|crypto-envelope)\\.ts$";
+  "^src/lib/(db/(migrate/(reference-reconcile-core|reference-return-rates|shipped-asset-class|demo-schema-marker|migration-converters|converter-rows|converter-refusal|converter-writes|v0102-match-rate|v0102-match-value|v0106-retirement-people|v0106-budget-amounts|v0106-net-pay-snapshot|v0106-credentials|v0106-mapping-ids|v0106-joint-person-ids|v0106-cached-months|v0106-stored-json|v0106-salary-entries|v0106-active-fields|v0106-performance-category|v0106-retired-limits|v0106-after-tax-exempt|v0110-job-entries|v0111-roth-overlay|v0111-lump-sum-targets|v0112-retirement-one-source|v0112-retirement-raise-rate|converter-pg|v0112-bonus-year|v0112-retirement-budget|v0112-budget-changes|v0113-year-adjustment-budget|v0113-sqlite-json-quote|v0113-growth-model|v0113-retirement-person-values|v0113-drop-budget-overrides|v0113-one-active-budget-profile|v0113-filing-status|v0113-more-stocks-mix|v0113-asset-class-source|v0113-vanguard-returns|sql-row-counts|squashed-lines|v0113-drop-preset-tweaks|v0114-drops|v0114-property-tax-years|v0114-correlation-source|v0114-return-source|v0114-converters|v0113-fi-rate|v0113-published-mixes|shipped-built-in-mixes|frozen-shape)|shapes/year-adjustment-budget-entry|backup/(version-tables|backup-file)|env-file)|config/(enum-values|budget-apps|filing-status|published-mix)|pure/tax/withholding-tables|utils/(match-rate|date|math|clock|time-zone|stored-integer)|crypto-envelope)\\.ts$|^src/lib/db/migrate/v09-line-migrations\\.json$";
 
 const L = LAYERS;
 const ABOVE_FOUNDATION = `${L.shapes}|${L.pure}|${L.infra}|^src/server/|^src/components/|^src/app/`;
@@ -314,7 +315,7 @@ const config = {
       to: {
         path: `^src/server/|${L.infra}`,
         pathNot:
-          "^src/server/((trpc-server|auth)\\.ts$|data/database-status\\.ts$)",
+          "^src/server/((trpc-server|auth|data-source)\\.ts$|data/database-status\\.ts$)",
       },
     },
     {

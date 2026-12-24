@@ -79,7 +79,7 @@ describe.skipIf(skipWithoutPostgres)("router baseline on PostgreSQL", () => {
       const caller: Caller = createCallerFactory(appRouter)({
         db,
         session: adminSession,
-        demoSchema: null,
+        source: { kind: "household" },
       });
       return { caller, close: () => {} };
     },

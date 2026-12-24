@@ -12,6 +12,8 @@ import {
   zInt4,
 } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
+import { getMortgageLoans } from "@/server/data/mortgages";
+import { writtenRow } from "@/server/data/written-row";
 import { firstRow } from "@/lib/utils/first-row";
 import { computeMortgageActiveSummary } from "@/server/services/debts/mortgage-active-summary";
 
@@ -68,12 +70,7 @@ export const mortgageRouter = createTRPCRouter({
 
   mortgageLoans: createTRPCRouter({
     /** Every mortgage loan, by id. */
-    list: protectedProcedure.query(({ ctx }) =>
-      ctx.db
-        .select()
-        .from(schema.mortgageLoans)
-        .orderBy(asc(schema.mortgageLoans.id)),
-    ),
+    list: protectedProcedure.query(({ ctx }) => getMortgageLoans(ctx.db)),
     create: adminProcedure
       .input(mortgageLoanInput.superRefine(loanBounds))
       .mutation(({ ctx, input }) =>
@@ -91,7 +88,7 @@ export const mortgageRouter = createTRPCRouter({
           .set(data)
           .where(eq(schema.mortgageLoans.id, id))
           .returning()
-          .then(firstRow),
+          .then(writtenRow("Loan")),
       ),
     /** Delete a loan and the budget-API mappings that point at it. */
     delete: adminProcedure
@@ -133,7 +130,7 @@ export const mortgageRouter = createTRPCRouter({
           .set(data)
           .where(eq(schema.mortgageWhatIfScenarios.id, id))
           .returning()
-          .then(firstRow),
+          .then(writtenRow("What-if")),
       ),
     delete: adminProcedure
       .input(z.object({ id: zId }))
@@ -173,7 +170,7 @@ export const mortgageRouter = createTRPCRouter({
           .set(data)
           .where(eq(schema.mortgageExtraPayments.id, id))
           .returning()
-          .then(firstRow),
+          .then(writtenRow("Extra payment")),
       ),
     delete: adminProcedure
       .input(z.object({ id: zId }))

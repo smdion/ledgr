@@ -35,6 +35,7 @@ import {
   retirementOverflow,
   uncappedAmounts,
 } from "../fixtures/engine-fixtures";
+import { noteTexts } from "../../helpers/note-texts";
 import {
   computeWithdrawalEligibility,
   type EligibilityRecord,
@@ -314,7 +315,7 @@ describe("distributeWithdrawals", () => {
         indBal,
       );
       expect(decumulationIndWithdrawal.size).toBe(0);
-      expect(warnings).toEqual([
+      expect(noteTexts(warnings)).toEqual([
         `Individual-account shortfall: $500.00 of ${label} withdrawal could not be allocated to any tracked account`,
       ]);
     },
@@ -622,7 +623,7 @@ describe("distributeWithdrawals", () => {
     expect(bigResult.get(indKey(allowed))).toBe(20000);
     expect(bigResult.get(indKey(disallowed)) ?? 0).toBe(0);
     expect(warnings.length).toBeGreaterThan(0);
-    expect(warnings[0]).toContain("$10000.00");
+    expect(noteTexts(warnings)[0]).toContain("$10000.00");
   });
 
   it("R41: a residual splits proportionally across MULTIPLE allowed accounts by exposed balance", () => {

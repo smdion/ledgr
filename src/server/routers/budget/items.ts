@@ -10,6 +10,8 @@ import {
 } from "@/server/services/budget/budget-client";
 import type { DbOrTx } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
+import { listProfileBudgetItems } from "@/server/data/budget-rows";
+import { writtenRow } from "@/server/data/written-row";
 
 type BudgetItemRow = typeof schema.budgetItems.$inferSelect;
 
@@ -73,10 +75,7 @@ export const itemProcedures = {
         const amounts = new Array(numCols).fill(0) as number[];
 
         // Determine sort order: place at end of category
-        const items = await tx
-          .select()
-          .from(schema.budgetItems)
-          .where(eq(schema.budgetItems.profileId, profile.id));
+        const items = await listProfileBudgetItems(tx, profile.id);
         const sameCatItems = items.filter((i) => i.category === input.category);
         const maxSort =
           sameCatItems.length > 0
@@ -124,7 +123,7 @@ export const itemProcedures = {
         .set({ category: input.newCategory })
         .where(eq(schema.budgetItems.id, input.id))
         .returning()
-        .then(firstRow);
+        .then(writtenRow("Budget item"));
     }),
 
   /** Swap a category's whole block of items with an adjacent category's
@@ -213,7 +212,7 @@ export const itemProcedures = {
         .set({ isEssential: input.isEssential })
         .where(eq(schema.budgetItems.id, input.id))
         .returning()
-        .then(firstRow);
+        .then(writtenRow("Budget item"));
     }),
 
   /** Toggle isEssential for all items in a category. */
@@ -228,10 +227,7 @@ export const itemProcedures = {
     .mutation(async ({ ctx, input }) => {
       const profile = await requireBudgetProfile(ctx.db, input.profileId);
 
-      const allItems = await ctx.db
-        .select()
-        .from(schema.budgetItems)
-        .where(eq(schema.budgetItems.profileId, profile.id));
+      const allItems = await listProfileBudgetItems(ctx.db, profile.id);
 
       for (const item of allItems.filter(
         (i) => i.category === input.category,

@@ -4,7 +4,7 @@
  * Verifies the four status branches (already_coast, found, unreachable,
  * already-retired) and the binary-search earliest-age guarantee.
  */
-import { planRetirementAge } from "@/lib/pure/household/household-timeline";
+import { planWithdrawalsStartAge } from "@/lib/pure/household/household-timeline";
 import {
   withConsistentStart,
   makeAccumulationDefaults,
@@ -299,7 +299,7 @@ describe("findCoastFireAge", () => {
     if (result.status === "found") {
       expect(result.coastFireAge).not.toBeNull();
       expect(result.coastFireAge).toBeGreaterThan(input.currentAge);
-      expect(result.coastFireAge).toBeLessThan(planRetirementAge(input));
+      expect(result.coastFireAge).toBeLessThan(planWithdrawalsStartAge(input));
       expect(result.sustainableWithdrawal).toBeGreaterThanOrEqual(
         result.projectedExpensesAtRetirement,
       );
@@ -406,6 +406,7 @@ describe("findCoastFireAge", () => {
     );
     expect(result.endRetirementBalance).toBe(lastYear.retirementBalance);
     expect(result.endRetirementBalanceToday).toBeCloseTo(
+      // As of December 20 nothing is left of year 0, so the plan closes whole years on.
       result.endRetirementBalance /
         1.025 ** (lastYear.year - AS_OF.getFullYear()),
       6,
@@ -447,7 +448,7 @@ describe("findCoastFireAge", () => {
     expect(result.status).toBe("found");
     expect(result.coastFireAge).not.toBeNull();
     expect(result.coastFireAge).toBeGreaterThan(input.currentAge);
-    expect(result.coastFireAge).toBeLessThan(planRetirementAge(input));
+    expect(result.coastFireAge).toBeLessThan(planWithdrawalsStartAge(input));
     expect(result.sustainableWithdrawal).toBeGreaterThanOrEqual(
       result.projectedExpensesAtRetirement,
     );
@@ -518,7 +519,7 @@ describe("findCoastFireAge", () => {
         );
       }
       expect(result.coastFireAge).toBeGreaterThanOrEqual(input.currentAge);
-      expect(result.coastFireAge).toBeLessThan(planRetirementAge(input));
+      expect(result.coastFireAge).toBeLessThan(planWithdrawalsStartAge(input));
     }
   });
 });

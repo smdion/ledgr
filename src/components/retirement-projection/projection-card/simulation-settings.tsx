@@ -1,30 +1,31 @@
-/** The toolbar's simulation settings: trials and tax mode. The Profile settings band shows the
- *  growth and glide path. */
+/** The toolbar's simulation settings: trials and tax mode, saved for the household. The Profile
+ *  settings band shows the growth and glide path. */
 import { HelpTip } from "@/components/ui/help-tip";
-import { PillBtn, LabeledPillGroup, LabeledSelect } from "../pill-btn";
+import { useUser, hasPermission } from "@/lib/context/user-context";
+import { SIMULATION_RUN_SETTINGS_LABELS as LABELS } from "@/lib/config/display-labels/simulation-run-settings";
+import { PillBtn, LabeledPillGroup } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
+import type { SimulationTaxMode } from "@/lib/constants/simulation-tax-modes";
+import { TrialsSelect } from "./trials-select";
 
 export function SimulationSettings({ state }: { state: ProjectionState }) {
-  const {
-    simulationTrials,
-    setSimulationTrials,
-    simulationTaxMode,
-    setSimulationTaxMode,
-    setShowMethodology,
-  } = state;
+  const { runSettings, updateSimulationRunSettings, setShowMethodology } =
+    state;
+  // The save is projection.updateSimulationRunSettings, behind the same permission.
+  const canEdit = hasPermission(useUser(), "scenario");
+  const readOnly = canEdit ? undefined : LABELS.readOnly;
+  const pill = (taxMode: SimulationTaxMode, label: string) => (
+    <PillBtn
+      active={runSettings.taxMode === taxMode}
+      onClick={() => updateSimulationRunSettings.mutate({ taxMode })}
+      disabled={!canEdit}
+      title={readOnly}
+      label={label}
+    />
+  );
   return (
     <>
-      <LabeledSelect
-        label="Trials"
-        value={simulationTrials}
-        onChange={(e) => setSimulationTrials(Number(e.target.value))}
-        title="Number of simulation trials"
-      >
-        <option value={500}>500</option>
-        <option value={1000}>1,000</option>
-        <option value={2500}>2,500</option>
-        <option value={5000}>5,000</option>
-      </LabeledSelect>
+      <TrialsSelect state={state} readOnly={readOnly} />
       <LabeledPillGroup
         label="Tax Mode"
         helpTip={
@@ -44,16 +45,8 @@ export function SimulationSettings({ state }: { state: ProjectionState }) {
           />
         }
       >
-        <PillBtn
-          active={simulationTaxMode === "simple"}
-          onClick={() => setSimulationTaxMode("simple")}
-          label="Simple"
-        />
-        <PillBtn
-          active={simulationTaxMode === "advanced"}
-          onClick={() => setSimulationTaxMode("advanced")}
-          label="Advanced"
-        />
+        {pill("simple", LABELS.taxModes.simple)}
+        {pill("advanced", LABELS.taxModes.advanced)}
       </LabeledPillGroup>
       <button
         type="button"

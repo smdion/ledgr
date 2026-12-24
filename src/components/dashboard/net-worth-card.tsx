@@ -5,6 +5,7 @@ import React, { useState, memo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { WarningBox } from "@/components/ui/warning-lines";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
@@ -14,8 +15,10 @@ import { PlanPaceLine } from "./plan-pace-line";
 import { todayFigures } from "@/components/net-worth/today-figures";
 import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { useToday } from "@/lib/hooks/use-today";
 
 function NetWorthCardImpl() {
+  const today = useToday();
   const targeting = useYearEndTargetingInput();
   const summary = trpc.netWorth.computeSummary.useQuery(targeting);
   const { data } = summary;
@@ -93,9 +96,7 @@ function NetWorthCardImpl() {
         <PlanPaceLine
           actual={data.portfolioTotal + (sinceSnapshot?.estimate?.change ?? 0)}
           day={
-            sinceSnapshot?.estimate
-              ? calendarDateOf(new Date())
-              : data.snapshotDate
+            sinceSnapshot?.estimate ? calendarDateOf(today) : data.snapshotDate
           }
           lastFinalized={data.lastFinalized ?? null}
         />
@@ -135,6 +136,7 @@ function NetWorthCardImpl() {
           </div>
         )}
       </div>
+      <WarningBox warnings={data.warnings} className="mt-2" />
       {freshnessParts.length > 0 && (
         <p className="text-caption text-faint mt-1">
           {freshnessParts.join(" · ")}

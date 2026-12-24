@@ -1,5 +1,5 @@
-/** createContext names a request's demo schema through demoSchemaName, so
- *  a cookie that isn't a demo profile's slug names no schema at all. */
+/** requestDataSource takes the demo cookie only when isDemoProfileSlug does,
+ *  so a cookie that isn't a demo profile's slug names no schema at all. */
 import { describe, expect, it } from "vitest";
 import { DEMO_PROFILES } from "@/lib/demo";
 import {
@@ -8,21 +8,21 @@ import {
   isDemoProfileSlug,
 } from "@/lib/demo/slugs";
 
-describe("demoSchemaName", () => {
+describe("the demo profiles' slugs", () => {
   it.each([
     ["single-income", "demo_single_income"],
     ["dual-income-family", "demo_dual_income_family"],
     ["early-retirement", "demo_early_retirement"],
     ["debt-payoff", "demo_debt_payoff"],
     ["recently-retired", "demo_recently_retired"],
-  ])("names %s's schema %s", (slug, schema) => {
+  ] as const)("name %s's schema %s", (slug, schema) => {
     expect(demoSchemaName(slug)).toBe(schema);
   });
 
   it.each(["made-up-profile", "public", "single-income-2", "constructor", ""])(
-    "names no schema for %j, a slug no profile has",
+    "don't include %j",
     (slug) => {
-      expect(demoSchemaName(slug)).toBeNull();
+      expect(isDemoProfileSlug(slug)).toBe(false);
     },
   );
 

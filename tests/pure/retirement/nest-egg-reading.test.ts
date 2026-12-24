@@ -12,6 +12,7 @@ import {
   type NestEggBaseline,
   type NestEggPeek,
 } from "@/lib/pure/retirement/nest-egg-reading";
+import { runDeflator } from "@/lib/pure/simulation/dollars";
 
 const PEOPLE = [{ name: "Alex", birthYear: 1986 }];
 
@@ -61,7 +62,12 @@ const baseline = (
 ) =>
   ({
     result: { projectionByYear: rows },
-    settings: { retirementAge, annualInflation },
+    // As of January 1 2026: each row closes one more year of inflation on.
+    settings: {
+      retirementAge,
+      annualInflation,
+      planStart: { year: 2026, yearShareLeft: 1 },
+    },
     perPersonSettings: PEOPLE,
   }) as unknown as NestEggBaseline;
 
@@ -103,24 +109,19 @@ describe("nestEggReadingOf", () => {
       age: 65,
       year: 2051,
       simulated: null,
-      baseline: { nominal: 500_000, today: 500_000 / 1.03 ** 25 },
+      baseline: { nominal: 500_000, today: 500_000 / 1.03 ** 26 },
     });
     expect(reading.atRetirement?.when.ages).toEqual([
       { person: "Alex", age: 65 },
     ]);
   });
 
-  it("deflates at the plan's inflation as held: a falling price level counts, and a rate past 20% is held at 20%", () => {
-    for (const [stored, rate] of [
-      ["-0.02", -0.02],
-      ["0.3", 0.2],
-    ] as const) {
-      const reading = nestEggReadingOf(baseline(ROWS, 65, stored), noRun);
-      expect(reading.atRetirement?.baseline?.today).toBeCloseTo(
-        500_000 / (1 + rate) ** 25,
-        6,
-      );
-    }
+  it("deflates at the plan's inflation: a falling price level counts", () => {
+    const reading = nestEggReadingOf(baseline(ROWS, 65, "-0.02"), noRun);
+    expect(reading.atRetirement?.baseline?.today).toBeCloseTo(
+      500_000 / 0.98 ** 26,
+      6,
+    );
   });
 
   it("with a run: the band at the age leads, today's from the Simulation itself, nominal its own", () => {
@@ -140,13 +141,13 @@ describe("nestEggReadingOf", () => {
     expect(reading.atEnd?.simulated?.today.median).toBe(1_000_000);
   });
 
-  it("already retired: today's money at today's age, in today's dollars as they stand", () => {
+  it("already retired: this year's closing balance at today's age, by the date it closes", () => {
     const reading = nestEggReadingOf(baseline(ROWS, 35), noRun);
     expect(reading.baseline).toEqual({ alreadyRetired: true });
     expect(reading.atRetirement).toMatchObject({
       age: 40,
       year: 2026,
-      baseline: { nominal: 100_000, today: 100_000 },
+      baseline: { nominal: 100_000, today: 100_000 / 1.03 },
     });
   });
 
@@ -190,25 +191,31 @@ describe("fixedNestEggAtRetirement", () => {
     { year: 2028, age: 42, retirementBalance: 121_000 },
   ];
 
-  it("deflates the retirement age's balance from the first year at the given inflation", () => {
-    // 121,000 two years on at 10% a year is 100,000 in the first year's dollars.
-    expect(fixedNestEggAtRetirement(rows, 42, 0.1)).toEqual({
+  // As of January 1 2026: 2026 closes a year on.
+  const deflate = runDeflator({
+    planStart: { year: 2026, yearShareLeft: 1 },
+    annualInflation: 0.1,
+  });
+
+  it("deflates the retirement age's balance by the date its year closes", () => {
+    // 121,000 three years on at 10% a year: 121,000 / 1.331 = 90,909.09.
+    expect(fixedNestEggAtRetirement(rows, 42, deflate)).toEqual({
       year: 2028,
       nominal: 121_000,
-      today: expect.closeTo(100_000, 6),
+      today: expect.closeTo(90_909.09, 2),
     });
   });
 
-  it("is today's balance once retired", () => {
-    expect(fixedNestEggAtRetirement(rows, 35, 0.1)).toEqual({
+  it("is the first year's close once retired", () => {
+    expect(fixedNestEggAtRetirement(rows, 35, deflate)).toEqual({
       year: 2026,
       nominal: 100_000,
-      today: 100_000,
+      today: expect.closeTo(90_909.09, 2),
     });
   });
 
   it("is missing, not $0, when the run has no row at the retirement age", () => {
-    expect(fixedNestEggAtRetirement(rows, 70, 0.1)).toBeNull();
-    expect(fixedNestEggAtRetirement([], 42, 0.1)).toBeNull();
+    expect(fixedNestEggAtRetirement(rows, 70, deflate)).toBeNull();
+    expect(fixedNestEggAtRetirement([], 42, deflate)).toBeNull();
   });
 });

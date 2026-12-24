@@ -12,8 +12,10 @@ import { MARRIED_FILING_STATUSES } from "@/lib/config/tax-params";
 import { ageInYearOf } from "@/lib/pure/household/age";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
-import type { CapContext, CapRow } from "./contribution-caps.types";
-import { irsLimitBaseKey, resolvePriorYearLimit } from "./irs-limits";
+import type { CapContext, CapPerson, CapRow } from "./contribution-caps.types";
+import type { AccountMoney } from "./account-money-shares";
+import { monthShare, WHOLE_YEAR } from "./already-in";
+import { irsLimitBaseKey, irsLimitOrNull } from "./irs-limits";
 
 /** Family if any of the coverages is, else the first one given. */
 export function combinedCoverage(
@@ -91,7 +93,6 @@ export function limitCoverage(
         : (byPerson.get(personId) ?? null);
   return { matters, byPerson, joint, sharedFamily, pooled, limitFor };
 }
-export type LimitCoverage = ReturnType<typeof limitCoverage>;
 
 /** The cap pass's rows (everyone's), filing status and people, and whose limit is asked for (null:
  *  a joint row's). */
@@ -117,7 +118,7 @@ export function personLimitCoverage(
 
 /** The household as the prior year's room reads it: the cap's rows with their stored prior-year
  *  money, that tax year, its limits, and the people (each one's catch-up). */
-export type PriorYearHousehold = Omit<CoverageHousehold, "rows"> & {
+type PriorYearHousehold = Omit<CoverageHousehold, "rows"> & {
   rows: readonly (CoverageRow & {
     priorYearContribAmount: string;
     priorYearContribYear: number | null;
@@ -129,45 +130,102 @@ export type PriorYearHousehold = Omit<CoverageHousehold, "rows"> & {
   };
 };
 
-/** Others' prior-year money held against a person's prior-year limit: each other spouse's past
- *  their own catch-up under a family limit both share (the cap's othersShare, for that year).
- *  0 for anyone outside the return's spouses. Null when a spouse's limit lacks a row it needs. */
+/** Others' prior-year money held against a person's prior-year limit (othersPastCatchUp). */
 export function othersPriorYear(
   accountType: string,
   household: PriorYearHousehold,
 ): number | null {
+  const { year, limits, people } = household.priorYear;
+  const inYear = new Map(
+    people.map((p) => [p.id, { age: ageInYearOf(p.dateOfBirth, year) }]),
+  );
+  return othersPastCatchUp(accountType, household, limits, inYear, (r) =>
+    r.priorYearContribYear === year ? toNumber(r.priorYearContribAmount) : 0,
+  );
+}
+
+/** The household as the room so far reads it: the cap pass's, and each row's share of its
+ *  account's money so far (splitYtdActuals; empty: the household has none). */
+type SoFarHousehold = Pick<CapContext, "taxYear" | "limits"> &
+  Omit<CoverageHousehold, "rows" | "people"> & {
+    people: readonly Omit<CapPerson, "wages">[];
+    rows: readonly (CoverageRow & { id: number })[];
+    soFar: ReadonlyMap<number, AccountMoney>;
+  };
+
+/** The household as a person's cards read their limits' room. */
+export type RoomHousehold = Omit<PriorYearHousehold, "people"> & SoFarHousehold;
+
+/** Others' money so far held against a person's limit (othersPastCatchUp), employer money too
+ *  when it counts. Null as well when the household has none: every view is then the planned year. */
+export function othersSoFar(
+  accountType: string,
+  household: SoFarHousehold,
+): number | null {
+  const { taxYear, limits, people, soFar } = household;
+  if (soFar.size === 0) return null;
+  const inYear = new Map(
+    people.flatMap(({ id, birthYear, coveredMonths }) =>
+      birthYear === null
+        ? []
+        : [[id, { age: taxYear - birthYear, coveredMonths }] as const],
+    ),
+  );
+  return othersPastCatchUp(
+    accountType,
+    household,
+    limits,
+    inYear,
+    (r, matchCounts) => {
+      const money = soFar.get(r.id);
+      if (!money) return 0;
+      return money.contributions + (matchCounts ? money.employerMatch : 0);
+    },
+  );
+}
+
+/** Others' money in one tax year held against a person's limit: the other spouse's past their own
+ *  catch-up, under a family limit both share. 0 for anyone outside the return's spouses. Null
+ *  when a limit row it needs is missing, or the spouse's age that year (`inYear`) is unknown. */
+function othersPastCatchUp<R extends CoverageRow>(
+  accountType: string,
+  household: Omit<CoverageHousehold, "rows"> & { rows: readonly R[] },
+  limits: Record<string, number>,
+  inYear: ReadonlyMap<
+    number,
+    { age: number } & Pick<CapPerson, "coveredMonths">
+  >,
+  moneyOf: (row: R, matchCounts: boolean) => number,
+): number | null {
   const type = categoriesWithIrsLimit().find((c) => c === accountType);
-  const { rows, filingStatus, people, personId, priorYear } = household;
+  const { rows, filingStatus, people, personId } = household;
   const spouses = returnSpouses(filingStatus, people);
   const coverage = type && limitCoverage(type, filingStatus, rows, spouses);
   if (!coverage || !coverage.sharedFamily || !coverage.pooled(personId))
     return 0;
-  const keys = getAccountTypeConfig(type).irsLimitKeys;
+  const { irsLimitKeys: keys, matchCountsTowardLimit } =
+    getAccountTypeConfig(type);
   const base = keys
-    ? priorYear.limits[irsLimitBaseKey(keys, HSA_FAMILY_COVERAGE)]
+    ? limits[irsLimitBaseKey(keys, HSA_FAMILY_COVERAGE)]
     : undefined;
   const group = getLimitGroup(type);
   let others = 0;
-  for (const p of priorYear.people) {
-    if (p.id === personId || !spouses.includes(p.id)) continue;
+  for (const id of spouses) {
+    if (id === personId) continue;
     const money = sumBy(
       rows.filter(
-        (r) =>
-          r.personId === p.id &&
-          getLimitGroup(r.accountType) === group &&
-          r.priorYearContribYear === priorYear.year,
+        (r) => r.personId === id && getLimitGroup(r.accountType) === group,
       ),
-      (r) => toNumber(r.priorYearContribAmount),
+      (r) => moneyOf(r, matchCountsTowardLimit),
     );
     if (money === 0) continue;
-    const limit = resolvePriorYearLimit(
-      type,
-      ageInYearOf(p.dateOfBirth, priorYear.year + 1),
-      HSA_FAMILY_COVERAGE,
-      priorYear.limits,
-    );
-    if (limit === null || base === undefined) return null;
-    others += Math.max(0, money - (limit - base));
+    const spouse = inYear.get(id);
+    if (!spouse || base === undefined) return null;
+    const { age, coveredMonths = WHOLE_YEAR } = spouse;
+    const limit = irsLimitOrNull(type, age, HSA_FAMILY_COVERAGE, limits);
+    if (limit === null) return null;
+    const catchUp = (limit - base) * monthShare(coveredMonths);
+    others += Math.max(0, money - catchUp);
   }
   return roundToCents(others);
 }
