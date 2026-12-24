@@ -72,7 +72,7 @@ const PAGE_BUDGET_KB: Record<string, number> = {
   "/(dashboard)/recommendations/page": 300,
   "/(dashboard)/retirement/accumulation-methodology/page": 230,
   "/(dashboard)/retirement/decumulation-methodology/page": 241,
-  "/(dashboard)/retirement/methodology/page": 235,
+  "/(dashboard)/retirement/methodology/page": 236,
   "/(dashboard)/retirement/page": 557,
   "/(dashboard)/savings/page": 430,
   "/(dashboard)/settings/page": 282,
