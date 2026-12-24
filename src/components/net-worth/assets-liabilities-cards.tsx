@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { HelpTip } from "@/components/ui/help-tip";
+import { ASSETS_LIABILITIES_TIPS } from "@/lib/config/display-labels/net-worth";
 import { SyncBadge } from "@/components/net-worth/sync-badge";
 import { MissingMappedNote } from "@/components/ui/missing-mapped-note";
 import { formatCurrency } from "@/lib/utils/format";
@@ -201,7 +202,7 @@ export function AssetsLiabilitiesCards({
           <div className="border-subtle flex items-center justify-between border-b py-1">
             <span className="text-muted">
               Other debts, not itemized
-              <HelpTip text="A single figure for debts you haven't listed one by one on Liabilities." />
+              <HelpTip text={ASSETS_LIABILITIES_TIPS.otherDebts} />
             </span>
             <InlineEdit
               value={String(otherLiabilities.manual)}
@@ -222,7 +223,7 @@ export function AssetsLiabilitiesCards({
             <div className="flex justify-between text-sm">
               <span className="text-muted">
                 Home Equity{" "}
-                <HelpTip text="Home value minus mortgage balance -- the portion of your home you actually own" />
+                <HelpTip text={ASSETS_LIABILITIES_TIPS.homeEquity} />
               </span>
               <span className="font-medium text-green-700">
                 {formatCurrency(displayHomeValue - mortgageBalance)}

@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { NET_WORTH_TIPS } from "@/lib/config/display-labels/net-worth";
 import { formatCurrency } from "@/lib/utils/format";
 import {
   LineChart,
@@ -76,7 +77,7 @@ export function JourneyToAbundanceChart({
       title={
         <>
           Journey to Abundance{" "}
-          <HelpTip text="From The Millionaire Next Door: Average Accumulator of Wealth = Age x Average Income / 10, using your household's average age. Prodigious = 2x that. Lines show your portfolio and net worth against these benchmarks." />
+          <HelpTip text={NET_WORTH_TIPS.journeyToAbundance} />
         </>
       }
       className="mb-8"

@@ -2,6 +2,7 @@
 
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { NET_WORTH_TIPS } from "@/lib/config/display-labels/net-worth";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { withNetWorthChanges } from "@/lib/pure/net-worth/year-end-change";
 import type { HistoryRow } from "./types";
@@ -20,8 +21,7 @@ export function YoYTable({
       reading="netWorthHistory"
       title={
         <>
-          Year-over-Year{" "}
-          <HelpTip text="Net worth breakdown by year with dollar and percentage changes" />
+          Year-over-Year <HelpTip text={NET_WORTH_TIPS.yearOverYear} />
         </>
       }
       className="mb-8"

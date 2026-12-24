@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import { LOAN_TIPS } from "@/lib/config/display-labels/debts";
 import { confirm } from "@/components/ui/confirm-dialog";
 import type { WhatIfResultRow, WhatIfScenarioRow } from "./types";
 
@@ -120,7 +121,7 @@ export function WhatIfSection({
       title={
         <>
           What-If Scenarios
-          <HelpTip text="See how extra monthly or one-time payments would change your payoff date and total interest" />
+          <HelpTip text={LOAN_TIPS.whatIf} />
         </>
       }
       className="mb-6"

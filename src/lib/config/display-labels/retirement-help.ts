@@ -80,3 +80,7 @@ export const METHODOLOGY_TIPS = {
   validation:
     "How the engine is validated against published research, IRS tax law, and mathematical invariants.",
 };
+
+/** The Retirement profile's Inflation field tip. */
+export const INFLATION_TIP =
+  "How much prices rise each year in the projection. It raises your expenses and converts amounts to today's dollars. The Simulation varies inflation around this rate from year to year.";

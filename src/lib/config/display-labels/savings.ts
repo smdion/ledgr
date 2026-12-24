@@ -1,5 +1,6 @@
 // Savings labels: what the emergency fund still needs against its target, the
-// savings pool's shares and notes, the savings advice's budget note, and the brokerage goals' help.
+// savings pool's shares and notes, the savings advice's budget note, the brokerage goals' help
+// and the Savings page's tips.
 import { formatCurrency } from "@/lib/utils/format";
 
 /** Whether advice to save an amount a month fits the budget (budgetFitOf), as every page words it. */
@@ -53,6 +54,16 @@ export function totalSavedEfundLabel(outstandingSelfLoans: number): string {
 export const BROKERAGE_GOAL_WITHDRAWAL_HELP =
   "The goal's target plus the capital gains tax on the sale, so the goal gets its full target after tax. Less when the brokerage holds less.";
 
+/** The Brokerage page's goal and planned-event tips. */
+export const BROKERAGE_GOAL_TIPS = {
+  goals:
+    "Goals funded by your brokerage (after-tax) investment account. Unlike sinking funds held in cash, these grow with the market and withdrawals are subject to capital gains tax on the gains portion.",
+  totalCommitments:
+    "Sum of all active goal target amounts — total brokerage funds earmarked for future withdrawals",
+  plannedEvents:
+    "Unlike goals (which set a target and let the engine decide if it's funded), planned events directly add or remove dollars in a specific year.",
+};
+
 /** A % goal's share as the fund cards word it: of the pool left after the $ goals. */
 export function poolShareLabel(share: number): string {
   return `${Math.round(share)}% of the pool after dollar goals`;
@@ -76,3 +87,16 @@ export function savingsPoolNotes(flags: {
       : []),
   ];
 }
+
+/** The Savings page's tips. */
+export const SAVINGS_TIPS = {
+  fundBalance:
+    "The fund's recorded balance: the money in it now. Money lent out as a self-loan has already left it.",
+  stillNeeded:
+    "How much more you need to save to reach your target months of coverage, after subtracting outstanding self-loan repayment from the target. Pending reimbursements are shown separately below for reference.",
+  monthlyAllocated:
+    "Total amount allocated to sinking funds each month across all goals",
+  monthsCovered:
+    "How many months of essential expenses your emergency fund can cover",
+  planPool: "Take-home pay minus budget spending — what savings goals can use.",
+};

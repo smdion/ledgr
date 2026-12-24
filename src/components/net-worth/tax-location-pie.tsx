@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { NET_WORTH_TIPS } from "@/lib/config/display-labels/net-worth";
 import { LocationPie } from "@/components/charts/location-pie";
 import { TAX_PIE_COLORS, CHART_COLORS } from "@/lib/utils/colors";
 import { taxTypeLabel } from "@/lib/config/display-labels";
@@ -33,8 +34,7 @@ export function TaxLocationPie({
     <Card
       title={
         <>
-          Tax Location{" "}
-          <HelpTip text="How your investment portfolio is distributed across tax treatments: Traditional (pre-tax), Roth (tax-free), HSA, and After-tax (brokerage)" />
+          Tax Location <HelpTip text={NET_WORTH_TIPS.taxLocationPie} />
         </>
       }
       subtitle={yearLabel != null ? `${yearLabel} data` : undefined}

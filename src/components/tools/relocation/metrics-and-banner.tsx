@@ -11,7 +11,10 @@ import {
   maskAmountsInText,
 } from "@/lib/utils/format";
 import type { RelocationNote } from "@/lib/config/relocation-reasons";
-import { relocationReasonText } from "@/lib/config/display-labels/relocation";
+import {
+  RELOCATION_METRIC_TIPS,
+  relocationReasonText,
+} from "@/lib/config/display-labels/relocation";
 import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
 import { RELOCATION_COVERED_ARM } from "@/lib/config/display-labels";
 import type { RelocationEngineResult, RelocationResult } from "./types";
@@ -68,7 +71,7 @@ export function RelocationMetricsAndBanner({
         <div className="bg-surface-sunken rounded-lg p-3">
           <div className="text-muted text-xs uppercase">
             Monthly Delta
-            <HelpTip text="How much more (or less) you'd spend each month after relocating" />
+            <HelpTip text={RELOCATION_METRIC_TIPS.monthlyDelta} />
           </div>
           <div
             className={`text-lg font-bold ${r.monthlyExpenseDelta > 0 ? "text-red-600" : r.monthlyExpenseDelta < 0 ? "text-green-600" : ""}`}
@@ -96,7 +99,7 @@ export function RelocationMetricsAndBanner({
         <div className="bg-surface-sunken rounded-lg p-3">
           <div className="text-muted text-xs uppercase">
             Left Over After Spending
-            <HelpTip text="Salary minus spending, as a share of salary, before and after relocating. Not a savings rate: contributions aren't counted." />
+            <HelpTip text={RELOCATION_METRIC_TIPS.leftOver} />
           </div>
           <div
             className={`text-lg font-bold ${r.leftOverRateDrop > 0 ? "text-red-600" : "text-green-600"}`}
@@ -114,7 +117,7 @@ export function RelocationMetricsAndBanner({
           <div className="bg-surface-sunken rounded-lg p-3">
             <div className="text-muted text-xs uppercase">
               Balance at Retirement (Move {moveYear})
-              <HelpTip text="Projected portfolio balance at your configured retirement age on the blended path: current budget until the move year, then relocation budget." />
+              <HelpTip text={RELOCATION_METRIC_TIPS.balanceAtRetirementMove} />
             </div>
             <div
               className={`text-lg font-bold ${
@@ -142,7 +145,7 @@ export function RelocationMetricsAndBanner({
           <div className="bg-surface-sunken rounded-lg p-3">
             <div className="text-muted text-xs uppercase">
               Portfolio at Retirement
-              <HelpTip text="Projected portfolio balance at your configured retirement age under each budget scenario" />
+              <HelpTip text={RELOCATION_METRIC_TIPS.portfolioAtRetirement} />
             </div>
             {engineResult === undefined ? (
               <div className="bg-surface-elevated mt-1 h-7 w-24 animate-pulse rounded" />
@@ -363,7 +366,7 @@ function NestEggCard({
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="text-muted text-xs uppercase">
         Additional Nest Egg Needed
-        <HelpTip text="Extra savings required to maintain the same retirement readiness with higher expenses" />
+        <HelpTip text={RELOCATION_METRIC_TIPS.additionalNestEgg} />
       </div>
       <div
         className={`text-lg font-bold ${additionalNestEggNeeded > 0 ? "text-red-600" : "text-green-600"}`}

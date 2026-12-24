@@ -2,6 +2,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import { BUDGET_TIPS } from "@/lib/config/display-labels/budget-profiles";
 import { RowToggle } from "./budget-summary-row-toggle";
 import type { PayrollBreakdown, ColumnResult, SinkingFundLine } from "./types";
 import { computeTotalSinking, computeUnallocated } from "./helpers";
@@ -92,7 +93,7 @@ export function renderSavingsRows(
                 ({savingsProfileName})
               </span>
             )}
-            <HelpTip text="Take-home pay minus all budgeted expenses. Sinking fund commitments and allocations below reflect the budget profile named above. Expanding shows sinking fund commitments and the unallocated remainder." />
+            <HelpTip text={BUDGET_TIPS.leftOver} />
           </span>
         </td>
         {allColumnResults.map((r, i) => {

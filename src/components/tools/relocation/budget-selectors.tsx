@@ -9,7 +9,10 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { formatCurrency, currencyOrDash } from "@/lib/utils/format";
-import { INCOMPLETE_CONTRIBUTIONS_TIP } from "@/lib/config/display-labels/relocation";
+import {
+  INCOMPLETE_CONTRIBUTIONS_TIP,
+  RELOCATION_PICKER_TIPS,
+} from "@/lib/config/display-labels/relocation";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type { RelocationScenarios, ContributionProfileListItem } from "./types";
 
@@ -88,7 +91,7 @@ export function RelocationBudgetSelectors({
         <div>
           <label htmlFor={`${id}-current`} className="text-muted mb-1 block">
             Current Budget
-            <HelpTip text="Budget profile used for your current living expenses. When a profile has month assignments, the weighted average is used automatically." />
+            <HelpTip text={RELOCATION_PICKER_TIPS.currentBudget} />
           </label>
           <div className="flex flex-col gap-1">
             <select
@@ -165,7 +168,7 @@ export function RelocationBudgetSelectors({
         <div>
           <label htmlFor={`${id}-relocation`} className="text-muted mb-1 block">
             Relocation Budget
-            <HelpTip text="Budget profile for projected expenses after relocating. Use the custom field to enter a monthly amount." />
+            <HelpTip text={RELOCATION_PICKER_TIPS.relocationBudget} />
           </label>
           <div className="flex flex-col gap-1">
             <select
@@ -246,7 +249,7 @@ export function RelocationBudgetSelectors({
               className="text-muted mb-1 block"
             >
               Current Contributions
-              <HelpTip text="Salary and contribution profile for your current scenario. Managed on the Profiles page." />
+              <HelpTip text={RELOCATION_PICKER_TIPS.currentContributions} />
             </label>
             <select
               id={`${id}-current-contrib`}
@@ -293,7 +296,7 @@ export function RelocationBudgetSelectors({
               className="text-muted mb-1 block"
             >
               Relocation Contributions
-              <HelpTip text="Salary and contribution profile for the relocation scenario. Create profiles on the Profiles page." />
+              <HelpTip text={RELOCATION_PICKER_TIPS.relocationContributions} />
             </label>
             <select
               id={`${id}-relocation-contrib`}

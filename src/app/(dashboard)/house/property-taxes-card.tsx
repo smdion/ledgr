@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
+import { EDIT_LOCK_WORDS } from "@/lib/config/display-labels/edit-lock";
 import { DeleteRowButton } from "./delete-row-button";
 import { useCardEdits } from "./use-card-edits";
 
@@ -51,7 +52,7 @@ export function PropertyTaxesCard({
           <button
             onClick={() => setLocked((l) => !l)}
             className="text-faint hover:text-primary p-1 transition-colors"
-            title={locked ? "Unlock to edit" : "Lock editing"}
+            title={EDIT_LOCK_WORDS.own[locked ? "unlock" : "lock"]}
           >
             {locked ? (
               <Lock className="h-3.5 w-3.5" />

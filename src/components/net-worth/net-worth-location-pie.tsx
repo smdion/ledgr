@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { NET_WORTH_TIPS } from "@/lib/config/display-labels/net-worth";
 import { LocationPie } from "@/components/charts/location-pie";
 import { sumBy } from "@/lib/utils/math";
 import { CHART_COLORS } from "@/lib/utils/colors";
@@ -46,8 +47,7 @@ export function NetWorthLocationPie({
     <Card
       title={
         <>
-          Net Worth Location{" "}
-          <HelpTip text="Where your net worth is held: portfolio investments, real estate, cash, and other assets" />
+          Net Worth Location <HelpTip text={NET_WORTH_TIPS.locationPie} />
         </>
       }
       subtitle={yearLabel != null ? `${yearLabel} data` : undefined}

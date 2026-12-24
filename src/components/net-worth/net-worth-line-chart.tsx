@@ -2,6 +2,7 @@
 
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { NET_WORTH_TIPS } from "@/lib/config/display-labels/net-worth";
 import { formatCurrency } from "@/lib/utils/format";
 import {
   LineChart,
@@ -47,8 +48,7 @@ export function NetWorthLineChart({
     <Card
       title={
         <>
-          Net Worth Over Time{" "}
-          <HelpTip text="Multi-line view: Net Worth (thick indigo line), Portfolio (red line), House (blue line), Cash (amber line), Liabilities (dashed purple line). Current year marked with *." />
+          Net Worth Over Time <HelpTip text={NET_WORTH_TIPS.lineChart} />
         </>
       }
       className="mb-8"

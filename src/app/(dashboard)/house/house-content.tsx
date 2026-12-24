@@ -16,7 +16,7 @@ import { Card, Metric } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent, formatDate } from "@/lib/utils/format";
-import { budgetApiServiceLabel } from "@/lib/config/display-labels";
+import { budgetApiServiceLabel, HOUSE_TIP } from "@/lib/config/display-labels";
 import { safeDivide } from "@/lib/utils/math";
 import { SyncBadge } from "@/components/net-worth/sync-badge";
 import { LoanTermCells } from "@/components/debts/loan-term-cells";
@@ -152,7 +152,7 @@ export function HouseContent() {
           title={
             <span className="flex items-center gap-2">
               Mortgage Summary
-              <HelpTip text="Basic mortgage info. Full amortization detail on the Liabilities page." />
+              <HelpTip text={HOUSE_TIP} />
             </span>
           }
           headerRight={

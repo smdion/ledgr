@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { HelpTip } from "@/components/ui/help-tip";
+import { BUDGET_TIPS } from "@/lib/config/display-labels/budget-profiles";
 import { confirm } from "@/components/ui/confirm-dialog";
 
 type BudgetModeManagerProps = {
@@ -58,7 +59,7 @@ export function BudgetModeManager({
     <div className="bg-surface-sunken mb-4 rounded-lg border p-3">
       <h3 className="text-secondary mb-2 text-sm font-semibold">
         Budget Modes
-        <HelpTip text="Each mode is a separate set of budget amounts — a spending level like 'Lean' vs 'Comfortable', or, weighted by months, parts of the year. Pay and contributions come from the active profiles." />
+        <HelpTip text={BUDGET_TIPS.modes} />
       </h3>
       <div className="space-y-2">
         {cols.map((label, index) => {
@@ -139,7 +140,7 @@ export function BudgetModeManager({
               }}
             />
             Weight modes by months/year (e.g. 1mo Traveling + 11mo At Home)
-            <HelpTip text="When on, the annual total blends each mode's monthly amount by how many months of the year it applies — instead of just annualizing whichever mode you're viewing (×12)." />
+            <HelpTip text={BUDGET_TIPS.weighted} />
           </label>
           {isWeighted && (
             <span

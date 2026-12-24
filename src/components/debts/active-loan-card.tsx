@@ -3,6 +3,7 @@
 import { Card, ProgressBar } from "@/components/ui/card";
 import { formatCurrency, formatNumber } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import { LOAN_TIPS } from "@/lib/config/display-labels/debts";
 import { Badge } from "@/components/ui/badge";
 import { AmortizationTable } from "./amortization-table";
 import type { LoanSummary } from "./types";
@@ -41,7 +42,7 @@ export function ActiveLoanCard({
           <div>
             <p className="text-muted text-sm">
               Ahead of Schedule
-              <HelpTip text="How many months earlier you'll pay off vs. the original schedule, thanks to extra payments" />
+              <HelpTip text={LOAN_TIPS.monthsSaved} />
             </p>
             <p className="text-lg font-semibold text-green-700">
               {loan.monthsAheadOfSchedule > 0
@@ -72,7 +73,7 @@ export function ActiveLoanCard({
           <div>
             <p className="text-muted">
               Lifetime Interest
-              <HelpTip text="Total interest you'll pay over the full life of the loan, including the effect of extra payments" />
+              <HelpTip text={LOAN_TIPS.totalInterest} />
             </p>
             <p className="font-medium">
               {formatCurrency(loan.totalInterestLife)}
@@ -84,7 +85,7 @@ export function ActiveLoanCard({
           <div className="group relative">
             <p className="text-muted">
               Interest Saved
-              <HelpTip text="Interest you've avoided by making extra payments compared to the original schedule" />
+              <HelpTip text={LOAN_TIPS.interestSaved} />
             </p>
             <p className="font-medium text-green-700">
               {loan.totalInterestSaved > 0

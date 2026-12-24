@@ -1,6 +1,6 @@
 // Relocation tool labels: each reason a relocation query emits, worded as its note (why a
 // scenario is read differently from what was typed, or a large purchase left out of a figure),
-// and the "Incomplete" tooltip.
+// the "Incomplete" tooltip and the tool's tips.
 import { formatCurrency } from "@/lib/utils/format";
 import { NO_PAY_THIS_YEAR } from "@/lib/config/contribution-resolution-labels";
 import type {
@@ -124,3 +124,41 @@ export function relocationReasonText(reason: RelocationReason): string {
       return largePurchaseNoTermNote(reason.name, reason.year);
   }
 }
+
+/** The relocation tool's budget and contribution picker tips. */
+export const RELOCATION_PICKER_TIPS = {
+  currentBudget:
+    "Budget profile used for your current living expenses. When a profile has month assignments, the weighted average is used automatically.",
+  relocationBudget:
+    "Budget profile for projected expenses after relocating. Use the custom field to enter a monthly amount.",
+  currentContributions:
+    "Salary and contribution profile for your current scenario. Managed on the Profiles page.",
+  relocationContributions:
+    "Salary and contribution profile for the relocation scenario. Create profiles on the Profiles page.",
+};
+
+/** The relocation tool's large purchase tips. */
+export const LARGE_PURCHASE_TIPS = {
+  portfolioHit:
+    "Total one-time cash withdrawn from portfolio for down payments, minus any sale proceeds",
+  monthlyCost:
+    "Steady-state monthly loan payments + ongoing costs from all purchases",
+  annualCost:
+    "Total annualized cost from loan payments + ongoing costs, added to relocation expenses",
+  largePurchases:
+    "One-time purchases tied to the relocation — home, car, furniture, etc. Cash portion is withdrawn from portfolio; financed portions add monthly payments to expenses. These costs are added to your Retirement budget. If that budget already includes this purchase, it counts twice.",
+};
+
+/** The relocation tool's figure tips. */
+export const RELOCATION_METRIC_TIPS = {
+  monthlyDelta:
+    "How much more (or less) you'd spend each month after relocating",
+  leftOver:
+    "Salary minus spending, as a share of salary, before and after relocating. Not a savings rate: contributions aren't counted.",
+  balanceAtRetirementMove:
+    "Projected portfolio balance at your configured retirement age on the blended path: current budget until the move year, then relocation budget.",
+  portfolioAtRetirement:
+    "Projected portfolio balance at your configured retirement age under each budget scenario",
+  additionalNestEgg:
+    "Extra savings required to maintain the same retirement readiness with higher expenses",
+};

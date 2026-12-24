@@ -2,6 +2,7 @@
 
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { NET_WORTH_TIPS } from "@/lib/config/display-labels/net-worth";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import { CHART_COLORS } from "@/lib/utils/colors";
@@ -54,8 +55,7 @@ export function NetWorthComposition({
     <Card
       title={
         <>
-          Net Worth Composition{" "}
-          <HelpTip text="How your net worth breaks down between assets and liabilities" />
+          Net Worth Composition <HelpTip text={NET_WORTH_TIPS.composition} />
         </>
       }
       className="mb-8"

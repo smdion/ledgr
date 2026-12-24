@@ -11,6 +11,7 @@ import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { FieldRow } from "@/components/ui/field-row";
 import { HelpTip } from "@/components/ui/help-tip";
+import { SAVINGS_TIPS } from "@/lib/config/display-labels/savings";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/format";
 import {
@@ -130,7 +131,7 @@ function PlanColumn({
           label={
             <>
               Left after the budget / yr
-              <HelpTip text="Take-home pay minus budget spending — what savings goals can use." />
+              <HelpTip text={SAVINGS_TIPS.planPool} />
             </>
           }
         >

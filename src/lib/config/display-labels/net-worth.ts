@@ -1,0 +1,40 @@
+// Net worth labels: the "?" tips of the Trends page's charts, cards and tables.
+
+/** The Trends page's chart and table tips. */
+export const NET_WORTH_TIPS = {
+  locationPie:
+    "Where your net worth is held: portfolio investments, real estate, cash, and other assets",
+  composition: "How your net worth breaks down between assets and liabilities",
+  lineChart:
+    "Multi-line view: Net Worth (thick indigo line), Portfolio (red line), House (blue line), Cash (amber line), Liabilities (dashed purple line). Current year marked with *.",
+  journeyToAbundance:
+    "From The Millionaire Next Door: Average Accumulator of Wealth = Age x Average Income / 10, using your household's average age. Prodigious = 2x that. Lines show your portfolio and net worth against these benchmarks.",
+  yearOverYear:
+    "Net worth breakdown by year with dollar and percentage changes",
+  taxLocationPie:
+    "How your investment portfolio is distributed across tax treatments: Traditional (pre-tax), Roth (tax-free), HSA, and After-tax (brokerage)",
+};
+
+/** The Financial Independence card's tips. */
+export const FINANCIAL_INDEPENDENCE_TIPS = {
+  liquidNetWorth:
+    "Liquid net worth: all your investments — retirement and other (Portfolio) — plus cash. FI is about everything you could live on; the Retirement page's projections count retirement accounts only.",
+  fiYear:
+    "The year your liquid net worth — all your investments, retirement and other, plus cash — reaches the FI target in your projection. The target grows with inflation, since the projection is in future dollars.",
+};
+
+/** The metrics row's tips. */
+export const NET_WORTH_METRICS_TIPS = {
+  wealthScore:
+    "Wealth Score = net worth as % of lifetime earnings. AAW Score = net worth ÷ the Money Guy wealth formula (age × gross income ÷ (10 + years until 40)): 2.0+ = PAW, 0.5 or less = UAW, average in between.",
+  marketVsCost:
+    "Market value uses current prices; cost basis uses what you originally paid. The difference is unrealized gains.",
+};
+
+/** The assets and liabilities cards' tips. */
+export const ASSETS_LIABILITIES_TIPS = {
+  otherDebts:
+    "A single figure for debts you haven't listed one by one on Liabilities.",
+  homeEquity:
+    "Home value minus mortgage balance -- the portion of your home you actually own",
+};

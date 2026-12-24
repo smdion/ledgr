@@ -5,6 +5,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
 import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import { HelpTip } from "@/components/ui/help-tip";
+import { LOAN_TIPS } from "@/lib/config/display-labels/debts";
 import type { LoanSummary, LoanHistoryEntry } from "./types";
 
 function formatDuration(months: number): string {
@@ -56,7 +57,7 @@ export function RefinanceImpact({
       title={
         <>
           Refinance Impact
-          <HelpTip text="Compares total interest across the full refinance chain (all intermediate and current loans) against what you would have paid staying on the original loan." />
+          <HelpTip text={LOAN_TIPS.refinanceChain} />
         </>
       }
       className="mb-6"

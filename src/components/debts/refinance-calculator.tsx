@@ -6,6 +6,7 @@ import { formatCurrency, formatDate, formatNumber } from "@/lib/utils/format";
 import { loanPaidOffNote } from "@/lib/config/display-labels";
 import { compareRefinance } from "@/lib/pure/debts/refinance";
 import { HelpTip } from "@/components/ui/help-tip";
+import { LOAN_TIPS } from "@/lib/config/display-labels/debts";
 import { DEFAULT_REFI_CLOSING_COSTS } from "@/lib/constants";
 import type { LoanSummary } from "./types";
 
@@ -163,7 +164,7 @@ export function RefinanceCalculator({
             <div>
               <p className="text-muted">
                 Net Savings
-                <HelpTip text="Total interest saved (or added) after accounting for closing costs" />
+                <HelpTip text={LOAN_TIPS.refinanceSavings} />
               </p>
               <p
                 className={`text-lg font-semibold ${netSavings > 0 ? "text-green-700" : "text-red-600"}`}
