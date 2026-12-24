@@ -13,6 +13,8 @@ export const PROFILE_TABS = [
 /** Where a Retirement Profile's settings are, as text names the place. A literal, so a page
  *  that reads no such text drops it; profile-tabs.test.ts holds it to the tab's label. */
 export const RETIREMENT_PROFILE_PLACE = "Profiles → Retirement";
+/** Where Contribution Profiles' amounts, methods and matches are edited, held to its tab the same way. */
+export const CONTRIBUTION_PROFILE_PLACE = "Profiles → Contributions";
 
 export type ProfileTabKey = (typeof PROFILE_TABS)[number]["key"];
 

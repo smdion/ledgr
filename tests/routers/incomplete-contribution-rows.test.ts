@@ -24,7 +24,7 @@ const AS_OF = new Date("2026-03-07T12:00:00");
 const PER_CHECK =
   "is set per paycheck, but no single pay schedule applies to it.";
 const endedNote = (account: string) =>
-  `${account} belongs to a job that has ended, so Ledgr expects no more money in it. If you still pay into it, tie it to a current job on the Contributions page.`;
+  `${account} belongs to a job that has ended, so Ledgr expects no more money in it. If you still pay into it, tie it to a current job on Portfolio → Account & Contribution Settings.`;
 
 afterEach(() => vi.useRealTimers());
 

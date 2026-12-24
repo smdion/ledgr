@@ -2,6 +2,8 @@
 // unnamed brokerage contributions, the Roth IRA step and joint-account refusals.
 
 import { HSA_FAMILY_COVERAGE, type RothIraStep } from "../enum-values";
+import { CONTRIBUTION_SETTINGS_PLACE } from "../contribution-settings-place";
+import { CONTRIBUTION_PROFILE_PLACE } from "../profile-tabs";
 
 /** A contribution view's period: its option label and an amount's suffix. */
 export const CONTRIBUTION_PERIOD_TEXT = {
@@ -125,22 +127,22 @@ export const JOINT_PAYROLL_REFUSED =
 /** The note on a stored joint account with no job set to Payroll Deduction:
  *  it reads as outside payroll. */
 export function jointPayrollReadNote(account: string): string {
-  return `${account} is a joint account with no job, saved with "Payroll Deduction" on. It has no paycheck, so its yearly contribution counts as paid outside payroll. Turn off "Payroll Deduction" on the Contributions page, or tie it to a job.`;
+  return `${account} is a joint account with no job, saved with "Payroll Deduction" on. It has no paycheck, so its yearly contribution counts as paid outside payroll. Turn off "Payroll Deduction" on ${CONTRIBUTION_SETTINGS_PLACE}, or tie it to a job there.`;
 }
 
 /** The note on an account set per paycheck that no single pay schedule applies to: it counts as $0. */
 export function noPayScheduleNote(account: string): string {
-  return `${account} is set per paycheck, but no single pay schedule applies to it. It has no current job, or its jobs pay on different schedules, so it counts as $0. Tie it to a current job, or set a monthly or yearly amount on the Contributions page.`;
+  return `${account} is set per paycheck, but no single pay schedule applies to it. It has no current job, or its jobs pay on different schedules, so it counts as $0. Tie it to a current job on ${CONTRIBUTION_SETTINGS_PLACE}, or set a monthly or yearly amount on ${CONTRIBUTION_PROFILE_PLACE}.`;
 }
 
 /** The note on a person's account set as a percent with no job's pay this year: $0 this year. */
 export function noSalaryNote(account: string): string {
-  return `${account} is set as a percent of pay, but no current job's salary in the Salary Profile applies to it, so it counts as $0 this year. Tie it to a current job, give its job a salary in the Salary Profile, or set a dollar amount on the Contributions page.`;
+  return `${account} is set as a percent of pay, but no current job's salary in the Salary Profile applies to it, so it counts as $0 this year. Tie it to a current job on ${CONTRIBUTION_SETTINGS_PLACE}, give its job a salary in the Salary Profile, or set a dollar amount on ${CONTRIBUTION_PROFILE_PLACE}.`;
 }
 
 /** The note on an account whose job has ended: it plans no more money. */
 export function endedJobAccountNote(account: string): string {
-  return `${account} belongs to a job that has ended, so Ledgr expects no more money in it. If you still pay into it, tie it to a current job on the Contributions page.`;
+  return `${account} belongs to a job that has ended, so Ledgr expects no more money in it. If you still pay into it, tie it to a current job on ${CONTRIBUTION_SETTINGS_PLACE}.`;
 }
 
 /** The note on a percent match whose cap is saved above 100% of pay: it reads as no cap, and
@@ -150,10 +152,10 @@ export function matchCapAbovePayNote(
   profile: string,
   savedPercent: string,
 ): string {
-  return `${account}'s employer match cap in the Contribution Profile "${profile}" is saved as ${savedPercent}%: it reads as no cap. Fix it on the Contributions page with that profile open.`;
+  return `${account}'s employer match cap in the Contribution Profile "${profile}" is saved as ${savedPercent}%: it reads as no cap. Fix it on ${CONTRIBUTION_PROFILE_PLACE} with that profile open.`;
 }
 
 /** The note on a stored joint account with no job set to a percent: it has no pay, so it counts as $0. */
 export function jointPercentReadNote(account: string): string {
-  return `${account} is a joint account with no job, saved as a percent of pay or with a match on a percent of its contribution. It has no pay of its own, so it counts as $0. Set a dollar amount on the Contributions page, or tie it to a job.`;
+  return `${account} is a joint account with no job, saved as a percent of pay or with a match on a percent of its contribution. It has no pay of its own, so it counts as $0. Set a dollar amount on ${CONTRIBUTION_PROFILE_PLACE}, or tie it to a job on ${CONTRIBUTION_SETTINGS_PLACE}.`;
 }

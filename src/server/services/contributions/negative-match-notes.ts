@@ -3,6 +3,7 @@
  *  Profile; the match is read as none and the stored value is kept. */
 import type * as schema from "@/lib/db/schema";
 import type { EmployerMatchType } from "@/lib/config/enum-values";
+import { CONTRIBUTION_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
 import { parseEmployerMatch } from "@/lib/pure/contributions/contribution-amount";
 import { storedMatchRate } from "@/lib/pure/contributions/employer-match";
@@ -57,7 +58,7 @@ export function negativeMatchNotes(
         nameMap,
       );
       notes.add(
-        `${account}'s employer match in the Contribution Profile "${profile.name}" is below 0, which no employer pays, so the projection counts no match for it there. Set its match on the Contributions page with that profile open.`,
+        `${account}'s employer match in the Contribution Profile "${profile.name}" is below 0, which no employer pays, so the projection counts no match for it there. Set its match on ${CONTRIBUTION_PROFILE_PLACE} with that profile open.`,
       );
     }
   }

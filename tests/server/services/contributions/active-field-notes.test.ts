@@ -111,7 +111,7 @@ describe("contributionProfileNotes", () => {
       const capNote = (percent: string) =>
         expect.stringMatching(
           new RegExp(
-            `^.+'s employer match cap in the Contribution Profile "Active" is saved as ${percent}%: it reads as no cap\\. Fix it on the Contributions page with that profile open\\.$`,
+            `^.+'s employer match cap in the Contribution Profile "Active" is saved as ${percent}%: it reads as no cap\\. Fix it on Profiles → Contributions with that profile open\\.$`,
           ),
         );
       expect(notes).toEqual([capNote("600"), capNote("400")]);

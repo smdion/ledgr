@@ -3,6 +3,10 @@
 // and the Savings page's tips.
 import { formatCurrency } from "@/lib/utils/format";
 
+/** What "money left" leaves out (`computeLiveMaxMonthlyFunding`): it can read too high. */
+const UNBUDGETED_CONTRIBUTION_CAVEAT =
+  "A contribution you pay from the bank with no budget line isn't counted.";
+
 /** Whether advice to save an amount a month fits the budget (budgetFitOf), as every page words it. */
 export function budgetFitNote(fit: { left: number; shortBy: number }): string {
   const { left, shortBy } = fit;
@@ -11,7 +15,7 @@ export function budgetFitNote(fit: { left: number; shortBy: number }): string {
   const budget = `your monthly budget, which leaves ${formatCurrency(left)} before savings goals`;
   return shortBy > 0
     ? `Doesn't fit ${budget}: ${formatCurrency(shortBy)} short.`
-    : `Fits ${budget}.`;
+    : `Fits ${budget}. ${UNBUDGETED_CONTRIBUTION_CAVEAT}`;
 }
 
 export type EfundNeedKind = "unset" | "funded" | "short";

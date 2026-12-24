@@ -23,9 +23,9 @@ export const PAY_STUB_TIPS = {
   federalWithholding:
     "Federal income tax withheld based on your W-4 filing status and salary. This is your per-job withholding election — retirement projections use a separate filing status setting.",
   socialSecurity:
-    "6.2% of wages up to the annual wage base limit — stops once you hit the cap",
+    "The year's Social Security rate on pay up to its wage base. In a year you pass that, this check shows the year's average.",
   medicare:
-    "1.45% of all wages with no cap — an additional 0.9% applies above $200k/person. Note: MFJ filers' actual liability threshold is $250k combined, so you may receive a credit if household income is below that.",
+    "The year's Medicare rate on all pay. Each employer also holds back Additional Medicare once your pay there passes its threshold. In a year you pass that, this check shows the year's average. Your tax return settles the real amount.",
   netPay: "Your actual take-home amount after all deductions and taxes",
 };
 

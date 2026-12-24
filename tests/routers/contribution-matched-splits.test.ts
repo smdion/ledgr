@@ -58,7 +58,7 @@ const REFUSED =
 const REFUSED_IN_SPLITS =
   /^Only one of .+ and .+ can have the employer match in the Contribution Profile "Splits": they are splits of one account at the employer\.$/;
 const NOTE =
-  /^These splits of one account at the employer each have an employer match in the Contribution Profile "Splits": .+ and .+\. The projection matches them once, on .+'s terms\. Set the match on one of them only, on the Contributions page with that profile open\.$/;
+  /^These splits of one account at the employer each have an employer match in the Contribution Profile "Splits": .+ and .+\. The projection matches them once, on .+'s terms\. Set the match on one of them only, on Profiles → Contributions with that profile open\.$/;
 
 /** A person with a job and two splits of its 401(k): pre-tax and Roth, no column match. */
 async function twoSplits() {

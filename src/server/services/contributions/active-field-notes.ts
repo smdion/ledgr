@@ -2,6 +2,7 @@
  *  read (left out of the read), and matched splits (matched once); all kept as stored. */
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
+import { CONTRIBUTION_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { readsOf } from "@/server/data/request-scope";
@@ -70,7 +71,7 @@ function matchedSplitNotes(
 ): string[] {
   return matchedSiblings(rows).map((group) => {
     const splits = splitNames(group, accountNames);
-    return `These splits of one account at the employer each have an employer match in the Contribution Profile "${profileName}": ${formatList(splits)}. The projection matches them once, on ${splits[0]}'s terms. Set the match on one of them only, on the Contributions page with that profile open.`;
+    return `These splits of one account at the employer each have an employer match in the Contribution Profile "${profileName}": ${formatList(splits)}. The projection matches them once, on ${splits[0]}'s terms. Set the match on one of them only, on ${CONTRIBUTION_PROFILE_PLACE} with that profile open.`;
   });
 }
 
