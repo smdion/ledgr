@@ -36,6 +36,6 @@ describe("DriftBanner labels", () => {
       />,
     );
     expectLabelReachesControl("Profile:");
-    expectLabelReachesControl("Mode:");
+    expectLabelReachesControl("Column:");
   });
 });

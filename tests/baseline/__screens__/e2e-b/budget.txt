@@ -3,8 +3,8 @@ Spends the take-home pay your Salary and Contribution profiles produce; Savings 
 View only — unlock to edit
 Your retirement projection spends Household budget · Standard ($62,400.00 a year) until retirement; it plans Household budget · Standard ($62,400.00 a year) for retirement, and your Variable Percentage (VPW) strategy sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against — change the Retirement budget on Profiles → Retirement.
 ActiveHousehold budget
-Mode: StandardUnallocated: $9,963.74/moTotal spending + savings: $62,400.00/yr
-Manage Modes
+Column: StandardUnallocated: $9,963.74/moTotal spending + savings: $62,400.00/yr
+Manage Columns
 Extra paychecks not routed to savings
 Jordan (Contoso Energy): an extra check expected in May 2026, Oct 2026 — lands as regular income, not counted in the totals above.
 Profiles
@@ -12,7 +12,7 @@ Profiles
 Household budget
 ACTIVE
 duplicate
-$62,400.00/yr1 mode
+$62,400.00/yr1 column
 Standard●
 Gross Income
 $21,217.96

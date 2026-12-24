@@ -106,9 +106,9 @@ export function BudgetSummaryTable({
     <div className="mb-3 overflow-x-auto">
       {isWeighted && (
         <p className="text-caption text-faint mb-1.5">
-          Each mode&rsquo;s column shows{" "}
+          Each column shows{" "}
           <span className="text-secondary font-medium">
-            that mode&rsquo;s own monthly amount
+            its own monthly amount
           </span>{" "}
           — e.g. what Traveling costs during its 1 month.{" "}
           <span className="text-secondary font-medium">Blended</span> is the

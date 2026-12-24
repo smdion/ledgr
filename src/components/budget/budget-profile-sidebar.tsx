@@ -128,7 +128,7 @@ export function BudgetProfileSidebar({
                   <span>{formatCurrency(annualTotal)}/yr</span>
                 )}
                 <span>
-                  {columnCount} mode{columnCount !== 1 ? "s" : ""}
+                  {columnCount} column{columnCount !== 1 ? "s" : ""}
                   {(p.columnMonths as number[] | null) ? " (weighted)" : ""}
                 </span>
               </>
@@ -161,7 +161,7 @@ function renderApiLinkBadge(
   canTake: CanTake,
 ) {
   const column = link.linkedColumnIndex;
-  const mode = p.columnLabels[column] ?? `Mode ${column}`;
+  const mode = p.columnLabels[column] ?? `Column ${column}`;
   const stale = link.syncedProfile?.stale === true;
   return (
     <Badge
@@ -172,7 +172,7 @@ function renderApiLinkBadge(
       title={
         stale
           ? staleSyncLinkNote(canTake)
-          : `This profile's "${mode}" mode two-way syncs with ${budgetApiServiceLabel(apiService)}`
+          : `This profile's "${mode}" column two-way syncs with ${budgetApiServiceLabel(apiService)}`
       }
     >
       ⇄ {budgetApiServiceLabel(apiService)} → {mode}

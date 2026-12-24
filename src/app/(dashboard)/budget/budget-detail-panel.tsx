@@ -170,7 +170,7 @@ export function BudgetDetailPanel({
 
       {cols.length > 1 && !isWeighted && (
         <p className="text-caption text-faint mb-2">
-          Click a column header to set the active budget mode used across all
+          Click a column header to set the active budget column used across all
           pages
         </p>
       )}

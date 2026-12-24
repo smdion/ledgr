@@ -97,7 +97,7 @@ export function DriftBanner({ service, profile, totalDrifted }: Props) {
                 htmlFor={`${id}-mode`}
                 className="text-muted whitespace-nowrap"
               >
-                Mode:
+                Column:
               </label>
               <select
                 id={`${id}-mode`}

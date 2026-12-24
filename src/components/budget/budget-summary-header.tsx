@@ -51,8 +51,8 @@ export function BudgetSummaryHeader({
               isWeighted
                 ? `${label} — ${columnMonths?.[colIndex] ?? 0} month${(columnMonths?.[colIndex] ?? 0) !== 1 ? "s" : ""}`
                 : colIndex === activeColumn
-                  ? `${label} is the active budget mode`
-                  : `Set ${label} as active mode`
+                  ? `${label} is the active budget column`
+                  : `Set ${label} as the active column`
             }
           >
             <CellButton
@@ -76,7 +76,7 @@ export function BudgetSummaryHeader({
         {isWeighted && (
           <th
             className="text-primary bg-surface-sunken/60 min-w-[90px] px-2 py-1.5 text-right font-semibold"
-            title="Weighted average across modes — what a typical month looks like"
+            title="Weighted average across columns — what a typical month looks like"
           >
             Blended
           </th>

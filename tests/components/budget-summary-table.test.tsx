@@ -94,7 +94,7 @@ describe("BudgetSummaryTable", () => {
 
   it("makes a mode active from its header", () => {
     const onSetActiveColumn = mount();
-    fireEvent.click(screen.getByTitle("Set Lean as active mode"));
+    fireEvent.click(screen.getByTitle("Set Lean as the active column"));
     expect(onSetActiveColumn).toHaveBeenCalledWith(1);
   });
 

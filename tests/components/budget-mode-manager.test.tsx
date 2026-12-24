@@ -39,27 +39,27 @@ describe("BudgetModeManager", () => {
     expect(screen.getByText("Lean")).toBeInTheDocument();
   });
 
-  it("renders Budget Modes heading", () => {
+  it("renders Budget Columns heading", () => {
     render(<BudgetModeManager {...defaultProps} />);
-    expect(screen.getByText("Budget Modes")).toBeInTheDocument();
+    expect(screen.getByText("Budget Columns")).toBeInTheDocument();
   });
 
   it("shows remove button for each column when more than one", () => {
     render(<BudgetModeManager {...defaultProps} />);
-    const removeButtons = screen.getAllByTitle("Remove mode");
+    const removeButtons = screen.getAllByTitle("Remove column");
     expect(removeButtons).toHaveLength(2);
   });
 
   it("hides remove button when only one column", () => {
     render(<BudgetModeManager {...defaultProps} cols={["Standard"]} />);
-    expect(screen.queryByTitle("Remove mode")).toBeNull();
+    expect(screen.queryByTitle("Remove column")).toBeNull();
   });
 
   it("calls onAddColumn when Add button is clicked with valid input", () => {
     const onAddColumn = vi.fn();
     render(<BudgetModeManager {...defaultProps} onAddColumn={onAddColumn} />);
 
-    const input = screen.getByPlaceholderText("New mode name...");
+    const input = screen.getByPlaceholderText("New column name...");
     fireEvent.change(input, { target: { value: "Emergency" } });
     fireEvent.click(screen.getByText("Add"));
 
@@ -70,7 +70,7 @@ describe("BudgetModeManager", () => {
     render(<BudgetModeManager {...defaultProps} />);
 
     const input = screen.getByPlaceholderText(
-      "New mode name...",
+      "New column name...",
     ) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "Emergency" } });
     fireEvent.click(screen.getByText("Add"));
@@ -90,7 +90,7 @@ describe("BudgetModeManager", () => {
     const onAddColumn = vi.fn();
     render(<BudgetModeManager {...defaultProps} onAddColumn={onAddColumn} />);
 
-    const input = screen.getByPlaceholderText("New mode name...");
+    const input = screen.getByPlaceholderText("New column name...");
     fireEvent.change(input, { target: { value: "Frugal" } });
     fireEvent.keyDown(input, { key: "Enter" });
 
@@ -101,7 +101,7 @@ describe("BudgetModeManager", () => {
     const onAddColumn = vi.fn();
     render(<BudgetModeManager {...defaultProps} onAddColumn={onAddColumn} />);
 
-    const input = screen.getByPlaceholderText("New mode name...");
+    const input = screen.getByPlaceholderText("New column name...");
     fireEvent.change(input, { target: { value: "  Padded  " } });
     fireEvent.click(screen.getByText("Add"));
 
@@ -112,7 +112,7 @@ describe("BudgetModeManager", () => {
     render(<BudgetModeManager {...defaultProps} addColumnPending={true} />);
 
     // Type something to make the button "almost" enabled
-    const input = screen.getByPlaceholderText("New mode name...");
+    const input = screen.getByPlaceholderText("New column name...");
     fireEvent.change(input, { target: { value: "Test" } });
 
     const addButton = screen.getByText("Add");
@@ -122,7 +122,7 @@ describe("BudgetModeManager", () => {
   it("disables Add button when input is whitespace-only", () => {
     render(<BudgetModeManager {...defaultProps} />);
 
-    const input = screen.getByPlaceholderText("New mode name...");
+    const input = screen.getByPlaceholderText("New column name...");
     fireEvent.change(input, { target: { value: "   " } });
 
     const addButton = screen.getByText("Add");
@@ -135,7 +135,7 @@ describe("BudgetModeManager", () => {
       <BudgetModeManager {...defaultProps} onRemoveColumn={onRemoveColumn} />,
     );
 
-    const removeButtons = screen.getAllByTitle("Remove mode");
+    const removeButtons = screen.getAllByTitle("Remove column");
     fireEvent.click(removeButtons[0]!);
 
     // confirm is mocked to resolve true
@@ -146,8 +146,8 @@ describe("BudgetModeManager", () => {
 
   it("names the new-mode field for screen readers", () => {
     render(<BudgetModeManager {...defaultProps} />);
-    expect(screen.getByRole("textbox", { name: "New mode name" })).toBe(
-      screen.getByPlaceholderText("New mode name..."),
+    expect(screen.getByRole("textbox", { name: "New column name" })).toBe(
+      screen.getByPlaceholderText("New column name..."),
     );
   });
 });

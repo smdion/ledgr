@@ -2,7 +2,7 @@
 
 /**
  * Presentational budget summary bar above the grid: profile name, API badge,
- * mode, total and action buttons. Reads BudgetPageContext; no queries/mutations.
+ * column, total and action buttons. Reads BudgetPageContext; no queries/mutations.
  */
 
 import { weightedYear } from "@/lib/pure/budget/weighted-year";
@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   noSyncProfileNote,
   staleSyncLinkNote,
+  syncTip,
 } from "@/lib/config/display-labels";
 import { canTakeStep, useUser } from "@/lib/context/user-context";
 import type { ColumnResult, PayrollBreakdown, SinkingFundLine } from "./types";
@@ -160,7 +161,7 @@ export function BudgetSummaryBar({
         <div className="flex items-center gap-4 text-xs">
           {cols.length > 0 && !isWeighted && (
             <span className="text-faint">
-              Mode:{" "}
+              Column:{" "}
               <span className="text-secondary font-medium">
                 {cols[activeColumn] ?? cols[0]}
               </span>
@@ -227,7 +228,7 @@ export function BudgetSummaryBar({
             onClick={onToggleModeManager}
             className="text-caption bg-surface-strong text-muted hover:bg-surface-strong rounded px-2 py-1 font-medium"
           >
-            Manage Modes
+            Manage Columns
           </button>
         )}
         {canEdit && apiService != null && synced && (
@@ -237,7 +238,7 @@ export function BudgetSummaryBar({
               onClick={onPullFromApi}
               disabled={isPulling}
               className="text-caption rounded bg-blue-100 px-2 py-1 font-medium text-blue-700 hover:bg-blue-200 disabled:opacity-50"
-              title={`Pull linked amounts from ${apiService.toUpperCase()} into"${cols[activeColumn]}" mode`}
+              title={syncTip("pull", apiService, cols, apiLinkedColumnIndex)}
             >
               {isPulling ? "Pulling…" : `Pull from ${apiService.toUpperCase()}`}
             </button>
@@ -246,7 +247,7 @@ export function BudgetSummaryBar({
               onClick={onOpenPushPreview}
               disabled={isPushing}
               className="text-caption rounded bg-blue-100 px-2 py-1 font-medium text-blue-700 hover:bg-blue-200 disabled:opacity-50"
-              title={`Push"${cols[activeColumn]}" mode amounts to ${apiService.toUpperCase()}`}
+              title={syncTip("push", apiService, cols, apiLinkedColumnIndex)}
             >
               {isPushing ? "Pushing…" : `Push to ${apiService.toUpperCase()}`}
             </button>

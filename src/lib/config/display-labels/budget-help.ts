@@ -11,12 +11,12 @@ export const BUDGET_SUMMARY_ROW_NAMES = {
   savings: "Savings",
 } as const;
 
-/** The Budget page's tips on its modes and what is left. */
+/** The Budget page's tips on its columns and what is left. */
 export const BUDGET_TIPS = {
   modes:
-    "Each mode is a separate set of budget amounts — a spending level like 'Lean' vs 'Comfortable', or, weighted by months, parts of the year. Pay and contributions come from the active profiles.",
+    "Each column is a separate set of budget amounts — a spending level like 'Lean' vs 'Comfortable', or, weighted by months, parts of the year. Pay and contributions come from the active profiles.",
   weighted:
-    "When on, the annual total blends each mode's monthly amount by how many months of the year it applies — instead of just annualizing whichever mode you're viewing (×12).",
+    "When on, the annual total blends each column's monthly amount by how many months of the year it applies — instead of just annualizing whichever column you're viewing (×12).",
   leftOver:
     "Take-home pay minus all budgeted expenses. Sinking fund commitments and allocations below reflect the budget profile named above. Expanding shows sinking fund commitments and the unallocated remainder.",
 };

@@ -58,7 +58,7 @@ export function BudgetModeManager({
   return (
     <div className="bg-surface-sunken mb-4 rounded-lg border p-3">
       <h3 className="text-secondary mb-2 text-sm font-semibold">
-        Budget Modes
+        Budget Columns
         <HelpTip text={BUDGET_TIPS.modes} />
       </h3>
       <div className="space-y-2">
@@ -91,7 +91,7 @@ export function BudgetModeManager({
                     }
                     onBlur={(e) => commitMonths(index, e.target.value)}
                     className="text-caption bg-surface-primary text-muted w-14 rounded border px-1.5 py-0.5 focus:border-blue-400 focus:outline-none"
-                    title="Months per year this mode applies — must sum to 12 across all modes"
+                    title="Months per year this column applies — must sum to 12 across all columns"
                   />
                   <span className="text-caption text-faint">mo</span>
                 </div>
@@ -101,14 +101,14 @@ export function BudgetModeManager({
                   onClick={async () => {
                     if (
                       await confirm(
-                        `Remove "${label}" mode? All amounts in this column will be deleted.`,
+                        `Remove the "${label}" column? All its amounts will be deleted.`,
                       )
                     ) {
                       onRemoveColumn(index);
                     }
                   }}
                   className="text-xs text-red-400 hover:text-red-600"
-                  title="Remove mode"
+                  title="Remove column"
                 >
                   ×
                 </button>
@@ -139,7 +139,7 @@ export function BudgetModeManager({
                 }
               }}
             />
-            Weight modes by months/year (e.g. 1mo Traveling + 11mo At Home)
+            Weight columns by months/year (e.g. 1mo Traveling + 11mo At Home)
             <HelpTip text={BUDGET_TIPS.weighted} />
           </label>
           {isWeighted && (
@@ -158,11 +158,11 @@ export function BudgetModeManager({
       )}
       <div className="mt-3 flex items-center gap-2">
         <input
-          aria-label="New mode name"
+          aria-label="New column name"
           type="text"
           value={newModeName}
           onChange={(e) => setNewModeName(e.target.value)}
-          placeholder="New mode name..."
+          placeholder="New column name..."
           className="flex-1 rounded border px-2 py-1 text-sm"
           onKeyDown={(e) => {
             if (e.key === "Enter" && newModeName.trim()) {
@@ -185,7 +185,7 @@ export function BudgetModeManager({
         </button>
       </div>
       <p className="text-caption text-faint mt-2">
-        Click a mode name to rename it. Each mode is a column of budget amounts.
+        Click a column name to rename it. Each column is a set of amounts.
       </p>
     </div>
   );
