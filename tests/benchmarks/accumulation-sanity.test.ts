@@ -7,16 +7,15 @@
  */
 import { describe, it, expect } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
-import {
-  FINANCIAL_MATH_CASES,
-  type FinancialMathCaseId,
-} from "@/lib/config/validation-benchmarks";
+import { FINANCIAL_MATH_CASES } from "@/lib/config/validation-benchmarks";
 import {
   makePureGrowthInput,
   makeStandardInput,
   AS_OF,
   expectWithin,
 } from "./benchmark-helpers";
+
+type FinancialMathCaseId = (typeof FINANCIAL_MATH_CASES)[number]["id"];
 
 /** Each formula case's engine figure. The cases and their bounds live in
  *  src/lib/config/validation-benchmarks.ts, which Methodology → Validation shows. */

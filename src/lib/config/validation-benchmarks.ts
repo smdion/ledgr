@@ -280,8 +280,6 @@ export const FINANCIAL_MATH_CASES = [
   accepts: AcceptedRange;
 }[];
 
-export type FinancialMathCaseId = (typeof FINANCIAL_MATH_CASES)[number]["id"];
-
 /** The Simulation's statistical checks that carry a bound. */
 export const SIMULATION_STATISTICS = {
   /** Trials behind the distribution checks (skew, percentile order, spread). */
