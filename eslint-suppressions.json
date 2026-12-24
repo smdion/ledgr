@@ -2296,10 +2296,10 @@
   },
   "src/components/retirement/sections/strategy-params.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 5
+      "count": 4
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     },
     "ratchet/no-raw-button": {
       "count": 1

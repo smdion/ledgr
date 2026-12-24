@@ -1,6 +1,6 @@
 /**
  * Strategy-specific parameter controls, driven by the active strategy's registry `paramFields`
- * (boolean/number/percent/rollingYears); each field reads and writes its own `column`.
+ * (boolean/number/percent); each field reads and writes its own `column`.
  */
 "use client";
 
@@ -11,6 +11,12 @@ import { paramText } from "@/lib/config/strategy-guide-text";
 import { formatPercent } from "@/lib/utils/format";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
+
+/** A number field's choice as its select shows it: an age, a count of years, or a multiple. */
+function numberChoiceLabel(shownAs: "age" | "years" | undefined, v: number) {
+  if (shownAs === "age") return `Age ${v}`;
+  return shownAs === "years" ? `${v} years` : `${v}x`;
+}
 
 type Props = {
   settings: Settings;
@@ -91,50 +97,6 @@ export function StrategyParamsSection({
       );
     }
 
-    if (field.type === "number" && field.key === "rollingYears") {
-      const numVal =
-        currentVal != null ? Number(currentVal) : Number(field.default);
-      return (
-        <div key={field.key}>
-          <label htmlFor={`${id}-${field.key}`} className="text-muted">
-            {field.label}
-            {field.tooltip && <HelpTip text={paramText(field.tooltip, meta)} />}
-          </label>
-          <div className="font-medium">
-            <select
-              id={`${id}-${field.key}`}
-              value={String(numVal)}
-              onChange={(e) => {
-                upsertSettings.mutate(
-                  buildSettingsPatch(settings, {
-                    [dbCol]: Number(e.target.value),
-                  } as Partial<Settings>),
-                );
-              }}
-              disabled={!isEditable}
-              className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {Array.from(
-                {
-                  length:
-                    ((field.max ?? 20) - (field.min ?? 3)) / (field.step ?? 1) +
-                    1,
-                },
-                (_, i) => {
-                  const v = (field.min ?? 3) + i * (field.step ?? 1);
-                  return (
-                    <option key={v} value={String(v)}>
-                      {v} years
-                    </option>
-                  );
-                },
-              )}
-            </select>
-          </div>
-        </div>
-      );
-    }
-
     if (field.type === "number") {
       const numVal =
         currentVal != null ? Number(currentVal) : Number(field.default);
@@ -151,7 +113,9 @@ export function StrategyParamsSection({
               onChange={(e) => {
                 upsertSettings.mutate(
                   buildSettingsPatch(settings, {
-                    [dbCol]: e.target.value,
+                    [dbCol]: field.integer
+                      ? Number(e.target.value)
+                      : e.target.value,
                   } as Partial<Settings>),
                 );
               }}
@@ -171,7 +135,7 @@ export function StrategyParamsSection({
                   const rounded = Math.round(v * 100) / 100;
                   return (
                     <option key={rounded} value={String(rounded)}>
-                      {rounded}x
+                      {numberChoiceLabel(field.shownAs, rounded)}
                     </option>
                   );
                 },

@@ -34,6 +34,8 @@ type ParamField = {
   default: number | boolean;
   /** Stored as a whole number; the API takes an integer within min–max. */
   integer?: true;
+  /** How a number's choices read: "Age 90", "5 years"; unset, a multiple ("1.5x"). */
+  shownAs?: "age" | "years";
   /** The column may be null, which means this default. */
   nullable?: true;
   tooltip?: string;
@@ -67,9 +69,7 @@ export type BudgetUse =
 type StrategyGuide = {
   /** How the strategy works (plain language). */
   how: string;
-  /** Key strengths. */
   strengths: readonly string[];
-  /** Key weaknesses. */
   weaknesses: readonly string[];
   /** Who this strategy is best for. */
   bestFor: string;
@@ -88,7 +88,6 @@ type WithdrawalStrategyConfig = WithdrawalStrategyName & {
   spendingRule: SpendingRule;
   /** Params the engine reads that no field edits, keyed by param name. */
   fixedParams?: Readonly<Record<string, number>>;
-  /** UI-renderable parameter field descriptors. */
   paramFields: readonly ParamField[];
   /** Reacts only to return VOLATILITY (guardrails, loss years), which the smooth projection never
    *  has: the Yearly Stability chart hides its deterministic bars (spending-stability-chart.tsx). */
@@ -449,6 +448,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         label: "Rolling Window (years)",
         type: "number",
         integer: true,
+        shownAs: "years",
         min: 3,
         max: 20,
         step: 1,
@@ -617,6 +617,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         label: "Table runs to age",
         type: "number",
         integer: true,
+        shownAs: "age",
         nullable: true,
         min: 90,
         max: 110,
@@ -666,7 +667,6 @@ export const WITHDRAWAL_STRATEGY_VALUES = Object.keys(
   WITHDRAWAL_STRATEGY_CONFIG,
 ) as [WithdrawalStrategyType, ...WithdrawalStrategyType[]];
 
-/** All strategy keys. */
 export function getAllStrategyKeys(): WithdrawalStrategyType[] {
   return Object.keys(WITHDRAWAL_STRATEGY_CONFIG) as WithdrawalStrategyType[];
 }

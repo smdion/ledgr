@@ -774,8 +774,7 @@
       "SocialSecuritySection": 229
     },
     "src/components/retirement/sections/strategy-params.tsx": {
-      "StrategyParamsSection": 222,
-      "StrategyParamsSection.renderField": 173
+      "StrategyParamsSection": 180
     },
     "src/components/retirement/sections/taxes.tsx": {
       "TaxesSection": 329
