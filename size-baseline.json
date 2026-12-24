@@ -62,7 +62,7 @@
     "src/components/debts/debts-card.tsx": 513,
     "src/components/debts/loan-form-fields.tsx": 262,
     "src/components/debts/mortgage-settings.tsx": 545,
-    "src/components/help/help-content.tsx": 278,
+    "src/components/help/help-content.tsx": 275,
     "src/components/historical/cells.tsx": 664,
     "src/components/investments/fund-holding-row.tsx": 496,
     "src/components/investments/holding-history-section.tsx": 517,
@@ -604,7 +604,7 @@
       "WhatIfSection": 282
     },
     "src/components/help/help-content.tsx": {
-      "HelpContent": 245
+      "HelpContent": 231
     },
     "src/components/historical/jobs.tsx": {
       "JobsSettings": 176

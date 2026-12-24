@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
+import { DEFAULT_AUTO_VERSION_SCHEDULE } from "@/lib/config/app-setting-defaults";
 
 const NO_CRON_SECRET =
   "No automatic version is made: the server has no CRON_SECRET (32 characters or more).";
@@ -23,7 +24,7 @@ export function ScheduleCard({ canEdit }: { canEdit: boolean }) {
         <select
           aria-label="Auto Schedule"
           disabled={!canEdit}
-          value={scheduleData?.schedule ?? "daily"}
+          value={scheduleData?.schedule ?? DEFAULT_AUTO_VERSION_SCHEDULE}
           onChange={(e) => {
             const val = e.target.value as
               "off" | "daily" | "weekly" | "monthly" | "custom";

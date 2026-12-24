@@ -3,6 +3,7 @@
 /** Auto-sync-on-page-load settings, extracted verbatim from IntegrationsSettings so it can be its own left-nav section in the Integrations shell. */
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
+import { DEFAULT_SYNC_STALE_HOURS } from "@/lib/config/app-setting-defaults";
 
 export function SyncBehaviorSettings() {
   const { data: syncStatus } = trpc.sync.getSyncStatus.useQuery();
@@ -12,7 +13,8 @@ export function SyncBehaviorSettings() {
   });
 
   const autoEnabled = syncStatus?.autoSync.enabled ?? true;
-  const staleHours = syncStatus?.autoSync.staleHours ?? 4;
+  const staleHours =
+    syncStatus?.autoSync.staleHours ?? DEFAULT_SYNC_STALE_HOURS;
 
   return (
     <Card className="space-y-3 p-4">

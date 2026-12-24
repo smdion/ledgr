@@ -4,6 +4,17 @@ import Link from "next/link";
 import { ProseSection } from "@/components/ui/prose-section";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { DEMO_PROFILE_SLUGS } from "@/lib/demo/slugs";
+import {
+  DEFAULT_AUTO_VERSION_SCHEDULE,
+  DEFAULT_SYNC_STALE_HOURS,
+} from "@/lib/config/app-setting-defaults";
+import { formatList } from "@/lib/utils/format-list";
+import { navStructure } from "@/components/layout/sidebar";
+
+/** The sidebar's groups, by name, in its order. */
+const NAV_GROUPS = navStructure.flatMap((entry) =>
+  "items" in entry ? [entry.label] : [],
+);
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
@@ -48,8 +59,8 @@ export function HelpContent() {
       {/* ── Getting started ── */}
       <ProseSection title="Getting Started" defaultOpen>
         <p>
-          When you first log in, the <strong>Onboarding Wizard</strong> walks
-          you through the essential setup steps:
+          When you first log in, the <strong>Onboarding Wizard</strong> sets
+          Ledgr up. These steps fill in the rest:
         </p>
         <ol className="ml-2 list-inside list-decimal space-y-1">
           <li>
@@ -59,7 +70,7 @@ export function HelpContent() {
               section="people"
               className={HELP_LINK}
             />
-            . Each person gets their own paycheck, tax bracket, and contribution
+            . Each person gets their own pay, withholding and contribution
             limits.
           </li>
           <li>
@@ -95,12 +106,9 @@ export function HelpContent() {
       {/* ── Navigation ── */}
       <ProseSection title="Navigation & Layout">
         <p>
-          The app is organized into a <strong>sidebar</strong> on the left with
-          seven groups: <em>Cash Flow</em>, <em>Investments</em>,{" "}
-          <em>Net Worth</em>, <em>Upkeep</em>, <em>Planning</em> (what-ifs and
-          long-range plans), <em>Insights</em> (how you&rsquo;re doing and what
-          to do next), and <em>System</em>, plus the Dashboard at the top and
-          Help at the bottom.
+          The app is organized into a <strong>sidebar</strong> on the left with{" "}
+          {NAV_GROUPS.length} groups: {formatList(NAV_GROUPS)}, plus the{" "}
+          {navStructure[0]?.label} at the top and Help at the bottom.
         </p>
         <ul className="ml-2 list-inside list-disc space-y-1">
           <li>
@@ -121,19 +129,6 @@ export function HelpContent() {
           <li>
             <strong>Theme</strong> &mdash; Toggle dark/light mode from the
             sidebar footer. Your preference is saved in the browser.
-          </li>
-          <li>
-            <strong>Data freshness</strong> &mdash; The sidebar shows when data
-            was last refreshed from your budget API (if connected). Hover to see
-            a breakdown by data type. Click the row to trigger a manual sync, or
-            let auto-sync handle it automatically when data becomes stale
-            (configurable in{" "}
-            <SettingsLink
-              tab="integrations"
-              section="syncBehavior"
-              className={HELP_LINK}
-            />
-            ).
           </li>
         </ul>
       </ProseSection>
@@ -195,6 +190,7 @@ export function HelpContent() {
             <strong>Data freshness</strong> &mdash; The sidebar shows the last
             sync time. Click the data freshness row to sync immediately, or
             enable auto-sync to refresh automatically when data becomes stale.
+            Hover the row for a breakdown by data type.
           </li>
           <li>
             <strong>Auto-sync settings</strong> &mdash; In{" "}
@@ -205,7 +201,7 @@ export function HelpContent() {
             />
             , toggle auto-sync on/off and set the stale-data threshold (how many
             hours old data must be before it auto-syncs on page load). Default
-            threshold is 4 hours.
+            threshold is {DEFAULT_SYNC_STALE_HOURS} hours.
           </li>
           <li>
             <strong>No API? No problem</strong> &mdash; Every feature works
@@ -264,7 +260,8 @@ export function HelpContent() {
             <strong>Versions before big changes</strong> &mdash; Visit{" "}
             <NavLink href="/versions">Versions</NavLink> and create a version
             before big data changes; you can restore it later. Ledgr also makes
-            versions on the schedule set there: daily unless you pick another.
+            versions on the schedule set there: {DEFAULT_AUTO_VERSION_SCHEDULE}{" "}
+            unless you pick another.
           </li>
           <li>
             <strong>Keyboard navigation</strong> &mdash; The app includes a

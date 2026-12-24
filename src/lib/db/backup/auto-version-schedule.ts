@@ -9,6 +9,7 @@ import {
   timesADay,
   type CronLine,
 } from "@/lib/utils/cron";
+import { DEFAULT_AUTO_VERSION_SCHEDULE } from "@/lib/config/app-setting-defaults";
 
 export const AUTO_VERSION_SCHEDULES = [
   "off",
@@ -56,14 +57,14 @@ export function readAutoVersionSchedule(
   const known = AUTO_VERSION_SCHEDULES.find((s) => s === storedSchedule);
   if (storedSchedule != null && known === undefined)
     return {
-      schedule: "daily",
+      schedule: DEFAULT_AUTO_VERSION_SCHEDULE,
       cronExpression,
-      runs: { kind: "daily" },
+      runs: { kind: DEFAULT_AUTO_VERSION_SCHEDULE },
       notes: [
-        `The saved schedule "${String(storedSchedule)}" isn't one this version knows, so versions are made daily. Pick a schedule to replace it.`,
+        `The saved schedule "${String(storedSchedule)}" isn't one this version knows, so versions are made ${DEFAULT_AUTO_VERSION_SCHEDULE}. Pick a schedule to replace it.`,
       ],
     };
-  const schedule = known ?? "daily";
+  const schedule = known ?? DEFAULT_AUTO_VERSION_SCHEDULE;
   if (schedule !== "custom")
     return { schedule, cronExpression, runs: { kind: schedule }, notes: [] };
   const line = parseCronLine(cronExpression);
@@ -77,9 +78,9 @@ export function readAutoVersionSchedule(
   return {
     schedule,
     cronExpression,
-    runs: { kind: "daily" },
+    runs: { kind: DEFAULT_AUTO_VERSION_SCHEDULE },
     notes: [
-      `The saved cron line "${cronExpression}" can't be read, so versions are made daily. Save a valid line to use it.`,
+      `The saved cron line "${cronExpression}" can't be read, so versions are made ${DEFAULT_AUTO_VERSION_SCHEDULE}. Save a valid line to use it.`,
     ],
   };
 }
