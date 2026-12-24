@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
+import { tryToParsePath } from "next/dist/lib/try-to-parse-path";
 // next/server exports this class as a type only.
 import { NextFetchEvent } from "next/dist/server/web/spec-extension/fetch-event";
 
@@ -173,10 +174,13 @@ describe("proxy: Content Security Policy", () => {
 });
 
 describe("proxy: matcher", () => {
+  // Compiled as Next compiles a matcher's source (path-to-regexp).
   async function matches() {
     const { config } = await loadProxy();
     const [pattern] = config.matcher;
-    return (path: string) => new RegExp(`^${pattern}$`).test(path);
+    const { regexStr } = tryToParsePath(pattern ?? "");
+    if (!regexStr) throw new Error(`matcher does not parse: ${pattern}`);
+    return (path: string) => new RegExp(regexStr).test(path);
   }
 
   it("runs on every page, the sign-in page included", async () => {
@@ -194,8 +198,24 @@ describe("proxy: matcher", () => {
       "/favicon.ico",
       "/_next/static/chunk.js",
       "/_next/image",
+      "/api",
+      "/api/",
     ])
       expect(match(path)).toBe(false);
+  });
+
+  it("covers a path that only starts like an exclusion", async () => {
+    const match = await matches();
+    for (const path of [
+      "/apix",
+      "/api-docs",
+      "/favicon.icox",
+      "/faviconxico",
+      "/icon.svgx",
+      "/_next/staticx",
+      "/_next/imagex",
+    ])
+      expect(match(path)).toBe(true);
   });
 });
 

@@ -79,6 +79,9 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
 
 export const config = {
   // Every page. Not the API (a proxy buffers request bodies, which would cut
-  // an import's upload) nor the static files a page loads.
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|icon.svg).*)"],
+  // an import's upload) nor the static files a page loads. Each exclusion
+  // is a whole path segment or file, so `/apix` still gets the policy.
+  matcher: [
+    "/((?!(?:api|_next/static|_next/image)(?:/|$)|(?:favicon\\.ico|icon\\.svg)$).*)",
+  ],
 };
