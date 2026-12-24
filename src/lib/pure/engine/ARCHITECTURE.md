@@ -47,8 +47,18 @@ projection-year-handlers/    one year of work
   tax-year-settlement.ts     the tax priced and settled in today's order (UD-04, UD-08)
   conversion-year-reprice.ts the conversion year's gains re-priced, then NIIT
   funding-shortfall.ts       the unmet need (raw) and whether it's material
+  shortfall-parts.ts         a year's locked and Portfolio parts of its unmet need
+  shortfall-verdict.ts       a retirement year's shortfall judged: spending's own part, and the year's with its expense
+  year-funding.ts            a retirement year's funding facts: its money gone, the spending still due, the row's unmet need
+  spending-source.ts         where a year's spending comes from: a typed figure for its year, else the latest one carried
+  rmd-owners.ts              RMD Spending's owners: each person's part of the retirement balance, age and RMD start age
+  irmaa-lookback.ts          the IRMAA lookback: premium year N reads tax year N−2's MAGI
+  salary-by-person.ts        whose salary a working year's is: each earner's, by person id
+  other-wages.ts             a followed job's federally taxable other pay in a year's wages
+  working-year-wages.ts      a working year's income as later years read it: its W-2 wages
   year-cliffs.ts             IRMAA and ACA cliff checks
   portfolio-contributions.ts Portfolio contributions after retirement, reported only
+  decumulation-spec-contributions.ts  a decumulation year's Portfolio specs that continue into retirement, reported only
   year-end.ts                the year's close: the stage below, then the year-end balances
   year-end-rows.ts           growYearToRows: growth, year-end state, dust, account rows
   decumulation-row.ts        the decumulation year's row, from what its stages settled
@@ -58,7 +68,17 @@ projection-year-handlers/    one year of work
   year-growth.ts             growYear: the year's growth on the account parts; the settled point gives the totals
   helpers.ts, types.ts
 individual-accounts/         the per-account ledger: ledger, spec-accounts, contributions, other-tax-part, withdrawals, reconcile
+  part-weights.ts            one spread of money over account parts: by balance, else by the account's other parts, else equally
+  own-part-credits.ts        a slot's money no contribution spec claims: the run's Retirement parts of its slice take it
+  draw-parts.ts              a year's routed draw followed to each part: one path for the solver's trial and the real year
+  debit-by-balance.ts        a debit taken from parts by balance: a Roth conversion's Traditional parts and tax, an owner's QCD
 withdrawal-routing/          one year's withdrawal by mode: waterfall, percentage, bracket filling
+  draw-start.ts              where bracket filling's discretionary draw starts
+  split-shares.ts            percentage routing's shares: each account's split as its part of the year's resolved splits
+  unmet-warning.ts           the Traditional cap's unmet notes across routing passes
+category-slices.ts           a category's slices (its Traditional and Roth sides, else its one balance), set by settle
+draw-position.ts             where a year's discretionary draw stands: ordinary income, gains, MAGI, provisional income
+return-people.ts             the engine's people on the household's return
 spending-strategies/         the eight spending strategies, each (params, input) → result
 <modules below>              called by the handlers
 ```
