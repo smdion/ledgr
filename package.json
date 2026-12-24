@@ -136,6 +136,7 @@
     ],
     "overrides": {
       "cross-spawn@^7": "^7.1.0",
+      "es-toolkit": ">=1.53.1",
       "flatted": ">=3.4.2",
       "minimatch@^10": "^11.0.7"
     }

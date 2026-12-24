@@ -47,6 +47,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 
 ### Security
 
+- **The charts' helper library is now es-toolkit 1.54.0, which fixes GHSA-mc5p-3gj7-h877 (high).** Ledgr never calls the affected part (`template`), so no install was exposed.
 - **A typo in the Admin group can't lock every Authentik admin out.** An admin signed in through Authentik can only pick a group they are in. Restoring a backup follows the same rule. It keeps today's group names if the backup's Admin group fails it.
 
 ### Changed figures
