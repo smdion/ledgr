@@ -1,0 +1,24 @@
+import type { ReactNode } from "react";
+
+/** A header cell: a caption in text-muted. Add `text-right` for a money column. */
+export const TABLE_HEAD_CELL =
+  "text-caption text-muted px-3 py-2 font-medium tracking-wide uppercase";
+/** A body cell's padding; a wide table keeps its own density. */
+export const TABLE_CELL = "px-3 py-1.5";
+/** A body row: a subtle rule, and surface-secondary under the pointer. */
+export const TABLE_ROW = "border-subtle hover:bg-surface-secondary border-t";
+
+/** A table's one horizontal scroller, flush in its Card. */
+export function TableFrame({
+  className = "",
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`overflow-x-auto ${className}`}>
+      <table className="w-full text-xs">{children}</table>
+    </div>
+  );
+}

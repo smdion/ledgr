@@ -18,7 +18,7 @@ export function comparisonSummary(
   add("You", last?.you);
   for (const b of shown) add(`Same money in ${b.label}`, last?.[b.key]);
   return seriesSummary(
-    "How you did vs the market",
+    "How You Did vs the Market",
     points.map((p) => String(p.label)),
     values,
   );

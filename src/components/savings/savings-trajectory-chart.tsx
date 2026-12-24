@@ -19,11 +19,8 @@ import {
 import { useTheme } from "@/lib/hooks/use-theme";
 import { GoalProjection } from "./types";
 import { monthKey } from "@/lib/pure/savings/savings-projection";
-import {
-  FUND_COLORS,
-  CHART_COLORS,
-  trajectoryChartPalette,
-} from "@/lib/utils/colors";
+import { FUND_COLORS, CHART_COLORS } from "@/lib/utils/colors";
+import { chartTheme } from "@/lib/utils/chart-theme";
 import { CHART_FONT } from "@/components/charts/chart-defaults";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { trajectorySummary } from "./savings-trajectory-chart.summary";
@@ -44,7 +41,7 @@ function useChartPalette() {
     negBadgeBg: "bg-red-50",
     negBadgeBorder: "border-red-200",
     negBadgeText: "text-red-600",
-    ...trajectoryChartPalette(dark),
+    ...chartTheme(dark),
   };
 }
 

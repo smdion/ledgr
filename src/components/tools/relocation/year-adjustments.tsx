@@ -67,7 +67,7 @@ export function RelocationYearAdjustments({
             return (
               <div
                 key={adj.id}
-                className="flex items-center gap-1 rounded bg-blue-50 px-2 py-1 text-xs text-blue-700 dark:bg-blue-900/20 dark:text-blue-300"
+                className="flex items-center gap-1 rounded bg-blue-50 px-2 py-1 text-xs text-blue-700"
               >
                 <span>
                   {adj.year}: {adjLabel}

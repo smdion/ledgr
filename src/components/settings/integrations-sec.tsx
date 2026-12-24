@@ -43,7 +43,7 @@ export function SecCard() {
   };
 
   return (
-    <Card title="SEC fund facts">
+    <Card title="SEC Fund Facts">
       <div className="space-y-4">
         <p className="text-muted text-xs">
           Expense ratios and what each fund holds, from the filings funds make

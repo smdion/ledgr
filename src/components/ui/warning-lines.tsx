@@ -1,4 +1,5 @@
 import { maskAmountsInText } from "@/lib/utils/format";
+import { Callout } from "./callout";
 
 /** Lines with a React key that stays unique when two lines read the same. */
 export function keyedLines(
@@ -12,7 +13,7 @@ export function keyedLines(
   });
 }
 
-/** A yellow box with one line per warning; nothing with none. */
+/** A warn Callout with one line per warning; nothing with none. */
 export function WarningBox({
   warnings = [],
   className = "",
@@ -22,14 +23,12 @@ export function WarningBox({
 }) {
   if (warnings.length === 0) return null;
   return (
-    <div
-      className={`rounded-lg border border-yellow-200 bg-yellow-50 p-3 ${className}`}
-    >
+    <Callout tone="warn" className={className}>
       {keyedLines(warnings).map(({ key, text }) => (
-        <p key={key} className="text-sm text-yellow-800">
+        <p key={key} className="text-sm">
           {maskAmountsInText(text)}
         </p>
       ))}
-    </div>
+    </Callout>
   );
 }

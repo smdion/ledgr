@@ -30,9 +30,9 @@ export function PillBtn({
       : "px-2 py-1 text-caption font-medium";
   const activeClasses =
     tone === "compute"
-      ? "bg-blue-600 text-white shadow-sm"
+      ? "bg-solid-accent text-on-solid shadow-sm"
       : tone === "display"
-        ? "bg-amber-600 text-white shadow-sm"
+        ? "bg-solid-warning text-on-solid shadow-sm"
         : "bg-surface-primary text-primary shadow-sm border";
   return (
     <button

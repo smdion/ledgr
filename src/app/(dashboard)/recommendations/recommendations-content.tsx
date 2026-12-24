@@ -163,8 +163,8 @@ export function RecommendationsContent() {
   return (
     <div className="space-y-3">
       {header}
-      {/* The same opening card as Milestones' "Where you stand". */}
-      <Card title="What to do">
+      {/* The same opening card as Milestones' "Where You Stand". */}
+      <Card title="What to Do">
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           {counts.map((c) => (
             <span key={c.urgency} className="flex items-center gap-1.5">

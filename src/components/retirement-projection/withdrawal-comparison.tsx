@@ -142,7 +142,7 @@ export function WithdrawalComparisonCard({
               return (
                 <tr
                   key={s.strategy}
-                  className={`border-b ${isActive ? "bg-blue-900/20" : ""}`}
+                  className={`border-b ${isActive ? "bg-blue-50" : ""}`}
                 >
                   <td className="py-1.5 pr-2">
                     <div className="flex items-center gap-1.5">
@@ -160,7 +160,7 @@ export function WithdrawalComparisonCard({
                       >
                         {s.shortLabel}
                         {isActive && (
-                          <span className="text-micro ml-1 text-blue-400">
+                          <span className="text-micro ml-1 text-blue-700">
                             (active)
                           </span>
                         )}
@@ -181,7 +181,7 @@ export function WithdrawalComparisonCard({
                         {s.failureYear}
                       </span>
                     ) : (
-                      <span className="text-green-400">Never</span>
+                      <span className="text-green-700">Never</span>
                     )}
                   </td>
                   <td className="px-2 py-1.5 text-right tabular-nums">

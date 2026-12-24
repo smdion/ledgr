@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Small on/off chip for dense content where a Toggle is too heavy: ✓ and solid blue when on,
+ * Small on/off chip for dense content where a Toggle is too heavy: ✓ and solid accent when on,
  * muted when off. Same switch role and state as Toggle.
  */
 export function ChipToggle({
@@ -24,7 +24,7 @@ export function ChipToggle({
       title={title}
       className={`text-caption inline-flex items-center gap-1 rounded-full border px-2 py-0.5 whitespace-nowrap transition-colors ${
         isChecked
-          ? "border-blue-600 bg-blue-600 text-white"
+          ? "border-solid-accent bg-solid-accent text-on-solid"
           : "border-default text-muted hover:text-secondary"
       }`}
     >

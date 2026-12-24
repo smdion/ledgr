@@ -169,7 +169,7 @@ function PlanColumn({
               type="button"
               onClick={onApply}
               disabled={applying}
-              className="text-caption rounded border px-2.5 py-1 text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-900/20"
+              className="text-caption rounded border px-2.5 py-1 text-blue-600 hover:bg-blue-50 disabled:opacity-50"
             >
               Apply this Plan
             </button>

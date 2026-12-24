@@ -1,6 +1,7 @@
 /**
- * Tests for SegmentedControl: each look reproduces the hand-built option
- * group it replaced class for class, and the group works from the keyboard.
+ * Tests for SegmentedControl: each look renders its class set (`bordered`
+ * and `tray-sm` keep the Dashboard's pixels), and the group works from the
+ * keyboard.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -13,55 +14,25 @@ import {
 
 const STANDARD_ON = "bg-surface-primary text-primary font-medium shadow-sm";
 
-// The strings the groups rendered before (group, option base, chosen, other).
+// Each look's strings (group, option base, chosen, other).
 const BEFORE: Record<SegmentedLook, [string, string, string, string]> = {
   bordered: [
     "border-default text-caption inline-flex shrink-0 overflow-hidden rounded-md border",
     "px-2.5 py-1 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-    "bg-blue-600 text-white",
+    "bg-solid-accent text-on-solid",
     "bg-surface-primary text-muted hover:text-primary",
   ],
-  "tray-caption": [
+  "tray-sm": [
     "bg-surface-elevated flex rounded p-0.5",
     "text-caption rounded px-2 py-0.5 transition-colors",
     STANDARD_ON,
     "text-muted hover:text-secondary",
   ],
-  "tray-fill": [
-    "bg-surface-elevated flex rounded p-0.5",
-    "flex-1 rounded px-2 py-1 text-xs transition-colors",
-    STANDARD_ON,
-    "text-muted hover:text-secondary",
-  ],
-  "tray-strong": [
-    "bg-surface-elevated flex rounded p-0.5",
-    "text-caption rounded px-1.5 py-0.5",
-    "bg-surface-strong text-primary",
-    "text-faint hover:text-primary",
-  ],
-  "tray-sunken": [
-    "bg-surface-sunken flex w-fit items-center gap-1 rounded p-0.5",
+  "tray-md": [
+    "bg-surface-elevated inline-flex gap-0.5 rounded p-0.5",
     "rounded px-2.5 py-1 text-xs transition-colors",
     STANDARD_ON,
-    "text-faint hover:text-muted",
-  ],
-  "tray-label": [
-    "bg-surface-elevated flex gap-0.5 rounded-md p-0.5",
-    "text-label rounded px-2 py-0.5 transition-colors",
-    STANDARD_ON,
     "text-muted hover:text-secondary",
-  ],
-  pill: [
-    "bg-surface-elevated flex gap-1 rounded-full p-0.5",
-    "rounded-full px-3 py-1 text-xs transition-colors",
-    "bg-blue-600 text-white",
-    "text-muted hover:text-primary",
-  ],
-  "tray-lg": [
-    "bg-surface-elevated flex gap-1 rounded-lg p-1",
-    "rounded-md px-4 py-1.5 text-sm transition-colors",
-    STANDARD_ON,
-    "text-muted hover:text-primary",
   ],
 };
 
@@ -86,7 +57,7 @@ function Group({ look }: { look?: SegmentedLook }) {
 
 describe("SegmentedControl", () => {
   it.each(Object.entries(BEFORE))(
-    "look %s renders the hand-built group's classes",
+    "look %s renders its classes",
     (look, [group, option, on, off]) => {
       render(<Group look={look as SegmentedLook} />);
       expect(screen.getByRole("radiogroup").className).toBe(group);
@@ -95,6 +66,22 @@ describe("SegmentedControl", () => {
       expect(other!.className).toBe(`${option} ${off}`);
     },
   );
+
+  it("spreads the options over the width with fill", () => {
+    render(
+      <SegmentedControl
+        look="tray-md"
+        fill
+        ariaLabel="x"
+        value="a"
+        onChange={() => {}}
+        options={OPTIONS}
+      />,
+    );
+    expect(screen.getByRole("radiogroup")).toHaveClass("w-full");
+    for (const radio of screen.getAllByRole("radio"))
+      expect(radio).toHaveClass("flex-1");
+  });
 
   it("is bordered when no look is given", () => {
     render(<Group />);
@@ -129,7 +116,7 @@ describe("SegmentedControl", () => {
   });
 
   it("moves the choice and focus with the arrow keys, Home and End", () => {
-    render(<Group look="tray-lg" />);
+    render(<Group look="tray-md" />);
     const radio = (name: string) => screen.getByRole("radio", { name });
     fireEvent.keyDown(radio("Alpha"), { key: "ArrowRight" });
     expect(radio("Beta")).toHaveAttribute("aria-checked", "true");

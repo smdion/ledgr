@@ -376,7 +376,7 @@ export function AllTransactionsTab({
         <div className="bg-surface-elevated space-y-3 rounded-lg border p-3">
           {/* Mode toggle */}
           <SegmentedControl
-            look="tray-sunken"
+            look="tray-md"
             ariaLabel="New entry type"
             value={addMode}
             onChange={setAddMode}

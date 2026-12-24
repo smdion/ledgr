@@ -60,7 +60,7 @@ function LockToggle({
       className={`text-caption inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 whitespace-nowrap transition-colors ${className} ${
         locked
           ? "text-faint hover:text-primary"
-          : "bg-amber-50 text-amber-700 hover:text-amber-900 dark:bg-amber-900/20 dark:text-amber-400"
+          : "bg-amber-50 text-amber-700 hover:text-amber-900"
       }`}
     >
       {locked ? (

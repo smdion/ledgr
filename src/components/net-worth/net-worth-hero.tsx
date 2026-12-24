@@ -20,7 +20,7 @@ function LiveEstimateLine({
   const today = liveSinceSnapshot?.estimate;
   if (!today || !liveSinceSnapshot.snapshotDate) return null;
   return (
-    <p className="mt-1 text-sm opacity-80">
+    <p className="mt-1 text-sm opacity-85">
       ≈ {formatCurrency(displayNetWorth + today.change)} with current balances (
       {today.change >= 0 ? "+" : "−"}
       {formatCurrency(Math.abs(today.change))} since your{" "}
@@ -49,13 +49,13 @@ export function NetWorthHero({
   toggle: ReactNode;
 }) {
   return (
-    <div className="mb-8 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-white">
+    <div className="from-solid-accent-hover to-solid-accent-deep text-on-solid mb-8 rounded-xl bg-gradient-to-r p-6">
       <div className="mb-2 flex items-center justify-between">
-        <p className="text-sm tracking-wide uppercase opacity-80">Net Worth</p>
+        <p className="text-sm tracking-wide uppercase opacity-85">Net Worth</p>
         {toggle}
       </div>
       {displayNetWorth === null ? (
-        <NoSnapshotNote className="text-lg opacity-80" />
+        <NoSnapshotNote className="text-lg opacity-85" />
       ) : (
         <>
           <p className="text-3xl font-bold sm:text-4xl">
@@ -68,7 +68,7 @@ export function NetWorthHero({
         </>
       )}
       {hasHouse && (
-        <p className="mt-1 text-sm opacity-70">
+        <p className="mt-1 text-sm opacity-85">
           {useMarketValue
             ? "Using current market value for home"
             : "Using purchase price + improvements for home"}

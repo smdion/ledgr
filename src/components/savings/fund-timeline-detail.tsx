@@ -2,6 +2,7 @@
 
 import React, { useId } from "react";
 import { Modal } from "@/components/ui/modal";
+import { IconButton } from "@/components/ui/button";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import { GoalProjection } from "./types";
@@ -62,13 +63,9 @@ export function FundTimelineDetail({
             </p>
           )}
         </div>
-        <button
-          onClick={onClose}
-          className="text-faint hover:text-secondary px-2 text-lg"
-          title="Close"
-        >
+        <IconButton onClick={onClose} aria-label="Close" title="Close">
           &times;
-        </button>
+        </IconButton>
       </div>
 
       {/* Timeline */}

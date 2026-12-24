@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils/format";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { loanPaidOffNote } from "@/lib/config/display-labels";
 import { compareRefinance } from "@/lib/pure/debts/refinance";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -167,7 +168,7 @@ export function RefinanceCalculator({
                 <HelpTip text={LOAN_TIPS.refinanceSavings} />
               </p>
               <p
-                className={`text-lg font-semibold ${netSavings > 0 ? "text-green-700" : "text-red-600"}`}
+                className={`text-lg font-semibold ${gainLossTextColor(netSavings, "bad")}`}
               >
                 {formatCurrency(Math.abs(netSavings))}
                 <span className="ml-1 text-xs font-normal">

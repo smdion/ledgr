@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SlidePanel } from "@/components/ui/slide-panel";
+import { buttonClasses } from "@/components/ui/button-looks";
 import {
   WITHDRAWAL_STRATEGY_CONFIG,
   type WithdrawalStrategyType,
@@ -20,10 +21,7 @@ export function StrategyGuideButton({ className }: { className?: string }) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className={
-          className ??
-          "text-label rounded border border-sky-400/30 px-2 py-0.5 whitespace-nowrap text-sky-400 transition-colors hover:border-sky-400/60 hover:text-sky-300"
-        }
+        className={className ?? buttonClasses("secondary", "xs")}
       >
         Strategy Guide →
       </button>
@@ -67,14 +65,14 @@ function StrategyGuidePanel({
           return (
             <div
               key={key}
-              className={`rounded-lg border p-4 ${isActive ? "border-blue-500/50 bg-blue-900/10" : "border-default"}`}
+              className={`rounded-lg border p-4 ${isActive ? "border-blue-200 bg-blue-50" : "border-default"}`}
             >
               <div className="mb-1.5 flex items-center gap-2">
                 <h3 className="text-primary text-sm font-semibold">
                   {config.label}
                 </h3>
                 {isActive && (
-                  <span className="text-micro rounded bg-blue-900/40 px-1.5 py-0.5 text-blue-400">
+                  <span className="text-micro rounded bg-blue-50 px-1.5 py-0.5 text-blue-700">
                     ACTIVE
                   </span>
                 )}
@@ -87,7 +85,7 @@ function StrategyGuidePanel({
 
               <div className="mb-3 grid grid-cols-2 gap-3">
                 <div>
-                  <h4 className="text-caption mb-1 font-semibold tracking-wider text-green-400 uppercase">
+                  <h4 className="text-caption mb-1 font-semibold tracking-wider text-green-700 uppercase">
                     Strengths
                   </h4>
                   <ul className="space-y-0.5">

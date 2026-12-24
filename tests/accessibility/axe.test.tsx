@@ -12,7 +12,8 @@
  * the same commit; a new violation is fixed, not recorded. (The file has
  * eslint-suppressions.json's shape, and check:ratchets holds it: a rise
  * needs a `Ratchet-raise:` line naming the page and rule.) `color-contrast`
- * stays off: happy-dom can't compute it.
+ * runs too, but happy-dom computes no colours, so axe leaves it incomplete;
+ * tests/lint/token-contrast.test.ts checks the token pairs instead.
  *
  *   LEDGR_BASELINE_WRITE=1 pnpm test tests/accessibility/axe.test.tsx
  *
@@ -65,12 +66,7 @@ vi.mock("@/server/services/projection/projection-cache", async (orig) => ({
 // ---------------------------------------------------------------------------
 
 async function getViolations(container: HTMLElement) {
-  const results = await axe.run(
-    container as axe.ElementContext,
-    {
-      rules: { "color-contrast": { enabled: false } },
-    } as axe.RunOptions,
-  );
+  const results = await axe.run(container as axe.ElementContext);
   return results.violations;
 }
 

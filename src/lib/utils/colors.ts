@@ -106,8 +106,8 @@ export const STATUS_COLORS: Record<
 // Callers must pair the color with a non-color cue (+/- sign, ▲/▼, "over"/"under"):
 // color alone fails WCAG 1.4.1.
 
-const GAIN = "text-green-600";
-const LOSS = "text-red-600";
+const GAIN = "text-green-700";
+const LOSS = "text-red-700";
 const NEUTRAL_VALUE = "text-muted";
 
 /** Gain/loss framing: positive is green, negative is red (portfolio delta,
@@ -170,8 +170,7 @@ export const CHART_COLORS = {
   simulationBandInner: "#c4b5fd", // violet-300 — 10-25 / 75-90 percentile fan
   simulationBandMiddle: "#8b5cf6", // violet-500 — 25-75 percentile fan + 50%-band legend swatch
   simulationMedian: "#7c3aed", // violet-600 — simulation median line
-  // Performance chart
-  perfBalance: "#4f46e5", // indigo-600
+  // Performance chart (its balance line is chartTheme's balanceLine)
   perfReturn: "#10b981", // emerald-500
   perfGainLoss: "#f59e0b", // amber-500
   perfContributions: "#8b5cf6", // violet-500
@@ -199,10 +198,6 @@ export const CHART_COLORS = {
   linkedBalance: "#0d9488", // teal-600
   // Expenses: budget-vs-actual bar chart
   expenseBudgeted: "#94a3b8", // slate-400
-  expenseUnder: "#22c55e", // green-500
-  expenseOver: "#ef4444", // red-500
-  // Generic muted axis tick color (Recharts)
-  axisMuted: "#6b7280", // gray-500
   // Spending-stability chart "75% floor" reference line — theme-var with a
   // hex fallback so it tracks the palette in both themes.
   stabilityFloorLine: "var(--text-red-500, #ef4444)",
@@ -210,8 +205,6 @@ export const CHART_COLORS = {
   withdrawalComparisonGrid: "#374151", // gray-700
   withdrawalComparisonAxis: "#9ca3af", // gray-400
   withdrawalComparisonTooltipBg: "#1f2937", // gray-800
-  // Projection chart axis line (distinct from tick/grid — see mcGrid/mcAxis)
-  axisLine: "#d1d5db", // gray-300
   // Projection chart reference-line markers (age axis + legend swatch)
   ssMarker: "#2dd4bf", // teal-400 — Social Security start-age marker
   rmdMarker: "#f59e0b", // amber-500 — RMD start-age marker
@@ -233,41 +226,10 @@ export const CHART_COLORS = {
   fundChartZeroLine: "#4b5563", // gray-600
   fundChartDot: "#1f2937", // gray-800 — dot stroke/active-dot fill
   // Savings trajectory tooltip's per-event amounts: lighter shades for contrast
-  // on the tooltip background (see trajectoryChartPalette).
+  // on the tooltip background (see chartTheme).
   trajectoryEventNegative: "#f87171", // red-400
   trajectoryEventPositive: "#4ade80", // green-400
 };
-
-/**
- * Dark-mode overrides for line colors whose CHART_COLORS value fails WCAG 1.4.11
- * (3:1) on dark cards: `{ ...CHART_COLORS, ...chartLinePalette(dark) }`.
- */
-export function chartLinePalette(dark: boolean) {
-  return {
-    netWorth: dark ? "#818cf8" : "#4f46e5", // indigo-400 / indigo-600
-    perfBalance: dark ? "#818cf8" : "#4f46e5",
-    withdrawalFlow: dark ? "#94a3b8" : "#475569", // slate-400 / slate-600
-    simulationMedian: dark ? "#a78bfa" : "#7c3aed", // violet-400 / violet-600
-    runLow: dark ? "#f87171" : "#dc2626", // red-400 / red-600
-    runHigh: dark ? "#34d399" : "#059669", // emerald-400 / emerald-600
-  };
-}
-
-/** Theme-aware hex palette for the savings trajectory chart (grid/axis/tooltip),
- *  kept here so hex literals stay centralized (no-restricted-syntax rule). */
-export function trajectoryChartPalette(dark: boolean) {
-  return {
-    grid: dark ? "#374151" : "#e5e7eb",
-    axis: dark ? "#9ca3af" : "#6b7280",
-    axisLine: dark ? "#4b5563" : "#d1d5db",
-    tooltipBg: dark ? "#1f2937" : "#ffffff",
-    tooltipBorder: dark ? "#374151" : "#e5e7eb",
-    tooltipText: dark ? "#e5e7eb" : "#1f2937",
-    tooltipMuted: dark ? "#9ca3af" : "#6b7280",
-    dotFill: dark ? "#1f2937" : "#ffffff",
-    refLine: dark ? "#6b7280" : "#9ca3af",
-  };
-}
 
 /** Hex colors for tax-type pie/chart segments (Recharts needs hex, not Tailwind classes) */
 export const TAX_PIE_COLORS: Record<string, string> = {

@@ -7,6 +7,7 @@
 import type { PreviewData } from "../integrations-types";
 import { useIntegrationContributionAccountMutations } from "./use-integration-contribution-account-mutations";
 import { Badge } from "@/components/ui/badge";
+import { IconButton } from "@/components/ui/button";
 import {
   SectionSummaryBadge,
   SectionSummaryRow,
@@ -101,18 +102,20 @@ export function ContributionSection({ budget, contributionAccounts }: Props) {
                   >
                     {ca?.displayLabel ?? `Account #${m.contributionAccountId}`}
                   </span>
-                  <button
+                  <IconButton
+                    variant="danger-ghost"
+                    size="xs"
                     onClick={() =>
                       unlinkContributionMut.mutate({
                         budgetItemId: m.budgetItemId,
                       })
                     }
                     disabled={unlinkContributionMut.isPending}
-                    className="text-caption whitespace-nowrap text-red-400 hover:text-red-600"
+                    aria-label="Unlink contribution account"
                     title="Unlink contribution account"
                   >
                     &times;
-                  </button>
+                  </IconButton>
                 </div>
               );
             })}

@@ -84,7 +84,7 @@ function SavingsGoalsCardImpl() {
               Income Replacement
             </p>
             <SegmentedControl
-              look="tray-caption"
+              look="tray-sm"
               ariaLabel="Budget column for income replacement"
               reselect
               value={efundTierIndex}

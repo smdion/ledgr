@@ -30,7 +30,7 @@ export function TaxYearChips({
         options={taxYears.map((year) => ({ value: year, label: String(year) }))}
         onChange={(year) => onPick(year === defaultTaxYear ? undefined : year)}
         ariaLabel="Tax year"
-        look="pill"
+        look="tray-md"
       />
       {taxYear !== defaultTaxYear && (
         <span className="text-xs font-medium text-amber-600">

@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useCallback, useId } from "react";
 import { Modal } from "@/components/ui/modal";
+import { IconButton } from "@/components/ui/button";
 import {
   PoolDistributionEditor,
   type FundAllocation,
@@ -242,13 +243,9 @@ export function MonthOverrideModal({
             elsewhere.
           </p>
         </div>
-        <button
-          onClick={onClose}
-          className="text-faint hover:text-secondary -mr-2 px-2 text-xl"
-          title="Close"
-        >
+        <IconButton onClick={onClose} aria-label="Close" title="Close">
           &times;
-        </button>
+        </IconButton>
       </div>
 
       {/* Body — scrollable */}

@@ -15,7 +15,7 @@ export function DemoBanner({
   const deactivateDemo = trpc.demo.deactivateDemo.useMutation();
 
   return (
-    <div className="flex items-center justify-center gap-3 bg-amber-600 px-4 py-1.5 text-center text-sm text-white">
+    <div className="bg-solid-warning text-on-solid flex items-center justify-center gap-3 px-4 py-1.5 text-center text-sm">
       <span className="font-medium">
         {isDemoOnly ? profileName : `Demo Mode — ${profileName}`}
       </span>
@@ -34,7 +34,7 @@ export function DemoBanner({
             router.refresh();
           }
         }}
-        className="rounded bg-amber-800 px-2 py-0.5 text-xs transition-colors hover:bg-amber-900"
+        className="bg-on-solid text-solid-warning-hover rounded px-2 py-0.5 text-xs font-medium transition-opacity hover:opacity-90"
       >
         {isDemoOnly ? "Switch Profile" : "Exit Demo"}
       </button>

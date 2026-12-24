@@ -96,6 +96,19 @@
   --color-surface-divider: var(--surface-divider);
   --color-surface-emphasis: var(--surface-emphasis);
 
+  /* Solid fills: a filled control with on-solid text on top. The same in
+   * both modes, since the palette remap lightens -600 shades in dark. */
+  --color-solid-accent: var(--solid-accent);
+  --color-solid-accent-hover: var(--solid-accent-hover);
+  --color-solid-accent-deep: var(--solid-accent-deep);
+  --color-solid-danger: var(--solid-danger);
+  --color-solid-danger-hover: var(--solid-danger-hover);
+  --color-solid-warning: var(--solid-warning);
+  --color-solid-warning-hover: var(--solid-warning-hover);
+  --color-solid-success: var(--solid-success);
+  --color-solid-success-hover: var(--solid-success-hover);
+  --color-on-solid: var(--on-solid);
+
   --color-input: var(--input-bg);
   --color-input-border: var(--input-border);
   --color-input-text: var(--input-text);
@@ -135,6 +148,7 @@
   --color-blue-600: rgb(var(--c-blue-600));
   --color-blue-700: rgb(var(--c-blue-700));
   --color-blue-800: rgb(var(--c-blue-800));
+  --color-blue-900: rgb(var(--c-blue-900));
 
   --color-indigo-50: rgb(var(--c-indigo-50));
   --color-indigo-100: rgb(var(--c-indigo-100));
@@ -152,6 +166,7 @@
   --color-amber-600: rgb(var(--c-amber-600));
   --color-amber-700: rgb(var(--c-amber-700));
   --color-amber-800: rgb(var(--c-amber-800));
+  --color-amber-900: rgb(var(--c-amber-900));
 
   --color-yellow-50: rgb(var(--c-yellow-50));
   --color-yellow-100: rgb(var(--c-yellow-100));
@@ -254,7 +269,7 @@
   --text-primary: #111827;
   --text-secondary: #374151;
   --text-muted: #6b7280;
-  --text-faint: #9ca3af;
+  --text-faint: #6e7582; /* 4.64:1 on white */
 
   /* ── Borders (semantic border roles — use instead of border-gray-*) ── */
   --border-default: #edeef0;
@@ -270,6 +285,18 @@
   --input-text: #111827;
   --input-placeholder: #9ca3af;
   --slider-track: #d1d5db;
+
+  /* ── Solid fills (not overridden in .dark: on-solid passes 4.5:1 on each) ── */
+  --solid-accent: #2563eb; /* blue-600, 5.17:1 */
+  --solid-accent-hover: #1d4ed8;
+  --solid-accent-deep: #4338ca; /* indigo-700, a gradient's far end */
+  --solid-danger: #dc2626; /* red-600, 4.83:1 */
+  --solid-danger-hover: #b91c1c;
+  --solid-warning: #b45309; /* amber-700, 5.02:1 */
+  --solid-warning-hover: #92400e;
+  --solid-success: #15803d; /* green-700, 5.02:1 */
+  --solid-success-hover: #166534;
+  --on-solid: #ffffff;
 
   /* ═══ Color Palette (RGB triplets for alpha support) ═══ */
 
@@ -294,6 +321,7 @@
   --c-blue-600: 37 99 235;
   --c-blue-700: 29 78 216;
   --c-blue-800: 30 64 175;
+  --c-blue-900: 28 57 142; /* Tailwind 4's blue-900 */
 
   /* ── Indigo ── */
   --c-indigo-50: 238 242 255;
@@ -313,6 +341,7 @@
   --c-amber-600: 217 119 6;
   --c-amber-700: 180 83 9;
   --c-amber-800: 146 64 14;
+  --c-amber-900: 123 51 6; /* Tailwind 4's amber-900 */
 
   /* ── Yellow ── */
   --c-yellow-50: 254 252 232;
@@ -404,7 +433,7 @@
   --text-primary: #f1f5f9;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
-  --text-faint: #64748b;
+  --text-faint: #8b9bb0; /* 5.16:1 on surface-primary, 4.51:1 on elevated */
 
   /* ── Borders ── */
   --border-default: #222d3b;
@@ -444,6 +473,7 @@
   --c-blue-600: 96 165 250;
   --c-blue-700: 147 197 253;
   --c-blue-800: 191 219 254;
+  --c-blue-900: 219 234 254;
 
   /* ── Indigo ── */
   --c-indigo-50: 30 33 58;
@@ -463,6 +493,7 @@
   --c-amber-600: 251 191 36;
   --c-amber-700: 252 211 77;
   --c-amber-800: 251 191 36;
+  --c-amber-900: 254 243 199;
 
   /* ── Yellow ── */
   --c-yellow-50: 50 40 15;

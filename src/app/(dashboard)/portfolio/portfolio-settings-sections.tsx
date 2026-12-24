@@ -27,10 +27,10 @@ export function PortfolioSettingsSections({
       {/* What each account held over time — entered here, read by
           Benchmarks' "Your mix, in index funds". */}
       {hasPermission(user, "portfolio") && (
-        <CardBoundary title="Holding history">
+        <CardBoundary title="Holding History">
           <FocusTarget topic="holdingHistory" className="mt-8">
             <CollapsibleSection
-              title="Holding history"
+              title="Holding History"
               open={showHoldings}
               onToggle={() => setShowHoldings(!showHoldings)}
             >

@@ -424,9 +424,9 @@ export function PersonPaycheck({
         <SSCapIndicator paycheck={paycheck} />
 
         {paycheck.warnings.length > 0 && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/20">
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
             {paycheck.warnings.map((w) => (
-              <p key={w} className="text-sm text-amber-800 dark:text-amber-300">
+              <p key={w} className="text-sm text-amber-800">
                 {maskAmountsInText(w)}
               </p>
             ))}

@@ -1,3 +1,5 @@
+import { buttonClasses } from "@/components/ui/button-looks";
+
 /** Shown in place of the page when the demo profile behind it is gone or
  *  out of date: every data call would be refused, so the only way on is the
  *  demo picker. A full page load there starts the app afresh. */
@@ -12,10 +14,7 @@ export function DemoSessionEndedNotice({ message }: { message: string }) {
           Choose a demo profile
         </h1>
         <p className="text-muted mb-6">{message}</p>
-        <a
-          href="/demo"
-          className="inline-block rounded-lg bg-blue-600 px-6 py-2 font-medium text-white transition-colors hover:bg-blue-700"
-        >
+        <a href="/demo" className={buttonClasses("primary", "md")}>
           Choose a demo profile
         </a>
       </div>

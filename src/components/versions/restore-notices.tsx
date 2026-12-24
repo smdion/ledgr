@@ -17,7 +17,7 @@ export function DataLossWarning({
 }) {
   if (!tables || tables.length === 0) return null;
   return (
-    <div className="mb-3 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+    <div className="mb-3 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
       <p className="mb-1 font-medium">
         This backup is older than some of your data.
       </p>
@@ -78,7 +78,7 @@ export function ValueNotes({
   if (valueNotes.length + linkNotes.length === 0 && refusedAdminGroup === null)
     return null;
   return (
-    <div className="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+    <div className="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
       <div className="flex justify-end">
         <Button variant="ghost" size="xs" onClick={onDismiss}>
           Dismiss

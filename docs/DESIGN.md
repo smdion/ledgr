@@ -74,7 +74,7 @@ Key concept → directory map:
 | tRPC routers                       | `src/server/routers/` (<!-- AUTO-GEN:primaryRouters -->31<!-- /AUTO-GEN --> primary + <!-- AUTO-GEN:settingsSubRouters -->4<!-- /AUTO-GEN --> settings sub-routers); the `net-worth/` folder is mounted as `netWorth`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Auth + tRPC middleware             | `src/server/auth.ts`, `src/server/trpc.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Pages (App Router)                 | `src/app/(dashboard)/` (<!-- AUTO-GEN:pages -->36<!-- /AUTO-GEN --> pages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Shared UI primitives               | `src/components/ui/` (<!-- AUTO-GEN:uiComponents -->48<!-- /AUTO-GEN --> components)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Shared UI primitives               | `src/components/ui/` (<!-- AUTO-GEN:uiComponents -->52<!-- /AUTO-GEN --> components)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Domain components                  | `src/components/{paycheck,budget,savings,net-worth,performance,debts,settings,profiles,contributions}/` — paycheck (<!-- AUTO-GEN:paycheckComponents -->16<!-- /AUTO-GEN -->), budget (<!-- AUTO-GEN:budgetComponents -->22<!-- /AUTO-GEN -->), savings (<!-- AUTO-GEN:savingsComponents -->30<!-- /AUTO-GEN -->), net-worth (<!-- AUTO-GEN:networthComponents -->15<!-- /AUTO-GEN -->), performance (<!-- AUTO-GEN:performanceComponents -->25<!-- /AUTO-GEN -->), debts (<!-- AUTO-GEN:mortgageComponents -->14<!-- /AUTO-GEN -->), settings (<!-- AUTO-GEN:settingsComponents -->36<!-- /AUTO-GEN -->); profiles (the Profiles page: contribution, salary, retirement, savings and What-If parts), contributions (contribution accounts and cards) |
 | Dashboard cards                    | `src/components/dashboard/` (<!-- AUTO-GEN:dashboardCards -->20<!-- /AUTO-GEN --> cards)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Budget API clients                 | `src/lib/budget-api/` (YNAB + Actual)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -185,7 +185,7 @@ Helpers: `taxTypeTextColor()`, `taxTypeLabel()` (reads `TAX_TYPE_LABELS` in `lib
 
 - Account types and tax treatments use distinct hue families — no overlap
 - Generic UI badges (BG, PC, etc.) use indigo or gray to avoid collision
-- **Contrast floor (WCAG 1.4.11):** a data-carrying chart stroke or its legend swatch must clear 3:1 against the card background (and against any fill it's drawn over) in **both** themes. A single `CHART_COLORS` hex often can't — see `chartLinePalette(dark)` in `colors.ts` for the theme-aware escape hatch (mirrors `trajectoryChartPalette`). Decorative reference/zero lines are exempt.
+- **Contrast floor (WCAG 1.4.11):** a data-carrying chart stroke or its legend swatch must clear 3:1 against the card background (and against any fill it's drawn over) in **both** themes. A single `CHART_COLORS` hex often can't. A chart reads its colours from `chartTheme(dark)` (`lib/utils/chart-theme.ts`). The charts `tests/lint/chart-theme.test.ts` lists still read `CHART_COLORS` until they move. So do `chart-defaults.tsx`'s grid and axis props. It is `CHART_COLORS` with each line's dark shade and gain and loss (-600, remapped in dark). Its axis is text-muted, its grid surface-strong and its tooltip surface-elevated. Decorative reference/zero lines are exempt.
 - **Charts render in `ChartFrame`** (`components/charts/chart-frame.tsx`; `ratchet/no-raw-chart-container` counts a `ResponsiveContainer` anywhere else). It keeps Recharts' keyboard layer on, names the chart `role="img"` and points `aria-describedby` at an sr-only summary, which the chart's pure `<chart>.summary.ts` builds only from values the chart plots, formatted as its tooltip shows them: never a figure it doesn't show. A hand-drawn chart (no Recharts) sets `role="img"` itself and points at the same sr-only `ChartSummaryText`.
 - Account type colors are derived from `ACCOUNT_TYPE_CONFIG` — a `colors` block wires a new account type into `colors.ts` helpers, and its `chartHex` into `CATEGORY_CHART_HEX`, which adds only ESPP and pension
 - **Account scope:** "All accounts" = every account from the latest balance snapshot. "Retirement accounts" = only accounts with `parentCategory = 'Retirement'`. Retirement ⊂ all accounts (§ Account Categories: "Portfolio money" is the other part).
@@ -1360,7 +1360,20 @@ Defined in `src/app/globals.css` as CSS custom properties with light/dark overri
 | `text-muted`     | Help text, secondary labels |
 | `text-faint`     | Disabled text, timestamps   |
 
+Every text token passes WCAG AA (4.5:1) on `surface-primary` in both modes. `text-faint` has only a little less contrast than `text-muted`.
+
 **Borders:** `border-default` (standard), `border-subtle` (dividers), `border-strong` (inputs, emphasized).
+
+**Solid fills** carry `text-on-solid` (white) on top. They keep one value in both modes, because the dark palette remap turns `-600` shades light, and white on a light fill fails contrast:
+
+| Tailwind class     | Value             | Use                                            |
+| ------------------ | ----------------- | ---------------------------------------------- |
+| `bg-solid-accent`  | blue-600 #2563eb  | Primary buttons, chosen chips, pills and tabs  |
+| `bg-solid-danger`  | red-600 #dc2626   | A dialog's destructive confirm                 |
+| `bg-solid-warning` | amber-700 #b45309 | Display-zone pills, a warning confirm, banners |
+| `bg-solid-success` | green-700 #15803d | A filled success control                       |
+
+Each has a `-hover` shade one step darker. `solid-accent-deep` (indigo-700 #4338ca) is the far end of the Net Worth hero's gradient. A new filled control never pairs `text-white` with a palette shade. The older `bg-<hue>-600 text-white` sites move to these tokens page by page.
 
 **Status colors** — sourced from `STATUS_COLORS` in `lib/utils/colors.ts`
 (one literal-Record lookup, not hardcoded per call site). Amber uses
@@ -1382,7 +1395,7 @@ and the status rows on Milestones, Recommendations and Settings.
 
 ### Component Catalog
 
-Run `ls src/components/ui/` for the live list (<!-- AUTO-GEN:uiComponents -->48<!-- /AUTO-GEN --> components). Each
+Run `ls src/components/ui/` for the live list (<!-- AUTO-GEN:uiComponents -->52<!-- /AUTO-GEN --> components). Each
 component exports a `*Props` type with the full prop contract — read the file
 directly rather than maintaining a duplicate table here.
 
@@ -1465,15 +1478,52 @@ the mobile sidebar's drawer backdrop is left.
 **Tabs and option groups:** a strip of tabs is `Tabs`
 (`components/ui/tabs.tsx`), a choice among a few options is
 `SegmentedControl` (`components/ui/segmented-control.tsx`). Both take a
-`look` naming today's class set for that strip or group (the look tables
-at the top of each file); a new strip picks an existing look, and a new
-look is a design decision (v0.13 picks one). Both are one Tab stop: arrow
+`look` (the look tables at the top of each file); a new strip picks an
+existing look, and a new look is a design decision. `SegmentedControl` has
+three. `bordered` fills the chosen option. The tray comes in two sizes:
+`tray-sm` for a dense row or card, `tray-md` for a page's or panel's own
+choice. `fill` spreads the options over the width. Both are one Tab stop: arrow
 keys, Home and End move the choice (`moveChoice`,
 `components/ui/arrow-keys.ts`). `Tabs` is a `tablist`; give it `id` when
 the chosen tab's content sits in one element, which spreads
 `tabPanelProps(id, value)`. `SegmentedControl` is a `radiogroup` and needs
 `ariaLabel`. `ratchet/no-raw-tablist` counts a hand-written `role="tab"`,
 `"tablist"` or `"radiogroup"` outside `components/ui`.
+
+**Buttons** (`components/ui/button.tsx`, the classes in `button-looks.ts`)
+have six looks, all `rounded`, in sizes xs, sm and md:
+
+| Look                       | Use                                                             |
+| -------------------------- | --------------------------------------------------------------- |
+| `primary`                  | The one main action of a form or panel                          |
+| `secondary`                | Other actions; its border is the input border                   |
+| `ghost`, `IconButton`      | Quiet actions; `IconButton` holds one icon and needs aria-label |
+| `danger`                   | Only the confirming button of a destructive dialog              |
+| `danger-ghost`             | Delete or Remove in a list or row; `TextAction` danger is it    |
+| `TextAction` link / muted  | A text-only action: blue (underlined on hover), or text-muted   |
+| Chip, Segmented, `PillBtn` | On/off and pick-one-of-N (`ChipToggle`, `SegmentedControl`)     |
+
+A link styled as a button is `ButtonLink` (`components/ui/button-link.tsx`);
+a plain `<a>` that needs a full page load takes `buttonClasses(look, size)`.
+
+**Boxes** come in six types, with one radius per level: a panel is
+`rounded-lg`, a control `rounded` and a chip `rounded-md`.
+
+| Box                  | Use                                                                       |
+| -------------------- | ------------------------------------------------------------------------- |
+| `Card`               | Every panel: `p-3 sm:p-4`, its title as today, `SectionHeading` inside    |
+| `ControlZone`        | A "TITLE — why" band of controls, on Retirement only                      |
+| `Callout`            | A note: info, warn, error or success; `WarningBox` is its warn lines      |
+| `FigureTile`         | One figure, its name and a note; boxed, it is `KpiCard`'s frame           |
+| `TableFrame`         | A table's one scroller, with `TABLE_HEAD_CELL`, `TABLE_CELL`, `TABLE_ROW` |
+| `Modal`, `confirm()` | A dialog: Cancel is `Button secondary`, the confirm `primary` or `danger` |
+
+A Callout's shades are each in the dark remap, so it needs no `dark:` class.
+A figure's name is a text-muted caption and its value `text-xl font-semibold`.
+Money in a figure tile is whole dollars (`FigureTile money`, `TILE_MONEY_DECIMALS`); a table keeps cents.
+A status colour in a figure uses the AA text shades (green-700, amber-800, red-700) with a mark or a word.
+A ring's stroke is the -600 shade. `gainLossTextColor` and `overUnderTextColor` give the -700 shades.
+A wide table keeps its own cell density; only its frame and header row follow `TableFrame`.
 
 **Charts:** every Recharts chart renders in `ChartFrame`
 (`components/charts/chart-frame.tsx`), named as an image and described by an
