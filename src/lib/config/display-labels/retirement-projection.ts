@@ -276,6 +276,8 @@ export const YEAR_READING_NOT_RUN =
 export const CHART_LENSES = {
   fixedReturn: FIXED_RETURN_PLAN,
   runsHelp: `Draws three real Simulation runs: one ending ${RUN_ENDS.low} of runs, the one ending ${RUN_ENDS.middle} and one ${RUN_ENDS.high}. Each is one possible path, not a forecast. Point at a legend entry to pick one out.`,
+  incomeHelp:
+    "Shows the year's withdrawal from retirement accounts, before tax, and Social Security income for each retirement year. Both are on their own axis to the right, separate from the account balances the bars show. They are your strategy's real computed numbers, not estimates.",
 } as const;
 
 /** Names the share of Simulation runs whose return in a year was below zero. */

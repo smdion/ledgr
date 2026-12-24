@@ -85,7 +85,7 @@ export function SimulationBar({
     .filter((l): l is string => l !== null);
   const { unusedBecause } = si.returns;
   return (
-    <ControlZone tone="results" title="Simulation" why="what was run">
+    <ControlZone tone="results" {...SIMULATION_BAR_LABELS.zone}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="text-label text-secondary flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="inline-flex items-center gap-0.5">
@@ -112,7 +112,7 @@ export function SimulationBar({
                 Tax-aware
                 <HelpTip
                   maxWidth={260}
-                  text="Advanced tax mode: every trial taxes each account by its own rules (Traditional, Roth, HSA, brokerage) as it draws. Simple mode, the other choice, holds retirement money as one untaxed pot. It leaves out Portfolio savings and the Brokerage page's annual increase."
+                  text={SIMULATION_BAR_LABELS.taxAwareTip}
                 />
               </span>
             </>
@@ -124,7 +124,7 @@ export function SimulationBar({
                 Your figures
                 <HelpTip
                   maxWidth={260}
-                  text="One or more asset classes are using changed return/volatility figures instead of their stored ones — the return, volatility, and asset-mix figures below already reflect your numbers."
+                  text={SIMULATION_BAR_LABELS.yourFiguresTip}
                 />
               </Badge>
             </>

@@ -55,12 +55,7 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
       {balance && (
         <LabeledPillGroup
           label="Income"
-          helpTip={
-            <HelpTip
-              maxWidth={320}
-              text="Shows the year's withdrawal from retirement accounts, before tax, and Social Security income for each retirement year. Both are on their own axis to the right, separate from the account balances the bars show. They are your strategy's real computed numbers, not estimates."
-            />
-          }
+          helpTip={<HelpTip maxWidth={320} text={CHART_LENSES.incomeHelp} />}
         >
           <OnOffPills on={showIncome} set={setShowIncome} />
         </LabeledPillGroup>

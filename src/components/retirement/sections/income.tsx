@@ -6,6 +6,7 @@
 
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { INCOME_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Tooltip } from "@/components/ui/tooltip";
 import { formatCurrency } from "@/lib/utils/format";
@@ -77,7 +78,7 @@ export function IncomeSection({
         <div>
           <span className="text-muted">
             Household Salary
-            <HelpTip text="Combined annual salary from your jobs. This is your starting income — grows each year by the Pre-Retirement Raise rate until retirement." />
+            <HelpTip text={INCOME_TIPS.householdSalary} />
           </span>
           <div className="font-medium">
             {renderHouseholdSalary(combinedSalary, people, salaryByPerson)}
@@ -92,7 +93,7 @@ export function IncomeSection({
               <span className="text-muted">
                 {ps.name}&apos;s Pre-Retirement Raise
                 {ps.personId === perPersonSettings[0]!.personId && (
-                  <HelpTip text="Annual salary raise % during working years, set per person. Affects future contributions and employer match." />
+                  <HelpTip text={INCOME_TIPS.personRaise} />
                 )}
               </span>
               <div className="font-medium">
@@ -112,7 +113,7 @@ export function IncomeSection({
           <div>
             <span className="text-muted">
               Pre-Retirement Raise
-              <HelpTip text="Annual salary raise % during working years. Affects future contributions and employer match." />
+              <HelpTip text={INCOME_TIPS.raise} />
             </span>
             <div className="font-medium">
               <InlineEdit
@@ -132,7 +133,7 @@ export function IncomeSection({
         <div>
           <span className="text-muted">
             Salary Cap
-            <HelpTip text="Growth stops at this amount. Leave blank for no cap." />
+            <HelpTip text={INCOME_TIPS.salaryCap} />
           </span>
           <div className="font-medium">
             <InlineEdit
@@ -154,7 +155,7 @@ export function IncomeSection({
         <div>
           <label htmlFor={`${id}-salary`} className="text-muted">
             Salary Profile
-            <HelpTip text="Which Salary Profile the salaries in this projection come from. Each profile sets every person to either follow their job record or a fixed amount. Independent of the Contribution Profile beside it — the two are separate selections. This selection is saved as your active Salary Profile and applies on every page until you change it back; it is not a one-off preview." />
+            <HelpTip text={INCOME_TIPS.salaryProfile} />
           </label>
           <div className="font-medium">
             <select
@@ -178,7 +179,7 @@ export function IncomeSection({
         <div>
           <label htmlFor={`${id}-contrib`} className="text-muted">
             Contribution Profile
-            <HelpTip text="Which Contribution Profile the contribution assumptions in this projection come from. Salary is a separate selection — see Salary Profile. This selection is saved as your active Contribution Profile and applies on every page until you change it back; it is not a one-off preview." />
+            <HelpTip text={INCOME_TIPS.contributionProfile} />
           </label>
           <div className="font-medium">
             <select

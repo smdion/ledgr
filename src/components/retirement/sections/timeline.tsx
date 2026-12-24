@@ -5,6 +5,7 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
+import { TIMELINE_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Toggle } from "@/components/ui/toggle";
@@ -107,7 +108,7 @@ export function TimelineSection({
           <div>
             <span className="text-muted">
               Retirement Age
-              <HelpTip text="When contributions stop and withdrawals begin." />
+              <HelpTip text={TIMELINE_TIPS.retirementAge} />
             </span>
             <div className="font-medium">
               <InlineEdit
@@ -152,7 +153,7 @@ export function TimelineSection({
       <div className="mt-3 border-t pt-2 text-sm">
         <span className="text-muted">
           Years one paycheck is gone
-          <HelpTip text="Years someone with a job has stopped before everyone retires: one person retired first, or a job ended early. Withdrawals for good haven't started yet. The projection marks these years in the Phase column; hover one to see the money." />
+          <HelpTip text={TIMELINE_TIPS.gapYears} />
         </span>
         <div className="mt-1 flex flex-col gap-1">
           <Toggle

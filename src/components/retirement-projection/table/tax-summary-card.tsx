@@ -6,6 +6,7 @@
  */
 import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { TAX_BY_DECADE_TIP } from "@/lib/config/display-labels/retirement-help";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { KpiCard } from "../kpi-card";
 import type { ProjectionState } from "../projection-table-types";
@@ -121,7 +122,7 @@ function TaxSummaryCardBody({ summary }: { summary: LifetimeTaxSummary }) {
             <div className="border-subtle bg-surface-primary/40 rounded-lg border px-3 py-2.5">
               <div className="text-caption text-faint mb-2 flex items-center gap-1 font-semibold tracking-wider uppercase">
                 Tax Paid by Decade
-                <HelpTip text="Each decade's share of lifetime tax paid, and that decade's own weighted effective rate — useful for spotting whether RMDs push later decades to a noticeably higher rate than your bracket-filled early retirement years." />
+                <HelpTip text={TAX_BY_DECADE_TIP} />
               </div>
               <table className="text-label w-full border-collapse">
                 <thead>

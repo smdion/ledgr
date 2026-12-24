@@ -160,9 +160,23 @@ export const SIMULATION_BAR_LABELS = {
   mix: glidePathMixName,
   trials: (count: number) =>
     `${count.toLocaleString()} ${count === 1 ? "trial" : "trials"}`,
-  swings: { name: "Swings", note: "typical 8–19%" },
+  swings: {
+    name: "Swings",
+    note: "typical 8–19%",
+    tipHead:
+      "Blended annual volatility (standard deviation of returns) across your current glide-path allocation:",
+    tipTail:
+      "Higher volatility means a wider range of possible outcomes per trial — this is what actually creates the spread between a “bad luck” and “good luck” simulated future, same for every withdrawal strategy.",
+  },
   inflation: { name: "Inflation", note: "typical 2–3%" },
   balanceNote: "of your balance",
+  zone: { title: "Simulation", why: "what was run" },
+  trialsTip:
+    "Number of independent simulated lifetimes run, each with its own randomized sequence of yearly returns and inflation. Your strategy's success rate is simply the share of these trials that never run out of money — more trials means a more stable estimate of that share, at the cost of slower simulation.",
+  taxAwareTip:
+    "Advanced tax mode: every trial taxes each account by its own rules (Traditional, Roth, HSA, brokerage) as it draws. Simple mode, the other choice, holds retirement money as one untaxed pot. It leaves out Portfolio savings and the Brokerage page's annual increase.",
+  yourFiguresTip:
+    "One or more asset classes are using changed return/volatility figures instead of their stored ones — the return, volatility, and asset-mix figures below already reflect your numbers.",
 } as const;
 
 /** The panel's row under Guardrails: the range the runs anchored on (rates are fractions). */

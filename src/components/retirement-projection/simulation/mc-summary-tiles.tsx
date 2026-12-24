@@ -91,9 +91,9 @@ export function SimulationRateTiles({
           <HelpTip
             maxWidth={280}
             lines={[
-              "Blended annual volatility (standard deviation of returns) across your current glide-path allocation:",
+              SIMULATION_BAR_LABELS.swings.tipHead,
               ...mix,
-              "Higher volatility means a wider range of possible outcomes per trial — this is what actually creates the spread between a “bad luck” and “good luck” simulated future, same for every withdrawal strategy.",
+              SIMULATION_BAR_LABELS.swings.tipTail,
             ]}
           />
         }
@@ -232,10 +232,7 @@ export function SimulationRunCount({
     <>
       <span className="inline-flex items-center gap-0.5">
         {SIMULATION_BAR_LABELS.trials(numTrials)}
-        <HelpTip
-          maxWidth={280}
-          text="Number of independent simulated lifetimes run, each with its own randomized sequence of yearly returns and inflation. Your strategy's success rate is simply the share of these trials that never run out of money — more trials means a more stable estimate of that share, at the cost of slower simulation."
-        />
+        <HelpTip maxWidth={280} text={SIMULATION_BAR_LABELS.trialsTip} />
       </span>
       {computedAt && (
         <>

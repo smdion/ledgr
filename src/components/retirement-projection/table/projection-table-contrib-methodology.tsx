@@ -5,6 +5,7 @@ import {
 } from "@/lib/pure/retirement/plan-outcome";
 import React from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { METHODOLOGY_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { accountColor, taxTypeTextColor } from "@/lib/utils/colors";
 import {
   formatCurrency,
@@ -75,7 +76,7 @@ export function ContributionMethodologySection({
               <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-3 text-xs">
                 <h5 className="text-secondary mb-1.5 font-medium uppercase">
                   Accumulation Engine
-                  <HelpTip text="How salary, contributions, IRS limits, employer matches, and routing work during working years." />
+                  <HelpTip text={METHODOLOGY_TIPS.accumulation} />
                 </h5>
                 <p className="text-muted mb-2">
                   Routes contributions across 401k, IRA, HSA, and brokerage
@@ -94,7 +95,7 @@ export function ContributionMethodologySection({
               <div className="rounded-lg border border-amber-100 bg-amber-50/50 p-3 text-xs">
                 <h5 className="text-secondary mb-1.5 font-medium uppercase">
                   Decumulation Engine
-                  <HelpTip text="How withdrawals, taxes, RMDs, Roth conversions, and dynamic spending work during retirement." />
+                  <HelpTip text={METHODOLOGY_TIPS.decumulation} />
                 </h5>
                 <p className="text-muted mb-2">
                   Computes annual need (budget × inflation &minus; Social
@@ -120,7 +121,7 @@ export function ContributionMethodologySection({
               <div className="rounded-lg border border-green-100 bg-green-50/50 p-3 text-xs">
                 <h5 className="text-secondary mb-1.5 font-medium uppercase">
                   Why Trust These Numbers?
-                  <HelpTip text="How the engine is validated against published research, IRS tax law, and mathematical invariants." />
+                  <HelpTip text={METHODOLOGY_TIPS.validation} />
                 </h5>
                 <p className="text-muted mb-2">
                   Calibrated against the Trinity Study, cFIREsim backtesting,

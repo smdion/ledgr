@@ -5,6 +5,7 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
+import { GLIDE_PATH_TIP } from "@/lib/config/display-labels/retirement-help";
 import { RunBadge } from "../run-badge";
 import { formatPercent } from "@/lib/utils/format";
 import { glidePathHsl } from "@/lib/utils/colors";
@@ -27,7 +28,7 @@ export function GlidePathSection({
           Growth rate
         </h4>
         <span className="text-caption text-faint">by age</span>
-        <HelpTip text="The yearly growth rate the fixed-return plan assumes at each age: the growth rate table in Settings. The Simulation draws from the mix instead, unless Settings centres it on this table. Money Guy grows at Money Guy's rates, with Balanced's swings. Darker segments in the bar below mean a higher rate." />
+        <HelpTip text={GLIDE_PATH_TIP} />
         <RunBadge both={simulationCentred} />
         <div className="flex-1 border-t" />
       </div>

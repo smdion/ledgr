@@ -5,6 +5,7 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
+import { SOCIAL_SECURITY_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency } from "@/lib/utils/format";
@@ -77,7 +78,7 @@ export function SocialSecuritySection({
             <div key={ps.personId}>
               <span className="text-muted">
                 {ps.name}&apos;s Benefit
-                <HelpTip text="Estimated benefit in today's dollars (find yours at ssa.gov). It grows with your Inflation rate each year, as Social Security's cost-of-living adjustment." />
+                <HelpTip text={SOCIAL_SECURITY_TIPS.monthlyBenefit} />
               </span>
               <div className="font-medium">
                 <InlineEdit
@@ -106,7 +107,7 @@ export function SocialSecuritySection({
               <div className="mt-1">
                 <span className="text-muted">
                   {ps.name}&apos;s PIA (optional)
-                  <HelpTip text="Primary Insurance Amount — the benefit at Full Retirement Age, from your SSA statement. Entering it lets the app adjust for early/delayed claiming and compare claiming ages below. Leave blank to keep using the flat Monthly Benefit above unadjusted." />
+                  <HelpTip text={SOCIAL_SECURITY_TIPS.pia} />
                 </span>
                 <div className="font-medium">
                   <InlineEdit
@@ -145,7 +146,7 @@ export function SocialSecuritySection({
           <div>
             <span className="text-muted">
               Monthly Benefit
-              <HelpTip text="Estimated benefit in today's dollars (find yours at ssa.gov). It grows with your Inflation rate each year, as Social Security's cost-of-living adjustment." />
+              <HelpTip text={SOCIAL_SECURITY_TIPS.monthlyBenefit} />
             </span>
             <div className="font-medium">
               <InlineEdit
@@ -177,7 +178,7 @@ export function SocialSecuritySection({
           <div>
             <span className="text-muted">
               PIA (optional)
-              <HelpTip text="Primary Insurance Amount — the benefit at Full Retirement Age, from your SSA statement. Entering it lets the app adjust for early/delayed claiming and compare claiming ages below. Leave blank to keep using the flat Monthly Benefit above unadjusted." />
+              <HelpTip text={SOCIAL_SECURITY_TIPS.pia} />
             </span>
             <div className="font-medium">
               <InlineEdit
@@ -214,7 +215,7 @@ export function SocialSecuritySection({
         <div>
           <span className="text-muted">
             Start Age
-            <HelpTip text="62 = earliest (reduced), 67 = full, 70 = max (+8%/yr for delay)." />
+            <HelpTip text={SOCIAL_SECURITY_TIPS.startAge} />
           </span>
           <div className="flex items-baseline gap-1 font-medium">
             <PersonAgeInputs
@@ -237,7 +238,7 @@ export function SocialSecuritySection({
         <div>
           <span className="text-muted">
             Taxable Portion
-            <HelpTip text="Percentage subject to federal tax. Most retirees with other income hit the 85% threshold." />
+            <HelpTip text={SOCIAL_SECURITY_TIPS.taxablePortion} />
           </span>
           <div className="text-muted font-medium">~85%</div>
         </div>
