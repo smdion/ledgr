@@ -45,7 +45,7 @@ describe("coastFireLabel", () => {
   });
 
   it("words the combined answer once the Simulation has run", () => {
-    expect(label(already, already)).toBe("Already Coast");
+    expect(label(already, already)).toBe("Already there");
     expect(label(found(52), found(55))).toBe("2035");
     expect(label(already, found(48))).toBe("2028");
   });

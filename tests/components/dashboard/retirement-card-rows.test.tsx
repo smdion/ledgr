@@ -49,7 +49,7 @@ describe("the Coast FIRE row's answer, worded as the Retirement card words it", 
   it("says Baseline's 'already' plainly, not as a final answer", () => {
     coastRowFor({ status: "already_coast", age: 46 }, undefined);
     expect(screen.getByText("Fixed-return plan: already there")).toBeTruthy();
-    expect(screen.queryByText(/Already Coast/)).toBeNull();
+    expect(screen.queryByText(/^Already there/)).toBeNull();
   });
 
   it("shows the later of the two answers once the Simulation has run", () => {
@@ -64,7 +64,7 @@ describe("the Coast FIRE row's answer, worded as the Retirement card words it", 
       { status: "found", age: 48 },
     );
     expect(screen.getByText("2028")).toBeTruthy();
-    expect(screen.queryByText(/Already Coast/)).toBeNull();
+    expect(screen.queryByText(/^Already there/)).toBeNull();
   });
 });
 

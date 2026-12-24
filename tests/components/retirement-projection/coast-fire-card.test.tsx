@@ -142,7 +142,7 @@ describe("CoastFireCard", () => {
     expect(screen.queryByRole("button", { name: "Run" })).toBeNull();
   });
 
-  it("shows 'Already ✓' when both answers say so", () => {
+  it("shows 'Already there ✓' when both answers say so", () => {
     readingIs({
       leads: "simulated",
       verdict: { kind: "already", sustainable },
@@ -154,7 +154,7 @@ describe("CoastFireCard", () => {
       simulatedAnswer: "today",
     });
     render(<CoastFireCard input={baseInput} />);
-    expect(screen.getByText("Already ✓")).toBeInTheDocument();
+    expect(screen.getByText("Already there ✓")).toBeInTheDocument();
   });
 
   it("when stopping today fails only in the Simulation, says how short and the year", () => {
@@ -242,7 +242,7 @@ describe("CoastFireCard", () => {
       screen.getByText("Already retired: the plan passes ✓"),
     ).toBeInTheDocument();
     expect(screen.getByText(/Retired, success rate:/)).toBeInTheDocument();
-    expect(screen.queryByText(/Stopping today|Already ✓/)).toBeNull();
+    expect(screen.queryByText(/Stopping today|Already there ✓/)).toBeNull();
   });
 
   describe("before the Coast FIRE run", () => {

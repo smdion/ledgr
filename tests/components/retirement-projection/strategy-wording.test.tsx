@@ -77,7 +77,9 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
         setShowAssumptions={vi.fn()}
       />,
     );
-    expect(tips()).toContain(`the withdrawal strategy below (${label})`);
+    expect(tips()).toContain(
+      `the withdrawal strategy in the Profile panel (${label})`,
+    );
   });
 
   it("the first-year spending tile names an unknown key as Fixed", () => {

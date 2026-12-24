@@ -339,7 +339,7 @@ export const RETIRED_PLAN_HOLDS = "Already retired: the plan passes";
 export const RETIRED_BASELINE_HOLDS = `${FIXED_RETURN_PLAN}: already retired, and the plan passes`;
 
 /** The Coast FIRE answers in a word: contributions could stop today, or at no age. */
-export const COAST_FIRE_ALREADY = "Already Coast";
+export const COAST_FIRE_ALREADY = "Already there";
 export const COAST_FIRE_NOT_REACHABLE = "Not reachable";
 
 /** The fixed-return plan's Coast FIRE answer before the Simulation runs, marked as its own;
@@ -350,4 +350,4 @@ export const coastFireBaselineOnly = (
 ) =>
   answer === "retiredPlanHolds"
     ? RETIRED_BASELINE_HOLDS
-    : `${FIXED_RETURN_PLAN}: ${when === "today" ? "already there" : (when?.label ?? "—")}`;
+    : `${FIXED_RETURN_PLAN}: ${when === "today" ? COAST_FIRE_ALREADY.toLowerCase() : (when?.label ?? "—")}`;

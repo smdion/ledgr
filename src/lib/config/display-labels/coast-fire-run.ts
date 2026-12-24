@@ -3,6 +3,7 @@
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import {
+  COAST_FIRE_ALREADY,
   FIXED_RETURN_PLAN,
   RETIRED_PLAN_FAILS,
   RETIRED_PLAN_HOLDS,
@@ -60,12 +61,12 @@ export const COAST_FIRE_RUN_LABELS = {
   stopTodayOnVariance: `Stopping today fails on real variance, not ${THE_FIXED_RETURN_PLAN}'s math`,
   /** The card's help on the two answers it weighs, at the saved Trials. */
   answersHelp: (trials: number): string[] => [
-    `Headline combines ${THE_FIXED_RETURN_PLAN}'s answer and the Simulation's (90% confidence across ${trials.toLocaleString()} random market outcomes, the ${SIMULATION_RUN_FIELD_NAMES.numTrials} setting), and shows 'Already ✓' only when both agree. Before the Simulation runs, it is ${THE_FIXED_RETURN_PLAN}'s alone, and says so.`,
+    `Headline combines ${THE_FIXED_RETURN_PLAN}'s answer and the Simulation's (90% confidence across ${trials.toLocaleString()} random market outcomes, the ${SIMULATION_RUN_FIELD_NAMES.numTrials} setting), and shows '${COAST_FIRE_ALREADY}' only when both agree. Before the Simulation runs, it is ${THE_FIXED_RETURN_PLAN}'s alone, and says so.`,
     `${FIXED_RETURN_PLAN} uses expected returns every year, so it can't catch a case that breaks only when returns vary. The Simulation can.`,
   ],
   /** The card's headline when every answer passes: stopping today, or a retiree's plan. */
   passing: {
-    already: "Already ✓",
+    already: `${COAST_FIRE_ALREADY} ✓`,
     retiredPlanHolds: `${RETIRED_PLAN_HOLDS} ✓`,
   },
   notRun: SIMULATION_RUN_LABELS.notRun,

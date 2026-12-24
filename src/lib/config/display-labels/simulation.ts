@@ -36,7 +36,7 @@ export const yourRateNote = (preset: SimulationPresetKey) =>
 export const GROWTH_RATE_TODAY = {
   label: "Growth rate today",
   means:
-    "Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path, and moved to your growth rate table's level when the Simulation is centred on it, or to Money Guy's rates on the Money Guy mix. It changes as the glide path shifts with age. A typical run compounds below it, because yearly swings cost growth.",
+    "Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path, and moved to your growth rate table's level when the Simulation is centred on it. Money Guy grows at Money Guy's rates, with Balanced's swings. It changes as the glide path shifts with age. A typical run compounds below it, because yearly swings cost growth.",
 } as const;
 /** The same label inside a sentence or under a figure. */
 export const growthRateToday = () => GROWTH_RATE_TODAY.label.toLowerCase();
