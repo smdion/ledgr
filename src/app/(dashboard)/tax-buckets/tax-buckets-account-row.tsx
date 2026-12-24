@@ -98,7 +98,7 @@ export function AccountDetailRow({
         <div className="mt-2 space-y-1">
           {entry.slices.map((slice) => (
             <div
-              key={slice.label}
+              key={`${slice.label}-${slice.penaltyFree ? "free" : "penalty"}`}
               className="text-caption flex items-center justify-between"
             >
               <span className="text-muted">{slice.label}</span>

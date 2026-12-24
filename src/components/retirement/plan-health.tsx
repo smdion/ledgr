@@ -93,7 +93,10 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
     const orderWarnings = validateContributionOrder(health.accumulationOrder);
     for (const w of orderWarnings) {
       callouts.push(
-        <CalloutLine key={`m1-${w.category}`} severity={w.severity}>
+        <CalloutLine
+          key={`m1-${w.position}-${w.severity}`}
+          severity={w.severity}
+        >
           <strong>Contribution order:</strong> {w.message}
         </CalloutLine>,
       );
