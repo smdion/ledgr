@@ -91,9 +91,9 @@ export function FigureChecksContent({ counts = COUNTS }: { counts?: Counts }) {
         <li>
           The Simulation&rsquo;s success rate is the share of its random-return
           trials where retirement money lasts as long as it is needed and no
-          year&rsquo;s spending goes unmet. The Simulation runs{" "}
-          {SIMULATION_DEFAULT_TRIALS} trials unless you set another count. The
-          rate holds only as far as those trials resemble the years ahead.
+          year&rsquo;s spending goes unmet. By default the Simulation runs{" "}
+          {SIMULATION_DEFAULT_TRIALS} trials. The rate holds only as far as
+          those trials resemble the years ahead.
         </li>
       </List>
     </ProseSection>

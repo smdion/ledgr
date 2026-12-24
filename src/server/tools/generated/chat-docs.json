@@ -3456,7 +3456,7 @@
       "text": [
         "- The Projection and the Simulation are forecasts. They work from your data and settings, and from assumptions such as return and inflation rates.",
         "- They show what follows if those assumptions hold. Markets, laws and your life will differ, so no figure is a promise.",
-        "- The Simulation’s success rate is the share of its random-return trials where retirement money lasts as long as it is needed and no year’s spending goes unmet. The Simulation runs 500 trials unless you set another count. The rate holds only as far as those trials resemble the years ahead."
+        "- The Simulation’s success rate is the share of its random-return trials where retirement money lasts as long as it is needed and no year’s spending goes unmet. By default the Simulation runs 500 trials. The rate holds only as far as those trials resemble the years ahead."
       ]
     }
   ]
