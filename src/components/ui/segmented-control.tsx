@@ -13,7 +13,7 @@ const LOOKS = {
       "border-default text-caption inline-flex shrink-0 overflow-hidden rounded-md border",
     option:
       "px-2.5 py-1 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-    on: "bg-blue-600 text-white",
+    on: "bg-solid-accent text-on-solid",
     off: "bg-surface-primary text-muted hover:text-primary",
   },
   /** The dashboard's emergency-fund budget column. */
@@ -55,7 +55,7 @@ const LOOKS = {
   pill: {
     group: "bg-surface-elevated flex gap-1 rounded-full p-0.5",
     option: "rounded-full px-3 py-1 text-xs transition-colors",
-    on: "bg-blue-600 text-white",
+    on: "bg-solid-accent text-on-solid",
     off: "text-muted hover:text-primary",
   },
   /** Performance's account categories. */

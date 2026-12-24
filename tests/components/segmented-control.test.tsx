@@ -18,7 +18,7 @@ const BEFORE: Record<SegmentedLook, [string, string, string, string]> = {
   bordered: [
     "border-default text-caption inline-flex shrink-0 overflow-hidden rounded-md border",
     "px-2.5 py-1 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-    "bg-blue-600 text-white",
+    "bg-solid-accent text-on-solid",
     "bg-surface-primary text-muted hover:text-primary",
   ],
   "tray-caption": [
@@ -54,7 +54,7 @@ const BEFORE: Record<SegmentedLook, [string, string, string, string]> = {
   pill: [
     "bg-surface-elevated flex gap-1 rounded-full p-0.5",
     "rounded-full px-3 py-1 text-xs transition-colors",
-    "bg-blue-600 text-white",
+    "bg-solid-accent text-on-solid",
     "text-muted hover:text-primary",
   ],
   "tray-lg": [

@@ -48,12 +48,12 @@ export function ControlZone({
 /** Each zone's tint and title colour. */
 const ZONE_TONES = {
   compute: {
-    zone: "bg-blue-50/50 border-blue-200/80 dark:bg-blue-950/20 dark:border-blue-900/50",
-    title: "text-blue-700 dark:text-blue-300",
+    zone: "bg-blue-50/50 border-blue-200/80",
+    title: "text-blue-700",
   },
   display: {
-    zone: "bg-amber-50/50 border-amber-200/80 dark:bg-amber-950/20 dark:border-amber-900/50",
-    title: "text-amber-700 dark:text-amber-300",
+    zone: "bg-amber-50/50 border-amber-200/80",
+    title: "text-amber-700",
   },
   results: {
     zone: "bg-violet-50/50 border-violet-200/80 dark:bg-violet-950/20 dark:border-violet-900/50",

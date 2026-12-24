@@ -4,12 +4,12 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 const variantStyles = {
   primary:
-    "bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/50",
+    "bg-solid-accent text-on-solid hover:bg-solid-accent-hover focus-visible:ring-2 focus-visible:ring-blue-500/50",
   secondary:
     "bg-surface-elevated text-secondary border border-default hover:bg-surface-strong focus-visible:ring-2 focus-visible:ring-blue-500/50",
   ghost: "text-muted hover:text-primary hover:bg-surface-elevated",
   danger:
-    "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-500/50",
+    "bg-solid-danger text-on-solid hover:bg-solid-danger-hover focus-visible:ring-2 focus-visible:ring-red-500/50",
 } as const;
 
 const sizeStyles = {

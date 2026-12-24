@@ -67,14 +67,14 @@ function StrategyGuidePanel({
           return (
             <div
               key={key}
-              className={`rounded-lg border p-4 ${isActive ? "border-blue-500/50 bg-blue-900/10" : "border-default"}`}
+              className={`rounded-lg border p-4 ${isActive ? "border-blue-200 bg-blue-50" : "border-default"}`}
             >
               <div className="mb-1.5 flex items-center gap-2">
                 <h3 className="text-primary text-sm font-semibold">
                   {config.label}
                 </h3>
                 {isActive && (
-                  <span className="text-micro rounded bg-blue-900/40 px-1.5 py-0.5 text-blue-400">
+                  <span className="text-micro rounded bg-blue-50 px-1.5 py-0.5 text-blue-700">
                     ACTIVE
                   </span>
                 )}

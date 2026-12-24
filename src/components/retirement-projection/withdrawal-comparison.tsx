@@ -142,7 +142,7 @@ export function WithdrawalComparisonCard({
               return (
                 <tr
                   key={s.strategy}
-                  className={`border-b ${isActive ? "bg-blue-900/20" : ""}`}
+                  className={`border-b ${isActive ? "bg-blue-50" : ""}`}
                 >
                   <td className="py-1.5 pr-2">
                     <div className="flex items-center gap-1.5">

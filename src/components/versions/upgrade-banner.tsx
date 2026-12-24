@@ -15,16 +15,16 @@ export function UpgradeBanner() {
   });
   if (!upgradeBanner) return null;
   return (
-    <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/30">
+    <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-blue-900 dark:text-blue-200">
+          <h3 className="text-sm font-semibold text-blue-900">
             Upgrade complete
           </h3>
-          <p className="mt-1 text-sm text-blue-800 dark:text-blue-300">
+          <p className="mt-1 text-sm text-blue-800">
             Your data was updated automatically. A backup from before the
             upgrade was saved to{" "}
-            <code className="rounded bg-blue-100 px-1 py-0.5 font-mono text-xs dark:bg-blue-900/50">
+            <code className="rounded bg-blue-100 px-1 py-0.5 font-mono text-xs">
               {upgradeBanner.backupPath}
             </code>
             .
@@ -48,7 +48,7 @@ export function UpgradeBanner() {
           <button
             onClick={() => dismissBannerMutation.mutate()}
             disabled={dismissBannerMutation.isPending}
-            className="shrink-0 rounded px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-blue-900/50"
+            className="shrink-0 rounded px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
           >
             Dismiss
           </button>

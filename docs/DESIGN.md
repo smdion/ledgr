@@ -1360,7 +1360,20 @@ Defined in `src/app/globals.css` as CSS custom properties with light/dark overri
 | `text-muted`     | Help text, secondary labels |
 | `text-faint`     | Disabled text, timestamps   |
 
+Every text token passes WCAG AA (4.5:1) on `surface-primary` in both modes. `text-faint` has only a little less contrast than `text-muted`.
+
 **Borders:** `border-default` (standard), `border-subtle` (dividers), `border-strong` (inputs, emphasized).
+
+**Solid fills** carry `text-on-solid` (white) on top. They keep one value in both modes, because the dark palette remap turns `-600` shades light, and white on a light fill fails contrast:
+
+| Tailwind class     | Value             | Use                                            |
+| ------------------ | ----------------- | ---------------------------------------------- |
+| `bg-solid-accent`  | blue-600 #2563eb  | Primary buttons, chosen chips, pills and tabs  |
+| `bg-solid-danger`  | red-600 #dc2626   | A dialog's destructive confirm                 |
+| `bg-solid-warning` | amber-700 #b45309 | Display-zone pills, a warning confirm, banners |
+| `bg-solid-success` | green-700 #15803d | A filled success control                       |
+
+Each has a `-hover` shade one step darker. A new filled control never pairs `text-white` with a palette shade. The older `bg-<hue>-600 text-white` sites move to these tokens page by page.
 
 **Status colors** — sourced from `STATUS_COLORS` in `lib/utils/colors.ts`
 (one literal-Record lookup, not hardcoded per call site). Amber uses

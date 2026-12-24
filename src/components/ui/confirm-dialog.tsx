@@ -204,10 +204,10 @@ export function ConfirmDialog() {
           onClick={handleConfirm}
           className={`rounded px-3 py-1.5 text-sm transition-colors ${
             state.mode === "confirm"
-              ? "bg-red-600 text-white hover:bg-red-700"
+              ? "bg-solid-danger text-on-solid hover:bg-solid-danger-hover"
               : state.mode === "confirmDiff"
-                ? "bg-amber-600 text-white hover:bg-amber-700"
-                : "bg-blue-600 text-white hover:bg-blue-700"
+                ? "bg-solid-warning text-on-solid hover:bg-solid-warning-hover"
+                : "bg-solid-accent text-on-solid hover:bg-solid-accent-hover"
           }`}
         >
           {state.mode === "confirm"

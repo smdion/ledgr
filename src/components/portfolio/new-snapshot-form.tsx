@@ -410,7 +410,7 @@ export function NewSnapshotForm({
         </div>
       )}
       {suggestions && suggestions.unplaced.length > 0 && (
-        <div className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+        <div className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
           <p className="font-medium">
             SimpleFIN shows money no part of this snapshot holds:
           </p>

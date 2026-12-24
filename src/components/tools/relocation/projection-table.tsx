@@ -254,7 +254,7 @@ function ComparisonTable({
             <tr
               key={row.year}
               className={`border-subtle border-b ${
-                row.hasAdjustment ? "bg-blue-50 dark:bg-blue-900/20" : ""
+                row.hasAdjustment ? "bg-blue-50" : ""
               } ${row.age === r.current.fiAge ? "bg-green-50 dark:bg-green-900/20" : ""} ${
                 row.age === r.relocation.fiAge
                   ? "bg-purple-50 dark:bg-purple-900/20"
