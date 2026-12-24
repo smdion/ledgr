@@ -233,7 +233,7 @@ export function NetWorthCompare({
                     {formatCurrency(data.absoluteChange)}
                   </p>
                   <p
-                    className={`text-sm ${data.absoluteChange >= 0 ? "text-green-500" : "text-red-500"}`}
+                    className={`text-sm ${gainLossTextColor(data.absoluteChange, "good")}`}
                   >
                     {data.percentChange >= 0 ? "+" : ""}
                     {formatPercent(data.percentChange, 1)}

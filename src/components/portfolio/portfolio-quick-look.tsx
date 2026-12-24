@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 import { formatCurrency, formatPercent, formatDate } from "@/lib/utils/format";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { useToday } from "@/lib/hooks/use-today";
 import { derivePortfolioQuickLookStats } from "./portfolio-quick-look-stats";
 
@@ -20,7 +21,7 @@ export function PortfolioQuickLook({
   if (!stats) return null;
 
   const isDollar = mode === "dollar";
-  const clr = (v: number) => (v >= 0 ? "text-green-500" : "text-red-500");
+  const clr = (v: number) => gainLossTextColor(v, "good");
   const sign = (v: number) => (v >= 0 ? "+" : "");
   const fmtPrimary = (dollars: number, percent: number) =>
     isDollar

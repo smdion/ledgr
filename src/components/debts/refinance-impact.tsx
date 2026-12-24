@@ -2,6 +2,7 @@
 
 import { Card } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils/format";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { sumBy } from "@/lib/utils/math";
 import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -153,7 +154,7 @@ export function RefinanceImpact({
               <td />
             </tr>
             <tr
-              className={`font-semibold ${netSavings > 0 ? "text-green-700" : "text-red-600"}`}
+              className={`font-semibold ${gainLossTextColor(netSavings, "bad")}`}
             >
               <td className="py-2 pr-4">
                 {netSavings > 0
