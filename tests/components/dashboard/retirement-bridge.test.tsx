@@ -127,8 +127,11 @@ describe("RetirementBridge", () => {
     );
     // 2044's $240k left ÷ 1.1² and the $300k reachable at 2043's close ÷ 1.1.
     expect(screen.getByText("Tightest: 2044, $198k to spare")).toBeTruthy();
-    expect(screen.getByTestId("tip").textContent).toMatch(
-      /Reachable in 2044: Brokerage \$273k/,
+    const tip = screen.getByTestId("tip").textContent;
+    expect(tip).toMatch(/Reachable in 2044: Brokerage \$273k/);
+    expect(tip).toMatch(/amounts here are in today's dollars/);
+    expect(screen.getByText("2044").getAttribute("title")).toMatch(
+      /, in today's dollars$/,
     );
   });
 
