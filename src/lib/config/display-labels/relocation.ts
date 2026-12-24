@@ -2,6 +2,7 @@
 // scenario is read differently from what was typed, or a large purchase left out of a figure),
 // the "Incomplete" tooltip and the tool's tips.
 import { formatCurrency } from "@/lib/utils/format";
+import { formatTrimmedPercent } from "@/lib/utils/percent";
 import { NO_PAY_THIS_YEAR } from "@/lib/config/contribution-resolution-labels";
 import type {
   LargePurchaseReadField,
@@ -13,12 +14,11 @@ import type {
 /** The "Incomplete" badge's tooltip on a contribution profile's totals. */
 export const INCOMPLETE_CONTRIBUTIONS_TIP = `Some contribution accounts have ${NO_PAY_THIS_YEAR} and are excluded from this total.`;
 
-const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
 const years = (term: number) =>
   `${term} ${Math.abs(term) === 1 ? "year" : "years"}`;
 
 const AMOUNT = { rule: "An amount is $0 or more", show: formatCurrency };
-const RATE = { rule: "A rate is 0% to 100%", show: percent };
+const RATE = { rule: "A rate is 0% to 100%", show: formatTrimmedPercent };
 const TERM = {
   rule: "A term is a whole number of years from 0 to 50",
   show: years,
