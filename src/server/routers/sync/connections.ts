@@ -28,6 +28,7 @@ import { TRPCError } from "@trpc/server";
 import { BudgetApiError, userMessageFor } from "@/lib/budget-api/errors";
 import { listYnabBudgets } from "@/lib/budget-api/ynab-client";
 import { serviceEnum } from "./_shared";
+import { DEFAULT_SYNC_STALE_HOURS } from "@/lib/config/app-setting-defaults";
 import { credentialsRefusal } from "@/lib/config/display-labels";
 import { noClientRefusal } from "@/server/services/budget/budget-client";
 import { upsertSetting } from "@/server/data/settings";
@@ -247,7 +248,7 @@ export const syncConnectionsRouter = createTRPCRouter({
       staleHours: Math.max(
         1,
         staleHoursRow == null || !Number.isFinite(parsedStaleHours)
-          ? 4
+          ? DEFAULT_SYNC_STALE_HOURS
           : parsedStaleHours,
       ),
     };

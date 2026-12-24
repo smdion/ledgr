@@ -1,10 +1,8 @@
 /** The Simulation bar: what was run, its figures and its run controls. */
 import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import {
-  RETURNS_PICK_LABELS,
-  SIMULATION_BAR_LABELS,
-} from "@/lib/config/display-labels/simulation";
+import { SIMULATION_BAR_LABELS } from "@/lib/config/display-labels/simulation";
+import { RETURNS_PICK_LABELS } from "@/lib/config/display-labels/growth-picks";
 import type { PlanYear } from "@/lib/utils/plan-year";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";

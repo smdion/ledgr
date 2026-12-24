@@ -5,14 +5,14 @@ import type { RouterOutputs } from "@/lib/trpc";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import {
   SIMULATION_PRESET_LABELS,
-  glidePathStocksText,
-  stocksNowText,
-} from "@/lib/config/display-labels/retirement-projection";
-import { pickHasNoMixOfItsOwn } from "@/lib/config/display-labels/glide-path-names";
+  pickHasNoMixOfItsOwn,
+} from "@/lib/config/display-labels/glide-path-names";
 import {
   MIX_CHIP_LABELS,
   RETURNS_PICK_LABELS,
-} from "@/lib/config/display-labels/simulation";
+  glidePathStocksText,
+  stocksNowText,
+} from "@/lib/config/display-labels/growth-picks";
 import { RETURN_SOURCES } from "@/lib/constants/return-source";
 import { GROWTH_CARD_HREF } from "@/lib/config/growth-links";
 import { SettingChip, chipSelectCls } from "@/components/ui/setting-chip";

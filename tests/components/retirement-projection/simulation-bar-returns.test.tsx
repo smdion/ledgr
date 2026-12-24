@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { SimulationBar } from "@/components/retirement-projection/simulation/mc-simulation-bar";
-import { RETURNS_PICK_LABELS } from "@/lib/config/display-labels/simulation";
+import { RETURNS_PICK_LABELS } from "@/lib/config/display-labels/growth-picks";
 
 // The Simulation bar's top line names the mix and the profile's Returns pick, or what the run
 // is centred on while it doesn't take that pick (returnsOf); a row of named figures follows.

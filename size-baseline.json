@@ -62,7 +62,7 @@
     "src/components/debts/debts-card.tsx": 513,
     "src/components/debts/loan-form-fields.tsx": 262,
     "src/components/debts/mortgage-settings.tsx": 545,
-    "src/components/help/help-content.tsx": 1030,
+    "src/components/help/help-content.tsx": 275,
     "src/components/historical/cells.tsx": 664,
     "src/components/investments/fund-holding-row.tsx": 496,
     "src/components/investments/holding-history-section.tsx": 517,
@@ -71,7 +71,7 @@
     "src/components/layout/sidebar.tsx": 521,
     "src/components/methodology/decumulation-content.tsx": 854,
     "src/components/methodology/methodology-content.tsx": 482,
-    "src/components/methodology/validation-content.tsx": 512,
+    "src/components/methodology/validation-content.tsx": 436,
     "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": 456,
     "src/components/onboarding/admin-step.tsx": 111,
     "src/components/onboarding/done-step.tsx": 38,
@@ -605,7 +605,7 @@
       "WhatIfSection": 282
     },
     "src/components/help/help-content.tsx": {
-      "HelpContent": 978
+      "HelpContent": 231
     },
     "src/components/historical/jobs.tsx": {
       "JobsSettings": 176
@@ -641,7 +641,7 @@
       "MethodologyContent": 474
     },
     "src/components/methodology/validation-content.tsx": {
-      "ValidationContent": 491
+      "ValidationContent": 394
     },
     "src/components/net-worth/assets-liabilities-cards.tsx": {
       "AssetsLiabilitiesCards": 224

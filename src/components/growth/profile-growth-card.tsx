@@ -4,14 +4,14 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   SIMULATION_PRESET_LABELS,
   glidePathName,
-} from "@/lib/config/display-labels/retirement-projection";
+} from "@/lib/config/display-labels/glide-path-names";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 import { GROWTH_CARD_ANCHOR } from "@/lib/config/growth-links";
 import {
   MIX_CHIP_LABELS,
   RETURNS_PICK_LABELS,
-} from "@/lib/config/display-labels/simulation";
+} from "@/lib/config/display-labels/growth-picks";
 import { RETURN_SOURCES } from "@/lib/constants/return-source";
 import { RunBadge } from "@/components/retirement/run-badge";
 import { BuiltInMixAbout } from "./built-in-mix-about";

@@ -2,65 +2,37 @@
  * Withdrawal Rate Sensitivity Tests
  *
  * Validates that success rates respond correctly to changes in withdrawal rate
- * and time horizon, and documents the sensitivity curve.
+ * and time horizon, and documents the sensitivity curve. The grids run from
+ * the sensitivity cases of src/lib/config/validation-benchmarks.ts, and each
+ * case's bound is asserted at its grid point.
  */
 import { describe, it, expect } from "vitest";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import {
-  makeTrinityInput,
-  makeMCInput,
-  HISTORICAL_CLASSES,
-  make7525GlidePath,
-  trinityHorizon,
+  successRateCases,
+  type BenchmarkRun,
+  type SuccessRateCase,
+} from "@/lib/config/validation-benchmarks";
+import {
+  benchmarkMCInput,
+  benchmarkRunName,
+  expectWithin,
 } from "./benchmark-helpers";
-import { shippedTaxTables } from "../helpers/tax-data";
 
-const STOCK_BOND_CORRELATIONS = [
-  { classAId: 1, classBId: 3, correlation: -0.1 },
-];
+const successRate = (run: BenchmarkRun) =>
+  calculateMonteCarlo(benchmarkMCInput(run)).successRate;
+
+const named = (cases: readonly SuccessRateCase[]) =>
+  cases.map((c) => [benchmarkRunName(c), c] as const);
 
 describe("Withdrawal rate sensitivity", () => {
   describe("SWR sweep — monotonically decreasing success rates", () => {
+    const cases = successRateCases("sensitivityRate");
     const swrRates = [0.03, 0.035, 0.04, 0.045, 0.05, 0.055, 0.06];
-    const results: { swr: number; successRate: number }[] = [];
-
-    // Run all scenarios first
-    for (const swr of swrRates) {
-      const engine = makeTrinityInput({
-        decumulationDefaults: {
-          withdrawalRate: swr,
-          withdrawalRoutingMode: "waterfall",
-          withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-          withdrawalSplits: {
-            "401k": 0,
-            "403b": 0,
-            ira: 0,
-            brokerage: 1,
-            hsa: 0,
-          },
-          withdrawalTaxPreference: {},
-          distributionTaxRates: {
-            rothBracketOverlay: true,
-            ...shippedTaxTables(),
-            traditionalFallbackRate: 0,
-            roth: 0,
-            hsa: 0,
-            brokerage: 0,
-          },
-        },
-        annualExpenses: 1000000 * swr,
-        decumulationAnnualExpenses: 1000000 * swr,
-      });
-      const mc = makeMCInput(engine, {
-        numTrials: 3000,
-        seed: 42,
-        assetClasses: HISTORICAL_CLASSES,
-        correlations: STOCK_BOND_CORRELATIONS,
-        glidePath: make7525GlidePath(),
-      });
-      const result = calculateMonteCarlo(mc);
-      results.push({ swr, successRate: result.successRate });
-    }
+    const results = swrRates.map((swr) => ({
+      swr,
+      successRate: successRate({ ...cases[0]!, withdrawalRate: swr }),
+    }));
 
     it("success rates are monotonically non-increasing as SWR increases", () => {
       for (let i = 1; i < results.length; i++) {
@@ -71,18 +43,10 @@ describe("Withdrawal rate sensitivity", () => {
       }
     });
 
-    it("3% SWR has > 97% success", () => {
-      expect(results[0]!.successRate).toBeGreaterThan(0.97);
-    });
-
-    it("4% SWR has > 85% success", () => {
-      const r4 = results.find((r) => r.swr === 0.04);
-      expect(r4!.successRate).toBeGreaterThan(0.85);
-    });
-
-    it("6% SWR has < 90% success", () => {
-      const r6 = results.find((r) => r.swr === 0.06);
-      expect(r6!.successRate).toBeLessThan(0.9);
+    it.each(named(cases))("%s", (_name, c) => {
+      const point = results.find((r) => r.swr === c.withdrawalRate);
+      expect(point, "each case is a grid point").toBeDefined();
+      expectWithin(point!.successRate, c.accepts);
     });
 
     it("documents the full SWR sensitivity curve", () => {
@@ -96,54 +60,32 @@ describe("Withdrawal rate sensitivity", () => {
   });
 
   describe("Time horizon sweep — monotonically decreasing success rates", () => {
-    const horizons = [
-      { label: "20yr", years: 20 },
-      { label: "25yr", years: 25 },
-      { label: "30yr", years: 30 },
-      { label: "35yr", years: 35 },
-      { label: "40yr", years: 40 },
-    ];
-    const results: { label: string; years: number; successRate: number }[] = [];
-
-    for (const h of horizons) {
-      const engine = makeTrinityInput(trinityHorizon(h.years));
-      const mc = makeMCInput(engine, {
-        numTrials: 3000,
-        seed: 42,
-        assetClasses: HISTORICAL_CLASSES,
-        correlations: STOCK_BOND_CORRELATIONS,
-        glidePath: make7525GlidePath(),
-      });
-      const result = calculateMonteCarlo(mc);
-      results.push({
-        label: h.label,
-        years: h.years,
-        successRate: result.successRate,
-      });
-    }
+    const cases = successRateCases("sensitivityYears");
+    const horizons = [20, 25, 30, 35, 40];
+    const results = horizons.map((years) => ({
+      years,
+      successRate: successRate({ ...cases[0]!, years }),
+    }));
 
     it("success rates are monotonically non-increasing as horizon lengthens", () => {
       for (let i = 1; i < results.length; i++) {
         expect(
           results[i]!.successRate,
-          `${results[i]!.label} should have ≤ success than ${results[i - 1]!.label}`,
+          `${results[i]!.years}yr should have ≤ success than ${results[i - 1]!.years}yr`,
         ).toBeLessThanOrEqual(results[i - 1]!.successRate + 0.01);
       }
     });
 
-    it("20yr horizon has > 95% success", () => {
-      expect(results[0]!.successRate).toBeGreaterThan(0.95);
-    });
-
-    it("40yr horizon has > 70% success", () => {
-      const r40 = results.find((r) => r.label === "40yr");
-      expect(r40!.successRate).toBeGreaterThan(0.7);
+    it.each(named(cases))("%s", (_name, c) => {
+      const point = results.find((r) => r.years === c.years);
+      expect(point, "each case is a grid point").toBeDefined();
+      expectWithin(point!.successRate, c.accepts);
     });
 
     it("documents the full horizon sensitivity curve", () => {
       console.table(
         results.map((r) => ({
-          Horizon: r.label,
+          Horizon: `${r.years}yr`,
           "Success Rate (%)": (r.successRate * 100).toFixed(1),
         })),
       );

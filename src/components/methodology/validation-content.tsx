@@ -7,8 +7,23 @@ import {
   CLASS_FORECASTS,
   type ForecastClass,
 } from "@/lib/config/class-forecasts";
-import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/retirement-projection";
-import { formatPercent } from "@/lib/utils/percent";
+import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/simulation-method-figures";
+import {
+  SIMULATION_STATISTICS,
+  successRateCases,
+} from "@/lib/config/validation-benchmarks";
+import { formatNumber } from "@/lib/utils/format";
+import {
+  formatPercent,
+  formatPoints,
+  formatTrimmedPercent,
+} from "@/lib/utils/percent";
+import {
+  FinancialMathTable,
+  rangeText,
+  sensitivityText,
+  SuccessRateTable,
+} from "./validation-tables";
 
 /** A class, the range published for it (return / volatility) and who published it. */
 const PUBLISHED_RANGES: readonly [ForecastClass, string, string][] = [
@@ -18,6 +33,12 @@ const PUBLISHED_RANGES: readonly [ForecastClass, string, string][] = [
   ["TIPS", "1–4% / 2–6% vol", "Barclays TIPS Index"],
   ["Cash", "0.5–4% / 0.5–2% vol", "3-month T-bill"],
 ];
+
+const { spread, convergence } = SIMULATION_STATISTICS;
+const sensitivityRates = successRateCases("sensitivityRate");
+const sensitivityYears = successRateCases("sensitivityYears");
+/** The convergence check's bound on the success-rate gap: "< 3.0 pts". */
+const CONVERGENCE_GAP = rangeText(convergence.gap, formatPoints);
 
 export function ValidationContent() {
   return (
@@ -38,43 +59,15 @@ export function ValidationContent() {
           survived 30 years in roughly 95% of historical periods. Our engine
           reproduces these results:
         </p>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs">
-            <MethodologyTableHead
-              headers={[
-                "Scenario",
-                "Trinity Published",
-                "Test accepts",
-                "Tolerance",
-              ]}
-            />
-            <tbody className="divide-y">
-              <tr>
-                <td className="py-1.5 pr-3">4% SWR, 50/50, 30yr</td>
-                <td className="pr-3">~95%</td>
-                <td className="pr-3">90&ndash;100%</td>
-                <td>&plusmn;8pp</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">3% SWR, 50/50, 30yr</td>
-                <td className="pr-3">~100%</td>
-                <td className="pr-3">&ge;97%</td>
-                <td>&mdash;</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">6% SWR, 50/50, 30yr</td>
-                <td className="pr-3">~55&ndash;70%</td>
-                <td className="pr-3">35&ndash;85%</td>
-                <td>wider*</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <SuccessRateTable
+          cases={successRateCases("trinity")}
+          publishedHeader="Published"
+        />
         <p className="text-faint mt-1 text-xs">
-          *At high SWRs the engine&apos;s range is wider: it draws sequences
-          history never produced (expected, not a bug). A trial fails when
-          retirement money runs out or a year falls short by over the greater of{" "}
-          {SIMULATION_METHOD_FIGURES.shortfallFloor}.
+          At high withdrawal rates the test accepts a wider range: the engine
+          draws sequences history never produced (expected, not a bug). A trial
+          fails when retirement money runs out or a year falls short by over the
+          greater of {SIMULATION_METHOD_FIGURES.shortfallFloor}.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -85,29 +78,12 @@ export function ValidationContent() {
           FIRE backtesting tool, using historical stock returns (Damodaran,
           S&amp;P 500 1928&ndash;2025) for apples-to-apples comparison:
         </p>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs">
-            <MethodologyTableHead
-              headers={["Scenario", "cFIREsim", "Test accepts", "Trials"]}
-            />
-            <tbody className="divide-y">
-              <tr>
-                <td className="py-1.5 pr-3">4% SWR, 75/25, 30yr</td>
-                <td className="pr-3">~95&ndash;96%</td>
-                <td className="pr-3">87&ndash;100%</td>
-                <td>10,000</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">3.25% SWR, 75/25, 40yr</td>
-                <td className="pr-3">~96&ndash;98%</td>
-                <td className="pr-3">&gt;88%</td>
-                <td>10,000</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <SuccessRateTable
+          cases={successRateCases("cfiresim")}
+          publishedHeader="cFIREsim"
+        />
         <p className="mt-2">
-          The &plusmn;8pp tolerance covers a methodological difference: cFIREsim
+          The test bounds leave room for a difference in method: cFIREsim
           replays ~98 historical 30-year windows, while these tests draw
           thousands of sequences from a statistical distribution. At moderate
           withdrawal rates (3&ndash;4%) the methods converge closely.
@@ -117,38 +93,21 @@ export function ValidationContent() {
           SWR sweep validation
         </h4>
         <p>
-          The full withdrawal rate curve (3%&ndash;6%) is validated
-          point-by-point against cFIREsim benchmarks:
+          The withdrawal rate curve is checked point by point against cFIREsim
+          benchmarks:
         </p>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs">
-            <MethodologyTableHead
-              headers={["SWR", "cFIREsim", "Test accepts"]}
-            />
-            <tbody className="divide-y">
-              <tr>
-                <td className="py-1.5 pr-3">3.0%</td>
-                <td className="pr-3">~100%</td>
-                <td>92&ndash;100%</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">4.0%</td>
-                <td className="pr-3">~95&ndash;96%</td>
-                <td>87&ndash;100%</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">5.0%</td>
-                <td className="pr-3">~76&ndash;82%</td>
-                <td>68&ndash;90%</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">6.0%</td>
-                <td className="pr-3">~52&ndash;60%</td>
-                <td>44&ndash;68%</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <SuccessRateTable
+          cases={successRateCases("sweep")}
+          publishedHeader="cFIREsim"
+        />
+        <p className="mt-2">
+          The same curve on Ledgr&apos;s own return figures and default glide
+          path, with no adjustment:
+        </p>
+        <SuccessRateTable
+          cases={successRateCases("shipped")}
+          publishedHeader={null}
+        />
       </ProseSection>
 
       <ProseSection title="Validated Against IRS Tax Law">
@@ -204,50 +163,7 @@ export function ValidationContent() {
           Before any tax or allocation complexity, the core engine is verified
           against hand-calculable formulas:
         </p>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs">
-            <MethodologyTableHead
-              headers={["Formula", "Input", "Expected", "Engine", "Tolerance"]}
-            />
-            <tbody className="divide-y">
-              <tr>
-                <td className="py-1.5 pr-3">Compound growth</td>
-                <td className="pr-3">$100k @ 7%, 10yr</td>
-                <td className="pr-3">$196,715</td>
-                <td className="pr-3">$187k&ndash;$207k</td>
-                <td>&plusmn;5%</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">Rule of 72</td>
-                <td className="pr-3">$100k @ 10%, 7yr</td>
-                <td className="pr-3">~$200k</td>
-                <td className="pr-3">$180k&ndash;$220k</td>
-                <td>&plusmn;10%</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">Salary growth</td>
-                <td className="pr-3">$150k @ 3%, 30yr</td>
-                <td className="pr-3">~$364k</td>
-                <td className="pr-3">$353k&ndash;$375k</td>
-                <td>&plusmn;3%</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">Expense inflation</td>
-                <td className="pr-3">$72k @ 2.5%, 30yr</td>
-                <td className="pr-3">~$151k</td>
-                <td className="pr-3">$143k&ndash;$159k</td>
-                <td>&plusmn;5%</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">Simple depletion</td>
-                <td className="pr-3">$1M, $40k/yr, 0%</td>
-                <td className="pr-3">25 years</td>
-                <td className="pr-3">23&ndash;27 years</td>
-                <td>&plusmn;2yr</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <FinancialMathTable />
       </ProseSection>
 
       <ProseSection title="Institutional Asset Assumptions">
@@ -292,9 +208,8 @@ export function ValidationContent() {
       <ProseSection title="Mathematical Invariants">
         <p>
           Using <strong>property-based testing</strong> (fast-check), we
-          generate hundreds of random valid inputs and prove that mathematical
-          invariants hold for <em>any</em> input &mdash; not just our test
-          fixtures:
+          generate random valid inputs and prove that mathematical invariants
+          hold for <em>any</em> input &mdash; not just our test fixtures:
         </p>
 
         <h4 className="text-secondary mt-2 font-semibold">Balance integrity</h4>
@@ -370,7 +285,9 @@ export function ValidationContent() {
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Spread factor</td>
-                <td className="pr-3">p90/p10 = 3&ndash;10&times;</td>
+                <td className="pr-3">
+                  p90/p10 {rangeText(spread, (ratio) => `${ratio}×`)}
+                </td>
                 <td>Realistic uncertainty range</td>
               </tr>
               <tr>
@@ -380,7 +297,10 @@ export function ValidationContent() {
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Convergence</td>
-                <td className="pr-3">1k vs 5k trials &lt; 3pp</td>
+                <td className="pr-3">
+                  {formatNumber(convergence.fewer)} vs{" "}
+                  {formatNumber(convergence.more)} trials: {CONVERGENCE_GAP}
+                </td>
                 <td>
                   Results settle as trials grow;{" "}
                   {SIMULATION_METHOD_FIGURES.trials} is the default
@@ -403,8 +323,12 @@ export function ValidationContent() {
         </h4>
         <p>
           Higher withdrawal rate = lower success rate (monotonically enforced
-          from 3%&ndash;6% SWR). Benchmarks: 3% &gt; 97% success, 4% &gt; 85%,
-          6% &lt; 90%. Validated with 3,000 trials per rate.
+          from 3%&ndash;6% SWR). Benchmarks:{" "}
+          {sensitivityText(sensitivityRates, (c) =>
+            formatTrimmedPercent(c.withdrawalRate),
+          )}
+          . Validated with {formatNumber(sensitivityRates[0]!.trials)} trials
+          per rate.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -412,7 +336,8 @@ export function ValidationContent() {
         </h4>
         <p>
           Longer horizon = lower success rate (monotonically enforced from
-          20yr&ndash;40yr). Benchmarks: 20yr &gt; 95%, 40yr &gt; 70%. This
+          20yr&ndash;40yr). Benchmarks:{" "}
+          {sensitivityText(sensitivityYears, (c) => `${c.years}yr`)}. This
           matches the intuition that a longer retirement is harder to sustain.
         </p>
       </ProseSection>
@@ -469,7 +394,7 @@ export function ValidationContent() {
               <tr>
                 <td className="py-1.5 pr-3">Success rates match research</td>
                 <td className="pr-3">Trinity Study, cFIREsim</td>
-                <td>&plusmn;8pp</td>
+                <td>Each case&apos;s test bounds, above</td>
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Tax math is exact</td>
@@ -479,7 +404,7 @@ export function ValidationContent() {
               <tr>
                 <td className="py-1.5 pr-3">Core compounding works</td>
                 <td className="pr-3">Textbook financial math</td>
-                <td>&plusmn;5%</td>
+                <td>Each formula&apos;s test bounds, above</td>
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Inputs are reasonable</td>
@@ -494,7 +419,7 @@ export function ValidationContent() {
               <tr>
                 <td className="py-1.5 pr-3">Simulation is sound</td>
                 <td className="pr-3">Distribution theory</td>
-                <td>&lt;3pp convergence</td>
+                <td>Convergence {CONVERGENCE_GAP}</td>
               </tr>
             </tbody>
           </table>
@@ -503,8 +428,7 @@ export function ValidationContent() {
           The engine is not just tested &mdash; it is{" "}
           <strong>calibrated</strong> against the same published data that
           financial advisors and FIRE researchers use, then stress-tested with
-          hundreds of randomly generated scenarios to prove its math holds
-          universally.
+          randomly generated scenarios to prove its math holds universally.
         </p>
       </ProseSection>
     </div>

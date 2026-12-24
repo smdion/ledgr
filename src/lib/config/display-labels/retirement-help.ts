@@ -1,5 +1,4 @@
-// Retirement help: the "?" tips of the Retirement settings sections and the
-// projection's panels.
+// Retirement help: the "?" tips of the Retirement settings sections.
 import { SS_TAX_TIER2_INCLUSION_RATE } from "@/lib/config/ss-tax";
 import { formatPercent } from "@/lib/utils/format";
 import { MONEY_GUY_PICK_SENTENCE } from "./glide-path-names";
@@ -32,10 +31,6 @@ export const RETIREMENT_BUDGET_TIPS = {
 /** The Roth conversions control's tip. */
 export const ROTH_CONVERSIONS_TIP =
   "Automatically convert Traditional balances to Roth each year to fill the target bracket. Most valuable during the 'golden window' between retirement and RMD age. Tax on conversions is paid from brokerage.";
-
-/** The tax summary card's tip on lifetime tax by decade. */
-export const TAX_BY_DECADE_TIP =
-  "Each decade's share of lifetime tax paid, and that decade's own weighted effective rate — useful for spotting whether RMDs push later decades to a noticeably higher rate than your bracket-filled early retirement years.";
 
 /** The withdrawal splits tip. */
 export const WITHDRAWAL_SPLITS_TIP =
@@ -76,16 +71,6 @@ export const SOCIAL_SECURITY_TIPS = {
 /** The claiming age explorer's tip. */
 export const CLAIMING_AGE_EXPLORER_TIP =
   "Runs your real projection at every claiming age from 62 to 70 and compares the money left at the end. An age where the money falls short is never recommended.";
-
-/** The projection methodology panels' tips. */
-export const METHODOLOGY_TIPS = {
-  accumulation:
-    "How salary, contributions, IRS limits, employer matches, and routing work during working years.",
-  decumulation:
-    "How withdrawals, taxes, RMDs, Roth conversions, and dynamic spending work during retirement.",
-  validation:
-    "How the engine is validated against published research, IRS tax law, and mathematical invariants.",
-};
 
 /** The Retirement profile's Inflation field tip. */
 export const INFLATION_TIP =
