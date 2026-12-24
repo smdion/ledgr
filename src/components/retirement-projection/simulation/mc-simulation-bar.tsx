@@ -41,10 +41,10 @@ export type SimulationBarProps = {
 
 /** Each glide path's colour on the mix's pill. */
 const MIX_PILL: Record<SimulationBarProps["si"]["preset"], string> = {
-  aggressive: "text-white bg-red-500",
-  default: "text-white bg-blue-500",
-  conservative: "text-white bg-green-600",
-  moneyGuy: "text-white bg-amber-600",
+  aggressive: "text-on-solid bg-solid-danger",
+  default: "text-on-solid bg-solid-accent",
+  conservative: "text-on-solid bg-solid-success",
+  moneyGuy: "text-on-solid bg-solid-warning",
   custom: "text-white bg-purple-500",
 };
 

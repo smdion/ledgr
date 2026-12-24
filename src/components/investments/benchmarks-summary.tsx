@@ -39,7 +39,7 @@ export function BenchmarksSummary() {
     `${formatPercent(w.value, 1)}${w.annualized ? " a year" : " so far"}`;
   if (investing.length === 0 && !you) return null;
   return (
-    <Card title="How you're doing">
+    <Card title="How You're Doing">
       <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
         {you && them && primary && (
           <li className="flex items-start gap-2 text-sm">

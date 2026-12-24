@@ -115,9 +115,9 @@ export function SettlementSuggestions({
   return (
     <>
       {canEdit !== false && suggestions.length > 0 && (
-        <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-900 dark:bg-blue-950/20">
+        <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/60 p-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-blue-700 dark:text-blue-300">
+            <p className="text-xs text-blue-700">
               <CheckCircle2 className="-mt-0.5 mr-1 inline-block h-3.5 w-3.5" />
               {suggestions.length} planned transaction
               {suggestions.length === 1 ? "" : "s"} look

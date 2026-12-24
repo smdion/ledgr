@@ -2165,11 +2165,6 @@
       "count": 1
     }
   },
-  "src/components/retirement-projection/strategy-analyzer.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 5
-    }
-  },
   "src/components/retirement-projection/table/tax-summary-card.tsx": {
     "ratchet/no-abbreviation": {
       "count": 1
@@ -2515,7 +2510,7 @@
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/savings/fund-transaction-list.tsx": {
@@ -2534,7 +2529,7 @@
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 10
+      "count": 9
     }
   },
   "src/components/savings/new-fund-form-card.tsx": {
@@ -2787,11 +2782,6 @@
   },
   "src/components/settings/integrations/connection-card.tsx": {
     "ratchet/no-raw-input": {
-      "count": 1
-    }
-  },
-  "src/components/settings/integrations/contrib-section.tsx": {
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },
@@ -3083,7 +3073,7 @@
   },
   "src/components/versions/version-list.tsx": {
     "ratchet/no-raw-button": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/versions/version-preview.tsx": {
@@ -4553,7 +4543,7 @@
   },
   "src/lib/utils/colors.ts": {
     "ratchet/no-abbreviation": {
-      "count": 10
+      "count": 8
     }
   },
   "src/lib/utils/demo-session.ts": {

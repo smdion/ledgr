@@ -68,7 +68,7 @@ const LOOKS = {
   chip: {
     list: "flex gap-1",
     tab: "rounded-full px-3 py-1 text-sm transition-colors",
-    on: "bg-blue-600 text-white",
+    on: "bg-solid-accent text-on-solid",
     off: "bg-surface-elevated text-muted hover:bg-surface-strong",
   },
 } as const;

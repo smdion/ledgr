@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "./button";
+import { Callout } from "./callout";
 import { Modal } from "./modal";
 
 // ---------------------------------------------------------------------------
@@ -151,6 +153,12 @@ export function ConfirmDialog() {
   }, [state]);
 
   if (!state) return null;
+  const action =
+    state.mode === "confirm"
+      ? "Confirm"
+      : state.mode === "confirmDiff"
+        ? (state.confirmLabel ?? "Switch anyway")
+        : "OK";
 
   return (
     <Modal
@@ -161,18 +169,21 @@ export function ConfirmDialog() {
         state.mode === "confirmDiff" ? "max-w-md" : "max-w-sm"
       }`}
     >
+      {state.mode === "confirmDiff" && (
+        <p className="text-primary mb-1.5 text-base font-semibold">{action}</p>
+      )}
       <p id="confirm-dialog-message" className="text-secondary mb-4 text-sm">
         {state.message}
       </p>
 
       {state.mode === "confirmDiff" && (
-        <div className="text-caption mb-4 max-h-64 overflow-y-auto rounded border border-amber-200 bg-amber-50 px-3 py-2 text-amber-700">
+        <Callout tone="warn" className="mb-4 max-h-64 overflow-y-auto">
           <ul className="list-inside list-disc space-y-0.5">
             {state.lines.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
-        </div>
+        </Callout>
       )}
 
       {state.mode === "prompt" && (
@@ -193,29 +204,16 @@ export function ConfirmDialog() {
       )}
 
       <div className="flex justify-end gap-2">
-        <button
-          onClick={handleCancel}
-          className="text-muted hover:bg-surface-elevated rounded px-3 py-1.5 text-sm transition-colors"
-        >
+        <Button variant="secondary" onClick={handleCancel}>
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           ref={actionRef}
+          variant={state.mode === "confirm" ? "danger" : "primary"}
           onClick={handleConfirm}
-          className={`rounded px-3 py-1.5 text-sm transition-colors ${
-            state.mode === "confirm"
-              ? "bg-red-600 text-white hover:bg-red-700"
-              : state.mode === "confirmDiff"
-                ? "bg-amber-600 text-white hover:bg-amber-700"
-                : "bg-blue-600 text-white hover:bg-blue-700"
-          }`}
         >
-          {state.mode === "confirm"
-            ? "Confirm"
-            : state.mode === "confirmDiff"
-              ? (state.confirmLabel ?? "Switch anyway")
-              : "OK"}
-        </button>
+          {action}
+        </Button>
       </div>
     </Modal>
   );

@@ -107,12 +107,12 @@ export function ProfileListRow({
             onClick={(e) => e.stopPropagation()}
           >
             {onActivate && !isActive && (
-              <TextAction tone="positive" onClick={onActivate}>
+              <TextAction tone="muted" onClick={onActivate}>
                 activate
               </TextAction>
             )}
             {onDuplicate && (
-              <TextAction tone="neutral" onClick={onDuplicate}>
+              <TextAction tone="muted" onClick={onDuplicate}>
                 duplicate
               </TextAction>
             )}

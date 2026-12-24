@@ -50,7 +50,7 @@ export function BenchmarksContent() {
           href={focusHref({ topic: "holdingHistory" })}
           className="text-blue-600 hover:underline dark:text-blue-400"
         >
-          Holding history
+          Holding History
         </Link>
         .
       </p>

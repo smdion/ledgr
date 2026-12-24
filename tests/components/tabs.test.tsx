@@ -65,7 +65,7 @@ const BEFORE: Record<TabsLook, [string, string, string, string]> = {
   chip: [
     "flex gap-1",
     "rounded-full px-3 py-1 text-sm transition-colors",
-    "bg-blue-600 text-white",
+    "bg-solid-accent text-on-solid",
     "bg-surface-elevated text-muted hover:bg-surface-strong",
   ],
 };

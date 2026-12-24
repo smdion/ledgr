@@ -9,16 +9,16 @@ import { gainLossTextColor, overUnderTextColor } from "@/lib/utils/colors";
 
 describe("gainLossTextColor — positive is good (green)", () => {
   it("positive → green, negative → red, zero → neutral", () => {
-    expect(gainLossTextColor(1200)).toBe("text-green-600");
-    expect(gainLossTextColor(-1200)).toBe("text-red-600");
+    expect(gainLossTextColor(1200)).toBe("text-green-700");
+    expect(gainLossTextColor(-1200)).toBe("text-red-700");
     expect(gainLossTextColor(0)).toBe("text-muted");
   });
 });
 
 describe("overUnderTextColor — over budget is bad (red), opposite polarity", () => {
   it("positive → red, negative → green, zero → neutral", () => {
-    expect(overUnderTextColor(50)).toBe("text-red-600");
-    expect(overUnderTextColor(-50)).toBe("text-green-600");
+    expect(overUnderTextColor(50)).toBe("text-red-700");
+    expect(overUnderTextColor(-50)).toBe("text-green-700");
     expect(overUnderTextColor(0)).toBe("text-muted");
   });
 
@@ -33,10 +33,10 @@ describe("a zero that reads as good or bad", () => {
   it("gainLossTextColor: good is `>= 0 ? green : red`, bad is `> 0 ? green : red`", () => {
     for (const n of [-5, 0, -0, 5, Number.NaN]) {
       expect(gainLossTextColor(n, "good")).toBe(
-        n >= 0 ? "text-green-600" : "text-red-600",
+        n >= 0 ? "text-green-700" : "text-red-700",
       );
       expect(gainLossTextColor(n, "bad")).toBe(
-        n > 0 ? "text-green-600" : "text-red-600",
+        n > 0 ? "text-green-700" : "text-red-700",
       );
     }
   });
@@ -44,10 +44,10 @@ describe("a zero that reads as good or bad", () => {
   it("overUnderTextColor: good is `> 0 ? red : green`, bad is `< 0 ? green : red`", () => {
     for (const n of [-5, 0, -0, 5, Number.NaN]) {
       expect(overUnderTextColor(n, "good")).toBe(
-        n > 0 ? "text-red-600" : "text-green-600",
+        n > 0 ? "text-red-700" : "text-green-700",
       );
       expect(overUnderTextColor(n, "bad")).toBe(
-        n < 0 ? "text-green-600" : "text-red-600",
+        n < 0 ? "text-green-700" : "text-red-700",
       );
     }
   });

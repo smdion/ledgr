@@ -197,7 +197,7 @@ export function DataBrowserContent() {
                   }}
                   className={`border-subtle flex w-full items-center justify-between border-b px-3 py-1.5 text-left text-sm transition-colors ${
                     selectedTable === t.tableName
-                      ? "bg-blue-50 font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
+                      ? "bg-blue-50 font-medium text-blue-700"
                       : "hover:bg-surface-elevated"
                   }`}
                 >

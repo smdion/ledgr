@@ -32,7 +32,7 @@ export function TabGroup({
         <HelpTip text={helpText} />
       </span>
       <SegmentedControl
-        look="tray-lg"
+        look="tray-md"
         ariaLabel={label}
         value={activeCategory}
         onChange={onCategoryChange}

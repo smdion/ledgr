@@ -6,7 +6,7 @@ const PILL =
   "text-label flex flex-1 items-center justify-center gap-1 rounded px-1.5 py-1 transition-colors";
 
 /** A sidebar utility control (theme, privacy): icon-only, or a pill filled
- *  blue while `pressed`. `pressed` is left off a control with no on state. */
+ *  with the solid accent while `pressed`. `pressed` is left off a control with no on state. */
 export function UtilityButton({
   shape,
   pressed,
@@ -25,7 +25,7 @@ export function UtilityButton({
   const className =
     shape === "icon"
       ? "text-faint hover:text-primary p-1 transition-colors"
-      : `${PILL} ${pressed ? "bg-blue-600 text-white" : "text-faint hover:text-primary hover:bg-surface-primary"}`;
+      : `${PILL} ${pressed ? "bg-solid-accent text-on-solid" : "text-faint hover:text-primary hover:bg-surface-primary"}`;
   return (
     <button
       type="button"

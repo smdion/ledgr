@@ -1,11 +1,12 @@
 /**
  * Enforces DESIGN.md's WCAG 1.4.11 floor: every dark-mode data-carrying
- * chart-line color in `chartLinePalette` must clear 3:1 against the dark
+ * chart-line color in `chartTheme` must clear 3:1 against the dark
  * card background (and, for simulationMedian, against the simulationBandMiddle@0.2 fill it
  * is drawn over). Without this the DESIGN.md rule is prose with no teeth.
  */
 import { describe, it, expect } from "vitest";
-import { chartLinePalette, CHART_COLORS } from "@/lib/utils/colors";
+import { CHART_COLORS } from "@/lib/utils/colors";
+import { chartTheme } from "@/lib/utils/chart-theme";
 
 const DARK_CARD = "#1e293b";
 
@@ -41,13 +42,26 @@ function over(fg: string, a: number, bg: string): string {
   );
 }
 
-describe("chartLinePalette — WCAG 1.4.11 (>=3:1 in dark mode)", () => {
-  const dark = chartLinePalette(true);
+describe("chartTheme — WCAG 1.4.11 (>=3:1 in dark mode)", () => {
+  const dark = chartTheme(true);
 
-  it.each([["netWorth"], ["perfBalance"], ["withdrawalFlow"]] as const)(
-    "%s clears 3:1 vs the dark card",
+  it.each([
+    ["netWorth"],
+    ["balanceLine"],
+    ["withdrawalFlow"],
+    ["gain"],
+    ["loss"],
+    ["axis"],
+  ] as const)("%s clears 3:1 vs the dark card", (key) => {
+    expect(contrast(dark[key], DARK_CARD)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each([["gain"], ["loss"], ["axis"]] as const)(
+    "%s clears 3:1 vs a white card in light mode",
     (key) => {
-      expect(contrast(dark[key], DARK_CARD)).toBeGreaterThanOrEqual(3);
+      expect(
+        contrast(chartTheme(false)[key], "#ffffff"),
+      ).toBeGreaterThanOrEqual(3);
     },
   );
 
@@ -63,9 +77,9 @@ describe("chartLinePalette — WCAG 1.4.11 (>=3:1 in dark mode)", () => {
   });
 
   it("light values are unchanged from the CHART_COLORS originals", () => {
-    const light = chartLinePalette(false);
+    const light = chartTheme(false);
     expect(light.netWorth).toBe(CHART_COLORS.netWorth);
-    expect(light.perfBalance).toBe(CHART_COLORS.perfBalance);
+    expect(light.balanceLine).toBe(CHART_COLORS.netWorth);
     expect(light.withdrawalFlow).toBe(CHART_COLORS.withdrawalFlow);
     expect(light.simulationMedian).toBe(CHART_COLORS.simulationMedian);
   });

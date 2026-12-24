@@ -21,11 +21,13 @@ export type CardGoalLine =
   /** A shortfall by the target date, or a date past the chosen years: a note. */
   | { kind: "note"; label: string };
 
+const GREEN_DOT = "bg-green-500";
+
 /** The dot beside each goal's name. */
 export const CARD_GOAL_DOT: Record<CardGoalLine["kind"], string> = {
-  planned: "bg-green-500",
-  none: "bg-green-500",
-  funded: "bg-green-500",
+  planned: GREEN_DOT,
+  none: GREEN_DOT,
+  funded: GREEN_DOT,
   overdrawn: "bg-red-500",
   needed: "bg-red-500",
   toGo: "bg-amber-500",

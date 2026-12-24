@@ -1,5 +1,5 @@
 /**
- * The asset mix reading is what Benchmarks' "Your mix vs your target" card shows (the card words
+ * The asset mix reading is what Benchmarks' "Your Mix vs Your Target" card shows (the card words
  * the overview's `mix`), and the asset_mix envelope carries its verdict, sentence and rows, with
  * the page's shares, targets and drift as they stand. A typed asset class name never goes out
  * inside Ledgr's own words.

@@ -155,7 +155,7 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
   if (callouts.length === 0) return null;
 
   return (
-    <Card title="Projection health">
+    <Card title="Projection Health">
       <div className="space-y-2">{callouts}</div>
       <StressTestPanel
         input={props.projectionInput}

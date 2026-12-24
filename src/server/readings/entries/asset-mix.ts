@@ -22,7 +22,7 @@ import type {
 import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
 import { ASSET_MIX_MEANINGS as M } from "@/server/readings/meanings/asset-mix";
 
-const SHOWN_ON = { page: "Benchmarks", card: "Your mix vs your target" };
+const SHOWN_ON = { page: "Benchmarks", card: "Your Mix vs Your Target" };
 const CARD = {
   page: ledgr(SHOWN_ON.page),
   card: ledgr(SHOWN_ON.card),
@@ -106,7 +106,7 @@ function missingOf(
       "Fund holdings",
       "notEntered",
       VERDICT_SAYS.noHoldings,
-      "What you hold now",
+      "What You Hold Now",
     );
   if (verdict === "noTarget" && age === null) return [NO_PRIMARY_PERSON];
   if (verdict === "noTarget")

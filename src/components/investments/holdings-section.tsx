@@ -51,7 +51,7 @@ import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts
 
 type OverviewAccount = Overview["accounts"][number];
 
-/** How "What you hold now" lists holdings; remembered per browser. */
+/** How "What You Hold Now" lists holdings; remembered per browser. */
 type HoldingsView = "account" | "fund";
 const VIEW_KEY = "ledgr:benchmarks-holdings-view";
 
@@ -297,7 +297,7 @@ function AllocationCard({ data }: { data: Overview }) {
   const [open, setOpen] = useState<CompositionBucket | null>(null);
   const funds = combineHoldings(data.accounts);
   return (
-    <Card title="Your mix vs your target">
+    <Card title="Your Mix vs Your Target">
       <p data-reading="assetMix" className="text-caption text-faint mb-3">
         What your funds hold, added up across accounts
         {hasTarget && data.age !== null
@@ -501,7 +501,7 @@ export function HoldingsSection() {
   if (!data) return null;
   if (data.accounts.length === 0)
     return (
-      <Card title="What you hold now">
+      <Card title="What You Hold Now">
         <p className="text-faint text-sm">
           No holdings reported yet. Connect SimpleFIN in{" "}
           <SettingsLink tab="integrations" section="simplefin" />; institutions
@@ -514,7 +514,7 @@ export function HoldingsSection() {
     <div className="space-y-4">
       <FocusTarget topic="holdings">
         <Card
-          title="What you hold now"
+          title="What You Hold Now"
           headerRight={
             <div className="flex rounded border text-xs" role="group">
               {(["account", "fund"] as const).map((v) => (
@@ -535,7 +535,7 @@ export function HoldingsSection() {
             open the account in <PortfolioAccountsLink />.
           </p>
           {!data.secConnected && (
-            <p className="mb-3 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+            <p className="mb-3 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
               Set up SEC fund facts in{" "}
               <SettingsLink
                 tab="integrations"

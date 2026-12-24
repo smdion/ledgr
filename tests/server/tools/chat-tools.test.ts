@@ -275,7 +275,7 @@ describe("the chat's tools", () => {
     ]);
     expect(payFigure("filingStatus")?.shownOn).toEqual({
       page: "Taxes this year",
-      card: "Filing status",
+      card: "Filing Status",
     });
     expect(payFigure("federalAndFicaTax")?.shownOn).toEqual({
       page: "Taxes this year",

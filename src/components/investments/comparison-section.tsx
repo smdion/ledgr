@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Benchmarks → "How you did vs the market": your yearly results next to
+ * Benchmarks → "How You Did vs the Market": your yearly results next to
  * the same money, on the same schedule, in each market index. Rough
  * comparison until holdings history makes a verdict possible.
  */
@@ -139,14 +139,14 @@ export function ComparisonSection() {
 
   if (isLoading || !data) {
     return (
-      <Card title="How you did vs the market">
+      <Card title="How You Did vs the Market">
         <p className="text-faint text-sm">Loading…</p>
       </Card>
     );
   }
   if (data.years.length === 0) {
     return (
-      <Card title="How you did vs the market">
+      <Card title="How You Did vs the Market">
         <p className="text-faint text-sm">
           Add yearly results on the Performance page to compare them with the
           market.
@@ -183,7 +183,7 @@ export function ComparisonSection() {
   const points = chartPoints(data.years, data.benchmarks);
 
   return (
-    <Card title="How you did vs the market">
+    <Card title="How You Did vs the Market">
       <div className="mb-3 flex flex-wrap gap-1">
         {starts.map((s) => (
           <button
@@ -247,7 +247,7 @@ export function ComparisonSection() {
       </div>
 
       {!data.pricesConnected && (
-        <div className="my-3 rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+        <div className="my-3 rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
           Connect Tiingo in{" "}
           <SettingsLink
             tab="integrations"

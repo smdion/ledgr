@@ -253,7 +253,7 @@ describe("plan_settings meets the reading contract", () => {
     expect(k["planSettings.budgetBuyingPower"]?.[0]).toMatchObject({
       value: expect.closeTo(0.78356, 4) as number,
       display: "78%",
-      shownOn: { page: "Recommendations", card: "What to do" },
+      shownOn: { page: "Recommendations", card: "What to Do" },
     });
     expect(k["planSettings.budgetBuyingPowerYear"]?.[0]).toMatchObject({
       value: 2056,
