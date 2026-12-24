@@ -1,5 +1,5 @@
-// Consolidated display label maps, one file per area.
-// Components import from here — never define local label maps.
+// The label maps every page can bundle, one file per area. A page's own tips live in their area's
+// file outside this index and are imported from it. Components never define local label maps.
 
 export * from "./pay";
 export * from "./contributions";

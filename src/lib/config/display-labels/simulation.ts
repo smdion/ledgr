@@ -2,7 +2,11 @@
 // panel don't bundle them.
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { formatPercent } from "@/lib/utils/percent";
-import { glidePathMixName, pickHasNoMixOfItsOwn } from "./glide-path-names";
+import {
+  glidePathMixName,
+  MONEY_GUY_PICK_SENTENCE,
+  pickHasNoMixOfItsOwn,
+} from "./glide-path-names";
 import {
   HISTORY_FIRST_YEAR,
   HISTORY_LAST_YEAR,
@@ -35,8 +39,7 @@ export const yourRateNote = (preset: SimulationPresetKey) =>
  *  plan settings show: today's, at the current age, not a rate for the whole plan. */
 export const GROWTH_RATE_TODAY = {
   label: "Growth rate today",
-  means:
-    "Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path, and moved to your growth rate table's level when the Simulation is centred on it. Money Guy grows at Money Guy's rates, with Balanced's swings. It changes as the glide path shifts with age. A typical run compounds below it, because yearly swings cost growth.",
+  means: `Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path, and moved to your growth rate table's level when the Simulation is centred on it. ${MONEY_GUY_PICK_SENTENCE} It changes as the glide path shifts with age. A typical run compounds below it, because yearly swings cost growth.`,
 } as const;
 /** The same label inside a sentence or under a figure. */
 export const growthRateToday = () => GROWTH_RATE_TODAY.label.toLowerCase();
@@ -122,7 +125,7 @@ export const glidePathDescription = (preset: SimulationPresetKey) =>
  *  its tip and the link to Custom's rows. */
 export const MIX_CHIP_LABELS = {
   mix: "Mix",
-  tip: "Your glide path: how your money is split among investments at each age. The Simulation draws each year's returns from it. Money Guy grows at Money Guy's rates, with Balanced's swings. The Fixed-return plan grows at your Growth rates.",
+  tip: `Your glide path: how your money is split among investments at each age. The Simulation draws each year's returns from it. ${MONEY_GUY_PICK_SENTENCE} The Fixed-return plan grows at your Growth rates.`,
   editCustom: "Edit Custom glide path",
   builtInEditedInSettings: "Built-in mixes are edited in Settings",
 } as const;

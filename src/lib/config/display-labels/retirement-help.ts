@@ -2,6 +2,7 @@
 // projection's panels.
 import { SS_TAX_TIER2_INCLUSION_RATE } from "@/lib/config/ss-tax";
 import { formatPercent } from "@/lib/utils/format";
+import { MONEY_GUY_PICK_SENTENCE } from "./glide-path-names";
 
 /** The Timeline section's tips. */
 export const TIMELINE_TIPS = {
@@ -41,8 +42,7 @@ export const WITHDRAWAL_SPLITS_TIP =
   "How a year's total withdrawal divides across accounts in Percentage mode. Values should sum to 100%. Only applies while Withdrawal Routing is set to Percentage.";
 
 /** The glide path section's tip. */
-export const GLIDE_PATH_TIP =
-  "The yearly growth rate the fixed-return plan assumes at each age: the growth rate table in Settings. The Simulation draws from the mix instead, unless Settings centres it on this table. Money Guy grows at Money Guy's rates, with Balanced's swings. Darker segments in the bar below mean a higher rate.";
+export const GLIDE_PATH_TIP = `The yearly growth rate the fixed-return plan assumes at each age: the growth rate table in Settings. The Simulation draws from the mix instead, unless Settings centres it on this table. ${MONEY_GUY_PICK_SENTENCE} Darker segments in the bar below mean a higher rate.`;
 
 /** The Income section's tips. */
 export const INCOME_TIPS = {

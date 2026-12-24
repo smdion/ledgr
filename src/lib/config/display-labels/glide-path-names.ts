@@ -12,6 +12,9 @@ export const SIMULATION_PRESET_LABELS = {
   custom: "Custom",
 } as const satisfies Record<SimulationPresetKey, string>;
 
+/** What the Money Guy pick grows at, as every glide-path tip says it. */
+export const MONEY_GUY_PICK_SENTENCE = `${SIMULATION_PRESET_LABELS.moneyGuy} grows at Money Guy's rates, with ${SIMULATION_PRESET_LABELS[GLIDE_PATH_PICKS.moneyGuy.mixFrom]}'s swings.`;
+
 /** A glide path by its name; a pick that takes another's mix names that one too. */
 export const glidePathName = (key: SimulationPresetKey) => {
   const { mixFrom } = GLIDE_PATH_PICKS[key];
