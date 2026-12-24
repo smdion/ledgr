@@ -443,11 +443,6 @@
       "count": 1
     }
   },
-  "src/app/(dashboard)/savings/savings-projections.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
-    }
-  },
   "src/app/(dashboard)/savings/use-pool-inputs.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -2566,6 +2561,11 @@
   "src/components/savings/projection-impact-bar.tsx": {
     "ratchet/no-raw-button": {
       "count": 2
+    }
+  },
+  "src/components/savings/savings-projections.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
     }
   },
   "src/components/savings/savings-trajectory-chart.tsx": {

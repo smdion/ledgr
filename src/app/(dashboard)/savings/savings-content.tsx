@@ -27,7 +27,10 @@ import { WarningBox } from "@/components/ui/warning-lines";
 import { AllocationActions } from "./allocation-actions";
 import { PaychecksAndGrowth } from "./paychecks-and-growth";
 import { ProjectionViewToggle } from "./projection-view-toggle";
-import { goalProjectionsOf, poolByYearOf } from "./savings-projections";
+import {
+  goalProjectionsOf,
+  poolByYearOf,
+} from "@/components/savings/savings-projections";
 import { useNewFund } from "./use-new-fund";
 import { usePoolInputs } from "./use-pool-inputs";
 import { BudgetCapacityBar } from "@/components/savings/budget-capacity-bar";
