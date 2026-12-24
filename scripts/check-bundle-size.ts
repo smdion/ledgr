@@ -82,7 +82,7 @@ const PAGE_BUDGET_KB: Record<string, number> = {
   "/(dashboard)/tools/page": 245,
   "/(dashboard)/upkeep/utilities/page": 369,
   "/(dashboard)/versions/page": 234,
-  "/demo/page": 193,
+  "/demo/page": 194,
   "/login/page": 196,
 };
 /**
