@@ -188,7 +188,8 @@ The rest of the conventions are in CONTRIBUTING.md § Coding Conventions.
   - `ratchet/no-hand-date-format`: `toLocaleDateString`/`toLocaleTimeString` → `formatDate`.
   - `ratchet/no-jsx-iife`: an IIFE in JSX → a named function or a view model.
   - `jsx-a11y/click-events-have-key-events`, `jsx-a11y/no-static-element-interactions`: a click with no keyboard path → `asButton`, `ExpandRowButton`, `SortableHeader` or `CellButton`.
-  - A skeleton returned on `isLoading || !data` (`tests/lint/violations.test.ts`, at zero) → `QueryBoundary`.
+  - `no-alert`: a browser `alert`, `confirm` or `prompt` → `confirm` from `ui/confirm-dialog`, or a toast.
+  - A skeleton returned or picked by a ternary on `isLoading || !data` (`tests/lint/violations.test.ts`) → `QueryBoundary`.
 - **Page budgets have a stated headroom (owner Q15).** `pnpm check:bundle` compares each page's gzipped bytes with its budget in `scripts/check-bundle-size.ts`. A budget is the page's size at the release + 2 KB, rounded up to a whole KB. It is re-set once per release, in one commit with the owner's OK (`pnpm check:bundle --rebase` prints the block). Between re-sets a raise needs the owner, except the owner's standing allowance of up to 10 KB per page per fix, with each raise reported. A landing that would pass a budget otherwise stops for the owner. [check: `pnpm check:bundle`, `pnpm check:ratchets`]
 - **Names are full words.** No abbreviation from CONTRIBUTING § Coding Conventions' set, plural included, outside the stored, response and external keys `scripts/abbreviation-carve-outs.json` lists; a query's name starts `get`, `list` or `compute`. Today's others are counted and only fall. [lint: `ratchet/no-abbreviation`; test: `tests/lint/procedure-verbs.test.ts`]
 - **The UI says the product's words:** "Simulation", never "MC" or "Monte Carlo"; a profile is "active", never pinned, overridden or customized. [lint: `ratchet/no-retired-ui-word`; test: `tests/lint/violations.test.ts`]

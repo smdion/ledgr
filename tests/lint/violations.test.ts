@@ -2182,7 +2182,16 @@ const HOOK_FOLDERS_KNOWN: string[] = [];
 
 /** Skeleton returns on missing data, per file: a failed query shows the
  *  skeleton forever. Each goes to QueryBoundary. */
-const SKELETON_RETURNS_KNOWN: Record<string, { count: number }> = {};
+const SKELETON_RETURNS_KNOWN: Record<string, { count: number }> = {
+  "src/components/retirement/sections/claiming-age-explorer.tsx": { count: 1 },
+  "src/components/retirement-projection/projection-card/chart-area.tsx": {
+    count: 1,
+  },
+  "src/components/retirement-projection/projection-card/table-area.tsx": {
+    count: 1,
+  },
+  "src/components/tax-optimization/roth-explorer.tsx": { count: 2 },
+};
 
 /** Client page.tsx files under app/(dashboard). */
 function clientPages(root: string): string[] {
@@ -2202,10 +2211,10 @@ function hookFolderFiles(root: string): string[] {
 }
 
 /**
- * `if (<missing>) return <…Skeleton…>;` per file: the test reads a loading
- * flag (`isLoading`, `isPending`) or a negation (`!data`), alone or in an
- * `||`, and the one statement returns JSX holding a `*Skeleton*` element.
- * A return through QueryBoundary is the fix, not a site.
+ * `if (<missing>) return <…Skeleton…>;` and `<missing> ? <…Skeleton…> : …`
+ * per file: the test reads a loading flag (`isLoading`, `isPending`) or a
+ * negation (`!data`), alone or in an `||`, and the one statement or the
+ * first branch holds a `*Skeleton*` element. QueryBoundary is the fix.
  */
 function skeletonReturns(file: string, text: string): number {
   const sf = ts.createSourceFile(
@@ -2257,6 +2266,13 @@ function skeletonReturns(file: string, text: string): number {
       )
         count += 1;
     }
+    if (
+      ts.isConditionalExpression(n) &&
+      missing(n.condition) &&
+      !boundary(n.whenTrue) &&
+      skeleton(n.whenTrue)
+    )
+      count += 1;
     ts.forEachChild(n, visit);
   };
   visit(sf);
@@ -2352,6 +2368,10 @@ describe("UI structure known lists (owner Q4, v0.10.4)", () => {
           "  if (q.isLoading) return <QueryBoundary query={q} fallback={<Skeleton />} />;",
           "  if (!q.data) return (<QueryBoundary query={q} fallback={<Skeleton />} />);",
           "  if (!q.data) return null;",
+          "  const a = q.isLoading ? <Skeleton /> : <p />;",
+          "  const b = q.isLoading ? <QueryBoundary query={q} fallback={<Skeleton />} /> : <p />;",
+          "  const c = q.error ? <Skeleton /> : <p />;",
+          "  const d = q.isLoading ? <p /> : <Skeleton />;",
           "  return <p />;",
           "}",
         ].join("\n"),
@@ -2361,7 +2381,7 @@ describe("UI structure known lists (owner Q4, v0.10.4)", () => {
         "src/components/x/hooks/use-x.ts",
       ]);
       expect(skeletonReturnsIn(root)).toEqual({
-        "src/components/x/view.tsx": 2,
+        "src/components/x/view.tsx": 3,
       });
       expect(knownListProblems("L", { a: 2, c: 1 }, { a: 1, b: 1 })).toEqual([
         "a: 2, 1 known in L",

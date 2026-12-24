@@ -849,6 +849,8 @@ export const ratchetConfig = [
       "ratchet/no-guarded-division": "error",
       "ratchet/no-abbreviation": "error",
       "ratchet/no-identity-predicate-import": "error",
+      // A browser alert, confirm or prompt → ConfirmDialog or a toast.
+      "no-alert": "error",
     },
   },
   {
