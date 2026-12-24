@@ -11,7 +11,7 @@
  * W-2 instructions (wages count in the year they're paid: a bonus paid
  * with the last check before the job ends is that job's pay this year).
  */
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { payCalendarDayOf } from "@/lib/utils/date";
 import { cents } from "../../fixtures/answer-key";
 import { deduction, job } from "../fixtures/paycheck-answer-key";
@@ -36,6 +36,54 @@ describe("answer key: the wage base on FICA wages", () => {
       }),
     ).bonusEstimate;
     cents(b.bonusFica, 300);
+  });
+});
+
+describe("answer key: a job paying part of the year over the wage base", () => {
+  // Single 2026, no deductions, $240,000 paid monthly ($20,000 a check).
+  // Worksheet 1A: 240,000 − 8,600 = 231,400; Single row 209,275:
+  // 41,024 + 32% × 22,125 = 48,104 ÷ 12 = 4,008.67 a check. Six checks
+  // this year are $120,000 from this employer: under the $184,500 base
+  // (IRC 3121(a)(1)) and the $200,000 line (IRC 3102(f)). So every
+  // check: SS 6.2% × 20,000 = 1,240.00; Medicare 1.45% × 20,000 =
+  // 290.00; take-home 20,000 − 4,008.67 − 1,240 − 290 = 14,461.33.
+  const monthly = (c: { bonus?: number } = {}) =>
+    job({ salary: 240_000, period: "monthly", ...c });
+  const perCheck = (p: ReturnType<typeof calculatePaycheck>) => ({
+    ficaSS: p.ficaSS,
+    ficaMedicare: p.ficaMedicare,
+    netPay: p.netPay,
+  });
+  const expected = { ficaSS: 1_240, ficaMedicare: 290, netPay: 14_461.33 };
+
+  it("paycheck/PAY13-W8 [PAY-13] a job from July 1 pays full Social Security on each of its six checks", () => {
+    const p = calculatePaycheck({
+      ...monthly(),
+      startDate: new Date("2026-07-01"),
+    });
+    cents(perCheck(p), expected);
+    expect(p.warnings).toEqual([]);
+  });
+
+  it("paycheck/PAY13-W8:ended [PAY-10] a job ending June 30 pays full Social Security on each of its six checks", () => {
+    // Checks January 2 through June 2: six of $20,000, the same $120,000.
+    const p = calculatePaycheck({
+      ...monthly(),
+      endDate: payCalendarDayOf("2026-06-30"),
+    });
+    cents(perCheck(p), expected);
+  });
+
+  it("paycheck/PAY16-W8 [PAY-16] the bonus's Social Security room is the wage base less this job's own checks", () => {
+    // From July 1 with an undated $30,000 bonus (after the regular
+    // checks): room 184,500 − 120,000 = 64,500, so SS 6.2% × 30,000 =
+    // 1,860.00; Medicare 1.45% × 30,000 = 435.00; wages 150,000 stay
+    // under 200,000, so no surtax. FICA 2,295.00.
+    const p = calculatePaycheck({
+      ...monthly({ bonus: 30_000 }),
+      startDate: new Date("2026-07-01"),
+    });
+    cents(p.bonusEstimate.bonusFica, 2_295);
   });
 });
 
