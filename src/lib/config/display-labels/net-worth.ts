@@ -28,7 +28,7 @@ export const NET_WORTH_METRICS_TIPS = {
   wealthScore:
     "Wealth Score = net worth as % of lifetime earnings. AAW Score = net worth ÷ the Money Guy wealth formula (age × gross income ÷ (10 + years until 40)): 2.0+ = PAW, 0.5 or less = UAW, average in between.",
   marketVsCost:
-    "Market value uses current prices; cost basis uses what you originally paid. The difference is unrealized gains.",
+    "The two views differ only in the home. Market value counts its estimated value. Cost basis counts its purchase price plus improvements.",
 };
 
 /** The assets and liabilities cards' tips. */

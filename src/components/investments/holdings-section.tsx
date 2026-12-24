@@ -388,7 +388,7 @@ function AllocationCard({ data }: { data: Overview }) {
                     key={b}
                     className="hover:text-primary mr-2 underline"
                     disabled={link.isPending}
-                    title={`Projections use ${c.className}'s return and risk for everything counted in it.`}
+                    title={`The Simulation grows everything counted in it at ${c.className}'s rate and swings.`}
                     onClick={() =>
                       link.mutate({ bucket: b, assetClassId: null })
                     }

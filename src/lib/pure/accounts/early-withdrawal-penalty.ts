@@ -11,8 +11,8 @@ import type { EligibilityReason } from "@/lib/config/eligibility-reason";
 import {
   getAccountTypeConfig,
   isTaxFreeBucket,
-  nonMedicalPenaltyRate,
 } from "@/lib/config/account-types";
+import { earlyWithdrawalPenaltyRate } from "@/lib/config/early-withdrawal-penalty-rate";
 import type {
   ConversionTaken,
   PenalizedDraw,
@@ -22,7 +22,6 @@ import {
   proRataBasisShare,
   recapturedConversions,
 } from "@/lib/pure/accounts/roth-basis-tracking";
-import { EARLY_WITHDRAWAL_PENALTY_RATE } from "@/lib/constants";
 import { roundToCents } from "@/lib/utils/math";
 
 type EarlyWithdrawalPenalty = {
@@ -115,9 +114,7 @@ export function computeEarlyWithdrawalPenalty(input: {
     if (withdrawn <= 0) continue;
     const penalized = penalizedDraw(accountExposure, withdrawn)?.amount;
     if (penalized == null) continue;
-    const rate =
-      nonMedicalPenaltyRate(accountExposure.category) ??
-      EARLY_WITHDRAWAL_PENALTY_RATE;
+    const rate = earlyWithdrawalPenaltyRate(accountExposure.category);
     const cost = roundToCents(penalized * rate);
     byKey.set(key, {
       penalizedAmount: penalized,

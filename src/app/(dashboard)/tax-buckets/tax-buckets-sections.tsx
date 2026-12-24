@@ -145,6 +145,7 @@ export function TaxBucketKpis({
   householdTotal,
   view,
 }: TaxBucketKpisProps) {
+  const when = view === "now" ? "today" : "at retirement";
   return (
     <>
       {/* Hero KPIs (Retirement page card style), shown only once entries exist
@@ -164,9 +165,7 @@ export function TaxBucketKpis({
               view === "now" ? "Accessible now" : "Accessible at retirement"
             }
             tooltip={[
-              view === "now"
-                ? "Sum of every slice that's penalty-free today across the household — not necessarily tax-free, just not subject to the 10% early-withdrawal penalty."
-                : "Sum of every slice that's projected to be penalty-free at your household's retirement transition — not necessarily tax-free, just not subject to the 10% early-withdrawal penalty.",
+              `Money you can take out ${when} with no early-withdrawal penalty. Tax can still apply. A conversion still in its 5 years locks the money behind it.`,
             ]}
           >
             <div className="text-xl font-bold text-green-600 tabular-nums">
@@ -176,9 +175,7 @@ export function TaxBucketKpis({
           <KpiCard
             label="Locked"
             tooltip={[
-              view === "now"
-                ? "Sum of every slice that would incur the 10% early-withdrawal penalty today."
-                : "Sum of every slice that would still incur the 10% early-withdrawal penalty at your household's retirement transition.",
+              `Money an early withdrawal ${when} would pay a penalty on. Each account below shows its own rate.`,
             ]}
           >
             <div className="text-xl font-bold text-amber-600 tabular-nums">

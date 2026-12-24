@@ -116,7 +116,7 @@ export function AssetsContent() {
           title={
             <>
               Non-Portfolio Assets{" "}
-              <HelpTip text="Sum of cash, house equity, and other assets (excludes portfolio — see Net Worth)" />
+              <HelpTip text="Cash, home value and other assets, before the mortgage. Investment accounts are on Net Worth." />
             </>
           }
         >
@@ -267,10 +267,16 @@ export function AssetsContent() {
                   −{formatCurrency(current.mortgageBalance)}
                 </span>
               </div>
+              <div className="text-faint flex items-center justify-between py-1 text-xs">
+                <span>Equity</span>
+                <span className="text-secondary font-medium">
+                  {formatCurrency(current.houseEquity)}
+                </span>
+              </div>
               {current.homeImprovements > 0 && (
-                <div className="border-subtle flex items-center justify-between border-b py-1.5">
+                <div className="border-subtle flex items-center justify-between border-t py-1.5">
                   <span className="text-muted">
-                    Home Improvements
+                    Home Improvements (not in Equity)
                     <ExternalLink href="/house" label="Manage on House page" />
                   </span>
                   <span className="font-medium">
@@ -278,12 +284,6 @@ export function AssetsContent() {
                   </span>
                 </div>
               )}
-              <div className="text-faint flex items-center justify-between py-1 text-xs">
-                <span>Equity</span>
-                <span className="text-secondary font-medium">
-                  {formatCurrency(current.houseEquity)}
-                </span>
-              </div>
             </div>
           )}
 
@@ -419,7 +419,7 @@ export function AssetsContent() {
 
           {/* Grand total */}
           <div className="border-strong flex items-center justify-between border-t-2 py-2 font-semibold">
-            <span>Non-Portfolio Assets</span>
+            <span>Non-Portfolio Assets (before mortgage)</span>
             <span>{formatCurrency(current.totalAssets)}</span>
           </div>
         </div>
