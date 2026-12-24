@@ -15,7 +15,7 @@ import {
   Legend,
 } from "recharts";
 import { ChartFrame } from "@/components/charts/chart-frame";
-import { CHART_COLORS, chartLinePalette } from "@/lib/utils/colors";
+import { chartTheme } from "@/lib/utils/chart-theme";
 import { useTheme } from "@/lib/hooks/use-theme";
 import { CHART_FONT } from "@/components/charts/chart-defaults";
 import { WEALTH_FORMULA_MULTIPLIER } from "@/lib/constants";
@@ -45,10 +45,7 @@ export function JourneyToAbundanceChart({
   primaryBirthYear: number;
   xAxisMode?: ChartXAxisMode;
 }) {
-  const c = {
-    ...CHART_COLORS,
-    ...chartLinePalette(useTheme().resolvedTheme === "dark"),
-  };
+  const c = chartTheme(useTheme().resolvedTheme === "dark");
   const chartData = useMemo(() => {
     return history.map((h) => {
       const displayAge = h.year - primaryBirthYear; // X-axis: primary person's age
@@ -90,10 +87,10 @@ export function JourneyToAbundanceChart({
           data={chartData}
           margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.mcGrid} />
+          <CartesianGrid strokeDasharray="3 3" stroke={c.grid} />
           <XAxis
             dataKey={xAxisMode === "year" ? "year" : "age"}
-            tick={{ fontSize: CHART_FONT.xTick, fill: CHART_COLORS.mcAxis }}
+            tick={{ fontSize: CHART_FONT.xTick, fill: c.axis }}
             label={
               xAxisMode === "age"
                 ? {
@@ -106,7 +103,7 @@ export function JourneyToAbundanceChart({
             }
           />
           <YAxis
-            tick={{ fontSize: CHART_FONT.tick, fill: CHART_COLORS.mcAxis }}
+            tick={{ fontSize: CHART_FONT.tick, fill: c.axis }}
             tickFormatter={compactCurrency}
             width={65}
           />
@@ -132,7 +129,7 @@ export function JourneyToAbundanceChart({
               type="monotone"
               dataKey="avgWealth"
               name="Avg Wealth"
-              stroke={CHART_COLORS.avgWealth}
+              stroke={c.avgWealth}
               strokeWidth={2}
               strokeDasharray="8 4"
               dot={false}
@@ -143,7 +140,7 @@ export function JourneyToAbundanceChart({
               type="monotone"
               dataKey="prodigiousWealth"
               name="Prodigious Wealth"
-              stroke={CHART_COLORS.prodigiousWealth}
+              stroke={c.prodigiousWealth}
               strokeWidth={2}
               strokeDasharray="8 4"
               dot={false}
@@ -153,7 +150,7 @@ export function JourneyToAbundanceChart({
             type="monotone"
             dataKey="portfolio"
             name="Portfolio"
-            stroke={CHART_COLORS.portfolio}
+            stroke={c.portfolio}
             strokeWidth={2}
             dot={{ r: 3 }}
           />

@@ -100,6 +100,7 @@
    * both modes, since the palette remap lightens -600 shades in dark. */
   --color-solid-accent: var(--solid-accent);
   --color-solid-accent-hover: var(--solid-accent-hover);
+  --color-solid-accent-deep: var(--solid-accent-deep);
   --color-solid-danger: var(--solid-danger);
   --color-solid-danger-hover: var(--solid-danger-hover);
   --color-solid-warning: var(--solid-warning);
@@ -288,6 +289,7 @@
   /* ── Solid fills (not overridden in .dark: on-solid passes 4.5:1 on each) ── */
   --solid-accent: #2563eb; /* blue-600, 5.17:1 */
   --solid-accent-hover: #1d4ed8;
+  --solid-accent-deep: #4338ca; /* indigo-700, a gradient's far end */
   --solid-danger: #dc2626; /* red-600, 4.83:1 */
   --solid-danger-hover: #b91c1c;
   --solid-warning: #b45309; /* amber-700, 5.02:1 */

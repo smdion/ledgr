@@ -90,7 +90,7 @@
     "src/components/performance/year-row.tsx": 713,
     "src/components/portfolio/account-live-data.tsx": 343,
     "src/components/portfolio/new-snapshot-form.tsx": 672,
-    "src/components/portfolio/portfolio-chart.tsx": 457,
+    "src/components/portfolio/portfolio-chart.tsx": 451,
     "src/components/profiles/contribution/contribution-profile-manager.tsx": 154,
     "src/components/profiles/contribution/inline-account-cells.tsx": 228,
     "src/components/profiles/contribution/inline-deduction-cells.tsx": 173,
@@ -159,7 +159,7 @@
     "src/components/retirement-projection/projection-card/slide-panels.tsx": 120,
     "src/components/retirement-projection/projection-card/table-area.tsx": 36,
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
-    "src/components/retirement-projection/projection-chart.tsx": 680,
+    "src/components/retirement-projection/projection-chart.tsx": 673,
     "src/components/retirement-projection/projection-display.ts": 56,
     "src/components/retirement-projection/projection-hero-kpis.tsx": 301,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 304,
@@ -179,8 +179,8 @@
     "src/components/retirement-projection/simulation/mc-simulation-types.ts": 29,
     "src/components/retirement-projection/simulation/projection-mc-results.tsx": 83,
     "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 103,
-    "src/components/retirement-projection/spending-stability-chart.tsx": 459,
-    "src/components/retirement-projection/strategy-analyzer.tsx": 156,
+    "src/components/retirement-projection/spending-stability-chart.tsx": 456,
+    "src/components/retirement-projection/strategy-analyzer.tsx": 130,
     "src/components/retirement-projection/table/account-notes.ts": 200,
     "src/components/retirement-projection/table/bucket-slots.ts": 79,
     "src/components/retirement-projection/table/lump-sums.ts": 32,
@@ -358,7 +358,7 @@
     "src/lib/pure/sync/budget-preview.ts": 354,
     "src/lib/simplefin/client.ts": 460,
     "src/lib/tax-data/validate.ts": 393,
-    "src/lib/utils/colors.ts": 375,
+    "src/lib/utils/colors.ts": 337,
     "src/server/data/budget-profiles.ts": 37,
     "src/server/data/investments.ts": 630,
     "src/server/data/jobs.ts": 17,
@@ -694,7 +694,7 @@
       "NewSnapshotForm": 551
     },
     "src/components/portfolio/portfolio-chart.tsx": {
-      "PortfolioChart": 256
+      "PortfolioChart": 253
     },
     "src/components/portfolio/portfolio-quick-look-stats.ts": {
       "derivePortfolioQuickLookStats": 265
@@ -729,7 +729,7 @@
       "OverridesPanel.renderFields": 166
     },
     "src/components/retirement-projection/projection-chart.tsx": {
-      "ProjectionChart": 624
+      "ProjectionChart": 621
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
       "ProjectionHeroKpis": 275
@@ -738,7 +738,7 @@
       "ReportAssumptionsSummary": 243
     },
     "src/components/retirement-projection/spending-stability-chart.tsx": {
-      "SpendingStabilityChart": 415
+      "SpendingStabilityChart": 412
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
       "AccumulationRow": 554

@@ -185,7 +185,7 @@ Helpers: `taxTypeTextColor()`, `taxTypeLabel()` (reads `TAX_TYPE_LABELS` in `lib
 
 - Account types and tax treatments use distinct hue families — no overlap
 - Generic UI badges (BG, PC, etc.) use indigo or gray to avoid collision
-- **Contrast floor (WCAG 1.4.11):** a data-carrying chart stroke or its legend swatch must clear 3:1 against the card background (and against any fill it's drawn over) in **both** themes. A single `CHART_COLORS` hex often can't — see `chartLinePalette(dark)` in `colors.ts` for the theme-aware escape hatch (mirrors `trajectoryChartPalette`). Decorative reference/zero lines are exempt.
+- **Contrast floor (WCAG 1.4.11):** a data-carrying chart stroke or its legend swatch must clear 3:1 against the card background (and against any fill it's drawn over) in **both** themes. A single `CHART_COLORS` hex often can't. A chart reads its colours from `chartTheme(dark)` (`lib/utils/chart-theme.ts`). These still read `CHART_COLORS` until they move: the glide path, withdrawal comparison, benchmark comparison, utilities cost trend, fund mini-chart and pie charts, and `chart-defaults.tsx`'s grid and axis props. It is `CHART_COLORS` with each line's dark shade and gain and loss (-600, remapped in dark). Its axis is text-muted, its grid surface-strong and its tooltip surface-elevated. Decorative reference/zero lines are exempt.
 - **Charts render in `ChartFrame`** (`components/charts/chart-frame.tsx`; `ratchet/no-raw-chart-container` counts a `ResponsiveContainer` anywhere else). It keeps Recharts' keyboard layer on, names the chart `role="img"` and points `aria-describedby` at an sr-only summary, which the chart's pure `<chart>.summary.ts` builds only from values the chart plots, formatted as its tooltip shows them: never a figure it doesn't show. A hand-drawn chart (no Recharts) sets `role="img"` itself and points at the same sr-only `ChartSummaryText`.
 - Account type colors are derived from `ACCOUNT_TYPE_CONFIG` — a `colors` block wires a new account type into `colors.ts` helpers, and its `chartHex` into `CATEGORY_CHART_HEX`, which adds only ESPP and pension
 - **Account scope:** "All accounts" = every account from the latest balance snapshot. "Retirement accounts" = only accounts with `parentCategory = 'Retirement'`. Retirement ⊂ all accounts (§ Account Categories: "Portfolio money" is the other part).
@@ -1373,7 +1373,7 @@ Every text token passes WCAG AA (4.5:1) on `surface-primary` in both modes. `tex
 | `bg-solid-warning` | amber-700 #b45309 | Display-zone pills, a warning confirm, banners |
 | `bg-solid-success` | green-700 #15803d | A filled success control                       |
 
-Each has a `-hover` shade one step darker. A new filled control never pairs `text-white` with a palette shade. The older `bg-<hue>-600 text-white` sites move to these tokens page by page.
+Each has a `-hover` shade one step darker. `solid-accent-deep` (indigo-700 #4338ca) is the far end of the Net Worth hero's gradient. A new filled control never pairs `text-white` with a palette shade. The older `bg-<hue>-600 text-white` sites move to these tokens page by page.
 
 **Status colors** — sourced from `STATUS_COLORS` in `lib/utils/colors.ts`
 (one literal-Record lookup, not hardcoded per call site). Amber uses

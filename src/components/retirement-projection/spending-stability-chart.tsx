@@ -38,15 +38,12 @@ import {
 import { CHART_FONT } from "@/components/charts/chart-defaults";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { stabilitySummary } from "./spending-stability-chart.summary";
-import { CHART_COLORS, chartLinePalette } from "@/lib/utils/colors";
+import { chartTheme } from "@/lib/utils/chart-theme";
 import { useTheme } from "@/lib/hooks/use-theme";
 import type { ProjectionState } from "./projection-table-types";
 
 export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
-  const c = {
-    ...CHART_COLORS,
-    ...chartLinePalette(useTheme().resolvedTheme === "dark"),
-  };
+  const c = chartTheme(useTheme().resolvedTheme === "dark");
   const {
     result,
     engineSettings,
@@ -308,13 +305,13 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
           <ReferenceLine
             yAxisId="left"
             y={STABILITY_FLOOR_POINTS}
-            stroke={CHART_COLORS.stabilityFloorLine}
+            stroke={c.stabilityFloorLine}
             strokeDasharray="6 3"
             strokeWidth={1.5}
             label={{
               value: `${STABILITY_FLOOR} Floor`,
               position: "right",
-              fill: CHART_COLORS.stabilityFloorLine,
+              fill: c.stabilityFloorLine,
               fontSize: CHART_FONT.tiny,
             }}
           />
@@ -355,7 +352,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
                 type="monotone"
                 dataKey="mc_5_10"
                 stackId="mc"
-                fill={CHART_COLORS.simulationBandOuter}
+                fill={c.simulationBandOuter}
                 fillOpacity={0.4}
                 stroke="none"
                 isAnimationActive={false}
@@ -366,7 +363,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
                 type="monotone"
                 dataKey="mc_10_25"
                 stackId="mc"
-                fill={CHART_COLORS.simulationBandInner}
+                fill={c.simulationBandInner}
                 fillOpacity={0.35}
                 stroke="none"
                 isAnimationActive={false}
@@ -378,7 +375,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
                 dataKey="mc_25_75"
                 stackId="mc"
                 name="Confidence band"
-                fill={CHART_COLORS.simulationBandMiddle}
+                fill={c.simulationBandMiddle}
                 fillOpacity={0.2}
                 stroke="none"
                 isAnimationActive={false}
@@ -388,7 +385,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
                 type="monotone"
                 dataKey="mc_75_90"
                 stackId="mc"
-                fill={CHART_COLORS.simulationBandInner}
+                fill={c.simulationBandInner}
                 fillOpacity={0.35}
                 stroke="none"
                 isAnimationActive={false}
@@ -399,7 +396,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
                 type="monotone"
                 dataKey="mc_90_95"
                 stackId="mc"
-                fill={CHART_COLORS.simulationBandOuter}
+                fill={c.simulationBandOuter}
                 fillOpacity={0.4}
                 stroke="none"
                 isAnimationActive={false}
@@ -415,7 +412,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
               dataKey="ratio"
               stackId="det"
               name="vs Budget"
-              fill={CHART_COLORS.spendingRatioBar}
+              fill={c.spendingRatioBar}
               fillOpacity={0.85}
               isAnimationActive={false}
               radius={[2, 2, 0, 0]}
@@ -446,7 +443,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
               type="monotone"
               dataKey="mc_breach"
               name="Breached floor"
-              stroke={CHART_COLORS.perfBrokerage}
+              stroke={c.perfBrokerage}
               strokeWidth={1.5}
               dot={false}
               isAnimationActive={false}
