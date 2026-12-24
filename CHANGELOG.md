@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.11
 
-## [0.11.4] - 2026-12-21
+## [0.11.4] - 2026-12-24
 
 v0.11.4 adds one window that closes a year, and keeps last year on Historical until you close it. It also corrects figures on Contributions, Budget, Savings, Relocation, Net Worth, House and Retirement. The Simulation's returns and correlations now come from market history, 1961 to 2026. Your plan's inflation goes on top of each return. Most success rates rise. Each Retirement Profile can pick Vanguard's forecast instead. **It upgrades from v0.11.3 only.** If you run an older version, start v0.11.3 once first. Read Upgrading, just below, before you update.
 
@@ -47,6 +47,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 
 ### Security
 
+- **The charts' helper library is now es-toolkit 1.54.0, which fixes GHSA-mc5p-3gj7-h877 (high).** Ledgr never calls the affected part (`template`), so no install was exposed.
 - **A typo in the Admin group can't lock every Authentik admin out.** An admin signed in through Authentik can only pick a group they are in. Restoring a backup follows the same rule. It keeps today's group names if the backup's Admin group fails it.
 
 ### Changed figures
