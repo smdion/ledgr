@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 /**
  * A collapsible block of explanatory prose — Help and the methodology /
@@ -10,12 +10,10 @@ import { ChevronRight, type LucideIcon } from "lucide-react";
  */
 export function ProseSection({
   title,
-  icon: Icon,
   defaultOpen = false,
   children,
 }: {
   title: string;
-  icon?: LucideIcon;
   defaultOpen?: boolean;
   children: ReactNode;
 }) {
@@ -28,7 +26,6 @@ export function ProseSection({
         aria-expanded={open}
         className="bg-surface-sunken text-secondary hover:bg-surface-elevated flex w-full items-center gap-3 px-4 py-3 text-sm font-medium transition-colors"
       >
-        {Icon && <Icon className="h-4 w-4 shrink-0 text-blue-500" />}
         <span className="flex-1 text-left">{title}</span>
         <ChevronRight
           className={`text-faint h-4 w-4 shrink-0 transition-transform duration-150 ${open ? "rotate-90" : ""}`}
