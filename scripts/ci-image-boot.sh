@@ -11,7 +11,8 @@
 #      onboarding wizard to Done, then signs in again in a new browser
 #      (tests/e2e/first-run.spec.ts; no DEMO_ONLY, no Authentik);
 #   5. on SQLite, signed in as that admin, the specs DEMO_ONLY skips
-#      (Playwright's non-demo project: the sign-in page, integrations).
+#      (Playwright's non-demo project: the sign-in page, a signed-in
+#      page's script policy, integrations).
 #
 # Usage: bash scripts/ci-image-boot.sh   (writes ./.env, removes it on exit)
 # Steps 4-5 need Playwright's Chromium (`npx playwright install chromium`);
@@ -162,8 +163,8 @@ check_non_demo() {
   PLAYWRIGHT_BASE_URL="http://localhost:3000" \
     pnpm exec playwright test --project=non-demo --reporter=line \
     --output "test-results/non-demo-$current_project" ||
-    fail "$current_file: the non-demo specs (sign-in, integrations) failed (Playwright output above)."
-  echo "$current_file: sign-in page and integrations as the admin: ok"
+    fail "$current_file: the non-demo specs (sign-in, signed-in page policy, integrations) failed (Playwright output above)."
+  echo "$current_file: sign-in page, signed-in page policy and integrations as the admin: ok"
 }
 
 boot() {

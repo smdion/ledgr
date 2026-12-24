@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { signInAsBootAdmin } from "./boot-admin";
 import { expectStrictPolicyOn } from "./content-security-policy";
 
 /**
@@ -10,11 +11,9 @@ import { expectStrictPolicyOn } from "./content-security-policy";
  * harness auto-injects a session so users never hit /login — this spec
  * hits the route directly to regression-guard the form itself.
  *
- * The credentials-sign-in roundtrip is tested via invalid credentials
- * so it's deterministic: we don't need a real user record, just assert
- * that the form + error display behave correctly when signIn returns
- * an error. Real-credentials success is covered implicitly by dev mode
- * on every other e2e (they all start logged in).
+ * A wrong password shows the form's error. A real sign-in uses BOOT_ADMIN
+ * (boot-admin.ts), whom first-run creates, and checks a signed-in page's
+ * script policy.
  *
  * Skipped in DEMO_ONLY mode: CI's E2E job runs with DEMO_ONLY=true, which
  * auto-injects `demoOnlySession` at the tRPC layer, so the /login route is
@@ -68,6 +67,16 @@ test.describe("Auth journey (M18)", () => {
     page,
   }) => {
     await expectStrictPolicyOn(page, "/login");
+  });
+
+  // Production's path: a signed-in page goes through NextAuth's wrapper,
+  // which copies the proxy's response. DEMO_ONLY never reaches it.
+  test("a signed-in page runs every script under the nonce policy", async ({
+    page,
+  }) => {
+    await signInAsBootAdmin(page);
+    await expectStrictPolicyOn(page, "/settings");
+    await expect(page).toHaveURL(/\/settings$/);
   });
 
   // The real NextAuth proxy wrapper: a page request with no session is sent

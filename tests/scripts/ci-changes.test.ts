@@ -86,6 +86,21 @@ describe("ci-changes.sh", () => {
     ]);
   });
 
+  it("on main, tests the image when the signed-in page policy's code changed", () => {
+    for (const file of [
+      "src/proxy.ts",
+      "src/server/auth.config.ts",
+      "tests/e2e/content-security-policy.ts",
+    ]) {
+      const green = commit("src/app/h.tsx");
+      commit(file);
+      expect(run("push", "refs/heads/main", [green])).toEqual([
+        "code=true",
+        "image=true",
+      ]);
+    }
+  });
+
   it("compares with the green ancestor, not the cancelled push before", () => {
     const green = commit("src/app/c.tsx");
     commit("pnpm-lock.yaml"); // its run was cancelled: never green
