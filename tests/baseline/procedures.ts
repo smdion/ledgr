@@ -205,6 +205,12 @@ export const PROCEDURES: BaselineProcedure[] = [
     variant: "year-adjustments",
     input: relocationWithAdjustments,
   },
+  // The FI projection's large-purchases inputs, its 2028 move year included.
+  {
+    path: "projection.computeRelocationAnalysis",
+    variant: "large-purchases",
+    input: (ctx) => ({ ...relocationWithPurchases(ctx), moveYear: 2028 }),
+  },
   { path: "retirement.retirementProfilePeople.list" },
   { path: "retirement.retirementSettings.list" },
   { path: "retirement.retirementSalaryOverrides.list" },
