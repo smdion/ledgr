@@ -267,7 +267,7 @@ IRA (Vanguard)                                    $260,000.00
     Bob — Roth                                     $170,000.00
 ```
 
-**Data flow**: The `getSnapshots` router query LEFT JOINs `performanceAccounts` and `people` to return `perfAccountType`, `perfOwnerPersonId`, `ownerName`, and `subType` per portfolio row. Each row also carries `trackedAccountName`, its account's name as every page shows it (`loadTrackedAccountNames`, built from its parts' owners). Grouping logic lives in the component (`groupByPerformanceAccount()` for history, `groupFormRows()` for the new snapshot form).
+**Data flow**: The `netWorth.listSnapshots` query LEFT JOINs `performanceAccounts` and `people` to return `perfAccountType`, `perfOwnerPersonId`, `ownerName`, and `subType` per portfolio row. Each row also carries `trackedAccountName`, its account's name as every page shows it (`loadTrackedAccountNames`, built from its parts' owners). Grouping logic lives in the component (`groupByPerformanceAccount()` for history, `groupFormRows()` for the new snapshot form).
 
 ### Current Year vs Finalized Years
 
@@ -441,9 +441,28 @@ The **target mix** is the active Retirement Profile's glide path: the one mix by
 
 ## Household annual income and tax
 
-This year's income figures come from one model: `computeAnnualEarnings()` (`lib/pure/household/household-income.ts`), built from each person's paycheck result — salary plus the **resolved** bonus (the set bonus if one is set for this year, else the formula), pre-tax money (pre-tax payroll contributions on regular checks and — for accounts set to `fromBonus` — on bonus checks, `annualContributionWithBonus`'s rule, plus pre-tax deductions) and FICA wages (gross less Section 125 deductions and payroll contributions to an account type with `payrollFicaExempt` — HSA — within its yearly cap: the IRS limit less employer money (`payrollFicaExemptCap`), one cap shared across a person's rows of the same account type (`shareFicaExemptCaps`), age at Dec 31 from `ficaCapContext`; only pre-tax rows count). A job counts only the checks it pays inside the year: the current job from its start date (none before it — `periodsBeforeStart`; a bonus dated before the start isn't its), plus any job that ended this year, from its own Salary Profile entry through its end date; the paycheck summary sums a person's jobs (`jobPaycheckSetup` builds each one's paycheck the same way). A person whose year starts with the current job and no earlier job counted gets `yearPayNote` (the Taxes page says pay before the start isn't counted). The IRS-limit caps size this tax year's checks at every job held in it (`capForRequest`), and a save is refused when it is over in that or a year at the jobs held now (`capForSaveCheck`). The paycheck router returns it per person and as `householdIncome`; the annual tax, the Income card, Living Costs and MAGI all read it. A job's bonus can go to extra spending instead of the budget (Salary Profile entry `bonusDestination`): Living Costs then shows its take-home (`bonusSpendingNet`) as its own bar.
+This year's income figures come from one model: `computeAnnualEarnings()` (`lib/pure/household/household-income.ts`), built from each person's paycheck result. It holds three figures:
 
-`calculateHouseholdTax()` figures the year's liability for this year's tax-return filing status (`lib/pure/tax/filing-status.ts`: the household setting `tax_filing_status`, else the active Retirement Profile's; a W-4 never stands in — `thisYearFilingStatus` in `server/services/tax/filing-status.ts`, which the IRS-limit caps, the Roth IRA phase-out and the engine's year-0 caps share; retirement years use the profile's status, or this year's when the profile is set to Auto (`filing_status` null); nothing known → Single, and a recommendation asks): federal on the combined income with one standard deduction; Social Security per person on FICA wages, capped at the wage base; Medicare per person; and the 0.9% Additional Medicare Tax on the household's combined Medicare wages above the filing status's **liability** threshold (`fica_medicare_surtax_liability_<status>`). Employers withhold it per employee above a separate **withholding** threshold (`fica_medicare_surtax_threshold`, IRC 3102(f)) — that row belongs to paycheck withholding only; the household tax uses it just to say how withheld and owed differ (Form 8959). Both are seeded reference rows, admin-editable. The NIIT thresholds, by contrast, stay in engine config: they're statutory, not indexed, and only the retirement engine reads them — don't "fix" one toward the other. The effective rate is federal ÷ wage AGI, the tax-return definition; FICA is its own line. Actual-YTD withholding is summed from the year schedule (`withheldThroughPeriod`), which charges full Social Security until the wage base and Additional Medicare once this employer's Medicare wages pass the withholding threshold — the per-check figure is the year's Social Security averaged over every check. A bonus check is withheld at the supplemental rate on its federal taxable wages (gross less the pre-tax money it takes).
+- **Salary plus the resolved bonus:** the set bonus if one is set for this year, else the formula.
+- **Pre-tax money:** pre-tax payroll contributions on regular checks, plus pre-tax deductions. Accounts set to `fromBonus` add their bonus-check contributions (`annualContributionWithBonus`'s rule).
+- **FICA wages:** gross less Section 125 deductions and payroll contributions to an account type with `payrollFicaExempt` (HSA), within its yearly cap. The cap is the IRS limit less employer money (`payrollFicaExemptCap`), at the age at Dec 31 from `ficaCapContext`. A row the cap pass capped is exempt in full: its money is already within that limit. Only pre-tax rows count.
+
+A job counts only the checks it pays inside the year. The current job counts from its start date: no check before it (`periodsBeforeStart`), and a bonus dated before the start isn't its. A job that ended this year counts from its own Salary Profile entry through its end date. The paycheck summary sums a person's jobs, and `jobPaycheckSetup` builds each one's paycheck the same way. A person whose year starts with the current job, with no earlier job counted, gets `yearPayNote`: the Taxes page says pay before the start isn't counted.
+
+The IRS-limit caps size this tax year's checks at every job held in it (`capForRequest`). A save is refused when it is over in that year, or in a year at the jobs held now (`capForSaveCheck`). The paycheck router returns the model per person and as `householdIncome`; the annual tax, the Income card, Living Costs and MAGI all read it. A job's bonus can go to extra spending instead of the budget (Salary Profile entry `bonusDestination`). Living Costs then shows its take-home (`bonusSpendingNet`) as its own bar.
+
+`calculateHouseholdTax()` figures the year's liability for this year's tax-return filing status. It has four parts:
+
+- Federal tax on the combined income, with one standard deduction.
+- Social Security per person on FICA wages, capped at the wage base.
+- Medicare per person.
+- The 0.9% Additional Medicare Tax on the household's combined Medicare wages above the filing status's **liability** threshold (`fica_medicare_surtax_liability_<status>`).
+
+**This year's filing status** (`lib/pure/tax/filing-status.ts`) is the household setting `tax_filing_status`, else the active Retirement Profile's. A W-4 never stands in. `thisYearFilingStatus` (`server/services/tax/filing-status.ts`) resolves it; the IRS-limit caps, the Roth IRA phase-out and the engine's year-0 caps share it. Retirement years read the profile's status, or this year's when the profile is set to Auto (`filing_status` null). With nothing known the status is Single, and a recommendation asks.
+
+Employers withhold the Additional Medicare Tax per employee above a separate **withholding** threshold (`fica_medicare_surtax_threshold`, IRC 3102(f)). That row belongs to paycheck withholding only. The household tax reads it just to say how withheld and owed differ (Form 8959). Both are seeded reference rows, admin-editable. The NIIT thresholds stay in engine config: they're statutory, not indexed, and only the retirement engine reads them. Don't "fix" one toward the other.
+
+The effective rate is federal ÷ wage AGI, the tax-return definition; FICA is its own line. Actual-YTD withholding is summed from the year schedule (`withheldThroughPeriod`). The schedule charges full Social Security until the wage base, and Additional Medicare once this employer's Medicare wages pass the withholding threshold. The per-check figure is the year's Social Security averaged over every check. A bonus check is withheld at the supplemental rate on its federal taxable wages (gross less the pre-tax money it takes).
 
 Roth IRA MAGI (`buildRothIraView`, `lib/pure/contributions/roth-ira.ts`) = wage AGI (already less HSA money paid outside payroll, an above-the-line deduction that `calculateHouseholdTax` takes off each earner's wages) + taxable investment income (`lib/pure/investments/investment-income.ts`: dividends and interest in taxable account types, this year so far plus last year's rest-of-year per feed, annualized where a feed's history is shorter; a tax year that hasn't started uses this year's estimate). Roth conversions are left out of both sides; the traditional IRA deduction isn't modelled. The verdict needs a safety margin below the phase-out start (default the range width, `roth_ira_direct_margin` setting). The detail lives on the Taxes page (Planning → Taxes: `TaxBreakdown` + `RothIraSection`); the dashboard's Household Income card stays light — two tax lines and one Roth IRA line (`RothIraLine`) linking there.
 
@@ -731,7 +750,16 @@ The orchestrator (`projection.ts`) calls modules in an explicit pipeline order; 
 
 ### Public API
 
-`engine/index.ts` is the only entry point: `calculateProjection()`, the tax helpers `estimateEffectiveTaxRate()`, `incomeCapForMarginalRate()`, `marginalRateAboveTarget()`, `computeTaxableSS()`, `walkDiscretionaryDraw()` (the draw beyond Traditional by marginal cost) and `gapUnmetNeedMaterial()` (whether a gap year's unmet need is a shortfall, at or over its floor), plus their types. Code outside the engine may also name its types, and the Zod schemas for its stored inputs, through `engine/types/index.ts`. Everything else is internal to `engine/`.
+`engine/index.ts` is the only entry point for values, and the file is the live list. It exports:
+
+- `calculateProjection()`.
+- The tax helpers `estimateEffectiveTaxRate()`, `incomeCapForMarginalRate()`, `marginalRateAboveTarget()` and `computeTaxableSS()`.
+- `walkDiscretionaryDraw()`: the draw beyond Traditional, by marginal cost.
+- `gapUnmetNeedMaterial()`: whether a gap year's unmet need is a shortfall, at or over its floor.
+- The year facts other areas read: `firstSpendingYear`, `spendingYears`, `isWorkingYear`, `retiredShareOfYear`, `workingYearsOf`, `moneyGone` and `stillDue`.
+- The opening state and settings readers: `openingParts`, `syntheticOpeningParts`, `specOwners`, `conversionOff`, `contributionGrowth`, `resolveDecumulationConfig`, `budgetShareLeft` and `retirementSpendingGrowth`.
+
+Code outside the engine names the engine's types, and the Zod schemas for its stored inputs, through `engine/types/index.ts`. Everything else is internal to `engine/`.
 
 ---
 
@@ -793,7 +821,7 @@ Portfolio Snapshots + Performance Data + Settings
 ### The Salary Profile layer
 
 `jobs` carries no compensation, schedule, W-4, or extra-paycheck-routing
-data of its own any more — it is pure identity/lifecycle (`id`, `personId`,
+data of its own: it is pure identity and lifecycle (`id`, `personId`,
 `startDate`, `endDate`, `isSpeculative`, `employerName`, `title`). Every
 number and election a job needs for a live calculation comes from a
 **Salary Profile**: `salary_profiles.salaries` maps `jobId` (string key) to
@@ -825,15 +853,14 @@ type SalaryEntry = {
 > **A job either has every required field in a given profile, or none at all.**
 
 There is no partial-pin state, no per-field presence check, and no "resolves
-live from the job record" fallback — a job has nothing left on `jobs` to
-fall back to. A profile that doesn't mention a job says **nothing** about
-it: salary/bonus resolve to $0/no bonus, and every other field resolves to
-`undefined`, which every consumer must treat as a real "incomplete" signal
-(see `mergeSalaryProfileJobFields`/`rowPaySchedule`'s pattern of
-excluding rather than guessing) — never a substitute for a live column,
-because none exists. `salaryEntrySchema` (`json-schemas.ts`) is `.strict()`
-so a partial or stale-shaped entry is rejected at write time, not silently
-stored and later misread. It also carries every limit: amounts are ≥ 0,
+live from the job record" fallback: `jobs` holds nothing to fall back to. A
+profile that doesn't mention a job says **nothing** about it. Its pay is not
+recorded (null, not $0: "One definition of compensation" below). Every other
+field resolves to `undefined`, which every consumer must treat as a real
+"incomplete" signal. `mergeSalaryProfileJobFields` and `rowPaySchedule` show
+the pattern: exclude, never guess. `salaryEntrySchema` (`json-schemas.ts`) is
+`.strict()`, so a partial or stale-shaped entry is rejected at write time.
+It also carries every limit: amounts are ≥ 0,
 `monthsInBonusYear` 0–12, `anchorPayDate` a real date (1900–2100),
 `bonusMonth` 1–12, `bonusDayOfMonth` 1–31, `budgetPeriodsPerMonth` > 0
 (null = the schedule's usual number).
@@ -845,13 +872,11 @@ or Profiles → Salary goes through `salaryEntryEdit()`
 (a field-level merge in one transaction — never a whole-`salaries` PUT from
 a client copy). Never add a second parse or a second set of limits.
 
-**This collapses two axes that used to be independent** (accepted per the
-project owner's explicit direction, not a silent side effect): "how much do
-I earn" and "what withholding/schedule elections apply" are now the same
-Salary Profile fact. If you want a different W-4 election or pay schedule
-without changing income, that still requires a different Salary Profile (or
-a different entry within one) — there is no way to vary only one axis
-independently of the other.
+**Pay and elections are one axis** (the owner's explicit decision, not a
+side effect): "how much do I earn" and "what withholding/schedule elections
+apply" are the same Salary Profile fact. A different W-4 election or pay
+schedule at the same income needs a different Salary Profile, or a different
+entry within one. Nothing varies one axis alone.
 
 **One definition of compensation.** `resolveCompensation()` in
 `lib/pure/household/compensation.ts` is the single place salary-plus-bonus is computed
@@ -867,45 +892,41 @@ the other (non-comp) fields onto a job object — every router that needs
 re-deriving the merge.
 
 **A Contribution Profile never touches jobs:** its buckets are
-`contributionAccounts` and `deductions` only (the `jobs` bucket that used to
-override `employerName`/bonus-pay-date/bonus-inclusion-flags is deleted
-wholesale). How much the bonus is is a Salary Profile fact. Whether a
-contribution is also taken from bonus checks is a per-account contribution
-election (`contributionAccounts[id].fromBonus`, absent = no), read only
-through `takesFromBonusCheck()` / `rowTakesFromBonusCheck()`
-(`lib/pure/paycheck/bonus.ts`: paid through payroll — `isPaidThroughPayroll()`,
-the one definition — and `fromBonus`). `bonusCheckContribution` (what the
-bonus check takes) and the employer match's pay both use it: an account's
-match is figured on base salary, plus the bonus only when its own match
-group (job/person + account type + parent category — a Roth/Traditional
-pair is one account) is taken from bonus checks
-(`matchPayGroupsWithBonus`, `lib/pure/contributions/employer-match.ts`). One account's
-election never moves another account's match. Two consequences of the
-deleted bucket, both intentional:
+`contributionAccounts` and `deductions` only. How much the bonus is is a
+Salary Profile fact. Whether a contribution is also taken from bonus checks
+is a per-account contribution election (`contributionAccounts[id].fromBonus`,
+absent = no). It is read only through `takesFromBonusCheck()` /
+`rowTakesFromBonusCheck()` (`lib/pure/paycheck/bonus.ts`): the account is paid
+through payroll (`isPaidThroughPayroll()`, the one definition) and has
+`fromBonus`. `bonusCheckContribution` (what the bonus check takes) and the
+employer match's pay both read it. An account's match is figured on base
+salary. The bonus is added only when the account's own match group is taken
+from bonus checks (`matchPayGroupsWithBonus`,
+`lib/pure/contributions/employer-match.ts`). A match group is job/person +
+account type + parent category, so a Roth/Traditional pair is one account.
+One account's election never moves another account's match. Two
+consequences, both intentional:
 
-1. **`employerName`'s profile-override capability is gone**, not preserved
-   elsewhere. Modeling "a different employer, same everything else" via a
-   named override is no longer supported — modeling a genuinely different
-   job means creating a new `jobs` row, which already carries its own
-   `employerName`. A real feature reduction, not a bug.
-2. **The permission gate for W-4/schedule/bonus-date fields moved.** These
-   used to be admin-only (raw `jobs.update`, `adminProcedure`). They're now
+1. **No profile overrides `employerName`.** "A different employer, same
+   everything else" is not a named override. A different job is a new
+   `jobs` row, which carries its own `employerName`. A real feature limit,
+   not a bug.
+2. **The W-4, schedule and bonus-date fields are not admin-gated.** They are
    part of a Salary Profile entry, written through
    `salaryProfile.create`/`update`/`duplicate`/`patchEntry`/`removeEntry`
-   (all `contributionProfileProcedure`; the editors use `patchEntry`) — no
-   longer admin-gated. Anyone who could already edit a Contribution Profile
-   can now set these for any job — including where the bonus goes
-   (`bonusDestination`, absent = the budget), which used to be an admin-only
-   household setting. The UI gates on the same permission
+   (all `contributionProfileProcedure`; the editors call `patchEntry`).
+   Anyone who can edit a Contribution Profile can set them for any job,
+   including where the bonus goes (`bonusDestination`, absent = the budget).
+   The UI gates on the same permission
    (`hasPermission(user, "contributionProfile")`, via
    `resolvePaycheckEditTarget`).
 
-**`paycheck_deductions` has no live amount of its own either** —
-`amount_per_period` was dropped the same way `contribution_accounts` lost
-its base contribution value. A deduction's dollar amount resolves ONLY via
-a Contribution Profile's `deductions` active-field entry
-(`applyDeductionActiveFields`), same no-base-value, exclude-if-absent rule
-`applyContribActiveFields` already uses for contribution accounts.
+**`paycheck_deductions` has no live amount of its own either,** as
+`contribution_accounts` has no base contribution value. A deduction's dollar
+amount resolves ONLY through a Contribution Profile's `deductions`
+active-field entry (`applyDeductionActiveFields`). It follows the rule
+`applyContribActiveFields` applies to contribution accounts: no base value,
+excluded if absent.
 
 ---
 
