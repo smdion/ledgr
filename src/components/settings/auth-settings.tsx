@@ -96,13 +96,12 @@ export function AuthSettings() {
               </div>
             </li>
             <li>
-              Restart the app. The login page will now redirect to Authentik
-              instead of using dev auto-login.
+              Restart Ledgr. The sign-in page then shows Sign in with Authentik
+              beside the email sign-in.
             </li>
           </ol>
           <p className="text-muted mt-2 text-xs italic">
-            Without these env vars, the app runs in dev mode with automatic
-            admin login.
+            Without these variables, only the local admin can sign in.
           </p>
         </div>
 
@@ -137,8 +136,8 @@ export function AuthSettings() {
       <section>
         <h3 className="text-primary mb-1 text-lg font-semibold">Local Admin</h3>
         <p className="text-muted text-sm">
-          A local admin account was created during onboarding. This account
-          serves as a fallback login method when Authentik is unavailable.
+          The first admin, made on the sign-in page, still works when Authentik
+          is down.
         </p>
       </section>
     </div>

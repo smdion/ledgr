@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { STATUS_COLORS } from "@/lib/utils/colors";
 import { formatDate } from "@/lib/utils/format";
+import { DATA_RESET_WARNING } from "@/lib/config/display-labels/data-reset";
 
 /** A stored freshness value is "YYYY-MM-DD" or a full ISO timestamp; take the calendar day, as
  *  the sidebar's formatDate does, so both show the same date. */
@@ -125,7 +126,7 @@ function DataFreshnessSection() {
       current: data?.balanceDate ?? null,
       value: balanceDate,
       set: setBalanceDate,
-      hint: "From the most recent portfolio snapshot's date.",
+      hint: "Moves the latest portfolio snapshot's date.",
     },
     {
       key: "performance",
@@ -153,9 +154,9 @@ function DataFreshnessSection() {
         Data Freshness Dates
       </h3>
       <p className="text-muted mb-4 text-xs">
-        Set the &ldquo;last updated&rdquo; dates shown in the sidebar
-        &ldquo;Data Updated&rdquo; tooltip. Leave a field blank to keep its
-        current value.
+        Change the dates the sidebar&apos;s Data indicator and the Performance
+        page show. Balance moves your latest portfolio snapshot&apos;s date.
+        Leave a field blank to keep its current value.
       </p>
       <div className="max-w-sm space-y-3">
         {fields.map((f) => (
@@ -235,8 +236,7 @@ function DangerZoneSection() {
       {showReset ? (
         <div className="space-y-2">
           <p className={`text-xs ${STATUS_COLORS.red.text}`}>
-            This will permanently delete all financial data. Versions and app
-            settings are preserved. This cannot be undone.
+            {DATA_RESET_WARNING}
           </p>
           <p className="text-muted text-xs">
             Type <span className="font-mono font-bold">delete</span> to confirm:

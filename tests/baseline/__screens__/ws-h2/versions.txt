@@ -14,7 +14,7 @@ Import Backup
 Export all data as JSON for disaster recovery or environment migration.
 Danger Zone
 Reset App — Clear All Data
-Removes all financial data. Download a backup first.
+Removes all household data. Download a backup first.
 All Versions
 No versions yet
 Create a manual version or wait for the next automatic version.

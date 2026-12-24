@@ -13,7 +13,7 @@ import { SIMULATION_RUN_LABELS } from "./simulation-runs";
 /** The dashboard cards' tips. */
 export const DASHBOARD_TIPS = {
   netWorth:
-    "Total assets (portfolio, home equity, cash) minus liabilities (mortgage). Toggle Market/Cost Basis to see unrealized gains.",
+    "Your accounts, cash, home value and other assets, less your mortgage and other debts. Market uses the home's estimated value; Cost Basis uses what you paid plus improvements.",
   checkup:
     "Key financial health indicators. Green means on track, yellow needs attention, red needs action.",
   effectiveRate:

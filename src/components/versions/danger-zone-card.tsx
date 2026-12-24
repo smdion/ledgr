@@ -1,11 +1,12 @@
 "use client";
 
-/** Clears all financial data, once the word "delete" is typed. */
+/** Clears all household data, once the word "delete" is typed. */
 
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DATA_RESET_WARNING } from "@/lib/config/display-labels/data-reset";
 
 export function DangerZoneCard() {
   const utils = trpc.useUtils();
@@ -22,10 +23,7 @@ export function DangerZoneCard() {
     <Card title="Danger Zone">
       {showResetConfirm ? (
         <div className="space-y-3">
-          <p className="text-xs text-red-600">
-            This will permanently delete all your financial data. Versions and
-            app settings will be preserved. This cannot be undone.
-          </p>
+          <p className="text-xs text-red-600">{DATA_RESET_WARNING}</p>
           <p className="text-muted text-xs">
             Type <span className="font-mono font-bold">delete</span> to confirm:
           </p>
@@ -74,7 +72,7 @@ export function DangerZoneCard() {
             Reset App — Clear All Data
           </button>
           <p className="text-faint mt-2 text-xs">
-            Removes all financial data. Download a backup first.
+            Removes all household data. Download a backup first.
           </p>
         </div>
       )}
