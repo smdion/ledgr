@@ -42,12 +42,12 @@ export function ScenarioInputs({
         <AssumptionRow
           label="Trials"
           value={numTrials.toLocaleString()}
-          tip="Number of simulated market futures. More trials = more stable results. 1,000+ recommended; 2,500+ for precise tail estimates."
+          tip="Number of simulated market futures. More trials give steadier results but run slower."
         />
         <AssumptionRow
           label="Starting Balance"
           value={formatCurrency(inputs.startingBalance)}
-          tip="Total portfolio value across all accounts at the start of the projection."
+          tip="Your retirement money today: the balance the Simulation starts from. Portfolio money isn't counted."
         />
         <AssumptionRow
           label="Income (Salary + Bonus)"

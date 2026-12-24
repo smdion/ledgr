@@ -21,7 +21,7 @@ export function OutcomeDistributionPanel({
             <AssumptionRow
               label="Median End Balance"
               value={formatCurrency(outcomeDistribution.medianEndBalance)}
-              tip="50th percentile terminal portfolio value. When some scenarios deplete, the median still reflects surviving paths — which benefit from compounding — so it can appear high even with meaningful depletion risk."
+              tip="The middle run's balance at the end, with runs that ran out counted at $0. It can look high even when many runs run out."
             />
             <AssumptionRow
               label="P5 End Balance (worst realistic)"

@@ -164,7 +164,7 @@ describe("OverridesPanel", () => {
     openWizardToTypeStep(String(RET_YEAR - 5));
     expect(screen.getByText(/Lump Sum/)).toBeInTheDocument();
     expect(screen.getByText(/Account Routing/)).toBeInTheDocument();
-    expect(screen.getByText(/Reset to Defaults/)).toBeInTheDocument();
+    expect(screen.getByText(/Back to profile settings/)).toBeInTheDocument();
   });
 
   it("completes the contribution_rate flow and calls setAccumOverrides with the right shape", () => {
@@ -328,7 +328,7 @@ describe("OverridesPanel", () => {
     const s = baseMockState({ setAccumOverrides });
     render(<OverridesPanel state={s} />);
     openWizardToTypeStep(String(RET_YEAR - 5));
-    fireEvent.click(screen.getByText(/Reset to Defaults/));
+    fireEvent.click(screen.getByText(/Back to profile settings/));
     fireEvent.click(screen.getByText(`Reset from ${RET_YEAR - 5}`));
 
     const result = setAccumOverrides.mock.calls[0]![0]([]);
@@ -340,7 +340,7 @@ describe("OverridesPanel", () => {
     const s = baseMockState({ setAccumOverrides });
     render(<OverridesPanel state={s} />);
     openWizardToTypeStep(String(RET_YEAR - 5));
-    fireEvent.click(screen.getByText(/Reset to Defaults/));
+    fireEvent.click(screen.getByText(/Back to profile settings/));
     // Both the wizard header and the reset step have a "Cancel" button —
     // click the one inside the reset confirmation (last in document order).
     const cancelButtons = screen.getAllByText("Cancel");

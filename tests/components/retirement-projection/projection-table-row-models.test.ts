@@ -672,11 +672,11 @@ describe("the withdrawal total a retirement year shows", () => {
         spendingSourceLabel(carried, override, 7, profiles, 1, "A note"),
       ).toBe("Carried from 2031");
     expect(label("typed")).toEqual({
-      typed: "Set for this year (Bought a car)",
-      profile: "Lean (High) (A note)",
+      typed: "Changed for this year (Bought a car)",
+      profile: "Changed for this year (A note)",
     });
     expect(label("budget")).toEqual({
-      typed: "Set for this year",
+      typed: "Your set yearly amount",
       profile: "Lean (High)",
     });
     expect(

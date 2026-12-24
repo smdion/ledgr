@@ -25,7 +25,7 @@ export const OVERRIDE_OPTIONS: {
   {
     key: "lump_sum",
     label: "Lump Sum",
-    description: "One-time injection or withdrawal",
+    description: "One-time money added to an account",
     icon: "💰",
     phase: "any",
   },
@@ -53,14 +53,14 @@ export const OVERRIDE_OPTIONS: {
   {
     key: "routing",
     label: "Account Routing",
-    description: "Change withdrawal order or splits",
+    description: "How contributions are split, or withdrawals are routed",
     icon: "🔀",
     phase: "any",
   },
   {
     key: "reset",
-    label: "Reset to Defaults",
-    description: "Remove every change for a year",
+    label: "Back to profile settings",
+    description: "Back to your active profiles' settings from a year on",
     icon: "↩️",
     phase: "any",
   },
