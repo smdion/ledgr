@@ -4387,6 +4387,11 @@
       "count": 2
     }
   },
+  "src/lib/pure/retirement/relocation-move.ts": {
+    "ratchet/no-unregistered-fallback": {
+      "count": 1
+    }
+  },
   "src/lib/pure/retirement/relocation.ts": {
     "max-lines-per-function": {
       "count": 1
@@ -5229,7 +5234,7 @@
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 3
+      "count": 2
     }
   },
   "src/server/services/projection/strategy-analysis.ts": {

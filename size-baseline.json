@@ -432,7 +432,7 @@
     "src/server/services/projection/engine-payload/profile-switches.ts": 295,
     "src/server/services/projection/projection-cache.ts": 183,
     "src/server/services/projection/relocation-analysis.ts": 327,
-    "src/server/services/projection/relocation-projection.ts": 346,
+    "src/server/services/projection/relocation-projection.ts": 319,
     "src/server/services/projection/strategy-analysis.ts": 555,
     "src/server/services/savings/summary.ts": 327,
     "src/server/services/simulation/mc-inputs.ts": 20,
@@ -1013,7 +1013,7 @@
       "computeRelocationAnalysis": 260
     },
     "src/server/services/projection/relocation-projection.ts": {
-      "computeRelocationFiProjection": 309
+      "computeRelocationFiProjection": 278
     },
     "src/server/services/projection/strategy-analysis.ts": {
       "analyzeStrategy": 305,
