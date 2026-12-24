@@ -174,12 +174,12 @@ export function RmdHandlingSection({
             <HelpTip
               text={
                 "Convert Traditional to Roth in the years before RMD age, so later " +
-                "RMDs are nearer what you need. It can raise your conversion rate " +
-                "up to the limit you pick here, and never lowers it. “Same as " +
-                "Bracket Ceiling” follows that setting. If Roth Conversions " +
-                "already fills that bracket, smoothing adds nothing until you pick " +
-                "a higher limit. A saved conversion rate of 0 stops smoothing. " +
-                "Requires individual account tracking."
+                "RMDs are nearer what you need. It converts up to the limit you pick " +
+                "here. With Roth Conversions on, it never lowers what they convert. " +
+                "“Same as Bracket Ceiling” follows that setting. If Roth " +
+                "Conversions already fills that bracket, smoothing " +
+                "adds nothing until you pick a higher limit. A saved conversion rate " +
+                "of 0 stops smoothing. Requires individual account tracking."
               }
             />
           </span>
