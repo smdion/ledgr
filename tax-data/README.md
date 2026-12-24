@@ -6,8 +6,7 @@ Every yearly figure Ledgr's tax math uses: IRS contribution limits and other yea
 tax-data/
   us-federal/
     index.json      formatVersion + dataVersion (format 2: a value can be $1,000,000 or more)
-    2025.json       one file a year
-    2026.json
+    <year>.json     one file a year, 2025 onward
   schema/           generated — don't edit (pnpm tax-data:schema)
 ```
 
@@ -22,12 +21,12 @@ Ledgr reads the folder as one file (the year files assembled under `index.json`)
 ## Adding a year
 
 ```sh
-pnpm tax-data:new-year 2027   # copies 2026.json to 2027.json with every figure blank,
-                              # and writes a blank tests/fixtures/irs-published/2027.ts
+pnpm tax-data:new-year 2028   # copies 2027.json to 2028.json with every figure blank,
+                              # and writes a blank tests/fixtures/irs-published/2028.ts
 # fill in each figure from its published notice, with its citation and link,
 # then raise dataVersion in index.json
 pnpm tax-data:check           # seconds; no database or .env needed
-# fill tests/fixtures/irs-published/2027.ts by hand from the notices, on its own
+# fill tests/fixtures/irs-published/2028.ts by hand from the notices, on its own
 # (never copy it from the JSON, or the JSON from it), add it to PUBLISHED in
 # tests/tax-data/irs-published.test.ts, then
 pnpm test tests/tax-data/irs-published.test.ts
