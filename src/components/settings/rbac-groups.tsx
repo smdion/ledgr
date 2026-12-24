@@ -63,7 +63,7 @@ export function RbacGroupsSettings() {
 
       {/* RBAC setup guide */}
       <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-        <h3 className="mb-2 text-sm font-semibold text-blue-900">
+        <h3 className="mb-2 text-sm font-semibold text-blue-900 dark:text-blue-800">
           RBAC Group Setup
         </h3>
         <ol className="list-inside list-decimal space-y-1.5 text-xs text-blue-800">

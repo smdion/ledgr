@@ -95,7 +95,7 @@ export function BulkRothBasisForm({
           type="button"
           onClick={handleSave}
           disabled={isSaving}
-          className="bg-primary rounded px-4 py-1.5 text-sm text-white disabled:opacity-50"
+          className="bg-primary dark:text-surface-primary rounded px-4 py-1.5 text-sm text-white disabled:opacity-50"
         >
           {isSaving ? "Saving..." : "Save all"}
         </button>

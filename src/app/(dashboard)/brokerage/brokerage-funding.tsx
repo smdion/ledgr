@@ -62,7 +62,7 @@ export function CostBasisEditor({
                 }
               />
               <button
-                className="bg-primary rounded px-3 py-1 text-sm text-white"
+                className="bg-primary dark:text-surface-primary rounded px-3 py-1 text-sm text-white"
                 onClick={() => onSave(a.id, values[a.id] || "0")}
               >
                 Save
