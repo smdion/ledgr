@@ -240,6 +240,7 @@ v0.11.4 adds one window that closes a year, and keeps last year on Historical un
 - **A loan left out of net worth for want of a payoff date is named.** This shows on the Dashboard, Historical, House, Assets and the closing review.
 - **An inflation rate saved outside -10% to 20% reads the same on every page,** and a note names it.
 - **Notes that need an admin's step now say so.**
+- **Wrong help texts are fixed, and the Tax buckets and Brokerage buttons read in dark mode.** Money Guy is named alone, and Coast FIRE's "Already there" reads the same everywhere. Projection Health no longer suggests the strategy you already run. A save that fails on the network no longer blames permission. The RBAC Group Setup heading also reads in dark mode.
 - **"Reset all data" also clears who files your tax return and the chosen Retirement snapshot.** With no people listed, a new contribution or job asks you to add a person first.
 
 ### If you run your own scripts
