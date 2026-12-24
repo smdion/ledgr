@@ -4,6 +4,10 @@ import React, { useMemo } from "react";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
 import type { GoalProjection } from "./types";
+import {
+  firstMonthReached,
+  reachesTarget,
+} from "@/lib/pure/savings/goal-status";
 import { trpc } from "@/lib/trpc";
 import { useLocalBoolean } from "@/lib/hooks/use-local-storage";
 import { useHistoryWindow, type HistoryWindow } from "./use-history-window";
@@ -60,7 +64,6 @@ export function SavingsTrajectoryTable({
     [goalProjections],
   );
 
-  // Filter visible columns
   const visibleProjections = useMemo(
     () => goalProjections.filter((gp) => !hiddenGoalIds.has(gp.goalId)),
     [goalProjections, hiddenGoalIds],
@@ -108,11 +111,10 @@ export function SavingsTrajectoryTable({
     gp.monthEvents.some((evs) => evs && evs.length > 0),
   );
 
-  // Track the first month each fixed-target goal crosses its target
   const firstFundedIndex: Record<number, number> = {};
   for (const gp of goalProjections) {
     if (gp.targetMode !== "fixed" || gp.target <= 0) continue;
-    const index = gp.balances.findIndex((b) => b >= gp.target);
+    const index = firstMonthReached(gp);
     if (index !== -1) firstFundedIndex[gp.goalId] = index;
   }
 
@@ -353,11 +355,10 @@ export function SavingsTrajectoryTable({
                         </span>
                       ) : null;
 
-                      // Fixed-target mode
                       if (gp.targetMode === "fixed" && gp.target > 0) {
                         const isFirstFunded =
                           firstFundedIndex[gp.goalId] === rowIndex;
-                        const isFunded = balance >= gp.target;
+                        const isFunded = reachesTarget(gp, rowIndex);
                         let cls = "text-right px-3 py-1.5 text-xs tabular-nums";
                         if (isNegative) cls += " text-red-500";
                         else if (isFunded) cls += " text-green-600";
@@ -379,7 +380,6 @@ export function SavingsTrajectoryTable({
                         );
                       }
 
-                      // Revolving mode (ongoing, no fixed target)
                       if (gp.targetMode === "ongoing") {
                         const hasWithdrawalThisMonth = (
                           gp.monthEvents[rowIndex] ?? []

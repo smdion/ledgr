@@ -27,9 +27,12 @@ import { WarningBox } from "@/components/ui/warning-lines";
 import { AllocationActions } from "./allocation-actions";
 import { PaychecksAndGrowth } from "./paychecks-and-growth";
 import { ProjectionViewToggle } from "./projection-view-toggle";
-import { goalProjectionsOf, poolByYearOf } from "./savings-projections";
+import {
+  goalProjectionsOf,
+  poolByYearOf,
+} from "@/components/savings/savings-projections";
 import { useNewFund } from "./use-new-fund";
-import { usePoolInputs } from "./use-pool-inputs";
+import { usePoolInputs } from "@/lib/hooks/use-pool-inputs";
 import { BudgetCapacityBar } from "@/components/savings/budget-capacity-bar";
 import { UpcomingGoals } from "@/components/savings/upcoming-goals";
 import {
@@ -48,6 +51,7 @@ import { syncedBalancesByFund } from "@/components/savings/goal-target-preview";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { useUpdatePlannedTx } from "@/components/savings/use-update-planned-tx";
 import { buildSavingsPool } from "@/lib/pure/savings/savings-capacity";
+import { monthStarts } from "@/lib/pure/savings/savings-projection";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import {
   ProfileLockToggle,
@@ -213,10 +217,7 @@ export function SavingsContent() {
 
   // ── Projection months ──
   const projectionMonths = projectionYears * 12;
-  const monthDates: Date[] = [];
-  for (let i = 0; i < projectionMonths; i++) {
-    monthDates.push(new Date(now.getFullYear(), now.getMonth() + i, 1));
-  }
+  const monthDates = monthStarts(now, projectionMonths);
 
   const startYear = now.getFullYear();
   const derivedPoolByYear = poolByYearOf(

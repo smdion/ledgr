@@ -9,6 +9,7 @@ import {
   type RetirementBridge as Bridge,
 } from "@/lib/pure/retirement/retirement-bridge";
 import type { EngineYearProjection } from "@/lib/pure/engine/types/index";
+import { runDeflator, type PlanPrices } from "@/lib/pure/simulation/dollars";
 import { compactCurrency, formatCurrency } from "@/lib/utils/format";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 
@@ -21,7 +22,7 @@ const HEADLINE = "text-xl font-bold hover:underline";
 const WHAT_IT_IS =
   "Retiring before 59½: some retirement accounts stay locked (10% penalty to draw) until they open.";
 const HOW_JUDGED =
-  "Covered: each year's spending after Social Security is paid from money you can reach without the penalty, in your retirement projection at fixed assumed returns (no bad markets). The amounts here are future dollars, not today's.";
+  "Covered: each year's spending after Social Security is paid from money you can reach without the penalty, in your retirement projection at fixed assumed returns (no bad markets). The amounts here are in today's dollars, as the nest egg's are.";
 
 /** What helps, for the first reason a year fell short. */
 const SHORT_FIX: Record<NonNullable<BridgeYear["cause"]>, string> = {
@@ -78,12 +79,15 @@ function detailLines(
 export function RetirementBridge({
   projection,
   people,
+  prices,
 }: {
   projection: readonly EngineYearProjection[];
   /** Whose ages an opening year names. */
   people: readonly PlanPerson[];
+  /** The run's start and inflation, for today's dollars. */
+  prices: PlanPrices;
 }) {
-  const b = retirementBridge(projection);
+  const b = retirementBridge(projection, runDeflator(prices));
   if (b.status === "unknown") return null;
   if (b.status === "nothingLocked")
     return b.age < BRIDGE_RELEVANT_BEFORE_AGE ? (
@@ -155,7 +159,7 @@ export function RetirementBridge({
         {b.years.map((y) => (
           <span
             key={y.year}
-            title={`${y.year}: ${formatCurrency(y.covered, 0)} of ${formatCurrency(y.need, 0)} covered${y.ssIncome > 0 ? ` (after ${formatCurrency(y.ssIncome, 0)} Social Security)` : ""}, in future dollars`}
+            title={`${y.year}: ${formatCurrency(y.covered, 0)} of ${formatCurrency(y.need, 0)} covered${y.ssIncome > 0 ? ` (after ${formatCurrency(y.ssIncome, 0)} Social Security)` : ""}, in today's dollars`}
             className={`text-caption rounded px-1.5 py-0.5 ${y.short ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"}`}
           >
             {y.year}

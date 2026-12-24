@@ -155,6 +155,8 @@ describe("SavingsGoalsCard smoke", () => {
     const firstDate = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, "0")}-10`;
     summary(
       mkData({
+        // A goal with no fixed target: its line is its planned spending.
+        goals: [{ ...fundedGoal, targetMode: "ongoing" }, efundGoal],
         plannedTransactions: [
           {
             id: 7,
@@ -277,6 +279,53 @@ describe("SavingsGoalsCard smoke", () => {
     render(<SavingsGoalsCard />);
     expect(screen.getByText("Car Repair")).toBeInTheDocument();
     expect(screen.getByText(/\$6,000\.00 needed/)).toBeInTheDocument();
+  });
+
+  /** A fixed goal with a target date `monthsAhead` months out, $2,000 saved toward $8,000. */
+  function datedGoal(monthsAhead: number, monthlyAllocation: number) {
+    const now = new Date();
+    const d = new Date(now.getFullYear(), now.getMonth() + monthsAhead, 15);
+    const targetDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-15`;
+    return mkData({
+      savings: {
+        goals: [
+          {
+            goalId: 3,
+            name: "Car Repair",
+            current: 2000,
+            target: 8000,
+            monthlyAllocation,
+          },
+        ],
+      },
+      goals: [
+        {
+          ...fundedGoal,
+          id: 3,
+          name: "Car Repair",
+          targetAmount: "8000",
+          targetDate,
+        },
+      ],
+      efund: null,
+    });
+  }
+
+  it("a dated goal the projection brings to its target reads the months to go", () => {
+    // $2,000 + $1,000 a month: $8,000 at the close of the 6th month (index 5).
+    summary(datedGoal(12, 1000));
+    setQuery(REIMB, undefined);
+    render(<SavingsGoalsCard />);
+    expect(screen.getByText("$6,000.00 to go — ~6mo")).toBeInTheDocument();
+  });
+
+  it("a dated goal the projection leaves short notes the shortfall by its date", () => {
+    // $2,000 + $500 a month for 4 months (through the target month): $4,000 short.
+    summary(datedGoal(3, 500));
+    setQuery(REIMB, undefined);
+    render(<SavingsGoalsCard />);
+    expect(screen.getByText(/^\$4,000\.00 short by /)).toBeInTheDocument();
+    expect(screen.queryByText(/needed/)).toBeNull();
   });
 
   it("shows the pending reimbursement row when reimbursements exist", () => {

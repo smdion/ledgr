@@ -11,14 +11,19 @@ import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { sumBy } from "@/lib/utils/math";
 import { useSavingsProjectionYears } from "@/lib/hooks/use-savings-projection-years";
 import {
-  projectGoalBalances,
-  buildSettledOccurrencesSet,
+  monthStarts,
   upcomingOccurrences,
   plannedWithdrawals,
 } from "@/lib/pure/savings/savings-projection";
+import {
+  goalProjectionsOf,
+  poolByYearOf,
+} from "@/components/savings/savings-projections";
+import { usePoolInputs } from "@/lib/hooks/use-pool-inputs";
 import { CardQueryBoundary, LoadingCard, queryPending } from "./utils";
 import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
-import { efundGoalStatus, renderEfundNeeded } from "./savings-goals-card-efund";
+import { renderEfundNeeded } from "./savings-goals-card-efund";
+import { CARD_GOAL_DOT, cardGoalLine } from "./savings-goals-card-status";
 
 function SavingsGoalsCardImpl() {
   const now = useToday();
@@ -35,6 +40,7 @@ function SavingsGoalsCardImpl() {
   const { data: reimbursementsData } =
     trpc.savings.listEfundReimbursements.useQuery();
   const [projectionYears, , yearsLoaded] = useSavingsProjectionYears();
+  const pay = usePoolInputs();
   if (queryPending(summary))
     return <CardQueryBoundary title="Savings Goals" query={summary} />;
   if (!data) return null;
@@ -48,147 +54,26 @@ function SavingsGoalsCardImpl() {
     efundTierIndex,
     goals: rawGoals,
     plannedTransactions,
-    allocationOverrides,
   } = data;
 
-  // Compute per-fund status for ALL active non-efund goals
-  type GoalStatus = {
-    kind: "funded" | "on-track" | "accumulating" | "shortfall" | "no-target";
-    totalPlanned?: number;
-    shortfalls?: { month: string; amount: number; descriptions: string[] }[];
-    needed?: number;
-  };
-  const goalStatusMap = new Map<number, GoalStatus>();
-  const monthsToSimulate = projectionYears * 12;
-  const settledOccurrences = buildSettledOccurrencesSet(plannedTransactions);
-  const shortMonthNames = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
-  for (const rawGoal of rawGoals.filter(
-    (g: { isActive: boolean }) => g.isActive,
-  )) {
-    const rg = rawGoal as {
-      id: number;
-      name: string;
-      targetAmount: string | null;
-      targetMode: string;
-      targetDate: string | null;
-      monthlyContribution: string | null;
-      isEmergencyFund?: boolean;
-      currentMonthBudgeted?: number | null;
-    };
-    const calculatedGoal = savings.goals.find((g) => g.goalId === rg.id);
-    if (!calculatedGoal) continue;
-
-    // The emergency fund's status reads the shared need, as the savings page does.
-    if (rg.isEmergencyFund && efund) {
-      goalStatusMap.set(rg.id, efundGoalStatus(efund.neededAfterRepay));
-      continue;
-    }
-
-    const current = calculatedGoal.current;
-    // Data-driven: fixed goals use their target, ongoing goals have no fixed target to reach
-    const target = rg.targetMode === "fixed" ? calculatedGoal.target : 0;
-
-    const goalRows = plannedTransactions.filter((t) => t.goalId === rg.id);
-    const upcoming = upcomingOccurrences(goalRows, now, monthsToSimulate);
-    const totalPlannedExpenses = sumBy(
-      plannedWithdrawals(upcoming),
-      (o) => -o.tx.amount,
-    );
-
-    // With any outflow planned (a transfer out can overdraw a fund too), walk the
-    // months via the shared walk: it expands recurring rows and applies the
-    // Savings page's guard against double-counting this month's contribution.
-    if (upcoming.some((o) => o.tx.amount < 0)) {
-      const { balances, monthEvents } = projectGoalBalances(
-        {
-          id: rg.id,
-          current,
-          monthlyAllocation: calculatedGoal.monthlyAllocation,
-          currentMonthBudgeted: rg.currentMonthBudgeted,
-        },
-        {
-          now,
-          projectionMonths: monthsToSimulate,
-          plannedTransactions,
-          allocationOverrides,
-          settledOccurrences,
-        },
-      );
-
-      const shortfalls: {
-        month: string;
-        amount: number;
-        descriptions: string[];
-      }[] = [];
-      for (let m = 0; m < monthsToSimulate; m++) {
-        const events = monthEvents[m] ?? [];
-        const hasOutflow = events.some((ev) => ev.amount < 0);
-        if (balances[m]! < 0 && hasOutflow) {
-          const monthDate = new Date(now.getFullYear(), now.getMonth() + m, 1);
-          shortfalls.push({
-            month: `${shortMonthNames[monthDate.getMonth()]} ${monthDate.getFullYear()}`,
-            amount: Math.abs(balances[m]!),
-            descriptions: events
-              .filter((ev) => ev.amount < 0)
-              .map((ev) => ev.description),
-          });
-        }
-      }
-      // Transfers only and no overdraft: judged on the target below.
-      if (shortfalls.length > 0 || totalPlannedExpenses > 0) {
-        goalStatusMap.set(rg.id, {
-          kind: shortfalls.length > 0 ? "shortfall" : "on-track",
-          totalPlanned: totalPlannedExpenses,
-          shortfalls: shortfalls.length > 0 ? shortfalls : undefined,
-        });
-        continue;
-      }
-    }
-
-    // No planned spending: an ongoing goal has no fixed target to measure against
-    if (!target || target <= 0) {
-      goalStatusMap.set(rg.id, { kind: "no-target" });
-      continue;
-    }
-
-    // Fixed goals — compare current vs target
-    if (current >= target) {
-      goalStatusMap.set(rg.id, { kind: "funded" });
-    } else {
-      // No target date (or past) means"should be funded now" → shortfall
-      const isPast =
-        !rg.targetDate || new Date(rg.targetDate + "T00:00:00") <= now;
-      if (isPast) {
-        goalStatusMap.set(rg.id, {
-          kind: "shortfall",
-          needed: target - current,
-        });
-      } else if (calculatedGoal.monthlyAllocation > 0) {
-        goalStatusMap.set(rg.id, {
-          kind: "accumulating",
-          needed: target - current,
-        });
-      } else {
-        goalStatusMap.set(rg.id, {
-          kind: "shortfall",
-          needed: target - current,
-        });
-      }
-    }
-  }
+  // Each goal judged by the Savings page's rule, on the Savings page's projection of it.
+  const months = projectionYears * 12;
+  const monthDates = monthStarts(now, months);
+  const poolByYear = poolByYearOf(
+    pay.paycheckData,
+    pay.maxMonthlyFunding,
+    pay.budgetMonthlyTotal,
+    { startYear: now.getFullYear(), projectionYears },
+  );
+  const goalLines = new Map(
+    goalProjectionsOf(data, poolByYear, now, months).map((gp) => {
+      const rows = plannedTransactions.filter((t) => t.goalId === gp.goalId);
+      const upcoming = upcomingOccurrences(rows, now, months);
+      const planned = plannedWithdrawals(upcoming);
+      const totalPlanned = sumBy(planned, (o) => -o.tx.amount);
+      return [gp.goalId, cardGoalLine(gp, monthDates, now, totalPlanned)];
+    }),
+  );
 
   return (
     <Card title="Savings Goals" href="/savings">
@@ -290,16 +175,8 @@ function SavingsGoalsCardImpl() {
             ) as { id: number; parentGoalId: number | null } | undefined;
             // Skip child goals — they're shown under their parent on the savings page
             if (raw?.parentGoalId) return null;
-            const status = goalStatusMap.get(g.goalId);
-            const dotColor =
-              !status ||
-              status.kind === "no-target" ||
-              status.kind === "funded" ||
-              status.kind === "on-track"
-                ? "bg-green-500"
-                : status.kind === "accumulating"
-                  ? "bg-amber-500"
-                  : "bg-red-500";
+            const status = goalLines.get(g.goalId);
+            const dotColor = CARD_GOAL_DOT[status?.kind ?? "none"];
             return (
               <div key={g.goalId}>
                 <div className="flex items-center justify-between text-sm">
@@ -319,12 +196,12 @@ function SavingsGoalsCardImpl() {
                   </span>
                 </div>
                 <div className="flex items-start justify-between">
-                  {status?.kind === "on-track" ? (
+                  {status?.kind === "planned" ? (
                     <span className="text-caption text-green-600">
-                      {formatCurrency(status.totalPlanned!)} planned in the next{" "}
+                      {formatCurrency(status.totalPlanned)} planned in the next{" "}
                       {projectionYears} yr
                     </span>
-                  ) : status?.kind === "shortfall" && status.shortfalls ? (
+                  ) : status?.kind === "overdrawn" ? (
                     <div className="text-caption space-y-0.5 text-red-600">
                       {status.shortfalls.slice(0, 3).map((s) => (
                         <div key={s.month}>
@@ -344,15 +221,18 @@ function SavingsGoalsCardImpl() {
                         </div>
                       )}
                     </div>
-                  ) : status?.kind === "shortfall" && status.needed ? (
+                  ) : status?.kind === "needed" && status.needed ? (
                     <span className="text-caption text-red-600">
                       {formatCurrency(status.needed)} needed
-                      {g.monthlyAllocation <= 0 ? " — no contribution" : ""}
+                      {status.noContribution ? " — no contribution" : ""}
                     </span>
-                  ) : status?.kind === "accumulating" ? (
+                  ) : status?.kind === "toGo" ? (
                     <span className="text-caption text-amber-600">
-                      {formatCurrency(status.needed!)} to go
-                      {g.monthsToTarget ? ` — ~${g.monthsToTarget}mo` : ""}
+                      {formatCurrency(status.needed)} to go — ~{status.months}mo
+                    </span>
+                  ) : status?.kind === "note" ? (
+                    <span className="text-caption text-amber-600">
+                      {status.label}
                     </span>
                   ) : status?.kind === "funded" ? (
                     <span className="text-caption text-green-600">Funded</span>

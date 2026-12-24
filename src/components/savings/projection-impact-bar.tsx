@@ -3,18 +3,44 @@
 import React from "react";
 import { compactCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
+import { useToday } from "@/lib/hooks/use-today";
+import { goalStatus } from "@/lib/pure/savings/goal-status";
+import {
+  GOAL_STATUS_TONE,
+  goalStatusLabel,
+  type GoalStatus,
+} from "@/lib/config/display-labels/goal-status";
 import type { GoalProjection } from "./types";
 
 function shortMonth(d: Date): string {
   return `${MONTH_NAMES_SHORT[d.getMonth()]} '${String(d.getFullYear()).slice(2)}`;
 }
 
-function isRevolvingAtRisk(gp: GoalProjection): boolean {
-  for (let j = 0; j < gp.balances.length; j++) {
-    const hasWithdrawal = (gp.monthEvents[j] ?? []).some((ev) => ev.amount < 0);
-    if (hasWithdrawal && (gp.balances[j] ?? 0) < 0) return true;
-  }
-  return false;
+/** A fund's chip: the month it goes below $0 or reaches its target, else its card's status. */
+function statusChip(status: GoalStatus, monthDates: Date[]): React.ReactNode {
+  if (status.kind === "overdrawn")
+    return (
+      <span className="font-medium whitespace-nowrap text-red-500">
+        ✗ Neg {shortMonth(monthDates[status.monthIndex]!)}
+      </span>
+    );
+  const reached =
+    status.kind === "onTrack"
+      ? status.reachedMonthIndex
+      : status.kind === "funded"
+        ? 0
+        : null;
+  if (reached !== null)
+    return (
+      <span className="font-medium whitespace-nowrap text-green-600">
+        ✓ {shortMonth(monthDates[reached]!)}
+      </span>
+    );
+  return (
+    <span className={`text-right ${GOAL_STATUS_TONE[status.kind]}`}>
+      {goalStatusLabel(status)}
+    </span>
+  );
 }
 
 export function ProjectionImpactBar({
@@ -28,6 +54,7 @@ export function ProjectionImpactBar({
   hiddenGoalIds: Set<number>;
   onToggle: (goalId: number) => void;
 }) {
+  const today = useToday();
   if (goalProjections.length === 0) return null;
 
   const visibleProjections = goalProjections.filter(
@@ -51,38 +78,10 @@ export function ProjectionImpactBar({
             const i = goalProjections.indexOf(gp);
             const color = FUND_COLORS[i % FUND_COLORS.length]!;
             const endBalance = gp.balances[gp.balances.length - 1] ?? 0;
-
-            const negIndex = gp.balances.findIndex((b) => b < 0);
-            const fundedIndex =
-              gp.targetMode === "fixed" && gp.target > 0
-                ? gp.balances.findIndex((b) => b >= gp.target)
-                : -1;
-            const atRisk = gp.targetMode === "ongoing" && isRevolvingAtRisk(gp);
-
-            let statusEl: React.ReactNode;
-            if (negIndex !== -1) {
-              statusEl = (
-                <span className="font-medium whitespace-nowrap text-red-500">
-                  ✗ Neg {shortMonth(monthDates[negIndex]!)}
-                </span>
-              );
-            } else if (atRisk) {
-              statusEl = (
-                <span className="font-medium whitespace-nowrap text-amber-500">
-                  ⚠ At risk
-                </span>
-              );
-            } else if (fundedIndex !== -1) {
-              statusEl = (
-                <span className="font-medium whitespace-nowrap text-green-600">
-                  ✓ {shortMonth(monthDates[fundedIndex]!)}
-                </span>
-              );
-            } else {
-              statusEl = (
-                <span className="text-faint whitespace-nowrap">On track</span>
-              );
-            }
+            const statusEl = statusChip(
+              goalStatus(gp, monthDates, today),
+              monthDates,
+            );
 
             return (
               <button

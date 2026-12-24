@@ -30,7 +30,7 @@
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 100,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
-    "src/app/(dashboard)/savings/savings-content.tsx": 562,
+    "src/app/(dashboard)/savings/savings-content.tsx": 563,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
@@ -58,7 +58,7 @@
     "src/components/dashboard/retirement-card-rows.tsx": 87,
     "src/components/dashboard/retirement-card-stats.tsx": 195,
     "src/components/dashboard/retirement-card.tsx": 154,
-    "src/components/dashboard/savings-goals-card.tsx": 383,
+    "src/components/dashboard/savings-goals-card.tsx": 263,
     "src/components/debts/debts-card.tsx": 513,
     "src/components/debts/loan-form-fields.tsx": 262,
     "src/components/debts/mortgage-settings.tsx": 545,
@@ -209,7 +209,7 @@
     "src/components/savings/fund-card-progress.tsx": 277,
     "src/components/savings/fund-card-sub-goals.tsx": 217,
     "src/components/savings/fund-card-summary.tsx": 135,
-    "src/components/savings/fund-card.tsx": 534,
+    "src/components/savings/fund-card.tsx": 395,
     "src/components/savings/fund-management-section.tsx": 616,
     "src/components/savings/fund-transaction-list.tsx": 440,
     "src/components/savings/savings-trajectory-table.tsx": 545,
@@ -217,6 +217,7 @@
     "src/components/savings/transactions/editor.tsx": 375,
     "src/components/savings/transactions/filters.tsx": 207,
     "src/components/savings/transactions/row.tsx": 582,
+    "src/components/savings/use-goal-status.ts": 19,
     "src/components/settings/general.tsx": 366,
     "src/components/settings/integrations-simplefin.tsx": 435,
     "src/components/settings/integrations.tsx": 667,
@@ -509,7 +510,7 @@
       "RetirementContent": 230
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 494
+      "SavingsContent": 491
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
       "ToolsContent": 444
@@ -583,7 +584,7 @@
       "LivingCostsCardImpl": 498
     },
     "src/components/dashboard/savings-goals-card.tsx": {
-      "SavingsGoalsCardImpl": 359
+      "SavingsGoalsCardImpl": 234
     },
     "src/components/debts/debts-card.tsx": {
       "DebtsCard": 452
@@ -791,7 +792,7 @@
       "ExtraPaycheckJobPanel": 384
     },
     "src/components/savings/fund-card.tsx": {
-      "FundCard": 348
+      "FundCard": 342
     },
     "src/components/savings/fund-management-section.tsx": {
       "FundManagementSection": 465
@@ -816,8 +817,8 @@
       "SavingsTrajectoryChart": 213
     },
     "src/components/savings/savings-trajectory-table.tsx": {
-      "SavingsTrajectoryTable": 514,
-      "SavingsTrajectoryTable.map()": 236
+      "SavingsTrajectoryTable": 510,
+      "SavingsTrajectoryTable.map()": 234
     },
     "src/components/savings/transactions/all-transactions-tab.tsx": {
       "AllTransactionsTab": 610

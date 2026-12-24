@@ -1,4 +1,4 @@
-/** The Savings page's projections: the monthly pool each year, and each fund's months ahead. */
+/** The savings goals' projections: the monthly pool each year, and each fund's months ahead. */
 
 import type { RouterOutputs } from "@/lib/trpc";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
@@ -60,6 +60,7 @@ export function goalProjectionsOf(
     goals,
     plannedTransactions,
     allocationOverrides,
+    efund,
   }: RouterOutputs["savings"]["computeSummary"],
   poolByYear: Map<number, number>,
   now: Date,
@@ -107,6 +108,10 @@ export function goalProjectionsOf(
         current: goal.current,
         target: goal.target,
         targetMode: isTargetMode(raw?.targetMode) ? raw.targetMode : "fixed",
+        targetDate: raw?.targetDate ?? null,
+        efundNeeded: raw?.isEmergencyFund
+          ? (efund?.neededAfterRepay ?? null)
+          : null,
         monthlyAllocation: baseAllocation,
         monthlyAllocations,
         balances,

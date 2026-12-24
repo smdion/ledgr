@@ -1082,10 +1082,10 @@
         "id": "RET-26",
         "section": "Retirement rules",
         "computes": "Bridge to penalty-free money",
-        "authority": "Ledgr's own rule (derived from the Projection)",
+        "authority": "Ledgr's own rule (derived from the Projection). Its amounts are in today's dollars by the run's own deflator, as the nest egg's: a year's flows at that year's prices, start-of-year money at the year before's close, a closing balance at its year's close. A part under $1 shows as none",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Penalty-locked gap years don't show"
+        "gaps": "Penalty-locked gap years don't show. The tip's HSA line is the first year's closing balance, beside sources that are its opening money"
       },
       {
         "id": "RET-27",
@@ -2386,11 +2386,11 @@
       {
         "id": "HH-34",
         "section": "Household math",
-        "computes": "Sinking fund projection, and its upcoming planned spending",
-        "authority": "Ledgr's own rule. Upcoming: each unsettled occurrence from today through the Savings page's chosen years, a recurring row once per occurrence; a transfer between funds isn't spending",
+        "computes": "Sinking fund projection, its upcoming planned spending, and each goal's status on it",
+        "authority": "Ledgr's own rule. Upcoming: each unsettled occurrence from today through the Savings page's chosen years, a recurring row once per occurrence; a transfer between funds isn't spending. Status: a fixed goal is on track only when its target month's balance, before that month's own planned spending, reaches the target; otherwise it is short by the rest",
         "status": "Ledgr's own rule",
         "tests": "4 test cases worked out by hand pass.",
-        "gaps": "none known"
+        "gaps": "The status judges whole months: a target date anywhere in a month counts that month's whole allocation. A target date past the page's chosen years is judged on the last month shown (\"Date past view\" when it falls short there). The Dashboard's Savings Goals card reads the same projections, pay growth and status. Until the pay and budget load, both pages judge with no pay growth"
       },
       {
         "id": "HH-35",

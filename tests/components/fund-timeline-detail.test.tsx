@@ -20,6 +20,8 @@ const projection: GoalProjection = {
   current: 1200,
   target: 3000,
   targetMode: "fixed",
+  targetDate: null,
+  efundNeeded: null,
   monthlyAllocation: 250,
   monthlyAllocations: [250, 400, 250],
   balances: [1450, 1850, -100],

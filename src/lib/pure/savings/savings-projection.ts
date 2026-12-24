@@ -144,6 +144,14 @@ interface ProjectGoalBalancesOptions {
   allocationForYear?: (baseAmount: number, year: number) => number;
 }
 
+/** The first day of each of `count` months from `now`'s month: the projection's months. */
+export function monthStarts(now: Date, count: number): Date[] {
+  return Array.from(
+    { length: count },
+    (_, i) => new Date(now.getFullYear(), now.getMonth() + i, 1),
+  );
+}
+
 /**
  * Walks `projectionMonths` months from `now` for one goal with its planned events and allocation
  * overrides. Month 0 adds max(0, allocation - currentMonthBudgeted) since a live balance already
@@ -162,10 +170,7 @@ export function projectGoalBalances(
     allocationForYear = (base: number) => base,
   } = options;
 
-  const monthDates: Date[] = [];
-  for (let i = 0; i < projectionMonths; i++) {
-    monthDates.push(new Date(now.getFullYear(), now.getMonth() + i, 1));
-  }
+  const monthDates = monthStarts(now, projectionMonths);
 
   const goalTx = plannedTransactions.filter((t) => t.goalId === goal.id);
   const txByMonth = expandPlannedTransactions(
