@@ -1,7 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
+import { IconButton } from "@/components/ui/button";
 import { Sidebar } from "./sidebar";
+
+/** Opens the phone menu; null outside the dashboard layout. */
+const OpenMenuContext = createContext<(() => void) | null>(null);
+
+/** The phone menu button, at the start of the header bar below `md`. */
+export function MenuButton() {
+  const openMenu = useContext(OpenMenuContext);
+  if (!openMenu) return null;
+  return (
+    <IconButton
+      aria-label="Open navigation menu"
+      onClick={openMenu}
+      className="touch-target text-primary md:hidden print:hidden"
+    >
+      <svg
+        aria-hidden="true"
+        className="h-5 w-5"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={2}
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M4 6h16M4 12h16M4 18h16"
+        />
+      </svg>
+    </IconButton>
+  );
+}
 
 export function DashboardLayout({
   user,
@@ -22,29 +54,6 @@ export function DashboardLayout({
       >
         Skip to main content
       </a>
-      <button
-        type="button"
-        onClick={() => setMobileOpen(true)}
-        // print:hidden: this button sits outside <aside>, so globals.css's
-        // `aside { display: none }` print rule doesn't hide it.
-        className="bg-surface-primary text-primary fixed top-2 left-2 z-30 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2.5 shadow-lg focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none md:hidden print:hidden"
-        aria-label="Open navigation menu"
-      >
-        <svg
-          aria-hidden="true"
-          className="h-5 w-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M4 6h16M4 12h16M4 18h16"
-          />
-        </svg>
-      </button>
       <Sidebar
         user={user}
         isDemoOnly={isDemoOnly}
@@ -58,7 +67,9 @@ export function DashboardLayout({
         tabIndex={-1}
         className="bg-surface-sunken text-primary flex-1 overflow-auto outline-none"
       >
-        {children}
+        <OpenMenuContext value={() => setMobileOpen(true)}>
+          {children}
+        </OpenMenuContext>
       </main>
     </div>
   );

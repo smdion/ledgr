@@ -8,6 +8,7 @@ import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { yearOneWithdrawal } from "@/lib/pure/retirement/withdrawal-reading";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FieldRow } from "@/components/ui/field-row";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -165,14 +166,14 @@ function PlanColumn({
         </FieldRow>
         {onApply && !inUse && (
           <div className="pt-2 text-right">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="xs"
               onClick={onApply}
               disabled={applying}
-              className="text-caption rounded border px-2.5 py-1 text-blue-600 hover:bg-blue-50 disabled:opacity-50"
             >
               Apply this Plan
-            </button>
+            </Button>
           </div>
         )}
       </div>

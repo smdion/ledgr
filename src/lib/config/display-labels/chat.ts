@@ -15,6 +15,7 @@ export const CHAT_TOPICS = [
       "coast_fire",
     ],
   },
+  { words: "what-ifs of your plan", tools: ["what_if"] },
   { words: "pay and savings", tools: ["paycheck", "savings_rate"] },
   {
     words: "budget and spending",

@@ -12,6 +12,7 @@ import {
 import { projectionResultFor } from "@/server/services/projection/projection-result";
 import { projectionWarnings } from "@/server/services/projection/compute-projection";
 import { snapshotPickRunNotes } from "@/server/services/profiles/active-profile-notes";
+import type { WhatIf } from "@/lib/pure/retirement/what-if.schema";
 import { savedPlanInput } from "./saved-plan-input";
 import {
   peekPortfolioRun,
@@ -23,10 +24,15 @@ type Ctx = Parameters<typeof peekPortfolioRun>[0];
 
 /** The Projection at fixed returns for `input`, with its settings and people, or why it
  *  isn't set up. */
-async function runBaseline(ctx: Ctx, input: PortfolioRunInput) {
+async function runBaseline(
+  ctx: Ctx,
+  input: PortfolioRunInput,
+  whatIf?: WhatIf,
+) {
   const { data, payload } = await prepareProjectionRun(ctx, {
     selection: input.selection,
     snapshotId: input.snapshotId,
+    whatIf,
   });
   const notes = snapshotPickRunNotes(data);
   if (!payload) return { result: null, notes };
@@ -62,18 +68,36 @@ async function peekRun(ctx: Ctx, input: PortfolioRunInput) {
   return { ...run, state: runStateOf(run, preset) };
 }
 
+/** A what-if's Simulation: none runs, and the saved plan's cached run isn't the what-if's. */
+const NO_WHAT_IF_RUN: Awaited<ReturnType<typeof peekRun>> = {
+  result: null,
+  inputs: null,
+  computedAt: null,
+  state: { status: "notRun" },
+};
+
 /** Both runs for `sent`, or for the saved plan when none is sent, at the saved Trials and Tax
  *  Mode as a page's run. A page's readings in one request share them, so the engine runs once and
- *  the peek reads the cache once. */
-export async function planRuns(ctx: Ctx, sent?: PortfolioRunInput) {
+ *  the peek reads the cache once. With `whatIf`, the fixed-return run alone, with that lever. */
+export async function planRuns(
+  ctx: Ctx,
+  sent?: PortfolioRunInput,
+  whatIf?: WhatIf,
+) {
   const input = sent ?? (await savedPlanInput(ctx.db));
   const build = async () => {
+    if (whatIf)
+      return {
+        baseline: await runBaseline(ctx, input, whatIf),
+        peek: NO_WHAT_IF_RUN,
+      };
     const [baseline, peek] = await Promise.all([
       runBaseline(ctx, input),
       peekRun(ctx, input),
     ]);
     return { baseline, peek };
   };
+  const key = JSON.stringify(whatIf ? [input, whatIf] : input);
   if (ctx.db !== ctx.scope.db) return build();
-  return ctx.scope.share(`plan-runs:${JSON.stringify(input)}`, build);
+  return ctx.scope.share(`plan-runs:${key}`, build);
 }

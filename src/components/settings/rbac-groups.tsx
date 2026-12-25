@@ -3,7 +3,10 @@
 /** Settings tab for configuring RBAC by mapping Authentik OIDC group names to app permissions (admin, scenario, portfolio, etc.), with setup instructions and reset-to-defaults. */
 import React, { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
+import { FormInput } from "@/components/forms/form-input";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -16,6 +19,43 @@ import {
   PERMISSIONS,
   type Permission,
 } from "@/lib/config/permissions";
+
+/** One group-name row: its label, the name's input and any badge after it. */
+function GroupField({
+  id,
+  label,
+  value,
+  placeholder,
+  onChange,
+  children,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  placeholder: string;
+  onChange: (value: string) => void;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <label
+        htmlFor={id}
+        className="text-secondary w-32 shrink-0 text-sm font-medium"
+      >
+        {label}
+      </label>
+      <FormInput
+        id={id}
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="flex-1"
+        placeholder={placeholder}
+      />
+      {children}
+    </div>
+  );
+}
 
 export function RbacGroupsSettings() {
   const utils = trpc.useUtils();
@@ -66,11 +106,8 @@ export function RbacGroupsSettings() {
       </p>
 
       {/* RBAC setup guide */}
-      <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-        <h3 className="mb-2 text-sm font-semibold text-blue-900 dark:text-blue-800">
-          RBAC Group Setup
-        </h3>
-        <ol className="list-inside list-decimal space-y-1.5 text-xs text-blue-800">
+      <Callout tone="info" title="RBAC Group Setup">
+        <ol className="mt-2 list-inside list-decimal space-y-1.5">
           <li>
             In Authentik, go to <strong>Directory &rarr; Groups</strong> and
             create groups matching the names below.
@@ -93,10 +130,10 @@ export function RbacGroupsSettings() {
             sessions keep their current permissions).
           </li>
         </ol>
-        <div className="mt-3 text-xs text-blue-700">
+        <div className="mt-3">
           <strong>Permission scope:</strong>
         </div>
-        <ul className="mt-1 ml-2 list-inside list-disc space-y-0.5 text-xs text-blue-700">
+        <ul className="mt-1 ml-2 list-inside list-disc space-y-0.5">
           {PERMISSIONS.map((permission) => (
             <li key={permission}>
               <strong>{PERMISSION_LABELS[permission]}</strong> &mdash;{" "}
@@ -104,9 +141,9 @@ export function RbacGroupsSettings() {
             </li>
           ))}
         </ul>
-      </div>
+      </Callout>
 
-      <Card title="Authentik Group Mapping">
+      <Card title="Authentik Group Mapping" titleAs="h2">
         <p className="text-muted mb-4 text-xs">
           Map Authentik group names to app permissions. Change these if your
           Authentik groups use different naming conventions. If you sign in
@@ -115,63 +152,49 @@ export function RbacGroupsSettings() {
         </p>
 
         <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <label className="text-secondary w-32 shrink-0 text-sm font-medium">
-              Admin
-            </label>
-            <input
-              type="text"
-              value={adminGroup}
-              onChange={(e) => {
-                setAdminGroup(e.target.value);
-                setDirty(true);
-              }}
-              className="border-strong flex-1 rounded border px-3 py-1.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              placeholder={DEFAULT_ADMIN_GROUP}
-            />
-          </div>
+          <GroupField
+            id="rbac-group-admin"
+            label="Admin"
+            value={adminGroup}
+            placeholder={DEFAULT_ADMIN_GROUP}
+            onChange={(value) => {
+              setAdminGroup(value);
+              setDirty(true);
+            }}
+          />
 
           {data.permissions.map((p) => (
-            <div key={p.permission} className="flex items-center gap-3">
-              <label className="text-secondary w-32 shrink-0 text-sm font-medium">
-                {PERMISSION_LABELS[p.permission]}
-              </label>
-              <input
-                type="text"
-                value={permGroups[p.permission] ?? ""}
-                onChange={(e) => {
-                  setPermGroups((prev) => ({
-                    ...prev,
-                    [p.permission]: e.target.value,
-                  }));
-                  setDirty(true);
-                }}
-                className="border-strong flex-1 rounded border px-3 py-1.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                placeholder={DEFAULT_PERMISSION_GROUPS[p.permission]}
-              />
+            <GroupField
+              key={p.permission}
+              id={`rbac-group-${p.permission}`}
+              label={PERMISSION_LABELS[p.permission]}
+              value={permGroups[p.permission] ?? ""}
+              placeholder={DEFAULT_PERMISSION_GROUPS[p.permission]}
+              onChange={(value) => {
+                setPermGroups((prev) => ({ ...prev, [p.permission]: value }));
+                setDirty(true);
+              }}
+            >
               {p.isCustom && (
                 <Badge color="amber" size="sm" case="normal">
                   custom
                 </Badge>
               )}
-            </div>
+            </GroupField>
           ))}
         </div>
 
         <div className="border-subtle mt-4 flex gap-2 border-t pt-3">
-          <button
+          <Button
+            size="sm"
             onClick={() => save.mutate({ adminGroup, groups: permGroups })}
             disabled={!dirty || save.isPending}
-            className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {save.isPending ? "Saving..." : "Save"}
-          </button>
-          <button
-            onClick={handleReset}
-            className="text-muted bg-surface-elevated hover:bg-surface-strong rounded px-3 py-1.5 text-xs font-medium"
-          >
+          </Button>
+          <Button variant="secondary" size="sm" onClick={handleReset}>
             Reset to Defaults
-          </button>
+          </Button>
         </div>
       </Card>
     </div>

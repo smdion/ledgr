@@ -184,7 +184,7 @@ export const PAGE_CONTENTS = [
   {
     page: "Roth & conversions",
     shows:
-      "When Roth conversions pay off, and which withdrawal order costs the least tax over a lifetime.",
+      "When Roth conversions pay off, and which withdrawal order leaves the most after-tax value in today's dollars.",
     cards: [
       "Profile",
       "Roth conversion explorer",

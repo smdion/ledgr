@@ -309,6 +309,14 @@ Where each figure on screen comes from. [CALCULATIONS.md](CALCULATIONS.md) says 
 | Portfolio       | Account Balances                | Balance by tax bucket                                   | The balances of one tax type in the latest portfolio snapshot (pre-tax, Roth, HSA or after-tax), by the type each row is booked under.                                                                                                                                                                                                                                                                                                                                                                                                         | portfolio.byTaxBucket                   | HH-59       | portfolio_balances     |
 | Portfolio       | Account Balances                | Balance of one account                                  | One active account's balance in the latest portfolio snapshot, its parts added up.                                                                                                                                                                                                                                                                                                                                                                                                                                                             | portfolio.byAccount                     | HH-59       | portfolio_balances     |
 
+## Readings the chat reads through hand-written tools
+
+Their figures are listed here once each moves into the registry.
+
+| Reading    | Query                               |
+| ---------- | ----------------------------------- |
+| planWhatIf | `projection.readings.getPlanWhatIf` |
+
 ## Gaps: figures the chat can't read yet (readings-gaps.json)
 
 | Page            | Also on                                 | Figures                                                                                      | Topic                        |

@@ -7,6 +7,7 @@ import {
   DataTable,
   DataTableFormActions,
 } from "@/components/settings/data-table";
+import { Card } from "@/components/ui/card";
 import { formatDate } from "@/lib/utils/format";
 import { PERSON_COLORS } from "@/lib/utils/colors";
 import { useToday } from "@/lib/hooks/use-today";
@@ -88,10 +89,7 @@ export function JobsSettings() {
     <div className="space-y-6">
       {/* Job Timeline by Person */}
       {jobsByPerson.length > 0 && (
-        <div>
-          <h3 className="text-muted mb-3 text-xs font-semibold tracking-wider uppercase">
-            Employment Timeline
-          </h3>
+        <Card title="Employment Timeline" titleAs="h2">
           <div className="space-y-4">
             {jobsByPerson.map(({ personId, name, jobs }, pi) => (
               <div key={personId}>
@@ -159,12 +157,12 @@ export function JobsSettings() {
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Raw Data Table (for editing) */}
       <DataTable
-        title="Jobs"
+        title="Job History"
         columns={[
           {
             key: "personId",

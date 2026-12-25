@@ -1160,6 +1160,15 @@
         "gaps": "none known"
       },
       {
+        "id": "RET-35",
+        "section": "Retirement rules",
+        "computes": "A plan what-if: one lever moved on the saved plan, at fixed returns, beside the saved plan",
+        "authority": "Ledgr's own rule. A retire-age move shifts every person's retirement age before the timeline, as the strategy analysis does; only earners are checked, since only they set the withdrawal start. A spending change is added to the Retirement budget before the expense endings read it",
+        "status": "Ledgr's own rule",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "Saving more, a return or inflation change and a one-time purchase aren't levers yet. Changes by year stay on their calendar years. A spending change misses years with typed spending and balance-sized years; the answer says so"
+      },
+      {
         "id": "ENG-01",
         "section": "Engine",
         "computes": "The year loop and the order of steps",
@@ -1756,11 +1765,11 @@
       {
         "id": "WDR-21",
         "section": "Strategies",
-        "computes": "Routing comparison",
+        "computes": "Routing comparison: the withdrawal strategy leaving the most after-tax value in today's dollars, among those whose plan holds (else among all)",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "tests": "4 test cases worked out by hand pass.",
+        "gaps": "Values within $50 tie, and a tie keeps the current settings. The page names them \"Your current settings\". The lifetime tax shown beside it sums each year's tax in its own dollars. Routing mostly decides which kind of money is left at the end, so RET-12's flat 22% on Traditional and HSA money left can decide the pick. So can its 15% on a brokerage's gain left: an heir's step-up (IRC § 1014) isn't counted, and with it a strategy that keeps the brokerage can win instead. The value counts Retirement-parented money only, while the ending balances shown beside it count every account"
       },
       {
         "id": "WDR-22",
@@ -2848,6 +2857,11 @@
         "affects": "Every couple; the survivor's tax on the same income runs higher"
       },
       {
+        "rule": "Step-up in basis at death",
+        "authority": "IRC § 1014",
+        "affects": "Heirs of a brokerage: the Bracket Ceiling and withdrawal-strategy rankings tax its gain left at the end (RET-12, WDR-21)"
+      },
+      {
         "rule": "Qualified medical draws from an HSA: every draw is taxed as non-medical (RET-23)",
         "authority": "IRC § 223(f)(1)",
         "affects": "HSA owners with medical costs in retirement"
@@ -3376,6 +3390,7 @@
         "- Spending at a merchant: for each calendar year searched, the total spent there and the number of transactions. If a year has a single transaction, the total is that transaction's amount. Also the budget app's name, the days searched and, when a year has no data, the day the app's history starts.",
         "- Spending by category: each budget category's name and what it spent this month, quarter or year to date and in the same months a year before, with the change, and the totals. Also the budget app's name and the days compared.",
         "- Asset mix: the dollars and share in each fund category and asset class, its target and gap, and what to sell and buy, with how much of it is in tax-advantaged accounts. Also the names of the asset classes, glide path and Retirement Profile, and the days the holdings were valued. It names no fund or account.",
+        "- Plan what-ifs: for the saved plan and the what-if, whether the plan holds, the year it fails, the retirement year, the nest egg and the end balance. Also the change asked about and the saved plan's success rate.",
         "- Investment returns: each recorded year's return, gain or loss, contributions, employer match, distributions, rollovers, fees and start and end balance, for all accounts or one category. Also the lifetime gains, contributions, match and fees, the portfolio's value and the day of the latest snapshot. When the Performance account totals and the snapshot's differ, both totals. A note the page shows about a record it can't read can name its account.",
         "- Account balances: the latest portfolio snapshot's day and total, and its balances by account type, institution, person, person and tax type, and tax bucket. Also each active account's balance by its name, and a note the page shows about an owner no longer in People.",
         "- How Ledgr works: Ledgr's own documentation only.",
@@ -3436,7 +3451,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 307 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 308 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3450,22 +3465,22 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 159 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 160 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 82 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 461 pass and 10 are known to fail today."
+        "- 83 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 465 pass and 10 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 121 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 120 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },
     {
       "heading": "What is left out",
       "text": [
-        "- Ledgr does not apply 21 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
+        "- Ledgr does not apply 22 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
         "- Each calculation lists its known gaps. When the chat is on, ask it how a figure is worked out to see them and how that figure is tested."
       ]
     },

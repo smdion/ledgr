@@ -92,10 +92,10 @@
     "src/components/portfolio/new-snapshot-form.tsx": 672,
     "src/components/portfolio/portfolio-chart.tsx": 451,
     "src/components/profiles/contribution/contribution-profile-manager.tsx": 154,
-    "src/components/profiles/contribution/inline-account-cells.tsx": 228,
-    "src/components/profiles/contribution/inline-deduction-cells.tsx": 173,
+    "src/components/profiles/contribution/inline-account-cells.tsx": 226,
+    "src/components/profiles/contribution/inline-deduction-cells.tsx": 172,
     "src/components/profiles/contribution/inline-match-cells.tsx": 150,
-    "src/components/profiles/contribution/inline-sections.tsx": 297,
+    "src/components/profiles/contribution/inline-sections.tsx": 293,
     "src/components/profiles/contribution/match-groups.ts": 45,
     "src/components/profiles/contribution/new-profile-cells.tsx": 301,
     "src/components/profiles/contribution/new-profile-sections.tsx": 220,
@@ -103,7 +103,7 @@
     "src/components/profiles/contribution/profile-detail-rows.tsx": 61,
     "src/components/profiles/contribution/profile-editor.tsx": 102,
     "src/components/profiles/contribution/profile-inline-editor.tsx": 137,
-    "src/components/profiles/contribution/profile-manager-parts.tsx": 276,
+    "src/components/profiles/contribution/profile-manager-parts.tsx": 273,
     "src/components/profiles/contribution/use-inline-editor.ts": 208,
     "src/components/profiles/contribution/use-new-profile-save.ts": 121,
     "src/components/profiles/contribution/use-profile-manager-state.ts": 103,
@@ -118,7 +118,7 @@
     "src/components/profiles/salary/salary-profile-manager.tsx": 150,
     "src/components/profiles/savings/savings-allocation-panel.tsx": 434,
     "src/components/profiles/what-if/use-what-if-sandbox.ts": 251,
-    "src/components/profiles/what-if/what-if-budget-step.tsx": 171,
+    "src/components/profiles/what-if/what-if-budget-step.tsx": 161,
     "src/components/profiles/what-if/what-if-contributions-step.tsx": 93,
     "src/components/profiles/what-if/what-if-editors.tsx": 559,
     "src/components/profiles/what-if/what-if-make-real-panel.tsx": 59,
@@ -218,8 +218,8 @@
     "src/components/savings/transactions/filters.tsx": 207,
     "src/components/savings/transactions/row.tsx": 582,
     "src/components/savings/use-goal-status.ts": 19,
-    "src/components/settings/general.tsx": 366,
-    "src/components/settings/integrations-simplefin.tsx": 435,
+    "src/components/settings/general.tsx": 350,
+    "src/components/settings/integrations-simplefin.tsx": 434,
     "src/components/settings/integrations.tsx": 667,
     "src/components/settings/integrations/budget-section.tsx": 677,
     "src/components/settings/integrations/portfolio-mapping-lists.tsx": 334,
@@ -428,7 +428,7 @@
     "src/server/services/profiles/salary-profile.ts": 148,
     "src/server/services/projection/coast-fire.ts": 198,
     "src/server/services/projection/engine-payload/age-steps.ts": 88,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 627,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 625,
     "src/server/services/projection/engine-payload/load.ts": 121,
     "src/server/services/projection/engine-payload/profile-switches.ts": 295,
     "src/server/services/projection/projection-cache.ts": 183,
@@ -529,10 +529,10 @@
       "ApiCategoryPicker": 156
     },
     "src/components/budget/budget-category-row.tsx": {
-      "BudgetCategoryRow": 180
+      "BudgetCategoryRow": 175
     },
     "src/components/budget/budget-item-row.tsx": {
-      "BudgetItemRow": 260
+      "BudgetItemRow": 255
     },
     "src/components/budget/budget-mode-manager.tsx": {
       "BudgetModeManager": 174
@@ -608,7 +608,7 @@
       "HelpContent": 231
     },
     "src/components/historical/jobs.tsx": {
-      "JobsSettings": 176
+      "JobsSettings": 173
     },
     "src/components/investments/comparison-section.tsx": {
       "ComparisonSection": 266
@@ -827,19 +827,19 @@
       "UpcomingGoals": 173
     },
     "src/components/settings/bracket-table-editor.tsx": {
-      "BracketTableEditor": 183
+      "BracketTableEditor": 177
     },
     "src/components/settings/contribution-limits.tsx": {
-      "ContributionLimitsSettings": 318
+      "ContributionLimitsSettings": 317
     },
     "src/components/settings/data-sources.tsx": {
       "DataSourcesSettings": 161
     },
     "src/components/settings/fpl-by-household.tsx": {
-      "FplByHouseholdSettings": 177
+      "FplByHouseholdSettings": 169
     },
     "src/components/settings/general.tsx": {
-      "LivingCostMappingEditor": 232
+      "LivingCostMappingEditor": 225
     },
     "src/components/settings/integrations-preview-panel.tsx": {
       "PreviewPanel": 223
@@ -852,8 +852,8 @@
       "SimplefinCard": 227
     },
     "src/components/settings/integrations.tsx": {
-      "IntegrationsSettings": 166,
-      "ServiceCard": 444
+      "IntegrationsSettings": 164,
+      "ServiceCard": 443
     },
     "src/components/settings/integrations/budget-section.tsx": {
       "BudgetSection": 636,
@@ -866,14 +866,11 @@
     "src/components/settings/integrations/savings-section.tsx": {
       "SavingsSection": 240
     },
-    "src/components/settings/rbac-groups.tsx": {
-      "RbacGroupsSettings": 160
-    },
     "src/components/settings/tax-brackets.tsx": {
-      "TaxBracketsSettings": 295
+      "TaxBracketsSettings": 292
     },
     "src/components/settings/tax-data.tsx": {
-      "TaxDataSettings": 195
+      "TaxDataSettings": 168
     },
     "src/components/tax-optimization/roth-explorer.tsx": {
       "RothExplorer": 226
@@ -1002,7 +999,7 @@
       "computeCoastFireSimulation": 152
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 559
+      "buildEnginePayload": 556
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 212

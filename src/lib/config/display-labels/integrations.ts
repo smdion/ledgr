@@ -23,6 +23,12 @@ export const SERVICE_CREDENTIAL_FIELDS = {
   },
 } as const;
 
+/** SimpleFIN's Remove confirm: the question and the action's words. */
+export const SIMPLEFIN_REMOVE_CONFIRM = {
+  message: "Remove SimpleFIN connection? Historical daily balances are kept.",
+  action: "Remove connection",
+} as const;
+
 /** The tax-data update check's last result in words. */
 export const TAX_DATA_SYNC_RESULTS: Record<string, string> = {
   off: "Off",

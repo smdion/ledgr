@@ -117,9 +117,6 @@
   "src/components/profiles/what-if/what-if-budget-step.tsx": {
     "ratchet/no-abbreviation": {
       "count": 2
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/profiles/what-if/what-if-contributions-step.tsx": {
@@ -134,9 +131,6 @@
     "max-lines-per-function": {
       "count": 2
     },
-    "ratchet/no-raw-button": {
-      "count": 6
-    },
     "ratchet/no-raw-input": {
       "count": 4
     }
@@ -146,15 +140,7 @@
       "count": 1
     }
   },
-  "src/components/profiles/what-if/what-if-pickers.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/profiles/what-if/what-if-save-actions.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
     "ratchet/no-raw-input": {
       "count": 2
     }
@@ -720,9 +706,6 @@
   "src/components/profiles/contribution/contribution-profile-compare.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/budget/helpers.ts": {
@@ -736,11 +719,6 @@
   "src/components/budget/profile-viewing-badge.tsx": {
     "ratchet/no-raw-button": {
       "count": 1
-    }
-  },
-  "src/components/profiles/salary/salary-profile-edit-rows.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
     }
   },
   "src/components/profiles/salary/salary-profile-entry.tsx": {
@@ -776,17 +754,11 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
       "count": 3
     }
   },
   "src/components/profiles/contribution/inline-deduction-cells.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
       "count": 2
     }
@@ -794,11 +766,6 @@
   "src/components/profiles/contribution/inline-match-cells.tsx": {
     "ratchet/no-raw-input": {
       "count": 2
-    }
-  },
-  "src/components/profiles/contribution/inline-sections.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/profiles/contribution/match-groups.ts": {
@@ -818,11 +785,6 @@
   },
   "src/components/profiles/contribution/profile-detail-rows.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "src/components/profiles/contribution/profile-manager-parts.tsx": {
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },
@@ -1088,11 +1050,6 @@
       "count": 1
     }
   },
-  "src/components/layout/dashboard-layout.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/layout/data-freshness.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
@@ -1352,11 +1309,6 @@
       "count": 2
     }
   },
-  "src/components/paycheck/deduction-form.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    }
-  },
   "src/components/paycheck/deduction-row.tsx": {
     "ratchet/no-raw-button": {
       "count": 1
@@ -1571,9 +1523,6 @@
   },
   "src/components/plans/compare-plans.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
       "count": 1
     },
     "ratchet/no-raw-input": {
@@ -2614,25 +2563,12 @@
       "count": 1
     }
   },
-  "src/components/settings/access-control.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
-  "src/components/settings/auth-settings.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/settings/bracket-table-editor.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
     },
     "ratchet/no-string-closed-set-field": {
       "count": 1
@@ -2644,9 +2580,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 4
     }
   },
   "src/components/settings/data-sources.tsx": {
@@ -2657,9 +2590,6 @@
   "src/components/settings/data-table.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 3
     }
   },
   "src/components/settings/debug.tsx": {
@@ -2682,9 +2612,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
     }
   },
   "src/components/settings/general.tsx": {
@@ -2696,9 +2623,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 4
-    },
-    "ratchet/no-raw-button": {
-      "count": 5
     },
     "ratchet/no-raw-input": {
       "count": 1
@@ -2717,16 +2641,8 @@
       "count": 3
     }
   },
-  "src/components/settings/integrations-chat.tsx": {
-    "no-alert": {
-      "count": 1
-    }
-  },
   "src/components/settings/integrations-sec.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    },
-    "no-alert": {
       "count": 1
     },
     "ratchet/no-raw-input": {
@@ -2736,9 +2652,6 @@
   "src/components/settings/integrations-simplefin.tsx": {
     "max-lines-per-function": {
       "count": 2
-    },
-    "no-alert": {
-      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 2
@@ -2750,20 +2663,9 @@
       "count": 1
     }
   },
-  "src/components/settings/integrations-tiingo.tsx": {
-    "no-alert": {
-      "count": 1
-    }
-  },
   "src/components/settings/integrations.tsx": {
     "max-lines-per-function": {
       "count": 2
-    },
-    "no-alert": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/settings/integrations/budget-section.tsx": {
@@ -2839,20 +2741,6 @@
       "count": 1
     }
   },
-  "src/components/settings/rbac-groups.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
-    },
-    "ratchet/no-unlabeled-control": {
-      "count": 2
-    }
-  },
   "src/components/settings/simplefin-readded-prompt.tsx": {
     "ratchet/no-raw-button": {
       "count": 1
@@ -2867,9 +2755,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
     }
   },
   "src/components/settings/tax-data-updates.tsx": {
@@ -2880,29 +2765,15 @@
   "src/components/settings/tax-data.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 3
-    },
-    "ratchet/no-raw-input": {
-      "count": 1
     }
   },
   "src/components/settings/tax-year-actions.tsx": {
     "ratchet/no-abbreviation": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/settings/use-deep-link-param.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "src/components/settings/year-selector.tsx": {
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },

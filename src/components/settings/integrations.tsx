@@ -7,6 +7,8 @@ import { errorText } from "@/lib/utils/mutation-error";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { confirm } from "@/components/ui/confirm-dialog";
+import { Tabs } from "@/components/ui/tabs";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
@@ -149,11 +151,10 @@ function ServiceCard({
       });
     }
   };
-
-  const handleDelete = () => {
-    if (!confirm(`Remove ${label} connection? This will clear cached data.`))
-      return;
-    deleteConnectionMut.mutate({ service });
+  const handleDelete = async () => {
+    const ask = `Remove ${label} connection? This will clear cached data.`;
+    if (await confirm(ask, "Remove connection"))
+      deleteConnectionMut.mutate({ service });
   };
 
   return (
@@ -491,7 +492,8 @@ const SECTION_CARDS = [
   ["chat", ChatCard],
 ] as const;
 
-function NavStatusDot({ connected }: { connected: boolean }) {
+function NavStatusDot({ connected }: { connected: boolean | undefined }) {
+  if (connected === undefined) return null;
   return (
     <span
       className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${connected ? "bg-green-500" : "bg-surface-strong"}`}
@@ -533,10 +535,15 @@ export function IntegrationsSettings() {
     taxData: taxDataSync?.enabled,
     chat: chatStatus?.credentials === "ok",
   };
+  const sectionConnected = (key: IntegrationsSectionKey) =>
+    isBudgetApiService(key)
+      ? connection?.[key].credentials === "ok"
+      : key in connectedBySection
+        ? (connectedBySection[key] ?? false)
+        : undefined;
 
   return (
     <div className="space-y-6">
-      {/* Explanation */}
       <div className="text-muted space-y-2 text-sm">
         <p>
           Connect a budget API to sync cash balances, categories, and
@@ -606,28 +613,21 @@ export function IntegrationsSettings() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[200px_1fr]">
-        <nav className="flex gap-1 overflow-x-auto md:flex-col">
-          {INTEGRATIONS_SECTIONS.map((s) => (
-            <button
-              key={s.key}
-              onClick={() => setSection(s.key)}
-              className={`flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors ${
-                section === s.key
-                  ? "bg-blue-600 text-white"
-                  : "text-secondary hover:bg-surface-elevated"
-              }`}
-            >
-              {isBudgetApiService(s.key) && (
-                <NavStatusDot
-                  connected={connection?.[s.key].credentials === "ok"}
-                />
-              )}
-              {s.key in connectedBySection && (
-                <NavStatusDot connected={connectedBySection[s.key] ?? false} />
-              )}
-              {s.label}
-            </button>
-          ))}
+        <nav>
+          <Tabs
+            look="side"
+            value={section}
+            onChange={setSection}
+            tabs={INTEGRATIONS_SECTIONS.map((s) => ({
+              value: s.key,
+              label: (
+                <>
+                  <NavStatusDot connected={sectionConnected(s.key)} />
+                  {s.label}
+                </>
+              ),
+            }))}
+          />
         </nav>
 
         <div>

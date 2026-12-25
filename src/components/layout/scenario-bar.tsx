@@ -236,10 +236,10 @@ export function ScenarioBar() {
   return (
     <div
       data-scenario-bar
-      className="bg-surface-primary border-default flex items-center justify-end gap-3 border-b px-3 py-1.5 text-xs sm:px-4"
+      className="flex items-center justify-end gap-3 px-3 py-1.5 text-xs max-sm:contents sm:px-4"
     >
       {/* Profiles — the panel to change the active profiles and Plans */}
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2 max-sm:flex-1">
         <span className="text-faint hidden sm:inline" id="profiles-label">
           Profiles
         </span>
@@ -278,7 +278,7 @@ export function ScenarioBar() {
 
           {dropdownOpen && (
             <div
-              className="bg-surface-primary z-50 rounded-lg border shadow-lg max-sm:fixed max-sm:inset-x-2 max-sm:top-12 sm:absolute sm:top-full sm:right-0 sm:mt-1 sm:w-80"
+              className="bg-surface-primary z-50 rounded-lg border shadow-lg max-sm:fixed max-sm:inset-x-2 max-sm:top-[5.75rem] sm:absolute sm:top-full sm:right-0 sm:mt-1 sm:w-80"
               role="dialog"
               aria-label="Profiles and Plans"
             >
@@ -466,14 +466,14 @@ export function ScenarioBar() {
           )}
         </div>
       </div>
-
       {/* View mode — changes every page's numbers, so it stays one click away */}
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 max-sm:order-last max-sm:w-full max-sm:px-2 max-sm:pb-1.5">
         <span className="text-faint hidden sm:inline" id="view-mode-label">
           View
         </span>
         <Tabs
           look="tray"
+          fullWidthBelowSm
           ariaLabelledBy="view-mode-label"
           value={viewMode}
           onChange={setViewMode}

@@ -10,6 +10,8 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Yearly tax on a taxable brokerage's dividends and interest: Ledgr charges none, so a brokerage balance can read high. Ledgr also leaves that income out of the income tests for ACA premium credits, Medicare surcharges and the 3.8% net investment income tax.",
   // CALCULATIONS § Rules Ledgr doesn't model: survivor step-up at a first death.
   "A first death: both spouses are planned to the end. Ledgr shows no survivor benefit and no lower spending. The survivor would file as single, so tax on the same income would be higher than shown.",
+  // RET-12, WDR-21 Gaps; CALCULATIONS § Rules Ledgr doesn't model: IRC 1014.
+  "An heir's step-up in basis: the Bracket Ceiling and withdrawal-strategy rankings value the money left at the end as if sold. So a brokerage's gain left then is taxed.",
   // RET-23: every HSA draw is priced as non-medical.
   "Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.",
   // ENG-07: contributions are credited before the year's growth; draws leave at its start.

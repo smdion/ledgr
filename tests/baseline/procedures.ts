@@ -299,6 +299,17 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "projection.readings.getEmergencyFund" },
   { path: "projection.readings.getNetWorthHistory" },
   { path: "projection.readings.getBudget" },
+  // The saved plan beside a what-if of each lever.
+  {
+    path: "projection.readings.getPlanWhatIf",
+    variant: "retire-sooner",
+    input: () => ({ lever: "retireYears", years: -2 }),
+  },
+  {
+    path: "projection.readings.getPlanWhatIf",
+    variant: "spend-more",
+    input: () => ({ lever: "retirementSpending", monthly: 1000 }),
+  },
   { path: "projection.readings.getPerformance" },
   { path: "projection.readings.getPortfolio" },
   { path: "projection.computeStrategyComparison", input: activeSelection },
