@@ -1,7 +1,9 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
+import { TextAction } from "@/components/ui/text-action";
+import { FormField, FormInput, FormSelect } from "@/components/forms";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils/format";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import { loanPaidOffNote } from "@/lib/config/display-labels";
@@ -28,7 +30,6 @@ export function RefinanceCalculator({
 }: {
   currentLoan: LoanSummary;
 }) {
-  const id = useId();
   const [showRefi, setShowRefi] = useState(false);
   const [refiRate, setRefiRate] = useState("");
   const [refiTerm, setRefiTerm] = useState("30");
@@ -39,12 +40,9 @@ export function RefinanceCalculator({
   if (!showRefi) {
     return (
       <Card title="Refinance Calculator" className="mb-6">
-        <button
-          onClick={() => setShowRefi(true)}
-          className="text-sm font-medium text-blue-600 hover:text-blue-800"
-        >
+        <TextAction tone="link" onClick={() => setShowRefi(true)}>
           Compare a refinance scenario...
-        </button>
+        </TextAction>
       </Card>
     );
   }
@@ -72,57 +70,33 @@ export function RefinanceCalculator({
   return (
     <Card title="Refinance Calculator" className="mb-6">
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div>
-          <label
-            htmlFor={`${id}-rate`}
-            className="text-muted mb-1 block text-xs"
-          >
-            New Interest Rate (%)
-          </label>
-          <input
-            id={`${id}-rate`}
+        <FormField label="New Interest Rate (%)">
+          <FormInput
             type="number"
             step="0.125"
             value={refiRate}
             onChange={(e) => setRefiRate(e.target.value)}
             placeholder="5.5"
-            className="w-full rounded border px-2 py-1 text-sm"
           />
-        </div>
-        <div>
-          <label
-            htmlFor={`${id}-term`}
-            className="text-muted mb-1 block text-xs"
-          >
-            New Term (years)
-          </label>
-          <select
-            id={`${id}-term`}
+        </FormField>
+        <FormField label="New Term (years)">
+          <FormSelect
             value={refiTerm}
             onChange={(e) => setRefiTerm(e.target.value)}
-            className="w-full rounded border px-2 py-1 text-sm"
           >
             <option value="15">15 years</option>
             <option value="20">20 years</option>
             <option value="25">25 years</option>
             <option value="30">30 years</option>
-          </select>
-        </div>
-        <div>
-          <label
-            htmlFor={`${id}-closing`}
-            className="text-muted mb-1 block text-xs"
-          >
-            Closing Costs ($)
-          </label>
-          <input
-            id={`${id}-closing`}
+          </FormSelect>
+        </FormField>
+        <FormField label="Closing Costs ($)">
+          <FormInput
             type="number"
             value={refiClosingCosts}
             onChange={(e) => setRefiClosingCosts(e.target.value)}
-            className="w-full rounded border px-2 py-1 text-sm"
           />
-        </div>
+        </FormField>
       </div>
 
       {refiRate && (
@@ -193,12 +167,13 @@ export function RefinanceCalculator({
         </div>
       )}
 
-      <button
+      <TextAction
+        tone="muted"
+        className="mt-3"
         onClick={() => setShowRefi(false)}
-        className="text-faint hover:text-muted mt-3 text-xs"
       >
         Hide refinance calculator
-      </button>
+      </TextAction>
     </Card>
   );
 }

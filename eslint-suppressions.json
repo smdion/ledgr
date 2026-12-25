@@ -879,22 +879,13 @@
     "max-lines-per-function": {
       "count": 1
     },
-    "ratchet/no-raw-button": {
-      "count": 5
-    },
     "ratchet/no-raw-input": {
-      "count": 7
+      "count": 2
     }
   },
   "src/components/debts/refinance-calculator.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
     }
   },
   "src/components/debts/refinance-impact.tsx": {
@@ -905,12 +896,6 @@
   "src/components/debts/what-if-section.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 7
-    },
-    "ratchet/no-raw-input": {
-      "count": 3
     }
   },
   "src/components/forms/form-field.tsx": {
