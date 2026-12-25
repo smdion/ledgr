@@ -975,7 +975,7 @@
       "createPortfolioSnapshot": 240
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 344
+      "computeYearEndHistory": 343
     },
     "src/server/services/paycheck/job-net-pay.ts": {
       "computeJobNetPayPerCheck": 170

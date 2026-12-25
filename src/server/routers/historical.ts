@@ -36,14 +36,12 @@ export const historicalRouter = createTRPCRouter({
   computeSummary: protectedProcedure
     .input(zYearEndTargeting)
     .query(async ({ ctx, input }) => {
-      const [loaded, people, jobs, historicalSalaryRows, earnings] =
-        await Promise.all([
-          loadYearAssets(ctx.db, ctx.scope.asOf, input),
-          getAllPeople(ctx.db),
-          ctx.db.select().from(schema.jobs).orderBy(asc(schema.jobs.startDate)),
-          ctx.db.select().from(schema.historicalSalaries),
-          listPaycheckEarnings(ctx.db),
-        ]);
+      const [loaded, people, jobs, historicalSalaryRows] = await Promise.all([
+        loadYearAssets(ctx.db, ctx.scope.asOf, input),
+        getAllPeople(ctx.db),
+        ctx.db.select().from(schema.jobs).orderBy(asc(schema.jobs.startDate)),
+        ctx.db.select().from(schema.historicalSalaries),
+      ]);
       const { notes, warnings } = loaded;
       const years = await withYearJustEnded(ctx.db, ctx.scope.asOf, loaded);
 
@@ -60,8 +58,8 @@ export const historicalRouter = createTRPCRouter({
       const { salaryMap: salaryProfileActiveMap, notes: payNotes } =
         await loadEffectiveSalaryProfileNoted(ctx.db, null, counted, counted);
 
-      // Past years come only from historical_salaries; the current year is
-      // each person's income as finalizing records it (`yearGrossIncome`).
+      // Past years come only from historical_salaries; the current year is each person's
+      // salary and bonus from `yearGrossIncome`, as finalizing reads them: no other-pay rows.
       const salaryDetailsByYear = new Map<
         number,
         Map<string, { base: number; bonus: number; total: number }>
@@ -99,7 +97,7 @@ export const historicalRouter = createTRPCRouter({
         ),
         salaryProfileActiveMap,
         ctx.scope.asOf,
-        earnings,
+        [],
       );
       for (const { person, income } of perPerson)
         if (income)

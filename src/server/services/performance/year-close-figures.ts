@@ -5,6 +5,7 @@ import { toNumberOrNull } from "@/lib/utils/numbers";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { getNetWorthRowOfYear } from "@/server/data/net-worth-rows";
 import { listAppSettings } from "@/server/data/settings";
+import { readsOf } from "@/server/data/request-scope";
 import {
   computeMortgageBalance,
   leftOutMortgageNotes,
@@ -49,7 +50,7 @@ export async function loadYearCloseFigures(
 
   const justEnded = year === asOf.getFullYear() - 1;
   const gross = await loadYearGross(
-    db,
+    { db, ...readsOf(db) },
     await loadEffectiveSalaryProfile(db, null),
     justEnded ? yearEnd : asOf,
     year,

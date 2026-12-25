@@ -4,6 +4,7 @@ import { asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
+import { readsOf } from "@/server/data/request-scope";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { getHomeImprovements } from "@/server/data/home-improvements";
 import {
@@ -104,6 +105,7 @@ async function computeYearEndHistory(
   asOfDate: Date,
   targeting?: YearEndHistoryTargeting,
 ) {
+  const reads = { db, ...readsOf(db) }; // shared with this year's gross
   const [
     nwRows,
     perfAccounts,
@@ -146,7 +148,7 @@ async function computeYearEndHistory(
       .select()
       .from(schema.propertyTaxes)
       .orderBy(asc(schema.propertyTaxes.id)),
-    getAllPeople(db),
+    reads.load(getAllPeople),
     getHomeImprovements(db),
   ]);
   const fiBasis = await loadFiBasis(db, asOfDate, settings, targeting);
@@ -175,17 +177,15 @@ async function computeYearEndHistory(
     institution: string;
     accountLabel: string;
   }): (typeof perfAccounts)[number] {
-    if (account.performanceAccountId == null) {
+    if (account.performanceAccountId == null)
       throw new Error(
         `account_performance.id=${account.id} (${account.institution}:${account.accountLabel}) has null performanceAccountId`,
       );
-    }
     const master = perfAccountMap.get(account.performanceAccountId);
-    if (!master) {
+    if (!master)
       throw new Error(
         `account_performance.id=${account.id} references missing performance_account.id=${account.performanceAccountId}`,
       );
-    }
     return master;
   }
 
@@ -286,7 +286,7 @@ async function computeYearEndHistory(
       countedJobs(jobs, asOfDate),
       salaryProfileActiveMap,
     );
-    const gross = await loadYearGross(db, salaryProfileActiveMap, asOfDate);
+    const gross = await loadYearGross(reads, salaryProfileActiveMap, asOfDate);
     // Pay so far: on the day performance data was recorded, not today.
     const payDay = payCalendarDay(perfStamp ? new Date(perfStamp) : asOfDate);
     payNotes = salaryProfileNotes(salaryProfile, gross.unpaid, gross.unpaid);
