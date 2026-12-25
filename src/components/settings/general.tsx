@@ -1,6 +1,6 @@
 "use client";
 
-/** General settings tab containing the living-cost category mapping editor, which assigns budget categories to Dave Ramsey spending ranges. */
+/** General settings tab containing the living-cost category mapping editor, which assigns budget categories to Ledgr's guideline spending ranges. */
 import { RETIREMENT_AUTO_RUN_LABELS } from "@/lib/config/display-labels/retirement-auto-run";
 import { useSimulationRunSettings } from "@/lib/hooks/use-simulation-run-settings";
 import { DataSourcesSettings } from "./data-sources";
@@ -222,8 +222,8 @@ function LivingCostMappingEditor() {
             Living Costs Mapping
           </h3>
           <p className="text-muted mt-0.5 text-xs">
-            Map your budget categories to Dave Ramsey&apos;s recommended
-            spending ranges. The dashboard Living Costs card uses this mapping.
+            Map your budget categories to Ledgr&apos;s guideline spending
+            ranges. The dashboard Living Costs card uses this mapping.
           </p>
         </div>
         <div className="flex items-center gap-2">

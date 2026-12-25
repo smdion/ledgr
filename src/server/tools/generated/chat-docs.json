@@ -2192,7 +2192,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The comparison's help says \"same money, same dates\""
+        "gaps": "none known"
       },
       {
         "id": "HH-13",
@@ -2363,7 +2363,7 @@
         "authority": "Ledgr's own rule: every range is Ledgr's own. Ramsey's budget percentages give housing at most 25% and giving 10% of take-home, and saving 15% of gross",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Housing reads on target up to 35% of take-home, past Ramsey's 25% (on $6,000 take-home: $2,100 against $1,500). On gross income it can disagree with Milestones' housing rule (Money Guy, 25% of gross). The card and Settings call the ranges Dave Ramsey's. Categories outside the groups drop off the card"
+        "gaps": "Housing reads on target up to 35% of take-home, past Ramsey's 25% (on $6,000 take-home: $2,100 against $1,500). On gross income it can disagree with Milestones' housing rule (Money Guy, 25% of gross). Categories outside the groups drop off the card"
       },
       {
         "id": "HH-32",

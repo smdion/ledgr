@@ -43,7 +43,7 @@ export function rothIraAdvice(
   const proRataTaxed = (p: { personId: number }) =>
     view.proRata.some((r) => r.personId === p.personId);
   const proRataNote =
-    "Pre-tax IRA money makes a backdoor conversion mostly taxable (pro-rata rule).";
+    "Pre-tax IRA money makes a backdoor conversion partly taxable (pro-rata rule).";
   const stayingDirect = `Allowed today: ${allowed}; check once the year's income is final and recharacterize anything over.`;
   // A backdoor user with pre-tax IRA money goes direct; a deposit already made for the
   // backdoor reaches the Roth by recharacterizing it, not by a taxable conversion.
@@ -56,10 +56,10 @@ export function rothIraAdvice(
       : "";
   };
   const toDirect = (taxed: typeof backdoor, lead: string, then: string) => ({
-    summary: `${lead}, and pre-tax IRA money makes ${names(taxed)}'s backdoor mostly taxable: contribute directly.`,
+    summary: `${lead}, and pre-tax IRA money makes ${names(taxed)}'s backdoor partly taxable: contribute directly.`,
     action: ask(
       "switchToDirect",
-      `Switch ${names(taxed)} to direct Roth IRA contributions — the backdoor is mostly taxable`,
+      `Switch ${names(taxed)} to direct Roth IRA contributions — the backdoor is partly taxable`,
     ),
     detail: `${switchTo("Direct")} ${depositNote(taxed)}${then} ${proRataNote}`,
   });
@@ -141,7 +141,7 @@ export function rothIraAdvice(
     );
   if (keepDirect.length)
     return {
-      summary: `Close to the limit and ${names(keepDirect)} contribute${keepDirect.length === 1 ? "s" : ""} directly. Pre-tax IRA money makes the backdoor mostly taxable: stay direct and check once the year's income is final.`,
+      summary: `Close to the limit and ${names(keepDirect)} contribute${keepDirect.length === 1 ? "s" : ""} directly. Pre-tax IRA money makes the backdoor partly taxable: stay direct and check once the year's income is final.`,
       action: ask("keepDirect", `Keep ${names(keepDirect)} direct — ${where}`),
       detail: `${stayingDirect} ${proRataNote}`,
     };
