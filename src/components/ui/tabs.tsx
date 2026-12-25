@@ -5,9 +5,9 @@ import { moveChoice, rovingTabIndex } from "./arrow-keys";
 import { EdgeFades, useScrollEdges } from "./scroll-edges";
 
 /**
- * Each look is the class set of one tab strip in the app. `list` is the
- * strip's own element; a tab's classes are `tab` plus `on` or `off`. A look
- * whose strip scrolls sideways sets `scrolls`: it gets the scroll-edge fades.
+ * One tab strip's classes: `list` for the strip, `tab` plus `on` or `off` for
+ * a tab. `scrolls`: the strip scrolls sideways and gets the scroll-edge fades.
+ * `vertical`: the strip is a column, so Up and Down move too.
  */
 const LOOKS = {
   /** Profiles page: Budget, Salary, Contributions, … */
@@ -32,6 +32,7 @@ const LOOKS = {
     tab: "flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors",
     on: "bg-solid-accent text-on-solid",
     off: "text-secondary hover:bg-surface-elevated",
+    vertical: true,
   },
   /** Savings: Plan / Manage. */
   "underline-lg": {
@@ -86,9 +87,6 @@ const LOOKS = {
 
 export type TabsLook = keyof typeof LOOKS;
 
-/** Looks laid out as a column: Up and Down move too, Left and Right still do. */
-const VERTICAL_LOOKS: ReadonlySet<TabsLook> = new Set(["side"]);
-
 /** The classes a look gives its strip and a tab; tests compare them. */
 export function tabsClasses(look: TabsLook, selected: boolean) {
   const l = LOOKS[look];
@@ -140,7 +138,7 @@ export function Tabs<T extends string | number>({
     : { list: "", tab: "" };
   const values = tabs.map((t) => t.value);
   const chosen = values.indexOf(value);
-  const vertical = VERTICAL_LOOKS.has(look);
+  const vertical = "vertical" in LOOKS[look];
   const { ref: stripRef, start, end } = useScrollEdges<HTMLDivElement>();
   const scrolls = "scrolls" in LOOKS[look];
   useEffect(() => {
