@@ -199,7 +199,7 @@ export function ValidationContent() {
         <p className="mt-2">
           The correlation matrix passes <strong>Cholesky decomposition</strong>{" "}
           (positive semi-definite). US and international equities move mostly
-          together (0.75), and US equities and US bonds only slightly (0.14).
+          together (0.67), and US equities and US bonds only slightly (0.14).
           Every glide path reads these same figures and this matrix; a glide
           path sets only the mix by age.
         </p>

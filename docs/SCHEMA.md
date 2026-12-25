@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0008_v0114_return_source`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0009_v012_intl_history`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                            | PostgreSQL | SQLite |
 | ---- | ------------------------------- | ---------- | ------ |
@@ -19,6 +19,7 @@
 | 0006 | v0114_property_tax_years        | yes        | yes    |
 | 0007 | v0114_correlation_source        | yes        | yes    |
 | 0008 | v0114_return_source             | yes        | yes    |
+| 0009 | v012_intl_history               | yes        | yes    |
 
 ## Relations
 
