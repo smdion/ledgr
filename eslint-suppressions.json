@@ -730,12 +730,6 @@
     "max-lines-per-function": {
       "count": 1
     },
-    "no-alert": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
       "count": 2
     }

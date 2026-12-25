@@ -51,10 +51,7 @@ export function SalaryEditRows({
             sd={sd}
             rawSd={rawSd}
             onChange={(jobId) =>
-              setJobOverride((prev) => ({
-                ...prev,
-                [rawSd.personId]: jobId,
-              }))
+              setJobOverride((prev) => ({ ...prev, [rawSd.personId]: jobId }))
             }
           />
         </td>
@@ -83,6 +80,7 @@ export function SalaryEditRows({
                     if (
                       await confirm(
                         `Remove ${sd.employerName ?? "this job"} from this profile? It then contributes $0 here.`,
+                        "Remove job",
                       )
                     )
                       removeEntry(sd.jobId);
