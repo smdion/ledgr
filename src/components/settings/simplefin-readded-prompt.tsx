@@ -3,9 +3,10 @@
 /** On a new unlinked SimpleFIN account that looks like a re-added
  *  institution's copy of an older one: offer to merge it into that one. */
 import { trpc } from "@/lib/trpc";
-import { errorText } from "@/lib/utils/mutation-error";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { confirmWithDiff } from "@/components/ui/confirm-dialog";
+import { FormError } from "@/components/ui/form-error";
+import { TextAction } from "@/components/ui/text-action";
 
 export function ReaddedMergePrompt({
   account,
@@ -50,16 +51,16 @@ export function ReaddedMergePrompt({
           Looks like a re-added account: merge into{" "}
           <span className="text-primary">{keep.accountName}</span>
           {keep.linked ? " (linked)" : ""}?{" "}
-          <button
-            className="hover:text-primary underline"
+          <TextAction
+            tone="link"
             disabled={merge.isPending}
             onClick={() => void onMerge(keep)}
           >
             Merge
-          </button>
+          </TextAction>
         </p>
       ))}
-      {merge.error && <p className="text-red-600">{errorText(merge.error)}</p>}
+      <FormError error={merge.error} />
     </div>
   );
 }
