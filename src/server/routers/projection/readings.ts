@@ -27,6 +27,7 @@ import { PERF_CATEGORY_DISPLAY_ORDER } from "@/lib/config/display-labels";
 import { performanceReading } from "@/server/services/readings/performance";
 import { portfolioReading } from "@/server/services/readings/portfolio";
 import { taxBucketsAtRetirementReading } from "@/server/services/readings/tax-buckets-at-retirement";
+import { stressTestReading } from "@/server/services/readings/stress-test";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import { planSettingsReading } from "@/server/services/readings/plan-settings";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
@@ -155,5 +156,14 @@ export const readingsRouter = createTRPCRouter({
       .query(({ ctx, input }) =>
         taxBucketsAtRetirementReading(ctx, input?.selection),
       ),
+    /** Projection Health's stress test rows, from the page's own query; with no selection,
+     *  the active profiles'. */
+    getStressTest: protectedProcedure
+      .input(
+        z
+          .strictObject({ selection: profileSelectionSchema.optional() })
+          .optional(),
+      )
+      .query(({ ctx, input }) => stressTestReading(ctx, input?.selection)),
   }),
 });

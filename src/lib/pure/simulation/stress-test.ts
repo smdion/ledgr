@@ -78,6 +78,18 @@ export function returnTableRange(
   return { low: Math.min(...rates), high: Math.max(...rates) };
 }
 
+/** A stress row's growth range: the table's lowest and highest rate moved by its shift. */
+export function shiftedRange(
+  range: { low: number; high: number },
+  shift: number,
+): { low: number; high: number } {
+  const rates = shiftGrowthRates(
+    [{ rate: range.low }, { rate: range.high }],
+    shift,
+  ).map((band) => band.rate);
+  return { low: Math.min(...rates), high: Math.max(...rates) };
+}
+
 /** The growth rate flag: the plan's fixed rate above the shipped rate at an age. */
 function rosyGrowth(above: GrowthAboveShipped): RosyAssumptionFlag {
   return {

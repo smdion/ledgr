@@ -107,6 +107,12 @@ export const CHAT_LOOKUPS_SEND = [
       "the retirement transition year with each person's name and age in it, and the total, accessible and locked amounts there, for the household and for each tax bucket, with any part no single person owns. Each is in today's dollars, and also in that year's own when that year is a later one. Also the Tax Buckets page's notes, which can name an account.",
   },
   {
+    lookup: "Stress test",
+    tools: ["stress_test"],
+    sends:
+      "for the plan as it runs and for its Weak markets and Strong markets rows: each row's lowest and highest growth rate, its first-year rate, and its nest egg at retirement in today's dollars. Also the notes on the plan's setup, which can name an account type.",
+  },
+  {
     lookup: "How Ledgr works",
     tools: ["explain_ledgr"],
     sends: "Ledgr's own documentation only.",
