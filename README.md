@@ -9,7 +9,7 @@ A self-hosted personal finance dashboard for tracking income, budgets, investmen
 - **Retirement planning** — A full accumulation-and-decumulation projection engine with Monte Carlo simulation (labeled **Simulation** in the app), validated against Trinity Study benchmarks. Per-person retirement ages, Social Security amounts and start ages, and pre-retirement raise rates. Nine withdrawal strategies (Fixed, Forgo Inflation After Loss, Spending Decline, Constant Percentage, Endowment, Vanguard Dynamic, Variable Percentage Withdrawal, Guyton-Klinger, RMD Spending) and three withdrawal-routing modes (**Bracket Filling** — Traditional up to a target tax bracket, then the cheapest remaining source each year; **Waterfall** — accounts in a set priority order; **Percentage** — fixed shares). Retirement answers count retirement accounts only — savings tagged Portfolio never prop up the plan. Models RMDs and RMD smoothing, Qualified Charitable Distributions, the age-65+ standard deduction and the temporary OBBBA senior deduction, IRMAA cliff detection with a two-year MAGI lookback, ACA premium-subsidy cliffs, Rule-of-55 and early-withdrawal-penalty rules, lump-sum injections and withdrawals, and a multi-year Roth-conversion bracket-target optimizer.
 - **Profiles and Plans** — Salary, Contribution, Budget and Retirement profiles, each its own complete set of assumptions; a **Plan** is a saved set of one of each, applied in one step. A Retirement Profile can keep a specific tax year's tables so an old projection reproduces exactly.
 - **Projection Health** — A card that surfaces contribution-order warnings, glide-path mismatches, rosy-assumption flags, and a recommended withdrawal strategy in context.
-- **Print Full Report** — A purpose-built multi-page document: executive summary, Monte Carlo risk analysis with worst-case framing, a withdrawal-strategy narrative, an ACA/IRMAA watchlist, action items, and a condensed year-by-year table.
+- **Print Full Report** — A multi-page document: executive summary, Monte Carlo risk analysis with worst-case framing, a withdrawal-strategy narrative, an ACA/IRMAA watchlist, action items, and a condensed year-by-year table.
 - **Coast FIRE** — Automatic Coast FIRE age plus a custom-age check for any age between now and your planned retirement.
 - **Tax Buckets** — Per-account analysis of how much of each balance is reachable now, split into penalty-free and tax-free portions, with Roth ordering rules and Rule-of-55 eligibility applied.
 - **What-If** — Try changes in a sandbox that never touches your active profiles; save the result as profiles when you want to keep it.
@@ -34,16 +34,16 @@ A self-hosted personal finance dashboard for tracking income, budgets, investmen
 
 ### Platform
 
-- **Tax engine** — Federal tax with 2025/2026 brackets verified against IRS Publication 15-T and Rev. Proc. 2025-32, FICA, Additional Medicare Tax, LTCG graduated rates (progressive stacking), NIIT surtax, SECURE 2.0 super catch-up contributions, and Social Security taxation. Contribution limits, tax brackets, LTCG brackets, IRMAA brackets, and Federal Poverty Level figures live in the database with year and filing-status versioning, editable from Settings. A CI freshness check fails the build if the calendar year moves past the latest pinned tax year without a deliberate override.
+- **Tax engine** — Federal tax with each shipped year's brackets (2025 to 2027) checked against the IRS's published figures (Publication 15-T and the year's Rev. Proc.), FICA, Additional Medicare Tax, LTCG graduated rates (progressive stacking), NIIT surtax, SECURE 2.0 super catch-up contributions, and Social Security taxation. Contribution limits, tax brackets, LTCG brackets, IRMAA brackets, and Federal Poverty Level figures live in the database with year and filing-status versioning, editable from Settings. A CI freshness check fails the build if the calendar year moves past the latest pinned tax year without a deliberate override.
 - **Credential encryption at rest** — YNAB, Actual Budget, and SimpleFIN tokens are encrypted with AES-256-GCM before being stored. Rows stored as plaintext by older versions are encrypted by the upgrade's migration.
-- **SSRF protection** — YNAB, SimpleFIN, Tiingo and SEC requests must be `https` to a public host, checked both before sending and at the address connected (RFC1918, loopback, link-local and single-label hosts are refused). The Actual Budget server URL is used as entered, LAN addresses and Docker service names included, so only an admin can save or test a budget connection (YNAB or Actual): it can point Ledgr's requests at a host on its network. Redirects stay on the same host for every service, so credentials never reach another one.
+- **SSRF protection** — YNAB, SimpleFIN, Tiingo and SEC requests must be `https` to a public host, checked both before sending and at the address connected (RFC1918, loopback, link-local and single-label hosts are refused). The Actual Budget server URL is used as entered (§ Integrations), so only an admin can save or test a budget connection (YNAB or Actual): it can point Ledgr's requests at a host on its network. Redirects stay on the same host for every service, so credentials never reach another one.
 - **RBAC** — Role-based access control via Authentik OIDC with granular viewer permissions, plus a standalone local-admin table for deployments without an identity provider. Only an admin sets up an integration (YNAB, Actual Budget, SimpleFIN, Tiingo, SEC) and its account links and mappings; a viewer with the `sync` permission can run a sync from the header, push a portfolio snapshot again, and refresh SEC fund facts.
 - **Onboarding wizard & demo mode** — Guided first-run setup with demo profiles to explore before entering real data; a separate read-only `DEMO_ONLY` mode with a profile chooser and no login.
 - **Dark mode & accessibility** — Full dark/light theming with semantic design tokens and a CI-enforced theme audit. WCAG AA-aligned contrast, `prefers-reduced-motion` support, keyboard skip-to-content, focus trapping in dialogs, screen-reader error announcements, and ARIA coverage on inline icons and table semantics.
 - **Versioning & backup** — Automatic database snapshots on startup, plus a backup before each migration. Cross-version backup import transforms data from any older schema era (v0.2 onward) to the current shape. An import or restore by a viewer with the `version` permission keeps today's integration credentials and Server URLs, and takes each integration's account links and last sync time from the backup; an admin's carries them whole. `pnpm backup:export` / `pnpm backup:import` for headless use, and `scripts/encrypted-backup.sh` wraps `pg_dump` in AES-256 encryption for off-site backups.
 - **Raw Data Browser** — Admin-only live database table viewer with row counts, column metadata, pagination, and JSON export.
 - **Help & Guide** — A walkthrough of every feature by section, plus an in-app glossary for finance jargon.
-- **Health checks** — `/api/health` for container orchestration; an authenticated `/api/health/detailed` (gated by `CRON_SECRET`) exposes pool stats, integration status and each scheduled job's last result.
+- **Health checks** — `/api/health` for container orchestration; `/api/health/detailed` (gated by `CRON_SECRET`) exposes pool stats, integration status and each scheduled job's last result.
 
 ## Quick Start
 
@@ -169,7 +169,7 @@ YNAB, Actual Budget, SimpleFIN and Tiingo credentials and the SEC contact are **
 **Key design decisions** (the full list: [docs/DECISIONS.md](docs/DECISIONS.md)):
 
 - **End-to-end type safety** — TypeScript strict mode from the database schema (Drizzle) through the API (tRPC) to the UI (React).
-- **Data-driven design** — Account-type behavior is declared in one config record; adding an account type is one entry, not code changes. Tax tables and limits are data, versioned by year.
+- **Data-driven design** — Account-type behavior is declared in one config record. The target is that a new account type is one entry, not code changes; [RULES § Known Gaps](docs/RULES.md#known-gaps) lists what isn't there yet. Tax tables and limits are data, versioned by year.
 - **Single source of truth for schema** — `src/lib/db/pg/*.ts` (re-exported by `schema-pg.ts`) define the model; `schema-sqlite.ts` is generated from it. Each release line starts from a squashed baseline; later migrations are incremental.
 - **Self-hosted** — No external SaaS dependencies. SQLite by default, PostgreSQL supported. Budget-provider sync is optional.
 
@@ -177,7 +177,7 @@ YNAB, Actual Budget, SimpleFIN and Tiingo credentials and the SEC contact are **
 
 ### Prerequisites
 
-- Node.js 26+
+- Node.js 26 (`.nvmrc` and `package.json` pin the exact version)
 - pnpm (`npm install -g pnpm`)
 - PostgreSQL 16+ _(optional — SQLite is used by default)_
 
@@ -283,7 +283,7 @@ Sign-in runs on `next-auth` **5.0.0-beta.32**, a pre-release of Auth.js v5, pinn
 
 ## Testing
 
-6,000+ tests across 530+ Vitest files plus 15 Playwright end-to-end specs — covering the financial calculators, retirement benchmarks, server and router logic, UI components, database migrations and backup transforms, theme-token regressions, and full browser flows. CI enforces coverage thresholds of 85% statements / 70% branches / 80% functions / 85% lines, and also runs the lint/type-check, a file-size guard, a tax-parameter freshness check, a migration safety check, and a documentation-freshness check.
+Vitest unit and integration tests plus Playwright end-to-end specs cover the financial calculators, retirement benchmarks, server and router logic, UI components, database migrations and backup transforms, theme-token regressions, and full browser flows ([docs/TESTING.md](docs/TESTING.md) lists the suites). CI enforces coverage thresholds on the calculation code (`src/lib/pure/`, the engine included) of 90% statements / 80% branches / 90% functions / 90% lines, and also runs the lint/type-check, a file-size guard, a tax-parameter freshness check, a migration safety check, and a documentation-freshness check.
 
 ```bash
 pnpm test          # Run once

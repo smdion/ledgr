@@ -22,7 +22,6 @@ import { computeFiTarget } from "@/lib/pure/net-worth/fi-target";
 import type { FiSpending } from "@/lib/pure/net-worth/fi-target";
 import { calculateRelocation } from "@/lib/pure/retirement/relocation";
 import type { NetWorthInput } from "@/lib/pure/net-worth/net-worth.types";
-import { AS_OF_DATE } from "../fixtures";
 
 type FiSpendingMode = FiSpending["mode"];
 
@@ -171,29 +170,11 @@ describe("household: Relocation's FI targets by FI-spending mode", () => {
     s: Spending,
     relocationMonthly = 12_000,
   ) => ({
-    current: {
-      monthlyExpenses: s.budget / 12,
-      annualContributions: 30_000,
-      employerContributions: 10_000,
-      combinedSalary: 200_000,
-    },
-    relocation: {
-      monthlyExpenses: relocationMonthly,
-      annualContributions: 25_000,
-      employerContributions: 8_000,
-      combinedSalary: 220_000,
-    },
-    yearAdjustments: [],
-    contributionOverrides: [],
+    current: { monthlyExpenses: s.budget / 12, combinedSalary: 200_000 },
+    relocation: { monthlyExpenses: relocationMonthly, combinedSalary: 220_000 },
     largePurchases: [],
-    currentAge: 30,
     retirementAge: 60,
-    currentPortfolio: 200_000,
-    salaryGrowthRate: 0.03,
     withdrawalRate: s.rate,
-    inflationRate: 0.03,
-    nominalReturnRate: 0.07,
-    asOfDate: AS_OF_DATE,
     fiSpending: fiSpendingOf(mode, s),
   });
 

@@ -98,10 +98,10 @@ export function firstYearAtLeast(
 }
 
 /** First projected year after `asOfYear` that meets a test. */
-export function firstProjectedYear(
-  years: readonly MilestoneProjectionYear[],
+export function firstProjectedYear<Y extends { year: number; age: number }>(
+  years: readonly Y[],
   asOfYear: number,
-  test: (y: MilestoneProjectionYear) => boolean,
+  test: (y: Y) => boolean,
 ): { year: number; age: number } | null {
   const hit = years.find((y) => y.year > asOfYear && test(y));
   return hit ? { year: hit.year, age: hit.age } : null;

@@ -75,8 +75,16 @@ describe("relocationReasonText", () => {
       "The 2029 year adjustment's typed amount is below $0, so 2029 spends the relocation budget. Type $0 or more, or pick a Budget Profile for 2029.",
     ],
     [
-      { kind: "fi-not-reached-by-retirement" } as const,
-      "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.",
+      { kind: "fi-not-reached-by-retirement", moveYear: null } as const,
+      "Moving now, the portfolio doesn't reach the relocation FI target by retirement.",
+    ],
+    [
+      { kind: "fi-not-reached-by-retirement", moveYear: 2030 } as const,
+      "Moving in 2030, the portfolio doesn't reach the relocation FI target by retirement.",
+    ],
+    [
+      { kind: "move-after-retirement", moveYear: 2060 } as const,
+      "A move in 2060 comes after retirement starts, so the projection keeps today's Retirement budget and counts only the move's large purchases.",
     ],
     [
       leftOut(["Hut"], 2070, -500),
@@ -150,7 +158,7 @@ describe("every relocation reason", () => {
   const every: RelocationReason[] = [
     ...RELOCATION_SIDES.map((side) => typedBelowZero(side, -1)),
     ...YEAR_ADJUSTMENT_GAPS.map((kind) => gap(2030, kind)),
-    { kind: "fi-not-reached-by-retirement" },
+    { kind: "fi-not-reached-by-retirement", moveYear: null },
     leftOut(["Car"], 2040, -1),
     beforeMove("Car", 2029, 2030),
     fieldRead("Car", "loanRate", 2, 1),

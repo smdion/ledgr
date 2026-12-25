@@ -11,6 +11,7 @@ import type {
 } from "@/lib/pure/retirement/relocation.types";
 import type { PlanStart } from "@/lib/pure/household/household-timeline";
 import type { RouterOutputs } from "@/lib/trpc";
+import type { RelocationMoveSource } from "@/lib/pure/retirement/relocation-move";
 import type {
   RelocationNote,
   RelocationReason,
@@ -56,10 +57,7 @@ export type ContributionProfileListItem = {
   name: string;
 };
 
-/** Year-by-year engine projection row returned by `computeRelocationFiProjection`.
- *  Fields mirror `RelocationYearProjection` so the table can fall back to the
- *  old calculator rows when the engine result is unavailable.
- */
+/** Year-by-year engine projection row returned by `computeRelocationFiProjection`. */
 export type EngineProjectionRow = {
   year: number;
   age: number;
@@ -116,6 +114,13 @@ export type RelocationEngineResult = {
     /** Whether the plan holds on this path (assessPlan). */
     succeeds: boolean;
   } | null;
+  /** The year the move path switches: the planned move year, else the earliest safe move. */
+  move: { year: number; source: RelocationMoveSource } | null;
+  /** Each side's first working year at its FI target: the current run's and the move path's. */
+  currentFiYear: number | null;
+  relocationFiYear: number | null;
+  /** The move path's purchases' net cash out over the working years (negative: a net gain). */
+  purchaseHit: number;
   /** With `annualInflation`, what the table's Today's $ deflates by and from. */
   planStart: PlanStart;
   annualInflation: number;
