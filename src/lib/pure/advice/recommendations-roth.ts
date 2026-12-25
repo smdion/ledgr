@@ -91,9 +91,9 @@ export function recommendationsFromRothIra(
       title: `${p.name}: pre-tax IRA money blocks a clean backdoor`,
       action: p.hasEmployerPlan
         ? `Roll ${p.name}'s ${formatCurrency(p.amount, 0)} pre-tax IRA into the workplace plan before Dec 31`
-        : `${p.name}'s ${formatCurrency(p.amount, 0)} pre-tax IRA makes a backdoor conversion mostly taxable`,
+        : `${p.name}'s ${formatCurrency(p.amount, 0)} pre-tax IRA makes a backdoor conversion partly taxable`,
       context: p.hasEmployerPlan
-        ? "Otherwise most of a backdoor conversion is taxable (pro-rata rule). Check the plan takes roll-ins. The Dec 31 balance of traditional, SEP and SIMPLE IRAs counts."
+        ? "Otherwise part of a backdoor conversion is taxable (pro-rata rule). Check the plan takes roll-ins. The Dec 31 balance of traditional, SEP and SIMPLE IRAs counts."
         : "Pro-rata rule: the Dec 31 balance of traditional, SEP and SIMPLE IRAs counts — weigh the tax before converting.",
       impact: null,
       focus: { topic: "rothIra" },

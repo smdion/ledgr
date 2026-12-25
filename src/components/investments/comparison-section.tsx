@@ -2,7 +2,7 @@
 
 /**
  * Benchmarks → "How You Did vs the Market": your yearly results next to
- * the same money, on the same schedule, in each market index. Rough
+ * the same money, spread over each year's months, in each market index. Rough
  * comparison until holdings history makes a verdict possible.
  */
 import Link from "next/link";
@@ -235,7 +235,7 @@ export function ComparisonSection() {
           .
         </p>
         <p className="text-caption text-faint">
-          Rough comparison — same money, same dates, yearly records
+          Rough comparison — same money spread over months, yearly records
           {activeFrom !== null && activeFrom < YEARLY_ONLY_BEFORE
             ? ` (${activeFrom}–${YEARLY_ONLY_BEFORE - 1} are yearly totals only)`
             : ""}

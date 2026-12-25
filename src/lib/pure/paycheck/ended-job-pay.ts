@@ -1,8 +1,9 @@
-/** An ended job's pay in the year it ended: the checks it paid through its last day, a dated
- *  bonus paid by then and its taxable other pay. Paycheck's ended-job year and the Projection's
- *  year-0 wages read it. */
+/** A job's pay through a day this year: the checks it paid by then and a bonus paid by then. An
+ *  ended job's year (to its last day: Paycheck's ended-job year, the Projection's year-0 wages)
+ *  and the current year's pay so far (Net Worth's contribution rate) read it. */
 import { getPeriodsPerYear } from "../../config/pay-periods";
-import { bonusOnSchedule } from "./bonus-check";
+import type { PayCalendarDay } from "../../utils/date";
+import { bonusCheckNumber, bonusOnSchedule } from "./bonus-check";
 import { checksPaidYtd, countPeriodsElapsed } from "./pay-periods-in-year";
 import { type JobForPaycheckInput, jobScheduleDates } from "./paycheck-input";
 import { checkShare, salaryDivisor } from "./year-paydays";
@@ -15,9 +16,10 @@ export type EndedJobCalendar = Pick<
   "salaryDivisor" | "anchorPayDate" | "bonusMonth" | "bonusDayOfMonth"
 > & { payPeriod: NonNullable<JobForPaycheckInput["payPeriod"]> };
 
-/** Its calendar, its start and its last day (date-only, YYYY-MM-DD, as stored). */
-type EndedJob = EndedJobCalendar &
-  Pick<JobForPaycheckInput, "startDate"> & { endDate: string };
+/** Its calendar, its start and its last day (date-only, YYYY-MM-DD, as stored; none: running). */
+export type PayJob = EndedJobCalendar &
+  Pick<JobForPaycheckInput, "startDate" | "endDate">;
+type EndedJob = PayJob & { endDate: string };
 
 /** Its Salary Profile pay: base salary, this year's bonus and its other pay per check. */
 export type EndedJobTerms = {
@@ -27,19 +29,23 @@ export type EndedJobTerms = {
 };
 
 /**
- * Its checks from the year's start (or its own) to its last day, its salary divisor, and whether
- * its bonus is paid: dated on or before its last day (an undated one isn't counted).
+ * Its checks from the year's start (or its own) through `day`, its salary divisor, and whether
+ * its bonus is paid by then: on the check bonusCheck puts it (an undated one: the last check, or
+ * none for a job ending this year).
  */
-export function endedJobChecks(job: EndedJob, bonusGross: number) {
+export function jobChecksThrough(
+  job: PayJob,
+  bonusGross: number,
+  day: PayCalendarDay,
+) {
   const dates = jobScheduleDates(job);
-  const end = dates.endDate!;
   const calendar = {
-    asOfDate: end,
+    asOfDate: day,
     payPeriod: job.payPeriod,
     anchorPayDate: dates.anchorPayDate,
   };
   const checks = checksPaidYtd(
-    end,
+    day,
     job.payPeriod,
     dates.anchorPayDate,
     getPeriodsPerYear(job.payPeriod),
@@ -49,20 +55,39 @@ export function endedJobChecks(job: EndedJob, bonusGross: number) {
     ...calendar,
     ...(job.salaryDivisor ? { salaryDivisor: job.salaryDivisor } : {}),
   });
-  const { bonusPeriod, bonusUndated } = bonusOnSchedule(
-    {
-      ...calendar,
-      startDate: dates.startDate,
-      endDate: end,
-      bonusMonth: job.bonusMonth ?? null,
-      bonusDayOfMonth: job.bonusDayOfMonth ?? null,
-    },
-    bonusGross,
-  );
+  const bonusCalendar = {
+    ...calendar,
+    startDate: dates.startDate,
+    endDate: dates.endDate,
+    bonusMonth: job.bonusMonth ?? null,
+    bonusDayOfMonth: job.bonusDayOfMonth ?? null,
+  };
+  const bonusOn = bonusCheckNumber(bonusCalendar, bonusGross);
   const bonusPaid =
-    bonusPeriod !== null &&
-    bonusPeriod <= countPeriodsElapsed(end, job.payPeriod, dates.anchorPayDate);
+    bonusOn !== null &&
+    bonusOn <= countPeriodsElapsed(day, job.payPeriod, dates.anchorPayDate);
+  const { bonusUndated } = bonusOnSchedule(bonusCalendar, bonusGross);
   return { checks, salaryDivisor: divisor, bonusPaid, bonusUndated };
+}
+
+/** An ended job's checks through its last day (`jobChecksThrough`). */
+export function endedJobChecks(job: EndedJob, bonusGross: number) {
+  return jobChecksThrough(job, bonusGross, jobScheduleDates(job).endDate!);
+}
+
+/** A job's pay so far: salary × its checks paid through `day` ÷ its divisor, and its bonus once
+ *  paid (`jobChecksThrough`). Salary and bonus are the year's, as the year's gross counts them. */
+export function jobPaySoFar(
+  job: PayJob,
+  pay: { salary: number; bonus: number },
+  day: PayCalendarDay,
+): number {
+  const {
+    checks,
+    salaryDivisor: divisor,
+    bonusPaid,
+  } = jobChecksThrough(job, pay.bonus, day);
+  return pay.salary * checkShare(checks, divisor) + (bonusPaid ? pay.bonus : 0);
 }
 
 /** Its checks (`endedJobChecks`) and `wages`: salary × checks ÷ divisor, its bonus when paid,
