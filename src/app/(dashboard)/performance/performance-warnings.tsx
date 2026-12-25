@@ -9,6 +9,7 @@ import {
 } from "@/lib/pure/accounts/basis-consistency";
 import { sumBy } from "@/lib/utils/math";
 import type { MasterAccount } from "@/components/performance/types";
+import { Callout } from "@/components/ui/callout";
 import {
   BALANCE_MISMATCH_LABEL,
   balanceMismatchSays,
@@ -109,30 +110,13 @@ export function PerformanceWarnings({
 
       {/* Ending balance consistency warning */}
       {balanceMismatch && (
-        <div className="mb-3 flex items-start gap-2 rounded-md border border-orange-400/60 bg-orange-50/40 px-3 py-2 text-xs text-orange-800 dark:bg-orange-950/20 dark:text-orange-300">
-          <svg
-            aria-hidden="true"
-            className="mt-0.5 h-4 w-4 flex-shrink-0 text-orange-500"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
-            />
-          </svg>
-          <span>
-            <span className="font-semibold">{BALANCE_MISMATCH_LABEL}</span>{" "}
-            {balanceMismatchSays(
-              formatCurrency(balanceMismatch.perfTotal),
-              formatCurrency(balanceMismatch.snapTotal),
-              formatCurrency(Math.abs(balanceMismatch.delta)),
-            )}
-          </span>
-        </div>
+        <Callout tone="warn" title={BALANCE_MISMATCH_LABEL} className="mb-3">
+          {balanceMismatchSays(
+            formatCurrency(balanceMismatch.perfTotal),
+            formatCurrency(balanceMismatch.snapTotal),
+            formatCurrency(Math.abs(balanceMismatch.delta)),
+          )}
+        </Callout>
       )}
     </>
   );
