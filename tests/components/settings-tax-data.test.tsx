@@ -114,13 +114,14 @@ describe("TaxDataSettings smoke", () => {
     render(<TaxDataSettings />);
     // happy-dom doesn't load Tailwind, so `.hidden` has no computed display —
     // assert on the wrapper class the nav toggles + the active nav button
-    // highlight rather than on toBeVisible().
-    const limitsWrapper = () =>
-      screen.getByText("Contribution & Tax Limits").closest("div")!
-        .parentElement!;
-    const taxWrapper = () =>
-      screen.getByRole("heading", { name: "Tax Brackets" }).closest("div")!
-        .parentElement!;
+    // highlight rather than on toBeVisible(). Each section is a Card; its
+    // parent is the wrapper the nav toggles.
+    const wrapperOf = (title: string) =>
+      screen
+        .getByRole("heading", { name: title })
+        .closest(".bg-surface-primary")!.parentElement!;
+    const limitsWrapper = () => wrapperOf("Contribution & Tax Limits");
+    const taxWrapper = () => wrapperOf("Tax Brackets");
 
     expect(limitsWrapper()).not.toHaveClass("hidden");
     expect(taxWrapper()).toHaveClass("hidden");

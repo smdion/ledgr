@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
 
 /** Shared year-tab bar + "+ Year" trigger, used by the bracket/limit editors in settings. */
@@ -53,12 +54,9 @@ export function YearSelector({
         }))}
       />
       {admin && (
-        <button
-          onClick={onAddYearClick}
-          className="rounded-full border border-blue-200 px-2 py-1 text-sm text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-800"
-        >
+        <Button variant="secondary" size="sm" onClick={onAddYearClick}>
           + Year
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -4,6 +4,8 @@
  *  and their delete-year confirmation bar. */
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { FormInput } from "@/components/forms/form-input";
 
 type AddYearPanelProps = {
   message: ReactNode;
@@ -64,6 +66,46 @@ export function AddYearPanel({
   );
 }
 
+/** The shared "+ Year" form: a year to add, copied from the latest figures. */
+export function NewYearForm({
+  year,
+  onYearChange,
+  onAdd,
+  isPending,
+  onCancel,
+}: {
+  year: string;
+  onYearChange: (year: string) => void;
+  onAdd: () => void;
+  isPending: boolean;
+  onCancel: () => void;
+}) {
+  return (
+    <Callout tone="info">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="text-secondary text-sm">
+          Year:
+          <FormInput
+            type="number"
+            value={year}
+            onChange={(e) => onYearChange(e.target.value)}
+            className="ml-2 !w-20"
+          />
+        </label>
+        <Button size="sm" onClick={onAdd} disabled={isPending}>
+          Add
+        </Button>
+        <span className="text-muted">
+          Copies the latest figures forward, to check
+        </span>
+        <Button variant="ghost" size="sm" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </Callout>
+  );
+}
+
 type DeleteYearConfirmProps = {
   message: ReactNode;
   onDelete: () => void;
@@ -76,24 +118,18 @@ export function DeleteYearConfirm({
   onCancel,
 }: DeleteYearConfirmProps) {
   return (
-    <div className="mb-4 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-3">
-      <span className="text-sm text-red-800">{message}</span>
-      <div className="flex gap-2">
-        <Button
-          variant="danger"
-          size="sm"
-          onClick={onDelete}
-          className="!font-normal"
-        >
-          Delete
-        </Button>
-        <button
-          onClick={onCancel}
-          className="text-muted hover:text-primary px-3 py-1 text-sm"
-        >
-          Cancel
-        </button>
+    <Callout tone="error" className="mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm">{message}</span>
+        <div className="flex gap-2">
+          <Button variant="secondary" size="sm" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button variant="danger" size="sm" onClick={onDelete}>
+            Delete
+          </Button>
+        </div>
       </div>
-    </div>
+    </Callout>
   );
 }

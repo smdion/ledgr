@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
+import { Card } from "@/components/ui/card";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
@@ -65,18 +66,13 @@ export function IrsLimitGrowthSetting() {
   };
 
   return (
-    <div className="border-subtle bg-surface-sunken mt-6 rounded-lg border p-3">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <div className="text-secondary text-sm font-medium">
-            Growth in future years
-          </div>
-          <div className="text-faint text-xs">
-            Projections past the newest year above assume these limits rise this
-            much each year (a planning assumption, not a published figure).
-            Unset, they rise with the plan&apos;s inflation.
-          </div>
-        </div>
+    <Card
+      title="Growth in future years"
+      titleAs="h2"
+      subtitle="Projections past the newest year above assume these limits rise this much each year (a planning assumption, not a published figure). Unset, they rise with the plan's inflation."
+      className="mt-6"
+    >
+      <div className="flex justify-end">
         <div className="flex flex-col items-end gap-0.5 whitespace-nowrap">
           <div className="flex items-center gap-2">
             {admin ? (
@@ -103,6 +99,6 @@ export function IrsLimitGrowthSetting() {
           {error && <span className="text-xs text-red-600">{error}</span>}
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

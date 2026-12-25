@@ -608,7 +608,7 @@
       "HelpContent": 231
     },
     "src/components/historical/jobs.tsx": {
-      "JobsSettings": 176
+      "JobsSettings": 173
     },
     "src/components/investments/comparison-section.tsx": {
       "ComparisonSection": 266
@@ -827,16 +827,16 @@
       "UpcomingGoals": 173
     },
     "src/components/settings/bracket-table-editor.tsx": {
-      "BracketTableEditor": 183
+      "BracketTableEditor": 177
     },
     "src/components/settings/contribution-limits.tsx": {
-      "ContributionLimitsSettings": 318
+      "ContributionLimitsSettings": 317
     },
     "src/components/settings/data-sources.tsx": {
       "DataSourcesSettings": 161
     },
     "src/components/settings/fpl-by-household.tsx": {
-      "FplByHouseholdSettings": 177
+      "FplByHouseholdSettings": 169
     },
     "src/components/settings/general.tsx": {
       "LivingCostMappingEditor": 232
@@ -870,10 +870,10 @@
       "RbacGroupsSettings": 160
     },
     "src/components/settings/tax-brackets.tsx": {
-      "TaxBracketsSettings": 295
+      "TaxBracketsSettings": 292
     },
     "src/components/settings/tax-data.tsx": {
-      "TaxDataSettings": 188
+      "TaxDataSettings": 168
     },
     "src/components/tax-optimization/roth-explorer.tsx": {
       "RothExplorer": 226

@@ -5,11 +5,12 @@
  * indexed, read-only, each with its citation (lib/config/fixed-by-law.ts).
  */
 import { fixedByLawGroups } from "@/lib/config/fixed-by-law";
+import { Card } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function FixedByLaw() {
   return (
-    <div>
-      <h2 className="mb-1 text-lg font-semibold">Fixed by law</h2>
+    <Card title="Fixed by law" titleAs="h2">
       <p className="text-muted mb-4 text-sm">
         Figures set by law that don&apos;t change with inflation. They only
         change when Congress changes the law, so Ledgr builds them in instead of
@@ -21,9 +22,12 @@ export function FixedByLaw() {
       <div className="space-y-4">
         {fixedByLawGroups().map((g) => (
           <section key={g.label} className="rounded-lg border">
-            <h3 className="bg-surface-sunken border-b px-4 py-2 text-sm font-semibold">
+            <SectionHeading
+              as="h3"
+              className="bg-surface-sunken border-b px-4 py-2"
+            >
               {g.label}
-            </h3>
+            </SectionHeading>
             <dl className="divide-subtle divide-y text-sm">
               {g.items.map((i) => (
                 <div
@@ -41,6 +45,6 @@ export function FixedByLaw() {
           </section>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

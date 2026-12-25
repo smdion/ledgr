@@ -27,6 +27,7 @@ import { IrsLimitGrowthSetting } from "./irs-limit-growth";
 import { GrowthSettings } from "@/components/growth/growth-settings";
 import { FixedByLaw } from "./fixed-by-law";
 import { Tabs } from "@/components/ui/tabs";
+import { NewYearForm } from "./tax-year-actions";
 import { useDeepLinkParam } from "@/components/settings/use-deep-link-param";
 import {
   SETTINGS_SECTION_PARAM,
@@ -161,33 +162,13 @@ export function TaxDataSettings() {
               coverage={coverage}
             />
             {showAddYear && (
-              <div className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-2">
-                <label className="text-secondary text-sm">
-                  Year:
-                  <input
-                    type="number"
-                    value={newYear}
-                    onChange={(e) => setNewYear(e.target.value)}
-                    className="ml-2 w-20 rounded border px-2 py-1 text-sm"
-                  />
-                </label>
-                <button
-                  onClick={handleAddYear}
-                  disabled={addYear.isPending}
-                  className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  Add
-                </button>
-                <span className="text-faint text-xs">
-                  Copies the latest figures forward, to check
-                </span>
-                <button
-                  onClick={() => setShowAddYear(false)}
-                  className="text-muted hover:text-primary px-3 py-1 text-sm"
-                >
-                  Cancel
-                </button>
-              </div>
+              <NewYearForm
+                year={newYear}
+                onYearChange={setNewYear}
+                onAdd={handleAddYear}
+                isPending={addYear.isPending}
+                onCancel={() => setShowAddYear(false)}
+              />
             )}
           </div>
         )}
