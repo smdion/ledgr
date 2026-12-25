@@ -43,7 +43,7 @@ import { SalaryProfileManager } from "@/components/profiles/salary/salary-profil
 import { ContributionProfileManager } from "@/components/profiles/contribution/contribution-profile-manager";
 import { RetirementProfileManager } from "@/components/profiles/retirement/retirement-profile-manager";
 import { SavingsAllocationPanel } from "@/components/profiles/savings/savings-allocation-panel";
-import { promptText } from "@/components/ui/confirm-dialog";
+import { confirm, promptText } from "@/components/ui/confirm-dialog";
 
 const named = [
   { id: 1, name: "Today" },
@@ -150,6 +150,17 @@ describe.each([
   });
 });
 
+/** One savings goal, so the Savings tab shows its table. */
+const roofGoal = [
+  {
+    goalId: 5,
+    name: "Roof",
+    isEmergencyFund: false,
+    allocationPercent: null,
+    monthlyContribution: 100,
+  },
+];
+
 /** Every form control on the page that isn't disabled. */
 const openControls = () =>
   ["combobox", "textbox", "spinbutton", "checkbox", "radio", "switch"]
@@ -175,19 +186,41 @@ describe("the profile tabs' padlock", () => {
   ] satisfies [string, ReactElement][])(
     "locks every control on %s",
     (_name, tab) => {
-      setQuery("savings.goalProfileAllocations.list", [
-        {
-          goalId: 5,
-          name: "Roof",
-          isEmergencyFund: false,
-          allocationPercent: null,
-          monthlyContribution: 100,
-        },
-      ]);
+      setQuery("savings.goalProfileAllocations.list", roofGoal);
       renderTab(tab);
       expect(openControls()).toEqual([]);
     },
   );
+});
+
+describe.each(TABS)("%s delete", (_name, tab) => {
+  it('asks in a dialog named "Delete profile" before it deletes', async () => {
+    renderTab(tab);
+    fireEvent.click(screen.getAllByRole("button", { name: "×" })[0]!);
+    await waitFor(() =>
+      expect(confirm).toHaveBeenCalledWith(
+        expect.stringContaining('Delete "'),
+        "Delete profile",
+      ),
+    );
+  });
+});
+
+describe("Savings reset", () => {
+  it('asks in a dialog named "Reset to $0", then resets the profile', async () => {
+    setQuery("savings.goalProfileAllocations.list", roofGoal);
+    renderTab(savingsTab());
+    fireEvent.click(screen.getByRole("button", { name: "Reset all to zero" }));
+    await waitFor(() =>
+      expect(
+        mutationCalls("savings.goalProfileAllocations.resetAllToZero"),
+      ).toEqual([{ profileId: 1 }]),
+    );
+    expect(confirm).toHaveBeenCalledWith(
+      expect.stringContaining('"Today"'),
+      "Reset to $0",
+    );
+  });
 });
 
 describe.each(TABS)("%s create panel", (_name, tab) => {

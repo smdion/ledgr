@@ -72,7 +72,9 @@ describe("Contributions page", () => {
 
   it("saves a prior-year amount when an admin leaves the field", async () => {
     await page.mount();
-    const amount = screen.getByRole("spinbutton");
+    const amount = screen.getByRole("spinbutton", {
+      name: /prior-year amount$/,
+    });
     fireEvent.change(amount, { target: { value: "250" } });
     fireEvent.blur(amount);
     expect(mutationCalls("contribution.accounts.setPriorYearAmount")).toEqual([

@@ -63,7 +63,7 @@ export function FundTimelineDetail({
             </p>
           )}
         </div>
-        <IconButton onClick={onClose} aria-label="Close" title="Close">
+        <IconButton onClick={onClose} aria-label="Close">
           &times;
         </IconButton>
       </div>

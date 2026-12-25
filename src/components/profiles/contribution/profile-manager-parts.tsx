@@ -194,9 +194,8 @@ export function ProfileList({
                     toast.error(planInUseMessage("contribution", usedBy));
                     return;
                   }
-                  if (await confirm(`Delete profile "${p.name}"?`)) {
+                  if (await confirm(`Delete "${p.name}"?`, "Delete profile"))
                     deleteMutation.mutate({ id: p.id });
-                  }
                 }
               : undefined
           }

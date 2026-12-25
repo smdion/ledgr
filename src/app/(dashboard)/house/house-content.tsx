@@ -2,6 +2,7 @@
 
 /** Displays home value, improvement history, and equity estimates with links to the liabilities page for mortgage context. */
 import { WarningBox } from "@/components/ui/warning-lines";
+import { Callout } from "@/components/ui/callout";
 import { loanFeedIsStale } from "@/lib/pure/sync/simplefin-feeds";
 import {
   HomeImprovementsCard,
@@ -33,7 +34,6 @@ export function HouseContent() {
   const { data: linkableLoans } = trpc.simplefin.listLinkableLoans.useQuery();
   const taxes = trpc.assets.listPropertyTaxes.useQuery();
   const utils = trpc.useUtils();
-
   const thisYear = String(useToday().getFullYear());
 
   const invalidateAll = () => {
@@ -211,7 +211,7 @@ export function HouseContent() {
           </div>
           {loanResult.apiBalance != null &&
             loanResult.calculatedBalance != null && (
-              <div className="mt-3 rounded bg-blue-50 p-2 text-xs text-blue-700">
+              <Callout tone="info" className="mt-3">
                 {budgetApiServiceLabel(balanceSource)} balance:{" "}
                 {formatCurrency(loanResult.apiBalance)} | Calculated:{" "}
                 {formatCurrency(loanResult.calculatedBalance)} | Diff:{" "}
@@ -220,7 +220,7 @@ export function HouseContent() {
                     loanResult.apiBalance - loanResult.calculatedBalance,
                   ),
                 )}
-              </div>
+              </Callout>
             )}
         </Card>
       )}
