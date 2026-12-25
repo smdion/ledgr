@@ -6,8 +6,8 @@ import { Card } from "@/components/ui/card";
 import { asButton } from "@/components/ui/as-button";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/utils/format";
-import { AddToggle } from "./add-toggle";
-import { DeleteRowButton } from "./delete-row-button";
+import { AddToggle } from "@/components/ui/add-toggle";
+import { DeleteRowButton } from "@/components/ui/delete-row-button";
 import { useCardEdits } from "./use-card-edits";
 
 /** The card's form, edit row and saves. The page calls it, so they outlast a reload of its

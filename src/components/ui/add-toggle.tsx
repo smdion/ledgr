@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "./button";
 
-/** A House card's "+ Add", which reads "Cancel" while its add form is open. */
+/** A card's "+ Add", which reads "Cancel" while its add form is open. */
 export function AddToggle({
   adding,
   setAdding,

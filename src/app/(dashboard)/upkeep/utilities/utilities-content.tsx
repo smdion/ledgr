@@ -8,6 +8,7 @@ import { Card, Metric } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { CellButton } from "@/components/ui/cell-button";
+import { AddToggle } from "@/components/ui/add-toggle";
 import { SkeletonChart } from "@/components/ui/skeleton";
 import { UtilitiesQueryBoundary } from "./utilities-query-boundary";
 import { queryPending } from "@/components/ui/query-boundary";
@@ -131,14 +132,7 @@ function UtilityCard({
               <Lock className="h-3.5 w-3.5" />
             )}
           </button>
-          {isUnlocked && (
-            <button
-              onClick={() => setAdding((p) => !p)}
-              className="text-caption bg-surface-elevated text-muted hover:bg-surface-strong rounded px-2 py-1 font-medium transition-colors"
-            >
-              {adding ? "Cancel" : "+ Add"}
-            </button>
-          )}
+          {isUnlocked && <AddToggle adding={adding} setAdding={setAdding} />}
         </span>
       }
     >

@@ -1,6 +1,6 @@
 {
   "files": {
-    "src/app/(dashboard)/assets/assets-content.tsx": 429,
+    "src/app/(dashboard)/assets/assets-content.tsx": 415,
     "src/app/(dashboard)/brokerage/brokerage-content.tsx": 131,
     "src/app/(dashboard)/brokerage/brokerage-figures.ts": 74,
     "src/app/(dashboard)/brokerage/brokerage-funding.tsx": 291,
@@ -40,7 +40,7 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 318,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
     "src/app/(dashboard)/tools/tools-content.tsx": 489,
-    "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 506,
+    "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 500,
     "src/app/(dashboard)/versions/versions-content.tsx": 284,
     "src/components/budget/budget-summary-table.tsx": 565,
     "src/components/contributions/contrib-account-form.tsx": 592,
@@ -453,7 +453,7 @@
   },
   "functions": {
     "src/app/(dashboard)/assets/assets-content.tsx": {
-      "AssetsContent": 384
+      "AssetsContent": 367
     },
     "src/app/(dashboard)/benchmarks/methodology/page.tsx": {
       "MethodologyPage": 200
@@ -516,7 +516,7 @@
       "ToolsContent": 443
     },
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": {
-      "UtilityCard": 344,
+      "UtilityCard": 337,
       "UtilityCard.map()": 186
     },
     "src/app/(dashboard)/versions/versions-content.tsx": {

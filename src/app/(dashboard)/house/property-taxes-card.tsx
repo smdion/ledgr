@@ -11,8 +11,8 @@ import {
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
-import { AddToggle } from "./add-toggle";
-import { DeleteRowButton } from "./delete-row-button";
+import { AddToggle } from "@/components/ui/add-toggle";
+import { DeleteRowButton } from "@/components/ui/delete-row-button";
 import { useCardEdits } from "./use-card-edits";
 
 /** The card's form, edit row, lock and saves. The page calls it, so they outlast a reload of
