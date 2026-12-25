@@ -8,6 +8,8 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Pensions, annuities, and the dividends and interest a taxable brokerage pays each year: none of it is counted as income.",
   // CALCULATIONS § Rules Ledgr doesn't model: survivor step-up at a first death.
   "A first death: both spouses are planned to the end, with no survivor benefit, no single filing status and no lower spending.",
+  // RET-12, WDR-21 Gaps; CALCULATIONS § Rules Ledgr doesn't model: IRC 1014.
+  "An heir's step-up in basis: the Bracket Ceiling and withdrawal-strategy rankings value the money left at the end as if sold. So a brokerage's gain left then is taxed.",
   // TAX-03; `lib/pure/tax/tax.ts`.
   "Itemized deductions: every year takes the standard deduction.",
   // CALCULATIONS § Rules Ledgr doesn't model: Medicare Part B and D base premiums.

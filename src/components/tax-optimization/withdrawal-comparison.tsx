@@ -8,7 +8,11 @@
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import type { RouterInputs } from "@/lib/trpc";
 import { trpc } from "@/lib/trpc";
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import {
+  ASSUMED_TERMINAL_GAIN_RATE,
+  ASSUMED_TERMINAL_RATE,
+} from "@/lib/pure/retirement/after-tax-value";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
@@ -49,6 +53,21 @@ function presetStrategies(): RouterInputs["projection"]["computeWithdrawalStrate
  *  numbers is a bug to surface, not annotate. */
 function ordersMatch(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((c, i) => c === b[i]);
+}
+
+/** How the strategies are ranked, with the end-of-plan rates the value applies. */
+function ValueNote() {
+  return (
+    <p className="text-muted text-xs">
+      The strategy that leaves the most after-tax value wins: retirement
+      spending plus the money left at the end, in today&apos;s dollars. That
+      money is valued as if sold (Traditional and HSA at{" "}
+      {formatPercent(ASSUMED_TERMINAL_RATE, 0)}, brokerage gains at{" "}
+      {formatPercent(ASSUMED_TERMINAL_GAIN_RATE, 0)}), so an heir&apos;s step-up
+      in basis isn&apos;t counted. Lifetime tax = federal + NIIT + IRMAA +
+      Roth-conversion tax, summed in each year&apos;s own dollars.
+    </p>
+  );
 }
 
 export function WithdrawalComparison({
@@ -109,12 +128,7 @@ export function WithdrawalComparison({
 
   return (
     <div className="space-y-2">
-      <p className="text-muted text-xs">
-        The strategy that leaves the most after-tax value wins: retirement
-        spending plus the money left at the end, after tax, in today&apos;s
-        dollars. Lifetime tax = federal + NIIT + IRMAA + Roth-conversion tax,
-        summed in each year&apos;s own dollars.
-      </p>
+      <ValueNote />
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-right text-xs tabular-nums">
           <thead>

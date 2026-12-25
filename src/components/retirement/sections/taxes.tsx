@@ -258,7 +258,7 @@ export function TaxesSection({
                     {formatPercent(recommendedTarget)}
                   </span>
                 </span>
-                <HelpTip text="Searches your own real tax brackets for the target that leaves the most after-tax value in today's dollars: spending in retirement plus the money left after tax at the end of the projection. It first prefers targets that leave the least spending unmet. Recomputed from your current settings — not a one-time suggestion." />
+                <HelpTip text="Searches your own real tax brackets for the target that leaves the most after-tax value in today's dollars. That value is spending in retirement plus the money left after tax at the end of the projection. That money is valued as if sold, so an heir's step-up in basis isn't counted. It first prefers targets that leave the least spending unmet. Recomputed from your current settings — not a one-time suggestion." />
                 {isEditable && (
                   <button
                     onClick={applyRecommendedTarget}

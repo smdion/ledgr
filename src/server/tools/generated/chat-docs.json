@@ -1760,7 +1760,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "4 test cases worked out by hand pass.",
-        "gaps": "Values within $50 tie, and a tie keeps \"Your current settings\". The lifetime tax shown beside it sums each year's tax in its own dollars. Routing mostly decides which kind of money is left at the end, so RET-12's flat 22% on Traditional and HSA money left can decide the pick. The value counts Retirement-parented money only, while the ending balances shown beside it count every account"
+        "gaps": "Values within $50 tie, and a tie keeps \"Your current settings\". The lifetime tax shown beside it sums each year's tax in its own dollars. Routing mostly decides which kind of money is left at the end, so RET-12's flat 22% on Traditional and HSA money left can decide the pick. So can its 15% on a brokerage's gain left: an heir's step-up (IRC § 1014) isn't counted, and with it a strategy that keeps the brokerage can win instead. The value counts Retirement-parented money only, while the ending balances shown beside it count every account"
       },
       {
         "id": "WDR-22",
@@ -2843,6 +2843,11 @@
         "affects": "Every couple"
       },
       {
+        "rule": "Step-up in basis at death",
+        "authority": "IRC § 1014",
+        "affects": "Heirs of a brokerage: the Bracket Ceiling and withdrawal-strategy rankings tax its gain left at the end (RET-12, WDR-21)"
+      },
+      {
         "rule": "Medicare Part B and D base premiums",
         "authority": "CMS",
         "affects": "Every retiree; assumed inside the budget's healthcare"
@@ -3447,7 +3452,7 @@
     {
       "heading": "What is left out",
       "text": [
-        "- Ledgr does not apply 18 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
+        "- Ledgr does not apply 19 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
         "- Each calculation lists its known gaps. When the chat is on, ask it how a figure is worked out to see them and how that figure is tested."
       ]
     },

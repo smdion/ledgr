@@ -260,7 +260,8 @@ function ScoreNote() {
       money left after tax (Traditional and HSA at{" "}
       {formatPercent(ASSUMED_TERMINAL_RATE, 0)}, brokerage gains at{" "}
       {formatPercent(ASSUMED_TERMINAL_GAIN_RATE, 0)}), in today&apos;s dollars.
-      Ranked best first.
+      The money left is valued as if sold, so an heir&apos;s step-up in basis
+      isn&apos;t counted. Ranked best first.
     </p>
   );
 }
