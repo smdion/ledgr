@@ -25,6 +25,7 @@ const year = (
   otherAssets: 0,
   otherLiabilities: 0,
   grossIncome: 80000,
+  paySoFar: 80000,
   combinedAgi: 80000,
   isCurrent: false,
   perfLastUpdated: null,

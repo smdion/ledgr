@@ -417,7 +417,7 @@
     "src/server/services/net-worth/other-assets.ts": 88,
     "src/server/services/net-worth/snapshot-write.ts": 262,
     "src/server/services/net-worth/year-assets.ts": 203,
-    "src/server/services/net-worth/year-end-history.ts": 468,
+    "src/server/services/net-worth/year-end-history.ts": 445,
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 231,
     "src/server/services/paycheck/summary.ts": 304,
@@ -985,7 +985,7 @@
       "createPortfolioSnapshot": 240
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 364
+      "computeYearEndHistory": 344
     },
     "src/server/services/paycheck/job-net-pay.ts": {
       "computeJobNetPayPerCheck": 170

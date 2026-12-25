@@ -2764,11 +2764,11 @@
       {
         "id": "HH-77",
         "section": "Household math",
-        "computes": "Contribution rates on Net Worth's yearly comparison: a year's contributions ÷ its gross income over the same period, the current year's so far ÷ its pay so far (gross income × the share of the year's checks paid), in both views",
+        "computes": "Contribution rates on Net Worth's yearly comparison: a year's contributions ÷ its gross income over the same period, the current year's so far ÷ its pay so far (each person's salary × their counted job's checks paid ÷ its divisor, and a bonus once its check is paid), in both views",
         "authority": "Arithmetic",
         "status": "Arithmetic",
-        "tests": "2 test cases worked out by hand pass.",
-        "gaps": "The current year's gross income is each job's full yearly pay, so a job that started this year overstates pay so far and the rate reads low. Money put in outside pay (an IRA lump sum) counts against pay so far, so early in the year a rate can read over 100%"
+        "tests": "5 test cases worked out by hand pass.",
+        "gaps": "Pay so far counts each person's one counted job, as the year's gross income does: a job that ended earlier this year adds its contributions but not its pay, so the rate reads high. A person with pay and no counted job on a pay schedule leaves the current year with no rate, as do contributions before the first check is paid. Money put in outside pay (an IRA lump sum) counts against pay so far, so early in the year a rate can read over 100%"
       }
     ],
     "notModelled": [
@@ -3449,7 +3449,7 @@
       "text": [
         "- 159 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 80 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 453 pass and 10 are known to fail today."
+        "- 80 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 456 pass and 10 are known to fail today."
       ]
     },
     {
