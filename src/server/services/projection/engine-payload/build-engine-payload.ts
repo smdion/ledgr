@@ -60,6 +60,7 @@ import { simpleModeParts, splitsOf } from "./savings-defaults";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
 import type { Reads } from "@/server/data/request-scope";
+import type { WhatIfPayloadOptions } from "@/lib/pure/retirement/what-if";
 import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
 
 /**
@@ -77,11 +78,8 @@ export async function buildEnginePayload(
     /** View a non-active retirement profile, like the profile ids `data` was read under. An id
      *  that names no profile is ignored (the active-profile resolution applies). */
     retirementProfileId?: number;
-    /** What-if: everyone retires this many years later (negative: sooner). Applied before the
-     *  timeline, so every window built from it moves too; the saved settings are untouched. */
-    retirementAgeDelta?: number;
     reads?: Reads;
-  },
+  } & WhatIfPayloadOptions,
 ) {
   const {
     people,

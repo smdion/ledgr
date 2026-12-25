@@ -29,6 +29,8 @@ import {
 } from "@/server/services/readings/savings-rate";
 import { withdrawalReading } from "@/server/services/readings/withdrawal";
 import { yearReading } from "@/server/services/readings/year";
+import { whatIfReading } from "@/server/services/readings/what-if";
+import { zWhatIf } from "@/lib/pure/retirement/what-if.schema";
 import { coastFireInputSchema } from "./coast-fire";
 import { simulationInputSchema } from "./monte-carlo";
 
@@ -111,5 +113,10 @@ export const readingsRouter = createTRPCRouter({
       .query(({ ctx, input }) => netWorthHistoryReading(ctx, input)),
     /** Today's budget: the active Budget profile at the Budget page's saved column. */
     getBudget: protectedProcedure.query(({ ctx }) => budgetReading(ctx)),
+    /** The saved plan beside a what-if of one lever, both at fixed returns; saves nothing and
+     *  starts no Simulation. */
+    getPlanWhatIf: protectedProcedure
+      .input(zWhatIf)
+      .query(({ ctx, input }) => whatIfReading(ctx, input)),
   }),
 });

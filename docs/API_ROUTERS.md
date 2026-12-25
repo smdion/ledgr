@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**435 procedures across 33 routers.**
+**436 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -327,6 +327,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `projection.readings.getPaycheck`                | query    | `protectedProcedure` | `projection/readings.ts`                     | Each person's paycheck and the household's tax under the active profiles, with each person's contributions per account, through payroll and outside it.                                                                                                                                |
 | `projection.readings.getPlanSettings`            | query    | `protectedProcedure` | `projection/readings.ts`                     | The settings the fixed-return plan and the Simulation run on; never starts a run. With no input, the server builds the saved plan's.                                                                                                                                                   |
 | `projection.readings.getPlanVerdict`             | query    | `protectedProcedure` | `projection/readings.ts`                     | The plan verdict reading: the Projection and the cached Simulation run against the one bar; never starts a run. With no input, the server builds the saved plan's.                                                                                                                     |
+| `projection.readings.getPlanWhatIf`              | query    | `protectedProcedure` | `projection/readings.ts`                     | The saved plan beside a what-if of one lever, both at fixed returns; saves nothing and starts no Simulation.                                                                                                                                                                           |
 | `projection.readings.getSavingsRate`             | query    | `protectedProcedure` | `projection/readings.ts`                     | The savings rate reading, with and without the employer match. With no input, the saved switches over the active profiles' projected year.                                                                                                                                             |
 | `projection.readings.getWithdrawal`              | query    | `protectedProcedure` | `projection/readings.ts`                     | The withdrawal reading for the saved plan: year 1's withdrawal and the cached Simulation's median of it; never starts a run.                                                                                                                                                           |
 | `projection.readings.getYear`                    | query    | `protectedProcedure` | `projection/readings.ts`                     | One year as the Retirement page's chart reads it, in today's and nominal dollars; never starts a run. With no plan, the server builds the saved plan's.                                                                                                                                |

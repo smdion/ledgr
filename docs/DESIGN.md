@@ -615,6 +615,14 @@ every page then use that set.
 edits are local state and never write the active profiles. To keep a What-If
 result, save its edits as profiles (and those profiles as a Plan).
 
+**The chat's plan what-if** (`projection.readings.getPlanWhatIf`, tool `what_if`)
+moves one lever of the saved plan (`what-if-levers.ts`). Retirement moves some
+whole years sooner or later, or the Retirement budget moves by a monthly amount.
+It runs through `planRuns` with the lever as `buildEnginePayload`'s what-if
+options (`payloadOptionsOf`), at fixed returns only. Its engine input has its
+own cache key, so no page reads it, and it starts no Simulation. A retire-age
+move reads only people with a job in the plan, and refuses one already retired.
+
 **View Mode** = global toggle: "Projected", "Year-end estimate", "Year to date".
 A card that can't honor it says so instead of silently showing another mode.
 On Contributions, Projected and Year-end estimate are both this tax year's money.
