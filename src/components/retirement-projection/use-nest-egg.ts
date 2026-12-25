@@ -4,7 +4,7 @@ import { shownNestEgg } from "@/lib/pure/retirement/shown-nest-egg";
 import { trpc } from "@/lib/trpc";
 import type { ProjectionState } from "./projection-table-types";
 
-/** The hero's main-view nest egg and end balance in the shown dollars, read again as each run lands.
+/** The hero's main-view nest egg, end balance and peak in the shown dollars, read after each run.
  *  Null keeps the page's own figures: a person filter, a view with its own run, or a reading not
  *  yet read, failed, or of another run than the page shows. */
 export function useNestEgg(

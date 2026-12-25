@@ -167,9 +167,9 @@ export const nestEgg = defineReading({
   tool: {
     name: "nest_egg",
     answers:
-      "Call this for the nest egg at retirement, the end balance or the peak balance of today's saved plan, as the Retirement page and the Dashboard show them. Once the Simulation has run, its median and middle-half range lead for the first two; the fixed-return plan's figure follows. The peak balance is the fixed-return plan's alone. Name each by its label and never merge them.",
+      "Call this for the nest egg at retirement, the end balance or the peak balance of today's saved plan, as the Retirement page shows them; the Dashboard shows the nest egg at retirement too. Once the Simulation has run, its median and middle-half range lead for the first two; the fixed-return plan's figure follows. The peak balance is the fixed-return plan's alone. Name each by its label and never merge them.",
     notFor:
-      "Neither figure says whether the plan is on track: retirement_verdict does.",
+      "None of the three says whether the plan is on track: retirement_verdict does.",
     input: z.strictObject({}),
     // No input: the server builds the saved plan's.
     args: () => undefined,
