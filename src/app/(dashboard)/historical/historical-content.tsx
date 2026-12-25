@@ -167,9 +167,9 @@ export function HistoricalContent() {
       </PageHeader>
       <StoredDataNotes notes={data.payNotes} />
       {showJobHistory && (
-        <Card title="Job History" className="mb-6">
+        <div className="mb-6">
           <JobsSettings />
-        </Card>
+        </div>
       )}
 
       <WarningBox warnings={data.warnings} className="mb-6" />

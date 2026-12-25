@@ -26,6 +26,13 @@ const LOOKS = {
     off: "text-muted hover:text-secondary hover:border-strong border-transparent",
     scrolls: true,
   },
+  /** A Settings tab's sections: a row on phones, a column from md. */
+  side: {
+    list: "flex gap-1 overflow-x-auto md:flex-col",
+    tab: "flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors",
+    on: "bg-solid-accent text-on-solid",
+    off: "text-secondary hover:bg-surface-elevated",
+  },
   /** Savings: Plan / Manage. */
   "underline-lg": {
     list: "border-subtle flex border-b",

@@ -3,7 +3,15 @@
 /** Generic CRUD data table component with column rendering, inline add/edit forms, and row deletion — used by settings tabs like People. */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { confirm } from "@/components/ui/confirm-dialog";
+import {
+  TABLE_CELL,
+  TABLE_HEAD_CELL,
+  TABLE_ROW,
+  TableFrame,
+} from "@/components/ui/table-frame";
+import { TextAction } from "@/components/ui/text-action";
 
 type Column<T> = {
   key: string;
@@ -38,10 +46,11 @@ export function DataTable<T extends { id: number }>({
   }
 
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        {renderForm && (
+    <Card
+      title={title}
+      titleAs="h2"
+      headerRight={
+        renderForm && (
           <Button
             size="md"
             onClick={() => {
@@ -52,9 +61,9 @@ export function DataTable<T extends { id: number }>({
           >
             Add
           </Button>
-        )}
-      </div>
-
+        )
+      }
+    >
       {showForm && renderForm && (
         <div className="bg-surface-sunken mb-4 rounded border p-4">
           {renderForm(editing, () => {
@@ -69,71 +78,64 @@ export function DataTable<T extends { id: number }>({
           No {title.toLowerCase()} configured.
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="bg-surface-sunken border-b">
+        <TableFrame>
+          <thead>
+            <tr>
+              {columns.map((col) => (
+                <th key={col.key} className={`${TABLE_HEAD_CELL} text-left`}>
+                  {col.label}
+                </th>
+              ))}
+              {(onDelete || renderForm) && (
+                <th className={`${TABLE_HEAD_CELL} w-24 text-right`}>
+                  Actions
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row) => (
+              <tr key={row.id} className={TABLE_ROW}>
                 {columns.map((col) => (
-                  <th
-                    key={col.key}
-                    className="text-secondary px-3 py-2 text-left font-medium"
-                  >
-                    {col.label}
-                  </th>
+                  <td key={col.key} className={TABLE_CELL}>
+                    {col.render
+                      ? col.render(row)
+                      : String((row as Record<string, unknown>)[col.key] ?? "")}
+                  </td>
                 ))}
                 {(onDelete || renderForm) && (
-                  <th className="text-secondary w-24 px-3 py-2 text-right font-medium">
-                    Actions
-                  </th>
+                  <td className={`${TABLE_CELL} space-x-3 text-right`}>
+                    {renderForm && (
+                      <TextAction
+                        tone="link"
+                        onClick={() => {
+                          setEditing(row);
+                          setShowForm(true);
+                        }}
+                      >
+                        Edit
+                      </TextAction>
+                    )}
+                    {onDelete && (
+                      <TextAction
+                        tone="danger"
+                        onClick={async () => {
+                          if (await confirm("Delete this record?", "Delete"))
+                            onDelete(row.id);
+                        }}
+                        disabled={isDeleting}
+                      >
+                        Delete
+                      </TextAction>
+                    )}
+                  </td>
                 )}
               </tr>
-            </thead>
-            <tbody>
-              {data.map((row) => (
-                <tr key={row.id} className="hover:bg-surface-sunken border-b">
-                  {columns.map((col) => (
-                    <td key={col.key} className="px-3 py-2">
-                      {col.render
-                        ? col.render(row)
-                        : String(
-                            (row as Record<string, unknown>)[col.key] ?? "",
-                          )}
-                    </td>
-                  ))}
-                  {(onDelete || renderForm) && (
-                    <td className="space-x-2 px-3 py-2 text-right">
-                      {renderForm && (
-                        <button
-                          onClick={() => {
-                            setEditing(row);
-                            setShowForm(true);
-                          }}
-                          className="text-xs text-blue-600 hover:text-blue-800"
-                        >
-                          Edit
-                        </button>
-                      )}
-                      {onDelete && (
-                        <button
-                          onClick={async () => {
-                            if (await confirm("Delete this record?"))
-                              onDelete(row.id);
-                          }}
-                          disabled={isDeleting}
-                          className="text-xs text-red-600 hover:text-red-800"
-                        >
-                          Delete
-                        </button>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </TableFrame>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -159,13 +161,9 @@ export function DataTableFormActions({
       >
         {editing ? "Update" : "Create"}
       </Button>
-      <button
-        type="button"
-        onClick={onCancel}
-        className="hover:bg-surface-elevated rounded border px-3 py-1.5 text-sm"
-      >
+      <Button type="button" variant="secondary" onClick={onCancel}>
         Cancel
-      </button>
+      </Button>
     </div>
   );
 }

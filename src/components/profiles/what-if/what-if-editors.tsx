@@ -10,6 +10,8 @@ import {
   deductionPresetFor,
 } from "@/lib/config/paycheck-presets";
 import { accountDisplayName } from "@/lib/utils/format";
+import { IconButton } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import {
   getAllCategories,
   type AccountCategory,
@@ -38,7 +40,6 @@ export type ContributionAddition = {
   contributionValue: string;
 };
 
-const LINK = "text-caption font-medium text-blue-500 hover:text-blue-700";
 const AMBER_INPUT =
   "bg-surface-primary rounded border border-amber-400 px-1.5 py-0.5 text-xs font-medium text-amber-600";
 
@@ -59,16 +60,16 @@ function EditorSection({
   const [expanded, setExpanded] = useState(true);
   if (!expanded) {
     return (
-      <button type="button" onClick={() => setExpanded(true)} className={LINK}>
+      <TextAction tone="link" onClick={() => setExpanded(true)}>
         {collapsedLabel} ▸
-      </button>
+      </TextAction>
     );
   }
   return (
     <div className="space-y-3">
-      <button type="button" onClick={() => setExpanded(false)} className={LINK}>
+      <TextAction tone="link" onClick={() => setExpanded(false)}>
         ▾ {title}
-      </button>
+      </TextAction>
       {children}
     </div>
   );
@@ -95,9 +96,9 @@ function PersonTable({
     <div>
       <div className="mb-1 flex items-center gap-2">
         <span className="text-caption text-muted font-semibold">{heading}</span>
-        <button type="button" onClick={onAdd} className={LINK}>
+        <TextAction tone="link" onClick={onAdd}>
           {addLabel}
-        </button>
+        </TextAction>
       </div>
       {empty ? (
         <p className="text-caption text-faint pl-2 italic">None</p>
@@ -130,24 +131,23 @@ function AdditionActions({
     <td className="px-1 py-1">
       <div className="flex items-center justify-end gap-2 whitespace-nowrap">
         {onMakeReal && (
-          <button
-            type="button"
+          <TextAction
+            tone="link"
             disabled={pending}
             onClick={onMakeReal}
-            className={`${LINK} disabled:opacity-50`}
             title={makeRealTitle}
           >
             {pending ? "Saving…" : "Make real"}
-          </button>
+          </TextAction>
         )}
-        <button
-          type="button"
+        <IconButton
+          variant="danger-ghost"
+          size="xs"
           onClick={onRemove}
-          className="text-caption text-red-400 hover:text-red-600"
-          title="Remove"
+          aria-label="Remove"
         >
           ×
-        </button>
+        </IconButton>
       </div>
     </td>
   );
@@ -198,15 +198,15 @@ export function WhatIfPinnedCell({
             : "text-secondary"
         }`}
       />
-      <button
-        type="button"
+      <IconButton
+        size="xs"
         onClick={onReset}
         disabled={!isPinned}
-        title={isPinned ? "Reset to the live value" : "Already live"}
-        className="text-caption text-faint w-3.5 shrink-0 hover:text-blue-600 disabled:cursor-default disabled:opacity-0"
+        aria-label={isPinned ? "Reset to the live value" : "Already live"}
+        className="disabled:invisible"
       >
         ↺
-      </button>
+      </IconButton>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { isRothIraContribution } from "@/lib/pure/contributions/roth-ira";
 import { RothRouteSelect } from "@/components/contributions/roth-route-select";
 import type { RothIraRoute } from "@/lib/config/enum-values";
 import { Toggle } from "@/components/ui/toggle";
+import { TextAction } from "@/components/ui/text-action";
 import { CONTRIBUTION_METHOD_LABELS } from "@/lib/config/display-labels";
 import type { InlineRowProps } from "./account-row-types";
 import { LabelOptions } from "@/components/ui/label-options";
@@ -66,18 +67,15 @@ export function InlineNameCell({
           >
             Not a funding target
           </span>
-          <button
+          <TextAction
+            tone="link"
             onClick={() =>
-              setAccountActive.mutate({
-                id: ad.id,
-                isActive: true,
-              })
+              setAccountActive.mutate({ id: ad.id, isActive: true })
             }
             disabled={setAccountActive.isPending}
-            className="text-micro text-green-500 hover:text-green-700 disabled:opacity-50"
           >
             Restore as funding target
-          </button>
+          </TextAction>
         </div>
       )}
       {!isDisabled && (

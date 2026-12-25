@@ -3,7 +3,7 @@
 /**
  * "Reference Data" settings shell. The 5 yearly tax tables share a year toggle listing the union
  * of their years, annotated with coverage ("2027 · 3/5") since each table is resolved separately;
- * Growth and glide paths and Fixed by law have no year axis, so the toggle hides for them.
+ * Growth and glide paths and Fixed by Law have no year axis, so the toggle hides for them.
  */
 import { useState } from "react";
 import { SourceLinks } from "./source-links";
@@ -26,6 +26,8 @@ import { FplByHouseholdSettings } from "@/components/settings/fpl-by-household";
 import { IrsLimitGrowthSetting } from "./irs-limit-growth";
 import { GrowthSettings } from "@/components/growth/growth-settings";
 import { FixedByLaw } from "./fixed-by-law";
+import { Tabs } from "@/components/ui/tabs";
+import { NewYearForm } from "./tax-year-actions";
 import { useDeepLinkParam } from "@/components/settings/use-deep-link-param";
 import {
   SETTINGS_SECTION_PARAM,
@@ -78,7 +80,7 @@ export function TaxDataSettings() {
     SECTION_KEYS,
     usePersistedSetting<SectionKey>(SK_SETTINGS_TAX_DATA_SECTION, "limits"),
   );
-  // The growth section and Fixed by law have no year axis.
+  // The growth section and Fixed by Law have no year axis.
   const isYearSection = TAX_YEAR_SECTIONS.some((s) => s.key === section);
   // Years added via "+Year" that no table has a row for yet (not persisted;
   // a year with a row appears in the union below).
@@ -131,20 +133,13 @@ export function TaxDataSettings() {
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-[200px_1fr]">
-      <nav className="flex gap-1 overflow-x-auto md:flex-col">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.key}
-            onClick={() => setSection(s.key)}
-            className={`rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors ${
-              section === s.key
-                ? "bg-blue-600 text-white"
-                : "text-secondary hover:bg-surface-elevated"
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      <nav>
+        <Tabs
+          look="side"
+          value={section}
+          onChange={setSection}
+          tabs={SECTIONS.map((s) => ({ value: s.key, label: s.label }))}
+        />
       </nav>
 
       <div>
@@ -167,33 +162,13 @@ export function TaxDataSettings() {
               coverage={coverage}
             />
             {showAddYear && (
-              <div className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-2">
-                <label className="text-secondary text-sm">
-                  Year:
-                  <input
-                    type="number"
-                    value={newYear}
-                    onChange={(e) => setNewYear(e.target.value)}
-                    className="ml-2 w-20 rounded border px-2 py-1 text-sm"
-                  />
-                </label>
-                <button
-                  onClick={handleAddYear}
-                  disabled={addYear.isPending}
-                  className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  Add
-                </button>
-                <span className="text-faint text-xs">
-                  Copies the latest figures forward, to check
-                </span>
-                <button
-                  onClick={() => setShowAddYear(false)}
-                  className="text-muted hover:text-primary px-3 py-1 text-sm"
-                >
-                  Cancel
-                </button>
-              </div>
+              <NewYearForm
+                year={newYear}
+                onYearChange={setNewYear}
+                onAdd={handleAddYear}
+                isPending={addYear.isPending}
+                onCancel={() => setShowAddYear(false)}
+              />
             )}
           </div>
         )}
