@@ -121,7 +121,7 @@ export function runDecumulationYear(
   const goals = retiredGoalDraws(ctx, state, thisYear, flow);
   const cliffs = yearCliffChecks(ctx, thisYear, flow, irmaa, goals);
   const shortfall = fundingShortfallForYear(state, thisYear, flow, cliffs);
-  const settle = reinvestYearSurplus(ctx, state, flow, shortfall);
+  const settle = reinvestYearSurplus(ctx, state, thisYear, flow, shortfall);
   const contributions = decumulationPortfolioContributions(ctx, state, {
     yearIndex,
     spendingShare: setup.spendingShare,

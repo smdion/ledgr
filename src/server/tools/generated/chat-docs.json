@@ -904,8 +904,8 @@
         "computes": "Unspent RMD money and Social Security past the need reinvested",
         "authority": "Ledgr's own rule (a household setting for RMD money; Social Security's is always reinvested)",
         "status": "Ledgr's own rule",
-        "tests": "5 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "The RMD's part is found against the tax as first priced, before a conversion year's re-price. It is reinvested before the conversion, so it can pay that conversion's tax. An on-top IRMAA charge read from the year's own tax year (plan years 0 and 1) is known only later: it is taken back from that reinvested money first, as much as the conversion's tax left of it (that tax counted against it first), then from Social Security's part"
+        "tests": "9 test cases worked out by hand pass. 1 more is known to fail today.",
+        "gaps": "Each owner's share lands in their own Retirement brokerage part: the RMD's by each owner's RMD draw, Social Security's by each person's benefit. With no such part, a joint part takes it, then the other parts by balance. The RMD's part is found against the tax as first priced, before a conversion year's re-price. It is reinvested before the conversion, so it can pay that conversion's tax. An on-top IRMAA charge read from the year's own tax year (plan years 0 and 1) is known only later: it is taken back from that reinvested money first, as much as the conversion's tax left of it (that tax counted against it first), then from Social Security's part"
       },
       {
         "id": "RET-07",
@@ -3466,7 +3466,7 @@
       "text": [
         "- 161 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 85 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 474 pass and 10 are known to fail today."
+        "- 85 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 478 pass and 10 are known to fail today."
       ]
     },
     {
