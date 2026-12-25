@@ -6,7 +6,10 @@ import {
   type ColumnResult,
 } from "@/components/budget";
 import { BudgetPageContext } from "@/components/budget/budget-page-context";
+import { Callout } from "@/components/ui/callout";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { WhatIfStep } from "./what-if-step";
 import type { RefObject, Dispatch, SetStateAction } from "react";
 
@@ -82,44 +85,31 @@ export function WhatIfBudgetStep({
           {cols.length > 1 && (
             <div className="flex items-center gap-2">
               <span className="text-muted text-xs">Mode:</span>
-              <div className="flex gap-1">
-                {cols.map((label, index) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => setActiveColumn(index)}
-                    className={`rounded-full px-2 py-0.5 text-xs transition-colors ${
-                      activeColumn === index
-                        ? "bg-blue-600 text-white"
-                        : "bg-surface-elevated text-muted hover:bg-surface-strong"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl
+                look="tray-md"
+                ariaLabel="Budget mode"
+                value={activeColumn}
+                onChange={setActiveColumn}
+                options={cols.map((label, index) => ({ value: index, label }))}
+              />
             </div>
           )}
         </div>
       }
     >
       {leftover != null && (
-        <div
-          className={`mb-3 flex items-center justify-between rounded-md px-3 py-2 text-xs font-semibold ${
-            leftover >= 0
-              ? "bg-green-50 text-green-700"
-              : "bg-red-50 text-red-600"
-          }`}
-        >
-          <span>
-            Net {formatCurrency(netMonthlyIncome ?? 0)}/mo − Budget{" "}
-            {formatCurrency(budgetTotal ?? 0)}/mo
-          </span>
-          <span>
-            {leftover >= 0 ? "" : "−"}
-            {formatCurrency(Math.abs(leftover))}/mo left over
-          </span>
-        </div>
+        <Callout tone={leftover >= 0 ? "success" : "error"} className="mb-3">
+          <div className="flex items-center justify-between gap-2 font-semibold">
+            <span>
+              Net {formatCurrency(netMonthlyIncome ?? 0)}/mo − Budget{" "}
+              {formatCurrency(budgetTotal ?? 0)}/mo
+            </span>
+            <span className={gainLossTextColor(leftover, "good")}>
+              {leftover >= 0 ? "" : "−"}
+              {formatCurrency(Math.abs(leftover))}/mo left over
+            </span>
+          </div>
+        </Callout>
       )}
       {budgetIncomeAdjustmentThisMonth != null &&
         budgetIncomeAdjustmentThisMonth !== 0 && (

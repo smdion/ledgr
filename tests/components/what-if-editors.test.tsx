@@ -142,7 +142,7 @@ describe("What-If deductions editor", () => {
     const p = deductionsEditor();
     fireEvent.click(screen.getByText("Make real"));
     expect(p.onMakeReal).toHaveBeenCalledWith(deductionAddition, 10);
-    fireEvent.click(screen.getByTitle("Remove"));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(p.onRemoveAddition).toHaveBeenCalledWith(-1);
   });
 
@@ -206,7 +206,7 @@ describe("What-If contribution accounts editor", () => {
     const row = screen.getByDisplayValue("3000").closest("tr")!;
     fireEvent.click(within(row).getByText("Make real"));
     expect(p.onMakeReal).toHaveBeenCalledWith(contribAddition);
-    fireEvent.click(within(row).getByTitle("Remove"));
+    fireEvent.click(within(row).getByRole("button", { name: "Remove" }));
     expect(p.onRemoveAddition).toHaveBeenCalledWith(-2);
   });
 

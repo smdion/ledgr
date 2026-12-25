@@ -72,6 +72,27 @@ describe("ConfirmDialog — confirm mode", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
+  it("names its action: a title line and the confirm button read the label", async () => {
+    render(<ConfirmDialog />);
+    let promise!: Promise<boolean>;
+    act(() => {
+      promise = confirm("Remove Tiingo connection?", "Remove connection");
+    });
+    expect(screen.getAllByText("Remove connection")).toHaveLength(2);
+    expect(screen.queryByText("Confirm")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Remove connection" }));
+    await expect(promise).resolves.toBe(true);
+  });
+
+  it("without a label has no title line and reads Confirm", () => {
+    render(<ConfirmDialog />);
+    void openConfirm("Delete this account?");
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("alertdialog").querySelectorAll("p.font-semibold"),
+    ).toHaveLength(0);
+  });
+
   it("resolves false when Cancel is clicked", async () => {
     render(<ConfirmDialog />);
     const promise = openConfirm("Delete this account?");

@@ -14,6 +14,7 @@ import {
   retirementBudgetIssueNote,
 } from "@/lib/config/display-labels/retirement-projection";
 import { resolveRetirementBudget } from "@/lib/pure/budget/retirement-budget";
+import { withExpenseDelta } from "@/lib/pure/retirement/what-if";
 import type { RetirementData } from "./load";
 
 /** The active profile's budget figures typed by year, as the engine reads them, and one note
@@ -63,6 +64,8 @@ export async function resolvePhaseExpenses(
       accumulationBudgetProfileId?: number;
       accumulationBudgetColumn?: number;
       accumulationExpenseOverride?: number;
+      /** What-if: the Retirement budget this many dollars a year higher (negative: lower). */
+      retirementExpenseDelta?: number;
     };
   },
 ) {
@@ -123,9 +126,12 @@ export async function resolvePhaseExpenses(
   const accumulationExpenses =
     opts.accumulationExpenseOverride ??
     computeBudgetAnnualTotal(resolvedAccItems, accCol, accProfile);
-  const decumulationExpenses =
+  // Before the expense endings read it: an ending is a share of this total.
+  const decumulationExpenses = withExpenseDelta(
     retirementBudget.annualExpenses ??
-    computeBudgetAnnualTotal(resolvedDecumulationItems, decCol, decProfile);
+      computeBudgetAnnualTotal(resolvedDecumulationItems, decCol, decProfile),
+    opts.retirementExpenseDelta,
+  );
   return {
     accProfile,
     accCol,

@@ -2,6 +2,7 @@ import type { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list
 import type { RouterOutputs } from "@/lib/trpc";
 import type { useSandboxState } from "./use-what-if-sandbox";
 import { HelpTip } from "@/components/ui/help-tip";
+import { TextAction } from "@/components/ui/text-action";
 import { ProfilePicker } from "./what-if-profile-picker";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 
@@ -20,7 +21,6 @@ export type WhatIfPickersProps = {
   /** The Tax Year chips (`TaxYearChips`), once the paycheck has loaded. */
   taxYearChips: ReactNode;
 };
-
 export function WhatIfPickers({
   budgetId,
   budgetProfiles,
@@ -61,13 +61,13 @@ export function WhatIfPickers({
         />
         {taxYearChips}
         {sandbox.hasEdits && (
-          <button
-            type="button"
+          <TextAction
+            tone="muted"
             onClick={sandbox.resetSandbox}
-            className="text-caption text-faint ml-auto hover:text-red-600"
+            className="ml-auto"
           >
             Reset sandbox
-          </button>
+          </TextAction>
         )}
       </div>
     </div>

@@ -3,6 +3,10 @@
 /** Settings tab for Authentik OIDC authentication — displays required environment variables and provides a connection test button. */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 
 export function AuthSettings() {
   const [shouldTest, setShouldTest] = useState(false);
@@ -23,12 +27,9 @@ export function AuthSettings() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* OIDC Status */}
-      <section>
-        <h3 className="text-primary mb-1 text-lg font-semibold">
-          Authentik (OIDC)
-        </h3>
+      <Card title="Authentik (OIDC)" titleAs="h2">
         <p className="text-muted mb-4 text-sm">
           Single sign-on via Authentik allows household members to log in with
           their Authentik credentials. Permissions are mapped from Authentik
@@ -39,9 +40,9 @@ export function AuthSettings() {
         {/* The one place the Authentik OIDC provider setup walkthrough
          *  lives. */}
         <div className="bg-surface-sunken mb-4 rounded-lg border p-4">
-          <h4 className="text-primary mb-2 text-sm font-semibold">
+          <SectionHeading as="h3" className="mb-2">
             Authentik OIDC Provider Setup
-          </h4>
+          </SectionHeading>
           <ol className="text-secondary list-inside list-decimal space-y-1.5 text-xs">
             <li>
               In Authentik, go to <strong>Applications &rarr; Providers</strong>{" "}
@@ -106,20 +107,16 @@ export function AuthSettings() {
         </div>
 
         <div className="flex items-center gap-4">
-          <button
-            onClick={handleTest}
-            disabled={testing}
-            className="border-default text-primary hover:bg-surface-elevated rounded-lg border px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50"
-          >
+          <Button variant="secondary" onClick={handleTest} disabled={testing}>
             {testing ? "Testing..." : "Test Connection"}
-          </button>
+          </Button>
 
           {testResult && (
             <span
               className={`text-sm ${
                 testResult.configured && testResult.reachable
-                  ? "text-green-600 dark:text-green-400"
-                  : "text-amber-600 dark:text-amber-400"
+                  ? STATUS_COLORS.green.text
+                  : STATUS_COLORS.amber.text
               }`}
             >
               {testResult.configured && testResult.reachable
@@ -130,16 +127,15 @@ export function AuthSettings() {
             </span>
           )}
         </div>
-      </section>
+      </Card>
 
       {/* Local Admin Info */}
-      <section>
-        <h3 className="text-primary mb-1 text-lg font-semibold">Local Admin</h3>
+      <Card title="Local Admin" titleAs="h2">
         <p className="text-muted text-sm">
           The first admin, made on the sign-in page, still works when Authentik
           is down.
         </p>
-      </section>
+      </Card>
     </div>
   );
 }

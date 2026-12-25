@@ -71,10 +71,28 @@ export const CHAT_LOOKUPS_SEND = [
       "for each calendar year searched, the total spent there and the number of transactions. If a year has a single transaction, the total is that transaction's amount. Also the budget app's name, the days searched and, when a year has no data, the day the app's history starts.",
   },
   {
+    lookup: "Spending by category",
+    tools: ["spending_by_category"],
+    sends:
+      "each budget category's name and what it spent this month, quarter or year to date and in the same months a year before, with the change, and the totals. Also the budget app's name and the days compared.",
+  },
+  {
     lookup: "Asset mix",
     tools: ["asset_mix"],
     sends:
       "the dollars and share in each fund category and asset class, its target and gap, and what to sell and buy, with how much of it is in tax-advantaged accounts. Also the names of the asset classes, glide path and Retirement Profile, and the days the holdings were valued. It names no fund or account.",
+  },
+  {
+    lookup: "Plan what-ifs",
+    tools: ["what_if"],
+    sends:
+      "for the saved plan and the what-if, whether the plan holds, the year it fails, the retirement year, the nest egg and the end balance. Also the change asked about and the saved plan's success rate.",
+  },
+  {
+    lookup: "Investment returns",
+    tools: ["investment_performance"],
+    sends:
+      "each recorded year's return, gain or loss, contributions, employer match, distributions, rollovers, fees and start and end balance, for all accounts or one category. Also the lifetime gains, contributions, match and fees, the portfolio's value and the day of the latest snapshot. When the Performance account totals and the snapshot's differ, both totals. A note the page shows about a record it can't read can name its account.",
   },
   {
     lookup: "How Ledgr works",

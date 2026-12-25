@@ -172,17 +172,6 @@ const relocation = (ids: PageIds) => ({
   relocationContributionProfileId: ids.contributionProfile,
 });
 
-const firstOfMonth = (today: string, monthsBack: number) => {
-  const date = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
-  date.setUTCMonth(date.getUTCMonth() - monthsBack);
-  return date.toISOString().slice(0, 10);
-};
-const lastOfMonth = (today: string, monthsBack: number) => {
-  const date = new Date(`${firstOfMonth(today, monthsBack - 1)}T00:00:00Z`);
-  date.setUTCDate(0);
-  return date.toISOString().slice(0, 10);
-};
-
 const ON_DEMAND = "opens on demand (a button, tab or panel)";
 const NEEDS_A_PICK = "needs a chosen row or file first";
 
@@ -487,11 +476,8 @@ export const PAGES: ManifestPage[] = [
       call("budget.listApiActuals", none),
       call("budget.computeActiveSummary", none),
       call("paycheck.computeSummary", active),
-      call("sync.computeExpenseComparison", ({ today }) => ({
-        currentStart: firstOfMonth(today, 0),
-        currentEnd: today,
-        priorStart: firstOfMonth(today, 1),
-        priorEnd: lastOfMonth(today, 1),
+      call("projection.readings.getExpensesComparison", () => ({
+        period: "month",
       })),
     ],
     notOnLoad: { "projection.readings.getMerchantSpending": ON_DEMAND },

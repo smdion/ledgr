@@ -49,7 +49,7 @@ Every data model, UI component and calculation is designed so that change is eas
 5. **Retirement Profiles are user-created and independent.** Each holds its own assumptions: withdrawal strategy, Retirement budget, FI rate and each person's ages. A Plan is a saved set of profiles, one of each kind.
 6. **The calculation engine is modular.** Each calculator takes inputs and returns outputs with no hidden dependencies.
 7. **Job changes are a first-class event.** Old job gets an end date, new job starts. Historical data preserved.
-8. **Year-over-year limits are versioned.** IRS limits, tax brackets — all keyed by year in the DB. Figures set by law and not indexed (the NIIT thresholds, penalty rates and ages, the RMD table) live in code, each cited (`src/lib/config/`, `lib/constants.ts`); Settings → Reference Data → Fixed by law lists the single figures (`lib/config/fixed-by-law.ts`).
+8. **Year-over-year limits are versioned.** IRS limits, tax brackets — all keyed by year in the DB. Figures set by law and not indexed (the NIIT thresholds, penalty rates and ages, the RMD table) live in code, each cited (`src/lib/config/`, `lib/constants.ts`); Settings → Reference Data → Fixed by Law lists the single figures (`lib/config/fixed-by-law.ts`).
 
 ---
 
@@ -72,8 +72,8 @@ Key concept → directory map:
 | tRPC routers                       | `src/server/routers/` (<!-- AUTO-GEN:primaryRouters -->31<!-- /AUTO-GEN --> primary + <!-- AUTO-GEN:settingsSubRouters -->4<!-- /AUTO-GEN --> settings sub-routers); the `net-worth/` folder is mounted as `netWorth`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Auth + tRPC middleware             | `src/server/auth.ts`, `src/server/trpc.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Pages (App Router)                 | `src/app/(dashboard)/` (<!-- AUTO-GEN:pages -->36<!-- /AUTO-GEN --> pages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Shared UI primitives               | `src/components/ui/` (<!-- AUTO-GEN:uiComponents -->52<!-- /AUTO-GEN --> components)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Domain components                  | `src/components/{paycheck,budget,savings,net-worth,performance,debts,settings,profiles,contributions}/` — paycheck (<!-- AUTO-GEN:paycheckComponents -->16<!-- /AUTO-GEN -->), budget (<!-- AUTO-GEN:budgetComponents -->22<!-- /AUTO-GEN -->), savings (<!-- AUTO-GEN:savingsComponents -->30<!-- /AUTO-GEN -->), net-worth (<!-- AUTO-GEN:networthComponents -->15<!-- /AUTO-GEN -->), performance (<!-- AUTO-GEN:performanceComponents -->25<!-- /AUTO-GEN -->), debts (<!-- AUTO-GEN:mortgageComponents -->14<!-- /AUTO-GEN -->), settings (<!-- AUTO-GEN:settingsComponents -->36<!-- /AUTO-GEN -->); profiles (the Profiles page: contribution, salary, retirement, savings and What-If parts), contributions (contribution accounts and cards) |
+| Shared UI primitives               | `src/components/ui/` (<!-- AUTO-GEN:uiComponents -->53<!-- /AUTO-GEN --> components)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Domain components                  | `src/components/{paycheck,budget,savings,net-worth,performance,debts,settings,profiles,contributions}/` — paycheck (<!-- AUTO-GEN:paycheckComponents -->16<!-- /AUTO-GEN -->), budget (<!-- AUTO-GEN:budgetComponents -->25<!-- /AUTO-GEN -->), savings (<!-- AUTO-GEN:savingsComponents -->30<!-- /AUTO-GEN -->), net-worth (<!-- AUTO-GEN:networthComponents -->15<!-- /AUTO-GEN -->), performance (<!-- AUTO-GEN:performanceComponents -->25<!-- /AUTO-GEN -->), debts (<!-- AUTO-GEN:mortgageComponents -->14<!-- /AUTO-GEN -->), settings (<!-- AUTO-GEN:settingsComponents -->36<!-- /AUTO-GEN -->); profiles (the Profiles page: contribution, salary, retirement, savings and What-If parts), contributions (contribution accounts and cards) |
 | Dashboard cards                    | `src/components/dashboard/` (<!-- AUTO-GEN:dashboardCards -->20<!-- /AUTO-GEN --> cards)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Budget API clients                 | `src/lib/budget-api/` (YNAB + Actual)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Migrations                         | `drizzle/` + `drizzle-sqlite/` (<!-- AUTO-GEN:migrations -->10<!-- /AUTO-GEN --> migrations, baseline included; PG in `drizzle/`, SQLite in `drizzle-sqlite/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -603,6 +603,14 @@ every page then use that set.
 **What-If** (Profiles page tab) is the only unsaved sandbox: its pickers and
 edits are local state and never write the active profiles. To keep a What-If
 result, save its edits as profiles (and those profiles as a Plan).
+
+**The chat's plan what-if** (`projection.readings.getPlanWhatIf`, tool `what_if`)
+moves one lever of the saved plan (`what-if-levers.ts`). Retirement moves some
+whole years sooner or later, or the Retirement budget moves by a monthly amount.
+It runs through `planRuns` with the lever as `buildEnginePayload`'s what-if
+options (`payloadOptionsOf`), at fixed returns only. Its engine input has its
+own cache key, so no page reads it, and it starts no Simulation. A retire-age
+move reads only people with a job in the plan, and refuses one already retired.
 
 **View Mode** = global toggle: "Projected", "Year-end estimate", "Year to date".
 A card that can't honor it says so instead of silently showing another mode.
@@ -1221,7 +1229,7 @@ Each page owns its domain data. A user never leaves a page to configure its beha
 - **People** (name, DOB) and **Household** — foundational identity used across all pages
 - **IRS Limits, Tax and LTCG Brackets, IRMAA, ACA/FPL** — yearly, multi-filing-status reference data
 - **Growth and glide paths** (the growth rate table by age, the built-in glide paths) — assumption data that feeds every projection, not one page's setting
-- **Fixed by law** — the figures set by law, read-only
+- **Fixed by Law** — the figures set by law, read-only
 - **Integrations** — budget apps, SimpleFIN, Tiingo, SEC fund facts, tax data updates, chat, sync behavior
 
 **On the Profiles page:** the **Retirement Profile** (retirement ages, timeline, income, decumulation plan, taxes, healthcare, Social Security — `retirement_settings`, each person's ages and Social Security on `retirement_profile_people`) lives on the Profiles page's Retirement tab, not the Retirement page. The other profile levers (Salary, Contributions, Budget, Savings) read these same assumptions, so one page holds them all: the reasoning behind Growth and glide paths above. Its Mix section (badge "Simulation") picks one of the five mixes and edits only Custom's rows; the three built-in mixes are edited in Settings. On Money Guy it shows the yearly rates, their source, and what Balanced alone would grow at today (`pickOwnRates`). The Growth rate section's badge names the Fixed-return plan, and the Simulation too while the household centres it on the table.
@@ -1362,7 +1370,7 @@ and the status rows on Milestones, Recommendations and Settings.
 
 ### Component Catalog
 
-Run `ls src/components/ui/` for the live list (<!-- AUTO-GEN:uiComponents -->52<!-- /AUTO-GEN --> components). Each
+Run `ls src/components/ui/` for the live list (<!-- AUTO-GEN:uiComponents -->53<!-- /AUTO-GEN --> components). Each
 component exports a `*Props` type with the full prop contract — read the file
 directly rather than maintaining a duplicate table here.
 
@@ -1451,7 +1459,8 @@ three. `bordered` fills the chosen option. The tray comes in two sizes:
 `tray-sm` for a dense row or card, `tray-md` for a page's or panel's own
 choice. `fill` spreads the options over the width. Both are one Tab stop: arrow
 keys, Home and End move the choice (`moveChoice`,
-`components/ui/arrow-keys.ts`). `Tabs` is a `tablist`; give it `id` when
+`components/ui/arrow-keys.ts`). The `side` look is a column from md, so Up
+and Down move it too, and its strip is `aria-orientation="vertical"`. `Tabs` is a `tablist`; give it `id` when
 the chosen tab's content sits in one element, which spreads
 `tabPanelProps(id, value)`. `SegmentedControl` is a `radiogroup` and needs
 `ariaLabel`. `ratchet/no-raw-tablist` counts a hand-written `role="tab"`,
@@ -1469,6 +1478,8 @@ have six looks, all `rounded`, in sizes xs, sm and md:
 | `danger-ghost`             | Delete or Remove in a list or row; `TextAction` danger is it    |
 | `TextAction` link / muted  | A text-only action: blue (underlined on hover), or text-muted   |
 | Chip, Segmented, `PillBtn` | On/off and pick-one-of-N (`ChipToggle`, `SegmentedControl`)     |
+
+An `IconButton`'s aria-label is also its hover tooltip, unless a `title` says more.
 
 A link styled as a button is `ButtonLink` (`components/ui/button-link.tsx`);
 a plain `<a>` that needs a full page load takes `buttonClasses(look, size)`.

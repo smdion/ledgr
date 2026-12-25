@@ -155,7 +155,7 @@ export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
               view.proRata.map((p) => (
                 <p key={p.personId} className="text-primary">
                   {p.name} has {formatCurrency(p.amount, 0)} pre-tax in IRAs — a
-                  backdoor conversion would be mostly taxable (pro-rata). The
+                  backdoor conversion would be partly taxable (pro-rata). The
                   Dec 31 balance is what counts
                   {p.hasEmployerPlan
                     ? "; rolling it into the workplace plan before then clears it, if the plan accepts roll-ins."

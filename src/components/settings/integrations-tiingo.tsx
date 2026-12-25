@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { errorText } from "@/lib/utils/mutation-error";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { confirm } from "@/components/ui/confirm-dialog";
 import {
   ConnectionResultMessage,
   LastSyncedStatus,
@@ -42,8 +43,9 @@ export function TiingoCard() {
     saveKeyMut.mutate({ apiKey });
   };
 
-  const handleRemove = () => {
-    if (!confirm("Remove Tiingo connection?")) return;
+  const handleRemove = async () => {
+    if (!(await confirm("Remove Tiingo connection?", "Remove connection")))
+      return;
     removeConnectionMut.mutate();
   };
 

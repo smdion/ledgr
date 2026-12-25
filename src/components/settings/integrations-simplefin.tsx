@@ -7,6 +7,8 @@ import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { errorText } from "@/lib/utils/mutation-error";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { confirm } from "@/components/ui/confirm-dialog";
+import { SIMPLEFIN_REMOVE_CONFIRM } from "@/lib/config/display-labels/integrations";
 import { formatCurrency } from "@/lib/utils/format";
 import {
   ConnectionResultMessage,
@@ -203,9 +205,6 @@ function AccountRow({
   );
 }
 
-const CONFIRM_REMOVE =
-  "Remove SimpleFIN connection? Historical daily balances are kept.";
-
 export function SimplefinCard() {
   const utils = trpc.useUtils();
   const [setupToken, setSetupToken] = useState("");
@@ -265,9 +264,9 @@ export function SimplefinCard() {
     if (!setupToken) return;
     saveTokenMut.mutate({ setupToken });
   };
-
-  const handleRemove = () => {
-    if (confirm(CONFIRM_REMOVE)) removeConnectionMut.mutate();
+  const handleRemove = async () => {
+    const { message, action } = SIMPLEFIN_REMOVE_CONFIRM;
+    if (await confirm(message, action)) removeConnectionMut.mutate();
   };
 
   return (

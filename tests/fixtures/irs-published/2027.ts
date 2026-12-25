@@ -12,13 +12,10 @@
  *   Deductibles (Nov 17, 2026; read 2026-11-17), https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles
  * - HHS26: 2026 HHS Poverty Guidelines, 91 FR 1797 (Jan 15, 2026),
  *   https://www.govinfo.gov/content/pkg/FR-2026-01-15/pdf/2026-00755.pdf
- * - T27D: Pub 15-T (2027) early-release draft (Nov 12, 2026; read
- *   2026-12-03), https://www.irs.gov/pub/irs-dft/p15t--dft.pdf. Its
- *   tables are in the PDF's attachment "2027 Pub 15-T numbers only.xlsx",
- *   sheet "1B % Method Tables - Automated"; the PDF's own table pages
- *   still show 2026 parameters. The draft keeps half-dollar thresholds
- *   and a 3-decimal base unrounded: re-check every row against the final
- *   Pub 15-T (2027) when it is published.
+ * - T27: Pub 15-T (2027), final (read 2026-12-24),
+ *   https://www.irs.gov/publications/p15t, section 1, "2027 Percentage
+ *   Method Tables for Automated Payroll Systems". It rounds thresholds
+ *   to whole dollars and bases to cents.
  */
 import type { PublishedYear } from "./types";
 
@@ -102,12 +99,12 @@ export const PUBLISHED_2027: PublishedYear = {
     },
   },
 
-  // Columns A, C, D of each annual schedule as given in T27D's sheet
-  // "1B % Method Tables - Automated", unrounded.
+  // Columns A, C, D of each annual schedule as printed in T27 § 1,
+  // "2027 Percentage Method Tables for Automated Payroll Systems".
   withholding: {
     Single: {
       standard: {
-        cite: "Pub 15-T (2027) early-release draft, attachment 2027 Pub 15-T numbers only.xlsx, sheet 1B, STANDARD, Single or Married Filing Separately",
+        cite: "Pub 15-T (2027) § 1, Percentage Method Tables for Automated Payroll Systems, STANDARD, Single or Married Filing Separately",
         value: [
           { atLeast: 0, tentative: 0, rate: 0 },
           { atLeast: 8_000, tentative: 0, rate: 0.1 },
@@ -120,22 +117,22 @@ export const PUBLISHED_2027: PublishedYear = {
         ],
       },
       checkbox: {
-        cite: "Pub 15-T (2027) early-release draft, attachment 2027 Pub 15-T numbers only.xlsx, sheet 1B, W-4 Line 2 Checkbox, Single or Married Filing Separately",
+        cite: "Pub 15-T (2027) § 1, Percentage Method Tables for Automated Payroll Systems, Form W-4 Step 2 Checkbox, Single or Married Filing Separately",
         value: [
           { atLeast: 0, tentative: 0, rate: 0 },
           { atLeast: 8_300, tentative: 0, rate: 0.1 },
           { atLeast: 14_700, tentative: 640, rate: 0.12 },
-          { atLeast: 34_312.5, tentative: 2_993.5, rate: 0.22 },
-          { atLeast: 62_862.5, tentative: 9_274.5, rate: 0.24 },
-          { atLeast: 112_462.5, tentative: 21_178.5, rate: 0.32 },
+          { atLeast: 34_313, tentative: 2_993.5, rate: 0.22 },
+          { atLeast: 62_863, tentative: 9_274.5, rate: 0.24 },
+          { atLeast: 112_463, tentative: 21_178.5, rate: 0.32 },
           { atLeast: 140_575, tentative: 30_174.5, rate: 0.35 },
-          { atLeast: 338_987.5, tentative: 99_618.875, rate: 0.37 },
+          { atLeast: 338_988, tentative: 99_618.88, rate: 0.37 },
         ],
       },
     },
     MFJ: {
       standard: {
-        cite: "Pub 15-T (2027) early-release draft, attachment 2027 Pub 15-T numbers only.xlsx, sheet 1B, STANDARD, Married Filing Jointly",
+        cite: "Pub 15-T (2027) § 1, Percentage Method Tables for Automated Payroll Systems, STANDARD, Married Filing Jointly",
         value: [
           { atLeast: 0, tentative: 0, rate: 0 },
           { atLeast: 20_300, tentative: 0, rate: 0.1 },
@@ -148,7 +145,7 @@ export const PUBLISHED_2027: PublishedYear = {
         ],
       },
       checkbox: {
-        cite: "Pub 15-T (2027) early-release draft, attachment 2027 Pub 15-T numbers only.xlsx, sheet 1B, W-4 Line 2 Checkbox, Married Filing Jointly",
+        cite: "Pub 15-T (2027) § 1, Percentage Method Tables for Automated Payroll Systems, Form W-4 Step 2 Checkbox, Married Filing Jointly",
         value: [
           { atLeast: 0, tentative: 0, rate: 0 },
           { atLeast: 16_600, tentative: 0, rate: 0.1 },
@@ -163,7 +160,7 @@ export const PUBLISHED_2027: PublishedYear = {
     },
     HOH: {
       standard: {
-        cite: "Pub 15-T (2027) early-release draft, attachment 2027 Pub 15-T numbers only.xlsx, sheet 1B, STANDARD, Unmarried Head of Household",
+        cite: "Pub 15-T (2027) § 1, Percentage Method Tables for Automated Payroll Systems, STANDARD, Head of Household",
         value: [
           { atLeast: 0, tentative: 0, rate: 0 },
           { atLeast: 16_325, tentative: 0, rate: 0.1 },
@@ -176,16 +173,16 @@ export const PUBLISHED_2027: PublishedYear = {
         ],
       },
       checkbox: {
-        cite: "Pub 15-T (2027) early-release draft, attachment 2027 Pub 15-T numbers only.xlsx, sheet 1B, W-4 Line 2 Checkbox, Unmarried Head of Household",
+        cite: "Pub 15-T (2027) § 1, Percentage Method Tables for Automated Payroll Systems, Form W-4 Step 2 Checkbox, Head of Household",
         value: [
           { atLeast: 0, tentative: 0, rate: 0 },
-          { atLeast: 12_462.5, tentative: 0, rate: 0.1 },
-          { atLeast: 21_587.5, tentative: 912.5, rate: 0.12 },
-          { atLeast: 47_287.5, tentative: 3_996.5, rate: 0.22 },
-          { atLeast: 67_012.5, tentative: 8_336, rate: 0.24 },
-          { atLeast: 116_612.5, tentative: 20_240, rate: 0.32 },
-          { atLeast: 144_737.5, tentative: 29_240, rate: 0.35 },
-          { atLeast: 343_137.5, tentative: 98_680, rate: 0.37 },
+          { atLeast: 12_463, tentative: 0, rate: 0.1 },
+          { atLeast: 21_588, tentative: 912.5, rate: 0.12 },
+          { atLeast: 47_288, tentative: 3_996.5, rate: 0.22 },
+          { atLeast: 67_013, tentative: 8_336, rate: 0.24 },
+          { atLeast: 116_613, tentative: 20_240, rate: 0.32 },
+          { atLeast: 144_738, tentative: 29_240, rate: 0.35 },
+          { atLeast: 343_138, tentative: 98_680, rate: 0.37 },
         ],
       },
     },

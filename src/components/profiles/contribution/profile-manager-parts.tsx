@@ -12,6 +12,7 @@ import {
   ProfileSidebarHeader,
 } from "@/components/profiles/profile-sidebar";
 import { confirm } from "@/components/ui/confirm-dialog";
+import { TextAction } from "@/components/ui/text-action";
 import type { useDuplicateProfile } from "@/components/budget/use-duplicate-profile";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { Tabs } from "@/components/ui/tabs";
@@ -45,13 +46,9 @@ export function ProfileManagerTabs({
         ]}
       />
       {canEdit && (
-        <button
-          type="button"
-          onClick={() => setAddingAccount(true)}
-          className="text-caption mb-1.5 font-medium text-blue-600 hover:text-blue-700"
-        >
+        <TextAction tone="link" onClick={() => setAddingAccount(true)}>
           + Add Account
-        </button>
+        </TextAction>
       )}
     </div>
   );
@@ -197,9 +194,8 @@ export function ProfileList({
                     toast.error(planInUseMessage("contribution", usedBy));
                     return;
                   }
-                  if (await confirm(`Delete profile "${p.name}"?`)) {
+                  if (await confirm(`Delete "${p.name}"?`, "Delete profile"))
                     deleteMutation.mutate({ id: p.id });
-                  }
                 }
               : undefined
           }

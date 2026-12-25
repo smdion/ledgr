@@ -8,6 +8,7 @@ import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { SK_SETTINGS_ACCESS_CONTROL_SECTION } from "@/lib/constants/settings-keys";
 import { AuthSettings } from "@/components/settings/auth-settings";
 import { RbacGroupsSettings } from "@/components/settings/rbac-groups";
+import { Tabs } from "@/components/ui/tabs";
 
 const SECTIONS = [
   { key: "auth", label: "Authentik" },
@@ -29,20 +30,13 @@ export function AccessControlSettings() {
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-[200px_1fr]">
-      <nav className="flex gap-1 overflow-x-auto md:flex-col">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.key}
-            onClick={() => setSection(s.key)}
-            className={`rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors ${
-              section === s.key
-                ? "bg-blue-600 text-white"
-                : "text-secondary hover:bg-surface-elevated"
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      <nav>
+        <Tabs
+          look="side"
+          value={section}
+          onChange={setSection}
+          tabs={SECTIONS.map((s) => ({ value: s.key, label: s.label }))}
+        />
       </nav>
 
       <div>

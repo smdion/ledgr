@@ -5,7 +5,10 @@ import { useState } from "react";
 import { AddYearPanel, DeleteYearConfirm } from "./tax-year-actions";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
+import { Card } from "@/components/ui/card";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { TextAction } from "@/components/ui/text-action";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
@@ -147,8 +150,7 @@ export function TaxBracketsSettings({ year }: { year: number }) {
 
   if (!hasYearData) {
     return (
-      <div>
-        <h2 className="mb-4 text-lg font-semibold">Tax Brackets</h2>
+      <Card title="Tax Brackets" titleAs="h2">
         <AddYearPanel
           message={<>No tax brackets configured for {activeYear}.</>}
           admin={admin}
@@ -158,13 +160,12 @@ export function TaxBracketsSettings({ year }: { year: number }) {
           onCopyFromChange={setCopyFrom}
           onAdd={handleAddYear}
         />
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div>
-      <h2 className="mb-4 text-lg font-semibold">Tax Brackets</h2>
+    <Card title="Tax Brackets" titleAs="h2">
       <BracketSaveNotes saves={[updateMutation, createMutation]} />
 
       {/* Delete year confirmation */}
@@ -187,27 +188,26 @@ export function TaxBracketsSettings({ year }: { year: number }) {
 
           return (
             <div key={status} className="overflow-hidden rounded-lg border">
-              <div className="bg-surface-sunken border-b px-4 py-2">
-                <h3 className="text-primary font-medium">
+              <div className="bg-surface-sunken flex items-baseline gap-2 border-b px-4 py-2">
+                <SectionHeading as="h3">
                   {FILING_STATUS_LABELS[status]}
-                  {admin &&
-                    statusBrackets.some(
-                      (tb) => tb.shipped && tb.origin === "user",
-                    ) && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          for (const tb of statusBrackets)
-                            if (tb.shipped && tb.origin === "user")
-                              await resetMutation.mutateAsync({ id: tb.id });
-                        }}
-                        className="text-caption ml-2 font-normal text-blue-600 hover:underline"
-                        title="You changed these tables — put back Ledgr's default"
-                      >
-                        Reset to default
-                      </button>
-                    )}
-                </h3>
+                </SectionHeading>
+                {admin &&
+                  statusBrackets.some(
+                    (tb) => tb.shipped && tb.origin === "user",
+                  ) && (
+                    <TextAction
+                      tone="link"
+                      onClick={async () => {
+                        for (const tb of statusBrackets)
+                          if (tb.shipped && tb.origin === "user")
+                            await resetMutation.mutateAsync({ id: tb.id });
+                      }}
+                      title="You changed these tables — put back Ledgr's default"
+                    >
+                      Reset to default
+                    </TextAction>
+                  )}
               </div>
 
               <div className="grid grid-cols-1 divide-y lg:grid-cols-2 lg:divide-x lg:divide-y-0">
@@ -327,14 +327,14 @@ export function TaxBracketsSettings({ year }: { year: number }) {
           years.length > 1 &&
           !yearShipped &&
           confirmDelete !== activeYear && (
-            <button
+            <TextAction
+              tone="danger"
               onClick={() => setConfirmDelete(activeYear)}
-              className="text-xs text-red-500 hover:text-red-700"
             >
               Delete {activeYear}
-            </button>
+            </TextAction>
           )}
       </div>
-    </div>
+    </Card>
   );
 }

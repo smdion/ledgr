@@ -16,17 +16,26 @@ const TONES = {
 export function TextAction({
   tone,
   onClick,
+  title,
+  disabled,
+  className = "",
   children,
 }: {
   tone: keyof typeof TONES;
   onClick: () => void;
+  /** The hover text, for an action whose words are short. */
+  title?: string;
+  disabled?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`text-caption ${TONES[tone]}`}
+      title={title}
+      disabled={disabled}
+      className={`text-caption disabled:opacity-50 ${TONES[tone]} ${className}`}
     >
       {children}
     </button>

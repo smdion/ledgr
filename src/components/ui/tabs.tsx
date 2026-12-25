@@ -26,6 +26,13 @@ const LOOKS = {
     off: "text-muted hover:text-secondary hover:border-strong border-transparent",
     scrolls: true,
   },
+  /** A Settings tab's sections: a row on phones, a column from md. */
+  side: {
+    list: "flex gap-1 overflow-x-auto md:flex-col",
+    tab: "flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors",
+    on: "bg-solid-accent text-on-solid",
+    off: "text-secondary hover:bg-surface-elevated",
+  },
   /** Savings: Plan / Manage. */
   "underline-lg": {
     list: "border-subtle flex border-b",
@@ -79,6 +86,9 @@ const LOOKS = {
 
 export type TabsLook = keyof typeof LOOKS;
 
+/** Looks laid out as a column: Up and Down move too, Left and Right still do. */
+const VERTICAL_LOOKS: ReadonlySet<TabsLook> = new Set(["side"]);
+
 /** The classes a look gives its strip and a tab; tests compare them. */
 export function tabsClasses(look: TabsLook, selected: boolean) {
   const l = LOOKS[look];
@@ -130,6 +140,7 @@ export function Tabs<T extends string | number>({
     : { list: "", tab: "" };
   const values = tabs.map((t) => t.value);
   const chosen = values.indexOf(value);
+  const vertical = VERTICAL_LOOKS.has(look);
   const { ref: stripRef, start, end } = useScrollEdges<HTMLDivElement>();
   const scrolls = "scrolls" in LOOKS[look];
   useEffect(() => {
@@ -139,6 +150,7 @@ export function Tabs<T extends string | number>({
     <div
       ref={stripRef}
       role="tablist"
+      aria-orientation={vertical ? "vertical" : undefined}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       className={LOOKS[look].list + fill.list}
@@ -158,9 +170,7 @@ export function Tabs<T extends string | number>({
             tabIndex={rovingTabIndex(chosen, i)}
             title={t.title}
             onClick={() => onChange(t.value)}
-            onKeyDown={(e) =>
-              moveChoice(e, values, i, onChange, { vertical: false })
-            }
+            onKeyDown={(e) => moveChoice(e, values, i, onChange, { vertical })}
             className={tabsClasses(look, selected).tab + fill.tab}
           >
             {t.label}
