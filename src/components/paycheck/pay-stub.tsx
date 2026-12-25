@@ -245,7 +245,7 @@ export function PayStub({
               </span>
             }
           >
-            <Amount className="text-base font-semibold text-green-700 dark:text-green-400">
+            <Amount className="text-base font-semibold text-green-700">
               {formatCurrency(paycheck.netPay)}
             </Amount>
           </FieldRow>

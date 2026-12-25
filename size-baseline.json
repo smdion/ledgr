@@ -85,7 +85,7 @@
     "src/components/onboarding/wizard-navigation.ts": 120,
     "src/components/onboarding/wizard-saves.ts": 144,
     "src/components/onboarding/wizard-state.ts": 32,
-    "src/components/paycheck/person-paycheck.tsx": 438,
+    "src/components/paycheck/person-paycheck.tsx": 428,
     "src/components/performance/update-performance-form.tsx": 847,
     "src/components/performance/year-row.tsx": 713,
     "src/components/portfolio/account-live-data.tsx": 343,
@@ -666,7 +666,7 @@
       "PaystubCheck": 185
     },
     "src/components/paycheck/person-paycheck.tsx": {
-      "PersonPaycheck": 346
+      "PersonPaycheck": 338
     },
     "src/components/performance/account-notes-dialog.tsx": {
       "AccountNotesDialog": 195

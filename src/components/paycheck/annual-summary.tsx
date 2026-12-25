@@ -64,7 +64,7 @@ function TotalsPanel({
           label={<span className="font-semibold">Net pay</span>}
           className="border-strong border-t pt-1.5"
         >
-          <span className="font-semibold text-green-700 dark:text-green-400">
+          <span className="font-semibold text-green-700">
             {formatCurrency(totals.net)}
           </span>
         </FieldRow>

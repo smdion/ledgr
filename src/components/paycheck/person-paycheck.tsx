@@ -3,11 +3,9 @@
 import { useRef, useState } from "react";
 import { useScrollToFocus } from "@/components/ui/focus-target";
 import { InlineEdit } from "@/components/ui/inline-edit";
-import {
-  accountDisplayName,
-  formatCurrency,
-  maskAmountsInText,
-} from "@/lib/utils/format";
+import { Badge } from "@/components/ui/badge";
+import { WarningBox } from "@/components/ui/warning-lines";
+import { accountDisplayName, formatCurrency } from "@/lib/utils/format";
 import { payPeriodLabel } from "@/lib/config/display-labels";
 import { PayStub } from "./pay-stub";
 import { AnnualSummary } from "./annual-summary";
@@ -230,12 +228,12 @@ export function PersonPaycheck({
             <h2 className="text-primary flex items-center gap-2 text-xl font-bold">
               {person.name}
               {incompleteAccountIds && incompleteAccountIds.length > 0 && (
-                <span
-                  className="text-caption rounded bg-amber-50 px-1 leading-tight font-semibold text-amber-700"
+                <Badge
+                  color="amber"
                   title={`${incompleteAccountIds.length} contribution account(s) have no active value under the current Contribution Profile — excluded from totals below.`}
                 >
                   Incomplete
-                </span>
+                </Badge>
               )}
             </h2>
             <p className="text-muted text-sm">
@@ -423,15 +421,7 @@ export function PersonPaycheck({
 
         <SSCapIndicator paycheck={paycheck} />
 
-        {paycheck.warnings.length > 0 && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-            {paycheck.warnings.map((w) => (
-              <p key={w} className="text-sm text-amber-800">
-                {maskAmountsInText(w)}
-              </p>
-            ))}
-          </div>
-        )}
+        <WarningBox warnings={paycheck.warnings} />
       </div>
     </div>
   );
