@@ -113,6 +113,7 @@ export function Tabs<T extends string | number>({
   ariaLabel,
   ariaLabelledBy,
   id,
+  fullWidthBelowSm = false,
 }: {
   look: TabsLook;
   value: T;
@@ -121,7 +122,12 @@ export function Tabs<T extends string | number>({
   ariaLabel?: string;
   ariaLabelledBy?: string;
   id?: string;
+  /** Below `sm` the strip fills its row and the tabs share it equally. */
+  fullWidthBelowSm?: boolean;
 }) {
+  const fill = fullWidthBelowSm
+    ? { list: " max-sm:w-full", tab: " max-sm:flex-1" }
+    : { list: "", tab: "" };
   const values = tabs.map((t) => t.value);
   const chosen = values.indexOf(value);
   const { ref: stripRef, start, end } = useScrollEdges<HTMLDivElement>();
@@ -135,7 +141,7 @@ export function Tabs<T extends string | number>({
       role="tablist"
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
-      className={LOOKS[look].list}
+      className={LOOKS[look].list + fill.list}
     >
       {tabs.map((t, i) => {
         const selected = t.value === value;
@@ -155,7 +161,7 @@ export function Tabs<T extends string | number>({
             onKeyDown={(e) =>
               moveChoice(e, values, i, onChange, { vertical: false })
             }
-            className={tabsClasses(look, selected).tab}
+            className={tabsClasses(look, selected).tab + fill.tab}
           >
             {t.label}
           </button>

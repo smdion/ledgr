@@ -192,4 +192,21 @@ describe("Tabs", () => {
       screen.getAllByRole("tab").map((t) => t.getAttribute("tabindex")),
     ).toEqual(["0", "-1"]);
   });
+
+  it("fills its row below sm when asked, and only then", () => {
+    render(
+      <Tabs
+        look="tray"
+        fullWidthBelowSm
+        value="a"
+        onChange={() => {}}
+        tabs={TABS}
+      />,
+    );
+    expect(screen.getByRole("tablist").className).toBe(
+      `${tabsClasses("tray", false).list} max-sm:w-full`,
+    );
+    for (const tab of screen.getAllByRole("tab"))
+      expect(tab.className).toMatch(/ max-sm:flex-1$/);
+  });
 });
