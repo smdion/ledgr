@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
+import { Button } from "@/components/ui/button";
 import { DEDUCTION_PRESETS } from "@/lib/config/paycheck-presets";
 
 export type DeductionFormValues = {
@@ -86,21 +87,12 @@ export function DeductionForm({
       </FormField>
 
       <div className="flex gap-2 pt-1">
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={!canSubmit || isPending}
-          className="rounded-md bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
-        >
+        <Button onClick={handleSubmit} disabled={!canSubmit || isPending}>
           {isPending ? "Saving..." : "Create Deduction"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="text-muted hover:text-primary px-3 py-1.5 text-sm"
-        >
+        </Button>
+        <Button variant="ghost" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -117,9 +117,6 @@
   "src/components/profiles/what-if/what-if-budget-step.tsx": {
     "ratchet/no-abbreviation": {
       "count": 2
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/profiles/what-if/what-if-contributions-step.tsx": {
@@ -134,9 +131,6 @@
     "max-lines-per-function": {
       "count": 2
     },
-    "ratchet/no-raw-button": {
-      "count": 6
-    },
     "ratchet/no-raw-input": {
       "count": 4
     }
@@ -146,15 +140,7 @@
       "count": 1
     }
   },
-  "src/components/profiles/what-if/what-if-pickers.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/profiles/what-if/what-if-save-actions.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
     "ratchet/no-raw-input": {
       "count": 2
     }
@@ -720,9 +706,6 @@
   "src/components/profiles/contribution/contribution-profile-compare.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/budget/helpers.ts": {
@@ -736,11 +719,6 @@
   "src/components/budget/profile-viewing-badge.tsx": {
     "ratchet/no-raw-button": {
       "count": 1
-    }
-  },
-  "src/components/profiles/salary/salary-profile-edit-rows.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
     }
   },
   "src/components/profiles/salary/salary-profile-entry.tsx": {
@@ -776,17 +754,11 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
       "count": 3
     }
   },
   "src/components/profiles/contribution/inline-deduction-cells.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
       "count": 2
     }
@@ -794,11 +766,6 @@
   "src/components/profiles/contribution/inline-match-cells.tsx": {
     "ratchet/no-raw-input": {
       "count": 2
-    }
-  },
-  "src/components/profiles/contribution/inline-sections.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/profiles/contribution/match-groups.ts": {
@@ -818,11 +785,6 @@
   },
   "src/components/profiles/contribution/profile-detail-rows.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "src/components/profiles/contribution/profile-manager-parts.tsx": {
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },
@@ -1352,11 +1314,6 @@
       "count": 2
     }
   },
-  "src/components/paycheck/deduction-form.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    }
-  },
   "src/components/paycheck/deduction-row.tsx": {
     "ratchet/no-raw-button": {
       "count": 1
@@ -1571,9 +1528,6 @@
   },
   "src/components/plans/compare-plans.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
       "count": 1
     },
     "ratchet/no-raw-input": {
