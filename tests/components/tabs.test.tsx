@@ -194,6 +194,22 @@ describe("Tabs", () => {
     expect(tab("Beta")).toHaveFocus();
   });
 
+  it("gives the scrolling strips, the side column's phone row too, the scroll-edge frame", () => {
+    for (const [look, framed] of [
+      ["side", true],
+      ["underline-nav", true],
+      ["chip", false],
+    ] as const) {
+      const { unmount } = render(<Strip look={look} />);
+      expect(
+        screen
+          .getByRole("tablist")
+          .parentElement!.className.includes("relative"),
+      ).toBe(framed);
+      unmount();
+    }
+  });
+
   it("lets Tab reach only the chosen tab, or the first when none is", () => {
     const { rerender } = render(<Strip />);
     expect(
