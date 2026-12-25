@@ -1,6 +1,6 @@
 # Ledgr — Decisions
 
-Settled product and architecture choices, most with their reason. Check here before reopening one. The rules that follow from them are in [RULES.md](RULES.md); how things are built is in [DESIGN.md](DESIGN.md). A decision changes only by a new entry here that says what it replaces.
+Settled product and architecture choices, most with their reason. Check here before reopening one. The rules that follow from them are in [RULES.md](RULES.md); how things are built is in [DESIGN.md](DESIGN.md). Only decisions in force are listed, each as the current rule. A changed decision replaces its entry; the CHANGELOG holds the history.
 
 ## Product
 
@@ -11,8 +11,8 @@ Settled product and architecture choices, most with their reason. Check here bef
 - **Each profile is its own world.** No profile is a default, main or baseline one; a Plan holds no values of its own, only which profiles are active.
 - **Plan-wide dates show the year,** with each person's age on hover, named. Metrics defined on age (income multiples, the wealth formula) keep the household's average age.
 - **One bar for the Simulation: 90%,** judging Portfolio Survival only. Other comparisons are shown, not pass/fail.
-- **Everything is in the budget unless Ledgr names it as separate** (an IRMAA surcharge, a lump-sum outflow, an entered premium).
-- **IRMAA is charged on top of the budget by default;** a household can count it inside its budget instead. A new household starts with it on top; a stored setting keeps its value. This replaces the reading of the entry above that names IRMAA as always separate.
+- **Everything is in the budget unless Ledgr names it as separate** (a lump-sum outflow, an entered premium, and IRMAA by default).
+- **IRMAA is charged on top of the budget by default;** a household can count it inside its budget instead. A new household starts with it on top; a stored setting keeps its value.
 - **A year with 27 or 53 paydays uses the real paydays,** disclosed on screen.
 - **Yearly tax figures ship as a tax-data update,** outside any Ledgr release, each figure cited to its published source. A release never waits on them.
 - **The `version` permission manages backups of household data, not access.** An admin's restore carries the backup whole; another viewer's keeps today's logins, access and chat settings and integration credentials.
@@ -21,7 +21,7 @@ Settled product and architecture choices, most with their reason. Check here bef
 ## Architecture
 
 - **Absent is a state, not zero.** Missing data shows as missing, never as $0; 0 only when the data says none. A default in money code needs a real absent state, and an expected key that is missing throws or warns.
-- **Refusal happens only at entry.** A save, or a restore or import that tells the user to update Ledgr, can refuse a value. Reading data already stored never refuses it or overwrites it; bad stored data is handled once, where it is read. For example, a stored active-profile id that is corrupt or names a deleted profile reads as no active profile chosen. A note names the problem, and the profile picker is shown. Pages that need a profile show it as missing until one is chosen. Nothing is written. This replaces every refusal of stored data on read.
+- **Refusal happens only at entry.** A save, or a restore or import that tells the user to update Ledgr, can refuse a value. Reading data already stored never refuses it or overwrites it; bad stored data is handled once, where it is read. For example, a stored active-profile id that is corrupt or names a deleted profile reads as no active profile chosen. A note names the problem, and the profile picker is shown. Pages that need a profile show it as missing until one is chosen. Nothing is written.
 - **$0 in a calculation, missing on screen.** A stored value Ledgr can't read or cover enters a calculation as $0 only with a visible note naming it. A screen showing that value itself shows it as missing. Every budget reader makes the same choice. This bounds "Absent is a state, not zero" for stored data.
 - **Unknown stored values are read, not converted.** A stored value this version doesn't know becomes the documented default where that default keeps the value's meaning. Otherwise it is left out. Either way a note names it. It stays stored, and a save merges it back. A CHECK constraint refuses new writes only: no migration converts a stored unknown value, and its reader stays lenient. This extends "Migrations convert any install", which covers known old shapes.
 - **Behavior fields, not identity predicates.** Code asks what an account type does (a field in `lib/config/account-types.ts`), never which type it is. The engine can dispatch on the shape of a balance (`balanceStructure`).
@@ -42,6 +42,6 @@ Settled product and architecture choices, most with their reason. Check here bef
 - **A fix that applies a decided rule and moves no figure lands without sign-off.** When such a fix moves 0 test or demo figures, it needs no owner sign-off, and the CHANGELOG's Fixed section names the case it fixes.
 - **Page budgets carry stated headroom:** each page's measured size at the release plus 2 KB, re-set once per release.
 - **Small commits.** At most 600 changed `src/` lines, and at most 12 `src/` files in an engine or tax commit; a proven move or rename is exempt. Docs and generated files don't count toward the 12.
-- **No release soak** (owner, 2026-11-09): a release is tagged once CI is green on `main`'s merge commit.
+- **No release soak:** a release is tagged once CI is green on `main`'s merge commit.
 - **Ledgr stays provider-neutral for alerts:** a failing scheduled job posts to any JSON webhook (`LEDGR_ALERT_WEBHOOK_URL`); where it goes is the installer's choice.
 - **Migrations convert any install.** Ledgr is public, so one install's data never proves a stored shape is absent: an old shape is converted by a migration and a backup transform, or its reader stays.
