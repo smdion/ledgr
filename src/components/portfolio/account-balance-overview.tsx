@@ -66,7 +66,7 @@ export function AccountBalanceOverview() {
 
       <StoredDataNotes notes={overviewData.ownerNotes} />
       {/* Summary panels grid */}
-      <div className="mb-6 grid grid-cols-2 gap-6 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryTable
           title="By Account Type"
           rows={accountTypeRows}

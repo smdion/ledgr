@@ -5,13 +5,17 @@
  * paid-off debts below. Balances are as entered, never moved forward; the unitemized figure
  * and mapped credit cards show alongside (summed in server/services/debts/other-liabilities.ts).
  */
-import { useState } from "react";
+import { useState, type InputHTMLAttributes } from "react";
 import { trpc } from "@/lib/trpc";
 import { RATE_8_6, percentForForm, rateToStore } from "@/lib/utils/match-rate";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { CellButton } from "@/components/ui/cell-button";
+import { Callout } from "@/components/ui/callout";
+import { confirm } from "@/components/ui/confirm-dialog";
+import { TextAction } from "@/components/ui/text-action";
+import { FormField, FormInput, FormSelect } from "@/components/forms";
 import {
   formatCurrency,
   formatDate,
@@ -32,7 +36,7 @@ type Draft = {
   ownerPersonId: string;
   balance: string;
   balanceAsOf: string;
-  ratePct: string;
+  ratePercent: string;
   monthlyPayment: string;
   originalAmount: string;
   purchasePrice: string;
@@ -47,7 +51,7 @@ const blank = (today: string): Draft => ({
   ownerPersonId: "",
   balance: "",
   balanceAsOf: today,
-  ratePct: "",
+  ratePercent: "",
   monthlyPayment: "",
   originalAmount: "",
   purchasePrice: "",
@@ -88,7 +92,9 @@ export function DebtsCard() {
   const save = () => {
     const toNum = (v: string) => (v.trim() === "" ? null : v.trim());
     const rate =
-      draft.ratePct.trim() === "" ? null : rateToStore(draft.ratePct, RATE_8_6);
+      draft.ratePercent.trim() === ""
+        ? null
+        : rateToStore(draft.ratePercent, RATE_8_6);
     const fields = {
       name: draft.name.trim(),
       kind: draft.kind,
@@ -119,7 +125,7 @@ export function DebtsCard() {
       ownerPersonId: d.ownerPersonId ? String(d.ownerPersonId) : "",
       balance: String(d.balance),
       balanceAsOf: d.balanceAsOf,
-      ratePct:
+      ratePercent:
         d.interestRate == null ? "" : percentForForm(d.interestRate, RATE_8_6),
       monthlyPayment: d.monthlyPayment == null ? "" : String(d.monthlyPayment),
       originalAmount: d.originalAmount == null ? "" : String(d.originalAmount),
@@ -135,22 +141,26 @@ export function DebtsCard() {
     typeof editing === "number" &&
     debts?.find((d) => d.id === editing)?.apiBalance != null;
 
-  const input = "border-strong rounded border px-2 py-1 text-sm bg-transparent";
+  const money = { type: "number", min: 0, step: "0.01" } as const;
+  const field = (
+    label: string,
+    key: keyof Draft,
+    props: InputHTMLAttributes<HTMLInputElement> = {},
+    help?: string,
+  ) => (
+    <FormField label={label} help={help}>
+      <FormInput
+        value={draft[key]}
+        onChange={(e) => set(key)(e.target.value)}
+        {...props}
+      />
+    </FormField>
+  );
   const form = (
     <div className="bg-surface-sunken mb-3 grid gap-2 rounded p-3 text-sm sm:grid-cols-3">
-      <label className="flex flex-col gap-1">
-        <span className="text-muted text-xs">Name</span>
-        <input
-          className={input}
-          value={draft.name}
-          onChange={(e) => set("name")(e.target.value)}
-          placeholder="e.g. Nelnet"
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted text-xs">Kind</span>
-        <select
-          className={input}
+      {field("Name", "name", { placeholder: "e.g. Nelnet" })}
+      <FormField label="Kind">
+        <FormSelect
           value={draft.kind}
           onChange={(e) => set("kind")(e.target.value)}
         >
@@ -159,12 +169,10 @@ export function DebtsCard() {
               {DEBT_KIND_CONFIG[k].label}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted text-xs">Owner</span>
-        <select
-          className={input}
+        </FormSelect>
+      </FormField>
+      <FormField label="Owner">
+        <FormSelect
           value={draft.ownerPersonId}
           onChange={(e) => set("ownerPersonId")(e.target.value)}
         >
@@ -174,127 +182,41 @@ export function DebtsCard() {
               {p.name}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted text-xs">Balance</span>
-        <input
-          className={input}
-          type="number"
-          min={0}
-          step="0.01"
-          value={draft.balance}
-          onChange={(e) => set("balance")(e.target.value)}
-        />
-        {editingPulled && (
-          <span className="text-faint text-xs">
-            Synced from your budget — this one is used only if that mapping is
-            removed.
-          </span>
-        )}
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted text-xs">Balance as of</span>
-        <input
-          className={input}
-          type="date"
-          value={draft.balanceAsOf}
-          onChange={(e) => set("balanceAsOf")(e.target.value)}
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted text-xs">Interest rate (%)</span>
-        <input
-          className={input}
-          type="number"
-          min={0}
-          max={99}
-          step="0.01"
-          value={draft.ratePct}
-          onChange={(e) => set("ratePct")(e.target.value)}
-          placeholder="e.g. 6.5"
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted text-xs">You pay each month</span>
-        <input
-          className={input}
-          type="number"
-          min={0}
-          step="0.01"
-          value={draft.monthlyPayment}
-          onChange={(e) => set("monthlyPayment")(e.target.value)}
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted text-xs">Original amount</span>
-        <input
-          className={input}
-          type="number"
-          min={0}
-          step="0.01"
-          value={draft.originalAmount}
-          onChange={(e) => set("originalAmount")(e.target.value)}
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted text-xs">
-          Purchase price (what a car loan bought)
-        </span>
-        <input
-          className={input}
-          type="number"
-          min={0}
-          step="0.01"
-          value={draft.purchasePrice}
-          onChange={(e) => set("purchasePrice")(e.target.value)}
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted text-xs">Term (months)</span>
-        <input
-          className={input}
-          type="number"
-          min={1}
-          step="1"
-          value={draft.termMonths}
-          onChange={(e) => set("termMonths")(e.target.value)}
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted text-xs">Opened</span>
-        <input
-          className={input}
-          type="date"
-          value={draft.openedDate}
-          onChange={(e) => set("openedDate")(e.target.value)}
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted text-xs">
-          Paid off (leave empty if still owed)
-        </span>
-        <input
-          className={input}
-          type="date"
-          value={draft.paidOffDate}
-          onChange={(e) => set("paidOffDate")(e.target.value)}
-        />
-      </label>
-      <label className="flex flex-col gap-1 sm:col-span-2">
-        <span className="text-muted text-xs">Notes</span>
-        <input
-          className={input}
-          value={draft.notes}
-          onChange={(e) => set("notes")(e.target.value)}
-        />
-      </label>
+        </FormSelect>
+      </FormField>
+      {field(
+        "Balance",
+        "balance",
+        money,
+        editingPulled
+          ? "Synced from your budget — this one is used only if that mapping is removed."
+          : undefined,
+      )}
+      {field("Balance as of", "balanceAsOf", { type: "date" })}
+      {field("Interest rate (%)", "ratePercent", {
+        ...money,
+        max: 99,
+        placeholder: "e.g. 6.5",
+      })}
+      {field("You pay each month", "monthlyPayment", money)}
+      {field("Original amount", "originalAmount", money)}
+      {field("Purchase price (what a car loan bought)", "purchasePrice", money)}
+      {field("Term (months)", "termMonths", {
+        type: "number",
+        min: 1,
+        step: "1",
+      })}
+      {field("Opened", "openedDate", { type: "date" })}
+      {field("Paid off (leave empty if still owed)", "paidOffDate", {
+        type: "date",
+      })}
+      <div className="sm:col-span-2">{field("Notes", "notes")}</div>
       {draft.kind === "credit_card" && (summary?.creditCardMapped ?? 0) > 0 && (
-        <p className="text-xs text-amber-700 sm:col-span-3 dark:text-amber-400">
+        <Callout tone="warn" className="sm:col-span-3">
           Credit-card balances already come from your budget. List a card here
           only for a balance you carry month to month, and only if it isn&apos;t
           one of those mapped cards — otherwise it&apos;s counted twice.
-        </p>
+        </Callout>
       )}
       {error && (
         <p className="text-xs text-red-600 sm:col-span-3">{error.message}</p>
@@ -313,13 +235,14 @@ export function DebtsCard() {
         </Button>
         {typeof editing === "number" && (
           <Button
-            variant="ghost"
+            variant="danger-ghost"
             size="sm"
-            className="ml-auto text-red-600"
-            onClick={() => {
+            className="ml-auto"
+            onClick={async () => {
               if (
-                confirm(
+                await confirm(
                   `Delete ${draft.name}? Mark it paid off instead to keep it as history.`,
+                  "Delete debt",
                 )
               )
                 remove.mutate(
@@ -340,15 +263,16 @@ export function DebtsCard() {
       title="Other debts"
       headerRight={
         admin && editing === null ? (
-          <button
+          <Button
+            variant="secondary"
+            size="xs"
             onClick={() => {
               setDraft(blank(today));
               setEditing("new");
             }}
-            className="text-caption bg-surface-elevated text-muted hover:bg-surface-strong rounded px-2 py-1 font-medium"
           >
             + Add debt
-          </button>
+          </Button>
         ) : null
       }
     >
@@ -430,17 +354,23 @@ export function DebtsCard() {
                       <span className="text-faint">—</span>
                     )}
                     {admin && (
-                      <button
-                        className="text-faint ml-2 text-xs hover:text-blue-600"
-                        onClick={(e) => {
+                      <IconButton
+                        size="xs"
+                        className="ml-2"
+                        aria-label={`Mark ${d.name} paid off today`}
+                        onClick={async (e) => {
                           e.stopPropagation();
-                          if (confirm(`Mark ${d.name} paid off today?`))
+                          if (
+                            await confirm(
+                              `Mark ${d.name} paid off today?`,
+                              "Mark paid off",
+                            )
+                          )
                             markPaidOff.mutate({ id: d.id, date: today });
                         }}
-                        title="Mark paid off today"
                       >
                         ✓
-                      </button>
+                      </IconButton>
                     )}
                   </td>
                 </tr>
@@ -454,12 +384,9 @@ export function DebtsCard() {
 
       {paid.length > 0 && (
         <div className="mt-3 border-t pt-2">
-          <button
-            className="text-muted text-xs hover:underline"
-            onClick={() => setShowPaid(!showPaid)}
-          >
+          <TextAction tone="muted" onClick={() => setShowPaid(!showPaid)}>
             {paid.length} paid off {showPaid ? "▾" : "▸"}
-          </button>
+          </TextAction>
           {showPaid && (
             <ul className="mt-1 space-y-1 text-xs">
               {paid.map((d) =>
@@ -483,21 +410,28 @@ export function DebtsCard() {
                       {d.paidOffDate && formatDate(d.paidOffDate, "medium")}
                       {admin && (
                         <>
-                          <button
-                            className="ml-2 hover:text-blue-600"
+                          <TextAction
+                            tone="link"
+                            className="ml-2"
                             onClick={() => startEdit(d)}
                           >
                             edit
-                          </button>
-                          <button
-                            className="ml-2 hover:text-red-600"
-                            onClick={() => {
-                              if (confirm(`Delete ${d.name}?`))
+                          </TextAction>
+                          <TextAction
+                            tone="danger"
+                            className="ml-2"
+                            onClick={async () => {
+                              if (
+                                await confirm(
+                                  `Delete ${d.name}?`,
+                                  "Delete debt",
+                                )
+                              )
                                 remove.mutate({ id: d.id });
                             }}
                           >
                             delete
-                          </button>
+                          </TextAction>
                         </>
                       )}
                     </span>

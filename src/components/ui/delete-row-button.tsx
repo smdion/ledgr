@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { IconButton } from "@/components/ui/button";
+import { IconButton } from "./button";
 
 /** The X that deletes a row, shown on hover. Its click doesn't open the row for editing. */
 export function DeleteRowButton({

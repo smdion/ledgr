@@ -164,10 +164,13 @@ export function PersonAccountsCard({
   priorYear,
   ...shown
 }: Omit<View, "checks"> & {
-  person: Pick<PersonSnapshot, "accountTypes" | "checksThisYear" | "totals">;
+  person: Pick<
+    PersonSnapshot,
+    "person" | "accountTypes" | "checksThisYear" | "totals"
+  >;
   title: string;
   savingsRate: ReactNode;
-  priorYear: Omit<PriorYearRowProps, "a">;
+  priorYear: Omit<PriorYearRowProps, "a" | "owner">;
 }) {
   const view = { ...shown, checks: person.checksThisYear };
   return (
@@ -184,7 +187,7 @@ export function PersonAccountsCard({
       {person.accountTypes.map((a) => (
         <React.Fragment key={a.groupKey}>
           <PersonAccountRow a={a} view={view} />
-          <PriorYearRow a={a} {...priorYear} />
+          <PriorYearRow a={a} owner={person.person.name} {...priorYear} />
         </React.Fragment>
       ))}
     </AccountsCard>
