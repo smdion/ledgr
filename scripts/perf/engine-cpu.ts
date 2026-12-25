@@ -24,6 +24,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { median } from "./median";
 import { trailerValues } from "../check-commit";
+import { shownRev } from "../text-at-rev";
 import { PERF_RAISE, readPerfRaise, type PerfRaise } from "./perf-raise";
 
 const PAIRED_LIMIT = 0.1;
@@ -252,7 +253,7 @@ async function paired(base: string | undefined, baseDir?: string) {
     return {
       ok: true,
       lines: [
-        `Engine CPU, paired: no engine or Simulation file changed since ${base.slice(0, 8)}.`,
+        `Engine CPU, paired: no engine or Simulation file changed since ${shownRev(base)}.`,
       ],
     };
   const tree = baseTree(base);
