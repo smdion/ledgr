@@ -46,15 +46,14 @@ export async function loadCapHousehold(
   taxYear = asOf.getFullYear(),
   reads: Reads = readsOf(db),
 ) {
-  const [appSettings, yearLimits] = await Promise.all([
-    reads.load(listAppSettings),
-    limits ?? loadYearIrsLimits(reads, taxYear),
-  ]);
+  const appSettings = await reads.load(listAppSettings);
   const settings = await loadActiveRetirementSettings(
     reads,
     appSettings,
     getPrimaryPerson([...people])?.id ?? null,
   );
+  const yearLimits =
+    limits ?? (await loadYearIrsLimits(reads, taxYear, settings));
   // This year's return; unknown: married rules off, never assumed.
   const thisYear = thisYearFilingStatus(appSettings, settings?.filingStatus);
   return {

@@ -4729,7 +4729,7 @@
       "count": 4
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 5
+      "count": 2
     }
   },
   "src/server/routers/savings/api-links.ts": {

@@ -107,7 +107,7 @@
     "src/components/profiles/contribution/use-inline-editor.ts": 208,
     "src/components/profiles/contribution/use-new-profile-save.ts": 121,
     "src/components/profiles/contribution/use-profile-manager-state.ts": 103,
-    "src/components/profiles/retirement/retirement-profile-tab.tsx": 392,
+    "src/components/profiles/retirement/retirement-profile-tab.tsx": 390,
     "src/components/profiles/salary/salary-profile-create-panel.tsx": 58,
     "src/components/profiles/salary/salary-profile-detail.tsx": 102,
     "src/components/profiles/salary/salary-profile-edit-actions.ts": 83,
@@ -233,7 +233,7 @@
     "src/lib/config/account-types.ts": 788,
     "src/lib/config/milestones.ts": 291,
     "src/lib/config/withdrawal-strategies.ts": 715,
-    "src/lib/constants.ts": 324,
+    "src/lib/constants.ts": 320,
     "src/lib/db/backup/backup-transforms.ts": 967,
     "src/lib/db/backup/backup-writer.ts": 217,
     "src/lib/db/backup/version-logic.ts": 314,
@@ -387,7 +387,7 @@
     "src/server/routers/projection/relocation.ts": 74,
     "src/server/routers/projection/scenarios.ts": 19,
     "src/server/routers/projection/strategy.ts": 54,
-    "src/server/routers/projection/tax-optimization.ts": 433,
+    "src/server/routers/projection/tax-optimization.ts": 429,
     "src/server/routers/retirement/index.ts": 13,
     "src/server/routers/salary-profiles.ts": 219,
     "src/server/routers/savings/api-sync.ts": 15,
@@ -405,7 +405,7 @@
     "src/server/services/budget/annual-expenses.ts": 49,
     "src/server/services/budget/linked-items.ts": 169,
     "src/server/services/contributions/account-edits.ts": 187,
-    "src/server/services/contributions/caps.ts": 299,
+    "src/server/services/contributions/caps.ts": 298,
     "src/server/services/contributions/live-data.ts": 73,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 284,
@@ -428,7 +428,7 @@
     "src/server/services/profiles/salary-profile.ts": 148,
     "src/server/services/projection/coast-fire.ts": 198,
     "src/server/services/projection/engine-payload/age-steps.ts": 88,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 628,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 627,
     "src/server/services/projection/engine-payload/load.ts": 121,
     "src/server/services/projection/engine-payload/profile-switches.ts": 295,
     "src/server/services/projection/projection-cache.ts": 183,
@@ -704,7 +704,7 @@
       "PortfolioQuickLook": 293
     },
     "src/components/profiles/retirement/retirement-profile-tab.tsx": {
-      "RetirementProfileTab": 340
+      "RetirementProfileTab": 337
     },
     "src/components/profiles/savings/savings-allocation-panel.tsx": {
       "SavingsAllocationTable": 259
@@ -876,7 +876,7 @@
       "TaxDataSettings": 195
     },
     "src/components/tax-optimization/roth-explorer.tsx": {
-      "RothExplorer": 228
+      "RothExplorer": 226
     },
     "src/components/tools/relocation/budget-selectors.tsx": {
       "RelocationBudgetSelectors": 291
@@ -1002,7 +1002,7 @@
       "computeCoastFireSimulation": 152
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 560
+      "buildEnginePayload": 559
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 212

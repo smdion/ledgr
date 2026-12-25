@@ -258,7 +258,7 @@ export function TaxesSection({
                     {formatPercent(recommendedTarget)}
                   </span>
                 </span>
-                <HelpTip text="Searches your own real tax brackets for the target that minimizes lifetime tax cost (including Roth conversions and RMDs, plus a penalty for Traditional money left unconverted at the end of the projection) while still funding your stated spending need. Recomputed from your current settings — not a one-time suggestion." />
+                <HelpTip text="Searches your own real tax brackets for the target that leaves the most after-tax value in today's dollars: spending in retirement plus the money left after tax at the end of the projection. It first prefers targets that leave the least spending unmet. Recomputed from your current settings — not a one-time suggestion." />
                 {isEditable && (
                   <button
                     onClick={applyRecommendedTarget}

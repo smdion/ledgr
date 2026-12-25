@@ -609,7 +609,6 @@
     "src/lib/pure/retirement/relocation.ts:purchaseMonthlyForYear",
     "src/lib/pure/retirement/relocation.ts:steadyStateMonthly",
     "src/lib/pure/retirement/strategy-spending.ts:strategySpending",
-    "src/lib/pure/retirement/withdrawal-bracket-optimizer.ts:ASSUMED_TERMINAL_RATE",
     "src/lib/pure/savings/internal-transfers.ts:matchInternalTransfers",
     "src/lib/pure/savings/internal-transfers.ts:recordedMoveDeposits",
     "src/lib/pure/savings/savings-capacity.ts:deriveBudgetMonthlyTotal",

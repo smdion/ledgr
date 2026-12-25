@@ -1,9 +1,10 @@
 /**
- * Searches the household's own marginal bracket rates for the `rothBracketTarget` minimizing
- * lifetime tax plus a terminal penalty on unconverted Traditional money, while funding spending.
+ * Searches the household's own marginal bracket rates for the `rothBracketTarget` leaving the most
+ * after-tax value in today's dollars (`retirementValue`), while funding spending.
  * Calls `calculateProjection()` as a black box via `decumulationOverrides`; no engine changes.
  */
 import { withControlledOverrides } from "@/lib/pure/contributions/controlled-overrides";
+import { retirementValue, VALUE_TIE_TOLERANCE } from "./after-tax-value";
 import {
   calculateProjection,
   conversionOff,
@@ -15,24 +16,19 @@ import type {
   EngineDecumulationYear,
 } from "../engine/types";
 
-/** Tax rate assumed on the Traditional balance left at the plan's end: a
- *  flat guess, not the household's own future bracket. The ranking is
- *  insensitive to it above about 3%. */
-export const ASSUMED_TERMINAL_RATE = 0.22;
-
 export type BracketOptimizerCandidate = {
   target: number;
-  netCost: number;
-  /** Σ (`taxCost` + `rothConversionTaxCost` + `penaltyCost` + `irmaaCost`) over decumulation:
-   *  the tax half of `netCost`, exposed so a comparison UI can show the real tradeoff. */
+  /** The ranking's value: spending in retirement plus the after-tax money left, in today's dollars. */
+  afterTaxValue: number;
+  /** Σ (`taxCost` + `rothConversionTaxCost` + `penaltyCost` + `irmaaCost`) over decumulation,
+   *  in each year's own dollars: shown beside the value, never ranked on. */
   lifetimeTax: number;
-  /** Traditional (pre-tax) balance left at end of plan for this candidate —
-   *  the quantity the terminal-value penalty in `netCost` is applied to. */
+  /** Traditional (pre-tax) balance left at end of plan for this candidate. */
   traditionalEnd: number;
   /** Ranking signal: floored `unmetNeed` summed over `unmetNeedMaterial` years. Never add
    *  `penaltyAvoidedShortfall`/`nonRetirementShortfall`: they're subsets of `unmetNeed`. */
   shortfallScore: number;
-  /** `retirementDepletionAge !== null`: a hard exclusion regardless of `netCost`. Depletion
+  /** `retirementDepletionAge !== null`: a hard exclusion regardless of value. Depletion
    *  only, not assessPlan: unmet spending is ranked by `shortfallScore`, so a household where
    *  every candidate falls short still gets a ranking. */
   depleted: boolean;
@@ -148,13 +144,11 @@ function decumulationYears(
   );
 }
 
-/**
- * `netCost = lifetimeTax + ASSUMED_TERMINAL_RATE * finalYear.balanceByTaxType.preTax`. The
- * terminal term is required: without it the objective always prefers the highest target.
- */
+/** A candidate's score: its decumulation years' after-tax value, and the facts shown beside it. */
 function scoreCandidate(
   target: number,
   result: ReturnType<typeof calculateProjection>,
+  input: ProjectionInput,
 ): BracketOptimizerCandidate {
   const decumYears = decumulationYears(result.projectionByYear);
   const lifetimeTax = decumYears.reduce(
@@ -168,7 +162,6 @@ function scoreCandidate(
   );
   const finalYear = result.projectionByYear[result.projectionByYear.length - 1];
   const traditionalEnd = finalYear?.balanceByTaxType.preTax ?? 0;
-  const netCost = lifetimeTax + ASSUMED_TERMINAL_RATE * traditionalEnd;
 
   // Ranking signal: floored `unmetNeed` keyed off the canonical `unmetNeedMaterial` flag (see
   // BracketOptimizerCandidate.shortfallScore).
@@ -179,7 +172,7 @@ function scoreCandidate(
 
   return {
     target,
-    netCost,
+    afterTaxValue: retirementValue(decumYears, input),
     lifetimeTax,
     traditionalEnd,
     shortfallScore,
@@ -193,8 +186,8 @@ function scoreCandidate(
 const SHORTFALL_TIE_TOLERANCE = 50;
 
 /**
- * Rank: `depleted` first (a hard exclusion), then `shortfallScore` ascending, then `netCost`;
- * an exact cost tie ranks the current target first, since moving saves nothing.
+ * Rank: `depleted` first (a hard exclusion), then `shortfallScore` ascending, then `afterTaxValue`
+ * descending; values within the tolerance rank the current target first, since moving gains nothing.
  * Shortfall ranks rather than filters, so a household with a small shortfall year still gets one.
  */
 const compareCandidates =
@@ -203,15 +196,16 @@ const compareCandidates =
     if (a.depleted !== b.depleted) return a.depleted ? 1 : -1;
     if (Math.abs(a.shortfallScore - b.shortfallScore) > SHORTFALL_TIE_TOLERANCE)
       return a.shortfallScore - b.shortfallScore;
-    if (a.netCost !== b.netCost) return a.netCost - b.netCost;
+    if (Math.abs(a.afterTaxValue - b.afterTaxValue) > VALUE_TIE_TOLERANCE)
+      return b.afterTaxValue - a.afterTaxValue;
     return (
       Number(b.target === currentTarget) - Number(a.target === currentTarget)
     );
   };
 
 /**
- * Searches the household's own marginal bracket rates for the `rothBracketTarget` minimizing
- * lifetime tax (plus the terminal penalty) while funding spending through end of plan.
+ * Searches the household's own marginal bracket rates for the `rothBracketTarget` leaving the most
+ * after-tax value while funding spending through end of plan.
  * One `calculateProjection` per candidate rate (typically 3-5).
  */
 export function optimizeRothBracketTarget(
@@ -225,7 +219,7 @@ export function optimizeRothBracketTarget(
     .map((target) => {
       const candidateInput = buildCandidateInput(input, target);
       const result = calculateProjection(candidateInput);
-      return scoreCandidate(target, result);
+      return scoreCandidate(target, result, input);
     })
     .sort(compareCandidates(currentTarget));
 

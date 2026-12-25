@@ -31,8 +31,8 @@ export const SK_RETIREMENT_COMPARISON_EXPANDED =
   "retirement_comparison_expanded";
 /** The snapshot the Retirement page's runs start from (a row id); unset = the latest. */
 export const SK_RETIREMENT_SNAPSHOT_ID = "retirement_snapshot_id";
-/** Yearly growth of IRS contribution limits in projections (fraction, e.g. 0.02); unset →
- *  IRS_LIMIT_GROWTH_RATE. Editable in Settings → Reference Data → IRS Limits. */
+/** Yearly growth of IRS contribution limits in projections (fraction, e.g. 0.02); unset → the
+ *  plan's inflation. Editable in Settings → Reference Data → IRS Limits. */
 export const SK_IRS_LIMIT_GROWTH_RATE = "irs_limit_growth_rate";
 
 // ── Savings ─────────────────────────────────────────────────────────

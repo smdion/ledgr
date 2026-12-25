@@ -231,8 +231,7 @@ export async function buildEnginePayload(
     allAppSettings.map((s) => [s.key, s.value] as const),
   );
   const returnFilerId = returnFilerSetting(allAppSettings);
-  const { brokerageContributionRamp, irsLimitGrowthRate } =
-    growthSettings(settingsMap);
+  const rises = growthSettings(settingsMap, settings);
 
   const {
     irsLimitPeople,
@@ -245,7 +244,7 @@ export async function buildEnginePayload(
     retirementContributionTotals,
   } = capContributions(
     irsLimitYears,
-    irsLimitGrowthRate,
+    rises.irsLimitGrowthRate,
     people,
     birthYearByPersonId,
     thisYearFiling,
@@ -495,14 +494,14 @@ export async function buildEnginePayload(
       filingStatus,
       accounts: irsLimitAccounts,
     },
-    limitGrowthRate: irsLimitGrowthRate,
+    limitGrowthRate: rises.irsLimitGrowthRate,
     employerMatchRateByCategory: contributionData.employerMatchRateByCategory,
     contributionSpecs,
     baseYearContributions: contributionData.baseYearContributions,
     baseYearEmployerMatch: contributionData.baseYearEmployerMatch,
     employerMatchByParentCat: contributionData.employerMatchByParentCat,
     profileSwitches: profileSwitches.length > 0 ? profileSwitches : undefined,
-    brokerageContributionRamp,
+    brokerageContributionRamp: rises.brokerageContributionRamp,
     brokerageGoals: brokerageGoalRows.map((g) => ({
       id: g.id,
       name: g.name,

@@ -132,7 +132,7 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
       expect(response.result?.candidates.length).toBeGreaterThan(0);
       for (const c of response.result?.candidates ?? []) {
         expect(c).toHaveProperty("target");
-        expect(c).toHaveProperty("netCost");
+        expect(c).toHaveProperty("afterTaxValue");
         expect(c).toHaveProperty("shortfallScore");
         expect(c).toHaveProperty("depleted");
       }

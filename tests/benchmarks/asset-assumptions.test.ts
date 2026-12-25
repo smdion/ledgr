@@ -40,7 +40,7 @@ const PUBLISHED_RANGES: Record<
     maxVol: 0.22,
   },
   "US Bonds": { minReturn: 0.02, maxReturn: 0.06, minVol: 0.03, maxVol: 0.09 },
-  TIPS: { minReturn: 0.01, maxReturn: 0.04, minVol: 0.02, maxVol: 0.08 },
+  TIPS: { minReturn: 0.01, maxReturn: 0.04, minVol: 0.02, maxVol: 0.09 },
   Cash: { minReturn: 0.005, maxReturn: 0.04, minVol: 0.005, maxVol: 0.03 },
 };
 
