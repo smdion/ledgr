@@ -29,6 +29,7 @@ export function PriorYearRow({
           <td className="py-1.5 text-right">
             {canEditPriorYear && a.priorYear.contribs.length === 1 ? (
               <input
+                aria-label={`${a.accountType} prior-year amount`}
                 type="number"
                 step="0.01"
                 min="0"
@@ -49,7 +50,7 @@ export function PriorYearRow({
                   }
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                  if (e.key === "Enter") e.currentTarget.blur();
                 }}
               />
             ) : canEditPriorYear && a.priorYear.contribs.length > 1 ? (
