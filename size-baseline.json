@@ -59,7 +59,7 @@
     "src/components/dashboard/retirement-card-stats.tsx": 195,
     "src/components/dashboard/retirement-card.tsx": 154,
     "src/components/dashboard/savings-goals-card.tsx": 263,
-    "src/components/debts/debts-card.tsx": 447,
+    "src/components/debts/debts-card.tsx": 445,
     "src/components/debts/loan-form-fields.tsx": 262,
     "src/components/debts/mortgage-settings.tsx": 536,
     "src/components/help/help-content.tsx": 275,
@@ -587,7 +587,7 @@
       "SavingsGoalsCardImpl": 234
     },
     "src/components/debts/debts-card.tsx": {
-      "DebtsCard": 382
+      "DebtsCard": 380
     },
     "src/components/debts/loan-form-fields.tsx": {
       "LoanFormFields": 223

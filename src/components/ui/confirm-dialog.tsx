@@ -14,8 +14,12 @@ type ConfirmState = {
   message: string;
   /** The action's words: the dialog's title line and its confirm button. */
   actionLabel?: string;
+  tone: ConfirmTone;
   resolve: (value: boolean) => void;
 };
+
+/** The confirm button's look: red for a delete or other loss, primary for an action that loses nothing. */
+type ConfirmTone = "danger" | "primary";
 
 type PromptState = {
   mode: "prompt";
@@ -52,13 +56,14 @@ let globalSetState: ((state: DialogState) => void) | null = null;
 export function confirm(
   message: string,
   actionLabel?: string,
+  tone: ConfirmTone = "danger",
 ): Promise<boolean> {
   if (!globalSetState)
     throw new Error(
       "ConfirmDialog not mounted — ensure <ConfirmDialog /> is in the app shell.",
     );
   return new Promise((resolve) => {
-    globalSetState!({ mode: "confirm", message, actionLabel, resolve });
+    globalSetState!({ mode: "confirm", message, actionLabel, tone, resolve });
   });
 }
 
@@ -215,7 +220,7 @@ export function ConfirmDialog() {
         </Button>
         <Button
           ref={actionRef}
-          variant={state.mode === "confirm" ? "danger" : "primary"}
+          variant={state.mode === "confirm" ? state.tone : "primary"}
           onClick={handleConfirm}
         >
           {action}
