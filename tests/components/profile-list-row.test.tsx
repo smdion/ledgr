@@ -44,6 +44,23 @@ describe("ProfileListRow keys", () => {
     },
   );
 
+  it("names its × delete after the profile it deletes", () => {
+    const onDelete = vi.fn();
+    render(
+      <ProfileListRow
+        name="Early retirement"
+        isSelected
+        isActive={false}
+        onSelect={vi.fn()}
+        onDelete={onDelete}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete Early retirement" }),
+    );
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
   it("a select in the meta slot (the tax-law year) keeps its keys", () => {
     const { onSelect } = mount(
       <span role="presentation" onClick={(e) => e.stopPropagation()}>

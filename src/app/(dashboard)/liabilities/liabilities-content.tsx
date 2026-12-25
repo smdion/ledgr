@@ -82,7 +82,7 @@ export function LiabilitiesContent() {
       >
         {result && (
           <Button
-            variant={showManageLoans ? "primary" : "secondary"}
+            variant="secondary"
             onClick={() => setShowManageLoans(!showManageLoans)}
           >
             {showManageLoans ? "Hide Loan Setup" : "Manage Loans"}

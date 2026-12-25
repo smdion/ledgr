@@ -195,7 +195,7 @@ export function PayStub({
               </span>
             }
           >
-            <Amount className="text-red-600 dark:text-red-400">
+            <Amount className="text-red-700">
               -{formatCurrency(paycheck.federalWithholding)}
             </Amount>
           </FieldRow>
@@ -207,7 +207,7 @@ export function PayStub({
               </span>
             }
           >
-            <Amount className="text-red-600 dark:text-red-400">
+            <Amount className="text-red-700">
               -{formatCurrency(paycheck.ficaSS)}
             </Amount>
           </FieldRow>
@@ -219,7 +219,7 @@ export function PayStub({
               </span>
             }
           >
-            <Amount className="text-red-600 dark:text-red-400">
+            <Amount className="text-red-700">
               -{formatCurrency(paycheck.ficaMedicare)}
             </Amount>
           </FieldRow>

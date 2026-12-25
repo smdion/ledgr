@@ -59,7 +59,7 @@ type Props = {
   isWeighted: boolean;
   allColumnResults: ColumnResult[] | null;
   setActiveColumn: (n: number) => void;
-  payrollBreakdowns: (PayrollBreakdown | null)[];
+  payroll: PayrollBreakdown | null;
   columnMonths: number[] | null;
   sinkingFunds: SinkingFundLine[];
   profile: {
@@ -83,7 +83,7 @@ export function BudgetDetailPanel({
   isWeighted,
   allColumnResults,
   setActiveColumn,
-  payrollBreakdowns,
+  payroll,
   columnMonths,
   sinkingFunds,
   profile,
@@ -154,7 +154,7 @@ export function BudgetDetailPanel({
           activeColumn={activeColumn}
           onSetActiveColumn={setActiveColumn}
           allColumnResults={allColumnResults}
-          payrollBreakdowns={payrollBreakdowns}
+          payroll={payroll}
           columnMonths={columnMonths}
           apiLinkedColumnIndex={
             apiSyncedProfile && apiSyncedProfile.id === profile?.id

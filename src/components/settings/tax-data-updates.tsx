@@ -9,6 +9,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { trpc } from "@/lib/trpc";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { DisclosureButton } from "@/components/ui/disclosure-button";
+import { FormError } from "@/components/ui/form-error";
+import { TextAction } from "@/components/ui/text-action";
 
 /** A figure's value as the IRS limits show it. */
 function showValue(v: number | null, format: string): string {
@@ -42,17 +47,17 @@ function CommunityUpdate({ admin }: { admin: boolean }) {
   const version = sync.pending.dataVersion;
 
   return (
-    <div className="rounded border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
-      <button
-        type="button"
+    <Callout tone="info">
+      <DisclosureButton
+        open={open}
+        onToggle={() => setOpen(!open)}
         className="hover:underline"
-        onClick={() => setOpen(!open)}
       >
-        Tax data update available — review the new figures {open ? "▾" : "▸"}
-      </button>
+        Tax data update available — review the new figures
+      </DisclosureButton>
       {open && (
         <div className="mt-2 space-y-2">
-          {error && <p className="text-xs text-red-600">{error.message}</p>}
+          <FormError error={error} />
           {preview && (
             <>
               <p className="text-caption">
@@ -104,8 +109,9 @@ function CommunityUpdate({ admin }: { admin: boolean }) {
               </div>
               {admin ? (
                 <div className="flex items-center gap-3">
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    size="sm"
                     onClick={() =>
                       approve.mutate({
                         dataVersion: version,
@@ -113,25 +119,20 @@ function CommunityUpdate({ admin }: { admin: boolean }) {
                       })
                     }
                     disabled={approve.isPending}
-                    className="rounded bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-700"
                   >
                     {approve.isPending
                       ? "Applying..."
                       : `Apply ${preview.changes.length} change${preview.changes.length === 1 ? "" : "s"}`}
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => dismiss.mutate({ dataVersion: version })}
                     disabled={dismiss.isPending}
-                    className="text-xs hover:underline"
                   >
                     Dismiss
-                  </button>
-                  {approve.isError && (
-                    <span className="text-xs text-red-600">
-                      {approve.error.message}
-                    </span>
-                  )}
+                  </Button>
+                  <FormError error={approve.error} />
                 </div>
               ) : (
                 <p className="text-caption">An admin can apply it.</p>
@@ -140,7 +141,7 @@ function CommunityUpdate({ admin }: { admin: boolean }) {
           )}
         </div>
       )}
-    </div>
+    </Callout>
   );
 }
 
@@ -222,7 +223,7 @@ export function TaxDataUpdates({ admin }: { admin: boolean }) {
       <HowItWorks />
       <CommunityUpdate admin={admin} />
       {behind.length > 0 ? (
-        <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+        <Callout tone="warn">
           {behind[0]!.expectedYear} figures aren&apos;t in yet for{" "}
           {behind.map((s) => s.label.toLowerCase()).join(", ")} — Ledgr is using
           the newest year it has (
@@ -246,7 +247,7 @@ export function TaxDataUpdates({ admin }: { admin: boolean }) {
             </>
           )}
           .
-        </p>
+        </Callout>
       ) : next?.upcoming ? (
         <p className="text-faint text-xs">
           Tax data is current. Next: {next.upcoming.year} figures —{" "}
@@ -254,15 +255,15 @@ export function TaxDataUpdates({ admin }: { admin: boolean }) {
         </p>
       ) : null}
       {carried.length > 0 && (
-        <div className="rounded border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
-          <button
-            type="button"
+        <Callout tone="info">
+          <DisclosureButton
+            open={showCarried}
+            onToggle={() => setShowCarried(!showCarried)}
             className="hover:underline"
-            onClick={() => setShowCarried(!showCarried)}
           >
             {carried.length} carried-forward figure
-            {carried.length === 1 ? "" : "s"} to check {showCarried ? "▾" : "▸"}
-          </button>
+            {carried.length === 1 ? "" : "s"} to check
+          </DisclosureButton>
           {showCarried && (
             <>
               <p className="text-caption mt-1">
@@ -281,22 +282,21 @@ export function TaxDataUpdates({ admin }: { admin: boolean }) {
                       {c.taxYear} · {c.name}
                     </span>
                     {admin && (
-                      <button
-                        type="button"
+                      <TextAction
+                        tone="link"
                         onClick={() =>
                           confirm.mutate({ table: c.table, id: c.id })
                         }
-                        className="text-blue-600 hover:underline"
                       >
                         Confirm
-                      </button>
+                      </TextAction>
                     )}
                   </li>
                 ))}
               </ul>
             </>
           )}
-        </div>
+        </Callout>
       )}
     </div>
   );

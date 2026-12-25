@@ -21,6 +21,7 @@ import {
 } from "./section-summary-badge";
 import { ApiCategorySelect } from "../integrations-api-category-select";
 import { useIntegrationBudgetMutations } from "./use-integration-budget-mutations";
+import { SyncDirectionChip } from "./sync-direction-chip";
 
 type Props = {
   service: Service;
@@ -330,36 +331,17 @@ export function BudgetSection({
                             >
                               {m.apiCategoryName}
                             </span>
-                            <button
-                              onClick={() => {
-                                const next =
-                                  m.syncDirection === "pull"
-                                    ? "push"
-                                    : m.syncDirection === "push"
-                                      ? "both"
-                                      : "pull";
+                            <SyncDirectionChip
+                              direction={m.syncDirection ?? "pull"}
+                              onChange={(syncDirection) =>
                                 setBudgetSyncDirMut.mutate({
                                   budgetItemId: m.budgetItemId,
                                   service,
-                                  syncDirection: next,
-                                });
-                              }}
+                                  syncDirection,
+                                })
+                              }
                               disabled={setBudgetSyncDirMut.isPending}
-                              className={`text-micro rounded px-1 py-0.5 whitespace-nowrap disabled:opacity-50 ${
-                                m.syncDirection === "push"
-                                  ? "bg-green-50 text-green-600 hover:bg-green-100"
-                                  : m.syncDirection === "both"
-                                    ? "bg-purple-50 text-purple-600 hover:bg-purple-100"
-                                    : "bg-blue-50 text-blue-600 hover:bg-blue-100"
-                              }`}
-                              title={`Sync: ${m.syncDirection ?? "pull"} (click to change)`}
-                            >
-                              {m.syncDirection === "push"
-                                ? "← push"
-                                : m.syncDirection === "both"
-                                  ? "⇄ both"
-                                  : "→ pull"}
-                            </button>
+                            />
                             {(m.nameDrifted || m.categoryDrifted) && (
                               <span className="flex gap-0.5">
                                 {m.nameDrifted && (

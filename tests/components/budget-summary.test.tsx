@@ -59,7 +59,7 @@ function mount(
             discretionaryTotal: (options.leanSpending ?? 4100) - 3600,
           },
         ]}
-        payrollBreakdowns={[payroll, payroll]}
+        payroll={payroll}
         columnMonths={options.columnMonths ?? null}
         sinkingFunds={[
           {

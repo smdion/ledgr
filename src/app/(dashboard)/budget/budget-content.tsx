@@ -150,7 +150,7 @@ export function BudgetContent() {
     columnMonths,
     isWeighted,
     payNotes,
-    payrollBreakdowns,
+    payroll,
     matchContribution,
     allColumnResults,
     categoryMap,
@@ -319,7 +319,7 @@ export function BudgetContent() {
               isWeighted,
               columnMonths,
               allColumnResults: allColumnResults as ColumnResult[] | null,
-              payrollBreakdowns,
+              payroll,
               sinkingFunds,
             }}
             syncErrors={{
@@ -354,7 +354,7 @@ export function BudgetContent() {
               isWeighted={isWeighted}
               allColumnResults={allColumnResults as ColumnResult[] | null}
               setActiveColumn={setActiveColumn}
-              payrollBreakdowns={payrollBreakdowns}
+              payroll={payroll}
               columnMonths={columnMonths}
               sinkingFunds={sinkingFunds}
               profile={profile}
