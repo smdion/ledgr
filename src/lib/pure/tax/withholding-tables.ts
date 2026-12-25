@@ -25,22 +25,20 @@ const num = (v: unknown) => (typeof v === "number" ? v : NaN);
 
 /** STANDARD: the rate table moved up by the deduction less line 1g. Checkbox: every figure
  *  halved, moved up by half the deduction. Thresholds round to whole dollars (half up) and
- *  bases to cents, as a final 15-T prints them; `unrounded` (the 2027 draft) keeps them exact. */
+ *  bases to cents, as a final 15-T prints them. */
 export function withholdingTablesFrom(
   rateTable: readonly RateTableRow[],
   standardDeduction: number,
   status: FilingStatusKey,
-  { unrounded = false }: { unrounded?: boolean } = {},
 ): { standard: WithholdingRow[]; checkbox: WithholdingRow[] } {
-  const dollars = (v: number) => (unrounded ? v : Math.floor(v + 0.5));
-  const cents = (v: number) => (unrounded ? v : roundToCents(v));
+  const dollars = (v: number) => Math.floor(v + 0.5);
   const deduction = num(standardDeduction);
   const table = (shift: number, share: number): WithholdingRow[] => [
     { rate: 0, threshold: 0, baseWithholding: 0 },
     ...rateTable.map((r) => ({
       rate: num(r.rate),
       threshold: dollars(num(r.threshold) * share + shift),
-      baseWithholding: cents(num(r.baseTax) * share),
+      baseWithholding: roundToCents(num(r.baseTax) * share),
     })),
   ];
   return {
@@ -61,8 +59,6 @@ export type IncomeTaxKeys = {
 export type WithholdingKeys = {
   /** The deduction the year's Pub 15-T was built on, where it isn't the return's. */
   standardDeduction?: Partial<Record<FilingStatusKey, number>>;
-  /** The cited 15-T prints half-dollars unrounded (an early-release draft). */
-  unrounded?: boolean;
 };
 
 /** A year file as read, before it is checked. */
@@ -87,14 +83,7 @@ export function derivedWithholdingTables(
         withholding?.standardDeduction?.[status] ??
         year.limits?.[`standard_deduction_${status.toLowerCase()}`]?.value;
       return rates
-        ? [
-            [
-              status,
-              withholdingTablesFrom(rates, deduction ?? NaN, status, {
-                unrounded: withholding?.unrounded,
-              }),
-            ],
-          ]
+        ? [[status, withholdingTablesFrom(rates, deduction ?? NaN, status)]]
         : [];
     }),
   );

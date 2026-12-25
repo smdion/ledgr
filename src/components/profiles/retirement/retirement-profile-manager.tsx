@@ -92,6 +92,7 @@ export function RetirementProfileManager({
   const handleDelete = async (id: number, name: string) => {
     const ok = await confirm(
       `Delete "${name}"? This removes its retirement assumptions for every household member. This cannot be undone.`,
+      "Delete profile",
     );
     if (ok) deleteMutation.mutate({ id });
   };

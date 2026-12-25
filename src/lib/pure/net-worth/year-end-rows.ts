@@ -56,6 +56,8 @@ export type YearEndRow = {
   otherLiabilities: number;
   // Income & tax (a null gross income isn't known)
   grossIncome: number | null;
+  /** Gross income through the row's day: the current year's so far (householdPaySoFar). */
+  paySoFar: number | null;
   combinedAgi: number;
   ssaEarnings: number | null;
   effectiveTaxRate: number | null;
@@ -87,14 +89,11 @@ export type YearEndRow = {
   snapshotAgeDays: number | null;
   /** Performance breakdown by display category (keys from accountTypeToPerformanceCategory). */
   performanceByCategory: Record<string, CategoryPerformance>;
-  /** Portfolio broken down by parentCategory × taxType. Available from snapshot for current year;
-   *  approximated from portfolioByType + account config for prior years. */
+  /** Portfolio by parentCategory × taxType: the snapshot's, else (prior years) from portfolioByType. */
   portfolioByTaxLocation: TaxLocationBreakdown | null;
-  /** Performance breakdown by parentCategory (Retirement / Portfolio).
-   *  Derived from account_performance rows grouped by their parentCategory field. */
+  /** Performance by parentCategory (Retirement / Portfolio), from account_performance rows. */
   performanceByParentCategory: Record<string, CategoryPerformance>;
-  /** Fraction of year elapsed (periodsElapsed / periodsPerYear). 1.0 for finalized years.
-   *  Used to annualize YTD flow metrics for meaningful year-over-year comparisons. */
+  /** Share of the year's checks paid (1 for finalized years): prorates flows year over year. */
   ytdRatio: number;
   // Computed wealth metrics (single computation path — all consumers read these)
   /** Net worth / lifetime earnings (savings efficiency %): market value, cost basis. */
@@ -454,6 +453,7 @@ export function storedYearEndRows({
       portfolioByType: perf?.byType ?? storedPortfolioByType(r),
       homeImprovements: homeImprovementsCumulativeByYear.get(year) ?? 0,
       grossIncome: toNumberOrNull(r.grossIncome),
+      paySoFar: toNumberOrNull(r.grossIncome),
       combinedAgi: toNumber(r.combinedAgi),
       ssaEarnings: r.ssaEarnings ? toNumber(r.ssaEarnings) : null,
       effectiveTaxRate: r.effectiveTaxRate

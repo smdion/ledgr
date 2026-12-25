@@ -6,8 +6,8 @@ import type {
   DeductionLine,
 } from "./paycheck.types";
 import { roundToCents, sumBy } from "../../utils/math";
-import { yearPaydays } from "./year-paydays";
 import { isPreTax, regularFicaExemptPerPeriod } from "./taxable-wages";
+import { moneyCarryingChecks } from "./job-last-check";
 import { bonusCheckNet } from "./year-totals";
 import { additionalMedicareWithheld } from "./additional-medicare";
 import { supplementalWithholding } from "./supplemental-withholding";
@@ -123,13 +123,12 @@ export function calculateBonus(
   const ssRate = input.taxBrackets.socialSecurityRate;
   const medRate = input.taxBrackets.medicareRate;
   const ssWageBase = input.taxBrackets.socialSecurityWageBase;
-  const paydays = yearPaydays(input);
   const bonusFicaExempt = sumBy(input.contributionAccounts, (ca) => {
     const cap = ca.ficaExemptAnnualCap;
     if (cap === null) return 0;
     if (!isPreTax(ca.taxTreatment)) return 0;
-    const covered = ca.extraCheck?.coveredChecks ?? paydays; // the regular checks it covers
-    const capLeft = cap - regularFicaExemptPerPeriod(ca, paydays) * covered;
+    const checks = moneyCarryingChecks(ca, input); // the regular checks it covers
+    const capLeft = cap - regularFicaExemptPerPeriod(ca, input) * checks;
     return Math.min(
       bonusCheckContribution(ca, bonusGross),
       Math.max(0, capLeft),

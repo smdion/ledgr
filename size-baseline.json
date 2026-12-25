@@ -103,7 +103,7 @@
     "src/components/profiles/contribution/profile-detail-rows.tsx": 61,
     "src/components/profiles/contribution/profile-editor.tsx": 102,
     "src/components/profiles/contribution/profile-inline-editor.tsx": 137,
-    "src/components/profiles/contribution/profile-manager-parts.tsx": 273,
+    "src/components/profiles/contribution/profile-manager-parts.tsx": 272,
     "src/components/profiles/contribution/use-inline-editor.ts": 208,
     "src/components/profiles/contribution/use-new-profile-save.ts": 121,
     "src/components/profiles/contribution/use-profile-manager-state.ts": 103,
@@ -112,11 +112,11 @@
     "src/components/profiles/salary/salary-profile-detail.tsx": 102,
     "src/components/profiles/salary/salary-profile-edit-actions.ts": 83,
     "src/components/profiles/salary/salary-profile-edit-panel.tsx": 158,
-    "src/components/profiles/salary/salary-profile-edit-rows.tsx": 132,
+    "src/components/profiles/salary/salary-profile-edit-rows.tsx": 130,
     "src/components/profiles/salary/salary-profile-entry.tsx": 255,
     "src/components/profiles/salary/salary-profile-list.tsx": 138,
     "src/components/profiles/salary/salary-profile-manager.tsx": 150,
-    "src/components/profiles/savings/savings-allocation-panel.tsx": 434,
+    "src/components/profiles/savings/savings-allocation-panel.tsx": 431,
     "src/components/profiles/what-if/use-what-if-sandbox.ts": 251,
     "src/components/profiles/what-if/what-if-budget-step.tsx": 161,
     "src/components/profiles/what-if/what-if-contributions-step.tsx": 93,
@@ -218,7 +218,7 @@
     "src/components/savings/transactions/filters.tsx": 207,
     "src/components/savings/transactions/row.tsx": 582,
     "src/components/savings/use-goal-status.ts": 19,
-    "src/components/settings/general.tsx": 350,
+    "src/components/settings/general.tsx": 349,
     "src/components/settings/integrations-simplefin.tsx": 434,
     "src/components/settings/integrations.tsx": 667,
     "src/components/settings/integrations/budget-section.tsx": 677,
@@ -339,7 +339,7 @@
     "src/lib/pure/net-worth/snapshot-groups.ts": 16,
     "src/lib/pure/net-worth/year-end-metrics.ts": 94,
     "src/lib/pure/net-worth/year-end-rows.ts": 500,
-    "src/lib/pure/paycheck/bonus.ts": 173,
+    "src/lib/pure/paycheck/bonus.ts": 172,
     "src/lib/pure/paycheck/check-withholding.ts": 65,
     "src/lib/pure/paycheck/extra-paycheck-months.ts": 115,
     "src/lib/pure/paycheck/pay-periods-in-year.ts": 256,
@@ -417,9 +417,9 @@
     "src/server/services/net-worth/other-assets.ts": 88,
     "src/server/services/net-worth/snapshot-write.ts": 262,
     "src/server/services/net-worth/year-assets.ts": 203,
-    "src/server/services/net-worth/year-end-history.ts": 468,
+    "src/server/services/net-worth/year-end-history.ts": 445,
     "src/server/services/paycheck/household-totals.ts": 93,
-    "src/server/services/paycheck/job-net-pay.ts": 234,
+    "src/server/services/paycheck/job-net-pay.ts": 231,
     "src/server/services/paycheck/summary.ts": 304,
     "src/server/services/performance/finalize-year.ts": 286,
     "src/server/services/performance/summary.ts": 147,
@@ -485,7 +485,7 @@
       "HistoricalTable.map()": 310
     },
     "src/app/(dashboard)/house/house-content.tsx": {
-      "HouseContent": 229
+      "HouseContent": 228
     },
     "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
       "LiabilitiesContent": 186
@@ -707,7 +707,7 @@
       "RetirementProfileTab": 337
     },
     "src/components/profiles/savings/savings-allocation-panel.tsx": {
-      "SavingsAllocationTable": 259
+      "SavingsAllocationTable": 251
     },
     "src/components/profiles/what-if/use-what-if-sandbox.ts": {
       "useSandboxState": 238
@@ -839,7 +839,7 @@
       "FplByHouseholdSettings": 169
     },
     "src/components/settings/general.tsx": {
-      "LivingCostMappingEditor": 225
+      "LivingCostMappingEditor": 224
     },
     "src/components/settings/integrations-preview-panel.tsx": {
       "PreviewPanel": 223
@@ -982,10 +982,10 @@
       "createPortfolioSnapshot": 240
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 364
+      "computeYearEndHistory": 344
     },
     "src/server/services/paycheck/job-net-pay.ts": {
-      "computeJobNetPayPerCheck": 173
+      "computeJobNetPayPerCheck": 170
     },
     "src/server/services/paycheck/summary.ts": {
       "computePaycheckSummary": 275,

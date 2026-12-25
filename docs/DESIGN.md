@@ -1459,7 +1459,8 @@ three. `bordered` fills the chosen option. The tray comes in two sizes:
 `tray-sm` for a dense row or card, `tray-md` for a page's or panel's own
 choice. `fill` spreads the options over the width. Both are one Tab stop: arrow
 keys, Home and End move the choice (`moveChoice`,
-`components/ui/arrow-keys.ts`). `Tabs` is a `tablist`; give it `id` when
+`components/ui/arrow-keys.ts`). The `side` look is a column from md, so Up
+and Down move it too, and its strip is `aria-orientation="vertical"`. `Tabs` is a `tablist`; give it `id` when
 the chosen tab's content sits in one element, which spreads
 `tabPanelProps(id, value)`. `SegmentedControl` is a `radiogroup` and needs
 `ariaLabel`. `ratchet/no-raw-tablist` counts a hand-written `role="tab"`,
@@ -1477,6 +1478,8 @@ have six looks, all `rounded`, in sizes xs, sm and md:
 | `danger-ghost`             | Delete or Remove in a list or row; `TextAction` danger is it    |
 | `TextAction` link / muted  | A text-only action: blue (underlined on hover), or text-muted   |
 | Chip, Segmented, `PillBtn` | On/off and pick-one-of-N (`ChipToggle`, `SegmentedControl`)     |
+
+An `IconButton`'s aria-label is also its hover tooltip, unless a `title` says more.
 
 A link styled as a button is `ButtonLink` (`components/ui/button-link.tsx`);
 a plain `<a>` that needs a full page load takes `buttonClasses(look, size)`.

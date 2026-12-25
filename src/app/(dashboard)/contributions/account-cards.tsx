@@ -119,7 +119,7 @@ function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
     utilPercent >= 95
       ? "bg-emerald-500"
       : utilPercent >= 80
-        ? "bg-yellow-500"
+        ? "bg-amber-500"
         : "bg-blue-500";
   return (
     <tr className="border-subtle border-b">
