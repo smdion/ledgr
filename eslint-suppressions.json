@@ -843,17 +843,11 @@
   "src/components/debts/loan-form-fields.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-input": {
-      "count": 12
     }
   },
   "src/components/debts/mortgage-settings.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
     }
   },
   "src/components/debts/refinance-calculator.tsx": {
