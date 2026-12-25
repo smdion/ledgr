@@ -38,7 +38,7 @@ Check: does the new column have a `.default()` or `.$defaultFn()`? If NOT NULL w
 
 ### Adding a CHECK constraint
 
-Check that the constraint is valid for ALL existing rows, not just new ones. The v0.5 migration's `lifetime_gains >= 0` CHECK aborted on real data: cumulative gains can be negative after a bad market year.
+Check that the constraint is valid for ALL existing rows, not just new ones. Example: a `lifetime_gains >= 0` CHECK aborts on real data, because cumulative gains can be negative after a bad market year.
 
 Ask: could any existing row in production violate this constraint? If yes, the constraint is wrong or needs a WHERE clause.
 
