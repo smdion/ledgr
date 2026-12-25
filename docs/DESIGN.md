@@ -1491,6 +1491,8 @@ Money in a figure tile is whole dollars (`FigureTile money`, `TILE_MONEY_DECIMAL
 A status colour in a figure uses the AA text shades (green-700, amber-800, red-700) with a mark or a word.
 A ring's stroke is the -600 shade. `gainLossTextColor` and `overUnderTextColor` give the -700 shades.
 A wide table keeps its own cell density; only its frame and header row follow `TableFrame`.
+A sideways scroller shows the scroll-edge cue (`ui/scroll-edges.tsx`): a fade on the side that has more.
+`TableFrame` and the scrolling `Tabs` strips read it; a strip also scrolls its chosen tab into view.
 
 **Charts:** every Recharts chart renders in `ChartFrame`
 (`components/charts/chart-frame.tsx`), named as an image and described by an

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ScrollEdges } from "./scroll-edges";
 
 /** A header cell: a caption in text-muted. Add `text-right` for a money column. */
 export const TABLE_HEAD_CELL =
@@ -8,7 +9,7 @@ export const TABLE_CELL = "px-3 py-1.5";
 /** A body row: a subtle rule, and surface-secondary under the pointer. */
 export const TABLE_ROW = "border-subtle hover:bg-surface-secondary border-t";
 
-/** A table's one horizontal scroller, flush in its Card. */
+/** A table's one horizontal scroller, flush in its Card, with the scroll-edge cue. */
 export function TableFrame({
   className = "",
   children,
@@ -17,8 +18,8 @@ export function TableFrame({
   children: ReactNode;
 }) {
   return (
-    <div className={`overflow-x-auto ${className}`}>
+    <ScrollEdges className={className}>
       <table className="w-full text-xs">{children}</table>
-    </div>
+    </ScrollEdges>
   );
 }
