@@ -87,6 +87,26 @@ describe("answer key: a job paying part of the year over the wage base", () => {
   });
 });
 
+describe("answer key: the 2027 wage base", () => {
+  it("paycheck/PAY10-Y27 [PAY-10] 2027 Social Security stops at the $192,300 base inside check 13", () => {
+    // Single 2027, $390,000 biweekly from Friday January 8 (26 checks of
+    // 15,000). After 12 checks YTD 180,000: check 12 is 6.2% × 15,000 =
+    // 930.00. Check 13 has 192,300 − 180,000 = 12,300 of room: 762.60.
+    // Check 14 on: none. Year 6.2% × 192,300 = 11,922.60 (Pub 15 (2027)
+    // What's New; IRC 3121(a)(1)).
+    const r = calculatePaycheck(
+      job({ salary: 390_000, period: "biweekly", year: 2027 }),
+    );
+    const ss = r.yearSchedule.map((p) => p.ficaSS);
+    expect(ss).toHaveLength(26);
+    cents(
+      { check12: ss[11]!, check13: ss[12]!, check14: ss[13]! },
+      { check12: 930, check13: 762.6, check14: 0 },
+    );
+    cents(Math.round(ss.reduce((a, b) => a + b, 0) * 100) / 100, 11_922.6);
+  });
+});
+
 describe("answer key: a part-year job's HSA FICA-exempt cap", () => {
   // Single 2026, $60,000 paid monthly from July 1 ($5,000 a check, six
   // checks this year). HSA $300 a check through payroll, FICA-exempt to a

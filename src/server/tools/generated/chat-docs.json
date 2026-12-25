@@ -382,7 +382,7 @@
         "computes": "Social Security withheld per check, to the wage base",
         "authority": "IRC §§ 3101(a), 3121(a)(1); SSA wage base notice (2026, 2027)",
         "status": "Verified",
-        "tests": "3 test cases worked out by hand pass.",
+        "tests": "4 test cases worked out by hand pass.",
         "gaps": "Past the wage base, the per-check figure averages the job's checks this year; the year schedule shows each check."
       },
       {
@@ -607,7 +607,7 @@
         "computes": "Ledgr's limits",
         "authority": "Notice 2026-66; Rev. Proc. 2026-24 (HSA, 2027); the 2025 and 2026 notices",
         "status": "Verified",
-        "tests": "2 test cases worked out by hand pass.",
+        "tests": "3 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -616,7 +616,7 @@
         "computes": "Catch-up at 50",
         "authority": "IRC § 414(v); Notice 2025-67, Notice 2026-66",
         "status": "Verified",
-        "tests": "5 test cases worked out by hand pass.",
+        "tests": "6 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -625,7 +625,7 @@
         "computes": "Catch-up at 60 to 63, in place of the regular one",
         "authority": "IRC § 414(v)(2)(E)",
         "status": "Verified",
-        "tests": "6 test cases worked out by hand pass.",
+        "tests": "7 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -670,7 +670,7 @@
         "computes": "HSA catch-up at 55, on each spouse's own rows",
         "authority": "IRC § 223(b)(3); Pub 969 (2025)",
         "status": "Verified",
-        "tests": "6 test cases worked out by hand pass.",
+        "tests": "7 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -688,7 +688,7 @@
         "computes": "IRA limit with catch-up, bounded by pay, with the spousal rule",
         "authority": "IRC § 219(b), (c), (f)(1); § 408A(c)(2); Pub 590-A (2025)",
         "status": "Verified",
-        "tests": "18 test cases worked out by hand pass.",
+        "tests": "19 test cases worked out by hand pass.",
         "gaps": "No traditional IRA deduction phase-out. An ended job's IRA money (already in) is held to the pay first, and the rows still being paid take what it leaves"
       },
       {
@@ -697,7 +697,7 @@
         "computes": "Reduced Roth IRA limit in the phase-out",
         "authority": "IRC § 408A(c)(3); Pub 590-A (2025) Worksheet 2-2; Notice 2025-67, Notice 2026-66",
         "status": "Verified",
-        "tests": "29 test cases worked out by hand pass.",
+        "tests": "30 test cases worked out by hand pass.",
         "gaps": "MFS unreachable"
       },
       {
@@ -742,7 +742,7 @@
         "computes": "Mega backdoor Roth room",
         "authority": "IRC § 415(c); plan terms",
         "status": "Verified",
-        "tests": "6 test cases worked out by hand pass.",
+        "tests": "7 test cases worked out by hand pass.",
         "gaps": "After-tax money can't be entered"
       },
       {
@@ -751,7 +751,7 @@
         "computes": "Employer match, on pay up to the 401(a)(17) compensation limit",
         "authority": "Ledgr's own rule; plan terms; IRC § 401(a)(17), Notice 2024-80, Notice 2025-67, Notice 2026-66",
         "status": "Verified",
-        "tests": "3 test cases worked out by hand pass.",
+        "tests": "4 test cases worked out by hand pass.",
         "gaps": "A match cap typed as a whole number reads as a fraction (×100). The match available, and the rate that gets it, stop at the room the person's IRS limit leaves this match group this year, read as a rate of this year's pay (a job started mid-year gets its room over its own checks). With the person's other rows set past the limit, the room can be $0: the match available is then the match. A bonus-check match group whose bonus isn't paid this year reads its room over its salary alone, then counts it on salary and bonus, so the room reads high by up to the bonus's share. No match true-up after deferrals stop at the limit. A year whose limits don't key the compensation limit matches on all of pay. The projection grows this year's match (and each profile switch's) as a share of pay, so a later year's match grows with salary, not with the indexed limit: pay already over the limit sees its capped match grow faster than the limit, and pay that passes the limit only in a later year is matched on all of it. A percent deferral itself is still figured on all of pay, above the limit too (LIM-19)"
       },
       {
@@ -3457,7 +3457,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 593 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 602 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
