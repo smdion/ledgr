@@ -206,9 +206,6 @@
     "ratchet/no-guarded-division": {
       "count": 1
     },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
     "ratchet/no-string-closed-set-field": {
       "count": 2
     }
@@ -1219,14 +1216,6 @@
       "count": 1
     }
   },
-  "src/components/paycheck/add-deduction-form.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
-    }
-  },
   "src/components/contributions/contrib-account-form.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 15
@@ -1277,11 +1266,6 @@
       "count": 2
     }
   },
-  "src/components/paycheck/deduction-row.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/paycheck/funding-bar.tsx": {
     "ratchet/no-string-closed-set-field": {
       "count": 1
@@ -1309,33 +1293,15 @@
   "src/components/paycheck/other-pay-section.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 4
-    },
-    "ratchet/no-raw-input": {
-      "count": 1
     }
   },
   "src/components/paycheck/pay-stub.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/paycheck/paystub-check.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
-    "ratchet/no-raw-input": {
-      "count": 3
-    },
-    "ratchet/no-raw-tablist": {
       "count": 1
     }
   },

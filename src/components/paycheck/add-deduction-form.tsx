@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import type { CreateDeductionData } from "./types";
 import { DEDUCTION_PRESETS } from "@/lib/config/paycheck-presets";
+import { FormInput, FormSelect } from "@/components/forms";
+import { Button } from "@/components/ui/button";
 
 export function AddDeductionForm({
   jobId,
@@ -43,16 +45,16 @@ export function AddDeductionForm({
         New {isPretax ? "Pre-Tax" : "Post-Tax"} Deduction
       </p>
       <div className="flex gap-2">
-        <input
+        <FormInput
           aria-label="Deduction name"
           type="text"
           placeholder="Name (e.g. Dental)"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="border-strong flex-1 rounded border px-2 py-1 text-sm focus:ring-2 focus:ring-blue-300 focus:outline-none"
+          className="flex-1"
           autoFocus
         />
-        <input
+        <FormInput
           aria-label="Deduction amount per period"
           type="number"
           placeholder="$/period"
@@ -60,38 +62,38 @@ export function AddDeductionForm({
           onChange={(e) => setAmount(e.target.value)}
           step="0.01"
           min="0"
-          className="border-strong w-24 rounded border px-2 py-1 text-sm focus:ring-2 focus:ring-blue-300 focus:outline-none"
+          className="!w-24"
         />
       </div>
       {presets.length > 1 && (
-        <select
+        <FormSelect
           aria-label="How your pay stub lists it"
           value={presetKey}
           onChange={(e) => setPresetKey(e.target.value)}
-          className="border-strong w-full rounded border px-2 py-1 text-xs"
+          className="text-xs"
         >
           {presets.map((p) => (
             <option key={p.key} value={p.key}>
               {p.label}
             </option>
           ))}
-        </select>
+        </FormSelect>
       )}
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          className="rounded bg-blue-600 px-3 py-1 text-xs text-white transition-colors hover:bg-blue-700"
-        >
-          Add
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="bg-surface-strong text-secondary hover:bg-surface-strong rounded px-3 py-1 text-xs transition-colors"
-        >
-          Cancel
-        </button>
-      </div>
+      <AddFormActions onCancel={onCancel} />
     </form>
+  );
+}
+
+/** A paycheck add form's Add (its submit) and Cancel. */
+export function AddFormActions({ onCancel }: { onCancel: () => void }) {
+  return (
+    <div className="flex gap-2">
+      <Button type="submit" size="sm">
+        Add
+      </Button>
+      <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
+        Cancel
+      </Button>
+    </div>
   );
 }

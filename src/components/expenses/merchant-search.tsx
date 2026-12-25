@@ -6,6 +6,12 @@ import { useState, type FormEvent } from "react";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { FormInput, FormSelect } from "@/components/forms";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  TableFrame,
+  TABLE_HEAD_CELL,
+  TABLE_ROW,
+} from "@/components/ui/table-frame";
 import {
   BEFORE_HISTORY,
   SYNCED_YEARS_ENTRY,
@@ -47,13 +53,12 @@ function Search({ thisYear }: { thisYear: number }) {
   const reading = asked ? query.data : undefined;
 
   return (
-    <div
-      data-reading="merchantSpending"
-      className="bg-surface-primary mt-4 rounded-lg border p-4"
+    <Card
+      title="Spending at a Merchant"
+      titleAs="h2"
+      reading="merchantSpending"
+      className="mt-4"
     >
-      <h3 className="text-muted mb-3 text-xs font-semibold tracking-wider uppercase">
-        Spending at a Merchant
-      </h3>
       <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
         <label className="text-secondary text-sm">
           Merchant
@@ -90,20 +95,20 @@ function Search({ thisYear }: { thisYear: number }) {
         <div className="mt-3 text-xs">
           <p className="text-secondary">{reading.sentence}</p>
           {reading.years.length > 0 && (
-            <table className="mt-2 border-collapse">
+            <TableFrame className="mt-2 max-w-md">
               <thead>
-                <tr className="border-strong text-muted border-b-2">
-                  <th className="py-2 pr-3 text-left font-medium">Year</th>
-                  <th className="px-3 py-2 text-right font-medium">Spent</th>
-                  <th className="px-3 py-2 text-right font-medium">
+                <tr>
+                  <th className={`${TABLE_HEAD_CELL} text-left`}>Year</th>
+                  <th className={`${TABLE_HEAD_CELL} text-right`}>Spent</th>
+                  <th className={`${TABLE_HEAD_CELL} text-right`}>
                     Transactions
                   </th>
                 </tr>
               </thead>
               <tbody className="tabular-nums">
                 {reading.years.map((y) => (
-                  <tr key={y.year} className="border-subtle border-b">
-                    <td className="py-1.5 pr-3">
+                  <tr key={y.year} className={TABLE_ROW}>
+                    <td className="px-3 py-1.5">
                       {y.source === "fetched" ? `${y.year} (fetched)` : y.year}
                     </td>
                     {y.spent === null ? (
@@ -121,7 +126,7 @@ function Search({ thisYear }: { thisYear: number }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TableFrame>
           )}
           {reading.years.some((y) => y.source === "fetched") && (
             <p className="text-faint mt-2">
@@ -131,7 +136,7 @@ function Search({ thisYear }: { thisYear: number }) {
           )}
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 
