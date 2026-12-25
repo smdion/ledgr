@@ -1,11 +1,11 @@
 /** One Budget summary table row and, when open, its breakdown lines. */
-import { formatCurrency } from "@/lib/utils/format";
 import type { BudgetSummaryRow } from "@/lib/pure/budget/summary-rows.types";
 import {
   SUMMARY_LOOK,
   SummaryRowName,
   lineColour,
   lineName,
+  overWarning,
   savingsColour,
   summaryFigure,
 } from "./budget-summary-looks";
@@ -62,7 +62,7 @@ export function SummaryTableRow({
               {summaryFigure(row.id, value)}
               {over !== null && (
                 <div className="text-micro mt-0.5 leading-tight text-red-500">
-                  ⚠ {formatCurrency(over)} over → fix in Savings
+                  {overWarning(over, true)}
                 </div>
               )}
             </td>
@@ -75,7 +75,7 @@ export function SummaryTableRow({
             {summaryFigure(row.id, row.blended)}
             {row.over?.blended != null && (
               <div className="text-micro mt-0.5 leading-tight font-normal text-red-500">
-                ⚠ {formatCurrency(row.over.blended)} over
+                {overWarning(row.over.blended, false)}
               </div>
             )}
           </td>

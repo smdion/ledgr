@@ -42,7 +42,7 @@
     "src/app/(dashboard)/tools/tools-content.tsx": 489,
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 506,
     "src/app/(dashboard)/versions/versions-content.tsx": 284,
-    "src/components/budget/budget-summary-table.tsx": 103,
+    "src/components/budget/budget-summary-table.tsx": 71,
     "src/components/contributions/contrib-account-form.tsx": 592,
     "src/components/contributions/contrib-card.tsx": 352,
     "src/components/contributions/contribution-accounts-card.tsx": 641,

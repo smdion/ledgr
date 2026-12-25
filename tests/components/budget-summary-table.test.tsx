@@ -9,7 +9,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { BudgetSummaryTable } from "@/components/budget/budget-summary-table";
+import { BudgetSummary } from "@/components/budget/budget-summary";
 import type { PayrollBreakdown } from "@/components/budget/types";
 import { pressKey } from "./keyboard";
 
@@ -38,7 +38,7 @@ function mount(
 ) {
   render(
     <TooltipProvider>
-      <BudgetSummaryTable
+      <BudgetSummary
         cols={["Standard", "Lean"]}
         activeColumn={0}
         onSetActiveColumn={onSetActiveColumn}
@@ -77,7 +77,7 @@ function rowCells(name: string): string[] {
   return [name, ...figures.map((td) => td.textContent)];
 }
 
-describe("BudgetSummaryTable", () => {
+describe("BudgetSummary", () => {
   it("shows one column per mode and the paycheck rows", () => {
     mount();
     const table = screen.getByRole("table");
@@ -197,6 +197,40 @@ describe("BudgetSummaryTable", () => {
       "$761.50",
       "-$63.50",
     ]);
+  });
+
+  it("stacks one card per column on phones, the active one marked", () => {
+    const onSetActiveColumn = mount();
+    const cards = screen.getAllByRole("heading", { level: 3 });
+    expect(cards.map((h) => h.textContent)).toEqual(["Standard", "Lean"]);
+    const standard = cards[0]!.closest<HTMLElement>("div.rounded-lg")!;
+    expect(within(standard).getByText("Active")).toBeTruthy();
+    expect(within(standard).getByText("$1,161.50")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Set active Lean" }));
+    expect(onSetActiveColumn).toHaveBeenCalledWith(1);
+  });
+
+  it("opens a row in every card from one card's toggle", () => {
+    mount();
+    const lean = screen
+      .getAllByRole("heading", { level: 3 })[1]!
+      .closest<HTMLElement>("div.rounded-lg")!;
+    fireEvent.click(
+      within(lean).getByRole("button", { name: "Pre-Tax Deductions" }),
+    );
+    expect(screen.getAllByText("401k")).toHaveLength(3);
+  });
+
+  it("puts a weighted budget's Blended card first, naming each card's months", () => {
+    mount(vi.fn(), { columnMonths: [9, 3] });
+    const cards = screen.getAllByRole("heading", { level: 3 });
+    expect(cards.map((h) => h.textContent)).toEqual([
+      "Blended",
+      "Standard",
+      "Lean",
+    ]);
+    expect(screen.getByText("3 months")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Set active/ })).toBeNull();
   });
 
   it("makes a mode active from its header", () => {

@@ -1,75 +1,43 @@
-"use client";
-
-import { useState } from "react";
-import { budgetSummaryRows } from "@/lib/pure/budget/summary-rows";
-import type { BudgetSummaryRowId } from "@/lib/pure/budget/summary-rows.types";
-import type { PayrollBreakdown, ColumnResult, SinkingFundLine } from "./types";
+/** The Budget summary as a table, from md up: one column per budget column,
+ *  plus Blended for a weighted budget. */
+import type {
+  BudgetSummaryRow,
+  BudgetSummaryRowId,
+} from "@/lib/pure/budget/summary-rows.types";
 import { BudgetSummaryHeader } from "./budget-summary-header";
 import { SummaryTableRow } from "./budget-summary-table-row";
 
-type BudgetSummaryTableProps = {
-  cols: string[];
-  activeColumn: number;
-  onSetActiveColumn: (col: number) => void;
-  allColumnResults: ColumnResult[];
-  payrollBreakdowns: (PayrollBreakdown | null)[];
-  columnMonths: number[] | null;
-  apiLinkedColumnIndex?: number | null;
-  apiService?: string | null;
-  sinkingFunds?: SinkingFundLine[];
-  nameColWidth?: number;
-  /** Name of the budget profile whose savings allocations feed this row —
-   *  shown once in the row header rather than repeated per line item. */
-  savingsProfileName?: string;
-};
-
 export function BudgetSummaryTable({
+  rows,
   cols,
+  isWeighted,
+  columnMonths,
   activeColumn,
   onSetActiveColumn,
-  allColumnResults,
-  payrollBreakdowns,
-  columnMonths,
-  apiLinkedColumnIndex,
   apiService,
-  sinkingFunds,
-  nameColWidth,
+  apiLinkedColumnIndex,
+  openRows,
+  onToggle,
+  budgetNote,
   savingsProfileName,
-}: BudgetSummaryTableProps) {
-  const [openRows, setOpenRows] = useState<ReadonlySet<BudgetSummaryRowId>>(
-    () => new Set(),
-  );
-  const toggle = (id: BudgetSummaryRowId) =>
-    setOpenRows((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  // One pay for every column: each column's breakdown is the same paycheck.
-  const payroll = payrollBreakdowns.find((b) => b !== null) ?? null;
-  const rows = payroll
-    ? budgetSummaryRows({
-        payroll,
-        columns: allColumnResults,
-        columnMonths,
-        sinkingFunds,
-      })
-    : [];
-  const isWeighted = columnMonths !== null && columnMonths.length > 0;
-
+  nameColWidth,
+}: {
+  rows: BudgetSummaryRow[];
+  cols: string[];
+  isWeighted: boolean;
+  columnMonths: number[] | null;
+  activeColumn: number;
+  onSetActiveColumn: (col: number) => void;
+  apiService: string | null | undefined;
+  apiLinkedColumnIndex: number | null | undefined;
+  openRows: ReadonlySet<BudgetSummaryRowId>;
+  onToggle: (id: BudgetSummaryRowId) => void;
+  budgetNote: string;
+  savingsProfileName: string | undefined;
+  nameColWidth: number | undefined;
+}) {
   return (
-    <div className="mb-3 overflow-x-auto">
-      {isWeighted && (
-        <p className="text-caption text-faint mb-1.5">
-          Each column shows{" "}
-          <span className="text-secondary font-medium">
-            its own monthly amount
-          </span>{" "}
-          — e.g. what Traveling costs during its 1 month.{" "}
-          <span className="text-secondary font-medium">Blended</span> is the
-          weighted average across all 12 months — a typical month.
-        </p>
-      )}
+    <div className="mb-3 hidden overflow-x-auto md:block">
       <table
         className="w-full border-collapse text-xs"
         style={{ tableLayout: "fixed" }}
@@ -90,9 +58,9 @@ export function BudgetSummaryTable({
               key={row.id}
               row={row}
               open={openRows.has(row.id)}
-              onToggle={() => toggle(row.id)}
+              onToggle={() => onToggle(row.id)}
               cols={cols}
-              budgetNote={payroll?.budgetNote ?? ""}
+              budgetNote={budgetNote}
               savingsProfileName={savingsProfileName}
             />
           ))}

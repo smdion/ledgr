@@ -122,6 +122,17 @@ export function summaryFigure(id: BudgetSummaryRowId, value: number): string {
   return `${SUMMARY_LOOK[id].minus ? "−" : ""}${formatCurrency(value)}`;
 }
 
+/** How far the sinking funds pass the savings; a column's warning says
+ *  where to fix it. */
+export function overWarning(over: number, column: boolean): string {
+  return `⚠ ${formatCurrency(over)} over${column ? " → fix in Savings" : ""}`;
+}
+
+/** A weighted budget column's share of the year. */
+export function monthsNote(months: number): string {
+  return `${months} month${months === 1 ? "" : "s"}`;
+}
+
 export function lineName(label: BudgetSummaryLineLabel): string {
   if (label.kind === "tax") return BUDGET_SUMMARY_TAX_NAMES[label.part];
   if (label.kind === "unallocated") return BUDGET_SUMMARY_UNALLOCATED_NAME;
@@ -156,23 +167,26 @@ function rowTip(id: BudgetSummaryRowId, budgetNote: string): string | null {
 }
 
 /** A row's name: its toggle when it opens (else its mark), its name, the
- *  savings profile's name and its tip. */
+ *  savings profile's name and its tip. `onToggle` is the toggle's own
+ *  handler where no table row takes its click. */
 export function SummaryRowName({
   row,
   open,
   budgetNote,
   savingsProfileName,
+  onToggle,
 }: {
   row: BudgetSummaryRow;
   open: boolean;
   budgetNote: string;
   savingsProfileName: string | undefined;
+  onToggle?: () => void;
 }) {
   const tip = rowTip(row.id, budgetNote);
   return (
     <span className="flex items-center gap-1.5">
       {row.lines.length > 0 ? (
-        <RowToggle open={open} row={row.id} />
+        <RowToggle open={open} row={row.id} onToggle={onToggle} />
       ) : (
         <RowMark mark={SUMMARY_LOOK[row.id].mark} />
       )}
