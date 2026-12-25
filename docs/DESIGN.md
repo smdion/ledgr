@@ -1470,6 +1470,8 @@ have six looks, all `rounded`, in sizes xs, sm and md:
 | `TextAction` link / muted  | A text-only action: blue (underlined on hover), or text-muted   |
 | Chip, Segmented, `PillBtn` | On/off and pick-one-of-N (`ChipToggle`, `SegmentedControl`)     |
 
+An `IconButton`'s aria-label is also its hover tooltip, unless a `title` says more.
+
 A link styled as a button is `ButtonLink` (`components/ui/button-link.tsx`);
 a plain `<a>` that needs a full page load takes `buttonClasses(look, size)`.
 

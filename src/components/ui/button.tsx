@@ -58,18 +58,23 @@ type IconButtonProps = Omit<
   children: ReactNode;
 };
 
-/** A square button holding one icon, such as a dialog's close "×". */
+/**
+ * A square button holding one icon, such as a dialog's close "×". Its hover
+ * tooltip is its label unless `title` says more.
+ */
 export function IconButton({
   variant = "ghost",
   size = "sm",
   className = "",
   type = "button",
+  title,
   ...props
 }: IconButtonProps) {
   return (
     <button
       type={type}
       className={`${iconButtonClasses(variant, size)} ${className}`}
+      title={title ?? props["aria-label"]}
       {...props}
     />
   );

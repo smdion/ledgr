@@ -282,7 +282,6 @@ function LivingCostMappingEditor() {
                       className="-my-1 -mr-1"
                       onClick={() => removeCategory(range.name, cat)}
                       aria-label={`Remove ${cat}`}
-                      title={`Remove ${cat}`}
                     >
                       &times;
                     </IconButton>
