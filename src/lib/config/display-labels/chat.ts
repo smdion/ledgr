@@ -19,10 +19,15 @@ export const CHAT_TOPICS = [
   { words: "pay and savings", tools: ["paycheck", "savings_rate"] },
   {
     words: "budget and spending",
-    tools: ["budget", "merchant_spending", "emergency_fund"],
+    tools: [
+      "budget",
+      "merchant_spending",
+      "spending_by_category",
+      "emergency_fund",
+    ],
   },
   { words: "net worth", tools: ["net_worth_history"] },
-  { words: "investments", tools: ["asset_mix"] },
+  { words: "investments", tools: ["asset_mix", "investment_performance"] },
   { words: "how Ledgr works", tools: ["explain_ledgr"] },
 ] as const;
 

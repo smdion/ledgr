@@ -51,9 +51,9 @@ export function spendingPlace(
   };
 }
 
-/** Each category's net amount (outflows negative) per period, largest current
- *  first, and the periods' totals. Income groups and excluded names are left
- *  out. Named from the list, else the latest line; one name twice shows the group. */
+/** Each category's net amount (outflows negative) per period and how much more
+ *  it spent, largest current first, with the totals. Income and excluded names
+ *  are left out. Named from the list, else the latest line; a shared name adds the group. */
 export function categorySpend(
   transactions: readonly SyncedTransaction[],
   periods: { current: Period; prior: Period },
@@ -94,15 +94,17 @@ export function categorySpend(
   for (const t of shown) (seen.has(t.name) ? repeated : seen).add(t.name);
   const categories = shown
     .map(({ id, name, group, current, prior }) => {
-      const diff = roundToCents(current - prior);
-      const ratio = safeDivide(diff, Math.abs(prior), null);
+      // Amounts are net with outflows negative, so prior − current is the
+      // rise in spending: positive means more spent this period.
+      const spentMore = roundToCents(prior - current);
+      const ratio = safeDivide(spentMore, Math.abs(prior), null);
       return {
         id,
         name: repeated.has(name) && group ? `${name} (${group})` : name,
         current,
         prior,
-        diff,
-        percentChange: ratio === null ? null : ratio * 100,
+        spentMore,
+        spentMorePercent: ratio === null ? null : ratio * 100,
       };
     })
     .sort((a, b) => Math.abs(b.current) - Math.abs(a.current));
