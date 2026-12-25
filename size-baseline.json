@@ -387,7 +387,7 @@
     "src/server/routers/projection/relocation.ts": 74,
     "src/server/routers/projection/scenarios.ts": 19,
     "src/server/routers/projection/strategy.ts": 54,
-    "src/server/routers/projection/tax-optimization.ts": 433,
+    "src/server/routers/projection/tax-optimization.ts": 429,
     "src/server/routers/retirement/index.ts": 13,
     "src/server/routers/salary-profiles.ts": 219,
     "src/server/routers/savings/api-sync.ts": 15,
@@ -876,7 +876,7 @@
       "TaxDataSettings": 195
     },
     "src/components/tax-optimization/roth-explorer.tsx": {
-      "RothExplorer": 228
+      "RothExplorer": 226
     },
     "src/components/tools/relocation/budget-selectors.tsx": {
       "RelocationBudgetSelectors": 291

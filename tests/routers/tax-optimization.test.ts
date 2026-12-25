@@ -367,7 +367,7 @@ describe("projection router — computeWithdrawalStrategyComparison", () => {
 });
 
 describe("projection router — computeRothConversionWhatIf", () => {
-  it("optimize mode delegates to optimizeRothBracketTarget (candidates sorted by netCost)", async () => {
+  it("optimize mode delegates to optimizeRothBracketTarget (candidates sorted by after-tax value)", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedTaxOptHousehold(db);
@@ -379,12 +379,13 @@ describe("projection router — computeRothConversionWhatIf", () => {
       const r = res.result as {
         recommendedTarget: number | null;
         currentTarget: number | null;
-        candidates: { target: number; netCost: number }[];
+        candidates: { target: number; afterTaxValue: number }[];
       };
       expect(r.candidates.length).toBeGreaterThan(0);
+      // Values within $50 tie, and a tie ranks the current target first.
       for (let i = 1; i < r.candidates.length; i++) {
-        expect(r.candidates[i]!.netCost).toBeGreaterThanOrEqual(
-          r.candidates[i - 1]!.netCost,
+        expect(r.candidates[i]!.afterTaxValue).toBeLessThanOrEqual(
+          r.candidates[i - 1]!.afterTaxValue + 50,
         );
       }
     } finally {

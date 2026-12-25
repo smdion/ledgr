@@ -955,20 +955,20 @@
       {
         "id": "RET-12",
         "section": "Retirement rules",
-        "computes": "Best Roth bracket target across a whole Projection",
-        "authority": "Ledgr's own rule",
+        "computes": "Best Roth bracket target across a whole Projection: the one leaving the most after-tax value in today's dollars",
+        "authority": "Ledgr's own rule: each retirement year's spending, less an IRMAA surcharge paid inside the budget, plus the retirement money left, as if sold at the plan's end, each divided by its year's price level. The sale is a liquidation frame (22% on Traditional and HSA money, 15% on a brokerage's gain, Roth whole), not an inheritance. A conversion moves only the date the tax is paid, so at equal rates it leaves the same value",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "An exact cost tie keeps the current target, so no move is recommended. The candidates are the rates of every stored tax year the plan reads, and the current target"
+        "tests": "6 test cases worked out by hand pass.",
+        "gaps": "Values within $50 tie, and a tie keeps the current target, so no move is recommended. The candidates are the rates of every stored tax year the plan reads, and the current target. HSA money left is taxed at 22%, as the engine prices every HSA draw (none counted as medical). An heir's step-up (IRC § 1014) would leave a brokerage's gain untaxed; the frame doesn't model it"
       },
       {
         "id": "RET-13",
         "section": "Retirement rules",
-        "computes": "Conversion what-if",
-        "authority": "Ledgr's own rule",
+        "computes": "Conversion what-if: the break-even is the first year the conversion plan's after-tax value through that year passes the no-conversion run's by more than $50",
+        "authority": "Ledgr's own rule (RET-12's value, cut off at each year)",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "tests": "2 test cases worked out by hand pass.",
+        "gaps": "The lifetime tax shown beside it sums each year's tax in its own dollars"
       },
       {
         "id": "RET-14",
@@ -3434,13 +3434,13 @@
       "text": [
         "- 159 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 79 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 450 pass and 10 are known to fail today."
+        "- 81 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 458 pass and 10 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 124 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 122 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },
