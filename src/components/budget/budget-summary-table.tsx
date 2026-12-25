@@ -516,7 +516,7 @@ export function BudgetSummaryTable({
                 )}
               </tr>
               <tr className="border-subtle border-b">
-                <td className="py-1 pr-3 font-medium text-purple-500">
+                <td className="py-1 pr-3 font-medium text-purple-700">
                   <span className="flex items-center gap-1.5">
                     <span className="h-2 w-2 flex-shrink-0 rounded-full bg-purple-400" />
                     Discretionary
@@ -526,13 +526,13 @@ export function BudgetSummaryTable({
                 {allColumnResults.map((r, i) => (
                   <td
                     key={cols[i]}
-                    className="px-2 py-1 text-right text-purple-500 tabular-nums"
+                    className="px-2 py-1 text-right text-purple-700 tabular-nums"
                   >
                     −{formatCurrency(r.discretionaryTotal)}
                   </td>
                 ))}
                 {isWeighted && (
-                  <td className={`${blendedCellClass} text-purple-500`}>
+                  <td className={`${blendedCellClass} text-purple-700`}>
                     −
                     {formatCurrency(
                       blended(
