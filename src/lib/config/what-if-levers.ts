@@ -11,8 +11,6 @@ export const WHAT_IF_LEVERS = {
   retirementSpending: { min: -50_000, max: 50_000 },
 } as const;
 
-export type WhatIfLever = keyof typeof WHAT_IF_LEVERS;
-
 /** Why a what-if can't run on a plan: its Projection isn't set up, no one has a job to retire
  *  from, an earner has retired, the move passes today or the plan's end, or spending drops below $0. */
 export type WhatIfRefusal =
