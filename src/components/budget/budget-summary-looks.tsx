@@ -6,6 +6,7 @@ import {
   BUDGET_SUMMARY_ROW_NAMES,
   BUDGET_SUMMARY_ROW_TIPS,
   BUDGET_SUMMARY_TAX_NAMES,
+  BUDGET_SUMMARY_UNALLOCATED_NAME,
   takeHomeTip,
 } from "@/lib/config/display-labels/budget-help";
 import type {
@@ -123,7 +124,7 @@ export function summaryFigure(id: BudgetSummaryRowId, value: number): string {
 
 export function lineName(label: BudgetSummaryLineLabel): string {
   if (label.kind === "tax") return BUDGET_SUMMARY_TAX_NAMES[label.part];
-  if (label.kind === "unallocated") return "Unallocated";
+  if (label.kind === "unallocated") return BUDGET_SUMMARY_UNALLOCATED_NAME;
   return label.name;
 }
 

@@ -20,6 +20,9 @@ export const BUDGET_SUMMARY_TAX_NAMES = {
   ficaMedicare: "Medicare",
 } as const;
 
+/** The Savings row's last line: what is left once the sinking funds are paid. */
+export const BUDGET_SUMMARY_UNALLOCATED_NAME = "Unallocated";
+
 /** The tips on the summary rows that have one; Take-Home Pay's names the pay. */
 export const BUDGET_SUMMARY_ROW_TIPS = {
   preTax:
