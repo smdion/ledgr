@@ -46,6 +46,7 @@ const TOOL_NAMES = [
   "net_worth_history",
   "budget",
   "merchant_spending",
+  "spending_by_category",
   "asset_mix",
   "investment_performance",
 ];

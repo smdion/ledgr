@@ -505,7 +505,7 @@ export function ExpensesContent() {
           {yoyLoading ? (
             <SkeletonChart height={128} />
           ) : yoyData?.total && yoyData.categories.length > 0 ? (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" data-reading="expensesComparison">
               <table className="w-full border-collapse text-xs">
                 <thead>
                   <tr className="border-strong border-b-2">

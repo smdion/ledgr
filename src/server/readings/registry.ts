@@ -8,6 +8,7 @@ import { assetMix } from "./entries/asset-mix";
 import { budget } from "./entries/budget";
 import { coastFire } from "./entries/coast-fire";
 import { emergencyFund } from "./entries/emergency-fund";
+import { expensesComparison } from "./entries/expenses-comparison";
 import { merchantSpending } from "./entries/merchant-spending";
 import { nestEgg } from "./entries/nest-egg";
 import { netWorthHistory } from "./entries/net-worth";
@@ -32,6 +33,7 @@ export const READINGS: readonly ReadingEntry[] = [
   netWorthHistory,
   budget,
   merchantSpending,
+  expensesComparison,
   assetMix,
   performance,
 ];

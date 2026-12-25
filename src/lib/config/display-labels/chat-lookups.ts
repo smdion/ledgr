@@ -71,6 +71,12 @@ export const CHAT_LOOKUPS_SEND = [
       "for each calendar year searched, the total spent there and the number of transactions. If a year has a single transaction, the total is that transaction's amount. Also the budget app's name, the days searched and, when a year has no data, the day the app's history starts.",
   },
   {
+    lookup: "Spending by category",
+    tools: ["spending_by_category"],
+    sends:
+      "each budget category's name and what it spent this month, quarter or year to date and in the same months a year before, with the change, and the totals. Also the budget app's name and the days compared.",
+  },
+  {
     lookup: "Asset mix",
     tools: ["asset_mix"],
     sends:
