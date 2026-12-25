@@ -14,6 +14,9 @@ import {
   yearIrsLimits,
 } from "@/lib/pure/tax/stored-tax-year";
 
+/** A caller's loadActiveRetirementSettings result, so the plan isn't read twice. */
+type ActivePlan = Awaited<ReturnType<typeof loadActiveRetirementSettings>>;
+
 /**
  * The IRS limits `year` reads by the projection's picker and growth (`yearIrsLimits`): the newest
  * stored year's at or before it (else the oldest), grown at the limit growth rate (unset: the
@@ -22,18 +25,21 @@ import {
 export async function loadYearIrsLimits(
   reads: Reads,
   year: number,
+  activePlan?: ActivePlan,
 ): Promise<Record<string, number>> {
-  const [rows, settings, people] = await Promise.all([
+  const [rows, settings] = await Promise.all([
     reads.load(listContributionLimits),
     reads.load(listAppSettings),
-    reads.load(getAllPeople),
   ]);
   const growthRate = settings.find((s) => s.key === SK_IRS_LIMIT_GROWTH_RATE);
-  const plan = await loadActiveRetirementSettings(
-    reads,
-    settings,
-    getPrimaryPerson(people)?.id ?? null,
-  );
+  const plan =
+    activePlan === undefined
+      ? await loadActiveRetirementSettings(
+          reads,
+          settings,
+          getPrimaryPerson(await reads.load(getAllPeople))?.id ?? null,
+        )
+      : activePlan;
   const stored = resolveTaxParams(
     {
       vintage: [],
