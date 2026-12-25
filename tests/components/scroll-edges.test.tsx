@@ -44,6 +44,20 @@ describe("ScrollEdges", () => {
     expect(fade!.className).toContain("right-0");
   });
 
+  it("marks the frame once scrolled, for the fixed column's shadow", () => {
+    const { container } = render(
+      <ScrollEdges>
+        <table />
+      </ScrollEdges>,
+    );
+    const frame = container.firstElementChild as HTMLElement;
+    expect(frame).not.toHaveAttribute("data-scrolled");
+    const scroller = frame.firstElementChild as HTMLElement;
+    scroller.scrollLeft = 100;
+    fireEvent.scroll(scroller);
+    expect(frame).toHaveAttribute("data-scrolled", "true");
+  });
+
   it("drops the fade at the end", () => {
     const { container } = render(
       <ScrollEdges>

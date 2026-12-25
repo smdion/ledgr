@@ -8,6 +8,15 @@ export const TABLE_HEAD_CELL =
 export const TABLE_CELL = "px-3 py-1.5";
 /** A body row: a subtle rule, and surface-secondary under the pointer. */
 export const TABLE_ROW = "border-subtle hover:bg-surface-secondary border-t";
+/**
+ * The first column of a wide table below `md`, inside `ScrollEdges`: it stays
+ * put, 88px to 36vw wide, its text wraps, and it casts a shadow once the
+ * table has scrolled. The cell gives its own solid background.
+ */
+export const TABLE_FIXED_CELL =
+  "max-md:sticky max-md:left-0 max-md:min-w-[88px] max-md:max-w-[36vw] max-md:whitespace-normal max-md:group-data-scrolled/edges:shadow-[6px_0_6px_-4px_rgb(0_0_0/0.15)]";
+/** A name in the fixed column: it wraps to at most two lines below `md`. */
+export const TABLE_FIXED_NAME = "max-md:line-clamp-2 max-md:break-words";
 
 /** A table's one horizontal scroller, flush in its Card, with the scroll-edge cue. */
 export function TableFrame({

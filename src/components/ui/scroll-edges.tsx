@@ -71,7 +71,11 @@ export function EdgeFades({
   );
 }
 
-/** A sideways scroller with the cue: the right fade while more is to the right. */
+/**
+ * A sideways scroller with the cue: the right fade while more is to the
+ * right, and `data-scrolled` on the frame once it has moved, which
+ * `TABLE_FIXED_CELL`'s shadow reads.
+ */
 export function ScrollEdges({
   surface = "card",
   className = "",
@@ -81,9 +85,12 @@ export function ScrollEdges({
   className?: string;
   children: ReactNode;
 }) {
-  const { ref, end } = useScrollEdges<HTMLDivElement>();
+  const { ref, start, end } = useScrollEdges<HTMLDivElement>();
   return (
-    <div className="relative min-w-0">
+    <div
+      className="group/edges relative min-w-0"
+      data-scrolled={start || undefined}
+    >
       <div ref={ref} className={`overflow-x-auto ${className}`}>
         {children}
       </div>
