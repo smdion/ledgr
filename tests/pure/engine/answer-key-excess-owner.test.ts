@@ -117,7 +117,7 @@ describe("answer key: reinvested RMD money goes to its owner's brokerage part", 
 
   // No part of Bo's and no joint part: the other parts take it by balance.
   // Ann's 50,000 and 25,000 parts: 80,000 × 2/3 = 53,333.33 and × 1/3 =
-  // 26,666.67 (the cent left to the first: 53,333.33 + 26,666.67 = 80,000).
+  // 26,666.67, which sum to 80,000.
   it("excess/O3 [RET-06] with no own or joint part, the other parts take it by balance", () => {
     const row = year2026(ANN_74, [
       acct("Bo IRA", "ira", 2_200_000, 2),
