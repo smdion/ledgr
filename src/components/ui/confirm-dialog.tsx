@@ -12,6 +12,8 @@ import { Modal } from "./modal";
 type ConfirmState = {
   mode: "confirm";
   message: string;
+  /** The action's words: the dialog's title line and its confirm button. */
+  actionLabel?: string;
   resolve: (value: boolean) => void;
 };
 
@@ -47,13 +49,16 @@ let globalSetState: ((state: DialogState) => void) | null = null;
  * Imperative confirm API — drop-in replacement for window.confirm().
  * Returns a Promise<boolean> that resolves when the user clicks Confirm or Cancel.
  */
-export function confirm(message: string): Promise<boolean> {
+export function confirm(
+  message: string,
+  actionLabel?: string,
+): Promise<boolean> {
   if (!globalSetState)
     throw new Error(
       "ConfirmDialog not mounted — ensure <ConfirmDialog /> is in the app shell.",
     );
   return new Promise((resolve) => {
-    globalSetState!({ mode: "confirm", message, resolve });
+    globalSetState!({ mode: "confirm", message, actionLabel, resolve });
   });
 }
 
@@ -155,7 +160,7 @@ export function ConfirmDialog() {
   if (!state) return null;
   const action =
     state.mode === "confirm"
-      ? "Confirm"
+      ? (state.actionLabel ?? "Confirm")
       : state.mode === "confirmDiff"
         ? (state.confirmLabel ?? "Switch anyway")
         : "OK";
@@ -169,7 +174,8 @@ export function ConfirmDialog() {
         state.mode === "confirmDiff" ? "max-w-md" : "max-w-sm"
       }`}
     >
-      {state.mode === "confirmDiff" && (
+      {(state.mode === "confirmDiff" ||
+        (state.mode === "confirm" && state.actionLabel)) && (
         <p className="text-primary mb-1.5 text-base font-semibold">{action}</p>
       )}
       <p id="confirm-dialog-message" className="text-secondary mb-4 text-sm">

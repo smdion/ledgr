@@ -3,7 +3,7 @@
 /**
  * "Reference Data" settings shell. The 5 yearly tax tables share a year toggle listing the union
  * of their years, annotated with coverage ("2027 · 3/5") since each table is resolved separately;
- * Growth and glide paths and Fixed by law have no year axis, so the toggle hides for them.
+ * Growth and glide paths and Fixed by Law have no year axis, so the toggle hides for them.
  */
 import { useState } from "react";
 import { SourceLinks } from "./source-links";
@@ -80,7 +80,7 @@ export function TaxDataSettings() {
     SECTION_KEYS,
     usePersistedSetting<SectionKey>(SK_SETTINGS_TAX_DATA_SECTION, "limits"),
   );
-  // The growth section and Fixed by law have no year axis.
+  // The growth section and Fixed by Law have no year axis.
   const isYearSection = TAX_YEAR_SECTIONS.some((s) => s.key === section);
   // Years added via "+Year" that no table has a row for yet (not persisted;
   // a year with a row appears in the union below).

@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { errorText } from "@/lib/utils/mutation-error";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { confirm } from "@/components/ui/confirm-dialog";
 import { formatRelativeTime } from "@/lib/utils/format";
 import {
   ConnectionStatusLine,
@@ -37,9 +38,9 @@ export function SecCard() {
   const removeMut = trpc.sec.removeConnection.useMutation({
     onSuccess: invalidate,
   });
-  const handleRemove = () => {
-    if (confirm("Remove the SEC connection? Stored fund facts are kept."))
-      removeMut.mutate();
+  const handleRemove = async () => {
+    const ask = "Remove the SEC connection? Stored fund facts are kept.";
+    if (await confirm(ask, "Remove connection")) removeMut.mutate();
   };
 
   return (

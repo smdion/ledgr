@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Settings → Reference Data → Fixed by law: the figures set by law and not
+ * Settings → Reference Data → Fixed by Law: the figures set by law and not
  * indexed, read-only, each with its citation (lib/config/fixed-by-law.ts).
  */
 import { fixedByLawGroups } from "@/lib/config/fixed-by-law";
@@ -10,7 +10,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 
 export function FixedByLaw() {
   return (
-    <Card title="Fixed by law" titleAs="h2">
+    <Card title="Fixed by Law" titleAs="h2">
       <p className="text-muted mb-4 text-sm">
         Figures set by law that don&apos;t change with inflation. They only
         change when Congress changes the law, so Ledgr builds them in instead of

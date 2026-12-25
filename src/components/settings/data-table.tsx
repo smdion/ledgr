@@ -120,7 +120,7 @@ export function DataTable<T extends { id: number }>({
                       <TextAction
                         tone="danger"
                         onClick={async () => {
-                          if (await confirm("Delete this record?"))
+                          if (await confirm("Delete this record?", "Delete"))
                             onDelete(row.id);
                         }}
                         disabled={isDeleting}

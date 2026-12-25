@@ -219,7 +219,7 @@
     "src/components/savings/transactions/row.tsx": 582,
     "src/components/savings/use-goal-status.ts": 19,
     "src/components/settings/general.tsx": 350,
-    "src/components/settings/integrations-simplefin.tsx": 435,
+    "src/components/settings/integrations-simplefin.tsx": 434,
     "src/components/settings/integrations.tsx": 667,
     "src/components/settings/integrations/budget-section.tsx": 677,
     "src/components/settings/integrations/portfolio-mapping-lists.tsx": 334,
@@ -853,7 +853,7 @@
     },
     "src/components/settings/integrations.tsx": {
       "IntegrationsSettings": 164,
-      "ServiceCard": 444
+      "ServiceCard": 443
     },
     "src/components/settings/integrations/budget-section.tsx": {
       "BudgetSection": 636,

@@ -7,6 +7,7 @@ import { errorText } from "@/lib/utils/mutation-error";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { confirm } from "@/components/ui/confirm-dialog";
 import { Tabs } from "@/components/ui/tabs";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
 import { useUser, isAdmin } from "@/lib/context/user-context";
@@ -150,11 +151,10 @@ function ServiceCard({
       });
     }
   };
-
-  const handleDelete = () => {
-    if (!confirm(`Remove ${label} connection? This will clear cached data.`))
-      return;
-    deleteConnectionMut.mutate({ service });
+  const handleDelete = async () => {
+    const ask = `Remove ${label} connection? This will clear cached data.`;
+    if (await confirm(ask, "Remove connection"))
+      deleteConnectionMut.mutate({ service });
   };
 
   return (

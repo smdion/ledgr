@@ -34,7 +34,7 @@ export const TAX_YEAR_SECTIONS = [
 export const TAX_DATA_SECTIONS = [
   ...TAX_YEAR_SECTIONS,
   { key: "returns", label: "Growth and glide paths" },
-  { key: "law", label: "Fixed by law" },
+  { key: "law", label: "Fixed by Law" },
 ] as const;
 
 export const INTEGRATIONS_SECTIONS = [

@@ -1,5 +1,5 @@
 /**
- * The figures Settings lists as "Fixed by law", pinned to the law. They're
+ * The figures Settings lists as "Fixed by Law", pinned to the law. They're
  * not indexed, so a change here is a change in the law (or a mistake) —
  * update the value, its citation and this test together.
  */

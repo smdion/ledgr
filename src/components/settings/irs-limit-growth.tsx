@@ -67,7 +67,7 @@ export function IrsLimitGrowthSetting() {
 
   return (
     <Card
-      title="Growth in future years"
+      title="Growth in Future Years"
       titleAs="h2"
       subtitle="Projections past the newest year above assume these limits rise this much each year (a planning assumption, not a published figure). Unset, they rise with the plan's inflation."
       className="mt-6"
