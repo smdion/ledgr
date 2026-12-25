@@ -240,7 +240,7 @@ describe("WithdrawalComparison", () => {
     );
   });
 
-  it("renders the strategy matrix and marks the cheapest", () => {
+  it("renders the strategy matrix and marks the most after-tax value", () => {
     setQuery(COMPARE, {
       baselineLabel: "Tax-optimized",
       strategies: [
@@ -275,7 +275,7 @@ describe("WithdrawalComparison", () => {
     render(<WithdrawalComparison selection={{}} people={PEOPLE} />);
     expect(screen.getByText("Traditional first")).toBeInTheDocument();
     expect(screen.getByText("Tax-optimized")).toBeInTheDocument();
-    expect(screen.getByText("lowest")).toBeInTheDocument();
+    expect(screen.getByText("most value")).toBeInTheDocument();
   });
 
   it("annotates the preset that matches the household's real current settings", () => {

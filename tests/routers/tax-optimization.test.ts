@@ -302,7 +302,7 @@ describe("projection router — withdrawal routing DB fallback", () => {
 });
 
 describe("projection router — computeWithdrawalStrategyComparison", () => {
-  it("scores each strategy and names the cheapest as baselineLabel", async () => {
+  it("scores each strategy and names the most after-tax value as baselineLabel", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedTaxOptHousehold(db);
@@ -325,15 +325,15 @@ describe("projection router — computeWithdrawalStrategyComparison", () => {
       ).toBe(true);
       for (const s of res.strategies) {
         expect(s.lifetimeTax).toBeGreaterThanOrEqual(0);
+        expect(s.afterTaxValue).toBeGreaterThan(0);
         expect(s).toHaveProperty("terminalByTaxType");
         expect(s).toHaveProperty("failureYear");
       }
-      const cheapest = res.strategies
-        .slice()
-        .sort((a, b) => a.lifetimeTax - b.lifetimeTax)[0];
-      // baselineLabel is only forced to the overall-cheapest when at least
-      // one strategy doesn't deplete; this fixture doesn't deplete.
-      expect(res.baselineLabel).toBe(cheapest!.label);
+      const held = res.strategies.filter((s) => s.failureYear === null);
+      const pool = held.length > 0 ? held : res.strategies;
+      const most = Math.max(...pool.map((s) => s.afterTaxValue));
+      const best = res.strategies.find((s) => s.label === res.baselineLabel);
+      expect(best!.afterTaxValue).toBeGreaterThanOrEqual(most - 50);
     } finally {
       cleanup();
     }

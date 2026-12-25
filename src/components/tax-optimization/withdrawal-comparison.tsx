@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Lifetime-tax comparison of withdrawal presets (Traditional first, Brokerage first, Bracket
+ * After-tax value comparison of withdrawal presets (Traditional first, Brokerage first, Bracket
  * Filling via `WITHDRAWAL_ROUTING_MODE_LABELS`) plus the server's "Your current settings" row;
  * a preset that is the same run as the current plan is annotated (`matchesCurrentPlan`).
  */
@@ -110,8 +110,10 @@ export function WithdrawalComparison({
   return (
     <div className="space-y-2">
       <p className="text-muted text-xs">
-        Lifetime tax = federal + NIIT + IRMAA + Roth-conversion tax, summed over
-        the whole decumulation horizon. Lowest wins.
+        The strategy that leaves the most after-tax value wins: retirement
+        spending plus the money left at the end, after tax, in today&apos;s
+        dollars. Lifetime tax = federal + NIIT + IRMAA + Roth-conversion tax,
+        summed in each year&apos;s own dollars.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-right text-xs tabular-nums">
@@ -151,7 +153,7 @@ export function WithdrawalComparison({
                   )}
                   {s.label === best && (
                     <span className="ml-1 text-[10px] text-green-700">
-                      lowest
+                      most value
                     </span>
                   )}
                 </td>
