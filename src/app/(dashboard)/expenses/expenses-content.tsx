@@ -31,6 +31,12 @@ import {
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
+import {
+  COMPARISON_PERIODS,
+  COMPARISON_PERIOD_BUTTON,
+  comparisonPeriodLabel,
+  type ComparisonPeriod,
+} from "@/lib/config/display-labels/expenses-comparison";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 
 // Code-split the recharts chart row into one shared chunk loaded on mount.
@@ -76,11 +82,8 @@ function formatSafePercent(value: number, total: number): string {
 export function ExpensesContent() {
   const now = useToday();
   const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
 
-  const [periodType, setPeriodType] = useState<"month" | "quarter" | "ytd">(
-    "month",
-  );
+  const [periodType, setPeriodType] = useState<ComparisonPeriod>("month");
   const [activeContributionProfileId] = useActiveContributionProfile();
   const [activeColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
@@ -139,69 +142,9 @@ export function ExpensesContent() {
     Object.keys(paycheckInput).length > 0 ? paycheckInput : undefined,
   );
 
-  // Year-over-year comparison dates
-  const { currentStart, currentEnd, priorStart, priorEnd, periodLabel } =
-    useMemo(() => {
-      const pad = (n: number) => String(n).padStart(2, "0");
-
-      if (periodType === "month") {
-        const cs = `${currentYear}-${pad(currentMonth)}-01`;
-        const lastDay = new Date(currentYear, currentMonth, 0).getDate();
-        const ce = `${currentYear}-${pad(currentMonth)}-${pad(lastDay)}`;
-        const ps = `${currentYear - 1}-${pad(currentMonth)}-01`;
-        const priorLastDay = new Date(
-          currentYear - 1,
-          currentMonth,
-          0,
-        ).getDate();
-        const pe = `${currentYear - 1}-${pad(currentMonth)}-${pad(priorLastDay)}`;
-        return {
-          currentStart: cs,
-          currentEnd: ce,
-          priorStart: ps,
-          priorEnd: pe,
-          periodLabel: `${pad(currentMonth)}/${currentYear}`,
-        };
-      }
-      if (periodType === "quarter") {
-        const q = Math.ceil(currentMonth / 3);
-        const qStart = (q - 1) * 3 + 1;
-        const qEnd = q * 3;
-        const lastDay = new Date(currentYear, qEnd, 0).getDate();
-        const cs = `${currentYear}-${pad(qStart)}-01`;
-        const ce = `${currentYear}-${pad(qEnd)}-${pad(lastDay)}`;
-        const priorLastDay = new Date(currentYear - 1, qEnd, 0).getDate();
-        const ps = `${currentYear - 1}-${pad(qStart)}-01`;
-        const pe = `${currentYear - 1}-${pad(qEnd)}-${pad(priorLastDay)}`;
-        return {
-          currentStart: cs,
-          currentEnd: ce,
-          priorStart: ps,
-          priorEnd: pe,
-          periodLabel: `Q${q} ${currentYear}`,
-        };
-      }
-      const cs = `${currentYear}-01-01`;
-      const lastDay = new Date(currentYear, currentMonth, 0).getDate();
-      const ce = `${currentYear}-${pad(currentMonth)}-${pad(lastDay)}`;
-      const ps = `${currentYear - 1}-01-01`;
-      const priorLastDay = new Date(currentYear - 1, currentMonth, 0).getDate();
-      const pe = `${currentYear - 1}-${pad(currentMonth)}-${pad(priorLastDay)}`;
-      return {
-        currentStart: cs,
-        currentEnd: ce,
-        priorStart: ps,
-        priorEnd: pe,
-        periodLabel: `YTD ${currentYear}`,
-      };
-    }, [periodType, currentYear, currentMonth]);
-
   const { data: yoyData, isLoading: yoyLoading } =
-    trpc.sync.computeExpenseComparison.useQuery({
-      currentStart,
-      currentEnd,
-      priorStart,
-      priorEnd,
+    trpc.projection.readings.getExpensesComparison.useQuery({
+      period: periodType,
     });
 
   // The four cards read this month; the period buttons move only the Year-over-Year table.
@@ -537,7 +480,7 @@ export function ExpensesContent() {
               Year-over-Year Comparison
             </h3>
             <div className="flex items-center gap-2">
-              {(["month", "quarter", "ytd"] as const).map((p) => (
+              {COMPARISON_PERIODS.map((p) => (
                 <button
                   key={p}
                   onClick={() => setPeriodType(p)}
@@ -547,12 +490,15 @@ export function ExpensesContent() {
                       : "bg-surface-elevated text-muted hover:bg-surface-strong"
                   }`}
                 >
-                  {p === "ytd" ? "YTD" : p.charAt(0).toUpperCase() + p.slice(1)}
+                  {COMPARISON_PERIOD_BUTTON[p]}
                 </button>
               ))}
-              <span className="text-muted ml-2 text-xs">
-                {periodLabel} vs {currentYear - 1}
-              </span>
+              {yoyData && (
+                <span className="text-muted ml-2 text-xs">
+                  {comparisonPeriodLabel(yoyData.periods)} vs{" "}
+                  {yoyData.periods.priorYear}
+                </span>
+              )}
             </div>
           </div>
 
@@ -567,10 +513,10 @@ export function ExpensesContent() {
                       Category
                     </th>
                     <th className="text-muted px-3 py-2 text-right font-medium">
-                      {currentYear}
+                      {yoyData.periods.year}
                     </th>
                     <th className="text-muted px-3 py-2 text-right font-medium">
-                      {currentYear - 1}
+                      {yoyData.periods.priorYear}
                     </th>
                     <th className="text-muted px-3 py-2 text-right font-medium">
                       Diff
@@ -588,10 +534,10 @@ export function ExpensesContent() {
                     >
                       <td className="text-secondary py-1.5 pr-3">{cat.name}</td>
                       <td className="px-3 py-1.5 text-right tabular-nums">
-                        {formatCurrency(Math.abs(cat.current))}
+                        {formatCurrency(cat.spent)}
                       </td>
                       <td className="text-muted px-3 py-1.5 text-right tabular-nums">
-                        {formatCurrency(Math.abs(cat.prior))}
+                        {formatCurrency(cat.spentBefore)}
                       </td>
                       <td
                         className={`px-3 py-1.5 text-right tabular-nums ${overUnderTextColor(cat.spentMore)}`}
@@ -614,10 +560,10 @@ export function ExpensesContent() {
                   <tr className="border-strong border-t-2 font-semibold">
                     <td className="py-2 pr-3">Total</td>
                     <td className="px-3 py-2 text-right tabular-nums">
-                      {formatCurrency(Math.abs(yoyData.total.current))}
+                      {formatCurrency(yoyData.total.spent)}
                     </td>
                     <td className="text-muted px-3 py-2 text-right tabular-nums">
-                      {formatCurrency(Math.abs(yoyData.total.prior))}
+                      {formatCurrency(yoyData.total.spentBefore)}
                     </td>
                     <td colSpan={2} />
                   </tr>

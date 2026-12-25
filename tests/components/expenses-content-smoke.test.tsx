@@ -12,7 +12,8 @@ import { resetTrpcMock, setQuery } from "./trpc-mock";
 import { ScenarioProvider } from "@/lib/context/scenario-context";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ExpensesContent } from "@/app/(dashboard)/expenses/expenses-content";
-import { categorySpend } from "@/lib/pure/budget/category-spend";
+import { comparisonPeriods } from "@/lib/pure/budget/comparison-periods";
+import { expensesComparisonReadingOf } from "@/lib/pure/budget/expenses-comparison";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -189,24 +190,27 @@ describe("ExpensesContent", () => {
       approved: true,
       deleted: false,
     });
-    setQuery("sync.computeExpenseComparison", {
-      ...categorySpend(
-        [spent(-200, "2026-03-05"), spent(-150, "2025-03-05")],
-        {
-          current: { start: "2026-01-01", end: "2026-03-31" },
-          prior: { start: "2025-01-01", end: "2025-03-31" },
-        },
-        [
+    setQuery(
+      "projection.readings.getExpensesComparison",
+      expensesComparisonReadingOf({
+        service: "ynab",
+        periods: comparisonPeriods("month", "2026-03-20"),
+        groups: [
           {
             name: "Food",
             categories: [{ id: "c-dining", name: "Dining Out" }],
           },
         ],
-        new Set(),
-      ),
-      service: "ynab",
-    });
+        excludedNames: new Set(),
+        cached: {
+          transactions: [spent(-200, "2026-03-05"), spent(-150, "2025-03-05")],
+          from: "2025-01-01",
+          through: "2026-03-20",
+        },
+      }),
+    );
     mount();
+    expect(screen.getByText("03/2026 vs 2025")).toBeTruthy();
     const row = screen.getAllByText("Dining Out").at(-1)!.closest("tr")!;
     const more = within(row).getByText("$50.00 more");
     expect(more.className).toContain("text-red-700");

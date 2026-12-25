@@ -19,6 +19,8 @@ import {
   merchantSearchable,
 } from "@/lib/pure/budget/merchant-spend";
 import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
+import { COMPARISON_PERIODS } from "@/lib/config/display-labels/expenses-comparison";
+import { expensesComparisonReading } from "@/server/services/readings/expenses-comparison";
 import { nestEggReading } from "@/server/services/readings/nest-egg";
 import { paycheckReading } from "@/server/services/readings/paycheck";
 import { PERF_CATEGORY_DISPLAY_ORDER } from "@/lib/config/display-labels";
@@ -83,6 +85,13 @@ export const readingsRouter = createTRPCRouter({
         }),
       )
       .query(({ ctx, input }) => merchantSpendingReading(ctx, input)),
+    /** Spending per budget category this month, quarter or year to date (default: the
+     *  month) and in the same months a year before, from the synced transactions. */
+    getExpensesComparison: protectedProcedure
+      .input(
+        z.object({ period: z.enum(COMPARISON_PERIODS).optional() }).optional(),
+      )
+      .query(({ ctx, input }) => expensesComparisonReading(ctx, input)),
     /** The withdrawal reading for the saved plan: year 1's withdrawal and the cached
      *  Simulation's median of it; never starts a run. */
     getWithdrawal: protectedProcedure.query(({ ctx }) =>

@@ -2345,7 +2345,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "The Year-over-Year Comparison's period runs to the end of this month, but the synced days stop at the sync day. So before the month ends, it compares fewer days with the whole same months a year before. The reading's sentence names the sync day. Synced days that miss the start of either period send no figures. A budget app whose history starts after the year before's period still reads $0 for that year. A category refunded more than it spent reads below zero"
       },
       {
         "id": "HH-30",
