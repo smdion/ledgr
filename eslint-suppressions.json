@@ -860,18 +860,6 @@
   "src/components/debts/debts-card.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "no-alert": {
-      "count": 3
-    },
-    "ratchet/no-abbreviation": {
-      "count": 3
-    },
-    "ratchet/no-raw-button": {
-      "count": 5
-    },
-    "ratchet/no-raw-input": {
-      "count": 11
     }
   },
   "src/components/debts/historical-loans.tsx": {
