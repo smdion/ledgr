@@ -118,7 +118,7 @@ One behavior per commit, and the message says why. `.husky/commit-msg` and a CI 
 - **Components never import from `server/`, types included.** They consume data via tRPC hooks; a router's result type is `RouterOutputs[...]` from `@/lib/trpc`, never a hand-written copy.
 - **Two state layers:** server state (React Query via tRPC) and local component state (`useState`, which also holds form state — no form library).
 - **Formatting — zero exceptions.** Use `formatCurrency()`, `formatPercent()`, `compactCurrency()`, `formatDate()` from `@/lib/utils/format`. **Never** inline formatting — this includes chart axis tick formatters, tooltip renderers, and input display formatters. If the canonical function doesn't support your precision needs, extend the function (e.g., `formatPercent(value, decimals)` already accepts a decimals argument) — don't bypass it. Inline `.toFixed(N) + '%'` and `'$${n/1000}k'` are violations. Every dollar amount must go through `formatCurrency()` / `compactCurrency()` — or `maskAmountsInText()` for a sentence the engine or a router already built — so Privacy Mode can hide it (see DESIGN.md § Privacy Mode). A hand-rolled `Intl.NumberFormat` or `$${n.toLocaleString()}` in a component shows the real amount while privacy is on.
-- **Colors:** Use centralized helpers from `@/lib/utils/colors.ts` for **every** color that carries meaning — not just account/tax types. This includes chart-series colors, status/severity colors (success/warning/danger/info), and the Simulation's band colors. Two components rendering the same category/status must import the same constant, never re-derive their own hex/Tailwind values inline — this is exactly how the net-worth bar chart and pie chart once showed different colors for the identical category, and how Badge/toast/banner each drifted to a different shade for the same severity.
+- **Colors:** Use centralized helpers from `@/lib/utils/colors.ts` for **every** color that carries meaning — not just account/tax types. This includes chart-series colors, status/severity colors (success/warning/danger/info), and the Simulation's band colors. Two components rendering the same category/status must import the same constant, never re-derive their own hex/Tailwind values inline.
   - **Account types** (401k, 403b, IRA, HSA, Brokerage): `accountColor()` (bg fill), `accountMatchColor()` (light fill), `accountBorderColor()` (left border), `accountTextColor()` (text)
   - **Tax treatments** (preTax, taxFree, hsa, afterTax): `taxTypeTextColor()` (text for labels/cells), `taxTypeLabel()` (display label, in `lib/config/display-labels/tax-treatments.ts` beside `TAX_TYPE_LABELS`); a bar fill reads `TAX_TYPE_COLORS[key].bg`
   - **Status/severity** (success, warning, danger, info): `STATUS_COLORS` — consumed by `Badge`, `toast`, `CalloutLine` and status rows. Do not add a new local shade map for the same 4 semantic colors.
@@ -131,11 +131,11 @@ One behavior per commit, and the message says why. `.husky/commit-msg` and a CI 
 
 ## Mutation Hook Convention
 
-> **Mutation hooks return a flat shape.** tRPC already namespaces mutations under the procedure name; a `{ mutations, invalidate }` wrapper adds indirection without value.
+> **Mutation hooks return a flat shape.** tRPC already namespaces mutations under the procedure name.
 
 ### Rules
 
-1. **Flat return shape.** A mutation hook returns individual named mutators directly: `{ createX, updateX, deleteX, isPending }`. Never `{ mutations: { ... }, invalidate: () => void }`.
+1. **Flat return shape.** A mutation hook returns individual named mutators directly: `{ createX, updateX, deleteX, isPending }`. Never `{ mutations: { ... }, invalidate: () => void }`: the wrapper adds indirection without value.
 2. **Domain-specific naming.** Hook names follow `use<Domain>Mutations` where `<Domain>` is specific enough to be unambiguous globally — `useBudgetItemMutations`, not `useBudgetMutations` (collides with a hypothetical budget-level hook). Integrations hooks that share a domain with a page-level hook must disambiguate: `useIntegrationBudgetMutations`.
 3. **No parent-state callbacks.** Mutation hooks own data — they must not accept callbacks that manage parent UI state (e.g., `onItemCreated: () => setAddingItem(null)`). The caller chains via `.mutateAsync()` or observes `createX.isSuccess`. Keeping UI state in the parent and data mutations in the hook maintains clean separation.
 
@@ -152,11 +152,11 @@ One behavior per commit, and the message says why. `.husky/commit-msg` and a CI 
 
 ## Composed Router Convention
 
-> **Any `src/server/routers/<group>/` directory with more than one file MUST have a `_shared.ts` module.** When two or more procedures in the same group use the same Zod schema fragment, enum, or payload-builder helper, that code goes in `_shared.ts` — not copied across procedure files.
+> **A `_shared.ts` holds the code a router folder's parts share.** A `src/server/routers/<group>/` folder has one only when its parts share some. A Zod schema fragment, enum or payload-builder helper that two or more of its files read goes there — never copied across procedure files.
 
 ### Rules
 
-1. **`_shared.ts` owns intra-group duplication.** Schemas, enums, and helpers used by ≥2 files in a router group (e.g. `sync/`, `projection/`) are extracted to `<group>/_shared.ts` and imported from there. No `serviceEnum` defined in `config.ts` AND `connections.ts` — one source only.
+1. **`_shared.ts` owns intra-group duplication.** Schemas, enums and helpers that ≥2 files in a router group read (e.g. `sync/`, `projection/`) live in `<group>/_shared.ts`, one source only. A folder whose parts share nothing has no `_shared.ts`.
 2. **Procedure types within a group must be consistent unless deliberately scoped.** If 4 of 5 mutations in a group use `adminProcedure` and the fifth uses a different type, document why inline — inconsistency is likely a bug, not a design choice.
 3. **`_shared.ts` is internal to the group.** It is never imported by files outside `<group>/`. Cross-group sharing goes through `src/server/data/` (a shared read) or `src/server/services/` (shared composition).
 

@@ -40,7 +40,7 @@ Three communities shape the app's design:
 
 > Financial situations change, and this app must adapt.
 
-This is the architectural foundation. Every data model, UI component, and calculation must be designed so that change is easy and expected.
+Every data model, UI component and calculation is designed so that change is easy and expected.
 
 1. **Nothing is hardcoded that could change.** Contribution limits, tax brackets, budget categories, savings buckets, account types — all configurable data, never constants in code.
 2. **Entities are generic, not special-cased.** Contribution accounts are one generic system — adding a 529 plan is one config entry, not new code (the target; see RULES.md § Known Gaps).
@@ -50,8 +50,6 @@ This is the architectural foundation. Every data model, UI component, and calcul
 6. **The calculation engine is modular.** Each calculator takes inputs and returns outputs with no hidden dependencies.
 7. **Job changes are a first-class event.** Old job gets an end date, new job starts. Historical data preserved.
 8. **Year-over-year limits are versioned.** IRS limits, tax brackets — all keyed by year in the DB. Figures set by law and not indexed (the NIIT thresholds, penalty rates and ages, the RMD table) live in code, each cited (`src/lib/config/`, `lib/constants.ts`); Settings → Reference Data → Fixed by law lists the single figures (`lib/config/fixed-by-law.ts`).
-
----
 
 ---
 
@@ -100,7 +98,12 @@ Single-frontend, single-backend app with two users. tRPC gives end-to-end type s
 
 ### Authentication & RBAC
 
-Auth.js with Authentik OIDC or a local admin (`local_admins`). Dev Login (any name, no password) is registered only in development builds, and a token is accepted only with the `authMethod` its provider stamped at sign-in. Whether this is a development build, and whether requests skip sign-in (`next dev` only), is answered once, in `src/server/auth-mode.ts`. Local admin is the default install's sign-in (Authentik is optional); under Authentik it stays registered on purpose, as the break-glass sign-in (decision A9). A session ends 4 hours after sign-in however active (`capSessionAge` in `auth.config.ts`, which the proxy's refresh and `auth.ts` both run), so an Authentik group change reaches every session within 4 hours. Local-admin sign-ins are throttled in `src/server/local-admin-login.ts`. Each attempt is counted before the password check (so parallel requests can't slip past) per client address (`clientAddress`, as the API rate limit keys it) and per email; a sign-in clears both. After 5 attempts an address is refused, and after 10 an email is refused from any address that already has an attempt in the window, so the admin can still sign in from a clean address; each lock ends 15 minutes after its first attempt. An unknown email costs the same scrypt check, and no password is logged. Base roles + permission addons:
+Auth.js with Authentik OIDC or a local admin (`local_admins`).
+
+- **Sign-in methods.** Local admin is the default install's sign-in (Authentik is optional). Under Authentik it stays registered on purpose, as the break-glass sign-in (decision A9). Dev Login (any name, no password) is registered only in development builds. A token is accepted only with the `authMethod` its provider stamped at sign-in.
+- **Build mode.** `src/server/auth-mode.ts` answers once whether this is a development build, and whether requests skip sign-in (`next dev` only).
+- **Session length.** A session ends 4 hours after sign-in however active (`capSessionAge` in `auth.config.ts`, which the proxy's refresh and `auth.ts` both run). So an Authentik group change reaches every session within 4 hours.
+- **Throttle.** `src/server/local-admin-login.ts` throttles local-admin sign-ins. It counts each attempt before the password check (so parallel requests can't slip past), per client address (`clientAddress`, as the API rate limit keys it) and per email. A sign-in clears both. After 5 attempts an address is refused. After 10, an email is refused from any address that already has an attempt in the window, so the admin can still sign in from a clean address. Each lock ends 15 minutes after its first attempt. An unknown email costs the same scrypt check, and no password is logged.
 
 **Base roles:** `admin` | `viewer`
 
@@ -146,15 +149,13 @@ An eye button in the sidebar hides every dollar amount (Actual Budget's "hide" m
 
 ### Settings Architecture
 
-See § Settings Belong on Their Pages for the full domain-to-page mapping.
-
-Each page owns its domain's settings inline. The central Settings page holds only cross-cutting data, in the tabs and sections `lib/config/settings-sections.ts` lists: General (people, household, the Retirement page's auto-load switches, the living-costs mapping, data sources), Reference Data (IRS limits, tax/LTCG brackets, IRMAA, ACA/FPL, growth rates and glide paths, the figures fixed by law), Integrations, and for admins Access Control and Debug.
+Each page owns its domain's settings inline (§ Settings Belong on Their Pages has the mapping). The central Settings page holds only cross-cutting data, in the tabs and sections `lib/config/settings-sections.ts` lists: General (people, household, the Retirement page's auto-load switches, the living-costs mapping, data sources), Reference Data (IRS limits, tax/LTCG brackets, IRMAA, ACA/FPL, growth rates and glide paths, the figures fixed by law), Integrations, and for admins Access Control and Debug.
 
 ---
 
 ## Color System
 
-All account type and tax treatment colors are centralized in `lib/utils/colors.ts`. No Tailwind color classes for these domains should be hardcoded in components.
+`lib/utils/colors.ts` holds every account type and tax treatment color. No component hardcodes a Tailwind color class for these domains.
 
 ### Account Types (contribution accounts, bars, badges)
 
@@ -179,7 +180,7 @@ Helpers: `accountColor()`, `accountMatchColor()`, `accountBorderColor()`, `accou
 
 Helpers: `taxTypeTextColor()`, `taxTypeLabel()` (reads `TAX_TYPE_LABELS` in `lib/config/display-labels/tax-treatments.ts`); bar fills read `TAX_TYPE_COLORS[key].bg`
 
-**Label convention:** The DB stores IRS bucket keys (`preTax`/`taxFree`/`hsa`/`afterTax`) — these are the correct data model. The UI displays user-friendly labels via `taxTypeLabel()`: `preTax → "Traditional"`, `taxFree → "Roth"`. These are the terms on Vanguard statements, 401k enrollment, and finance articles. IRS-level context is available in `TAX_BUCKET_DESCRIPTIONS` tooltips (e.g. "Traditional (pre-tax) contributions..."). Payroll terms like "Pre-Tax Deductions" on pay stubs are a different concept (payroll section headers) and are not changed.
+**Label convention:** The DB stores IRS bucket keys (`preTax`/`taxFree`/`hsa`/`afterTax`). The UI shows `taxTypeLabel()`: `preTax → "Traditional"`, `taxFree → "Roth"`, the terms on statements, 401k enrollment and finance articles. `TAX_BUCKET_DESCRIPTIONS` tooltips give the IRS-level context (e.g. "Traditional (pre-tax) contributions..."). Payroll terms like "Pre-Tax Deductions" on pay stubs are payroll section headers, a different concept, and keep their name.
 
 ### Design Rules
 
@@ -193,7 +194,7 @@ Helpers: `taxTypeTextColor()`, `taxTypeLabel()` (reads `TAX_TYPE_LABELS` in `lib
 - **One failure rule for loads and saves:** show the server's own sentence, else "Couldn't load <what>. Try again." with a Retry. The raw error is logged. A slow load shows no Retry. A failure's Retry is disabled while it retries.
 - **Cards never move when a row opens.** Opening a row expands within its card and shifts no other card.
 - **Data freshness:** A global sidebar indicator shows when balance and performance data were last updated. Individual pages do not duplicate this information.
-- **ID-based entity matching:** All cross-entity references use stable database IDs, never display names or labels. An account mapping resolves by its typed id (`performanceAccountId`, `assetId`, `debtId`, or `loanId` with `loanMapType`); its `localId` (`"performance:{id}" | "asset:{id}" | "debt:{id}" | "mortgage:{loanId}:{type}"`) names the same target, and the pseudo-accounts `"cash"` and `"creditCard"` are matched by `localId` alone. A mapping without a typed id is skipped by the pull with a warning (the credentials migration gave every mapping it could match one). Savings goals match by `goalId`, mortgage results carry `loanId`, asset class overrides/correlations/glide paths use numeric `id` keys, and person/owner matching uses `ownerPersonId`. Display names are cached in `localName` (mappings) or computed via `accountDisplayName()` — but never used for identity resolution.
+- **ID-based entity matching:** All cross-entity references use stable database IDs, never display names or labels. An account mapping resolves by its typed id (`performanceAccountId`, `assetId`, `debtId`, or `loanId` with `loanMapType`); its `localId` (`"performance:{id}" | "asset:{id}" | "debt:{id}" | "mortgage:{loanId}:{type}"`) names the same target, and the pseudo-accounts `"cash"` and `"creditCard"` are matched by `localId` alone. The pull skips a mapping without a typed id, with a warning. Savings goals match by `goalId`, mortgage results carry `loanId`, asset class overrides/correlations/glide paths use numeric `id` keys, and person/owner matching uses `ownerPersonId`. Display names are cached in `localName` (mappings) or computed via `accountDisplayName()` — but never used for identity resolution.
 
 ---
 
@@ -342,7 +343,7 @@ export function calculateXxx(input: XxxInput): XxxResult { ... }
 | Savings          | Months of coverage, goal projections                                                                                                                                                                                                                          |
 | E-Fund           | Essential expense coverage months                                                                                                                                                                                                                             |
 | Brokerage Goals  | View enricher: maps engine projection to per-goal status (funded/shortfall/tax cost)                                                                                                                                                                          |
-| Monte Carlo      | 500-trial simulation by default (Coast FIRE 1,000, strategy comparison 200; about 1.3 points of standard error on a 90% success rate at 500), with asset class correlations, glide path allocations, configurable presets                                     |
+| Monte Carlo      | The Simulation: random-return trials with asset class correlations, glide path allocations and configurable presets (§ Simulation has the trial counts)                                                                                                       |
 | Random           | Distribution utilities (normal, log-normal) for the Simulation, an uncentred run's own rate (`portfolioMedianRate`) and the shown return and volatility (`blendedReturnStats`)                                                                                |
 | Relocation       | Budget comparison, FI target/age impact, earliest safe relocation, large purchase modeling                                                                                                                                                                    |
 
@@ -394,7 +395,7 @@ The relocation decision tool compares two budget scenarios. The analysis card (`
 
 Every setting can change by year ("Changes by year", resolved in `override-resolution.ts`).
 
-**Retirement scope and the plan judge.** Every year row carries two balances from one helper (`scopedBalances`, `balance-utils.ts`): `retirementBalance` — the aggregate minus Portfolio-parented accounts (`computeNonRetirementExclusion`, the same exclusion routing uses) — and `allAccountsBalance` (net-worth views only, lint-guarded). Depletion is retirement money running out. Whether a plan works is decided once, by `assessPlan` (`lib/pure/retirement/plan-outcome.ts`): the first retirement year with material unmet spending (the engine's `unmetNeedMaterial`, floor `shortfallMaterialityFloor`) or with retirement money gone while it or a later year still has spending due (`stillDue`). A strategy can size a year's amount from the balance (`amountFromBalance`). Such a year is due its Retirement budget less Social Security, because its own need comes from the money. When its money is gone and nothing was drawn, the engine sets that due as the row's unmet need (`withYearFunding`). So the plan judge, the Simulation and every year display read one fact. The verdict comes with a reason (`depleted` / `penaltyGap` / `shortfall`). Simulation trials, Coast FIRE, the optimizers, tax optimization, relocation, stress tests and the report all read it. Routing guarantees that make the verdict meaningful: bracket filling draws Traditional above the target once Roth/brokerage/HSA are gone; percentage mode places an emptied or capped account's share on the others; the gross-up funds what routing actually delivers and prices NIIT; penalty-locked categories are capped at what their tracked accounts can give (`reachableByCategory`). The full contract is § Account Categories. Showing simulated vs baseline figures follows one rule (`simulatedOrBaseline`, `usePlanEngineInput`, `DEFAULT_SIMULATION`) — § Account Categories, "Simulated vs baseline".
+**Retirement scope and the plan judge.** Every year row carries two balances from one helper (`scopedBalances`, `balance-utils.ts`): `retirementBalance` — the aggregate minus Portfolio-parented accounts (`computeNonRetirementExclusion`, the same exclusion routing uses) — and `allAccountsBalance` (net-worth views only, lint-guarded). Depletion is retirement money running out. Whether a plan works is decided once, by `assessPlan` (`lib/pure/retirement/plan-outcome.ts`): the first retirement year with material unmet spending (the engine's `unmetNeedMaterial`, floor `shortfallMaterialityFloor`) or with retirement money gone while it or a later year still has spending due (`stillDue`). A strategy can size a year's amount from the balance (`amountFromBalance`). Such a year is due its Retirement budget less Social Security, because its own need comes from the money. When its money is gone and nothing was drawn, the engine sets that due as the row's unmet need (`withYearFunding`). So the plan judge, the Simulation and every year display read one fact. The verdict comes with a reason (`depleted` / `penaltyGap` / `shortfall`). Simulation trials, Coast FIRE, the optimizers, tax optimization, relocation, stress tests and the report all read it. Routing makes the verdict meaningful: bracket filling and percentage mode keep drawing as the list above says (Traditional above the target; an emptied or capped account's share placed on the others), the gross-up funds what routing actually delivers and prices NIIT, and penalty-locked categories are capped at what their tracked accounts can give (`reachableByCategory`). The full contract, and the one rule for simulated vs baseline figures: § Account Categories.
 
 **Tax-year resolution:** every tax-figure consumer (the projection engine, the paycheck calculator, `savings.ts`) resolves its year through one function, `resolveTaxParams()` (`lib/pure/tax/resolve-tax-params.ts`). None keeps its own `WHERE tax_year = …` query. The function picks a year and returns that year's slices in the shapes each engine module reads. `tax_params` is an optional per-year vintage marker, not a value store. The `contribution_limits`, `tax_brackets`, `ltcg_brackets`, `irmaa_brackets` and `fpl_by_household` tables are the only value store. The projection prices each year on its own tax year: the newest stored year at or before it (`yearTaxRates`, `lib/pure/engine/bracket-growth.ts`). `resolveTaxYear` resolves the plan's newest year and each stored year from the as-of year up to it. Each table then grows from its own year to the row's, never backward. A year before every stored year reads the oldest one unchanged. IRS limits follow the same picker (`yearIrsLimits`, `lib/pure/tax/stored-tax-year.ts`) and grow from their own year at the limit growth rate. A dollar row that grows with the limits follows its own limit's path, limit(year) ÷ limit(as-of year) (`rowLimitGrowth`). The pages' year-0 caps read the as-of year's limits through it. The Paycheck and Taxes pages and the What-If tab read the as-of year's tables unless a year is picked (`resolvePaycheckTaxParams`). A year picked on the Paycheck page is a Paycheck and Taxes what-if: Budget, Savings and Household Income read the as-of year. The saved net pay per check reads the request's as-of year. The engine's gap-year paychecks read the plan's as-of year, a selected snapshot's year when there is one. A Retirement Profile can pin its resolved year in `retirement_profiles.tax_params_year`. NULL tracks the latest enacted year, the default for every profile. The pin caps the newest year a row reads. So a profile pinned at or before its as-of year reproduces its numbers when a newer tax year is seeded. The pin is the Projection's alone, as a Paycheck pick is the Paycheck page's. The Projection's year-0 caps grow from the pinned year's limits. The pages' year-0 caps read the as-of year's. The pin is set through `retirement.retirementProfiles.update` (`taxParamsYear`); there's no UI control for it yet. `irmaa_brackets` and `fpl_by_household` feed the engine's IRMAA and ACA checks.
 
@@ -514,13 +515,9 @@ brokerage_goals → engine input (brokerageGoals)
 
 ## Profiles and Plans
 
-From the user's seat: each profile is its own world, and only the active one
-counts. The header shows the active Salary, Contribution, Budget and
-Retirement profile and the view mode; every page uses exactly those. A
-**Plan** is a saved set of those four — applying it makes them the active
-ones; changing any one picker leaves "None (unsaved mix)". The What-If tab is
-the only sandbox, and it never writes the active profiles. Rules and
-mechanics: § Rules and mechanics and § Profile Resolution below.
+The header shows the active Salary, Contribution, Budget and Retirement
+profile and the view mode; every page uses exactly those. The rules are in
+§ Rules and mechanics and § Profile Resolution below.
 
 What each kind holds:
 
@@ -528,9 +525,8 @@ What each kind holds:
   the bonus goes (`bonusDestination`), pay schedule, W-4 elections,
   extra-paycheck routing, other pay (see
   `resolveCompensation`/`mergeSalaryProfileJobFields` in
-  `lib/pure/household/compensation.ts` and § The Salary Profile layer). "How
-  much do I earn" and "what withholding/schedule elections apply" are one axis
-  — an accepted tradeoff. A job's employer name is fixed once created.
+  `lib/pure/household/compensation.ts` and § The Salary Profile layer). Pay
+  and elections are one axis. A job's employer name is fixed once created.
 - **Contribution Profile** — contribution account values/methods/match,
   whether each payroll account is also taken from bonus checks (`fromBonus`),
   and deduction amounts. It never touches `jobs`.
@@ -541,10 +537,6 @@ What each kind holds:
   explicit blend) instead adds each column's monthly total × its months, and
   the active column doesn't apply.
 - **Retirement Profile** — retirement assumptions (ages, inflation, strategy).
-
-Resolution: page-local selection (profile managers, What-If) → active. Budget
-columns are spending levels with no profiles of their own, and there is no
-Plan tier.
 
 ### Rules and mechanics
 
@@ -598,18 +590,15 @@ every page then use that set.
   unsaved state. `app_settings.last_applied_plan_id` is kept only so the header
   can offer "Update ‹Plan›" or "Save as new Plan".
 - **Every saved grouping of profiles is a Plan.** No other feature stores its
-  own combination of profiles for comparison — Budget columns are spending
-  levels with no profiles of their own (see "Profile Resolution").
-- A new Plan names all four kinds (create/update require them). A null slot —
-  only on Plans saved before this rule — leaves that kind's active profile
-  alone when applied.
+  own combination of profiles for comparison (§ Profile Resolution: Budget
+  columns have none).
+- A new Plan names all four kinds (create/update require them). A stored null
+  slot leaves that kind's active profile alone when applied.
 - Plan names are unique (`CONFLICT` on create/rename).
 - Deleting a profile any Plan uses is **refused** for all four kinds
   (`assertNoPlanUses`, message from `planInUseMessage`), because the FK is
   `set null` and would otherwise silently empty that slot of the Plan.
-- A Plan holds no values: migration 0009 turned the salaries older Plans
-  stored (`scenarios.overrides`) into Salary Profiles and dropped
-  `overrides`/`is_baseline`. Never add a value to a Plan — make a profile.
+- Never add a value to a Plan — make a profile.
 
 **What-If** (Profiles page tab) is the only unsaved sandbox: its pickers and
 edits are local state and never write the active profiles. To keep a What-If
@@ -625,15 +614,14 @@ With no actuals, the two show the same figures.
 
 ### Lever Order
 
-The three profile-driven "levers" have a real dependency chain, and pages/UI
-ordering should follow it: **Contributions → Budget → Savings**. Contribution
-elections (+ salary) determine take-home pay; the Budget consumes that
-take-home pay and leaves a monthly surplus/deficit; Savings allocations spend
-whatever the Budget leaves over. Changing an earlier lever changes every
-later one's numbers — the reverse is never true. This is why the Profiles
-page's tabs run Salary, Contributions, Savings (the Budget has its own page
-between them in the chain), then Retirement and What-If, which consume the
-rest — not alphabetically or by table-creation order.
+The three profile-driven "levers" depend on each other in one direction, and
+page and UI order follows it: **Contributions → Budget → Savings**.
+Contribution elections (+ salary) set take-home pay; the Budget spends it and
+leaves a monthly surplus or deficit; Savings allocations spend what the
+Budget leaves. An earlier lever changes every later one's numbers, never the
+reverse. So the Profiles page's tabs run Salary, Contributions, Savings (the
+Budget has its own page between them in the chain), then Retirement and
+What-If, which consume the rest.
 
 ### Profile Resolution
 
@@ -650,8 +638,8 @@ Contribution/Salary picks (absent = the active one), with no column tier,
 resolved by `resolveProfileSelection` (`server/services/profile-selection.ts`);
 callers with no page context pick none. A linked item's dollars are computed once
 (`resolveLinkedBudgetItemAmounts(db, items, n, pair)`) and repeated across
-columns. Migration 0009 dropped the old per-column profile ids. Never add a
-per-column profile back — a different set of profiles is a different Plan.
+columns. Never add a per-column profile — a different set of profiles is a
+different Plan.
 
 A request that names no profile runs on the active one, resolved in one place
 per kind: `fetchContributionProfile` (`server/services/contributions/profile.ts`)
@@ -871,11 +859,11 @@ or Profiles → Salary goes through `salaryEntryEdit()`
 (a field-level merge in one transaction — never a whole-`salaries` PUT from
 a client copy). Never add a second parse or a second set of limits.
 
-**Pay and elections are one axis** (the owner's explicit decision, not a
-side effect): "how much do I earn" and "what withholding/schedule elections
+**Pay and elections are one axis** (an owner decision, an accepted
+tradeoff): "how much do I earn" and "what withholding/schedule elections
 apply" are the same Salary Profile fact. A different W-4 election or pay
 schedule at the same income needs a different Salary Profile, or a different
-entry within one. Nothing varies one axis alone.
+entry within one.
 
 **One definition of compensation.** `resolveCompensation()` in
 `lib/pure/household/compensation.ts` is the single place salary-plus-bonus is computed
@@ -885,10 +873,9 @@ derivation. It returns null for a job with no entry: no pay is recorded, which i
 not $0. A page shows that pay as missing. A calculation counts it as $0 through
 `countedPay`, and the page that shows the result names the job
 (`loadEffectiveSalaryProfileNoted`, `payloadJobYears`).
-`mergeSalaryProfileJobFields()` is the equivalent single place for merging
-the other (non-comp) fields onto a job object — every router that needs
-`payPeriod`/`w4FilingStatus`/etc. on a job calls this rather than
-re-deriving the merge.
+`mergeSalaryProfileJobFields()` is the single place that merges the other
+(non-comp) fields onto a job object. Every router that needs
+`payPeriod`/`w4FilingStatus`/etc. on a job calls it.
 
 **A Contribution Profile never touches jobs:** its buckets are
 `contributionAccounts` and `deductions` only. How much the bonus is is a
@@ -906,8 +893,7 @@ account type + parent category, so a Roth/Traditional pair is one account.
 One account's election never moves another account's match. Two
 consequences, both intentional:
 
-1. **No profile overrides `employerName`.** "A different employer, same
-   everything else" is not a named override. A different job is a new
+1. **No profile overrides `employerName`.** A different employer is a new
    `jobs` row, which carries its own `employerName`. A real feature limit,
    not a bug.
 2. **The W-4, schedule and bonus-date fields are not admin-gated.** They are
@@ -998,59 +984,17 @@ The Simulation runs the whole projection many times, each trial with its own ran
 
 ### Data-converting migrations
 
-A migration that rewrites data runs **one converter** both on a live
-database (`db-migrate.ts`, inside the migration's transaction: registered by
-tag in `MIGRATION_CONVERTERS` (`src/lib/db/migrate/migration-converters.ts`), it runs
-in the pending loop and both squash replays, before the tag's SQL when that
-drops what it reads, after it when that adds what it writes) and on an older backup being
-restored (`backup-transforms.ts` → `transformBackupToCurrentSchema`, e.g.
-`transformV0810ProfileSets`; every backup takes the ladder, one at the
-install's own version too, which reads as the journal head; the registered
-converters all run there in one
-loop, in registry order, which is journal order, and a tag stays registered
-after a squash drops it from the journal. Since the v0.11.4 squash those
-converters run on a restore only: the baseline refuses installs older than the
-newest converter's tag). `db-migrate.ts` imports the converter from
-`src/` (esbuild bundles it into `db-migrate.js`, so the image needs neither
-`src/` nor the Next build): **one copy** serves both paths, as the
-reference-data reconcile, the demo-schema stamp and the versioned table list
-already do. Converters work
-on snake_case rows (JSON as object or text), are idempotent (below: "What a
-converter may decide by") and write only non-default values; the restore path
-also drops the columns the migration drops. A migration that only renames
-or removes a JSON key, moving the value unchanged (no arithmetic, no lookup
-across rows; migration 0014), may instead be one SQL file per dialect plus a
-restore step in `src/lib/db/`, held together by one shared case list that
-all three must pass (`tests/db/display-name-custom-cases.ts`). A tag that
-only copies stored values into new rows, picking each row by a fixed rule,
-can take the same form (tag 0027). A plain-SQL tag that adds or deletes rows,
-or drops a table, declares its tables in `SQL_TAG_ROW_COUNTS` (`src/lib/db/migrate/sql-row-counts.ts`).
-The release gate's row-count check reads them beside the converters' lists. Any
-conversion that computes a value uses the one converter. A new migration's tag reaches
-`KNOWN_SCHEMA_VERSIONS` from the drizzle journal, so only a data-changing
-one needs a transform. The journal has two read paths: `version-logic.ts`
-reads it from disk at startup, `backup-transforms.ts` bundles it. Pending migrations apply
-strictly, all in one transaction, and the schema is checked against the
-latest snapshot (every table, column and index) before it commits: a failed
-statement or a missing object rolls everything back and records nothing.
-Only a squash replay skips "already done" errors (a replayed unique
-violation included on PostgreSQL), and it runs the same check. On SQLite a
-migration's transaction runs with foreign keys off (a file's own
-`PRAGMA foreign_keys` is a no-op inside a transaction), so a table
-recreate's `DROP TABLE` of a parent neither fails nor cascades, and
-`foreign_key_check` refuses any reference it broke before commit; for the
-same reason no cascade or set-null fires in a migration or converter, so
-it deletes children itself. A replay runs a recreate as a unit and drops
-only the columns its own entry drops: skipped whole when a statement is
-already done or moved past, or when the table has another column the
-recreate would drop (the database is past it). A column no snapshot of the
-journal knows (a hand edit) on a database provably before the entry (it
-still holds a column the entry drops, or lacks every column later entries
-add) refuses the replay, naming the column; past the entry the skip is a
-warning. Any other error stops the replay. A dropped migration table on an
-existing install reads as a cleared record. The journal is then replayed only
-when the schema is past the baseline's; at the baseline's the start is refused,
-because an install of an older release can hold the same schema.
+A migration that rewrites data runs **one converter**, one copy for both paths. `db-migrate.ts` imports it from `src/` (esbuild bundles it into `db-migrate.js`, so the image needs neither `src/` nor the Next build). The reference-data reconcile, the demo-schema stamp and the versioned table list are shared the same way.
+
+- **On a live database** (`db-migrate.ts`): the converter is registered by tag in `MIGRATION_CONVERTERS` (`src/lib/db/migrate/migration-converters.ts`). It runs inside the migration's transaction, in the pending loop and both squash replays. It runs before the tag's SQL when that drops what it reads, and after it when that adds what it writes.
+- **On an older backup being restored** (`backup-transforms.ts` → `transformBackupToCurrentSchema`, e.g. `transformV0810ProfileSets`): every backup takes the ladder, one at the install's own version too, which reads as the journal head. The registered converters all run there in one loop, in registry order, which is journal order. A tag stays registered after a squash drops it from the journal. On the v0.11.4 baseline those converters run on a restore only: the baseline refuses installs older than the newest converter's tag.
+- **A converter** works on snake_case rows (JSON as object or text), is idempotent (below: "What a converter may decide by") and writes only non-default values. The restore path also drops the columns the migration drops.
+- **Plain SQL instead.** A migration that only renames or removes a JSON key, moving the value unchanged (no arithmetic, no lookup across rows; migration 0014), can be one SQL file per dialect plus a restore step in `src/lib/db/`. One shared case list holds the three together, and all three must pass it (`tests/db/display-name-custom-cases.ts`). A tag that only copies stored values into new rows, picking each row by a fixed rule, can take the same form (tag 0027). A plain-SQL tag that adds or deletes rows, or drops a table, declares its tables in `SQL_TAG_ROW_COUNTS` (`src/lib/db/migrate/sql-row-counts.ts`). The release gate's row-count check reads them beside the converters' lists. Any conversion that computes a value uses the one converter.
+- **The journal.** A new migration's tag reaches `KNOWN_SCHEMA_VERSIONS` from the drizzle journal, so only a data-changing one needs a transform. The journal has two read paths: `version-logic.ts` reads it from disk at startup, and `backup-transforms.ts` bundles it.
+- **Applying.** Pending migrations apply strictly, all in one transaction. The schema is checked against the latest snapshot (every table, column and index) before it commits. A failed statement or a missing object rolls everything back and records nothing. Only a squash replay skips "already done" errors (a replayed unique violation included on PostgreSQL), and it runs the same check.
+- **SQLite foreign keys.** On SQLite a migration's transaction runs with foreign keys off (a file's own `PRAGMA foreign_keys` is a no-op inside a transaction). So a table recreate's `DROP TABLE` of a parent neither fails nor cascades, and `foreign_key_check` refuses any reference it broke before commit. For the same reason no cascade or set-null fires in a migration or converter, so it deletes children itself.
+- **Replaying a recreate.** A replay runs a recreate as a unit and drops only the columns its own entry drops. It skips the recreate whole when a statement is already done or moved past, or when the table has another column the recreate would drop (the database is past it). A column no snapshot of the journal knows (a hand edit) refuses the replay, naming the column, on a database provably before the entry. Such a database still holds a column the entry drops, or lacks every column later entries add. Past the entry the skip is a warning. Any other error stops the replay.
+- **A dropped migration table** on an existing install reads as a cleared record. The journal is then replayed only when the schema is past the baseline's. At the baseline's the start is refused, because an install of an older release can hold the same schema.
 
 **What a converter may decide by.** A converter reruns on every squash
 replay and every restore, with no signal of what it is past, so each one is
@@ -1143,13 +1087,13 @@ SQLite and PostgreSQL).
   JSON text while the steps run, as `selectPg` gives it to the live
   migration, and one no converter rewrote is its string again after; a
   SQLite source runs as it is.
-- **Restore-only links:** a backup from before the credentials tag was
-  taken by a version that linked rows on every start (a contribution
-  account's performance account, a mapping's portfolio label). Its restore
-  gets that match once, by text as it was, in `restoreLinks`
-  (`src/lib/db/backup/restore-links.ts`), before the converters; no live
-  converter does it, since a text match rerun on every replay would
-  re-link rows unlinked since. A backup from the tag on skips it.
+- **Restore-only links:** a backup from before the credentials tag has
+  rows its version linked by text on every start (a contribution account's
+  performance account, a mapping's portfolio label). Its restore makes that
+  match once, by text, in `restoreLinks`
+  (`src/lib/db/backup/restore-links.ts`), before the converters. No live
+  converter does it: a text match rerun on every replay would re-link rows
+  unlinked since. A backup from the tag on skips it.
 - **A new migration never recreates a SQLite table** (0005 and 0015 do,
   and replay handles those as above); a shape that seems to need one stops
   for an owner decision.
@@ -1188,7 +1132,7 @@ Two `parentCategory` values classify all investment accounts by their goal:
 
 The table shows defaults. A brokerage account can be Retirement-parented (a Retirement brokerage); its `parentCategory`, not its type, decides.
 
-Each account type has a default `parentCategory` in `ACCOUNT_TYPE_CONFIG` (brokerage defaults to Portfolio, retirement accounts default to Retirement). The `parentCategory` is user-editable per account in the Portfolio page and controls all routing — retirement projections include only Retirement-category accounts, the brokerage page shows only Portfolio-category accounts. The config default determines the initial assignment, but `parentCategory` is the single source of truth for behavior.
+Each account type has a default `parentCategory` in `ACCOUNT_TYPE_CONFIG` (brokerage defaults to Portfolio, retirement accounts to Retirement), read through `getParentCategory()` (`src/lib/config/account-types.ts`). The default sets the initial assignment only. An account's stored `parentCategory` is the single source of truth for behavior and controls all routing: retirement projections include only Retirement-category accounts, and the Brokerage page shows only Portfolio-category accounts. Contribution and retirement routers filter by it (which page owns the account).
 
 **Note:** ESPP, Rollover, Employer Match, Profit Sharing are **sub-types** (`subType` field) of their parent account type — not separate account categories. The 5 account categories are: `401k`, `403b`, `ira`, `hsa`, `brokerage`. Sub-types are defined per account type in `ACCOUNT_TYPE_CONFIG.subTypeOptions`.
 
@@ -1216,8 +1160,6 @@ Each account type has a default `parentCategory` in `ACCOUNT_TYPE_CONFIG` (broke
 - A person filter always shows the baseline — the simulation is the whole household's.
 - Every surface builds its projection input with `usePlanEngineInput` (and the default simulation is `DEFAULT_SIMULATION`), so the dashboard reads exactly the run the Retirement page made. Cached runs key on the full built input with dates truncated to the calendar day, and expire after 36 h.
 
-**Single source of truth:** `getParentCategory()` from `src/lib/config/account-types.ts`. It reads the `parentCategory` config property for each account type. Contribution and retirement routers use this for page-level filtering (which page owns the account).
-
 #### Performance page display categories
 
 The Performance page's tabs follow each account's own parent category. Money of one parent category is never counted as another's. The type tabs group by what an account is (`accountType` from the `performance_accounts` master table). The **Retirement** rollup counts each account by its stored `parentCategory`, and Portfolio is every account:
@@ -1230,7 +1172,7 @@ The Performance page's tabs follow each account's own parent category. Money of 
 | **Retirement**   | Accounts whose parent category is Retirement, of any type    | `isRetirementParent(parentCategory)`             |
 | **Portfolio**    | All accounts combined (a display label, not Portfolio money) | Sum of all categories (tab named "All accounts") |
 
-The type mapping is `accountTypeToPerformanceCategory()` (`lib/config/display-labels/performance.ts`). Annual rollup rows (`annual_performance.category`) and account filtering use these groupings. A Portfolio-parented 401k, IRA or HSA therefore never counts in the Retirement rollup. Every `account_performance` row reads its account through `performanceAccountId` (`resolveMaster`, `lib/pure/investments/annual-rollups.ts`); a row with none, or naming a missing account, throws. A row's stored `parentCategory` is its account's: the stored-JSON migration copied it, and every writer keeps the two equal.
+The type mapping is `accountTypeToPerformanceCategory()` (`lib/config/display-labels/performance.ts`). Annual rollup rows (`annual_performance.category`) and account filtering use these groupings. A Portfolio-parented 401k, IRA or HSA therefore never counts in the Retirement rollup. Every `account_performance` row reads its account through `performanceAccountId` (`resolveMaster`, `lib/pure/investments/annual-rollups.ts`); a row with none, or naming a missing account, throws. A row's stored `parentCategory` is its account's: every writer keeps the two equal.
 
 **Where numbers appear:**
 
@@ -1238,9 +1180,9 @@ The type mapping is `accountTypeToPerformanceCategory()` (`lib/config/display-la
 - **Retirement-only:** Retirement page, Retirement dashboard card, contribution engine projections
 - **By account type:** the Performance page's type tabs, Historical page `portfolioByType` breakdown. **By parent category:** the Performance page's Retirement rollup.
 
-**Data freshness:** Balance snapshot and performance data are updated manually at different times. A global sidebar indicator shows when each was last updated. Totals may differ between pages because of stale data — this is expected and visible.
+**Data freshness:** Balance snapshot and performance data are updated manually at different times, so totals can differ between pages. The sidebar indicator shows when each was last updated (§ Design Rules).
 
-**User-editable:** `parentCategory` is editable per account on the Portfolio page (its account settings). Users assign each account's "goal" (Retirement or Portfolio). This affects contribution engine routing and retirement projections, and the Performance page's Retirement rollup. It does **not** change which type tab (Brokerage, HSA, 401k/IRA) an account sits in.
+**User-editable:** `parentCategory` is editable per account on the Portfolio page (its account settings): the account's "goal", Retirement or Portfolio. It moves contribution engine routing, retirement projections and the Performance page's Retirement rollup. It does **not** change which type tab (Brokerage, HSA, 401k/IRA) an account sits in.
 
 ---
 
@@ -1258,9 +1200,9 @@ How a date is resolved (the rules: RULES § Time Resolution).
 
 ## Settings Belong on Their Pages
 
-> All settings should be controlled on the individual pages that use them, not on a centralized Settings page.
+> A setting is controlled on the page that uses it, not on a centralized Settings page.
 
-Each page owns its domain data. Users should never have to leave a page to configure its behavior.
+Each page owns its domain data. A user never leaves a page to configure its behavior.
 
 | Data                                               | Managed On             |
 | -------------------------------------------------- | ---------------------- |
@@ -1274,15 +1216,13 @@ Each page owns its domain data. Users should never have to leave a page to confi
 | Full job/salary history                            | Historical page        |
 | ESPP gain calculator, Relocation calculator        | Tools page             |
 
-**Exceptions (centralized Settings page):**
+**Exceptions (centralized Settings page),** cross-cutting reference data that no single page owns:
 
 - **People** (name, DOB) and **Household** — foundational identity used across all pages
 - **IRS Limits, Tax and LTCG Brackets, IRMAA, ACA/FPL** — yearly, multi-filing-status reference data
 - **Growth and glide paths** (the growth rate table by age, the built-in glide paths) — assumption data that feeds every projection, not one page's setting
 - **Fixed by law** — the figures set by law, read-only
 - **Integrations** — budget apps, SimpleFIN, Tiingo, SEC fund facts, tax data updates, chat, sync behavior
-
-These are true cross-cutting reference data that no single page owns.
 
 **On the Profiles page:** the **Retirement Profile** (retirement ages, timeline, income, decumulation plan, taxes, healthcare, Social Security — `retirement_settings`, each person's ages and Social Security on `retirement_profile_people`) lives on the Profiles page's Retirement tab, not the Retirement page. The other profile levers (Salary, Contributions, Budget, Savings) read these same assumptions, so one page holds them all: the reasoning behind Growth and glide paths above. Its Mix section (badge "Simulation") picks one of the five mixes and edits only Custom's rows; the three built-in mixes are edited in Settings. On Money Guy it shows the yearly rates, their source, and what Balanced alone would grow at today (`pickOwnRates`). The Growth rate section's badge names the Fixed-return plan, and the Simulation too while the household centres it on the table.
 
@@ -1339,7 +1279,7 @@ Documented deviations from general architectural rules, kept for pragmatic reaso
 
 1. **Resolution helper lives in `src/server/services/`, not `override-resolution.ts`**: Profile resolution requires DB access. The engine layer (`lib/pure/engine/`) is pure functions with no DB. Splitting into two layers adds complexity without proportional benefit at current scale. Revisit if override resolution logic grows beyond ~50 lines.
 
-2. **Zod validation for a profile's active fields is manually defined, not derived from config**: `contribAccountActiveFieldsPatchSchema` / `deductionActiveFieldsSchema` / `salaryEntrySchema` are hand-written rather than derived from the Drizzle schema or `ACCOUNT_TYPE_CONFIG` — derivation adds abstraction with the risk of rejecting valid values if it has bugs, and the hand-written schemas are easy to audit at the current field count. Which fields a profile holds is still read from these schemas, never a hand-kept list (`lib/db/shapes/profile-fields.ts`). They hold 29 fields today (17 in a salary entry, 11 on a contribution account, 1 on a deduction), past the ~25 this deviation first named; the owner kept them hand-written at 29 (2026-11-09), so revisit at ~40 fields or if they change often.
+2. **Zod validation for a profile's active fields is manually defined, not derived from config**: `contribAccountActiveFieldsPatchSchema` / `deductionActiveFieldsSchema` / `salaryEntrySchema` are hand-written rather than derived from the Drizzle schema or `ACCOUNT_TYPE_CONFIG` — derivation adds abstraction with the risk of rejecting valid values if it has bugs, and the hand-written schemas are easy to audit at the current field count. Which fields a profile holds is still read from these schemas, never a hand-kept list (`lib/db/shapes/profile-fields.ts`). They hold 29 fields today (17 in a salary entry, 11 on a contribution account, 1 on a deduction), hand-written by the owner's decision. Revisit at ~40 fields or if they change often.
 
 3. **Plans keep the internal name `scenarios`** (table, router, permission key `scenario`): renaming would be a migration plus an RBAC-data change for no user-facing gain. Everything user-facing says "Plan".
 
@@ -1596,7 +1536,5 @@ by `ratchet/no-unlabeled-control`; a hand date format by
 | `src/components/<feature>/`             | One folder per feature (budget, contributions, paycheck, profiles, savings, portfolio, performance, settings, …); a large part is a subfolder                                                              |
 
 A component file's chart summary sits beside it as `<chart>.summary.ts`.
-A hook lives in one of three homes, by who uses it: beside
-`<route>-content.tsx` when one route uses it, in `components/<feature>/` when
-one feature shares it, and in `src/lib/hooks/` when two or more features do
-(RULES § Coding Conventions). There are no `hooks/` folders.
+A hook's home is one of three, by who uses it, with no `hooks/` folders
+(RULES § Coding Conventions).
