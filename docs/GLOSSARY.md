@@ -3,9 +3,9 @@
 > **Audience:** non-finance engineers + new contributors. Helpful when
 > reading the calculator code or running the app.
 
-Personal finance has a lot of acronyms. This glossary defines the ones
-that show up in the codebase + UI. For canonical definitions, follow
-the linked IRS / SSA / CMS publications.
+This glossary defines the finance terms and acronyms that show up in
+the codebase + UI. For canonical definitions, follow the linked
+IRS / SSA / CMS publications.
 
 ## Ledgr terms
 
