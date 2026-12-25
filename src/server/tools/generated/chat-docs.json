@@ -47,7 +47,7 @@
         "id": "TAX-05",
         "section": "Tax",
         "computes": "The 1040 brackets, rebuilt from the Pub 15-T withholding tables",
-        "authority": "Pub 15-T (2026; 2027 early-release draft); Rev. Proc. 2025-32, Rev. Proc. 2026-35",
+        "authority": "Pub 15-T (2026, 2027); Rev. Proc. 2025-32, Rev. Proc. 2026-35",
         "status": "Verified",
         "tests": "11 test cases worked out by hand pass.",
         "gaps": "none known"
@@ -56,7 +56,7 @@
         "id": "TAX-06",
         "section": "Tax",
         "computes": "Ledgr's withholding tables, each status and year, derived from the year's rate tables and standard deduction",
-        "authority": "Pub 15-T (2024, 2025, 2026; 2027 early-release draft) § 1 and Worksheet 1A line 1g; Rev. Proc. 2023-34, 2024-40, 2025-32, 2026-35",
+        "authority": "Pub 15-T (2024, 2025, 2026, 2027) § 1 and Worksheet 1A line 1g; Rev. Proc. 2023-34, 2024-40, 2025-32, 2026-35",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
         "gaps": "none known"
@@ -344,7 +344,7 @@
         "id": "PAY-06",
         "section": "Paycheck",
         "computes": "Federal withholding per check, annualized percentage method",
-        "authority": "Pub 15-T (2026; 2027 early-release draft) Worksheet 1A",
+        "authority": "Pub 15-T (2026, 2027) Worksheet 1A",
         "status": "Verified",
         "tests": "6 test cases worked out by hand pass.",
         "gaps": "No W-4 Step 3, 4(a), 4(b). The tables are the as-of year's unless a year is picked; an as-of year past every stored year reads the newest stored one, not grown. A year whose limits are stored before its Pub 15-T reads the newest complete year's withholding tables at or before it, else the oldest, not grown, with a note (TAX-24)"
@@ -353,7 +353,7 @@
         "id": "PAY-07",
         "section": "Paycheck",
         "computes": "Worksheet 1A line 1g adjustment for a W-4 without Step 2(c)",
-        "authority": "Pub 15-T (2026; 2027 early-release draft) Worksheet 1A lines 1g-1h",
+        "authority": "Pub 15-T (2026, 2027) Worksheet 1A lines 1g-1h",
         "status": "Verified",
         "tests": "1 test case worked out by hand passes.",
         "gaps": "none known"
@@ -371,7 +371,7 @@
         "id": "PAY-09",
         "section": "Paycheck",
         "computes": "Which table a job uses: Step 2(c) checkbox or standard",
-        "authority": "Pub 15-T (2026; 2027 early-release draft) Worksheet 1A",
+        "authority": "Pub 15-T (2026, 2027) Worksheet 1A",
         "status": "Verified",
         "tests": "1 test case worked out by hand passes.",
         "gaps": "none known"

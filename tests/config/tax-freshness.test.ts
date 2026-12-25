@@ -195,11 +195,11 @@ describe("tax_brackets seed data structural invariants", () => {
     }
   });
 
-  // Pub 15-T builds both tables on one standard deduction: the Step 2(c)
-  // table's first taxed threshold is half of it, and the standard table's
-  // is that deduction minus the Worksheet 1A adjustment, so the two
-  // tables must agree.
-  it("each year's standard and Step 2(c) tables imply the Worksheet 1A adjustment", () => {
+  // Pub 15-T builds both tables on one standard deduction: the standard
+  // table's first taxed threshold is that deduction minus line 1g, and the
+  // Step 2(c) table's is half of it, rounded to the dollar (half up).
+  const halfToDollar = (deduction: number) => Math.floor(deduction / 2 + 0.5);
+  it("each year's standard and Step 2(c) tables are built on one deduction", () => {
     for (const row of rows.filter((r) => !r.w4Checkbox)) {
       const checkbox = rows.find(
         (r) =>
@@ -208,10 +208,12 @@ describe("tax_brackets seed data structural invariants", () => {
           r.filingStatus === row.filingStatus,
       );
       if (!checkbox) continue;
+      const deduction =
+        row.brackets[1]!.threshold + W4_ADJUSTMENT[row.filingStatus];
       expect(
-        checkbox.brackets[1]!.threshold * 2 - row.brackets[1]!.threshold,
+        checkbox.brackets[1]!.threshold,
         `${row.taxYear} ${row.filingStatus}`,
-      ).toBe(W4_ADJUSTMENT[row.filingStatus]);
+      ).toBe(halfToDollar(deduction));
     }
   });
 
@@ -225,9 +227,9 @@ describe("tax_brackets seed data structural invariants", () => {
       const sd = standardDeductions.get(`${row.taxYear}:${row.filingStatus}`);
       if (sd === undefined) continue;
       expect(
-        row.brackets[1]!.threshold * 2,
+        row.brackets[1]!.threshold,
         `${row.taxYear} ${row.filingStatus}`,
-      ).toBe(sd);
+      ).toBe(halfToDollar(sd));
     }
   });
 });
