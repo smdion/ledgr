@@ -36,7 +36,6 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": 97,
     "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 131,
-    "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 29,
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 318,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
     "src/app/(dashboard)/tools/tools-content.tsx": 489,
@@ -727,7 +726,7 @@
       "ProjectionChart": 621
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 275
+      "ProjectionHeroKpis": 274
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 243
