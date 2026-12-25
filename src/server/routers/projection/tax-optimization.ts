@@ -10,6 +10,7 @@ import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import { calculateProjection } from "@/lib/pure/engine";
 import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import { firstBreakEvenYear } from "@/lib/pure/retirement/conversion-break-even";
+import { retirementValueByYear } from "@/lib/pure/retirement/after-tax-value";
 import type { DecumulationOverride } from "@/lib/pure/engine/types";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 import { taxYearFlags } from "@/lib/pure/advice/report/year-table";
@@ -394,32 +395,27 @@ export const taxOptimizationRouter = createTRPCRouter({
         offRun && typeof offRun !== "string"
           ? decumulationYears(offRun.result.projectionByYear)
           : [];
-      const offByYear = new Map(offYears.map((y) => [y.year, y]));
-
-      let cumWith = 0;
-      let cumOff = 0;
-      const perYear = withYears.map((y) => {
-        const off = offByYear.get(y.year);
-        // NIIT is already in the two taxes — see the computeTaxProjection loop.
-        cumWith += y.taxCost + y.irmaaCost + y.rothConversionTaxCost;
-        cumOff += off
-          ? off.taxCost + off.irmaaCost + off.rothConversionTaxCost
-          : 0;
+      const offYearList = offYears.map((y) => y.year).join();
+      if (offYearList !== withYears.map((y) => y.year).join())
+        throw new Error("The two runs' retirement years differ");
+      const valueWith = retirementValueByYear(withYears, run.engineInput);
+      const valueOff = retirementValueByYear(offYears, run.engineInput);
+      const perYear = withYears.map((y, i) => {
+        const off = offYears[i]!;
         return {
           year: y.year,
           age: y.age,
           conversionAmount: y.rothConversionAmount,
           conversionTaxNow: y.rothConversionTaxCost,
           rmdWith: y.rmdAmount,
-          rmdOff: off?.rmdAmount ?? 0,
-          rmdReduction: (off?.rmdAmount ?? 0) - y.rmdAmount,
+          rmdOff: off.rmdAmount,
+          rmdReduction: off.rmdAmount - y.rmdAmount,
           irmaaWith: y.irmaaCost,
-          irmaaOff: off?.irmaaCost ?? 0,
-          cumulativeTaxWith: cumWith,
-          cumulativeTaxWithout: cumOff,
+          irmaaOff: off.irmaaCost,
+          valueWith: valueWith[i]!,
+          valueWithout: valueOff[i]!,
         };
       });
-
       return {
         mode: "explicit" as const,
         result: {

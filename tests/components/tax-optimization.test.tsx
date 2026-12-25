@@ -119,7 +119,7 @@ describe("IrmaaCliffAlert", () => {
 });
 
 describe("RothExplorer", () => {
-  it("names the Bracket Ceiling with the lowest lifetime tax", () => {
+  it("names the Bracket Ceiling with the most after-tax value", () => {
     setQuery(ROTH, {
       mode: "optimize",
       result: {
@@ -129,7 +129,7 @@ describe("RothExplorer", () => {
       },
     });
     render(<RothExplorer selection={{}} conversionsOn />);
-    expect(screen.getByText(/Lowest lifetime tax/i)).toBeInTheDocument();
+    expect(screen.getByText(/Most after-tax value/i)).toBeInTheDocument();
     expect(screen.getByText(/Bracket Ceiling at 24%/)).toBeInTheDocument();
     expect(
       screen.getByText(/Roth conversions move with it/),
@@ -157,7 +157,7 @@ describe("RothExplorer", () => {
         candidates: [
           {
             target: 0.22,
-            netCost: 1,
+            afterTaxValue: 1,
             lifetimeTax: 1,
             traditionalEnd: 0,
             shortfallScore: 5,
@@ -182,7 +182,7 @@ describe("RothExplorer", () => {
         candidates: [
           {
             target: 0.24,
-            netCost: 500000,
+            afterTaxValue: 700000,
             lifetimeTax: 300000,
             traditionalEnd: 900000,
             shortfallScore: 0,
@@ -190,7 +190,7 @@ describe("RothExplorer", () => {
           },
           {
             target: 0.22,
-            netCost: 520000,
+            afterTaxValue: 680000,
             lifetimeTax: 280000,
             traditionalEnd: 1090000,
             shortfallScore: 0,
@@ -198,7 +198,7 @@ describe("RothExplorer", () => {
           },
           {
             target: 0.32,
-            netCost: 700000,
+            afterTaxValue: 500000,
             lifetimeTax: 500000,
             traditionalEnd: 100000,
             shortfallScore: 0,

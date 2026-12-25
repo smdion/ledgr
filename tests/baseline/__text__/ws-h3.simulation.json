@@ -8095,7 +8095,7 @@
        ],
        "spendingSource": "budget",
        "warnings": [
-        "HSA contributions over the IRS limit (Cameron) — $11.17 overflow → brokerage"
+        "HSA contributions over the IRS limit (Cameron) — $1.4 overflow → brokerage"
        ]
       },
       {
@@ -8199,7 +8199,7 @@
        ],
        "spendingSource": "budget",
        "warnings": [
-        "HSA contributions over the IRS limit (Cameron) — $21.47 overflow → brokerage"
+        "HSA contributions over the IRS limit (Cameron) — $1.44 overflow → brokerage"
        ]
       },
       {
@@ -8303,7 +8303,7 @@
        ],
        "spendingSource": "budget",
        "warnings": [
-        "HSA contributions over the IRS limit (Cameron) — $32.28 overflow → brokerage"
+        "HSA contributions over the IRS limit (Cameron) — $1.48 overflow → brokerage"
        ]
       },
       {
@@ -16175,7 +16175,7 @@
       ],
       "spendingSource": "budget",
       "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $11.17 overflow → brokerage"
+       "HSA contributions over the IRS limit (Cameron) — $1.4 overflow → brokerage"
       ]
      },
      {
@@ -16279,7 +16279,7 @@
       ],
       "spendingSource": "budget",
       "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $21.47 overflow → brokerage"
+       "HSA contributions over the IRS limit (Cameron) — $1.44 overflow → brokerage"
       ]
      },
      {
@@ -16383,7 +16383,7 @@
       ],
       "spendingSource": "budget",
       "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $32.28 overflow → brokerage"
+       "HSA contributions over the IRS limit (Cameron) — $1.48 overflow → brokerage"
       ]
      },
      {
@@ -16487,7 +16487,7 @@
       ],
       "spendingSource": "budget",
       "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $43.62 overflow → brokerage"
+       "HSA contributions over the IRS limit (Cameron) — $1.53 overflow → brokerage"
       ]
      },
      {
@@ -16591,7 +16591,7 @@
       ],
       "spendingSource": "budget",
       "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $55.5 overflow → brokerage"
+       "HSA contributions over the IRS limit (Cameron) — $1.57 overflow → brokerage"
       ]
      },
      {
@@ -16695,7 +16695,7 @@
       ],
       "spendingSource": "budget",
       "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $67.96 overflow → brokerage"
+       "HSA contributions over the IRS limit (Cameron) — $1.62 overflow → brokerage"
       ]
      },
      {
@@ -16799,7 +16799,7 @@
       ],
       "spendingSource": "budget",
       "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $81 overflow → brokerage"
+       "HSA contributions over the IRS limit (Cameron) — $1.67 overflow → brokerage"
       ]
      },
      {
@@ -16903,7 +16903,7 @@
       ],
       "spendingSource": "budget",
       "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $94.66 overflow → brokerage"
+       "HSA contributions over the IRS limit (Cameron) — $1.72 overflow → brokerage"
       ]
      },
      {

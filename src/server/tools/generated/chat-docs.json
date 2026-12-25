@@ -830,10 +830,10 @@
         "id": "LIM-27",
         "section": "Limits",
         "computes": "Each year's own stored limits, grown into future years, and room left",
-        "authority": "Ledgr's own rule: IRC § 402(g)(4), § 415(d) index by CPI. Only a limit the registry marks indexed grows.",
+        "authority": "Ledgr's own rule: a year reads the newest stored limits at or before it (TAX-23's picker), grown from that year by the IRS limit growth setting, else the plan's inflation, held to 0–10%; IRC § 402(g)(4), § 415(d) index by CPI. Only a limit the registry marks indexed grows.",
         "status": "Ledgr's own rule",
         "tests": "16 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "Flat within a trial. Money over a year's limit overflows to brokerage. A dollar row that grows with the limits follows its own limit's path: limit(year) ÷ limit(as-of year). A row whose type has no IRS limit, or whose limit isn't stored, grows at the rate from the as-of year. An Auto Maximize row takes its room each year after year 0, catch-ups included. The room is what the cap pass lets its person still put in the limit group, less their other rows' money there. The year's employer money that counts toward the limit is in it. Rows sharing one room split it by their year-0 money, and the flag beats percent of pay. One cap pass sizes the rooms, with each maximize row at its person's room. So a family HSA's shared limit counts once beside each spouse's own catch-up. A joint row's room is what the owned rows leave, and an IRA's pay bound reads the maximized pre-tax rows. Each row stays within its own person's room. The cap pass's cut of a maximize row never overflows. What a row can't take past its own person's room goes to its peers by weight. The room pass cuts a key's rows evenly, not by weight. So with a pre-tax and a Roth maximize row in one limit, an IRA's pay bound can read another pre-tax mix than the year's. A row the user set on that IRA can then be cut, and the cut overflows. A row whose limit the pass can't size keeps its own money. A split year's work months take the room × the work share, a gap year's Portfolio cut scales it. A year with no one at work saves nothing. A continuing Portfolio row reports its room in the retired months. There no pay bounds an IRA row (IRC § 219(b)(1)(B)), so a continuing IRA row can report room the year's compensation doesn't allow. Year 0 keeps the row's stored amount, which the Contributions page set to this year's room. That page fills each maximize row from what the others leave, not by year-0 money. So two maximize rows can move between year 0 and year 1. A percent-of-contribution match stays at its configured size while a maximize row grows. For a type whose match counts toward the limit (HSA), the room is then overstated by the match on the extra money. The pages' caps for this year and, Jan 1 to Apr 15, last year read the same, past the newest stored year too; the Paycheck page and job net pay included. A year picked on the Paycheck page caps at its own stored limits. A Retirement profile pinned to an earlier tax year grows the Projection's year-0 caps from the pinned year's limits; the pages read the as-of year's"
+        "gaps": "Flat within a trial: in a Simulation, limits grow at the plan's inflation rate, not the trial's price path. The pages' caps read the active Retirement Profile's inflation. Money over a year's limit overflows to brokerage. A dollar row that grows with the limits follows its own limit's path: limit(year) ÷ limit(as-of year). A row whose type has no IRS limit, or whose limit isn't stored, grows at the rate from the as-of year. An Auto Maximize row takes its room each year after year 0, catch-ups included. The room is what the cap pass lets its person still put in the limit group, less their other rows' money there. The year's employer money that counts toward the limit is in it. Rows sharing one room split it by their year-0 money, and the flag beats percent of pay. One cap pass sizes the rooms, with each maximize row at its person's room. So a family HSA's shared limit counts once beside each spouse's own catch-up. A joint row's room is what the owned rows leave, and an IRA's pay bound reads the maximized pre-tax rows. Each row stays within its own person's room. The cap pass's cut of a maximize row never overflows. What a row can't take past its own person's room goes to its peers by weight. The room pass cuts a key's rows evenly, not by weight. So with a pre-tax and a Roth maximize row in one limit, an IRA's pay bound can read another pre-tax mix than the year's. A row the user set on that IRA can then be cut, and the cut overflows. A row whose limit the pass can't size keeps its own money. A split year's work months take the room × the work share, a gap year's Portfolio cut scales it. A year with no one at work saves nothing. A continuing Portfolio row reports its room in the retired months. There no pay bounds an IRA row (IRC § 219(b)(1)(B)), so a continuing IRA row can report room the year's compensation doesn't allow. Year 0 keeps the row's stored amount, which the Contributions page set to this year's room. That page fills each maximize row from what the others leave, not by year-0 money. So two maximize rows can move between year 0 and year 1. A percent-of-contribution match stays at its configured size while a maximize row grows. For a type whose match counts toward the limit (HSA), the room is then overstated by the match on the extra money. The pages' caps for this year and, Jan 1 to Apr 15, last year read the same, past the newest stored year too; the Paycheck page and job net pay included. A year picked on the Paycheck page caps at its own stored limits. A Retirement profile pinned to an earlier tax year grows the Projection's year-0 caps from the pinned year's limits; the pages read the as-of year's"
       },
       {
         "id": "LIM-28",
@@ -955,20 +955,20 @@
       {
         "id": "RET-12",
         "section": "Retirement rules",
-        "computes": "Best Roth bracket target across a whole Projection",
-        "authority": "Ledgr's own rule",
+        "computes": "Best Roth bracket target across a whole Projection: the one leaving the most after-tax value in today's dollars",
+        "authority": "Ledgr's own rule: each retirement year's spending, less an IRMAA surcharge paid inside the budget, plus the retirement money left, as if sold at the plan's end, each divided by its year's price level. The sale is a liquidation frame (22% on Traditional and HSA money, 15% on a brokerage's gain, Roth whole), not an inheritance. A conversion moves only the date the tax is paid, so at equal rates it leaves the same value",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "An exact cost tie keeps the current target, so no move is recommended. The candidates are the rates of every stored tax year the plan reads, and the current target"
+        "tests": "6 test cases worked out by hand pass.",
+        "gaps": "Values within $50 tie, and a tie keeps the current target, so no move is recommended. The candidates are the rates of every stored tax year the plan reads, and the current target. HSA money left is taxed at 22%, as the engine prices every HSA draw (none counted as medical). An heir's step-up (IRC § 1014) would leave a brokerage's gain untaxed; the frame doesn't model it"
       },
       {
         "id": "RET-13",
         "section": "Retirement rules",
-        "computes": "Conversion what-if",
-        "authority": "Ledgr's own rule",
+        "computes": "Conversion what-if: the break-even is the first year the conversion plan's after-tax value through that year passes the no-conversion run's by more than $50",
+        "authority": "Ledgr's own rule (RET-12's value, cut off at each year)",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "tests": "2 test cases worked out by hand pass.",
+        "gaps": "The lifetime tax shown beside it sums each year's tax in its own dollars"
       },
       {
         "id": "RET-14",
@@ -1495,7 +1495,7 @@
       {
         "id": "ENG-38",
         "section": "Engine",
-        "computes": "Defaults: withdrawal rate 4%, return 7%, inflation 3%, limit growth 2%, contribution rate (with no pay only; pay and no contributions is 0%)",
+        "computes": "Defaults: withdrawal rate 4%, return 7%, inflation 3%, contribution rate (with no pay only; pay and no contributions is 0%)",
         "authority": "Ledgr's own rule. Bengen 1994's 4% holds for 30 years, 50-75% stocks, his data; the default makes no safety claim",
         "status": "Ledgr's own rule",
         "tests": "No test holds it.",
@@ -3449,13 +3449,13 @@
       "text": [
         "- 159 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 80 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 453 pass and 10 are known to fail today."
+        "- 82 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 461 pass and 10 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 123 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 121 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

@@ -164,9 +164,10 @@ describe("answer key: each year on its own tax year", () => {
   });
 
   /**
-   * Worksheet H1: Single, 26, a 401(k) at 6% of 58,000; limit growth 2%.
-   * The 401(k) slot's IRS limit: 2026 24,500 (Notice 2025-67), 2027
-   * 25,500 (Notice 2026-66), 2028 25,500 × 1.02 = 26,010.
+   * Worksheet H1: Single, 26, a 401(k) at 6% of 58,000; no limit growth set,
+   * so limits grow at the plan's 3% inflation. The 401(k) slot's IRS limit:
+   * 2026 24,500 (Notice 2025-67), 2027 25,500 (Notice 2026-66), 2028
+   * 25,500 × 1.03 = 26,265.
    */
   describe("tyr/WS1-limits [LIM-27]", () => {
     const row = projectionOf(householdNamed(REVIEWED_HOUSEHOLDS, "ws-h1"));
@@ -186,7 +187,7 @@ describe("answer key: each year on its own tax year", () => {
           y2027: await limitIn(2027),
           y2028: await limitIn(2028),
         },
-        { y2026: 24_500, y2027: 25_500, y2028: 26_010 },
+        { y2026: 24_500, y2027: 25_500, y2028: 26_265 },
       );
     });
   });

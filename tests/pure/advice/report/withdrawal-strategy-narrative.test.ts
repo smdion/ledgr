@@ -217,7 +217,7 @@ describe("buildWithdrawalStrategyNarrative", () => {
       candidates: [
         {
           target: 0.12,
-          netCost: 3000,
+          afterTaxValue: 7000,
           shortfallScore: 0,
           depleted: false,
           lifetimeTax: 0,
@@ -225,7 +225,7 @@ describe("buildWithdrawalStrategyNarrative", () => {
         },
         {
           target: 0.22,
-          netCost: 5000,
+          afterTaxValue: 5000,
           shortfallScore: 0,
           depleted: false,
           lifetimeTax: 0,
@@ -238,8 +238,9 @@ describe("buildWithdrawalStrategyNarrative", () => {
       noopDeflate,
       bracketOptimizerResult,
     );
-    expect(section.narrative).toMatch(/12% scores as the lower-cost choice/);
-    expect(section.narrative).toMatch(/\$2,000\.00 less/);
+    expect(section.narrative).toMatch(
+      /12% leaves about \$2,000\.00 more after-tax value/,
+    );
     expect(section.narrative).not.toMatch(/avoids paying a higher rate today/i);
   });
 
