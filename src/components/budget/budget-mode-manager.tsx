@@ -34,6 +34,7 @@ function RemoveColumnButton({
         if (
           await confirm(
             `Remove the "${label}" column? All its amounts will be deleted.`,
+            "Remove column",
           )
         ) {
           onRemove();

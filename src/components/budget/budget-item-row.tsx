@@ -118,7 +118,10 @@ function ItemEditActions({
           tone="link"
           onClick={async () => {
             if (
-              await confirm(`Convert "${item.subcategory}" to a sinking fund?`)
+              await confirm(
+                `Convert "${item.subcategory}" to a sinking fund?`,
+                "Convert to sinking fund",
+              )
             ) {
               onConvertToGoal(item.id, item.subcategory);
             }
@@ -132,7 +135,7 @@ function ItemEditActions({
         variant="danger-ghost"
         size="xs"
         onClick={async () => {
-          if (await confirm(`Delete "${item.subcategory}"?`)) {
+          if (await confirm(`Delete "${item.subcategory}"?`, "Delete item")) {
             onDeleteItem(item.id);
           }
         }}
