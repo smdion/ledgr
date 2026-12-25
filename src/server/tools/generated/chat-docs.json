@@ -1220,7 +1220,7 @@
         "authority": "Arithmetic",
         "status": "Arithmetic",
         "tests": "3 test cases worked out by hand pass.",
-        "gaps": "none known"
+        "gaps": "A year's contributions earn the whole year's return, and a retirement year's draw leaves before it, not mid-year. So savings read high and draws cost a little more than mid-year timing would. Disclosed in the plan's exclusions"
       },
       {
         "id": "ENG-08",
@@ -2828,9 +2828,14 @@
         "affects": "Married filing separately"
       },
       {
-        "rule": "Pension, annuity, rental and part-time income; yearly dividends and interest in modified adjusted gross income",
-        "authority": "IRC §§ 61, 86, 1411",
+        "rule": "Pension, annuity, rental and part-time income",
+        "authority": "IRC §§ 61, 86",
         "affects": "Many retirees"
+      },
+      {
+        "rule": "Yearly brokerage dividends and interest: the tax on them, and their part of modified adjusted gross income for the ACA premium credit, IRMAA and the net investment income tax",
+        "authority": "IRC §§ 61, 36B(d)(2)(B), 1411; 42 USC § 1395r(i)",
+        "affects": "Households with taxable brokerage money: the balance reads high"
       },
       {
         "rule": "Social Security earnings test",
@@ -2838,9 +2843,19 @@
         "affects": "Claimers working before full retirement age"
       },
       {
-        "rule": "Survivor step-up at a first death",
-        "authority": "42 USC § 402(e)",
-        "affects": "Every couple"
+        "rule": "Survivor step-up at a first death, and the survivor's single filing status after it",
+        "authority": "42 USC § 402(e); IRC § 1(c)",
+        "affects": "Every couple; the survivor's tax on the same income runs higher"
+      },
+      {
+        "rule": "Qualified medical draws from an HSA: every draw is taxed as non-medical (RET-23)",
+        "authority": "IRC § 223(f)(1)",
+        "affects": "HSA owners with medical costs in retirement"
+      },
+      {
+        "rule": "457(b), SIMPLE IRA and SEP IRA limits",
+        "authority": "IRC §§ 457(b)(2), 457(e)(15), 408(p), 408(k)",
+        "affects": "Government and small-employer savers"
       },
       {
         "rule": "Medicare Part B and D base premiums",
@@ -3447,7 +3462,7 @@
     {
       "heading": "What is left out",
       "text": [
-        "- Ledgr does not apply 18 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
+        "- Ledgr does not apply 21 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
         "- Each calculation lists its known gaps. When the chat is on, ask it how a figure is worked out to see them and how that figure is tested."
       ]
     },
