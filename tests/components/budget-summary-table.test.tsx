@@ -1,9 +1,10 @@
 /**
- * Smoke test for the Budget page's summary table (v0.10.4 commit 5b,
- * before 8 gives its rows a keyboard path): one column per budget mode,
- * the paycheck rows, a subtotal that expands to its lines, and a mode's
- * header that makes it active. The table writes nothing itself: the
- * header's click is the page's budget-column setting.
+ * Smoke test for the Budget page's summary table: one column per budget
+ * mode, the paycheck and spending rows, Savings with its sinking funds and
+ * over-capacity warning, the Blended column of a weighted budget, a subtotal
+ * that expands to its lines, and a mode's header that makes it active. The
+ * table writes nothing itself: the header's click is the page's
+ * budget-column setting.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
@@ -31,7 +32,10 @@ const payroll: PayrollBreakdown = {
   budgetNote: "",
 };
 
-function mount(onSetActiveColumn = vi.fn()) {
+function mount(
+  onSetActiveColumn = vi.fn(),
+  options: { columnMonths?: number[] | null; sinking?: number } = {},
+) {
   render(
     <TooltipProvider>
       <BudgetSummaryTable
@@ -47,12 +51,30 @@ function mount(onSetActiveColumn = vi.fn()) {
           { totalMonthly: 4100, essentialTotal: 3600, discretionaryTotal: 500 },
         ]}
         payrollBreakdowns={[payroll, payroll]}
-        columnMonths={null}
-        sinkingFunds={[{ id: 1, name: "New roof", monthlyContribution: 150 }]}
+        columnMonths={options.columnMonths ?? null}
+        sinkingFunds={[
+          {
+            id: 1,
+            name: "New roof",
+            monthlyContribution: options.sinking ?? 150,
+          },
+        ]}
       />
     </TooltipProvider>,
   );
   return onSetActiveColumn;
+}
+
+/** The table row whose first cell starts with `name` (a help tip adds "?"):
+ *  the name, then each figure cell's text. */
+function rowCells(name: string): string[] {
+  const table = screen.getByRole("table");
+  const row = within(table)
+    .getAllByRole("row")
+    .find((tr) => tr.querySelector("td")?.textContent?.startsWith(name));
+  if (!row) throw new Error(`no row ${name}`);
+  const figures = Array.from(row.querySelectorAll("td")).slice(1);
+  return [name, ...figures.map((td) => td.textContent)];
 }
 
 describe("BudgetSummaryTable", () => {
@@ -84,13 +106,98 @@ describe("BudgetSummaryTable", () => {
     "%j on a row's toggle expands it, as a click does",
     (key) => {
       mount();
-      const toggle = screen.getByRole("button", { name: "Pre-Tax Deductions" });
+      const table = screen.getByRole("table");
+      const toggle = within(table).getByRole("button", {
+        name: "Pre-Tax Deductions",
+      });
       expect(toggle).toHaveAttribute("aria-expanded", "false");
       pressKey(toggle, key);
-      expect(screen.getByText("401k")).toBeTruthy();
+      expect(within(table).getByText("401k")).toBeTruthy();
       expect(toggle).toHaveAttribute("aria-expanded", "true");
     },
   );
+
+  it("shows each column's savings and the subtotal rows", () => {
+    mount();
+    expect(rowCells("Essential")).toEqual([
+      "Essential",
+      "−$3,900.00",
+      "−$3,600.00",
+    ]);
+    expect(rowCells("Discretionary")).toEqual([
+      "Discretionary",
+      "−$1,300.00",
+      "−$500.00",
+    ]);
+    expect(rowCells("Take-Home Pay")).toEqual([
+      "Take-Home Pay",
+      "$6,361.50",
+      "$6,361.50",
+    ]);
+    expect(rowCells("Savings")).toEqual(["Savings", "$1,161.50", "$2,261.50"]);
+  });
+
+  it("opens Savings to its sinking funds and the unallocated rest", () => {
+    mount();
+    const table = screen.getByRole("table");
+    expect(within(table).queryByText("New roof")).toBeNull();
+    fireEvent.click(within(table).getByRole("button", { name: "Savings" }));
+    expect(rowCells("New roof")).toEqual(["New roof", "$150.00", "$150.00"]);
+    expect(rowCells("Unallocated")).toEqual([
+      "Unallocated",
+      "$1,011.50",
+      "$2,111.50",
+    ]);
+  });
+
+  it("warns on a column whose sinking funds pass its savings", () => {
+    mount(vi.fn(), { sinking: 1500 });
+    expect(rowCells("Savings")).toEqual([
+      "Savings",
+      "$1,161.50⚠ $338.50 over → fix in Savings",
+      "$2,261.50",
+    ]);
+  });
+
+  it("adds the Blended column for a weighted budget, warning only there", () => {
+    mount(vi.fn(), { columnMonths: [9, 3], sinking: 1500 });
+    const table = screen.getByRole("table");
+    const headers = within(table)
+      .getAllByRole("columnheader")
+      .map((th) => th.textContent);
+    expect(headers).toEqual(["", "Standard", "Lean", "Blended"]);
+    expect(rowCells("Gross Income")).toEqual([
+      "Gross Income",
+      "$9,000.00",
+      "$9,000.00",
+      "$9,000.00",
+    ]);
+    expect(rowCells("Essential")).toEqual([
+      "Essential",
+      "−$3,900.00",
+      "−$3,600.00",
+      "−$3,825.00",
+    ]);
+    expect(rowCells("Savings")).toEqual([
+      "Savings",
+      "$1,161.50",
+      "$2,261.50",
+      "$1,436.50⚠ $63.50 over",
+    ]);
+    fireEvent.click(within(table).getByRole("button", { name: "Savings" }));
+    expect(rowCells("New roof")).toEqual([
+      "New roof",
+      "$1,500.00",
+      "$1,500.00",
+      "$1,500.00",
+    ]);
+    expect(rowCells("Unallocated")).toEqual([
+      "Unallocated",
+      "-$338.50",
+      "$761.50",
+      "-$63.50",
+    ]);
+  });
 
   it("makes a mode active from its header", () => {
     const onSetActiveColumn = mount();
