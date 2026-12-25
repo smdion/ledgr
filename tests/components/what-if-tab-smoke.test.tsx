@@ -23,7 +23,12 @@ import {
   SK_ACTIVE_SALARY_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
 import { formatCurrency } from "@/lib/utils/format";
-import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
+import {
+  mutationCalledPaths,
+  mutationCalls,
+  resetTrpcMock,
+  setQuery,
+} from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -326,6 +331,28 @@ describe("WhatIfTab smoke", () => {
         taxYearOverride?: number;
       };
       expect(last.taxYearOverride).toBeUndefined();
+    } finally {
+      paycheckViews.mockImplementation(() => ({ views, isLoading: false }));
+    }
+  });
+
+  it("drafts, profile picks, a tax year and Reset sandbox call no save", () => {
+    paycheckViews.mockImplementation(() => ({
+      views,
+      isLoading: false,
+      rawData: { taxYear: 2026, defaultTaxYear: 2026, taxYears: [2027, 2026] },
+    }));
+    try {
+      renderTab();
+      draftEverything();
+      pick("Salary", 8);
+      pick("Contribution", 5);
+      pick("Budget", 2);
+      fireEvent.click(screen.getByRole("radio", { name: "2027" }));
+      fireEvent.click(screen.getByRole("button", { name: /reset sandbox/i }));
+
+      expect(salaryInput("Priya")).toHaveValue(118000);
+      expect(mutationCalledPaths()).toEqual([]);
     } finally {
       paycheckViews.mockImplementation(() => ({ views, isLoading: false }));
     }
