@@ -1,22 +1,25 @@
 /**
- * The one FundingBar (Dashboard's Contributions card, Paycheck's
- * snapshot): the 100% line is drawn beside a lone bar only on request.
+ * The one FundingBar (Dashboard's Contributions card, the Contributions
+ * page's snapshot): the 100% line is drawn beside a lone bar only on request.
  */
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import { FundingBar } from "@/components/paycheck/funding-bar";
+import { accountColor } from "@/lib/utils/colors";
 
 const markers = (c: HTMLElement) =>
   c.querySelectorAll('[title="100% IRS annual limit"]').length;
 
 describe("FundingBar", () => {
-  it("draws no 100% line beside a lone bar by default (Paycheck)", () => {
-    const { container } = render(<FundingBar pct={0.5} />);
+  it("draws no 100% line beside a lone bar by default (Contributions)", () => {
+    const { container } = render(<FundingBar pct={0.5} accountType="401k" />);
     expect(markers(container)).toBe(0);
   });
 
   it("draws the 100% line with limitMarker (Dashboard)", () => {
-    const { container } = render(<FundingBar pct={0.5} limitMarker />);
+    const { container } = render(
+      <FundingBar pct={0.5} accountType="401k" limitMarker />,
+    );
     expect(markers(container)).toBe(1);
     // The line is placed against the bar itself.
     expect(container.firstElementChild?.className).toBe(
@@ -25,7 +28,20 @@ describe("FundingBar", () => {
   });
 
   it("always draws it when the match is drawn beyond the limit", () => {
-    const { container } = render(<FundingBar pct={0.5} matchPercent={0.2} />);
+    const { container } = render(
+      <FundingBar pct={0.5} matchPercent={0.2} accountType="401k" />,
+    );
     expect(markers(container)).toBe(1);
+  });
+
+  it("fills in the account type's colour at any share up to the limit", () => {
+    for (const pct of [0.3, 0.6, 0.9, 1]) {
+      const { container, unmount } = render(
+        <FundingBar pct={pct} accountType="hsa" />,
+      );
+      const fill = container.querySelector("[style]");
+      expect(fill?.className).toContain(accountColor("hsa"));
+      unmount();
+    }
   });
 });
