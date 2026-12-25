@@ -7,11 +7,26 @@ import {
 
 const alex = { id: 1, name: "Alex" };
 const sam = { id: 2, name: "Sam" };
-const paid = (salary: number, bonus = 0) => ({ salary, bonus, recorded: true });
-const noRecord = { salary: 0, bonus: 0, recorded: false };
+const paid = (salary: number, bonus = 0, otherCash = 0) => ({
+  salary,
+  bonus,
+  otherCash,
+  earnings: [],
+  recorded: true,
+});
+const noRecord = { ...paid(0), recorded: false };
 
 describe("closingIncome", () => {
   const worked = () => true;
+  it("adds each person's cash other pay: 100,000 + 5,000 + 13,000", () => {
+    expect(
+      closingIncome(
+        [{ person: alex, income: paid(100000, 5000, 13000) }],
+        worked,
+      ).estimate,
+    ).toBe(118000);
+  });
+
   it("adds everyone's pay when all of it is known", () => {
     expect(
       closingIncome(

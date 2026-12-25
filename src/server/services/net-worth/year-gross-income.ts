@@ -5,11 +5,12 @@ import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { getAllPeople } from "@/server/data/people";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
-import { yearGrossIncome } from "@/lib/pure/investments/finalize-year";
+import { yearGrossIncome } from "@/lib/pure/household/year-income";
+import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 
 /** `year`'s gross income (`yearGrossIncome`): each person's historical_salaries row for the year,
- *  else (the as-of year only) their current job's pay on the active Salary Profile (`salaries`).
- *  `unpaid`: each counted job with no pay recorded. */
+ *  else (the as-of year only) their current job's pay on the active Salary Profile (`salaries`),
+ *  cash other pay included. `unpaid`: each counted job with no pay recorded. */
 export async function loadYearGross(
   db: DbOrTx,
   salaries: SalaryProfileActiveMap,
@@ -23,6 +24,7 @@ export async function loadYearGross(
     .where(eq(schema.historicalSalaries.year, year));
   const people = await getAllPeople(db);
   const jobs = await db.select().from(schema.jobs).orderBy(schema.jobs.id);
+  const earnings = await listPaycheckEarnings(db);
   const byPerson = new Map(rows.map((r) => [r.personId, r]));
   const income = yearGrossIncome(
     year,
@@ -32,6 +34,7 @@ export async function loadYearGross(
     byPerson,
     salaries,
     asOf,
+    earnings,
   );
   const unpaid = income.perPerson.flatMap(({ person, income: pay }) =>
     pay === null ? [findActiveJob(jobs, person.id, asOf)!] : [],

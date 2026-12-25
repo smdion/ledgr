@@ -12,15 +12,36 @@ import { cents } from "../../fixtures/answer-key";
 import { contributionRate } from "@/lib/pure/net-worth/contribution-rate";
 import { householdPaySoFar } from "@/lib/pure/net-worth/pay-so-far";
 import { payCalendarDayOf } from "@/lib/utils/date";
+import { yearGrossIncome } from "@/lib/pure/household/year-income";
+import { salaryEntry } from "../../helpers/salary-entry";
+
+/** A year's income with no other pay unless given (cash per check). */
+const yearIncome = (salary: number, bonus: number, cashPerCheck = 0) => ({
+  salary,
+  bonus,
+  otherCash: 0,
+  earnings: cashPerCheck
+    ? [
+        {
+          name: "Allowance",
+          amount: cashPerCheck,
+          isCash: true,
+          federalTaxable: true,
+          ficaTaxable: true,
+        },
+      ]
+    : [],
+  recorded: true,
+});
 
 /** One person's monthly job and its year's pay, priced through `day`. */
 const paySoFar = (
   job: { startDate: string; bonusMonth?: number },
-  income: { salary: number; bonus: number },
+  pay: { salary: number; bonus: number },
   day: string,
 ) =>
   householdPaySoFar(
-    [{ person: { id: 1 }, income }],
+    [{ person: { id: 1 }, income: yearIncome(pay.salary, pay.bonus) }],
     [
       {
         id: 1,
@@ -80,8 +101,8 @@ describe("answer key: contribution rate", () => {
     // recorded $0 year and no job, so no pay to time. 10,000 ÷ 62,500.
     const pay = householdPaySoFar(
       [
-        { person: { id: 1 }, income: { salary: 125_000, bonus: 0 } },
-        { person: { id: 2 }, income: { salary: 0, bonus: 0 } },
+        { person: { id: 1 }, income: yearIncome(125_000, 0) },
+        { person: { id: 2 }, income: yearIncome(0, 0) },
       ],
       [
         {
@@ -99,6 +120,68 @@ describe("answer key: contribution rate", () => {
     );
     cents(pay!, 62_500);
     cents(contributionRate({ paySoFar: pay }, 10_000)!, 0.16);
+  });
+
+  it("networth/H17:cash [HH-77] $500 of cash other pay a check counts in pay so far: $6,000 on $35,000 is 17.1%", () => {
+    // $78,000 paid biweekly from Friday January 2, 2026. By May 15, ten
+    // checks (Jan 2 to May 8): 78,000 × 10/26 + 10 × 500 = 35,000.
+    // 6,000 ÷ 35,000 = 0.1714 (the salary alone, 30,000, read 20.0%).
+    const pay = householdPaySoFar(
+      [{ person: { id: 1 }, income: yearIncome(78_000, 0, 500) }],
+      [
+        {
+          id: 1,
+          personId: 1,
+          payPeriod: "biweekly",
+          anchorPayDate: "2026-01-02",
+          startDate: "2020-01-01",
+          endDate: null,
+          bonusMonth: null,
+          bonusDayOfMonth: null,
+        },
+      ],
+      payCalendarDayOf("2026-05-15"),
+    );
+    cents(pay!, 35_000);
+    cents(contributionRate({ paySoFar: pay }, 6_000)!, 6_000 / 35_000);
+  });
+
+  it("networth/PAY26-F [PAY-26] the year's gross income with no typed income adds the cash other pay: $91,000", () => {
+    // The same job: 78,000 + 26 × 500 = 91,000 is the figure a finalize
+    // with no typed income stores.
+    const job = {
+      id: 1,
+      personId: 1,
+      startDate: "2020-01-01",
+      endDate: null,
+      isSpeculative: false,
+    };
+    const entry = salaryEntry({
+      salary: 78_000,
+      anchorPayDate: "2026-01-02",
+      otherEarnings: { "1": 500 },
+    });
+    const rows = [
+      {
+        id: 1,
+        jobId: 1,
+        earningName: "Allowance",
+        isCash: true,
+        federalTaxable: true,
+        ficaTaxable: true,
+      },
+    ];
+    const gross = yearGrossIncome(
+      2026,
+      2026,
+      [{ id: 1 }],
+      [job],
+      new Map(),
+      new Map([[1, entry]]),
+      new Date(2026, 4, 15),
+      rows,
+    );
+    cents(gross.grossIncome, 91_000);
   });
 
   it("networth/H17:past [HH-77] a finished year, $20,000 in on $125,000 is 16.0%", () => {
