@@ -1,7 +1,8 @@
 "use client";
 
 /** Debug settings tab providing diagnostics mode toggle, data freshness date overrides, and a danger-zone full data reset. */
-import { useId, useState } from "react";
+import { useState } from "react";
+import { TriangleAlert } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import {
   usePersistedToggle,
@@ -13,6 +14,10 @@ import {
   SK_SETTINGS_DEBUG_SECTION,
 } from "@/lib/constants/settings-keys";
 import { Button } from "@/components/ui/button";
+import { Tabs } from "@/components/ui/tabs";
+import { Toggle } from "@/components/ui/toggle";
+import { FormError } from "@/components/ui/form-error";
+import { FormField, FormInput } from "@/components/forms";
 import { STATUS_COLORS } from "@/lib/utils/colors";
 import { formatDate } from "@/lib/utils/format";
 import { DATA_RESET_WARNING } from "@/lib/config/display-labels/data-reset";
@@ -40,24 +45,24 @@ export function DebugSettings() {
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-[200px_1fr]">
-      <nav className="flex gap-1 overflow-x-auto md:flex-col">
-        {DEBUG_SECTIONS.map((s) => (
-          <button
-            key={s.key}
-            onClick={() => setSection(s.key)}
-            className={`rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors ${
-              section === s.key
-                ? s.key === "danger"
-                  ? "bg-red-600 text-white"
-                  : "bg-blue-600 text-white"
-                : s.key === "danger"
-                  ? `${STATUS_COLORS.red.text} hover:bg-red-50`
-                  : "text-secondary hover:bg-surface-elevated"
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      <nav>
+        <Tabs
+          look="side"
+          value={section}
+          onChange={setSection}
+          tabs={DEBUG_SECTIONS.map((s) => ({
+            value: s.key,
+            label:
+              s.key === "danger" ? (
+                <>
+                  <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5" />
+                  {s.label}
+                </>
+              ) : (
+                s.label
+              ),
+          }))}
+        />
       </nav>
 
       <div>
@@ -79,29 +84,31 @@ export function DebugSettings() {
 
 function DiagnosticsSection() {
   const admin = isAdmin(useUser());
-  const [diagMode, setDiagMode] = usePersistedToggle(SK_DIAG_MODE, false);
+  const [diagnosticsMode, setDiagnosticsMode] = usePersistedToggle(
+    SK_DIAG_MODE,
+    false,
+  );
 
   return (
     <div>
       <h3 className="text-primary mb-3 text-sm font-medium">Diagnostics</h3>
-      <label className="flex cursor-pointer items-center gap-3">
-        <input
-          type="checkbox"
-          checked={diagMode}
-          onChange={(e) => setDiagMode(e.target.checked)}
-          disabled={!admin}
-          className="border-strong h-4 w-4 rounded text-blue-600 focus:ring-blue-500"
-        />
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <span className="text-secondary text-sm font-medium">
+          <div className="text-secondary text-sm font-medium">
             Diagnostics mode
-          </span>
+          </div>
           <p className="text-muted text-xs">
             Show diagnostic tooltips and debug data on projection tables
             (withdrawal routing, Simulation proof notes, etc.)
           </p>
         </div>
-      </label>
+        <Toggle
+          isChecked={diagnosticsMode}
+          onChange={setDiagnosticsMode}
+          disabled={!admin}
+          ariaLabel="Diagnostics mode"
+        />
+      </div>
     </div>
   );
 }
@@ -115,9 +122,8 @@ function DataFreshnessSection() {
   });
 
   const [balanceDate, setBalanceDate] = useState("");
-  const [perfDate, setPerfDate] = useState("");
+  const [performanceDate, setPerformanceDate] = useState("");
   const [basisDate, setBasisDate] = useState("");
-  const id = useId();
 
   const fields = [
     {
@@ -126,15 +132,13 @@ function DataFreshnessSection() {
       current: data?.balanceDate ?? null,
       value: balanceDate,
       set: setBalanceDate,
-      hint: "Moves the latest portfolio snapshot's date.",
     },
     {
       key: "performance",
       label: "Performance last updated",
       current: data?.performanceDate ?? null,
-      value: perfDate,
-      set: setPerfDate,
-      hint: "Stored as an app setting.",
+      value: performanceDate,
+      set: setPerformanceDate,
     },
     {
       key: "basis",
@@ -142,11 +146,10 @@ function DataFreshnessSection() {
       current: data?.basisDate ?? null,
       value: basisDate,
       set: setBasisDate,
-      hint: "Stored as an app setting.",
     },
   ];
 
-  const anyDraft = !!(balanceDate || perfDate || basisDate);
+  const anyDraft = !!(balanceDate || performanceDate || basisDate);
 
   return (
     <div>
@@ -160,29 +163,19 @@ function DataFreshnessSection() {
       </p>
       <div className="max-w-sm space-y-3">
         {fields.map((f) => (
-          <div key={f.label}>
-            <label
-              htmlFor={`${id}-${f.key}`}
-              className="text-muted mb-1 block text-xs font-medium"
-            >
-              {f.label}
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                id={`${id}-${f.key}`}
-                type="date"
-                value={f.value}
-                onChange={(e) => f.set(e.target.value)}
-                className="border-strong block w-full rounded border px-2 py-1.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              />
-              <span className="text-caption text-faint whitespace-nowrap">
-                {/* Same formatDate the sidebar tooltip uses, so the two
-                    views never disagree on the day. */}
-                Current:{" "}
-                {f.current ? formatDate(toDateInputValue(f.current)) : "—"}
-              </span>
-            </div>
-          </div>
+          <FormField
+            key={f.key}
+            label={f.label}
+            // Same formatDate the sidebar tooltip uses, so the two views
+            // never disagree on the day.
+            help={`Current: ${f.current ? formatDate(toDateInputValue(f.current)) : "—"}`}
+          >
+            <FormInput
+              type="date"
+              value={f.value}
+              onChange={(e) => f.set(e.target.value)}
+            />
+          </FormField>
         ))}
         <Button
           variant="primary"
@@ -191,11 +184,11 @@ function DataFreshnessSection() {
             if (!anyDraft) return;
             updateMut.mutate({
               ...(balanceDate ? { balanceDate } : {}),
-              ...(perfDate ? { performanceDate: perfDate } : {}),
+              ...(performanceDate ? { performanceDate } : {}),
               ...(basisDate ? { basisDate } : {}),
             });
             setBalanceDate("");
-            setPerfDate("");
+            setPerformanceDate("");
             setBasisDate("");
           }}
           disabled={!anyDraft || updateMut.isPending || !admin}
@@ -207,11 +200,7 @@ function DataFreshnessSection() {
             Dates updated.
           </p>
         )}
-        {updateMut.isError && (
-          <p className={`text-xs ${STATUS_COLORS.red.text}`}>
-            {updateMut.error.message}
-          </p>
-        )}
+        <FormError error={updateMut.error} />
       </div>
     </div>
   );
@@ -241,13 +230,12 @@ function DangerZoneSection() {
           <p className="text-muted text-xs">
             Type <span className="font-mono font-bold">delete</span> to confirm:
           </p>
-          <input
+          <FormInput
             aria-label="Type delete to confirm"
             type="text"
             value={resetText}
             onChange={(e) => setResetText(e.target.value)}
             placeholder="delete"
-            className="bg-surface-primary w-full rounded border border-red-300 px-2 py-1.5 text-sm focus:ring-1 focus:ring-red-400 focus:outline-none"
             autoFocus
           />
           <div className="flex gap-2">
@@ -270,11 +258,7 @@ function DangerZoneSection() {
               Cancel
             </Button>
           </div>
-          {resetMut.error && (
-            <p className={`text-xs ${STATUS_COLORS.red.text}`}>
-              {resetMut.error.message}
-            </p>
-          )}
+          <FormError error={resetMut.error} />
         </div>
       ) : (
         <Button variant="danger" size="xs" onClick={() => setShowReset(true)}>

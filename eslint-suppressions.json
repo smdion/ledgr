@@ -2511,17 +2511,6 @@
       "count": 1
     }
   },
-  "src/components/settings/debug.tsx": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
-    "ratchet/no-raw-input": {
-      "count": 3
-    }
-  },
   "src/components/settings/fpl-by-household.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 5
@@ -2595,17 +2584,7 @@
       "count": 6
     },
     "ratchet/no-raw-button": {
-      "count": 15
-    }
-  },
-  "src/components/settings/integrations/connection-card.tsx": {
-    "ratchet/no-raw-input": {
-      "count": 1
-    }
-  },
-  "src/components/settings/integrations/drift-banner.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
+      "count": 14
     }
   },
   "src/components/settings/integrations/portfolio-mapping-lists.tsx": {
@@ -2615,13 +2594,13 @@
   },
   "src/components/settings/integrations/portfolio-section.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/settings/integrations/savings-section.tsx": {

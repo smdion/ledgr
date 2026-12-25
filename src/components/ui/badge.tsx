@@ -56,6 +56,9 @@ type BadgeProps = {
   /** Native tooltip (hover title). */
   title?: string;
   className?: string;
+  /** Makes the badge a button: a chip that changes its own value. */
+  onClick?: () => void;
+  disabled?: boolean;
 };
 
 export function Badge({
@@ -67,6 +70,8 @@ export function Badge({
   subtle = false,
   title,
   className = "",
+  onClick,
+  disabled,
 }: BadgeProps) {
   const tone = subtle ? SUBTLE[color] : FILL[color];
   const box = subtle
@@ -74,11 +79,21 @@ export function Badge({
     : `${SIZE[size]} ${shape === "pill" ? "rounded-full" : "rounded"}`;
   const casing =
     textCase === "upper" ? "uppercase tracking-wide" : "normal-case";
+  const classes = `inline-flex items-center font-semibold ${casing} ${box} ${tone} ${className}`;
+  if (onClick)
+    return (
+      <button
+        type="button"
+        title={title}
+        onClick={onClick}
+        disabled={disabled}
+        className={`${classes} hover:opacity-80 disabled:opacity-50`}
+      >
+        {children}
+      </button>
+    );
   return (
-    <span
-      title={title}
-      className={`inline-flex items-center font-semibold ${casing} ${box} ${tone} ${className}`}
-    >
+    <span title={title} className={classes}>
       {children}
     </span>
   );
