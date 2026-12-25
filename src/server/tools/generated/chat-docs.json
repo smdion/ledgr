@@ -2341,7 +2341,7 @@
       {
         "id": "HH-28",
         "section": "Household math",
-        "computes": "Budget page figures worked out in the browser",
+        "computes": "Budget page figures worked out in the browser: the summary's rows, savings and unallocated rest per column, and a weighted budget's blended month",
         "authority": "Ledgr's own rule (reads LIM-19)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",

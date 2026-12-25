@@ -6,6 +6,10 @@ import { DEDUCTION_PRESETS } from "@/lib/config/paycheck-presets";
 import { FormInput, FormSelect } from "@/components/forms";
 import { Button } from "@/components/ui/button";
 
+/** A paycheck add form's box: a recessed panel under the section it adds to. */
+export const ADD_FORM_BOX =
+  "border-default bg-surface-sunken space-y-2 rounded-lg border p-3";
+
 export function AddDeductionForm({
   jobId,
   isPretax,
@@ -37,11 +41,8 @@ export function AddDeductionForm({
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm"
-    >
-      <p className="text-xs font-medium text-blue-700 uppercase">
+    <form onSubmit={handleSubmit} className={`${ADD_FORM_BOX} text-sm`}>
+      <p className="text-muted text-xs font-medium uppercase">
         New {isPretax ? "Pre-Tax" : "Post-Tax"} Deduction
       </p>
       <div className="flex gap-2">
