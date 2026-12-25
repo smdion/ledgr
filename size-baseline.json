@@ -5,7 +5,7 @@
     "src/app/(dashboard)/brokerage/brokerage-figures.ts": 74,
     "src/app/(dashboard)/brokerage/brokerage-funding.tsx": 291,
     "src/app/(dashboard)/brokerage/brokerage-goal-status.tsx": 62,
-    "src/app/(dashboard)/brokerage/brokerage-sections.tsx": 226,
+    "src/app/(dashboard)/brokerage/brokerage-sections.tsx": 221,
     "src/app/(dashboard)/brokerage/brokerage-year-table-head.tsx": 36,
     "src/app/(dashboard)/brokerage/brokerage-year-table.tsx": 285,
     "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 119,
@@ -36,7 +36,6 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": 97,
     "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 131,
-    "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 29,
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 318,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
     "src/app/(dashboard)/tools/tools-content.tsx": 489,
@@ -727,7 +726,7 @@
       "ProjectionChart": 621
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 275
+      "ProjectionHeroKpis": 274
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 243

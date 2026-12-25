@@ -7,6 +7,7 @@ import {
   hasEarlyAccessRule,
   tracksCostBasis,
 } from "@/lib/config/account-types";
+import type { BucketKey } from "@/lib/config/display-labels/tax-buckets";
 import { penaltyFreePrefixAmount } from "@/lib/pure/accounts/early-access";
 import type { AccountAnalysisEntry } from "./tax-bucket-analysis";
 
@@ -71,9 +72,6 @@ export function buildBuckets(entries: AccountAnalysisEntry[]) {
     householdExcluded,
   };
 }
-
-export type BucketKey =
-  "traditional" | "rothIra" | "rothEmployer" | "brokerage" | "hsa";
 
 function bucketKeyFor(entry: AccountAnalysisEntry): BucketKey {
   if (tracksCostBasis(entry.category)) return "brokerage";

@@ -1,5 +1,8 @@
 /** The engine payload's yearly rises held in the app settings. */
-import { SK_IRS_LIMIT_GROWTH_RATE } from "@/lib/constants/settings-keys";
+import {
+  SK_BROKERAGE_CONTRIBUTION_INCREASE,
+  SK_IRS_LIMIT_GROWTH_RATE,
+} from "@/lib/constants/settings-keys";
 import { log } from "@/lib/logger";
 import { readIrsLimitGrowthRate } from "@/lib/pure/tax/stored-tax-year";
 import { toNumber } from "@/lib/utils/numbers";
@@ -14,7 +17,7 @@ export function growthSettings(
   >,
   plan: { annualInflation: string },
 ) {
-  const rampRaw = settingsMap.get("brokerage_contribution_increase");
+  const rampRaw = settingsMap.get(SK_BROKERAGE_CONTRIBUTION_INCREASE);
   const brokerageContributionRamp =
     rampRaw != null && rampRaw !== "null" && rampRaw !== '"0"'
       ? toNumber(String(rampRaw).replace(/"/g, ""))

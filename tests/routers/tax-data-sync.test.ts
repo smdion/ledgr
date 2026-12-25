@@ -148,12 +148,12 @@ describe("settings.taxDataSync", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const sync = caller.settings.taxDataSync;
-      await sync.setEnabled({ enabled: true });
+      await caller.settings.taxDataSync.setEnabled({ enabled: true });
       expect(await sync.getStatus()).toMatchObject({
         enabled: true,
         offReason: null,
       });
-      await sync.setEnabled({ enabled: false });
+      await caller.settings.taxDataSync.setEnabled({ enabled: false });
       expect(await sync.getStatus()).toMatchObject({
         enabled: false,
         offReason: "setting",

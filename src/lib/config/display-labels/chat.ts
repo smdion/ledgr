@@ -13,6 +13,8 @@ export const CHAT_TOPICS = [
       "retirement_withdrawal",
       "year_detail",
       "coast_fire",
+      "tax_buckets_at_retirement",
+      "stress_test",
     ],
   },
   { words: "what-ifs of your plan", tools: ["what_if"] },
@@ -27,7 +29,10 @@ export const CHAT_TOPICS = [
     ],
   },
   { words: "net worth", tools: ["net_worth_history"] },
-  { words: "investments", tools: ["asset_mix", "investment_performance"] },
+  {
+    words: "investments",
+    tools: ["asset_mix", "investment_performance", "portfolio_balances"],
+  },
   { words: "how Ledgr works", tools: ["explain_ledgr"] },
 ] as const;
 

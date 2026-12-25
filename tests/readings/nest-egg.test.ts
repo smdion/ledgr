@@ -108,6 +108,46 @@ describe("nest_egg meets the reading contract", () => {
     ]);
   });
 
+  it("sends the Peak Balance at fixed returns, each dollars at its own peak year", async () => {
+    // At 5% inflation, 500k in 2031 is worth more today than 520k in 2032 (520k / 1.05 is
+    // 495k), and 300k in 2033 is the plan's end: neither peak is the last year.
+    const peaked = {
+      ...baseline,
+      result: {
+        projectionByYear: [
+          row(60, 100_000),
+          row(65, 500_000),
+          row(66, 520_000),
+          row(67, 300_000),
+        ],
+      },
+      settings: {
+        retirementAge: 65,
+        annualInflation: "0.05",
+        planStart: { year: 2026, yearShareLeft: 1 },
+      },
+    } as unknown as NestEggBaseline;
+    const reading = nestEggReadingOf(peaked, noRun);
+    expect(reading.peak).toMatchObject({
+      today: { year: 2031 },
+      nominal: { year: 2032, balance: 520_000 },
+    });
+    const envelope = await envelopeFor(reading);
+    expect(envelopeBreaks(reading, envelope)).toEqual([]);
+    expect(byKey(envelope)).toMatchObject({
+      "nestEgg.peakYear": { value: 2031 },
+      "nestEgg.peakBalance": {
+        value: reading.peak?.today.balance,
+        dollars: { today: true },
+        shownOn: { page: "Retirement", card: "Peak Balance" },
+      },
+      "nestEgg.peakBalanceNominal": {
+        value: 520_000,
+        dollars: { yearOf: 2032 },
+      },
+    });
+  });
+
   it("names the missing Projection when there is none", async () => {
     const reading = nestEggReadingOf(
       { result: null, notConfigured: "no_return_rate" },

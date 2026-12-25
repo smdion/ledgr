@@ -14,7 +14,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Retirement balances and withdrawals",
     tools: ["nest_egg", "retirement_withdrawal"],
     sends:
-      "the nest egg, the end balance and the first year's withdrawal, with the Simulation's median for each and its range for the balances.",
+      "the nest egg, the end balance and the first year's withdrawal, with the Simulation's median for each and its range for the balances. Also the peak balance and its year.",
   },
   {
     lookup: "A year of the plan",
@@ -93,6 +93,24 @@ export const CHAT_LOOKUPS_SEND = [
     tools: ["investment_performance"],
     sends:
       "each recorded year's return, gain or loss, contributions, employer match, distributions, rollovers, fees and start and end balance, for all accounts or one category. Also the lifetime gains, contributions, match and fees, the portfolio's value and the day of the latest snapshot. When the Performance account totals and the snapshot's differ, both totals. A note the page shows about a record it can't read can name its account.",
+  },
+  {
+    lookup: "Account balances",
+    tools: ["portfolio_balances"],
+    sends:
+      "the latest portfolio snapshot's day and total, and its balances by account type, institution, person, person and tax type, and tax bucket. Also each active account's balance by its name, and a note the page shows about an owner no longer in People.",
+  },
+  {
+    lookup: "Tax buckets at retirement",
+    tools: ["tax_buckets_at_retirement"],
+    sends:
+      "the retirement transition year with each person's name and age in it, and the total, accessible and locked amounts there, for the household and for each tax bucket, with any part no single person owns. Each is in today's dollars, and also in that year's own when that year is a later one. Also the Tax Buckets page's notes, which can name an account.",
+  },
+  {
+    lookup: "Stress test",
+    tools: ["stress_test"],
+    sends:
+      "for the plan as it runs and for its Weak markets and Strong markets rows: each row's lowest and highest growth rate, its first-year rate, and its nest egg at retirement in today's dollars. Also the notes on the plan's setup, which can name an account type.",
   },
   {
     lookup: "How Ledgr works",

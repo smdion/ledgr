@@ -7,11 +7,6 @@
       "headline": "Lifetime Stability"
     },
     {
-      "topic": "peakBalance",
-      "page": "Retirement",
-      "headline": "Peak Balance"
-    },
-    {
       "topic": "coastFireSimulatedTarget",
       "page": "Retirement",
       "headline": "Coast FIRE's Simulation target line"
@@ -24,17 +19,12 @@
     {
       "topic": "projectionHealth",
       "page": "Retirement",
-      "headline": "Strategy recommendation, assumption flags, glide path, stress test and contribution order"
+      "headline": "Strategy recommendation, assumption flags, glide path and contribution order"
     },
     {
       "topic": "strategyComparison",
       "page": "Retirement",
       "headline": "Strategy comparison"
-    },
-    {
-      "topic": "taxBucketsAtRetirement",
-      "page": "Retirement",
-      "headline": "Tax buckets at retirement"
     },
     {
       "topic": "retirementBenchmarks",
@@ -99,11 +89,6 @@
       "page": "Taxes this year",
       "alsoOn": ["Tax buckets & basis", "Roth & conversions"],
       "headline": "Tax figures"
-    },
-    {
-      "topic": "portfolio",
-      "page": "Portfolio",
-      "headline": "Portfolio snapshots, account balances, account types and tax buckets"
     },
     {
       "topic": "brokerage",
