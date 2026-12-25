@@ -5,8 +5,9 @@ import type { ForecastClass } from "./class-forecasts";
 /** The years of market history the correlations are worked out from. */
 export const CORRELATION_YEARS = "1961 to 2026";
 
-/** The source a stored pair holds when it is one of these, and when it is Ledgr's older estimate
- *  (any other is the household's own). */
+/** The source a stored pair holds when it is one of these, and when it is Ledgr's older estimate:
+ *  an older shipped value kept because the household's own pairs don't fit these (any other
+ *  source is the household's own). */
 export const CORRELATION_HISTORY_SOURCE = `Ledgr, from public market history, ${CORRELATION_YEARS}`;
 export const CORRELATION_ESTIMATE_SOURCE = "Ledgr estimate, unsourced";
 
@@ -16,21 +17,21 @@ export const CLASS_CORRELATIONS: readonly (readonly [
   ForecastClass,
   number,
 ])[] = [
-  ["US Equities", "International Equities", 0.75],
+  ["US Equities", "International Equities", 0.67],
   ["US Equities", "US Bonds", 0.14],
   ["US Equities", "International Bonds", 0.11],
-  ["US Equities", "TIPS", 0.34],
+  ["US Equities", "TIPS", 0.33],
   ["US Equities", "Cash", 0.02],
-  ["International Equities", "US Bonds", -0.08],
-  ["International Equities", "International Bonds", -0.21],
-  ["International Equities", "TIPS", 0.21],
-  ["International Equities", "Cash", -0.09],
+  ["International Equities", "US Bonds", 0.05],
+  ["International Equities", "International Bonds", 0.08],
+  ["International Equities", "TIPS", 0.32],
+  ["International Equities", "Cash", 0.02],
   ["US Bonds", "International Bonds", 0.68],
-  ["US Bonds", "TIPS", 0.86],
+  ["US Bonds", "TIPS", 0.87],
   ["US Bonds", "Cash", 0.26],
-  ["International Bonds", "TIPS", 0.49],
+  ["International Bonds", "TIPS", 0.54],
   ["International Bonds", "Cash", 0.48],
-  ["TIPS", "Cash", 0.18],
+  ["TIPS", "Cash", 0.2],
 ];
 
 /** Whose published data the correlations are worked out from (DESIGN § Simulation says which

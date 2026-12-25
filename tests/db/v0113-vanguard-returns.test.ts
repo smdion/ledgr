@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 import { VANGUARD_RETURNS_CONVERTER } from "@/lib/db/migrate/v0113-vanguard-returns";
 import { RETURN_SOURCE_CONVERTER } from "@/lib/db/migrate/v0114-return-source";
+import { INTL_HISTORY_CONVERTER } from "@/lib/db/migrate/v012-intl-history";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
@@ -37,8 +38,12 @@ describe("the Vanguard returns tag", () => {
     expect(tagConverters(TAG)).toEqual(CONVERTERS);
   });
 
-  it("the rows Ledgr wrote become today's shipped rows with the return source tag after it, and a replay writes nothing", () => {
-    const withNext = [...CONVERTERS, RETURN_SOURCE_CONVERTER];
+  it("the rows Ledgr wrote become today's shipped rows with the later class tags after it, and a replay writes nothing", () => {
+    const withNext = [
+      ...CONVERTERS,
+      RETURN_SOURCE_CONVERTER,
+      INTL_HISTORY_CONVERTER,
+    ];
     expect(
       view(expectRestoreReplaySafe(withNext, backup(ledgrRows()))),
     ).toEqual(shippedView(FILE));

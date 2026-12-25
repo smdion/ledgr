@@ -9,12 +9,12 @@ Lifetime Stability?
 100%
 vs budget
 Nest Egg at Retirement
-$2,564,642.02
-Range $2,275,331.17 – $2,786,598.62
+$2,812,477.98
+Range $2,423,305.76 – $3,066,937.47
 Fixed-return plan (your growth rates): $2,062,131.60
 End Balance
-$788,721.26
-Range $578,059.53 – $1,365,505.49 in 2081
+$971,485.02
+Range $751,709.99 – $1,750,656.56 in 2081
 Fixed-return plan (your growth rates): $674,483.74
 Coast FIRE?
 Fixed-return plan: 2033 (Jordan 49, Riley 47)
@@ -22,7 +22,7 @@ $67,497.86 first-year withdrawal
 vs $63,763.17 spending
 Simulated: not run yet
 Run
-The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about 7.9%, from market history. Both include inflation.
+The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about 8.6%, from market history. Both include inflation.
 Profile— your saved settings·Current Retirement
 View only — unlock to edit
 When
@@ -39,13 +39,13 @@ Re-run
 Clear Cache
 View Assumptions →
 Growth today?
-7.92%
+8.64%
 inflation included
 Growth to 2081?
-6.85%
+7.26%
 inflation included
 Swings?
-13.70%
+14.33%
 typical 8–19%
 Inflation?
 3.00%
@@ -133,7 +133,7 @@ $444,176.20
 $46,451.67
 $35,716.17
 $526,344.04
-$551,854.08
+$561,427.89
 10/12 mo remaining
 2030
 SAVE
@@ -147,7 +147,7 @@ $651,390.69
 $54,098.80
 $75,583.80
 $781,073.28
-$815,181.61
+$810,334.60
 2035
 SAVE
 $300,000.00
@@ -160,7 +160,7 @@ $959,018.77
 $65,451.61
 $132,922.84
 $1,157,393.22
-$1,533,754.83
+$1,625,109.23
 2040
 SAVE
 $300,000.00
@@ -173,7 +173,7 @@ $1,331,203.63
 $79,186.86
 $200,319.94
 $1,610,710.43
-$2,193,637.88
+$2,441,675.58
 2045
 SAVE+ DRAW
 $70,000.00
@@ -187,7 +187,7 @@ $1,716,588.10
 $95,804.50
 $266,001.41
 $2,078,394.01
-$2,476,147.05
+$2,725,792.31
 1 warning
 2046
 DRAW
@@ -201,7 +201,7 @@ $1,686,274.98
 $99,525.06
 $276,331.57
 $2,062,131.60
-$2,564,642.02
+$2,812,477.98
 ~$6,782.07 tax (7.3% eff.)
 2050
 DRAW
@@ -215,7 +215,7 @@ $1,560,319.18
 $115,909.40
 $321,822.73
 $1,998,051.31
-$2,381,515.17
+$2,639,355.43
 ~$6,275.40 tax (6.9% eff.)
 2055
 DRAW
@@ -229,7 +229,7 @@ $1,399,375.97
 $120,401.93
 $389,358.34
 $1,909,136.25
-$2,367,185.81
+$2,553,255.49
 ~$6,936.10 tax (7.6% eff.) + $4,689.14 on Social Security
 2060
 DRAW
@@ -243,7 +243,7 @@ $1,233,423.72
 $74,817.80
 $471,066.53
 $1,779,308.05
-$2,163,113.85
+$2,272,586.71
 ~$6,936.10 tax (7.2% eff.) + $4,689.14 on Social Security
 2065
 DRAW
@@ -257,7 +257,7 @@ $1,032,645.81
 $0.00
 $561,853.42
 $1,594,499.23
-$2,013,055.89
+$2,094,961.92
 ~$8,238.42 tax (8.2% eff.) + $5,087.04 on Social Security
 2070
 DRAW
@@ -271,7 +271,7 @@ $789,733.97
 $0.00
 $551,987.76
 $1,341,721.73
-$1,484,678.94
+$1,744,286.66
 ~$11,262.18 tax (10.6% eff.) + $5,833.44 on Social Security
 2075
 DRAW
@@ -285,7 +285,7 @@ $495,846.24
 $0.00
 $513,957.81
 $1,009,804.05
-$1,014,628.23
+$1,234,046.24
 ~$11,468.28 tax (10.7% eff.) + $5,877.38 on Social Security
 2080
 DRAW
@@ -299,7 +299,7 @@ $145,183.85
 $0.00
 $576,226.58
 $721,410.44
-$887,564.75
+$1,078,733.98
 ~$6,441.36 tax (8.4% eff.) + $4,620.80 on Social Security
 2081
 DRAW
@@ -313,7 +313,7 @@ $75,879.42
 $0.00
 $598,604.31
 $674,483.74
-$788,721.26
+$971,485.02
 ~$5,920.31 tax (8.2% eff.) + $4,542.51 on Social Security
 Lifetime Tax Paid (Retirement)$451,975.38(13.1% effective)
 How contributions & distributions are projected

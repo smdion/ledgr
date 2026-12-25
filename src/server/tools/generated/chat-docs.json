@@ -1794,9 +1794,9 @@
         "section": "Simulation",
         "computes": "Correlation matrix and its Cholesky factor",
         "authority": "Cholesky decomposition (standard). The values are Ledgr's own calculation from public market history, 1961 to October 2026: Federal Reserve Board yield curves, Kenneth French's data library, yields from the Deutsche Bundesbank and Japan's Ministry of Finance, and US consumer prices. Stambaugh (1997) joins histories of different lengths.",
-        "status": "Verified (the values were worked out from the fetched sources, December 2026)",
+        "status": "Verified (worked out from the fetched sources, December 2026; French's files fetched again on 2026-12-24)",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "History has long spells of both signs, so one standard error is 0.13 on US stocks with US bonds and up to 0.24 on stocks with TIPS. The bonds are government bonds, and company bonds follow stocks more, so success rates can read a little high. International stocks leave out emerging markets"
+        "gaps": "History has long spells of both signs, so one standard error is 0.13 on US stocks with US bonds and up to 0.24 on stocks with TIPS. International stocks' pairs before 1975 come from the join, not a record. The bonds are government bonds, and company bonds follow stocks more, so success rates can read a little high. International stocks leave out emerging markets"
       },
       {
         "id": "SIM-04",
@@ -1823,7 +1823,7 @@
         "authority": "Ledgr's own calculation from public market history, 1961 to October 2026, with the series and the Stambaugh (1997) join of SIM-03: each class's compounded growth above US consumer prices (CPI-U, not seasonally adjusted) and the standard deviation of its 12-month return above them. A profile on Vanguard's forecast takes Vanguard's 30-year figures (October 31, 2026), which include 2.0% inflation, as (1 + r) / 1.02 − 1 and σ / 1.02",
         "status": "Arithmetic",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "International stocks start in July 1990, international bonds in 1972 and TIPS in 1999: their figures lean on the US classes through the join. The bonds are government bonds; Ledgr's bond classes also hold company bonds. Developed markets only, no emerging ones. Vanguard's swings include inflation's own spread, so with inflation risk on a profile on Vanguard's forecast counts that spread a little twice"
+        "gaps": "International stocks start in 1975 (French's International Indices, then Developed ex US from July 1990), international bonds in 1972 and TIPS in 1999: their figures lean on the US classes through the join. July 1961 to 1975 is still an estimate for international stocks, and it still reads low. The join gives those years about −0.6% a year above inflation, near US stocks' 0.3%. A recorded history of 15 developed markets (Jordà, Schularick and Taylor) reads about 5% for 1961 to 1974. So the shipped 4.3% likely understates. TIPS lean on international stocks' 1975 to 1990 years through the join, which regresses TIPS on every longer class. The bonds are government bonds; Ledgr's bond classes also hold company bonds. Developed markets only, no emerging ones. Vanguard's swings include inflation's own spread, so with inflation risk on a profile on Vanguard's forecast counts that spread a little twice"
       },
       {
         "id": "SIM-07",
