@@ -1160,6 +1160,15 @@
         "gaps": "none known"
       },
       {
+        "id": "RET-35",
+        "section": "Retirement rules",
+        "computes": "A plan what-if: one lever moved on the saved plan, at fixed returns, beside the saved plan",
+        "authority": "Ledgr's own rule. A retire-age move shifts every person's retirement age before the timeline, as the strategy analysis does; only earners are checked, since only they set the withdrawal start. A spending change is added to the Retirement budget before the expense endings read it",
+        "status": "Ledgr's own rule",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "Saving more, a return or inflation change and a one-time purchase aren't levers yet. Changes by year stay on their calendar years. A spending change misses years with typed spending and balance-sized years; the answer says so"
+      },
+      {
         "id": "ENG-01",
         "section": "Engine",
         "computes": "The year loop and the order of steps",
@@ -3375,6 +3384,7 @@
         "- Budget: the Budget profile's name, every column's name, total and months of the year, the year's total and monthly take-home pay. For the active column, every category and item by name, with its amount and whether it is essential.",
         "- Spending at a merchant: for each calendar year searched, the total spent there and the number of transactions. If a year has a single transaction, the total is that transaction's amount. Also the budget app's name, the days searched and, when a year has no data, the day the app's history starts.",
         "- Asset mix: the dollars and share in each fund category and asset class, its target and gap, and what to sell and buy, with how much of it is in tax-advantaged accounts. Also the names of the asset classes, glide path and Retirement Profile, and the days the holdings were valued. It names no fund or account.",
+        "- Plan what-ifs: for the saved plan and the what-if, whether the plan holds, the year it fails, the retirement year, the nest egg and the end balance. Also the change asked about and the saved plan's success rate.",
         "- How Ledgr works: Ledgr's own documentation only.",
         "- The retirement lookups also send each person’s name and age in the years they name, and can say when the Simulation last ran.",
         "- Any lookup can add what is missing, and Ledgr’s own notes and warnings. A note can quote an amount, a date or a name you typed, such as an account, employer or budget item."
@@ -3433,7 +3443,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 307 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 308 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3447,7 +3457,7 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 159 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 160 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
         "- 82 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 461 pass and 10 are known to fail today."
       ]

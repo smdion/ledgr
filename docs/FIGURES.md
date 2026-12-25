@@ -275,6 +275,14 @@ Where each figure on screen comes from. [CALCULATIONS.md](CALCULATIONS.md) says 
 | Benchmarks      | Your Mix vs Your Target         | Asset class outside the band                            | An asset class the rebalance check finds outside its band.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | assetMix.outsideClass                   | HH-72       | asset_mix             |
 | Benchmarks      | Your Mix vs Your Target         | Gap to target                                           | How far that asset class is from its target, in percentage points, as the page words it: the sentence says over or under.                                                                                                                                                                                                                                                                                                                                                                                                                      | assetMix.outsideGap                     | HH-72       | asset_mix             |
 
+## Readings the chat reads through hand-written tools
+
+Their figures are listed here once each moves into the registry.
+
+| Reading    | Query                               |
+| ---------- | ----------------------------------- |
+| planWhatIf | `projection.readings.getPlanWhatIf` |
+
 ## Gaps: figures the chat can't read yet (readings-gaps.json)
 
 | Page            | Also on                                 | Figures                                                                                      | Topic                        |

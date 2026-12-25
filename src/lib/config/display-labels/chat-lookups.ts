@@ -77,6 +77,12 @@ export const CHAT_LOOKUPS_SEND = [
       "the dollars and share in each fund category and asset class, its target and gap, and what to sell and buy, with how much of it is in tax-advantaged accounts. Also the names of the asset classes, glide path and Retirement Profile, and the days the holdings were valued. It names no fund or account.",
   },
   {
+    lookup: "Plan what-ifs",
+    tools: ["what_if"],
+    sends:
+      "for the saved plan and the what-if, whether the plan holds, the year it fails, the retirement year, the nest egg and the end balance. Also the change asked about and the saved plan's success rate.",
+  },
+  {
     lookup: "How Ledgr works",
     tools: ["explain_ledgr"],
     sends: "Ledgr's own documentation only.",
