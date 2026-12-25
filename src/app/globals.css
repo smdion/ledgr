@@ -720,6 +720,20 @@ th {
   min-width: 44px;
 }
 
+/* A 44px finger area around a small positioned control on touch screens;
+   it draws nothing. */
+@media (pointer: coarse) {
+  .tap-area::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 @media print {
   /* Hide navigation and interactive chrome */
   aside,
