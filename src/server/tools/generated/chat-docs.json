@@ -1769,7 +1769,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "4 test cases worked out by hand pass.",
-        "gaps": "Values within $50 tie, and a tie keeps \"Your current settings\". The lifetime tax shown beside it sums each year's tax in its own dollars. Routing mostly decides which kind of money is left at the end, so RET-12's flat 22% on Traditional and HSA money left can decide the pick. So can its 15% on a brokerage's gain left: an heir's step-up (IRC § 1014) isn't counted, and with it a strategy that keeps the brokerage can win instead. The value counts Retirement-parented money only, while the ending balances shown beside it count every account"
+        "gaps": "Values within $50 tie, and a tie keeps the current settings. The page names them \"Your current settings\". The lifetime tax shown beside it sums each year's tax in its own dollars. Routing mostly decides which kind of money is left at the end, so RET-12's flat 22% on Traditional and HSA money left can decide the pick. So can its 15% on a brokerage's gain left: an heir's step-up (IRC § 1014) isn't counted, and with it a strategy that keeps the brokerage can win instead. The value counts Retirement-parented money only, while the ending balances shown beside it count every account"
       },
       {
         "id": "WDR-22",
