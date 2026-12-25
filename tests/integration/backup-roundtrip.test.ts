@@ -14,7 +14,11 @@
 import "../routers/setup-mocks";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import { seedStandardDataset, seedPerson } from "../routers/setup";
+import {
+  seedContributionAccount,
+  seedStandardDataset,
+  seedPerson,
+} from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
@@ -47,15 +51,15 @@ async function snapshotTables(db: TestCtx["rawDb"]) {
 }
 
 async function seedHousehold(db: TestCtx["db"]) {
-  seedStandardDataset(db);
+  const {
+    personId: first,
+    jobId,
+    profileId,
+    perfAcctId: perf,
+  } = seedStandardDataset(db);
   const second = await seedPerson(db, "Second Person", "1992-03-01");
   // A stored spouse pair (tag 0024): each row points at the other, so the
   // restore's insert holds a self-reference to a row later in the batch.
-  const first = db
-    .select({ id: sqliteSchema.people.id })
-    .from(sqliteSchema.people)
-    .orderBy(sqliteSchema.people.id)
-    .get()!.id;
   db.update(sqliteSchema.people)
     .set({ spousePersonId: second })
     .where(eq(sqliteSchema.people.id, first))
@@ -101,24 +105,21 @@ async function seedHousehold(db: TestCtx["db"]) {
     })
     .run();
   // A budget line linked to a contribution account: restored after it.
-  const [account] = db.select().from(sqliteSchema.contributionAccounts).all();
-  const [profile] = db.select().from(sqliteSchema.budgetProfiles).all();
-  if (account && profile)
-    db.insert(sqliteSchema.budgetItems)
-      .values({
-        profileId: profile.id,
-        category: "Saving",
-        subcategory: "Linked contribution",
-        amounts: [100],
-        contributionAccountId: account.id,
-      })
-      .run();
+  const account = seedContributionAccount(db, {
+    personId: first,
+    jobId,
+    performanceAccountId: perf,
+  });
+  db.insert(sqliteSchema.budgetItems)
+    .values({
+      profileId,
+      category: "Saving",
+      subcategory: "Linked contribution",
+      amounts: [100],
+      contributionAccountId: account,
+    })
+    .run();
   // Holding history for one part of an account (sub_key) and its fund.
-  const perf = db
-    .select({ id: sqliteSchema.performanceAccounts.id })
-    .from(sqliteSchema.performanceAccounts)
-    .limit(1)
-    .get()!.id;
   const fund = db
     .insert(sqliteSchema.securities)
     .values({ name: "Fixture Fund", ticker: "FXFND", kind: "mutual_fund" })
