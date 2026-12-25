@@ -61,6 +61,18 @@ export function jobChecksThisYear(
 
 export type JobChecks = ReturnType<typeof jobChecksThisYear>;
 
+/** The checks that carry a row's money: the job's own checks this year, none past its covered
+ *  checks (an extra payday). A job with no check this year: a whole year of them. */
+export function moneyCarryingChecks(
+  ca: PaycheckInput["contributionAccounts"][number],
+  input: PaycheckInput,
+): number {
+  const covered = ca.extraCheck?.coveredChecks;
+  return (
+    jobChecksThisYear(input, covered).total || (covered ?? yearPaydays(input))
+  );
+}
+
 /** A job's checks in `asOfDate`'s year (through `lastDay` when given, else its own end) on its pay
  *  schedule's periods, where an extra payday (a 27th or 53rd) adds no money: their share of them. */
 export function jobCheckShare(

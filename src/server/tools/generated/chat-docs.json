@@ -328,8 +328,8 @@
         "computes": "FICA wages: gross less § 125 deductions and capped HSA payroll money; 401(k) stays in",
         "authority": "IRC § 3121(a), (v)(1)(A); § 125",
         "status": "Verified",
-        "tests": "2 test cases worked out by hand pass.",
-        "gaps": "A job paying part of the year spreads the HSA's FICA-exempt cap over the calendar year's paydays, not its own checks, so a check can count less HSA money as exempt than the cap allows"
+        "tests": "4 test cases worked out by hand pass.",
+        "gaps": "none known"
       },
       {
         "id": "PAY-05",
@@ -436,7 +436,7 @@
         "computes": "Bonus Social Security and Medicare (Additional Medicare past the threshold), on the wage-base room regular pay leaves",
         "authority": "IRC § 3121(a)(1), § 3102(f); Pub 15 (2026)",
         "status": "Verified",
-        "tests": "5 test cases worked out by hand pass.",
+        "tests": "6 test cases worked out by hand pass.",
         "gaps": "The bonus panel's estimate differs from its schedule row past the wage base"
       },
       {
@@ -3440,7 +3440,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 590 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 593 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },

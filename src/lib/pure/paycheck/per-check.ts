@@ -100,7 +100,7 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
     (d) => d.amount,
   );
   const ficaExemptFromContributions = sumBy(input.contributionAccounts, (ca) =>
-    regularFicaExemptPerPeriod(ca, paydays),
+    regularFicaExemptPerPeriod(ca, input),
   );
   const ficaBase =
     gross -

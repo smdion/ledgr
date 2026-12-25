@@ -14,7 +14,7 @@
 import { describe, expect, it } from "vitest";
 import { payCalendarDayOf } from "@/lib/utils/date";
 import { cents } from "../../fixtures/answer-key";
-import { deduction, job } from "../fixtures/paycheck-answer-key";
+import { account, deduction, job } from "../fixtures/paycheck-answer-key";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { yearEarnings } from "@/lib/pure/paycheck/person-paycheck";
 import { yearTotals } from "@/lib/pure/paycheck/year-totals";
@@ -84,6 +84,83 @@ describe("answer key: a job paying part of the year over the wage base", () => {
       startDate: new Date("2026-07-01"),
     });
     cents(p.bonusEstimate.bonusFica, 2_295);
+  });
+});
+
+describe("answer key: a part-year job's HSA FICA-exempt cap", () => {
+  // Single 2026, $60,000 paid monthly from July 1 ($5,000 a check, six
+  // checks this year). HSA $300 a check through payroll, FICA-exempt to a
+  // $2,400 cap (IRC 3121(a)(5)(C) via § 125). Six checks share the cap:
+  // 2,400 ÷ 6 = 400 a check, so all $300 is outside FICA. FICA wages
+  // 5,000 − 300 = 4,700: SS 6.2% = 291.40; Medicare 1.45% = 68.15.
+  const fromJuly = (c: { bonus?: number } = {}) => ({
+    ...job({
+      salary: 60_000,
+      period: "monthly",
+      ...c,
+      accounts: [
+        account({
+          name: "HSA",
+          perCheck: 300,
+          checks: 6,
+          treatment: "hsa",
+          fromBonus: true,
+          ficaExemptAnnualCap: 2_400,
+        }),
+      ],
+    }),
+    startDate: new Date("2026-07-01"),
+  });
+
+  it("paycheck/PAY04-W9 [PAY-04] the cap is spread over the job's own six checks", () => {
+    const p = calculatePaycheck(fromJuly());
+    cents(
+      { ficaWages: p.ficaWages, ss: p.ficaSS, medicare: p.ficaMedicare },
+      { ficaWages: 4_700, ss: 291.4, medicare: 68.15 },
+    );
+  });
+
+  it("paycheck/PAY04-W9:27 [PAY-04] in a 27-payday year only the checks that carry the HSA share its cap", () => {
+    // $52,000 biweekly ($2,000 a check, divisor 26) from Thursday January
+    // 1: 27 paydays, the 27th (December 31) takes no HSA (PAY-22). From
+    // July 1, paydays 14 to 27 are the job's; 14 to 26 carry the $200
+    // HSA. Cap 2,340 ÷ 13 = 180 a check outside FICA. FICA wages 2,000 −
+    // 180 = 1,820: SS 6.2% = 112.84; Medicare 1.45% = 26.39.
+    const p = calculatePaycheck({
+      ...job({
+        salary: 52_000,
+        period: "biweekly",
+        accounts: [
+          {
+            ...account({
+              name: "HSA",
+              perCheck: 200,
+              checks: 13,
+              treatment: "hsa",
+              ficaExemptAnnualCap: 2_340,
+            }),
+            extraCheck: { coveredChecks: 26, takesNothing: true },
+          },
+        ],
+      }),
+      anchorPayDate: new Date("2026-01-01"),
+      startDate: new Date("2026-07-01"),
+    });
+    cents(
+      { ficaWages: p.ficaWages, ss: p.ficaSS, medicare: p.ficaMedicare },
+      { ficaWages: 1_820, ss: 112.84, medicare: 26.39 },
+    );
+  });
+
+  it("paycheck/PAY04-W9:bonus [PAY-16] the bonus's HSA takes the cap the job's checks leave", () => {
+    // Regular checks use 6 × 300 = 1,800 of the 2,400; the bonus's $300
+    // fits in the 600 left. Bonus FICA wages 10,000 − 300 = 9,700; room
+    // 184,500 − 28,200 is ample: SS 601.40, Medicare 140.65; FICA 742.05.
+    const b = calculatePaycheck(fromJuly({ bonus: 10_000 })).bonusEstimate;
+    cents(
+      { fica: b.bonusFica, ficaWages: b.bonusFicaWages },
+      { fica: 742.05, ficaWages: 9_700 },
+    );
   });
 });
 
