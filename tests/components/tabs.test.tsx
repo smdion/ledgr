@@ -176,6 +176,22 @@ describe("Tabs", () => {
       key: "ArrowDown",
     });
     expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("tablist")).not.toHaveAttribute("aria-orientation");
+  });
+
+  it("lets up and down move a column of tabs, which says it is vertical", () => {
+    render(<Strip look="side" />);
+    const tab = (name: string) => screen.getByRole("tab", { name });
+    expect(screen.getByRole("tablist")).toHaveAttribute(
+      "aria-orientation",
+      "vertical",
+    );
+    fireEvent.keyDown(tab("Alpha"), { key: "ArrowDown" });
+    expect(tab("Beta")).toHaveFocus();
+    fireEvent.keyDown(tab("Beta"), { key: "ArrowUp" });
+    expect(tab("Alpha")).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(tab("Alpha"), { key: "ArrowRight" });
+    expect(tab("Beta")).toHaveFocus();
   });
 
   it("lets Tab reach only the chosen tab, or the first when none is", () => {
