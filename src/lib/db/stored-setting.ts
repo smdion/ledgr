@@ -8,6 +8,7 @@ import { z } from "zod/v4";
 import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 import {
+  SK_BROKERAGE_CONTRIBUTION_INCREASE,
   SK_CHAT_ALLOWED_MODELS,
   SK_CHAT_EFFORT,
   SK_CHAT_MODEL,
@@ -83,6 +84,7 @@ const REFUSED_SETTING_KEYS: ReadonlyMap<string, string> = new Map([
   [SK_CHAT_EFFORT, CHAT_CARD],
   [SK_TAX_RETURN_FILER, "Choose who files the return in Settings → People."],
   [SK_SIMULATION_RUN_SETTINGS, "Set Trials and Tax Mode on Retirement."],
+  [SK_BROKERAGE_CONTRIBUTION_INCREASE, "Set the annual increase on Brokerage."],
   // The first-admin gate: only onboarding and settleFirstRunGate write it.
   [
     SK_ONBOARDING_COMPLETED,
