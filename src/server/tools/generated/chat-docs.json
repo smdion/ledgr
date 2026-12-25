@@ -3364,7 +3364,7 @@
       "heading": "What each lookup sends",
       "text": [
         "- Retirement verdict and Coast FIRE: whether the plan holds, the year it fails and why, and success rates. Also the year contributions could stop, with the withdrawal, spending, end balance and shortfall behind it.",
-        "- Retirement balances and withdrawals: the nest egg, the end balance and the first year's withdrawal, with the Simulation's median for each and its range for the balances.",
+        "- Retirement balances and withdrawals: the nest egg, the end balance and the first year's withdrawal, with the Simulation's median for each and its range for the balances. Also the peak balance and its year.",
         "- A year of the plan: that year's balance, the Simulation's range and example runs, and the return, inflation and raise rates. Also the year's pay, saving, withdrawals, Social Security, required withdrawals, giving to charity and spending not covered.",
         "- Plan settings: retirement years, salary raises, inflation, the spending raise, growth rates, the withdrawal strategy, filing status, the first year's Retirement budget and the years retirement money and each account type run out. Also the Simulation's glide path, asset classes by name and share, return, spread, inflation and spending cuts, and what the budget buys in the plan's last year.",
         "- Net worth: every year's net worth, its change and taxes paid, and the day of the latest snapshot. For the year asked about: total assets and liabilities, all accounts together, cash, home, mortgage, other assets and debts, and gross income.",

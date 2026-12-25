@@ -18,6 +18,7 @@ import {
 
 const SHOWN_ON = { page: "Retirement", card: "Nest Egg at Retirement" };
 const END_CARD = { page: "Retirement", card: "End Balance" };
+const PEAK_CARD = { page: "Retirement", card: "Peak Balance" };
 /** The Retirement page card whose Run button runs the Simulation. */
 const RUN_CARD = "Portfolio Survival";
 
@@ -54,6 +55,14 @@ const SPECS = {
   endBalanceMedian: end.median,
   endBalanceLow: end.low,
   endBalanceHigh: end.high,
+  peakYear: { meaning: N.peakYear, ...setting, shownOn: PEAK_CARD },
+  peakBalance: {
+    meaning: N.peak,
+    ...fixed,
+    dollars: today,
+    shownOn: PEAK_CARD,
+  },
+  peakBalanceNominal: { meaning: N.peakNominal, ...fixed, shownOn: PEAK_CARD },
 } satisfies Record<string, FigureSpec>;
 
 type F = FigureBuilder<keyof typeof SPECS>;
@@ -95,6 +104,15 @@ function fixedFigures(f: F, point: Point, names: Names) {
   ];
 }
 
+/** The Peak Balance at fixed returns: today's year sent with it, the nominal one in its dollars. */
+function peakFigures(f: F, peak: NonNullable<Reading["peak"]>) {
+  f.year("peakYear", peak.today.when);
+  return [
+    f.money("peakBalance", peak.today.balance),
+    f.moneyIn("peakBalanceNominal", peak.nominal.balance, peak.nominal.year),
+  ];
+}
+
 function simulatedFigures(f: F, point: Point, names: Names) {
   const range = point.simulated?.today;
   if (!range) return [];
@@ -123,6 +141,7 @@ function nestEggParts(r: Reading, f: F): EnvelopeParts {
       figures: [
         ...fixedFigures(f, atRetirement, NAMES.nestEgg),
         ...fixedFigures(f, atEnd, NAMES.endBalance),
+        ...peakFigures(f, r.peak),
       ],
     },
   ];
@@ -148,7 +167,7 @@ export const nestEgg = defineReading({
   tool: {
     name: "nest_egg",
     answers:
-      "Call this for the nest egg at retirement or the end balance of today's saved plan, as the Retirement page and the Dashboard show them. Once the Simulation has run, its median and middle-half range lead; the fixed-return plan's figure follows. Name each by its label and never merge them.",
+      "Call this for the nest egg at retirement, the end balance or the peak balance of today's saved plan, as the Retirement page and the Dashboard show them. Once the Simulation has run, its median and middle-half range lead for the first two; the fixed-return plan's figure follows. The peak balance is the fixed-return plan's alone. Name each by its label and never merge them.",
     notFor:
       "Neither figure says whether the plan is on track: retirement_verdict does.",
     input: z.strictObject({}),

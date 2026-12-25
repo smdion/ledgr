@@ -33,5 +33,7 @@ export function useNestEgg(
   return {
     nestEgg: shownNestEgg(data.atRetirement, state.dollarMode),
     end: shownNestEgg(data.atEnd, state.dollarMode),
+    peak: data.peak[state.dollarMode === "nominal" ? "nominal" : "today"]
+      .balance,
   };
 }

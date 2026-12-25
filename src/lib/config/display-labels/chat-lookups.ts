@@ -14,7 +14,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Retirement balances and withdrawals",
     tools: ["nest_egg", "retirement_withdrawal"],
     sends:
-      "the nest egg, the end balance and the first year's withdrawal, with the Simulation's median for each and its range for the balances.",
+      "the nest egg, the end balance and the first year's withdrawal, with the Simulation's median for each and its range for the balances. Also the peak balance and its year.",
   },
   {
     lookup: "A year of the plan",

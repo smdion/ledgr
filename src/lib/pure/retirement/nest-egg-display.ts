@@ -45,6 +45,18 @@ export function simulatedOrBaseline(opts: {
   };
 }
 
+/** The Peak Balance: the year with the highest `closing` balance (the earliest on a tie) and
+ *  that balance. The rows are the run's years, never empty. */
+export function peakClosing<R extends { year: number }>(
+  rows: readonly R[],
+  closing: (row: R) => number,
+) {
+  const peak = rows.reduce((best, row) =>
+    closing(row) > closing(best) ? row : best,
+  );
+  return { year: peak.year, balance: closing(peak) };
+}
+
 /**
  * The fixed-return nest egg (engine `retirementBalance`) in nominal dollars at the target age,
  * and its year; the caller deflates it (simulated bands arrive in display dollars). Null when
