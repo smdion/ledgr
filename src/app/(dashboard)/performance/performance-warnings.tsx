@@ -12,7 +12,7 @@ import type { MasterAccount } from "@/components/performance/types";
 import {
   BALANCE_MISMATCH_LABEL,
   balanceMismatchSays,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/performance-tips";
 
 type PerformanceWarningsProps = {
   data: Pick<

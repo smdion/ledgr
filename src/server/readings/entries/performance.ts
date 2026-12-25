@@ -2,17 +2,19 @@
  *  totals of all accounts, as the Performance page shows them. */
 import { z } from "zod/v4";
 import {
-  BALANCE_MISMATCH_LABEL,
-  balanceMismatchSays,
   PERF_CATEGORY_DISPLAY_ORDER,
   PERF_CATEGORY_RETIREMENT,
   PERFORMANCE_TAB_LABEL,
-  RETURN_CAPITAL_NOTES,
-  retirementUnsplitSays,
   UNCOUNTED_ROW_HELP,
 } from "@/lib/config/display-labels";
 import { formatCurrency } from "@/lib/utils/format";
-import { PERFORMANCE_CATEGORY_HELP } from "@/lib/config/display-labels/performance-tips";
+import {
+  BALANCE_MISMATCH_LABEL,
+  balanceMismatchSays,
+  PERFORMANCE_CATEGORY_HELP,
+  RETURN_CAPITAL_NOTES,
+  retirementUnsplitSays,
+} from "@/lib/config/display-labels/performance-tips";
 import type { Missing } from "@/lib/pure/readings/reading-state";
 import { defineReading } from "@/server/readings/define";
 import type {

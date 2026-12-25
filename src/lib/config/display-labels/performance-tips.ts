@@ -55,3 +55,25 @@ export const PERFORMANCE_TIPS = {
   cumulativeReturn:
     "Total percentage growth across the selected years, chain-linked from each year's return.",
 };
+
+const AVERAGE_CAPITAL =
+  "the year's average invested money (start balance plus half its net flows)";
+/** Why a year's return is missing, or can't be relied on, as its Return cell's note says. */
+export const RETURN_CAPITAL_NOTES = {
+  zeroCapital: `No return: ${AVERAGE_CAPITAL} is zero.`,
+  belowZeroCapital: `Large withdrawals make this % unreliable: ${AVERAGE_CAPITAL} is below zero.`,
+} as const;
+
+/** The Performance page's warning when its account totals and the snapshot's differ; each
+ *  amount as the page writes it. */
+export const BALANCE_MISMATCH_LABEL = "Balance mismatch:";
+export const balanceMismatchSays = (
+  performanceTotal: string,
+  snapshotTotal: string,
+  gap: string,
+) =>
+  `Performance account totals (${performanceTotal}) differ from portfolio snapshot (${snapshotTotal}) by ${gap}. Check that ending balances and snapshot values are consistent.`;
+
+/** Why the Retirement rollup has no figure for `years`, as its tab's note says. */
+export const retirementUnsplitSays = (years: readonly number[]) =>
+  `No Retirement figure for ${years.join(", ")}: a category total there can hold an account outside Retirement, and the year has no account rows to split it by.`;

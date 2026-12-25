@@ -12,11 +12,13 @@ import {
   PERF_CATEGORY_DEFAULT,
   PERF_CATEGORY_HSA,
   PERF_CATEGORY_RETIREMENT,
+  UNCOUNTED_ROW_HELP,
+} from "@/lib/config/display-labels";
+import {
   balanceMismatchSays,
   RETURN_CAPITAL_NOTES,
   retirementUnsplitSays,
-  UNCOUNTED_ROW_HELP,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/performance-tips";
 import { readingTool } from "@/server/tools/reading-tools";
 import type { Envelope } from "@/server/readings/envelope";
 import type { performanceReading } from "@/server/services/readings/performance";

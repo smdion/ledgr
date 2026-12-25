@@ -74,28 +74,6 @@ export const UNCOUNTED_ROW_LABEL = "No accounts";
 export const UNCOUNTED_ROW_HELP =
   "No accounts count in this category this year. If an account changed type, set this row to zero.";
 
-const AVERAGE_CAPITAL =
-  "the year's average invested money (start balance plus half its net flows)";
-/** Why a year's return is missing, or can't be relied on, as its Return cell's note says. */
-export const RETURN_CAPITAL_NOTES = {
-  zeroCapital: `No return: ${AVERAGE_CAPITAL} is zero.`,
-  belowZeroCapital: `Large withdrawals make this % unreliable: ${AVERAGE_CAPITAL} is below zero.`,
-} as const;
-
-/** The Performance page's warning when its account totals and the snapshot's differ; each
- *  amount as the page writes it. */
-export const BALANCE_MISMATCH_LABEL = "Balance mismatch:";
-export const balanceMismatchSays = (
-  performanceTotal: string,
-  snapshotTotal: string,
-  gap: string,
-) =>
-  `Performance account totals (${performanceTotal}) differ from portfolio snapshot (${snapshotTotal}) by ${gap}. Check that ending balances and snapshot values are consistent.`;
-
-/** Why the Retirement rollup has no figure for `years`, as its tab's note says. */
-export const retirementUnsplitSays = (years: readonly number[]) =>
-  `No Retirement figure for ${years.join(", ")}: a category total there can hold an account outside Retirement, and the year has no account rows to split it by.`;
-
 /** A save refused for a performance account not among the household's;
  *  `saved` names what isn't saved. */
 export function performanceAccountNotFoundRefusal(saved: string): string {

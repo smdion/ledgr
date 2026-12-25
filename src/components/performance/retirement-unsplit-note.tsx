@@ -1,10 +1,8 @@
 "use client";
 
 /** The Retirement rollup's missing years, named while its tab is open. */
-import {
-  PERF_CATEGORY_RETIREMENT,
-  retirementUnsplitSays,
-} from "@/lib/config/display-labels";
+import { PERF_CATEGORY_RETIREMENT } from "@/lib/config/display-labels";
+import { retirementUnsplitSays } from "@/lib/config/display-labels/performance-tips";
 
 export function RetirementUnsplitNote({
   activeCategory,

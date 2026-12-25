@@ -2,7 +2,7 @@
 
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatPercent } from "@/lib/utils/format";
-import { RETURN_CAPITAL_NOTES } from "@/lib/config/display-labels";
+import { RETURN_CAPITAL_NOTES } from "@/lib/config/display-labels/performance-tips";
 import {
   returnCapitalState,
   type YearFlows,
