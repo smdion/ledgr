@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
+import { formatCurrency } from "@/lib/utils/format";
 
 import {
   IrmaaCliffAlert,
@@ -240,7 +241,7 @@ describe("WithdrawalComparison", () => {
     );
   });
 
-  it("renders the strategy matrix and marks the cheapest", () => {
+  it("renders the strategy matrix and marks the most after-tax value", () => {
     setQuery(COMPARE, {
       baselineLabel: "Tax-optimized",
       strategies: [
@@ -248,6 +249,7 @@ describe("WithdrawalComparison", () => {
           label: "Traditional first",
           mode: "waterfall",
           lifetimeTax: 120000,
+          afterTaxValue: 2_400_000,
           terminalByTaxType: {
             preTax: 1,
             taxFree: 2,
@@ -261,6 +263,7 @@ describe("WithdrawalComparison", () => {
           label: "Tax-optimized",
           mode: "bracket_filling",
           lifetimeTax: 90000,
+          afterTaxValue: 2_500_000,
           terminalByTaxType: {
             preTax: 1,
             taxFree: 2,
@@ -275,7 +278,9 @@ describe("WithdrawalComparison", () => {
     render(<WithdrawalComparison selection={{}} people={PEOPLE} />);
     expect(screen.getByText("Traditional first")).toBeInTheDocument();
     expect(screen.getByText("Tax-optimized")).toBeInTheDocument();
-    expect(screen.getByText("lowest")).toBeInTheDocument();
+    expect(screen.getByText("most value")).toBeInTheDocument();
+    expect(screen.getByText("After-tax value (today's $)")).toBeInTheDocument();
+    expect(screen.getByText(formatCurrency(2_500_000))).toBeInTheDocument();
   });
 
   it("annotates the preset that matches the household's real current settings", () => {
