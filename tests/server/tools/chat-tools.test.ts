@@ -50,6 +50,7 @@ const TOOL_NAMES = [
   "asset_mix",
   "investment_performance",
   "portfolio_balances",
+  "tax_buckets_at_retirement",
 ];
 const coastFire = readingTool("coastFire");
 /** The year year_detail is asked for: a working year in every seeded plan. */

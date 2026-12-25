@@ -2,7 +2,44 @@
  *  projection's retirement transition (computeTaxBucketProjection). */
 import { computeTaxBucketProjection } from "@/lib/pure/accounts/tax-buckets/tax-bucket-projection";
 import type { EngineYearProjection } from "@/lib/pure/engine/types/index";
-import type { taxBucketBreakdown } from "@/server/services/tax/tax-bucket-breakdown";
+import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
+import type { PlanPrices } from "@/lib/pure/simulation/dollars";
+import {
+  computeProjection,
+  computeProjectionInputSchema,
+} from "@/server/services/projection/compute-projection";
+import { taxBucketBreakdown } from "@/server/services/tax/tax-bucket-breakdown";
+
+/** The view's two inputs for one profile selection: the "now" breakdown and the fixed-return
+ *  run, as the page's query and the chat's reading both read them. */
+export function atRetirementInputs(
+  ctx: Parameters<typeof computeProjection>[0]["ctx"],
+  selection: ProfileSelection | undefined,
+) {
+  return Promise.all([
+    taxBucketBreakdown(ctx.db, ctx.scope.asOf),
+    computeProjection({
+      ctx,
+      input: computeProjectionInputSchema.parse({ selection }),
+    }),
+  ]);
+}
+
+/** The "At Retirement" entries, and the inflation and plan start Today's $ deflates by. */
+export function atRetirementView(
+  now: Pick<Breakdown, "accounts" | "people">,
+  run: ProjectionRun & { settings?: PlanPrices },
+) {
+  return {
+    projection: taxBucketsAtRetirement(now, run),
+    prices: run.settings
+      ? {
+          annualInflation: run.settings.annualInflation,
+          planStart: run.settings.planStart,
+        }
+      : null,
+  };
+}
 
 type Breakdown = Awaited<ReturnType<typeof taxBucketBreakdown>>;
 

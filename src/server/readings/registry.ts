@@ -18,6 +18,7 @@ import { planSettings } from "./entries/plan-settings";
 import { portfolio } from "./entries/portfolio";
 import { planVerdict } from "./entries/plan-verdict";
 import { savingsRate } from "./entries/savings-rate";
+import { taxBucketsAtRetirement } from "./entries/tax-buckets-at-retirement";
 import { withdrawal } from "./entries/withdrawal";
 import { year } from "./entries/year";
 
@@ -38,4 +39,5 @@ export const READINGS: readonly ReadingEntry[] = [
   assetMix,
   performance,
   portfolio,
+  taxBucketsAtRetirement,
 ];
