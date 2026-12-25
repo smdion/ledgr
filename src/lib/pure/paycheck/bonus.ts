@@ -77,7 +77,7 @@ export function bonusCheckContribution(
 export function calculateBonus(
   input: PaycheckInput,
   _marginalRate: number,
-  /** Regular pay's FICA wages for the year — what has used the SS wage base before the bonus. */
+  /** This job's regular FICA wages this year (its own checks): what used the SS wage base first. */
   regularFicaWagesAnnual: number,
 ): BonusEstimate {
   const bonusGross = thisYearBonusGross(

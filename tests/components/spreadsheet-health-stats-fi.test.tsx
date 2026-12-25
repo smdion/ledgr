@@ -52,7 +52,6 @@ const renderPair = (yearA: DetailedHistoryRow, yearB: DetailedHistoryRow) =>
     <SpreadsheetHealthStats
       yearA={yearA}
       yearB={yearB}
-      annualize={false}
       useMarketValue={true}
       showOutdated={false}
     />,

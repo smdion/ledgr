@@ -158,7 +158,6 @@ export function SpreadsheetView({
           <SpreadsheetHealthStats
             yearA={yearARow}
             yearB={yearBRow}
-            annualize={viewMode !== "ytd"}
             useMarketValue={useMarketValue}
             showOutdated={showOutdated}
           />

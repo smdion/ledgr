@@ -1,14 +1,13 @@
-/** A year's contributions as a share of its gross income. Null where the income isn't known, 0
- *  with no contributions or no income. `annualize` scales the current year's to a full year. */
+/** A year's contributions as a share of its gross income over the same period: the current
+ *  year's so far over its pay so far (`ytdRatio` of the year). Null where the income isn't
+ *  known, 0 with no contributions or no income. */
 export function contributionRate(
   row: { grossIncome: number | null; isCurrent: boolean; ytdRatio: number },
   contributions: number | null | undefined,
-  annualize: boolean,
 ): number | null {
   if (row.grossIncome === null) return null;
   if (!contributions || row.grossIncome <= 0) return 0;
   const partYear = row.isCurrent && row.ytdRatio > 0 && row.ytdRatio < 1;
-  const yearly =
-    annualize && partYear ? contributions / row.ytdRatio : contributions;
-  return yearly / row.grossIncome;
+  const pay = partYear ? row.grossIncome * row.ytdRatio : row.grossIncome;
+  return contributions / pay;
 }
