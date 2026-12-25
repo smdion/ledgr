@@ -4136,11 +4136,6 @@
       "count": 1
     }
   },
-  "src/lib/pure/paycheck/withholding.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
   "src/lib/pure/retirement/coast-fire.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1

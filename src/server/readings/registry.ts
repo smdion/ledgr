@@ -8,10 +8,12 @@ import { assetMix } from "./entries/asset-mix";
 import { budget } from "./entries/budget";
 import { coastFire } from "./entries/coast-fire";
 import { emergencyFund } from "./entries/emergency-fund";
+import { expensesComparison } from "./entries/expenses-comparison";
 import { merchantSpending } from "./entries/merchant-spending";
 import { nestEgg } from "./entries/nest-egg";
 import { netWorthHistory } from "./entries/net-worth";
 import { paycheck } from "./entries/paycheck";
+import { performance } from "./entries/performance";
 import { planSettings } from "./entries/plan-settings";
 import { planVerdict } from "./entries/plan-verdict";
 import { savingsRate } from "./entries/savings-rate";
@@ -31,5 +33,7 @@ export const READINGS: readonly ReadingEntry[] = [
   netWorthHistory,
   budget,
   merchantSpending,
+  expensesComparison,
   assetMix,
+  performance,
 ];

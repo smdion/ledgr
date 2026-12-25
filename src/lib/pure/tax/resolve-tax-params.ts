@@ -99,9 +99,6 @@ interface ResolvedTaxParams {
   sectionYears: Record<TaxSection, number | null>;
   /** Sections with no complete year at all. */
   missing: TaxSection[];
-  /** The limits of the withholding tables' own year (its newest stored limits year at or before
-   *  it, else the oldest); `limits` when the tables are `resolvedYear`'s or none are stored. */
-  withholdingLimits: Record<string, number>;
 }
 
 // ── Implementation ──────────────────────────────────────────────────
@@ -266,11 +263,6 @@ export function resolveTaxParams(
     missing: (Object.keys(sectionYears) as TaxSection[]).filter(
       (k) => sectionYears[k] === null,
     ),
-    withholdingLimits:
-      sectionYears.withholding == null ||
-      sectionYears.withholding === resolvedYear
-        ? limits
-        : limitsOf(rows, storedYearOf(limitYears, sectionYears.withholding)),
   };
 }
 

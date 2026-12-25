@@ -12,7 +12,7 @@
     "src/app/(dashboard)/budget/budget-content.tsx": 408,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 379,
-    "src/app/(dashboard)/expenses/expenses-content.tsx": 787,
+    "src/app/(dashboard)/expenses/expenses-content.tsx": 732,
     "src/app/(dashboard)/historical/historical-content.tsx": 861,
     "src/app/(dashboard)/house/house-content.tsx": 254,
     "src/app/(dashboard)/networth/networth-content.tsx": 297,
@@ -339,7 +339,7 @@
     "src/lib/pure/net-worth/snapshot-groups.ts": 16,
     "src/lib/pure/net-worth/year-end-metrics.ts": 94,
     "src/lib/pure/net-worth/year-end-rows.ts": 500,
-    "src/lib/pure/paycheck/bonus.ts": 173,
+    "src/lib/pure/paycheck/bonus.ts": 172,
     "src/lib/pure/paycheck/check-withholding.ts": 65,
     "src/lib/pure/paycheck/extra-paycheck-months.ts": 115,
     "src/lib/pure/paycheck/pay-periods-in-year.ts": 256,
@@ -397,7 +397,7 @@
     "src/server/routers/settings/tax-limits.ts": 637,
     "src/server/routers/simplefin/accounts.ts": 80,
     "src/server/routers/simplefin/index.ts": 16,
-    "src/server/routers/sync/core.ts": 12,
+    "src/server/routers/sync/core.ts": 10,
     "src/server/routers/sync/preview.ts": 14,
     "src/server/routers/utility-bills.ts": 563,
     "src/server/services/budget/account-balances.ts": 147,
@@ -417,9 +417,9 @@
     "src/server/services/net-worth/other-assets.ts": 88,
     "src/server/services/net-worth/snapshot-write.ts": 262,
     "src/server/services/net-worth/year-assets.ts": 203,
-    "src/server/services/net-worth/year-end-history.ts": 468,
+    "src/server/services/net-worth/year-end-history.ts": 445,
     "src/server/services/paycheck/household-totals.ts": 93,
-    "src/server/services/paycheck/job-net-pay.ts": 234,
+    "src/server/services/paycheck/job-net-pay.ts": 231,
     "src/server/services/paycheck/summary.ts": 304,
     "src/server/services/performance/finalize-year.ts": 286,
     "src/server/services/performance/summary.ts": 147,
@@ -477,7 +477,7 @@
       "DataBrowserContent": 250
     },
     "src/app/(dashboard)/expenses/expenses-content.tsx": {
-      "ExpensesContent": 563
+      "ExpensesContent": 502
     },
     "src/app/(dashboard)/historical/historical-content.tsx": {
       "HistoricalContent": 175,
@@ -982,10 +982,10 @@
       "createPortfolioSnapshot": 240
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 364
+      "computeYearEndHistory": 344
     },
     "src/server/services/paycheck/job-net-pay.ts": {
-      "computeJobNetPayPerCheck": 173
+      "computeJobNetPayPerCheck": 170
     },
     "src/server/services/paycheck/summary.ts": {
       "computePaycheckSummary": 275,

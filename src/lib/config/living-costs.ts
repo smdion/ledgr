@@ -1,4 +1,5 @@
-/** Dave Ramsey recommended percentage ranges (of net take-home pay). */
+/** Ledgr's own guideline ranges (of net take-home pay). Ramsey's budget percentages give
+ *  housing at most 25% and giving 10%; the housing range here goes past his. */
 type RamseyRange = { name: string; low: number; high: number };
 
 export const RAMSEY_RANGES: RamseyRange[] = [

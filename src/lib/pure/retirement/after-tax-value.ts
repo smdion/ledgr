@@ -1,6 +1,7 @@
 /**
  * What a run delivers after tax, in today's dollars: each year's spending, plus the money left
- * as if sold at that year's end. Judges Roth conversion choices (docs/CALCULATIONS.md RET-12).
+ * as if sold at that year's end. Judges Roth conversion choices and withdrawal strategies
+ * (docs/CALCULATIONS.md RET-12, WDR-21).
  */
 import type { TaxBuckets } from "@/lib/pure/accounts/account-balances.types";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
@@ -65,6 +66,24 @@ export function retirementValueByYear(
         .balanceByTaxType,
     })),
   );
+}
+
+/** The choice leaving the most after-tax value. One within the tie tolerance of it that
+ *  `isCurrent` marks wins instead, since moving gains nothing. */
+export function mostValuable<T extends { afterTaxValue: number }>(
+  choices: readonly T[],
+  isCurrent: (choice: T) => boolean,
+): T | undefined {
+  const best = choices.reduce<T | undefined>(
+    (top, c) => (top && top.afterTaxValue >= c.afterTaxValue ? top : c),
+    undefined,
+  );
+  const current = choices.find(isCurrent);
+  return best &&
+    current &&
+    best.afterTaxValue - current.afterTaxValue <= VALUE_TIE_TOLERANCE
+    ? current
+    : best;
 }
 
 /** A run's value at its last decumulation year. A plan with no retirement year has none to

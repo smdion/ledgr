@@ -46,7 +46,9 @@ const TOOL_NAMES = [
   "net_worth_history",
   "budget",
   "merchant_spending",
+  "spending_by_category",
   "asset_mix",
+  "investment_performance",
 ];
 const coastFire = readingTool("coastFire");
 /** The year year_detail is asked for: a working year in every seeded plan. */

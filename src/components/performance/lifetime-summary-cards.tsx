@@ -52,7 +52,7 @@ export function LifetimeSummaryCards({
           }}
         />
       </Card>
-      <Card title="Lifetime Contributions">
+      <Card title="Lifetime Contributions" reading="performance">
         <Metric
           value={formatCurrency(totals.contributions)}
           label="Employee + employer combined"
