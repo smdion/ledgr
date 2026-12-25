@@ -865,9 +865,6 @@
     "src/components/settings/integrations/savings-section.tsx": {
       "SavingsSection": 240
     },
-    "src/components/settings/simplefin-account-row.tsx": {
-      "AccountRow": 159
-    },
     "src/components/settings/tax-brackets.tsx": {
       "TaxBracketsSettings": 292
     },

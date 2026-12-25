@@ -2,9 +2,14 @@
 
 /** One SimpleFIN account on the SimpleFIN card: included or not, its link to a tracked account or loan, and its notes. */
 import { type RouterOutputs } from "@/lib/trpc";
+import { Checkbox } from "@/components/ui/checkbox";
+import { TextAction } from "@/components/ui/text-action";
+import { gainLossTextColor, STATUS_COLORS } from "@/lib/utils/colors";
 import { formatCurrency } from "@/lib/utils/format";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
 import { ReaddedMergePrompt } from "./simplefin-readded-prompt";
+
+const WARN_NOTE = `text-caption mt-0.5 pl-6 ${STATUS_COLORS.amber.text}`;
 
 export type SimplefinAccountListItem =
   RouterOutputs["simplefin"]["listAccounts"][number];
@@ -15,9 +20,9 @@ export type MatchableAccount = {
   subAccounts: { key: string; label: string }[];
 };
 
-/** Select value: "<perfId>" for a whole account, "<perfId>|<subKey>" for one of its sub-accounts. */
-const linkValue = (perfId: number | null, subKey: string | null) =>
-  perfId === null ? "" : subKey ? `${perfId}|${subKey}` : String(perfId);
+/** Select value: "<id>" for a whole account, "<id>|<subKey>" for one of its sub-accounts. */
+const linkValue = (id: number | null, subKey: string | null) =>
+  id === null ? "" : subKey ? `${id}|${subKey}` : String(id);
 
 export function AccountRow({
   account,
@@ -38,11 +43,9 @@ export function AccountRow({
     <div className="text-sm">
       <label className="flex cursor-pointer items-center justify-between gap-2">
         <span className="flex items-center gap-2">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={account.isIncluded}
             onChange={(e) => onToggleIncluded(e.target.checked)}
-            className="h-4 w-4 accent-blue-600"
           />
           <span
             className={
@@ -76,9 +79,9 @@ export function AccountRow({
               onLinkLoan(null);
               return;
             }
-            const [perf, ...key] = e.target.value.split("|");
+            const [accountId, ...key] = e.target.value.split("|");
             onMatch(
-              perf ? Number(perf) : null,
+              accountId ? Number(accountId) : null,
               key.length ? key.join("|") : null,
             );
           }}
@@ -119,7 +122,7 @@ export function AccountRow({
         </select>
         {account.change !== null && (
           <span
-            className={`text-caption ${account.change === 0 ? "text-faint" : account.change > 0 ? "text-green-600" : "text-red-600"}`}
+            className={`text-caption ${account.change === 0 ? "text-faint" : gainLossTextColor(account.change)}`}
           >
             {account.change === 0
               ? "matches last snapshot"
@@ -127,15 +130,44 @@ export function AccountRow({
           </span>
         )}
       </div>
+      <AccountNotes account={account} />
+      <ReaddedMergePrompt account={account} />
+      {account.suggestion && (
+        <p className="text-caption text-muted mt-0.5 pl-6">
+          {account.linkedPerformanceAccountId === null
+            ? "Looks like"
+            : "More precisely"}{" "}
+          <span className="text-primary">{account.suggestion.label}</span>{" "}
+          <TextAction
+            tone="link"
+            onClick={() =>
+              onMatch(
+                account.suggestion!.performanceAccountId,
+                account.suggestion!.subKey,
+              )
+            }
+          >
+            Link
+          </TextAction>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Why an account isn't counted as it looks, or what its link does. */
+function AccountNotes({ account }: { account: SimplefinAccountListItem }) {
+  return (
+    <>
       {account.subLinkMissing && (
-        <p className="text-caption mt-0.5 pl-6 text-amber-600">
+        <p className={WARN_NOTE}>
           The sub-account this was linked to isn&apos;t in your latest snapshot
           (changed or deactivated) — counted for the whole account until you
           pick another.
         </p>
       )}
       {account.missingPart && (
-        <p className="text-caption mt-0.5 pl-6 text-amber-600">
+        <p className={WARN_NOTE}>
           This looks like a {account.missingPart} account, but the tracked
           account has no {account.missingPart} part in your latest snapshot, so
           its money isn&apos;t counted anywhere. Add the part in{" "}
@@ -145,7 +177,7 @@ export function AccountRow({
         </p>
       )}
       {account.unclaimedDebt && account.isIncluded && (
-        <p className="text-caption mt-0.5 pl-6 text-amber-600">
+        <p className={WARN_NOTE}>
           Owes money, so it isn&apos;t counted in Current Balances. Link it if
           it&apos;s your mortgage.
         </p>
@@ -155,26 +187,6 @@ export function AccountRow({
           Sets this loan&apos;s balance. Not counted in Current Balances.
         </p>
       )}
-      <ReaddedMergePrompt account={account} />
-      {account.suggestion && (
-        <p className="text-caption text-muted mt-0.5 pl-6">
-          {account.linkedPerformanceAccountId === null
-            ? "Looks like"
-            : "More precisely"}{" "}
-          <span className="text-primary">{account.suggestion.label}</span>{" "}
-          <button
-            className="hover:text-primary underline"
-            onClick={() =>
-              onMatch(
-                account.suggestion!.performanceAccountId,
-                account.suggestion!.subKey,
-              )
-            }
-          >
-            Link
-          </button>
-        </p>
-      )}
-    </div>
+    </>
   );
 }
