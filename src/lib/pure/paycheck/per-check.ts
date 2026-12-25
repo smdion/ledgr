@@ -133,7 +133,7 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
     // checks, so per-check net × those checks is true take-home (the year schedule shows timing).
     ficaSS = safeDivide(ssWageBase * ssRate, checks.total, 0)!;
     warnings.push(
-      `Social Security stops once your pay for the year passes ${formatUsd(ssWageBase)}; per-check figures average it over the year.`,
+      `Social Security stops once your pay for the year passes ${formatUsd(ssWageBase)}; per-check figures average it over this job's checks this year.`,
     );
   }
 

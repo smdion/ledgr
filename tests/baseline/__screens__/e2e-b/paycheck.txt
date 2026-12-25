@@ -90,7 +90,7 @@ Check against a pay stub
 Contribution Accounts?(2)
 SS wage base cap hit at period 23 of 26(bonus in period 6 accelerates this)
 Take-home increases by $442.82/period after
-Social Security stops once your pay for the year passes $184,500.00; per-check figures average it over the year.
+Social Security stops once your pay for the year passes $184,500.00; per-check figures average it over this job's checks this year.
 Riley
 Fabrikam Health
 Semimonthly · Next: 2026-03-15 · 24 checks/yr
