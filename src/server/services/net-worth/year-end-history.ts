@@ -6,7 +6,6 @@ import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { getHomeImprovements } from "@/server/data/home-improvements";
-import { safeDivide } from "@/lib/utils/math";
 import {
   parseLocalDateOnly,
   localMidnight,
@@ -14,7 +13,6 @@ import {
 } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
-import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
 import {
   applySalaryProfileRow,
   mergeSalaryProfileJobFields,
@@ -35,10 +33,9 @@ import {
 } from "@/lib/pure/debts/mortgage-balance";
 import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import {
-  checksPaidYtd,
-  periodsBeforeStart,
-} from "@/lib/pure/paycheck/pay-periods-in-year";
-import { PAY_PERIOD_CONFIG } from "@/lib/config/pay-periods";
+  householdPaySoFar,
+  paidShareOfYear,
+} from "@/lib/pure/net-worth/pay-so-far";
 import {
   accountTypeToPerformanceCategory,
   PERF_CATEGORY_ALL,
@@ -290,6 +287,8 @@ async function computeYearEndHistory(
       salaryProfileActiveMap,
     );
     const gross = await loadYearGross(db, salaryProfileActiveMap, asOfDate);
+    // Pay so far: on the day performance data was recorded, not today.
+    const payDay = payCalendarDay(perfStamp ? new Date(perfStamp) : asOfDate);
     payNotes = salaryProfileNotes(salaryProfile, gross.unpaid, gross.unpaid);
 
     const balances = {
@@ -398,34 +397,12 @@ async function computeYearEndHistory(
       performanceByParentCategory:
         perfByParentCategoryByYear.get(currentYear) ?? {},
       portfolioByTaxLocation: portfolioByTaxLocationFrom(snapshotData.accounts),
-      // Salary-weighted across jobs, on the day performance data was recorded, not today.
-      ytdRatio: (() => {
-        const asOf = payCalendarDay(perfStamp ? new Date(perfStamp) : asOfDate);
-        let totalSalary = 0;
-        let weightedRatio = 0;
-        for (const job of paidJobs) {
-          // No pay recorded (or an unknown pay period): no schedule, so left out.
-          const pay = yearPay(job);
-          if (job.payPeriod == null || !pay) continue;
-          const ppy = PAY_PERIOD_CONFIG[job.payPeriod].periodsPerYear;
-          // Out of the checks this job pays this year, so YTD ÷ ratio is the year's total.
-          const anchor = jobScheduleDates(job).anchorPayDate;
-          const paid = checksPaidYtd(
-            asOf,
-            job.payPeriod,
-            anchor,
-            ppy,
-            job.startDate,
-          );
-          const thisYear =
-            ppy -
-            periodsBeforeStart(asOf, job.payPeriod, anchor, job.startDate);
-          const ratio = safeDivide(paid, thisYear, 0);
-          weightedRatio += ratio * pay.totalComp;
-          totalSalary += pay.totalComp;
-        }
-        return safeDivide(weightedRatio, totalSalary, 0);
-      })(),
+      ytdRatio: paidShareOfYear(
+        paidJobs,
+        (job) => yearPay(job)?.totalComp,
+        payDay,
+      ),
+      paySoFar: householdPaySoFar(gross.perPerson, paidJobs, payDay),
       // Placeholders — computed in final pass
       wealthScoreMarket: 0,
       wealthScoreCostBasis: 0,

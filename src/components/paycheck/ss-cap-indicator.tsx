@@ -1,5 +1,6 @@
 "use client";
 
+import { Callout } from "@/components/ui/callout";
 import { formatCurrency } from "@/lib/utils/format";
 import type { PaycheckResult } from "./types";
 
@@ -12,21 +13,21 @@ export function SSCapIndicator({ paycheck }: { paycheck: PaycheckResult }) {
   const firstCheck = paycheck.yearSchedule.find((p) => !p.beforeStart);
 
   return (
-    <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm">
-      <p className="text-blue-800">
+    <Callout tone="info">
+      <p>
         SS wage base cap hit at period {capPeriod + 1} of{" "}
         {paycheck.periodsPerYear}
         {paycheck.bonusPeriod != null &&
           paycheck.bonusPeriod <= capPeriod + 1 && (
-            <span className="ml-1 text-xs text-blue-600">
+            <span className="text-secondary ml-1">
               (bonus in period {paycheck.bonusPeriod} accelerates this)
             </span>
           )}
       </p>
-      <p className="mt-1 text-xs text-blue-600">
+      <p className="mt-1">
         Take-home increases by {formatCurrency(firstCheck?.ficaSS ?? 0)}/period
         after
       </p>
-    </div>
+    </Callout>
   );
 }

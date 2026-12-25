@@ -1,6 +1,6 @@
 {
   "files": {
-    "src/app/(dashboard)/assets/assets-content.tsx": 429,
+    "src/app/(dashboard)/assets/assets-content.tsx": 415,
     "src/app/(dashboard)/brokerage/brokerage-content.tsx": 131,
     "src/app/(dashboard)/brokerage/brokerage-figures.ts": 74,
     "src/app/(dashboard)/brokerage/brokerage-funding.tsx": 291,
@@ -12,11 +12,11 @@
     "src/app/(dashboard)/budget/budget-content.tsx": 408,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 379,
-    "src/app/(dashboard)/expenses/expenses-content.tsx": 732,
+    "src/app/(dashboard)/expenses/expenses-content.tsx": 728,
     "src/app/(dashboard)/historical/historical-content.tsx": 861,
     "src/app/(dashboard)/house/house-content.tsx": 254,
     "src/app/(dashboard)/networth/networth-content.tsx": 297,
-    "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
+    "src/app/(dashboard)/paycheck/paycheck-content.tsx": 612,
     "src/app/(dashboard)/performance/performance-content.tsx": 401,
     "src/app/(dashboard)/portfolio/portfolio-content.tsx": 155,
     "src/app/(dashboard)/portfolio/portfolio-panels.tsx": 87,
@@ -39,7 +39,7 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 318,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
     "src/app/(dashboard)/tools/tools-content.tsx": 489,
-    "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 506,
+    "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 500,
     "src/app/(dashboard)/versions/versions-content.tsx": 284,
     "src/components/budget/budget-summary-table.tsx": 565,
     "src/components/contributions/contrib-account-form.tsx": 592,
@@ -58,9 +58,9 @@
     "src/components/dashboard/retirement-card-stats.tsx": 195,
     "src/components/dashboard/retirement-card.tsx": 154,
     "src/components/dashboard/savings-goals-card.tsx": 263,
-    "src/components/debts/debts-card.tsx": 513,
+    "src/components/debts/debts-card.tsx": 447,
     "src/components/debts/loan-form-fields.tsx": 262,
-    "src/components/debts/mortgage-settings.tsx": 545,
+    "src/components/debts/mortgage-settings.tsx": 536,
     "src/components/help/help-content.tsx": 275,
     "src/components/historical/cells.tsx": 664,
     "src/components/investments/fund-holding-row.tsx": 496,
@@ -84,7 +84,7 @@
     "src/components/onboarding/wizard-navigation.ts": 120,
     "src/components/onboarding/wizard-saves.ts": 144,
     "src/components/onboarding/wizard-state.ts": 32,
-    "src/components/paycheck/person-paycheck.tsx": 438,
+    "src/components/paycheck/person-paycheck.tsx": 428,
     "src/components/performance/update-performance-form.tsx": 847,
     "src/components/performance/year-row.tsx": 713,
     "src/components/portfolio/account-live-data.tsx": 343,
@@ -102,7 +102,7 @@
     "src/components/profiles/contribution/profile-detail-rows.tsx": 61,
     "src/components/profiles/contribution/profile-editor.tsx": 102,
     "src/components/profiles/contribution/profile-inline-editor.tsx": 137,
-    "src/components/profiles/contribution/profile-manager-parts.tsx": 273,
+    "src/components/profiles/contribution/profile-manager-parts.tsx": 272,
     "src/components/profiles/contribution/use-inline-editor.ts": 208,
     "src/components/profiles/contribution/use-new-profile-save.ts": 121,
     "src/components/profiles/contribution/use-profile-manager-state.ts": 103,
@@ -111,11 +111,11 @@
     "src/components/profiles/salary/salary-profile-detail.tsx": 102,
     "src/components/profiles/salary/salary-profile-edit-actions.ts": 83,
     "src/components/profiles/salary/salary-profile-edit-panel.tsx": 158,
-    "src/components/profiles/salary/salary-profile-edit-rows.tsx": 132,
+    "src/components/profiles/salary/salary-profile-edit-rows.tsx": 130,
     "src/components/profiles/salary/salary-profile-entry.tsx": 255,
     "src/components/profiles/salary/salary-profile-list.tsx": 138,
     "src/components/profiles/salary/salary-profile-manager.tsx": 150,
-    "src/components/profiles/savings/savings-allocation-panel.tsx": 434,
+    "src/components/profiles/savings/savings-allocation-panel.tsx": 431,
     "src/components/profiles/what-if/use-what-if-sandbox.ts": 251,
     "src/components/profiles/what-if/what-if-budget-step.tsx": 161,
     "src/components/profiles/what-if/what-if-contributions-step.tsx": 93,
@@ -217,7 +217,7 @@
     "src/components/savings/transactions/filters.tsx": 207,
     "src/components/savings/transactions/row.tsx": 582,
     "src/components/savings/use-goal-status.ts": 19,
-    "src/components/settings/general.tsx": 350,
+    "src/components/settings/general.tsx": 349,
     "src/components/settings/integrations-simplefin.tsx": 434,
     "src/components/settings/integrations.tsx": 667,
     "src/components/settings/integrations/budget-section.tsx": 677,
@@ -338,7 +338,7 @@
     "src/lib/pure/net-worth/snapshot-groups.ts": 16,
     "src/lib/pure/net-worth/year-end-metrics.ts": 94,
     "src/lib/pure/net-worth/year-end-rows.ts": 500,
-    "src/lib/pure/paycheck/bonus.ts": 173,
+    "src/lib/pure/paycheck/bonus.ts": 172,
     "src/lib/pure/paycheck/check-withholding.ts": 65,
     "src/lib/pure/paycheck/extra-paycheck-months.ts": 115,
     "src/lib/pure/paycheck/pay-periods-in-year.ts": 256,
@@ -416,9 +416,9 @@
     "src/server/services/net-worth/other-assets.ts": 88,
     "src/server/services/net-worth/snapshot-write.ts": 262,
     "src/server/services/net-worth/year-assets.ts": 203,
-    "src/server/services/net-worth/year-end-history.ts": 468,
+    "src/server/services/net-worth/year-end-history.ts": 445,
     "src/server/services/paycheck/household-totals.ts": 93,
-    "src/server/services/paycheck/job-net-pay.ts": 234,
+    "src/server/services/paycheck/job-net-pay.ts": 231,
     "src/server/services/paycheck/summary.ts": 304,
     "src/server/services/performance/finalize-year.ts": 286,
     "src/server/services/performance/summary.ts": 147,
@@ -452,7 +452,7 @@
   },
   "functions": {
     "src/app/(dashboard)/assets/assets-content.tsx": {
-      "AssetsContent": 384
+      "AssetsContent": 367
     },
     "src/app/(dashboard)/benchmarks/methodology/page.tsx": {
       "MethodologyPage": 200
@@ -476,7 +476,7 @@
       "DataBrowserContent": 250
     },
     "src/app/(dashboard)/expenses/expenses-content.tsx": {
-      "ExpensesContent": 502
+      "ExpensesContent": 488
     },
     "src/app/(dashboard)/historical/historical-content.tsx": {
       "HistoricalContent": 175,
@@ -484,10 +484,10 @@
       "HistoricalTable.map()": 310
     },
     "src/app/(dashboard)/house/house-content.tsx": {
-      "HouseContent": 229
+      "HouseContent": 228
     },
     "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
-      "LiabilitiesContent": 186
+      "LiabilitiesContent": 182
     },
     "src/app/(dashboard)/milestones/milestones-content.tsx": {
       "MilestonesContent": 217
@@ -496,8 +496,8 @@
       "NetWorthContent": 256
     },
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": {
-      "PaycheckContent": 574,
-      "PaycheckContent.map()": 308
+      "PaycheckContent": 570,
+      "PaycheckContent.map()": 304
     },
     "src/app/(dashboard)/performance/performance-content.tsx": {
       "PerformanceContent": 357
@@ -515,7 +515,7 @@
       "ToolsContent": 443
     },
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": {
-      "UtilityCard": 344,
+      "UtilityCard": 337,
       "UtilityCard.map()": 186
     },
     "src/app/(dashboard)/versions/versions-content.tsx": {
@@ -586,22 +586,22 @@
       "SavingsGoalsCardImpl": 234
     },
     "src/components/debts/debts-card.tsx": {
-      "DebtsCard": 452
+      "DebtsCard": 382
     },
     "src/components/debts/loan-form-fields.tsx": {
       "LoanFormFields": 223
     },
     "src/components/debts/mortgage-settings.tsx": {
-      "MortgageSettings": 524
+      "MortgageSettings": 512
     },
     "src/components/debts/refinance-calculator.tsx": {
-      "RefinanceCalculator": 179
+      "RefinanceCalculator": 152
     },
     "src/components/debts/refinance-impact.tsx": {
       "RefinanceImpact": 169
     },
     "src/components/debts/what-if-section.tsx": {
-      "WhatIfSection": 282
+      "WhatIfSection": 276
     },
     "src/components/help/help-content.tsx": {
       "HelpContent": 231
@@ -656,16 +656,16 @@
       "SpreadsheetYearOverYearTable.map()": 181
     },
     "src/components/paycheck/other-pay-section.tsx": {
-      "OtherPaySection": 209
+      "OtherPaySection": 192
     },
     "src/components/paycheck/pay-stub.tsx": {
       "PayStub": 191
     },
     "src/components/paycheck/paystub-check.tsx": {
-      "PaystubCheck": 195
+      "PaystubCheck": 185
     },
     "src/components/paycheck/person-paycheck.tsx": {
-      "PersonPaycheck": 346
+      "PersonPaycheck": 338
     },
     "src/components/performance/account-notes-dialog.tsx": {
       "AccountNotesDialog": 195
@@ -706,7 +706,7 @@
       "RetirementProfileTab": 337
     },
     "src/components/profiles/savings/savings-allocation-panel.tsx": {
-      "SavingsAllocationTable": 259
+      "SavingsAllocationTable": 251
     },
     "src/components/profiles/what-if/use-what-if-sandbox.ts": {
       "useSandboxState": 238
@@ -838,7 +838,7 @@
       "FplByHouseholdSettings": 169
     },
     "src/components/settings/general.tsx": {
-      "LivingCostMappingEditor": 225
+      "LivingCostMappingEditor": 224
     },
     "src/components/settings/integrations-preview-panel.tsx": {
       "PreviewPanel": 223
@@ -981,10 +981,10 @@
       "createPortfolioSnapshot": 240
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 364
+      "computeYearEndHistory": 344
     },
     "src/server/services/paycheck/job-net-pay.ts": {
-      "computeJobNetPayPerCheck": 173
+      "computeJobNetPayPerCheck": 170
     },
     "src/server/services/paycheck/summary.ts": {
       "computePaycheckSummary": 275,

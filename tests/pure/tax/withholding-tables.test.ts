@@ -15,15 +15,13 @@ import type { FilingStatus } from "../../fixtures/irs-published/types";
 
 const STATUSES: readonly FilingStatus[] = ["Single", "MFJ", "HOH"];
 
-/** Each year's inputs: the rate tables, the deduction its 15-T was built on,
- *  and whether that 15-T prints half-dollars unrounded. */
+/** Each year's inputs: the rate tables and the deduction its 15-T was built on. */
 const YEARS = [
   {
     year: 2024,
     published: PUBLISHED_2024_WITHHOLDING,
     deduction: (st: FilingStatus) =>
       PUBLISHED_2024_WITHHOLDING.standardDeduction[st].value,
-    unrounded: false,
   },
   {
     year: 2025,
@@ -32,25 +30,21 @@ const YEARS = [
     // 2024-40 § 2.15(1)'s deductions, not the restated ones.
     deduction: (st: FilingStatus) =>
       ({ Single: 15_000, MFJ: 30_000, HOH: 22_500 })[st],
-    unrounded: false,
   },
   {
     year: 2026,
     published: PUBLISHED_2026,
     deduction: (st: FilingStatus) => PUBLISHED_2026.standardDeduction[st].value,
-    unrounded: false,
   },
   {
     year: 2027,
     published: PUBLISHED_2027,
     deduction: (st: FilingStatus) => PUBLISHED_2027.standardDeduction[st].value,
-    // The early-release draft's tables keep half-dollars and a 3-decimal base.
-    unrounded: true,
   },
 ];
 
 describe("withholdingTablesFrom against the published Pub 15-T", () => {
-  for (const { year, published, deduction, unrounded } of YEARS)
+  for (const { year, published, deduction } of YEARS)
     for (const st of STATUSES)
       it(`tax/WH-DERIVE-${year}-${st} [TAX-06] ${st} STANDARD and checkbox, every row = Pub 15-T (${year})`, () => {
         const tables = withholdingTablesFrom(
@@ -61,7 +55,6 @@ describe("withholdingTablesFrom against the published Pub 15-T", () => {
           })),
           deduction(st),
           st,
-          { unrounded },
         );
         for (const kind of ["standard", "checkbox"] as const)
           expect(
@@ -81,17 +74,13 @@ describe("withholdingTablesFrom", () => {
     { threshold: 10_025, baseTax: 1_002.5, rate: 0.2 },
   ];
 
-  it("rounds a half-dollar threshold up and a base to cents, unless unrounded", () => {
+  it("rounds a half-dollar threshold up and a base to cents", () => {
     // Checkbox 20% row: 10,025 / 2 + 20,000 / 2 = 15,012.5; base 1,002.5 / 2 = 501.25.
     expect(withholdingTablesFrom(rates, 20_000, "Single").checkbox[2]).toEqual({
       rate: 0.2,
       threshold: 15_013,
       baseWithholding: 501.25,
     });
-    expect(
-      withholdingTablesFrom(rates, 20_000, "Single", { unrounded: true })
-        .checkbox[2],
-    ).toEqual({ rate: 0.2, threshold: 15_012.5, baseWithholding: 501.25 });
   });
 
   it("moves STANDARD up by the deduction less line 1g: 12,900 MFJ, 8,600 others", () => {

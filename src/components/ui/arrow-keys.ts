@@ -4,8 +4,8 @@ const NEXT = new Set(["ArrowRight", "ArrowDown"]);
 const PREV = new Set(["ArrowLeft", "ArrowUp"]);
 
 /**
- * Arrow keys, Home and End along a row of tabs or options (WAI-ARIA tabs and
- * radio group): the one they land on is chosen and focused. The row's
+ * Arrow keys, Home and End along a row or column of tabs or options (WAI-ARIA
+ * tabs and radio group): the one they land on is chosen and focused. Its
  * buttons are its element's children, in the order of `values`.
  */
 export function moveChoice<T>(

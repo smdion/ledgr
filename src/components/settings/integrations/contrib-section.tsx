@@ -112,7 +112,6 @@ export function ContributionSection({ budget, contributionAccounts }: Props) {
                     }
                     disabled={unlinkContributionMut.isPending}
                     aria-label="Unlink contribution account"
-                    title="Unlink contribution account"
                   >
                     &times;
                   </IconButton>

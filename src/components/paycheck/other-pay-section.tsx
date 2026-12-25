@@ -17,7 +17,10 @@ import {
 } from "@/lib/config/paycheck-presets";
 import { FieldRow } from "@/components/ui/field-row";
 import { SectionHeader } from "./section-header";
-import { ActionSlot } from "./deduction-row";
+import { ActionSlot, RemoveLineButton } from "./deduction-row";
+import { AddFormActions } from "./add-deduction-form";
+import { FormInput, FormSelect } from "@/components/forms";
+import { TextAction } from "@/components/ui/text-action";
 import type { EarningRow } from "./types";
 import { STATUS_COLORS } from "@/lib/utils/colors";
 
@@ -135,13 +138,10 @@ export function OtherPaySection({
               />
               <ActionSlot>
                 {!readOnly && canRemove && (
-                  <button
-                    onClick={() => remove.mutate({ id: row.id })}
-                    className="text-faint transition-opacity hover:text-red-500 md:opacity-0 md:group-hover:opacity-100"
-                    aria-label={`Remove ${row.earningName}`}
-                  >
-                    ✕
-                  </button>
+                  <RemoveLineButton
+                    name={row.earningName}
+                    onRemove={() => remove.mutate({ id: row.id })}
+                  />
                 )}
               </ActionSlot>
             </FieldRow>
@@ -173,26 +173,24 @@ export function OtherPaySection({
               }}
               className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs"
             >
-              <input
+              <FormInput
                 aria-label="Other pay name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Name as on your stub (e.g. Basic Life/AD&D)"
-                className="border-strong w-full rounded border px-2 py-1"
                 autoFocus
               />
-              <select
+              <FormSelect
                 aria-label="How your pay stub lists it"
                 value={presetKey}
                 onChange={(e) => setPresetKey(e.target.value)}
-                className="border-strong w-full rounded border px-2 py-1"
               >
                 {EARNING_PRESETS.map((p) => (
                   <option key={p.key} value={p.key}>
                     {p.label}
                   </option>
                 ))}
-              </select>
+              </FormSelect>
               <p className="text-faint">
                 Then set its amount per check here (it&apos;s saved with your
                 salary in the Salary Profile).
@@ -200,31 +198,19 @@ export function OtherPaySection({
               {create.error && (
                 <p className={STATUS_COLORS.red.text}>{create.error.message}</p>
               )}
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  className="rounded bg-blue-600 px-3 py-1 text-white hover:bg-blue-700"
-                >
-                  Add
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAdding(false)}
-                  className="text-muted px-3 py-1"
-                >
-                  Cancel
-                </button>
-              </div>
+              <AddFormActions onCancel={() => setAdding(false)} />
             </form>
           ) : (
-            <button
-              onClick={() => setAdding(true)}
-              aria-label="Add other pay or a taxable benefit"
-              className="text-caption text-blue-600 hover:underline dark:text-blue-400"
-            >
-              + Add
+            <span className="inline-flex items-center">
+              <TextAction
+                tone="link"
+                onClick={() => setAdding(true)}
+                aria-label="Add other pay or a taxable benefit"
+              >
+                + Add
+              </TextAction>
               <HelpTip text={PAYCHECK_TIPS.otherPay} />
-            </button>
+            </span>
           ))}
       </div>
     </div>

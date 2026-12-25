@@ -28,6 +28,7 @@ vi.mock("@/components/ui/confirm-dialog", () => ({
 }));
 
 import { SalaryProfileManager } from "@/components/profiles/salary/salary-profile-manager";
+import { confirm } from "@/components/ui/confirm-dialog";
 
 type ProfileList = RouterOutputs["salaryProfile"]["list"];
 type ProfileDetail = NonNullable<RouterOutputs["salaryProfile"]["getById"]>;
@@ -170,6 +171,24 @@ describe("SalaryProfileManager smoke", () => {
     expect(mutationCalls("salaryProfile.patchEntry")).toMatchObject([
       { id: 7, jobId: 10, fields: { salary: 125000 } },
     ]);
+  });
+
+  it('removing a job asks in a dialog named "Remove job", then removes its entry', async () => {
+    renderManager();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remove Northwind from this profile",
+      }),
+    );
+    await waitFor(() =>
+      expect(mutationCalls("salaryProfile.removeEntry")).toMatchObject([
+        { id: 7, jobId: 10 },
+      ]),
+    );
+    expect(confirm).toHaveBeenCalledWith(
+      expect.stringContaining("Remove Northwind from this profile?"),
+      "Remove job",
+    );
   });
 
   it("activating another profile writes the active-profile setting", async () => {

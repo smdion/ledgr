@@ -9,6 +9,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { Button } from "@/components/ui/button";
 import { MortgageSettings } from "@/components/debts/mortgage-settings";
 import { WarningBox } from "@/components/ui/warning-lines";
 import { formatCurrency } from "@/lib/utils/format";
@@ -80,16 +81,12 @@ export function LiabilitiesContent() {
         subtitle="Mortgage detail, amortization, and other debts"
       >
         {result && (
-          <button
+          <Button
+            variant={showManageLoans ? "primary" : "secondary"}
             onClick={() => setShowManageLoans(!showManageLoans)}
-            className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-              showManageLoans
-                ? "bg-surface-primary hover:bg-surface-primary text-white"
-                : "bg-surface-elevated text-secondary hover:bg-surface-strong"
-            }`}
           >
             {showManageLoans ? "Hide Loan Setup" : "Manage Loans"}
-          </button>
+          </Button>
         )}
       </PageHeader>
 

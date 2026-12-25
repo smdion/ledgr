@@ -1,4 +1,5 @@
-/** Dave Ramsey recommended percentage ranges (of net take-home pay). */
+/** Ledgr's own guideline ranges (of net take-home pay). Ramsey's budget percentages give
+ *  housing at most 25% and giving 10%; the housing range here goes past his. */
 type RamseyRange = { name: string; low: number; high: number };
 
 export const RAMSEY_RANGES: RamseyRange[] = [
@@ -15,8 +16,8 @@ export const RAMSEY_RANGES: RamseyRange[] = [
 ];
 
 /**
- * Default mapping from Ramsey range names → budget category names.
- * Stored as { [ramseyName]: budgetCategoryName[] } in app_settings['living_cost_mapping'].
+ * Default mapping from Ledgr's guideline range names → budget category names.
+ * Stored as { [rangeName]: budgetCategoryName[] } in app_settings['living_cost_mapping'].
  */
 export const DEFAULT_LIVING_COST_MAPPING: Record<string, string[]> = {
   Housing: ["Housing", "Water/Sewer"],

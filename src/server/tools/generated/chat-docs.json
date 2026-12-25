@@ -47,7 +47,7 @@
         "id": "TAX-05",
         "section": "Tax",
         "computes": "The 1040 brackets, rebuilt from the Pub 15-T withholding tables",
-        "authority": "Pub 15-T (2026; 2027 early-release draft); Rev. Proc. 2025-32, Rev. Proc. 2026-35",
+        "authority": "Pub 15-T (2026, 2027); Rev. Proc. 2025-32, Rev. Proc. 2026-35",
         "status": "Verified",
         "tests": "11 test cases worked out by hand pass.",
         "gaps": "none known"
@@ -56,7 +56,7 @@
         "id": "TAX-06",
         "section": "Tax",
         "computes": "Ledgr's withholding tables, each status and year, derived from the year's rate tables and standard deduction",
-        "authority": "Pub 15-T (2024, 2025, 2026; 2027 early-release draft) § 1 and Worksheet 1A line 1g; Rev. Proc. 2023-34, 2024-40, 2025-32, 2026-35",
+        "authority": "Pub 15-T (2024, 2025, 2026, 2027) § 1 and Worksheet 1A line 1g; Rev. Proc. 2023-34, 2024-40, 2025-32, 2026-35",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
         "gaps": "none known"
@@ -221,7 +221,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The projection resolves its newest year and each stored year from the as-of year up to it (TAX-23). A stored year missing a table is left out, so its years read the next stored year's tables. The paycheck reads a picked year's tables (none stored: shown empty), else the as-of year's, else the newest stored year before it, else the oldest (PAY-06). A year picked on the Paycheck page is a Paycheck and Taxes what-if: Budget, Savings and Household Income read the as-of year. Paycheck counts the jobs that ended in the as-of year, as the Projection's year 0 does; a stand-in or picked year's tables never change which jobs count, except that a person with no current job counts a picked year's ended jobs. Ages (catch-up, HSA 55+, the 65+ deductions, the Roth IRA catch-up) read the year being priced: the picked year, else the as-of year. So does the senior deduction's last year; a stand-in year lends only its tables. A paycheck year with limits but not every status's withholding tables reads the newest complete year's at or before it, else the oldest, with a note. Where that year has no Step 2(c) table, line 1g reads the standard deduction of its newest stored limits at or before it, else the oldest (PAY-07)"
+        "gaps": "The projection resolves its newest year and each stored year from the as-of year up to it (TAX-23). A stored year missing a table is left out, so its years read the next stored year's tables. The paycheck reads a picked year's tables (none stored: shown empty), else the as-of year's, else the newest stored year before it, else the oldest (PAY-06). A year picked on the Paycheck page is a Paycheck and Taxes what-if: Budget, Savings and Household Income read the as-of year. Paycheck counts the jobs that ended in the as-of year, as the Projection's year 0 does; a stand-in or picked year's tables never change which jobs count, except that a person with no current job counts a picked year's ended jobs. Ages (catch-up, HSA 55+, the 65+ deductions, the Roth IRA catch-up) read the year being priced: the picked year, else the as-of year. So does the senior deduction's last year; a stand-in year lends only its tables. A paycheck year with limits but not every status's withholding tables reads the newest complete year's at or before it, else the oldest, with a note"
       },
       {
         "id": "TAX-25",
@@ -328,8 +328,8 @@
         "computes": "FICA wages: gross less § 125 deductions and capped HSA payroll money; 401(k) stays in",
         "authority": "IRC § 3121(a), (v)(1)(A); § 125",
         "status": "Verified",
-        "tests": "2 test cases worked out by hand pass.",
-        "gaps": "A job paying part of the year spreads the HSA's FICA-exempt cap over the calendar year's paydays, not its own checks, so a check can count less HSA money as exempt than the cap allows"
+        "tests": "4 test cases worked out by hand pass.",
+        "gaps": "none known"
       },
       {
         "id": "PAY-05",
@@ -344,7 +344,7 @@
         "id": "PAY-06",
         "section": "Paycheck",
         "computes": "Federal withholding per check, annualized percentage method",
-        "authority": "Pub 15-T (2026; 2027 early-release draft) Worksheet 1A",
+        "authority": "Pub 15-T (2026, 2027) Worksheet 1A",
         "status": "Verified",
         "tests": "6 test cases worked out by hand pass.",
         "gaps": "No W-4 Step 3, 4(a), 4(b). The tables are the as-of year's unless a year is picked; an as-of year past every stored year reads the newest stored one, not grown. A year whose limits are stored before its Pub 15-T reads the newest complete year's withholding tables at or before it, else the oldest, not grown, with a note (TAX-24)"
@@ -353,10 +353,10 @@
         "id": "PAY-07",
         "section": "Paycheck",
         "computes": "Worksheet 1A line 1g adjustment for a W-4 without Step 2(c)",
-        "authority": "Pub 15-T (2026; 2027 early-release draft) Worksheet 1A lines 1g-1h",
+        "authority": "Pub 15-T (2026, 2027) Worksheet 1A lines 1g-1h",
         "status": "Verified",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "A year with no Step 2(c) table takes line 1g's deduction from its limits, the return's figure, which can differ from the one the tables were built on (2025 MFJ: $31,500 vs $30,000)"
+        "gaps": "none known"
       },
       {
         "id": "PAY-08",
@@ -371,7 +371,7 @@
         "id": "PAY-09",
         "section": "Paycheck",
         "computes": "Which table a job uses: Step 2(c) checkbox or standard",
-        "authority": "Pub 15-T (2026; 2027 early-release draft) Worksheet 1A",
+        "authority": "Pub 15-T (2026, 2027) Worksheet 1A",
         "status": "Verified",
         "tests": "1 test case worked out by hand passes.",
         "gaps": "none known"
@@ -436,7 +436,7 @@
         "computes": "Bonus Social Security and Medicare (Additional Medicare past the threshold), on the wage-base room regular pay leaves",
         "authority": "IRC § 3121(a)(1), § 3102(f); Pub 15 (2026)",
         "status": "Verified",
-        "tests": "5 test cases worked out by hand pass.",
+        "tests": "6 test cases worked out by hand pass.",
         "gaps": "The bonus panel's estimate differs from its schedule row past the wage base"
       },
       {
@@ -713,10 +713,10 @@
         "id": "LIM-14",
         "section": "Limits",
         "computes": "Pro-rata exposure on a backdoor Roth",
-        "authority": "IRC § 408(d)(2); Form 8606 (2025) lines 5-13",
+        "authority": "IRC § 408(d)(2) (which IRAs count)",
         "status": "Verified",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "No after-tax IRA basis input"
+        "gaps": "No after-tax IRA basis input. Only flags the exposure: no function works Form 8606 lines 5-13, so the taxable share isn't computed ($1,000 pre-tax and a $7,500 conversion: 11.8%; $93,000 and $7,000: 93%)"
       },
       {
         "id": "LIM-15",
@@ -850,8 +850,8 @@
         "computes": "Auto-max: the IRS limit's room left this year, and the contribution that fills it in the account's own method",
         "authority": "Ledgr's own rule (reads LIM-06, LIM-28)",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The room is the cap pass's over every job held this year: money already in at an ended job, a second job held now, the person's own rows, a spouse's on a family HSA and 415(c)'s pay bound all count. The target is sized on the row's money this year, so a job started mid-year gets its room over its own checks ($4,500 left on $60,000 still paid: 7%). The card's money figures are what the value puts in this year: the row's value times the pass's unit. Money at an employer not entered isn't counted. A stored target isn't re-sized until the toggle is set again"
+        "tests": "1 test case worked out by hand passes.",
+        "gaps": "The room is the cap pass's over every job held this year: money already in at an ended job, a second job held now, the person's own rows, a spouse's on a family HSA and 415(c)'s pay bound all count. The target is sized on the row's money this year, so a job started mid-year gets its room over its own checks ($4,500 left on $60,000 still paid: 7%). The card's money figures are what the value puts in this year: the row's value times the pass's unit. A percent target rounds down to a whole percent and names the room it leaves ($78,000 with $24,500 of room: 31%, $320 under the limit). Money at an employer not entered isn't counted. A stored target isn't re-sized until the toggle is set again"
       },
       {
         "id": "RET-01",
@@ -1715,7 +1715,7 @@
         "authority": "Vanguard, _From assets to income_ (2020); Morningstar 2025 Method 8",
         "status": "Verified",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "none known"
+        "gaps": "A year inside the band draws the base percent × (1 + inflation) of the balance, as the paper's Figure A-1 does, though Ledgr's draw leaves at the year's start with that balance: 4.12% at 4% and 3% inflation, $1,200 a year more per $1,000,000"
       },
       {
         "id": "WDR-16",
@@ -2197,7 +2197,7 @@
       {
         "id": "HH-12",
         "section": "Household math",
-        "computes": "Your return against an index, same money on the same days",
+        "computes": "Your return against an index, with the year's net deposits spread evenly over its months (deposit dates aren't stored)",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
@@ -2369,10 +2369,10 @@
         "id": "HH-31",
         "section": "Household math",
         "computes": "Living costs against guideline ranges",
-        "authority": "Ramsey budget percentages fix four (housing, retirement, giving, miscellaneous); the other ranges are Ledgr's own",
+        "authority": "Ledgr's own rule: every range is Ledgr's own. Ramsey's budget percentages give housing at most 25% and giving 10% of take-home, and saving 15% of gross",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Ledgr's own ranges aren't labelled as such. Categories outside the groups drop off the card"
+        "gaps": "Housing reads on target up to 35% of take-home, past Ramsey's 25% (on $6,000 take-home: $2,100 against $1,500). On gross income it can disagree with Milestones' housing rule (Money Guy, 25% of gross). Categories outside the groups drop off the card"
       },
       {
         "id": "HH-32",
@@ -2621,10 +2621,10 @@
         "id": "HH-60",
         "section": "Household math",
         "computes": "Growth of $1 on the retirement benchmarks card",
-        "authority": "Money Guy, Wealth Multiplier",
-        "status": "Verified",
+        "authority": "Ledgr's own rule: (1 + the plan's average return)^(retirement age − age), compounded yearly; not Money Guy's Wealth Multiplier (age 30 at 7%: $10.68 against its $23.06)",
+        "status": "Ledgr's own rule",
         "tests": "No test holds it.",
-        "gaps": "The age used isn't named"
+        "gaps": "The age used isn't named. The figure is in future dollars and doesn't say so"
       },
       {
         "id": "HH-61",
@@ -2773,11 +2773,11 @@
       {
         "id": "HH-77",
         "section": "Household math",
-        "computes": "Contribution rates on Net Worth's yearly comparison: a year's contributions ÷ its gross income over the same period, the current year's so far ÷ its pay so far (gross income × the share of the year's checks paid), in both views",
+        "computes": "Contribution rates on Net Worth's yearly comparison: a year's contributions ÷ its gross income over the same period, the current year's so far ÷ its pay so far (each person's salary × their counted job's checks paid ÷ its divisor, and a bonus once its check is paid), in both views",
         "authority": "Arithmetic",
         "status": "Arithmetic",
-        "tests": "2 test cases worked out by hand pass.",
-        "gaps": "The current year's gross income is each job's full yearly pay, so a job that started this year overstates pay so far and the rate reads low. Money put in outside pay (an IRA lump sum) counts against pay so far, so early in the year a rate can read over 100%"
+        "tests": "5 test cases worked out by hand pass.",
+        "gaps": "Pay so far counts each person's one counted job, as the year's gross income does: a job that ended earlier this year adds its contributions but not its pay, so the rate reads high. A person with pay and no counted job on a pay schedule leaves the current year with no rate, as do contributions before the first check is paid. Money put in outside pay (an IRA lump sum) counts against pay so far, so early in the year a rate can read over 100%"
       }
     ],
     "notModelled": [
@@ -3458,23 +3458,23 @@
     {
       "heading": "Tested against outside sources",
       "text": [
-        "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 590 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 593 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 160 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 161 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 83 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 465 pass and 10 are known to fail today."
+        "- 84 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 469 pass and 10 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 120 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 119 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

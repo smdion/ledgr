@@ -581,7 +581,7 @@ export function DecumulationMethodologyContent() {
                 <td className="py-1 pr-3"></td>
                 <td className="text-label pr-3 font-mono">basePercent</td>
                 <td className="pr-3">0.05</td>
-                <td>Base percentage of current portfolio balance</td>
+                <td>Base percent of balance; inflation every later year</td>
               </tr>
               <tr>
                 <td className="py-1 pr-3"></td>

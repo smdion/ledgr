@@ -17,6 +17,11 @@ import {
   type PaystubFigures,
   type PaystubFinding,
 } from "@/lib/pure/paycheck/paystub-check";
+import { FormInput } from "@/components/forms";
+import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 import { deductionDisplayName } from "./deduction-row";
 import type { PaycheckResult } from "./types";
 
@@ -36,10 +41,15 @@ const FIELDS: { key: keyof PaystubFigures; label: string; hint?: string }[] = [
 ];
 
 const STATUS_STYLE: Record<PaystubFinding["status"], string> = {
-  match: "text-green-600 dark:text-green-400",
-  off: "text-amber-600 dark:text-amber-400",
+  match: STATUS_COLORS.green.text,
+  off: STATUS_COLORS.amber.text,
   skipped: "text-faint",
 };
+
+const CHECK_KINDS = [
+  { value: "regular", label: "Regular check" },
+  { value: "bonus", label: "Bonus check" },
+] as const;
 
 /**
  * "Check against a pay stub": enter any of a real stub's figures (regular or bonus check) and
@@ -93,22 +103,25 @@ export function PaystubCheck({
 
   return (
     <div>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="text-secondary hover:text-primary flex items-center gap-1.5 text-sm font-medium"
+        className="-ml-3"
+        icon={
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            className={`text-faint h-3 w-3 transition-transform ${open ? "rotate-90" : ""}`}
+          >
+            <path d="M5 3l7 5-7 5z" />
+          </svg>
+        }
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 16 16"
-          fill="currentColor"
-          className={`text-faint h-3 w-3 transition-transform ${open ? "rotate-90" : ""}`}
-        >
-          <path d="M5 3l7 5-7 5z" />
-        </svg>
         Check against a pay stub
-      </button>
+      </Button>
       {open && (
         <div className="mt-3 space-y-4">
           <div className="bg-surface-sunken border-subtle space-y-3 rounded-lg border p-4 text-sm">
@@ -116,28 +129,15 @@ export function PaystubCheck({
               Type the figures from one check — any you have. Nothing is saved.
             </p>
             {hasBonus && (
-              <div
-                role="radiogroup"
-                aria-label="Which check"
-                className="flex flex-wrap items-center gap-3"
-              >
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="text-secondary">Which check</span>
-                {(
-                  [
-                    ["regular", "Regular check"],
-                    ["bonus", "Bonus check"],
-                  ] as const
-                ).map(([k, label]) => (
-                  <label key={k} className="flex items-center gap-1">
-                    <input
-                      type="radio"
-                      name="paystub-kind"
-                      checked={kind === k}
-                      onChange={() => setKind(k)}
-                    />
-                    {label}
-                  </label>
-                ))}
+                <SegmentedControl
+                  look="tray-md"
+                  ariaLabel="Which check"
+                  value={kind}
+                  options={CHECK_KINDS}
+                  onChange={setKind}
+                />
                 <span className="text-caption text-faint">
                   A bonus paid on its own check, at the flat supplemental rate
                   (the mandatory top rate on the part over $1,000,000).
@@ -147,12 +147,12 @@ export function PaystubCheck({
             <div className="grid grid-cols-2 gap-x-4 gap-y-3">
               <label className="col-span-2 block sm:col-span-1">
                 <span className="text-secondary block">Pay date</span>
-                <input
+                <FormInput
                   type="date"
                   aria-label="Stub pay date"
                   value={payDate}
                   onChange={(e) => setPayDate(e.target.value)}
-                  className="bg-surface-primary mt-1 w-full rounded border px-1.5 py-0.5 text-sm"
+                  className="mt-1"
                 />
                 <span className="text-caption text-faint block">
                   {otherYear
@@ -163,7 +163,7 @@ export function PaystubCheck({
               {FIELDS.map((f) => (
                 <label key={f.key} className="block">
                   <span className="text-secondary block">{f.label}</span>
-                  <input
+                  <FormInput
                     type="number"
                     step="0.01"
                     min="0"
@@ -173,7 +173,7 @@ export function PaystubCheck({
                       setValues((v) => ({ ...v, [f.key]: e.target.value }))
                     }
                     placeholder="—"
-                    className="bg-surface-primary mt-1 w-full rounded border px-1.5 py-0.5 text-right text-sm tabular-nums"
+                    className="mt-1 text-right tabular-nums"
                   />
                   {f.hint && (
                     <span className="text-caption text-faint block">
@@ -186,16 +186,16 @@ export function PaystubCheck({
           </div>
           <div className="space-y-2 text-sm">
             {isBonusCheck && kind === "regular" && (
-              <p className="text-caption text-amber-600 dark:text-amber-400">
+              <Callout tone="warn">
                 Your bonus is paid on this date. If this stub is the bonus
                 check, choose Bonus check above.
-              </p>
+              </Callout>
             )}
             {otherYear && (
-              <p className="text-caption text-amber-600 dark:text-amber-400">
+              <Callout tone="warn">
                 Ledgr figures {taxYear}&apos;s checks — enter a stub from{" "}
                 {taxYear}.
-              </p>
+              </Callout>
             )}
             {result.findings.length === 0 ? (
               <p className="text-faint">
@@ -205,7 +205,7 @@ export function PaystubCheck({
             ) : (
               <>
                 {result.allMatch && (
-                  <p className="font-medium text-green-600 dark:text-green-400">
+                  <p className={`font-medium ${STATUS_COLORS.green.text}`}>
                     Matches your stub.
                   </p>
                 )}

@@ -25,7 +25,6 @@ import {
 } from "@/lib/db/shapes/profile-fields";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
-import { confirm } from "@/components/ui/confirm-dialog";
 import { PersonPaycheck } from "@/components/paycheck/person-paycheck";
 import { ContributionSnapshot } from "@/components/contributions/contribution-snapshot";
 import type { RawDeduction, RawContrib } from "@/components/paycheck/types";
@@ -521,11 +520,7 @@ export function PaycheckContent() {
                           : (data) => createDeduction.mutate(data),
                         onDeleteDeduction: !setupEditable
                           ? undefined
-                          : async (id: number) => {
-                              if (await confirm("Remove this deduction?")) {
-                                deleteDeduction.mutate({ id });
-                              }
-                            },
+                          : (id: number) => deleteDeduction.mutate({ id }),
                         onToggleAutoMax: (
                           id: number,
                           value: boolean,

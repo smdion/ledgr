@@ -17,6 +17,7 @@ export function TextAction({
   tone,
   onClick,
   title,
+  "aria-label": ariaLabel,
   disabled,
   className = "",
   children,
@@ -25,6 +26,8 @@ export function TextAction({
   onClick: () => void;
   /** The hover text, for an action whose words are short. */
   title?: string;
+  /** The full name, for an action whose words don't say what it acts on. */
+  "aria-label"?: string;
   disabled?: boolean;
   className?: string;
   children: ReactNode;
@@ -34,6 +37,7 @@ export function TextAction({
       type="button"
       onClick={onClick}
       title={title}
+      aria-label={ariaLabel}
       disabled={disabled}
       className={`text-caption disabled:opacity-50 ${TONES[tone]} ${className}`}
     >

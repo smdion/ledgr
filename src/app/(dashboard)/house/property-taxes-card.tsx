@@ -1,15 +1,18 @@
 "use client";
 
 /** The House page's Property Taxes card: each year's record, its add form and its edit row. */
-import { useState } from "react";
-import { Lock, LockOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  EDIT_LOCK_KEYS,
+  EditLockToggle,
+  useEditLock,
+} from "@/components/ui/edit-lock-toggle";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
-import { EDIT_LOCK_WORDS } from "@/lib/config/display-labels/edit-lock";
-import { DeleteRowButton } from "./delete-row-button";
+import { AddToggle } from "@/components/ui/add-toggle";
+import { DeleteRowButton } from "@/components/ui/delete-row-button";
 import { useCardEdits } from "./use-card-edits";
 
 /** The card's form, edit row, lock and saves. The page calls it, so they outlast a reload of
@@ -21,7 +24,9 @@ export function usePropertyTaxEdits(
   const blank = { assessed: "", amount: "", note: "" };
   // A record's row is named by its year.
   const edits = useCardEdits({ year: thisYear, ...blank });
-  const [locked, setLocked] = useState(true);
+  const [locked, toggleLocked] = useEditLock(
+    EDIT_LOCK_KEYS.propertyTaxesEditLocked,
+  );
   const save = trpc.assets.upsertPropertyTax.useMutation({
     onSuccess: () => {
       invalidateAll();
@@ -33,7 +38,7 @@ export function usePropertyTaxEdits(
   const remove = trpc.assets.deletePropertyTax.useMutation({
     onSuccess: invalidateAll,
   });
-  return { ...edits, locked, setLocked, save, remove };
+  return { ...edits, locked, toggleLocked, save, remove };
 }
 
 type Records = RouterOutputs["assets"]["listPropertyTaxes"];
@@ -43,31 +48,14 @@ export function PropertyTaxesCard({
   records,
   edits,
 }: EditsProps & { records: Records | undefined }) {
-  const { adding, setAdding, form, changeForm, locked, setLocked } = edits;
+  const { adding, setAdding, form, changeForm, locked, toggleLocked } = edits;
   return (
     <Card
       title="Property Taxes"
       headerRight={
         <span className="inline-flex items-center gap-2">
-          <button
-            onClick={() => setLocked((l) => !l)}
-            className="text-faint hover:text-primary p-1 transition-colors"
-            title={EDIT_LOCK_WORDS.own[locked ? "unlock" : "lock"]}
-          >
-            {locked ? (
-              <Lock className="h-3.5 w-3.5" />
-            ) : (
-              <LockOpen className="h-3.5 w-3.5" />
-            )}
-          </button>
-          {!locked && (
-            <button
-              onClick={() => setAdding((p) => !p)}
-              className="text-caption bg-surface-elevated text-muted hover:bg-surface-strong rounded px-2 py-1 font-medium transition-colors"
-            >
-              {adding ? "Cancel" : "+ Add"}
-            </button>
-          )}
+          <EditLockToggle locked={locked} onToggle={toggleLocked} />
+          {!locked && <AddToggle adding={adding} setAdding={setAdding} />}
         </span>
       }
     >
@@ -208,12 +196,14 @@ function PropertyTaxTable({
                 >
                   Save
                 </Button>
-                <button
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  className="ml-1"
                   onClick={() => setEditing(null)}
-                  className="text-caption bg-surface-elevated text-muted hover:bg-surface-strong ml-1 rounded px-1.5 py-0.5 font-medium transition-colors"
                 >
                   Cancel
-                </button>
+                </Button>
               </td>
             </tr>
           ) : (
@@ -254,6 +244,7 @@ function PropertyTaxTable({
               <td className="py-1.5">
                 {!locked && pt.id != null && (
                   <DeleteRowButton
+                    label={`Delete ${pt.year} property tax`}
                     onDelete={() => edits.remove.mutate({ id: pt.id! })}
                   />
                 )}

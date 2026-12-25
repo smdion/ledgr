@@ -2,6 +2,7 @@
 
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { FieldRow } from "@/components/ui/field-row";
+import { IconButton } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils/format";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { DeductionRowData, CreateDeductionData } from "./types";
@@ -38,7 +39,28 @@ export function splitLineLabel(
  *  there is one, and keeps every amount in the same column where not. */
 export function ActionSlot({ children }: { children?: React.ReactNode }) {
   return (
-    <span className="ml-1 inline-flex w-4 justify-center">{children}</span>
+    <span className="ml-1 inline-flex w-5.5 justify-center">{children}</span>
+  );
+}
+
+/** A line's ✕, named for the line; on a wide screen it shows on hover or focus. */
+export function RemoveLineButton({
+  name,
+  onRemove,
+}: {
+  name: string;
+  onRemove: () => void;
+}) {
+  return (
+    <IconButton
+      variant="danger-ghost"
+      size="xs"
+      onClick={onRemove}
+      aria-label={`Remove ${name}`}
+      className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+    >
+      ✕
+    </IconButton>
   );
 }
 
@@ -148,14 +170,7 @@ export function DeductionRow({
       )}
       <ActionSlot>
         {!readOnly && onDelete && (
-          <button
-            onClick={onDelete}
-            className="text-faint transition-opacity hover:text-red-500 md:opacity-0 md:group-hover:opacity-100"
-            title="Remove deduction"
-            aria-label={`Remove ${name}`}
-          >
-            ✕
-          </button>
+          <RemoveLineButton name={name} onRemove={onDelete} />
         )}
       </ActionSlot>
     </FieldRow>

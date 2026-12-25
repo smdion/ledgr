@@ -2,15 +2,6 @@
   "src/app/(dashboard)/assets/assets-content.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
-    },
-    "ratchet/no-unlabeled-control": {
-      "count": 2
     }
   },
   "src/app/(dashboard)/benchmarks/methodology/page.tsx": {
@@ -170,13 +161,7 @@
     }
   },
   "src/app/(dashboard)/contributions/prior-year-row.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
-      "count": 1
-    },
-    "ratchet/no-unlabeled-control": {
       "count": 1
     }
   },
@@ -212,9 +197,6 @@
     "ratchet/no-guarded-division": {
       "count": 1
     },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
     "ratchet/no-string-closed-set-field": {
       "count": 2
     }
@@ -244,26 +226,9 @@
       "count": 1
     }
   },
-  "src/app/(dashboard)/house/delete-row-button.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/app/(dashboard)/house/home-improvements-card.tsx": {
-    "jsx-a11y/click-events-have-key-events": {
-      "count": 1
-    },
-    "jsx-a11y/no-static-element-interactions": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
     "ratchet/no-raw-input": {
       "count": 5
-    },
-    "ratchet/no-unlabeled-control": {
-      "count": 2
     }
   },
   "src/app/(dashboard)/house/house-content.tsx": {
@@ -272,18 +237,12 @@
     }
   },
   "src/app/(dashboard)/house/property-taxes-card.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 3
-    },
     "ratchet/no-raw-input": {
       "count": 7
     }
   },
   "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },
@@ -476,7 +435,7 @@
       "count": 2
     },
     "ratchet/no-raw-button": {
-      "count": 5
+      "count": 4
     },
     "ratchet/no-raw-input": {
       "count": 7
@@ -730,12 +689,6 @@
     "max-lines-per-function": {
       "count": 1
     },
-    "no-alert": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
       "count": 2
     }
@@ -884,30 +837,8 @@
       "count": 1
     }
   },
-  "src/components/debts/active-loan-card.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/debts/debts-card.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    },
-    "no-alert": {
-      "count": 3
-    },
-    "ratchet/no-abbreviation": {
-      "count": 3
-    },
-    "ratchet/no-raw-button": {
-      "count": 5
-    },
-    "ratchet/no-raw-input": {
-      "count": 11
-    }
-  },
-  "src/components/debts/historical-loans.tsx": {
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },
@@ -923,22 +854,13 @@
     "max-lines-per-function": {
       "count": 1
     },
-    "ratchet/no-raw-button": {
-      "count": 5
-    },
     "ratchet/no-raw-input": {
-      "count": 7
+      "count": 2
     }
   },
   "src/components/debts/refinance-calculator.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
     }
   },
   "src/components/debts/refinance-impact.tsx": {
@@ -949,12 +871,6 @@
   "src/components/debts/what-if-section.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 7
-    },
-    "ratchet/no-raw-input": {
-      "count": 3
     }
   },
   "src/components/forms/form-field.tsx": {
@@ -1251,14 +1167,6 @@
       "count": 1
     }
   },
-  "src/components/paycheck/add-deduction-form.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
-    }
-  },
   "src/components/contributions/contrib-account-form.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 15
@@ -1309,11 +1217,6 @@
       "count": 2
     }
   },
-  "src/components/paycheck/deduction-row.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/paycheck/funding-bar.tsx": {
     "ratchet/no-string-closed-set-field": {
       "count": 1
@@ -1341,33 +1244,15 @@
   "src/components/paycheck/other-pay-section.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 4
-    },
-    "ratchet/no-raw-input": {
-      "count": 1
     }
   },
   "src/components/paycheck/pay-stub.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/paycheck/paystub-check.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
-    "ratchet/no-raw-input": {
-      "count": 3
-    },
-    "ratchet/no-raw-tablist": {
       "count": 1
     }
   },
@@ -4214,11 +4099,6 @@
   },
   "src/lib/pure/paycheck/taxable-wages.ts": {
     "ratchet/no-lint-violation-ok": {
-      "count": 1
-    }
-  },
-  "src/lib/pure/paycheck/withholding.ts": {
-    "ratchet/no-unregistered-fallback": {
       "count": 1
     }
   },
