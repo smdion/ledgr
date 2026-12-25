@@ -535,7 +535,7 @@
       "BudgetItemRow": 255
     },
     "src/components/budget/budget-mode-manager.tsx": {
-      "BudgetModeManager": 174
+      "BudgetModeManager": 173
     },
     "src/components/budget/use-budget-item-mutations.ts": {
       "useBudgetItemMutations": 177
