@@ -15,7 +15,7 @@ function sideMeanings(withMatch: boolean) {
   return {
     rate: {
       label: `Savings rate (${label})`,
-      means: `${what}, ÷ gross pay (salary and bonus), for ${YEAR}. ${COUNTED}`,
+      means: `${what}, ÷ gross pay (salary, bonus and cash other pay), for ${YEAR}. ${COUNTED}`,
       ...RATE,
     },
     saved: {
@@ -49,7 +49,7 @@ export const SAVINGS_RATE_MEANINGS = {
   },
   pay: {
     label: "Gross pay",
-    means: `The salary and bonus the rate divides by, for ${YEAR}, of everyone with a current job (a salary of zero included). Someone with no current job adds no pay, but what they pay in outside payroll counts as saved.`,
+    means: `The salary, bonus and cash other pay the rate divides by, for ${YEAR}, of everyone with a current job (a salary of zero included). Someone with no current job adds no pay, but what they pay in outside payroll counts as saved.`,
     ...RATE,
   },
   checkupLight: {

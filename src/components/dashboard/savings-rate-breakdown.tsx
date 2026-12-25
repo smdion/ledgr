@@ -112,7 +112,8 @@ export function SavingsRateBreakdown({
       {targets && (
         <p className="text-faint">
           {formatPercent(targets.good)} is good, {formatPercent(targets.great)}+
-          is great · share of total compensation (salary + bonus)
+          is great · share of total compensation (salary, bonus and cash other
+          pay)
         </p>
       )}
     </div>
