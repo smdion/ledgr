@@ -3,7 +3,7 @@
 /**
  * PlanHealthCard: 0-N callouts from the plan-health helpers (account order, strategy, glide path)
  * and the rosy-assumption detector. A callout renders only when its inputs are present; the
- * stress test runs on the page's profiles and snapshot.
+ * stress test always shows, and runs on the page's profiles and snapshot.
  */
 
 import { Card } from "@/components/ui/card";
@@ -155,12 +155,10 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
     );
   }
 
-  // Don't render the card at all if there's nothing to say.
-  if (callouts.length === 0) return null;
-
+  // The stress test always shows, callouts or not.
   return (
     <Card title="Projection Health">
-      <div className="space-y-2">{callouts}</div>
+      {callouts.length > 0 && <div className="space-y-2">{callouts}</div>}
       <StressTestPanel
         input={props.projectionInput}
         userReturn={props.returnRates && returnTableRange(props.returnRates)}

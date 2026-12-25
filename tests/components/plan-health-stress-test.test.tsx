@@ -85,6 +85,20 @@ describe("PlanHealthCard's starting-point strategy", () => {
 });
 
 describe("PlanHealthCard's stress test", () => {
+  it("shows the stress test table when the card has no callouts", () => {
+    setQuery("projection.computeStressTest", {
+      scenarios: [],
+      retirementAge: 65,
+      notes: [],
+    });
+    render(<PlanHealthCard projectionInput={latest} />);
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(
+      screen.getByRole("table", { name: "Stress test parameter comparison" }),
+    ).toBeVisible();
+    expect(screen.getByText("Weak markets")).toBeVisible();
+  });
+
   it("shows what the stress test's projection left out", () => {
     setQuery("projection.computeStressTest", {
       scenarios: [],
