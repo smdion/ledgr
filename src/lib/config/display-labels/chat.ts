@@ -26,7 +26,10 @@ export const CHAT_TOPICS = [
     ],
   },
   { words: "net worth", tools: ["net_worth_history"] },
-  { words: "investments", tools: ["asset_mix", "investment_performance"] },
+  {
+    words: "investments",
+    tools: ["asset_mix", "investment_performance", "portfolio_balances"],
+  },
   { words: "how Ledgr works", tools: ["explain_ledgr"] },
 ] as const;
 

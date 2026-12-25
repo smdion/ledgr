@@ -25,6 +25,7 @@ import { nestEggReading } from "@/server/services/readings/nest-egg";
 import { paycheckReading } from "@/server/services/readings/paycheck";
 import { PERF_CATEGORY_DISPLAY_ORDER } from "@/lib/config/display-labels";
 import { performanceReading } from "@/server/services/readings/performance";
+import { portfolioReading } from "@/server/services/readings/portfolio";
 import { planSettingsReading } from "@/server/services/readings/plan-settings";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
 import {
@@ -131,5 +132,8 @@ export const readingsRouter = createTRPCRouter({
           .optional(),
       )
       .query(({ ctx, input }) => performanceReading(ctx, input)),
+    /** The latest portfolio snapshot's balances, grouped as the Portfolio page's Account
+     *  Balances card groups them (portfolioBreakdowns). */
+    getPortfolio: protectedProcedure.query(({ ctx }) => portfolioReading(ctx)),
   }),
 });

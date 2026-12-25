@@ -300,6 +300,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "projection.readings.getNetWorthHistory" },
   { path: "projection.readings.getBudget" },
   { path: "projection.readings.getPerformance" },
+  { path: "projection.readings.getPortfolio" },
   { path: "projection.computeStrategyComparison", input: activeSelection },
   { path: "projection.computeStrategyAnalysis", input: activeSelection },
   { path: "projection.computeStressTest", input: activeSelection },

@@ -89,6 +89,12 @@ export const CHAT_LOOKUPS_SEND = [
       "each recorded year's return, gain or loss, contributions, employer match, distributions, rollovers, fees and start and end balance, for all accounts or one category. Also the lifetime gains, contributions, match and fees, the portfolio's value and the day of the latest snapshot. When the Performance account totals and the snapshot's differ, both totals. A note the page shows about a record it can't read can name its account.",
   },
   {
+    lookup: "Account balances",
+    tools: ["portfolio_balances"],
+    sends:
+      "the latest portfolio snapshot's day and total, and its balances by account type, institution, person, person and tax type, and tax bucket. Also each active account's balance by its name, and a note the page shows about an owner no longer in People.",
+  },
+  {
     lookup: "How Ledgr works",
     tools: ["explain_ledgr"],
     sends: "Ledgr's own documentation only.",

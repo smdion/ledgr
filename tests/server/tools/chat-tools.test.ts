@@ -49,6 +49,7 @@ const TOOL_NAMES = [
   "spending_by_category",
   "asset_mix",
   "investment_performance",
+  "portfolio_balances",
 ];
 const coastFire = readingTool("coastFire");
 /** The year year_detail is asked for: a working year in every seeded plan. */

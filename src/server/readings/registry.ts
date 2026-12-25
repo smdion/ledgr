@@ -15,6 +15,7 @@ import { netWorthHistory } from "./entries/net-worth";
 import { paycheck } from "./entries/paycheck";
 import { performance } from "./entries/performance";
 import { planSettings } from "./entries/plan-settings";
+import { portfolio } from "./entries/portfolio";
 import { planVerdict } from "./entries/plan-verdict";
 import { savingsRate } from "./entries/savings-rate";
 import { withdrawal } from "./entries/withdrawal";
@@ -36,4 +37,5 @@ export const READINGS: readonly ReadingEntry[] = [
   expensesComparison,
   assetMix,
   performance,
+  portfolio,
 ];
