@@ -113,7 +113,11 @@ export function relocationReasonText(reason: RelocationReason): string {
     case "year-adjustment-gap":
       return yearAdjustmentGapText(reason.year, reason.gap);
     case "fi-not-reached-by-retirement":
-      return "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.";
+      return reason.moveYear === null
+        ? "Moving now, the portfolio doesn't reach the relocation FI target by retirement."
+        : `Moving in ${reason.moveYear}, the portfolio doesn't reach the relocation FI target by retirement.`;
+    case "move-after-retirement":
+      return `A move in ${reason.moveYear} comes after retirement starts, so the projection keeps today's Retirement budget and counts only the move's large purchases.`;
     case "large-purchase-left-out":
       return largePurchaseLeftOutNote(reason);
     case "large-purchase-before-move":
@@ -140,7 +144,7 @@ export const RELOCATION_PICKER_TIPS = {
 /** The relocation tool's large purchase tips. */
 export const LARGE_PURCHASE_TIPS = {
   portfolioHit:
-    "Total one-time cash withdrawn from portfolio for down payments, minus any sale proceeds",
+    "The one-time cash the move's large purchases take from retirement money before retirement, less any sale proceeds. A purchase the move skips isn't counted.",
   monthlyCost:
     "Steady-state monthly loan payments + ongoing costs from all purchases",
   annualCost:

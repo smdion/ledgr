@@ -19,8 +19,9 @@ import {
   precomputePurchases,
   steadyStateMonthly,
 } from "@/lib/pure/retirement/relocation";
-import type { RelocationInput } from "@/lib/pure/retirement/relocation.types";
+import type * as Relocation from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "@/lib/pure/retirement/relocation-earliest-move";
+import { relocationMove } from "@/lib/pure/retirement/relocation-move";
 import { cachedEarliestMove } from "@/server/services/projection/earliest-move-cache";
 import {
   relocationExpenseSchedule,
@@ -45,8 +46,8 @@ export async function computeRelocationFiProjection(
     relocationBudgetColumn: number;
     relocationContributionProfileId: number | null;
     salaryProfileId: number | null;
-    yearAdjustments: RelocationInput["yearAdjustments"];
-    largePurchases: RelocationInput["largePurchases"];
+    yearAdjustments: Relocation.RelocationYearAdjustment[];
+    largePurchases: Relocation.RelocationLargePurchase[];
     moveYear: number | null;
   },
 ) {
@@ -239,29 +240,8 @@ export async function computeRelocationFiProjection(
     );
 
   const isViableNow = moveHolds(engineBaseYear);
-  const currentAccRowsByYear = new Map(currentAccRows.map((r) => [r.year, r]));
   const adjustmentYears = new Set(resolved.adjustments.map((a) => a.year));
   const largePurchaseImpactByYear = purchaseImpactByYear(purchasePrecomp);
-
-  const projectionRows = relocAccRows
-    .map((relocRow) => {
-      const currentRow = currentAccRowsByYear.get(relocRow.year);
-      if (!currentRow) return null;
-      return {
-        year: relocRow.year,
-        age: Math.floor(relocRow.age),
-        currentContribution:
-          currentRow.totalEmployee + currentRow.totalEmployer,
-        currentBalance: currentRow.retirementBalance,
-        relocationContribution: relocRow.totalEmployee + relocRow.totalEmployer,
-        relocationBalance: relocRow.retirementBalance,
-        delta: relocRow.retirementBalance - currentRow.retirementBalance,
-        relocationExpenses: relocRow.projectedExpenses,
-        hasAdjustment: adjustmentYears.has(relocRow.year),
-        largePurchaseImpact: largePurchaseImpactByYear.get(relocRow.year) ?? 0,
-      };
-    })
-    .filter((r): r is NonNullable<typeof r> => r !== null);
 
   // The search never reads input.moveYear, so it is cached by every value it reads
   // (moveRun's and the current run's inputs): a new move year reruns only the blend.
@@ -298,32 +278,21 @@ export async function computeRelocationFiProjection(
         currentPayload,
       ),
   );
-  const skipped = cash.skippedBy(input.moveYear, earliestRelocateYear);
-
-  const blend = (moveYear: number) => {
-    const run = moveRun(moveYear);
-    const accRows = run.projectionByYear.filter(
-      (r) => r.phase === "accumulation",
-    );
-    const blendedRows = accRows.map((row) => {
-      const moved = row.year >= moveYear;
-      return {
-        year: row.year,
-        age: Math.floor(row.age),
-        balance: row.retirementBalance,
-        contribution: row.totalEmployee + row.totalEmployer,
-        expenses: row.projectedExpenses,
-        phase: moved ? ("relocation" as const) : ("current" as const),
-        hasAdjustment: moved && adjustmentYears.has(row.year),
-        largePurchaseImpact: moved
-          ? (largePurchaseImpactByYear.get(row.year) ?? 0)
-          : 0,
-      };
-    });
-    const balanceAtRetirement = accRows.at(-1)?.retirementBalance ?? 0;
-    const succeeds = assessPlan(run).succeeded;
-    return { rows: blendedRows, balanceAtRetirement, succeeds };
-  };
+  const planStart = planStartOf(relocBase.asOfDate);
+  const annualInflation = toNumber(currentPayload.settings.annualInflation);
+  const { reasons: moved, ...move } = relocationMove({
+    plannedYear: input.moveYear,
+    earliestYear: earliestRelocateYear,
+    run: currentBase,
+    yearZero: engineBaseYear,
+    moveRun,
+    accumulation: { current: currentAccRows, relocation: relocAccRows },
+    adjustmentYears,
+    purchaseImpactByYear: largePurchaseImpactByYear,
+    skippedBy: cash.skippedBy,
+    fiTargets: { current: currentFiTarget, relocation: relocationFiTarget },
+    prices: { planStart, annualInflation },
+  });
 
   // What building the two scenarios' inputs left out, each named once.
   const setup = setupNotes([currentBase, relocBase], settingNotes);
@@ -336,11 +305,10 @@ export async function computeRelocationFiProjection(
     earliestRelocateAge,
     earliestRelocateYear,
     recommendedPortfolioToRelocate,
-    projectionRows,
-    blended: input.moveYear === null ? null : blend(input.moveYear),
-    annualInflation: toNumber(currentPayload.settings.annualInflation),
-    planStart: planStartOf(relocPayload.baseEngineInput.asOfDate),
+    ...move,
+    annualInflation,
+    planStart,
     notes: [...setup, ...typed.notes],
-    reasons: [...typed.reasons, ...resolved.reasons, ...leftOut, ...skipped],
+    reasons: [...typed.reasons, ...resolved.reasons, ...leftOut, ...moved],
   };
 }

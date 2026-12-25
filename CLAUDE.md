@@ -24,8 +24,8 @@ change → stage → pnpm gate → fresh reviewer → commit → push → CI →
    is sound.
 2. **Change one behavior.** A behavior change starts from a failing test.
 3. **Stage it and run `pnpm gate`**: lint, the type-aware lint and format
-   on the staged files, the type-check, `tests/lint` and the tests related
-   to the staged files.
+   on the staged files, the type-checks (`src`, tests and scripts),
+   `tests/lint` and the tests related to the staged files.
    Fix every failure before review.
 4. **Fresh review.** Spawn the `reviewer` agent with one line of intent and
    the gate's output. Never give it the plan, the advisor's report, your
@@ -49,17 +49,16 @@ the reviewer and the owner do.
 - **Second fix:** a second fix in one function within 30 days names the
   missing concept (`Concept:` trailer, or `Concept: none, <reason>`) before
   the code is written; a third goes to the advisor first.
-- **No growth:** no function over 150 lines grows, and no file grows past its
-  recorded size, beyond the small raise and the other raises RULES
-  § Refactoring lists.
 - **Commit size:** at most 600 changed `src/` lines, and at most 12 `src/`
   code files in an engine or tax commit. Docs and generated files don't
   count toward the 12. A pure move, rename or split (code moved unchanged)
-  carries a `Mechanical:` line and is exempt.
-- **Writing:** docs, user-visible strings, commit bodies and agent prompts
-  follow RULES § Writing.
+  carries a `Mechanical:` line and is exempt. The other commit rules and
+  every trailer's form: CONTRIBUTING § Commit rules.
 - **Shape pass on bug fixes:** why was the bug possible, and where else does
   it exist? Fix the cause there, not one call site.
+
+RULES holds the rest and is not repeated here: no growth (§ Review rules,
+rule 2, and § Refactoring) and § Writing.
 
 ## When to consult the advisor
 
@@ -76,11 +75,21 @@ to push back. Use it before committing when:
 - About to break a RULES.md rule and think it's justified
 
 Frame the question as "here's what I plan to do and why" — not "is this ok?"
-The advisor should have enough context to disagree.
+Give the advisor enough context to disagree.
+
+The advisor's four sibling subagents are in `.claude/agents/` too: `release`,
+`reviewer`, `schema-reviewer` and `test-writer`.
 
 ## Local docs & planning
 
-The maintainer's private docs index (not shipped) is the index for everything not covered above: `TODO.md`/`FEATURE-ROADMAP.md` (what's next), `ops/OPS.md` (this household's hosts, deploy, CI, security), per-feature implementation plans, and `advisor`'s four sibling subagents in `.claude/agents/` (`release`, `reviewer`, `schema-reviewer`, `test-writer`). Check it before starting new feature work or asking "has this already been designed."
+The maintainer's private docs (not shipped) cover what this repo doesn't:
+
+- `TODO.md` and `FEATURE-ROADMAP.md`: what's next.
+- `ops/OPS.md`: this household's hosts, deploy, CI and security.
+- The per-feature implementation plans.
+
+Check them before starting new feature work or asking "has this already been
+designed."
 
 ## Project shortcuts
 
@@ -93,8 +102,10 @@ The maintainer's private docs index (not shipped) is the index for everything no
 - After touching engine modules, routers, or schema files, run
   `pnpm docs:verify` so DESIGN.md auto-gen counts stay accurate.
   Use `pnpm docs:update` to rewrite the markers in place. The PostToolUse
-  hook in `.claude/settings.json` runs this automatically and fails loudly
-  on drift.
+  hook in `.claude/settings.json` (`.claude/hooks/verify-docs.sh`) runs
+  `docs:verify` after each edit there and fails loudly on drift. After a
+  router or schema edit it also regenerates `docs/API_ROUTERS.md` and
+  `docs/SCHEMA.md`.
 - Prefer `pnpm test tests/pure/engine` (or another scoped path) over the full
   `pnpm test` suite. Run `pnpm lint` before committing.
 

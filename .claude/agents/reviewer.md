@@ -55,5 +55,5 @@ BLOCK: path:line, the rule (RULES.md section and item), what is wrong, the small
 
 A BLOCK must cite a rule; taste goes under `NOTE:` (at most three, after the
 verdict) and blocks nothing. A change gets at most two review rounds, each
-by a fresh reviewer; after the second, or if the implementer disagrees, the
-owner decides.
+by a fresh reviewer. `CLAUDE.md` § The working loop says what follows a
+second BLOCK; a BLOCK the implementer disagrees with goes to the owner.

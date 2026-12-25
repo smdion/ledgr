@@ -8,7 +8,7 @@ import { describe, it, expect } from "vitest";
 import { createTestCallerFor } from "./setup";
 import { zPaycheckSummaryInput } from "@/server/services/paycheck/paycheck-setup";
 import { zContributionSummaryInput } from "@/server/services/contributions/summary";
-import { zRelocationAnalysisInput } from "@/server/services/projection/relocation-analysis";
+import { relocationQuerySchema } from "@/lib/db/shapes/relocation-scenario";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { zBudgetActiveSummaryInput } from "@/server/services/budget/active-summary";
 import { savingsRouter } from "@/server/routers/savings";
@@ -51,9 +51,9 @@ describe("profile id inputs", () => {
         relocationProfileId: 1,
         relocationBudgetColumn: 0,
       };
-      expect(zRelocationAnalysisInput.safeParse(base).success).toBe(true);
+      expect(relocationQuerySchema.safeParse(base).success).toBe(true);
       expect(
-        zRelocationAnalysisInput.safeParse({ ...base, salaryProfileId: id })
+        relocationQuerySchema.safeParse({ ...base, salaryProfileId: id })
           .success,
       ).toBe(false);
     },

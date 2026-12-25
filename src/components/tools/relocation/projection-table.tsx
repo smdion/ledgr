@@ -15,14 +15,12 @@ import type {
   EngineProjectionRow,
   LargePurchaseRow,
   RelocationEngineResult,
-  RelocationResult,
   YearAdjustmentRow,
 } from "./types";
 
 type PersonLookup = { name: string; birthYear: number };
 
 type Props = {
-  result: RelocationResult;
   showRelocAllYears: boolean;
   setShowRelocAllYears: (show: boolean) => void;
   relocYearAdjustments: YearAdjustmentRow[];
@@ -36,7 +34,6 @@ type Props = {
 };
 
 export function RelocationProjectionTable({
-  result: r,
   showRelocAllYears,
   setShowRelocAllYears,
   relocYearAdjustments,
@@ -90,7 +87,6 @@ export function RelocationProjectionTable({
         <ComparisonTable
           rows={engineResult?.projectionRows ?? []}
           showAllYears={showRelocAllYears}
-          result={r}
           relocYearAdjustments={relocYearAdjustments}
           relocLargePurchases={relocLargePurchases}
           peopleLookup={peopleLookup}
@@ -103,7 +99,7 @@ export function RelocationProjectionTable({
         />
       </div>
 
-      <Legend isBlended={false} />
+      <Legend isBlended={moveYear !== null} />
     </div>
   );
 }
@@ -115,7 +111,6 @@ export function RelocationProjectionTable({
 function ComparisonTable({
   rows,
   showAllYears,
-  result: r,
   relocYearAdjustments,
   relocLargePurchases,
   peopleLookup,
@@ -128,7 +123,6 @@ function ComparisonTable({
 }: {
   rows: EngineProjectionRow[];
   showAllYears: boolean;
-  result: RelocationResult;
   relocYearAdjustments: YearAdjustmentRow[];
   relocLargePurchases: LargePurchaseRow[];
   peopleLookup: PersonLookup[] | undefined;
@@ -181,18 +175,12 @@ function ComparisonTable({
   for (const row of rows) {
     if (row.age % 5 === 0) milestoneYears.add(row.year);
   }
-  if (r.current.fiAge !== null) {
-    const fiRow = rows.find((row) => row.age === r.current.fiAge);
-    if (fiRow) milestoneYears.add(fiRow.year);
-  }
-  if (r.relocation.fiAge !== null) {
-    const fiRow = rows.find((row) => row.age === r.relocation.fiAge);
-    if (fiRow) milestoneYears.add(fiRow.year);
-  }
-  if (engineResult?.earliestRelocateYear != null) {
-    milestoneYears.add(engineResult.earliestRelocateYear);
-  }
-  for (const adj of relocYearAdjustments) milestoneYears.add(adj.year);
+  const { currentFiYear, relocationFiYear, move } = engineResult ?? {};
+  const earliest = engineResult?.earliestRelocateYear;
+  for (const year of [currentFiYear, relocationFiYear, move?.year, earliest])
+    if (year != null) milestoneYears.add(year);
+  for (const adj of relocYearAdjustments)
+    if (adj.year >= (moveYear ?? 0)) milestoneYears.add(adj.year);
   // A purchase the move skips is never bought, so its year isn't marked.
   const purchaseYears = new Set(
     purchasesOfMove(relocLargePurchases, moveYear ?? 0, rows[0]!.year).map(
@@ -235,11 +223,7 @@ function ComparisonTable({
       <tbody>
         {displayRows.map((row) => {
           const isLastRow = row.year === lastProjectedYear;
-          const isPlannedMoveYear = moveYear != null && row.year === moveYear;
-          // Only show earliest-viable badge when no explicit move year is set;
-          // when moveYear is set, that hint already appears below the banner.
-          const isEarliestMoveYear =
-            moveYear == null && row.year === engineResult?.earliestRelocateYear;
+          const isMoveYear = row.year === move?.year;
 
           // With a move year, the move-path columns read the blended rows.
           const blended = moveYear != null ? blendedByYear.get(row.year) : null;
@@ -249,17 +233,18 @@ function ComparisonTable({
           const moveExpenses = blended?.expenses ?? row.relocationExpenses;
           const { largePurchaseImpact } = blended ?? row;
           const gap = moveBalance - row.currentBalance;
+          const { hasAdjustment } = blended ?? row;
 
           return (
             <tr
               key={row.year}
               className={`border-subtle border-b ${
-                row.hasAdjustment ? "bg-blue-50" : ""
-              } ${row.age === r.current.fiAge ? "bg-green-50 dark:bg-green-900/20" : ""} ${
-                row.age === r.relocation.fiAge
+                hasAdjustment ? "bg-blue-50" : ""
+              } ${row.year === currentFiYear ? "bg-green-50 dark:bg-green-900/20" : ""} ${
+                row.year === relocationFiYear
                   ? "bg-purple-50 dark:bg-purple-900/20"
                   : ""
-              } ${isPlannedMoveYear || isEarliestMoveYear ? "bg-cyan-50 dark:bg-cyan-900/20" : ""} ${
+              } ${isMoveYear ? "bg-cyan-50 dark:bg-cyan-900/20" : ""} ${
                 purchaseYears.has(row.year)
                   ? "bg-orange-50 dark:bg-orange-900/20"
                   : ""
@@ -268,20 +253,20 @@ function ComparisonTable({
               <td className="py-1 pr-3">{row.year}</td>
               <td className="py-1 pr-3" title={ageTooltip(row.year)}>
                 {displayAge(row.year) ?? row.age}
-                {row.age === r.current.fiAge && (
+                {row.year === currentFiYear && (
                   <span className="text-caption ml-1 text-green-600">
                     Retire
                   </span>
                 )}
-                {row.age === r.relocation.fiAge && (
+                {row.year === relocationFiYear && (
                   <span className="text-caption ml-1 text-purple-600">
                     Retire (reloc)
                   </span>
                 )}
-                {(isPlannedMoveYear || isEarliestMoveYear) && (
+                {isMoveYear && (
                   <span className="text-caption ml-1 text-cyan-600">MOVE</span>
                 )}
-                {isLastRow && r.current.fiAge === null && (
+                {isLastRow && currentFiYear === null && (
                   <span className="text-caption ml-1 text-red-500">
                     No retire date
                   </span>
@@ -307,9 +292,7 @@ function ComparisonTable({
               </td>
               <td className="py-1 text-right font-mono">
                 {formatCurrency(moveExpenses / 12)}/mo
-                {row.hasAdjustment && blended?.phase === "relocation" && (
-                  <span className="ml-1 text-blue-500">*</span>
-                )}
+                {hasAdjustment && <span className="ml-1 text-blue-500">*</span>}
                 {largePurchaseImpact !== 0 && (
                   <span
                     className="ml-1 text-orange-500"
@@ -334,32 +317,28 @@ function ComparisonTable({
 function Legend({ isBlended }: { isBlended: boolean }) {
   return (
     <div className="text-caption text-faint mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
-      {!isBlended && (
-        <>
-          <span className="flex items-center gap-1">
-            <span className="inline-block h-2 w-2 shrink-0 rounded bg-green-200 dark:bg-green-800/60" />
-            <span className="font-medium text-green-600">Retire</span>
-            <span>Portfolio meets current expense target</span>
-            <HelpTip
-              lines={[
-                `First year the portfolio balance meets or exceeds the FI target, inflated each year. ${FI_TARGET_RULE}`,
-                "This is a simple threshold — it does not simulate full retirement sustainability. Use the banner recommendation for the engine-backed answer.",
-              ]}
-            />
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="inline-block h-2 w-2 shrink-0 rounded bg-purple-200 dark:bg-purple-800/60" />
-            <span className="font-medium text-purple-600">Retire (reloc)</span>
-            <span>Portfolio meets relocation expense target</span>
-            <HelpTip
-              lines={[
-                "Same threshold calculation using relocation expenses. A cheaper move lowers the target; a more expensive one raises it.",
-                "This is a simple threshold — it does not simulate full retirement sustainability. Use the banner recommendation for the engine-backed answer.",
-              ]}
-            />
-          </span>
-        </>
-      )}
+      <span className="flex items-center gap-1">
+        <span className="inline-block h-2 w-2 shrink-0 rounded bg-green-200 dark:bg-green-800/60" />
+        <span className="font-medium text-green-600">Retire</span>
+        <span>Portfolio meets current expense target</span>
+        <HelpTip
+          lines={[
+            `First year the portfolio balance meets or exceeds the FI target, inflated each year. ${FI_TARGET_RULE}`,
+            "This is a simple threshold — it does not simulate full retirement sustainability. Use the banner recommendation for the engine-backed answer.",
+          ]}
+        />
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="inline-block h-2 w-2 shrink-0 rounded bg-purple-200 dark:bg-purple-800/60" />
+        <span className="font-medium text-purple-600">Retire (reloc)</span>
+        <span>Portfolio meets relocation expense target</span>
+        <HelpTip
+          lines={[
+            "Same threshold calculation using relocation expenses. A cheaper move lowers the target; a more expensive one raises it.",
+            "This is a simple threshold — it does not simulate full retirement sustainability. Use the banner recommendation for the engine-backed answer.",
+          ]}
+        />
+      </span>
       <span className="flex items-center gap-1">
         <span className="inline-block h-2 w-2 shrink-0 rounded bg-cyan-200 dark:bg-cyan-800/60" />
         <span className="font-medium text-cyan-600">MOVE</span>
