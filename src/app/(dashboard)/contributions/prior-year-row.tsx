@@ -5,6 +5,8 @@ import { safeDivide } from "@/lib/utils/math";
 
 export type PriorYearRowProps = {
   a: AccountTypeSnapshot;
+  /** The account owner's name, so two people's same-type fields read apart. */
+  owner: string;
   priorYearWindow: RouterOutputs["contribution"]["computeSummary"]["priorYearWindow"];
   canEditPriorYear: boolean;
   setPriorYear: ReturnType<
@@ -15,6 +17,7 @@ export type PriorYearRowProps = {
 /** An account's prior-year money: a field when one contribution holds it and you can edit. */
 export function PriorYearRow({
   a,
+  owner,
   priorYearWindow,
   canEditPriorYear,
   setPriorYear,
@@ -29,7 +32,7 @@ export function PriorYearRow({
           <td className="py-1.5 text-right">
             {canEditPriorYear && a.priorYear.contribs.length === 1 ? (
               <input
-                aria-label={`${a.accountType} prior-year amount`}
+                aria-label={`${owner} ${a.accountType} prior-year amount`}
                 type="number"
                 step="0.01"
                 min="0"
