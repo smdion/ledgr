@@ -26,7 +26,6 @@ export function buildLiabilityBracketInput(
   limits: Map<string, number>,
 ): TaxBracketInput {
   if (bracketRow.w4Checkbox) throw new StandardW4BracketsRequiredError();
-  // No table year: the liability path never reads w4Adjustment.
-  const base = buildBracketInput(bracketRow, limits, { brackets: [], limits });
+  const base = buildBracketInput(bracketRow, limits);
   return { ...base, brackets: toTaxableIncomeBrackets(base.brackets) };
 }

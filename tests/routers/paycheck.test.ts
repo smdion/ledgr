@@ -1943,10 +1943,7 @@ describe("buildBracketInput — withholding vs tax-return standard deduction", (
         (r) => r.filingStatus === "MFJ" && !r.w4Checkbox,
       )!;
 
-      const withholding = buildBracketInput(standard, limits, {
-        brackets: rows,
-        limits,
-      });
+      const withholding = buildBracketInput(standard, limits);
       expect(withholding.w4Adjustment).toBe(12900);
       expect(
         buildLiabilityBracketInput(standard, limits).standardDeduction,

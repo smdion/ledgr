@@ -197,9 +197,8 @@ describe("tax_brackets seed data structural invariants", () => {
 
   // Pub 15-T builds both tables on one standard deduction: the Step 2(c)
   // table's first taxed threshold is half of it, and the standard table's
-  // is that deduction minus the Worksheet 1A adjustment. The paycheck
-  // reads the deduction back off the tables (paycheck.ts
-  // withholdingStandardDeduction), so the two tables must agree.
+  // is that deduction minus the Worksheet 1A adjustment, so the two
+  // tables must agree.
   it("each year's standard and Step 2(c) tables imply the Worksheet 1A adjustment", () => {
     for (const row of rows.filter((r) => !r.w4Checkbox)) {
       const checkbox = rows.find(

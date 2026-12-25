@@ -221,7 +221,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The projection resolves its newest year and each stored year from the as-of year up to it (TAX-23). A stored year missing a table is left out, so its years read the next stored year's tables. The paycheck reads a picked year's tables (none stored: shown empty), else the as-of year's, else the newest stored year before it, else the oldest (PAY-06). A year picked on the Paycheck page is a Paycheck and Taxes what-if: Budget, Savings and Household Income read the as-of year. Paycheck counts the jobs that ended in the as-of year, as the Projection's year 0 does; a stand-in or picked year's tables never change which jobs count, except that a person with no current job counts a picked year's ended jobs. Ages (catch-up, HSA 55+, the 65+ deductions, the Roth IRA catch-up) read the year being priced: the picked year, else the as-of year. So does the senior deduction's last year; a stand-in year lends only its tables. A paycheck year with limits but not every status's withholding tables reads the newest complete year's at or before it, else the oldest, with a note. Where that year has no Step 2(c) table, line 1g reads the standard deduction of its newest stored limits at or before it, else the oldest (PAY-07)"
+        "gaps": "The projection resolves its newest year and each stored year from the as-of year up to it (TAX-23). A stored year missing a table is left out, so its years read the next stored year's tables. The paycheck reads a picked year's tables (none stored: shown empty), else the as-of year's, else the newest stored year before it, else the oldest (PAY-06). A year picked on the Paycheck page is a Paycheck and Taxes what-if: Budget, Savings and Household Income read the as-of year. Paycheck counts the jobs that ended in the as-of year, as the Projection's year 0 does; a stand-in or picked year's tables never change which jobs count, except that a person with no current job counts a picked year's ended jobs. Ages (catch-up, HSA 55+, the 65+ deductions, the Roth IRA catch-up) read the year being priced: the picked year, else the as-of year. So does the senior deduction's last year; a stand-in year lends only its tables. A paycheck year with limits but not every status's withholding tables reads the newest complete year's at or before it, else the oldest, with a note"
       },
       {
         "id": "TAX-25",
@@ -356,7 +356,7 @@
         "authority": "Pub 15-T (2026; 2027 early-release draft) Worksheet 1A lines 1g-1h",
         "status": "Verified",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "A year with no Step 2(c) table takes line 1g's deduction from its limits, the return's figure, which can differ from the one the tables were built on (2025 MFJ: $31,500 vs $30,000)"
+        "gaps": "none known"
       },
       {
         "id": "PAY-08",
