@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { listContributionAccounts } from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { listAppSettings } from "@/server/data/settings";
+import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import { returnFilerSetting } from "@/lib/pure/tax/filing-status";
 import { accountDisplayName } from "@/lib/utils/account-name";
@@ -32,7 +33,7 @@ import {
 import { activeProfileId } from "@/server/data/active-profile";
 import { loadYearIrsLimits } from "./year-irs-limits";
 
-/** The household's cap context: birth years, spouses, limits, filing status; the one source for caps. */
+/** The household's cap context: birth years, spouses, limits, filing status, jobs' other-pay rows; the one source for caps. */
 export async function loadCapHousehold(
   db: Db,
   people: readonly {
@@ -52,8 +53,6 @@ export async function loadCapHousehold(
     appSettings,
     getPrimaryPerson([...people])?.id ?? null,
   );
-  const yearLimits =
-    limits ?? (await loadYearIrsLimits(reads, taxYear, settings));
   // This year's return; unknown: married rules off, never assumed.
   const thisYear = thisYearFilingStatus(appSettings, settings?.filingStatus);
   return {
@@ -62,7 +61,7 @@ export async function loadCapHousehold(
       spouseId: p.spousePersonId,
       birthYear: Number(p.dateOfBirth.slice(0, 4)),
     })),
-    limits: yearLimits,
+    limits: limits ?? (await loadYearIrsLimits(reads, taxYear, settings)),
     filingStatus: thisYear.status ?? "",
     filingStatusSource: thisYear.source,
     retirementProfileFilingStatus: settings?.filingStatus ?? null,
@@ -70,6 +69,7 @@ export async function loadCapHousehold(
     returnFilerId: returnFilerSetting(appSettings),
     taxYear,
     asOf,
+    earnings: await reads.load(listPaycheckEarnings),
   };
 }
 

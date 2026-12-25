@@ -4,11 +4,11 @@
  */
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import {
-  type CapJob,
   capForRequest,
   heldInYear,
   partYearJob,
 } from "@/lib/pure/contributions/cap-request";
+import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
 import { listContributionAccounts } from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { readsOf, type Reads } from "@/server/data/request-scope";
