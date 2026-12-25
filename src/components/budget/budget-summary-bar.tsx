@@ -9,7 +9,10 @@ import { weightedYear } from "@/lib/pure/budget/weighted-year";
 import { formatCurrency } from "@/lib/utils/format";
 import { FormError } from "@/components/ui/form-error";
 import { useBudgetPageContext } from "./budget-page-context";
-import { computeTotalSinking, computeUnallocated } from "./helpers";
+import {
+  computeTotalSinking,
+  computeUnallocated,
+} from "@/lib/pure/budget/summary-rows";
 import { ProfileViewingBadge } from "./profile-viewing-badge";
 import { Badge } from "@/components/ui/badge";
 import {

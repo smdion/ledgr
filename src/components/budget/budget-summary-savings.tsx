@@ -5,7 +5,10 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { BUDGET_TIPS } from "@/lib/config/display-labels/budget-help";
 import { RowToggle } from "./budget-summary-row-toggle";
 import type { PayrollBreakdown, ColumnResult, SinkingFundLine } from "./types";
-import { computeTotalSinking, computeUnallocated } from "./helpers";
+import {
+  computeTotalSinking,
+  computeUnallocated,
+} from "@/lib/pure/budget/summary-rows";
 
 /** The blended column's savings, and how far sinking funds overrun it. */
 export function renderBlendedSavingsCell(
@@ -70,7 +73,7 @@ export function renderSavingsRows(
   blended: (values: (number | null)[]) => number,
   blendedCellClass: string,
 ) {
-  const totalSinking = computeTotalSinking(sinkingFunds);
+  const totalSinking = computeTotalSinking(sinkingFunds ?? []);
   const hasSinkingFunds = sinkingFunds && sinkingFunds.length > 0;
   return (
     <>
