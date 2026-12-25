@@ -1,19 +1,22 @@
 "use client";
 
 /**
- * An expanding row's chevron as a button with no handler: its click (or
- * Enter/Space) bubbles to the row's `onClick`, so the row toggles once.
+ * An expanding row's chevron as a button. In a table row it has no handler:
+ * its click (or Enter/Space) bubbles to the row's `onClick`, so the row
+ * toggles once. Outside a table, `onToggle` is its own handler.
  */
 export function ExpandRowButton({
   expanded,
   label,
   glyph = "chevron",
+  onToggle,
 }: {
   expanded: boolean;
   /** The row's name; screen readers hear it with the expanded state. */
   label: string;
   /** The chevron, or the text triangle a row drew before this button. */
   glyph?: "chevron" | "triangle";
+  onToggle?: () => void;
 }) {
   const turn = `transition-transform ${expanded ? "rotate-90" : ""}`;
   return (
@@ -21,7 +24,8 @@ export function ExpandRowButton({
       type="button"
       aria-expanded={expanded}
       aria-label={label}
-      className="inline-flex cursor-[inherit] items-center"
+      onClick={onToggle}
+      className={`inline-flex items-center ${onToggle ? "tap-area relative cursor-pointer" : "cursor-[inherit]"}`}
     >
       {glyph === "triangle" ? (
         <span aria-hidden="true" className={`text-caption text-faint ${turn}`}>

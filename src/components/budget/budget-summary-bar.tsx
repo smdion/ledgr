@@ -9,9 +9,14 @@ import { weightedYear } from "@/lib/pure/budget/weighted-year";
 import { formatCurrency } from "@/lib/utils/format";
 import { FormError } from "@/components/ui/form-error";
 import { useBudgetPageContext } from "./budget-page-context";
-import { computeTotalSinking, computeUnallocated } from "./helpers";
+import {
+  computeTotalSinking,
+  computeUnallocated,
+} from "@/lib/pure/budget/summary-rows";
 import { ProfileViewingBadge } from "./profile-viewing-badge";
+import { signColour } from "./budget-summary-looks";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   noSyncProfileNote,
   staleSyncLinkNote,
@@ -98,6 +103,46 @@ function SyncLinkNote({ linked }: { linked: boolean }) {
   );
 }
 
+/** Pull from and Push to the budget app this profile syncs. */
+function SyncButtons({
+  apiService,
+  cols,
+  apiLinkedColumnIndex,
+  syncActions,
+}: {
+  apiService: string;
+  cols: string[];
+  apiLinkedColumnIndex: number | null;
+  syncActions: Props["syncActions"];
+}) {
+  const { isPulling, isPushing, onPullFromApi, onOpenPushPreview } =
+    syncActions;
+  return (
+    <>
+      <Button
+        type="button"
+        variant="secondary"
+        size="xs"
+        onClick={onPullFromApi}
+        disabled={isPulling}
+        title={syncTip("pull", apiService, cols, apiLinkedColumnIndex)}
+      >
+        {isPulling ? "Pulling…" : `Pull from ${apiService.toUpperCase()}`}
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        size="xs"
+        onClick={onOpenPushPreview}
+        disabled={isPushing}
+        title={syncTip("push", apiService, cols, apiLinkedColumnIndex)}
+      >
+        {isPushing ? "Pushing…" : `Push to ${apiService.toUpperCase()}`}
+      </Button>
+    </>
+  );
+}
+
 export function BudgetSummaryBar({
   profileDisplay,
   columnDisplay,
@@ -138,8 +183,6 @@ export function BudgetSummaryBar({
         )
       : null;
   const { saveError, pullError, pushError } = syncErrors;
-  const { isPulling, isPushing, onPullFromApi, onOpenPushPreview } =
-    syncActions;
   return (
     <div className="bg-surface-sunken mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg px-4 py-3">
       <div className="flex flex-wrap items-center gap-3 sm:gap-6">
@@ -181,9 +224,7 @@ export function BudgetSummaryBar({
               title="Take-home pay minus budgeted expenses minus sinking funds — what's left unassigned this month"
             >
               Unallocated:{" "}
-              <span
-                className={`font-medium ${unallocated >= 0 ? "text-emerald-600" : "text-red-600"}`}
-              >
+              <span className={`font-medium ${signColour(unallocated)}`}>
                 {formatCurrency(unallocated)}
                 <span className="text-caption font-normal">/mo</span>
               </span>
@@ -223,35 +264,22 @@ export function BudgetSummaryBar({
         {pullError && <FormError error={pullError} prefix="Pull failed" />}
         {pushError && <FormError error={pushError} prefix="Push failed" />}
         {canEdit && (
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="xs"
             onClick={onToggleModeManager}
-            className="text-caption bg-surface-strong text-muted hover:bg-surface-strong rounded px-2 py-1 font-medium"
           >
             Manage Columns
-          </button>
+          </Button>
         )}
         {canEdit && apiService != null && synced && (
-          <>
-            <button
-              type="button"
-              onClick={onPullFromApi}
-              disabled={isPulling}
-              className="text-caption rounded bg-blue-100 px-2 py-1 font-medium text-blue-700 hover:bg-blue-200 disabled:opacity-50"
-              title={syncTip("pull", apiService, cols, apiLinkedColumnIndex)}
-            >
-              {isPulling ? "Pulling…" : `Pull from ${apiService.toUpperCase()}`}
-            </button>
-            <button
-              type="button"
-              onClick={onOpenPushPreview}
-              disabled={isPushing}
-              className="text-caption rounded bg-blue-100 px-2 py-1 font-medium text-blue-700 hover:bg-blue-200 disabled:opacity-50"
-              title={syncTip("push", apiService, cols, apiLinkedColumnIndex)}
-            >
-              {isPushing ? "Pushing…" : `Push to ${apiService.toUpperCase()}`}
-            </button>
-          </>
+          <SyncButtons
+            apiService={apiService}
+            cols={cols}
+            apiLinkedColumnIndex={apiLinkedColumnIndex}
+            syncActions={syncActions}
+          />
         )}
         {canEdit && apiService != null && !synced && (
           <SyncLinkNote linked={apiSyncedProfile !== null} />

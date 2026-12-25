@@ -1,5 +1,5 @@
 export { BudgetModeManager } from "./budget-mode-manager";
-export { BudgetSummaryTable } from "./budget-summary-table";
+export { BudgetSummary } from "./budget-summary";
 export { AddItemForm } from "./add-item-form";
 export { AddCategoryForm } from "./add-category-form";
 export { BudgetTable } from "./budget-table";
