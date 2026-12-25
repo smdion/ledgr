@@ -668,8 +668,8 @@ describe("answer key: the shipped presets", () => {
         figures: ["US Equities", 0.066, 0.167, 0.078699],
       },
       {
-        id: "sim/SM5-intl-stocks [SIM-06] international stocks alone compound at 2.4% above inflation",
-        figures: ["International Equities", 0.024, 0.176, 0.038599],
+        id: "sim/SM5-intl-stocks [SIM-06] international stocks alone compound at 4.3% above inflation",
+        figures: ["International Equities", 0.043, 0.204, 0.062066],
       },
       {
         id: "sim/SM5-us-bonds [SIM-06] US bonds alone compound at 2.4% above inflation",
@@ -680,8 +680,8 @@ describe("answer key: the shipped presets", () => {
         figures: ["International Bonds", 0.016, 0.055, 0.017483],
       },
       {
-        id: "sim/SM5-tips [SIM-06] TIPS alone compound at 1.7% above inflation",
-        figures: ["TIPS", 0.017, 0.079, 0.020045],
+        id: "sim/SM5-tips [SIM-06] TIPS alone compound at 1.9% above inflation",
+        figures: ["TIPS", 0.019, 0.082, 0.022273],
       },
       {
         id: "sim/SM5-cash [SIM-06] cash alone compounds at 0.6% above inflation",

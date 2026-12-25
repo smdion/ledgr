@@ -299,6 +299,18 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "projection.readings.getEmergencyFund" },
   { path: "projection.readings.getNetWorthHistory" },
   { path: "projection.readings.getBudget" },
+  // The saved plan beside a what-if of each lever.
+  {
+    path: "projection.readings.getPlanWhatIf",
+    variant: "retire-sooner",
+    input: () => ({ lever: "retireYears", years: -2 }),
+  },
+  {
+    path: "projection.readings.getPlanWhatIf",
+    variant: "spend-more",
+    input: () => ({ lever: "retirementSpending", monthly: 1000 }),
+  },
+  { path: "projection.readings.getPerformance" },
   { path: "projection.computeStrategyComparison", input: activeSelection },
   { path: "projection.computeStrategyAnalysis", input: activeSelection },
   { path: "projection.computeStressTest", input: activeSelection },
@@ -406,15 +418,6 @@ export const PROCEDURES: BaselineProcedure[] = [
   },
   { path: "sync.getConnection" },
   { path: "sync.getSyncStatus" },
-  {
-    path: "sync.computeExpenseComparison",
-    input: () => ({
-      currentStart: "2026-02-01",
-      currentEnd: "2026-02-28",
-      priorStart: "2026-01-01",
-      priorEnd: "2026-01-31",
-    }),
-  },
   { path: "sync.getActiveBudgetApi" },
   { path: "sync.getActiveBudgetApiLink" },
   { path: "simplefin.getStatus" },
@@ -471,6 +474,8 @@ export const SKIPPED: Record<string, string> = {
     "needs an active budget connection, which no household here has; routers/budget-sync-plan.test.ts covers it for both services",
   "projection.readings.getMerchantSpending":
     "needs an active budget connection, which no household here has; routers/merchant-spending.test.ts covers it for both services",
+  "projection.readings.getExpensesComparison":
+    "needs an active budget connection, which no household here has; routers/sync-core.test.ts and readings/expenses-comparison.test.ts cover it for both services",
   "projection.getProjectionMetadata":
     "computeProjection's response with result null, from the same function (projection-coverage pins the two equal)",
   "projection.getSimulationProgress":

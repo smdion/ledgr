@@ -2,7 +2,7 @@
 
 /**
  * Roth conversion explorer over `computeRothConversionWhatIf`: "Optimize" (optimizeRothBracketTarget's
- * lifetime-tax search) or a target rate from a start year, shown before/after with break-even year
+ * after-tax value search) or a target rate from a start year, shown before/after with break-even year
  * and a per-year table. User-set values are "adjusted", never "overridden".
  */
 import { useState, type ReactNode } from "react";
@@ -10,6 +10,10 @@ import type { RouterInputs } from "@/lib/trpc";
 import { trpc } from "@/lib/trpc";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ASSUMED_TERMINAL_GAIN_RATE,
+  ASSUMED_TERMINAL_RATE,
+} from "@/lib/pure/retirement/after-tax-value";
 
 type Selection = Partial<
   Pick<RouterInputs["projection"]["computeRothConversionWhatIf"], "selection">
@@ -55,8 +59,8 @@ export function RothExplorer({ selection, conversionsOn }: RothExplorerProps) {
       {/* Optimize */}
       <div className="bg-surface-sunken/40 rounded border p-3 text-xs">
         <p className="text-muted">
-          Ledgr tries each tax bracket as your Bracket Ceiling and adds up
-          lifetime tax.
+          Ledgr tries each tax bracket as your Bracket Ceiling and measures the
+          after-tax value it leaves, in today&apos;s dollars.
           {conversionsOn && " Roth conversions move with it."}
         </p>
         {optimize.isLoading ? (
@@ -71,18 +75,14 @@ export function RothExplorer({ selection, conversionsOn }: RothExplorerProps) {
 
         {candidates.length > 0 && (
           <div className="mt-3 overflow-x-auto">
-            <p className="text-faint mb-1 text-[11px]">
-              Every marginal bracket rate, scored on lifetime tax plus a
-              terminal-value charge for Traditional money left unconverted.
-              Ranked best first.
-            </p>
+            <ScoreNote />
             <table className="w-full border-collapse text-right text-xs tabular-nums">
               <thead>
                 <tr className="border-strong text-muted border-b-2 text-[11px]">
                   <th className="px-2 py-1.5 text-left">Ceiling</th>
                   <th className="px-2 py-1.5">Lifetime tax</th>
                   <th className="px-2 py-1.5">Traditional left</th>
-                  <th className="px-2 py-1.5">Net score</th>
+                  <th className="px-2 py-1.5">After-tax value</th>
                   <th className="px-2 py-1.5 text-left"></th>
                 </tr>
               </thead>
@@ -107,7 +107,9 @@ export function RothExplorer({ selection, conversionsOn }: RothExplorerProps) {
                       <td className="px-2 py-1">
                         {formatCurrency(c.traditionalEnd)}
                       </td>
-                      <td className="px-2 py-1">{formatCurrency(c.netCost)}</td>
+                      <td className="px-2 py-1">
+                        {formatCurrency(c.afterTaxValue)}
+                      </td>
                       <td className="px-2 py-1 text-left">
                         <span className="flex flex-wrap gap-1">
                           {i === 0 && !c.depleted && (
@@ -250,7 +252,21 @@ export function RothExplorer({ selection, conversionsOn }: RothExplorerProps) {
   );
 }
 
-/** The search's answer: the bracket with the lowest lifetime tax, or why none is recommended. */
+/** How the candidates are scored, with the terminal rates the score applies. */
+function ScoreNote() {
+  return (
+    <p className="text-faint mb-1 text-[11px]">
+      Every marginal bracket rate, scored on spending in retirement plus the
+      money left after tax (Traditional and HSA at{" "}
+      {formatPercent(ASSUMED_TERMINAL_RATE, 0)}, brokerage gains at{" "}
+      {formatPercent(ASSUMED_TERMINAL_GAIN_RATE, 0)}), in today&apos;s dollars.
+      The money left is valued as if sold, so an heir&apos;s step-up in basis
+      isn&apos;t counted. Ranked best first.
+    </p>
+  );
+}
+
+/** The search's answer: the bracket leaving the most after-tax value, or why none is recommended. */
 function BestCeiling({
   recommended,
   current,
@@ -263,7 +279,7 @@ function BestCeiling({
   if (recommended != null)
     return (
       <p className="mt-1">
-        Lowest lifetime tax:{" "}
+        Most after-tax value:{" "}
         <span className="font-semibold">
           Bracket Ceiling at {formatPercent(recommended, 0)}
         </span>

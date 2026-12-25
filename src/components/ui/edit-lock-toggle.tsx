@@ -88,6 +88,8 @@ export const EDIT_LOCK_KEYS = {
   /** Portfolio: fixing a balance in the latest snapshot. Separate from the profile lock, since it
    *  edits unrelated data. */
   portfolioSnapshotEditLocked: "ledgr:portfolio-snapshot:locked",
+  /** House: the Property Taxes card's records. */
+  propertyTaxesEditLocked: "ledgr:property-taxes:locked",
 } as const;
 
 /**

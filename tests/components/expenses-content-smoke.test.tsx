@@ -12,6 +12,8 @@ import { resetTrpcMock, setQuery } from "./trpc-mock";
 import { ScenarioProvider } from "@/lib/context/scenario-context";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ExpensesContent } from "@/app/(dashboard)/expenses/expenses-content";
+import { comparisonPeriods } from "@/lib/pure/budget/comparison-periods";
+import { expensesComparisonReadingOf } from "@/lib/pure/budget/expenses-comparison";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -171,6 +173,49 @@ describe("ExpensesContent", () => {
       );
       expect(card("Left Over After Spending")).toContain("—no paycheck");
     });
+  });
+
+  it("reads more spending this year as more, in the loss colour, with a plus", () => {
+    const spent = (amount: number, date: string) => ({
+      id: date,
+      accountId: "a1",
+      accountName: "Checking",
+      date,
+      amount,
+      payeeName: null,
+      categoryId: "c-dining",
+      categoryName: "Dining Out",
+      memo: null,
+      cleared: true,
+      approved: true,
+      deleted: false,
+    });
+    setQuery(
+      "projection.readings.getExpensesComparison",
+      expensesComparisonReadingOf({
+        service: "ynab",
+        periods: comparisonPeriods("month", "2026-03-20"),
+        groups: [
+          {
+            name: "Food",
+            categories: [{ id: "c-dining", name: "Dining Out" }],
+          },
+        ],
+        excludedNames: new Set(),
+        cached: {
+          transactions: [spent(-200, "2026-03-05"), spent(-150, "2025-03-05")],
+          from: "2025-01-01",
+          through: "2026-03-20",
+        },
+      }),
+    );
+    mount();
+    expect(screen.getByText("03/2026 vs 2025")).toBeTruthy();
+    const row = screen.getAllByText("Dining Out").at(-1)!.closest("tr")!;
+    const more = within(row).getByText("$50.00 more");
+    expect(more.className).toContain("text-red-700");
+    const share = within(row).getByText("+33.3%");
+    expect(share.className).toContain("text-red-700");
   });
 
   it("expands a group's categories on its row's click", () => {

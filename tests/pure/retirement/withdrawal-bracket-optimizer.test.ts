@@ -10,10 +10,14 @@
  */
 import { describe, it, expect } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
-import {
-  optimizeRothBracketTarget,
-  ASSUMED_TERMINAL_RATE,
-} from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
+import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
+import { retirementValueByYear } from "@/lib/pure/retirement/after-tax-value";
+
+/** The value the optimizer ranks a run's decumulation years by: its last year's. */
+const afterTaxValue = (
+  years: EngineDecumulationYear[],
+  input: ProjectionInput,
+) => retirementValueByYear(years, input).at(-1)!;
 import type {
   DecumulationOverride,
   EngineDecumulationYear,
@@ -235,24 +239,13 @@ function makeMainHousehold(
 }
 
 /** The household run with exactly these Changes by year rows: its
- *  decumulation years and the netCost the optimizer scores for them. */
+ *  decumulation years and the value the optimizer scores for them. */
 function scoredRun(input: ProjectionInput, rows: DecumulationOverride[]) {
   const run = calculateProjection({ ...input, decumulationOverrides: rows });
   const years = run.projectionByYear.filter(
     (y): y is EngineDecumulationYear => y.phase === "decumulation",
   );
-  const tax = years.reduce(
-    (s, y) =>
-      s +
-      (y.taxCost ?? 0) +
-      (y.rothConversionTaxCost ?? 0) +
-      (y.penaltyCost ?? 0) +
-      (y.irmaaCost ?? 0),
-    0,
-  );
-  const last = run.projectionByYear[run.projectionByYear.length - 1];
-  const preTaxEnd = last?.balanceByTaxType.preTax ?? 0;
-  return { years, netCost: tax + ASSUMED_TERMINAL_RATE * preTaxEnd };
+  return { years, value: afterTaxValue(years, input) };
 }
 
 /**
@@ -379,18 +372,17 @@ function makeDepletionHousehold(
 }
 
 describe("optimizeRothBracketTarget", () => {
-  it("recommends a genuinely cheaper lower target when one exists (RMD-avoidance case)", () => {
+  it("recommends the lower target that leaves the most after-tax value", () => {
     const result = optimizeRothBracketTarget(makeMainHousehold(0.24, true));
-    // The 22% candidate is the real minimum, not just directionally
-    // better than 24%.
+    const at12 = result.candidates.find((c) => c.target === 0.12)!;
     const at22 = result.candidates.find((c) => c.target === 0.22)!;
     const at24 = result.candidates.find((c) => c.target === 0.24)!;
     // Each conversion's tax includes the tax on the gains its own brokerage
-    // sale realizes.
-    expect(at22.netCost).toBeCloseTo(359380, -1);
-    // The 24% path's IRMAA counts whether or not IRMAA awareness is on.
-    expect(at24.netCost).toBeCloseTo(375817, -1);
-    expect(result.recommendedTarget).toBe(0.22);
+    // sale realizes, and the 24% path's IRMAA counts with awareness off.
+    expect(at12.afterTaxValue).toBeCloseTo(4447147, -1);
+    expect(at22.afterTaxValue).toBeCloseTo(4415192, -1);
+    expect(at24.afterTaxValue).toBeCloseTo(4376216, -1);
+    expect(result.recommendedTarget).toBe(0.12);
   });
 
   it("scores every rate of every stored tax year the plan reads, not only the newest's", () => {
@@ -423,8 +415,8 @@ describe("optimizeRothBracketTarget", () => {
   });
 
   it("returns recommendedTarget: null when the current setting is already optimal", () => {
-    const result = optimizeRothBracketTarget(makeMainHousehold(0.22, true));
-    expect(result.currentTarget).toBe(0.22);
+    const result = optimizeRothBracketTarget(makeMainHousehold(0.12, true));
+    expect(result.currentTarget).toBe(0.12);
     expect(result.recommendedTarget).toBeNull();
   });
 
@@ -485,7 +477,7 @@ describe("optimizeRothBracketTarget", () => {
       expect(c.shortfallScore).toBeGreaterThan(0);
     }
     // Ranking still resolves to a real candidate: the least shortfall wins,
-    // ties (SHORTFALL_TIE_TOLERANCE) going to the cheaper.
+    // ties (SHORTFALL_TIE_TOLERANCE) going to the higher after-tax value.
     const least = Math.min(...result.candidates.map((c) => c.shortfallScore));
     const winner = result.candidates.find(
       (c) => c.target === result.recommendedTarget,
@@ -523,13 +515,13 @@ describe("optimizeRothBracketTarget", () => {
     }
   });
 
-  it("hard-excludes a candidate that genuinely depletes, regardless of its netCost", () => {
+  it("hard-excludes a candidate that genuinely depletes, regardless of its value", () => {
     const result = optimizeRothBracketTarget(makeDepletionHousehold(0.22));
     const survivors = result.candidates.filter((c) => !c.depleted);
     expect(survivors.map((c) => c.target).sort()).toEqual([0.1, 0.12]);
     // The current 0.22 and every higher target deplete, and rank after
     // every survivor -- depletion is a hard exclusion, not a ranking
-    // input averaged against netCost.
+    // input averaged against the value.
     const order = result.candidates.map((c) => c.depleted);
     expect(order).toEqual([false, false, true, true, true]);
     expect(result.recommendedTarget).toBe(result.candidates[0]!.target);
@@ -560,7 +552,7 @@ describe("optimizeRothBracketTarget", () => {
     );
     expect(result.candidates.every((c) => !c.depleted)).toBe(true);
     const cost = (target: number) =>
-      result.candidates.find((c) => c.target === target)!.netCost;
+      result.candidates.find((c) => c.target === target)!.afterTaxValue;
     expect(cost(0.12)).toBe(cost(0.22));
     expect(result.recommendedTarget).toBeNull();
   });
@@ -568,19 +560,19 @@ describe("optimizeRothBracketTarget", () => {
   it("with enableRothConversions off, searches rothBracketTarget alone (no joint conversion-target movement)", () => {
     const result = optimizeRothBracketTarget(makeMainHousehold(0.12, false));
     // Conversions off means rothConversionTarget never gets threaded into
-    // the candidate override -- a materially different (higher) netCost
+    // the candidate override -- a materially different value
     // scale than the conversions-on case, confirming the joint-movement
     // logic genuinely didn't fire.
     const at22 = result.candidates.find((c) => c.target === 0.22)!;
     // Includes its IRMAA ($4,593.60 over the plan), counted with awareness off.
-    expect(at22.netCost).toBeCloseTo(935336.3482, -1);
+    expect(at22.afterTaxValue).toBeCloseTo(4369951, -1);
     expect(result.recommendedTarget).toBe(0.22);
   });
 
-  it("an exact cost tie keeps the current target: conversions off, 22% and 24% tie, 24% current", () => {
+  it("a value tie keeps the current target: conversions off, 22% and 24% tie, 24% current", () => {
     const result = optimizeRothBracketTarget(makeMainHousehold(0.24, false));
     const cost = (target: number) =>
-      result.candidates.find((c) => c.target === target)!.netCost;
+      result.candidates.find((c) => c.target === target)!.afterTaxValue;
     // No year draws past the 22% bracket's top, so the two runs match.
     expect(cost(0.24)).toBe(cost(0.22));
     expect(result.candidates[0]!.target).toBe(0.24);
@@ -592,8 +584,8 @@ describe("optimizeRothBracketTarget", () => {
     // rate until 2034 and not from 2035, as the plan does after Apply.
     const input = makeMainHousehold(0.22, true);
     input.decumulationOverrides = [{ year: 2035, rothConversionTarget: 0 }];
-    const netCostOf = (target: number) => {
-      const { years, netCost } = scoredRun(input, [
+    const valueOf = (target: number) => {
+      const { years, value } = scoredRun(input, [
         {
           year: 2025,
           rothBracketTarget: target,
@@ -604,10 +596,10 @@ describe("optimizeRothBracketTarget", () => {
       expect(
         years.filter((y) => y.year >= 2035 && y.rothConversionAmount > 0),
       ).toEqual([]);
-      return netCost;
+      return value;
     };
     for (const c of optimizeRothBracketTarget(input).candidates)
-      expect(c.netCost).toBeCloseTo(netCostOf(c.target), 0);
+      expect(c.afterTaxValue).toBeCloseTo(valueOf(c.target), 0);
   });
 
   it("after a saved reset, each candidate converts at its own rate again (Q-conversion-zero-2)", () => {
@@ -646,9 +638,9 @@ describe("optimizeRothBracketTarget", () => {
       const early = span(2025, 2029, ref.years);
       if (early.length > 0 && early.every((a) => a > 0))
         convertsBothSides.push((span(2035, 2035, ref.years)[0] ?? 0) > 0);
-      expect(c.netCost).toBeCloseTo(ref.netCost, 0);
-      const planRate = scoredRun(input, [own, ...saved]).netCost;
-      planRateAfterReset.push(Math.abs(c.netCost - planRate) < 0.5);
+      expect(c.afterTaxValue).toBeCloseTo(ref.value, 0);
+      const planRate = scoredRun(input, [own, ...saved]).value;
+      planRateAfterReset.push(Math.abs(c.afterTaxValue - planRate) < 0.5);
     }
     // The candidate's own rate, not the plan rate, scores the years after
     // the reset: for some candidates the two differ.
@@ -696,7 +688,7 @@ describe("optimizeRothBracketTarget", () => {
         input.decumulationOverrides = rows;
         return optimizeRothBracketTarget(input).candidates.map((c) => [
           c.target,
-          Math.round(c.netCost * 100) / 100,
+          Math.round(c.afterTaxValue * 100) / 100,
         ]);
       };
       expect(scores(saved)).toEqual(scores(same));
@@ -712,7 +704,7 @@ describe("optimizeRothBracketTarget", () => {
     const scores = (input: ProjectionInput) =>
       optimizeRothBracketTarget(input).candidates.map((c) => [
         c.target,
-        Math.round(c.netCost * 100) / 100,
+        Math.round(c.afterTaxValue * 100) / 100,
       ]);
     expect(scores(rateZero)).toEqual(scores(switchOff));
   });
@@ -731,25 +723,14 @@ describe("optimizeRothBracketTarget", () => {
     const result = optimizeRothBracketTarget(input);
     const atZero = result.candidates.find((c) => c.target === 0)!;
     const asIs = calculateProjection(input).projectionByYear;
-    const decum = asIs.filter((y) => y.phase === "decumulation");
+    const decum = asIs.filter(
+      (y): y is EngineDecumulationYear => y.phase === "decumulation",
+    );
     expect(decum.some((y) => (y.rothConversionAmount ?? 0) > 0)).toBe(true);
-    const lifetimeTax = decum.reduce(
-      (s, y) =>
-        s +
-        (y.taxCost ?? 0) +
-        (y.rothConversionTaxCost ?? 0) +
-        (y.penaltyCost ?? 0) +
-        (y.irmaaCost ?? 0),
-      0,
-    );
-    const preTaxEnd = asIs[asIs.length - 1]?.balanceByTaxType.preTax ?? 0;
-    expect(atZero.netCost).toBeCloseTo(
-      lifetimeTax + ASSUMED_TERMINAL_RATE * preTaxEnd,
-      0,
-    );
+    expect(atZero.afterTaxValue).toBeCloseTo(afterTaxValue(decum, input), 0);
   });
 
-  it("searched-policy-equals-adopted-policy: the winning candidate's own override set reproduces its scored netCost", () => {
+  it("searched-policy-equals-adopted-policy: the winning candidate's own override set reproduces its scored value", () => {
     const input = makeMainHousehold(0.24, true);
     const result = optimizeRothBracketTarget(input);
     const winner = result.candidates.find(
@@ -773,23 +754,12 @@ describe("optimizeRothBracketTarget", () => {
       ],
     });
     const decumYears = adopted.projectionByYear.filter(
-      (y) => y.phase === "decumulation",
+      (y): y is EngineDecumulationYear => y.phase === "decumulation",
     );
-    const lifetimeTax = decumYears.reduce(
-      (s, y) =>
-        s +
-        (y.taxCost ?? 0) +
-        (y.rothConversionTaxCost ?? 0) +
-        (y.penaltyCost ?? 0) +
-        (y.irmaaCost ?? 0),
+    expect(afterTaxValue(decumYears, input)).toBeCloseTo(
+      winner.afterTaxValue,
       0,
     );
-    const finalYear =
-      adopted.projectionByYear[adopted.projectionByYear.length - 1];
-    const recomputedNetCost =
-      lifetimeTax +
-      ASSUMED_TERMINAL_RATE * (finalYear?.balanceByTaxType.preTax ?? 0);
-    expect(recomputedNetCost).toBeCloseTo(winner.netCost, 0);
   });
 
   it("regression guard: 32% is worse than the optimum, not part of a monotonic-improvement-forever curve", () => {
@@ -800,6 +770,6 @@ describe("optimizeRothBracketTarget", () => {
     const result = optimizeRothBracketTarget(makeMainHousehold(0.22, true));
     const at22 = result.candidates.find((c) => c.target === 0.22)!;
     const at32 = result.candidates.find((c) => c.target === 0.32)!;
-    expect(at32.netCost).toBeGreaterThan(at22.netCost);
+    expect(at32.afterTaxValue).toBeLessThan(at22.afterTaxValue);
   });
 });

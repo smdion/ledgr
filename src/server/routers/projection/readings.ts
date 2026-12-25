@@ -19,8 +19,12 @@ import {
   merchantSearchable,
 } from "@/lib/pure/budget/merchant-spend";
 import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
+import { COMPARISON_PERIODS } from "@/lib/config/display-labels/expenses-comparison";
+import { expensesComparisonReading } from "@/server/services/readings/expenses-comparison";
 import { nestEggReading } from "@/server/services/readings/nest-egg";
 import { paycheckReading } from "@/server/services/readings/paycheck";
+import { PERF_CATEGORY_DISPLAY_ORDER } from "@/lib/config/display-labels";
+import { performanceReading } from "@/server/services/readings/performance";
 import { planSettingsReading } from "@/server/services/readings/plan-settings";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
 import {
@@ -29,6 +33,8 @@ import {
 } from "@/server/services/readings/savings-rate";
 import { withdrawalReading } from "@/server/services/readings/withdrawal";
 import { yearReading } from "@/server/services/readings/year";
+import { whatIfReading } from "@/server/services/readings/what-if";
+import { zWhatIf } from "@/lib/pure/retirement/what-if.schema";
 import { coastFireInputSchema } from "./coast-fire";
 import { simulationInputSchema } from "./monte-carlo";
 
@@ -81,6 +87,13 @@ export const readingsRouter = createTRPCRouter({
         }),
       )
       .query(({ ctx, input }) => merchantSpendingReading(ctx, input)),
+    /** Spending per budget category this month, quarter or year to date (default: the
+     *  month) and in the same months a year before, from the synced transactions. */
+    getExpensesComparison: protectedProcedure
+      .input(
+        z.object({ period: z.enum(COMPARISON_PERIODS).optional() }).optional(),
+      )
+      .query(({ ctx, input }) => expensesComparisonReading(ctx, input)),
     /** The withdrawal reading for the saved plan: year 1's withdrawal and the cached
      *  Simulation's median of it; never starts a run. */
     getWithdrawal: protectedProcedure.query(({ ctx }) =>
@@ -111,5 +124,19 @@ export const readingsRouter = createTRPCRouter({
       .query(({ ctx, input }) => netWorthHistoryReading(ctx, input)),
     /** Today's budget: the active Budget profile at the Budget page's saved column. */
     getBudget: protectedProcedure.query(({ ctx }) => budgetReading(ctx)),
+    /** The saved plan beside a what-if of one lever, both at fixed returns; saves nothing and
+     *  starts no Simulation. */
+    getPlanWhatIf: protectedProcedure
+      .input(zWhatIf)
+      .query(({ ctx, input }) => whatIfReading(ctx, input)),
+    /** Each year's return and flows for one Performance category (default: all accounts), and
+     *  the lifetime totals, from the Performance page's own summary. */
+    getPerformance: protectedProcedure
+      .input(
+        z
+          .object({ category: z.enum(PERF_CATEGORY_DISPLAY_ORDER).optional() })
+          .optional(),
+      )
+      .query(({ ctx, input }) => performanceReading(ctx, input)),
   }),
 });

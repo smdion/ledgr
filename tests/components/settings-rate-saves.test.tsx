@@ -43,13 +43,42 @@ function editShown(shown: string, typed: string) {
   fireEvent.blur(input);
 }
 
+/** Opens the unset IRS limit growth field (shown as the plan's inflation, empty when open). */
+function editUnset(typed: string) {
+  fireEvent.click(screen.getByText("Plan's inflation"));
+  const input = screen.getByRole("textbox");
+  fireEvent.change(input, { target: { value: typed } });
+  fireEvent.blur(input);
+}
+
 describe("rates the settings send as numbers", () => {
   it("IRS limit growth: 1.1% saves 0.011, not 0.011000000000000001", () => {
     setQuery("settings.appSettings.list", []);
     render(<IrsLimitGrowthSetting />);
-    editShown(screen.getByText(/%$/).textContent ?? "", "1.1");
+    editUnset("1.1");
     expect(mutationCalls("settings.appSettings.upsert").at(-1)).toEqual(
       expect.objectContaining({ value: 0.011 }),
+    );
+  });
+
+  it("IRS limit growth: unset reads the plan's inflation; a typed 2% is saved", () => {
+    setQuery("settings.appSettings.list", []);
+    render(<IrsLimitGrowthSetting />);
+    expect(screen.getByText("(default)")).toBeTruthy();
+    editUnset("2");
+    expect(mutationCalls("settings.appSettings.upsert").at(-1)).toEqual(
+      expect.objectContaining({ value: 0.02 }),
+    );
+  });
+
+  it("IRS limit growth: clearing a set rate deletes it", () => {
+    setQuery("settings.appSettings.list", [
+      { key: "irs_limit_growth_rate", value: 0.025 },
+    ]);
+    render(<IrsLimitGrowthSetting />);
+    editShown("2.5%", "");
+    expect(mutationCalls("settings.appSettings.upsert").at(-1)).toEqual(
+      expect.objectContaining({ key: "irs_limit_growth_rate", value: null }),
     );
   });
 

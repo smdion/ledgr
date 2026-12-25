@@ -9,7 +9,7 @@ import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-br
 
 type Candidate = BracketOptimizerResult["candidates"][number];
 
-/** The narrative reads target, cost and shortfall only — the tax split
+/** The narrative reads target, value and shortfall only — the tax split
  *  (lifetimeTax, traditionalEnd) defaults to 0. */
 function optimizer(
   candidates: (Omit<Candidate, "lifetimeTax" | "traditionalEnd"> &
@@ -49,7 +49,7 @@ describe("describeBracketTargetChoice", () => {
 
   it("falls back when fewer than 2 candidates exist", () => {
     const opt = optimizer([
-      { target: 0.22, netCost: 1000, shortfallScore: 0, depleted: false },
+      { target: 0.22, afterTaxValue: 9000, shortfallScore: 0, depleted: false },
     ]);
     const text = describeBracketTargetChoice(opt, 0.22);
     expect(text).toBe(describeBracketTargetQualitative(0.22));
@@ -57,125 +57,163 @@ describe("describeBracketTargetChoice", () => {
 
   it("falls back when the current target isn't among the candidates", () => {
     const opt = optimizer([
-      { target: 0.12, netCost: 1000, shortfallScore: 0, depleted: false },
-      { target: 0.24, netCost: 2000, shortfallScore: 0, depleted: false },
+      { target: 0.12, afterTaxValue: 9000, shortfallScore: 0, depleted: false },
+      { target: 0.24, afterTaxValue: 8000, shortfallScore: 0, depleted: false },
     ]);
     const text = describeBracketTargetChoice(opt, 0.22);
     expect(text).toBe(describeBracketTargetQualitative(0.22));
   });
 
-  it("states the current target is the lowest-cost choice when it truly is the cheapest", () => {
+  it("states the current target leaves the most value when it truly does", () => {
     const opt = optimizer([
-      { target: 0.12, netCost: 5000, shortfallScore: 0, depleted: false },
-      { target: 0.22, netCost: 3000, shortfallScore: 0, depleted: false },
-      { target: 0.24, netCost: 4000, shortfallScore: 0, depleted: false },
+      { target: 0.12, afterTaxValue: 5000, shortfallScore: 0, depleted: false },
+      { target: 0.22, afterTaxValue: 7000, shortfallScore: 0, depleted: false },
+      { target: 0.24, afterTaxValue: 6000, shortfallScore: 0, depleted: false },
     ]);
     const text = describeBracketTargetChoice(opt, 0.22);
-    expect(text).toMatch(/22% is the lowest lifetime-cost choice/);
+    expect(text).toMatch(/22% leaves the most after-tax value/);
   });
 
-  it("an exact cost tie keeps the current target as the lowest-cost choice, not a $0 move", () => {
+  it("a value tie keeps the current target as the best choice, not a $0 move", () => {
     const opt = optimizer([
-      { target: 0.22, netCost: 4000, shortfallScore: 0, depleted: false },
-      { target: 0.24, netCost: 4000, shortfallScore: 0, depleted: false },
+      { target: 0.22, afterTaxValue: 6000, shortfallScore: 0, depleted: false },
+      { target: 0.24, afterTaxValue: 6000, shortfallScore: 0, depleted: false },
     ]);
     const text = describeBracketTargetChoice(opt, 0.24);
-    expect(text).toMatch(/24% is the lowest lifetime-cost choice/);
-    expect(text).not.toMatch(/scores as the lower-cost choice/);
+    expect(text).toMatch(/24% leaves the most after-tax value/);
+    expect(text).not.toMatch(/more after-tax value in today's dollars than/);
   });
 
-  it("flags when a DIFFERENT candidate is cheaper than the household's current target, with the real dollar gap", () => {
+  it("flags when a DIFFERENT candidate leaves more value than the household's current target, with the real dollar gap", () => {
     const opt = optimizer(
       [
-        { target: 0.12, netCost: 3000, shortfallScore: 0, depleted: false },
-        { target: 0.22, netCost: 5000, shortfallScore: 0, depleted: false },
+        {
+          target: 0.12,
+          afterTaxValue: 7000,
+          shortfallScore: 0,
+          depleted: false,
+        },
+        {
+          target: 0.22,
+          afterTaxValue: 5000,
+          shortfallScore: 0,
+          depleted: false,
+        },
       ],
       { recommendedTarget: 0.12, currentTarget: 0.22 },
     );
     const text = describeBracketTargetChoice(opt, 0.22);
-    expect(text).toMatch(/12% scores as the lower-cost choice/);
-    expect(text).toMatch(/\$2,000\.00 less/);
+    expect(text).toMatch(
+      /12% leaves about \$2,000\.00 more after-tax value in today's dollars than your current 22% target/,
+    );
     expect(text).toMatch(/on Profiles → Retirement\./);
   });
 
-  it("names the optimizer's recommendation, not the cheapest target, when cheaper ones leave spending unmet", () => {
+  it("names the optimizer's recommendation, not the highest-value target, when higher-value ones leave spending unmet", () => {
     const opt = optimizer(
       [
-        { target: 0.12, netCost: 3000, shortfallScore: 9000, depleted: false },
-        { target: 0.22, netCost: 5000, shortfallScore: 4000, depleted: false },
-        { target: 0.24, netCost: 6000, shortfallScore: 0, depleted: false },
+        {
+          target: 0.12,
+          afterTaxValue: 7000,
+          shortfallScore: 9000,
+          depleted: false,
+        },
+        {
+          target: 0.22,
+          afterTaxValue: 5000,
+          shortfallScore: 4000,
+          depleted: false,
+        },
+        {
+          target: 0.24,
+          afterTaxValue: 4000,
+          shortfallScore: 0,
+          depleted: false,
+        },
       ],
       { recommendedTarget: 0.24, currentTarget: 0.22 },
     );
     const text = describeBracketTargetChoice(opt, 0.22);
     expect(text).toMatch(
-      /24% scores as the better choice: it leaves less of your spending unmet than your current 22% target, for about \$1,000\.00 more over your retirement/,
+      /24% scores as the better choice: it leaves less of your spending unmet than your current 22% target, for about \$1,000\.00 less after-tax value in today's dollars/,
     );
     expect(text).not.toMatch(/12% scores/);
   });
 
-  it("calls the current target best when the optimizer recommends nothing, though a cheaper one leaves spending unmet", () => {
+  it("calls the current target best when the optimizer recommends nothing, though a higher-value one leaves spending unmet", () => {
     const opt = optimizer(
       [
-        { target: 0.12, netCost: 3000, shortfallScore: 9000, depleted: false },
-        { target: 0.22, netCost: 5000, shortfallScore: 0, depleted: false },
+        {
+          target: 0.12,
+          afterTaxValue: 7000,
+          shortfallScore: 9000,
+          depleted: false,
+        },
+        {
+          target: 0.22,
+          afterTaxValue: 5000,
+          shortfallScore: 0,
+          depleted: false,
+        },
       ],
       { recommendedTarget: null, currentTarget: 0.22 },
     );
     const text = describeBracketTargetChoice(opt, 0.22);
     expect(text).toMatch(
-      /22% scores best: every lower-cost target leaves more of your spending unmet/,
+      /22% scores best: every target that leaves more after-tax value leaves more of your spending unmet/,
     );
-    expect(text).not.toMatch(/lower-cost choice/);
+    expect(text).not.toMatch(/more after-tax value in today's dollars than/);
   });
 
-  it("explains the immediately-lower candidate's real tradeoff when it's genuinely cheaper today", () => {
+  it("states how much more value the immediately-lower candidate leaves", () => {
     const opt = optimizer([
-      { target: 0.12, netCost: 3000, shortfallScore: 0, depleted: false },
-      { target: 0.22, netCost: 5000, shortfallScore: 0, depleted: false },
-      { target: 0.24, netCost: 6000, shortfallScore: 0, depleted: false },
+      { target: 0.12, afterTaxValue: 7000, shortfallScore: 0, depleted: false },
+      { target: 0.22, afterTaxValue: 5000, shortfallScore: 0, depleted: false },
+      { target: 0.24, afterTaxValue: 4000, shortfallScore: 0, depleted: false },
     ]);
     const text = describeBracketTargetChoice(opt, 0.22);
     expect(text).toMatch(
-      /Filling only to 12% instead would cost about \$2,000\.00 less/,
+      /Filling only to 12% instead would leave about \$2,000\.00 more after-tax value/,
     );
   });
 
-  it("explains the immediately-lower candidate isn't worth it when it doesn't actually reduce cost", () => {
+  it("states how much less value the immediately-lower candidate leaves", () => {
     const opt = optimizer([
-      { target: 0.12, netCost: 5000, shortfallScore: 0, depleted: false },
-      { target: 0.22, netCost: 3000, shortfallScore: 0, depleted: false },
-    ]);
-    const text = describeBracketTargetChoice(opt, 0.22);
-    expect(text).toMatch(/not worth it/);
-  });
-
-  it("explains the immediately-higher candidate's real extra cost", () => {
-    const opt = optimizer([
-      { target: 0.22, netCost: 3000, shortfallScore: 0, depleted: false },
-      { target: 0.24, netCost: 4500, shortfallScore: 0, depleted: false },
+      { target: 0.12, afterTaxValue: 5000, shortfallScore: 0, depleted: false },
+      { target: 0.22, afterTaxValue: 7000, shortfallScore: 0, depleted: false },
     ]);
     const text = describeBracketTargetChoice(opt, 0.22);
     expect(text).toMatch(
-      /Filling further to 24% would cost about \$1,500\.00 more/,
+      /Filling only to 12% instead would leave about \$2,000\.00 less after-tax value, in today's dollars\./,
+    );
+  });
+
+  it("states how much less value the immediately-higher candidate leaves", () => {
+    const opt = optimizer([
+      { target: 0.22, afterTaxValue: 7000, shortfallScore: 0, depleted: false },
+      { target: 0.24, afterTaxValue: 5500, shortfallScore: 0, depleted: false },
+    ]);
+    const text = describeBracketTargetChoice(opt, 0.22);
+    expect(text).toMatch(
+      /Filling further to 24% would leave about \$1,500\.00 less after-tax value/,
     );
   });
 
   it("excludes depleted candidates from the comparison entirely", () => {
     const opt = optimizer([
-      { target: 0.12, netCost: 100, shortfallScore: 0, depleted: true }, // cheapest but depletes — must be excluded
-      { target: 0.22, netCost: 3000, shortfallScore: 0, depleted: false },
-      { target: 0.24, netCost: 4000, shortfallScore: 0, depleted: false },
+      { target: 0.12, afterTaxValue: 9900, shortfallScore: 0, depleted: true }, // highest value but depletes — must be excluded
+      { target: 0.22, afterTaxValue: 7000, shortfallScore: 0, depleted: false },
+      { target: 0.24, afterTaxValue: 6000, shortfallScore: 0, depleted: false },
     ]);
     const text = describeBracketTargetChoice(opt, 0.22);
-    expect(text).toMatch(/22% is the lowest lifetime-cost choice/);
+    expect(text).toMatch(/22% leaves the most after-tax value/);
     expect(text).not.toMatch(/12%/);
   });
 
   it("has no higher-candidate clause when the current target is already the highest tested", () => {
     const opt = optimizer([
-      { target: 0.12, netCost: 5000, shortfallScore: 0, depleted: false },
-      { target: 0.22, netCost: 3000, shortfallScore: 0, depleted: false },
+      { target: 0.12, afterTaxValue: 5000, shortfallScore: 0, depleted: false },
+      { target: 0.22, afterTaxValue: 7000, shortfallScore: 0, depleted: false },
     ]);
     const text = describeBracketTargetChoice(opt, 0.22);
     expect(text).not.toMatch(/Filling further/);
@@ -183,8 +221,8 @@ describe("describeBracketTargetChoice", () => {
 
   it("folds the ceiling-math sentence into the rich comparison right after the intro, when ceilingMath is passed", () => {
     const opt = optimizer([
-      { target: 0.12, netCost: 5000, shortfallScore: 0, depleted: false },
-      { target: 0.22, netCost: 3000, shortfallScore: 0, depleted: false },
+      { target: 0.12, afterTaxValue: 5000, shortfallScore: 0, depleted: false },
+      { target: 0.22, afterTaxValue: 7000, shortfallScore: 0, depleted: false },
     ]);
     const text = describeBracketTargetChoice(opt, 0.22, {
       incomeCeiling: 75000,
@@ -193,13 +231,13 @@ describe("describeBracketTargetChoice", () => {
       standardDeduction: 32200,
     });
     expect(text).toMatch(/bracket's ceiling sits at about \$75,000\.00/);
-    expect(text).toMatch(/22% is the lowest lifetime-cost choice/);
+    expect(text).toMatch(/22% leaves the most after-tax value/);
   });
 
   it("omits the ceiling-math sentence when ceilingMath is not passed, identical to before", () => {
     const opt = optimizer([
-      { target: 0.12, netCost: 5000, shortfallScore: 0, depleted: false },
-      { target: 0.22, netCost: 3000, shortfallScore: 0, depleted: false },
+      { target: 0.12, afterTaxValue: 5000, shortfallScore: 0, depleted: false },
+      { target: 0.22, afterTaxValue: 7000, shortfallScore: 0, depleted: false },
     ]);
     const withMath = describeBracketTargetChoice(opt, 0.22, {
       incomeCeiling: 75000,

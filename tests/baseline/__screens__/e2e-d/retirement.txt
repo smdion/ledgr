@@ -4,24 +4,24 @@ Projection
 Projection Health
 Portfolio Survival?
 30%
-runs out ~2059
+runs out ~2062
 Lifetime Stability?
 30%
 vs budget
 Portfolio at Year End
-$2,404,911.18
-Range $2,356,594.04 – $2,415,367.76
+$2,408,275.11
+Range $2,380,557.42 – $2,432,747.36
 Fixed-return plan (your growth rates): $2,290,416.67
 End Balance
 $0.00
-Range $0.00 – $193,072.58 in 2073
+Range $0.00 – $1,025,006.67 in 2073
 Fixed-return plan (your growth rates): $0.00
 Coast FIRE?
 Not reachable
 Already retired: the plan doesn't pass.
 Simulated: not run yet
 Run
-The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 3.8%, from market history. Both include inflation.
+The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 4.2%, from market history. Both include inflation.
 Profile— your saved settings·Current Retirement
 View only — unlock to edit
 When
@@ -38,13 +38,13 @@ Re-run
 Clear Cache
 View Assumptions →
 Growth today?
-3.76%
+4.15%
 inflation included
 Growth to 2073?
-3.30%
+3.59%
 inflation included
 Swings?
-8.48%
+9.00%
 typical 8–19%
 Inflation?
 0.00%
@@ -132,7 +132,7 @@ $200,000.00
 $40,000.00
 $1,400,416.67
 $2,290,416.67
-$2,404,911.18
+$2,408,275.11
 2030
 DRAW
 ---
@@ -146,7 +146,7 @@ $200,000.00
 $40,000.00
 $949,155.77
 $1,839,155.77
-$2,146,790.54
+$2,136,673.59
 2035
 DRAW
 ---
@@ -160,7 +160,7 @@ $200,000.00
 $40,000.00
 $518,955.77
 $1,301,405.77
-$2,073,443.58
+$2,171,035.43
 ~$8,410.00 tax (7.8% eff.)
 2040
 DRAW
@@ -175,7 +175,7 @@ $200,000.00
 $40,000.00
 $518,955.77
 $763,655.77
-$1,827,975.10
+$1,813,193.89
 ~$8,410.00 tax (7.8% eff.)
 2045
 DRAW
@@ -190,7 +190,7 @@ $0.00
 $40,000.00
 $185,905.77
 $225,905.77
-$1,376,689.83
+$1,490,864.43
 2048
 DRAW
 ---
@@ -204,7 +204,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$1,198,295.61
+$1,368,122.09
 1 warning
 2050
 DRAW
@@ -219,7 +219,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$1,090,023.88
+$1,212,582.75
 1 warning
 2055
 DRAW
@@ -234,7 +234,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$790,719.05
+$844,978.84
 1 warning
 2060
 DRAW
@@ -249,7 +249,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$370,001.32
+$480,774.45
 1 warning
 2065
 DRAW
@@ -264,7 +264,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$0.00
+$46,805.87
 1 warning
 2070
 DRAW
@@ -339,6 +339,7 @@ State and local income tax: every tax figure is federal.
 Pensions, annuities, and the dividends and interest a taxable brokerage pays each year: none of it is counted as income.
 Yearly tax on a taxable brokerage's dividends and interest: Ledgr charges none, so a brokerage balance can read high. Ledgr also leaves that income out of the income tests for ACA premium credits, Medicare surcharges and the 3.8% net investment income tax.
 A first death: both spouses are planned to the end. Ledgr shows no survivor benefit and no lower spending. The survivor would file as single, so tax on the same income would be higher than shown.
+An heir's step-up in basis: the Bracket Ceiling and withdrawal-strategy rankings value the money left at the end as if sold. So a brokerage's gain left then is taxed.
 Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.
 Timing inside a year: each year's contributions earn a full year of growth, and each retirement year's withdrawals leave in January.
 457(b), SIMPLE IRA and SEP IRA accounts: each has its own limit, so an account entered as another type gets the wrong limit.

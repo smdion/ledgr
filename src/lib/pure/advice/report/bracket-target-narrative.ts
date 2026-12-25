@@ -5,6 +5,7 @@ import type {
   BracketOptimizerResult,
   BracketOptimizerCandidate,
 } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
+import { VALUE_TIE_TOLERANCE } from "@/lib/pure/retirement/after-tax-value";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
@@ -60,8 +61,8 @@ export function describeBracketTargetQualitative(targetPct: number): string {
   )} now uses up that tax bracket while you control the amount; stopping there instead of going further into the next bracket avoids paying a higher rate today for savings that may not materialize.`;
 }
 
-/** The sentence on the optimizer's pick: none (the current target ranks first), a cheaper
- *  target, or one that costs more but leaves less spending unmet. */
+/** The sentence on the optimizer's pick: none (the current target ranks first), a target that
+ *  leaves more after-tax value, or one that leaves less but leaves less spending unmet. */
 function recommendationSentence(
   sorted: BracketOptimizerCandidate[],
   current: BracketOptimizerCandidate,
@@ -69,19 +70,30 @@ function recommendationSentence(
 ): string {
   const currentPercent = formatPercent(current.target, 0);
   if (!recommended) {
-    return sorted.every((c) => current.netCost <= c.netCost)
-      ? `Among the bracket targets this projection tested (your own real marginal rates), ${currentPercent} is the lowest lifetime-cost choice.`
-      : `Among the bracket targets this projection tested (your own real marginal rates), ${currentPercent} scores best: every lower-cost target leaves more of your spending unmet.`;
+    return sorted.every(
+      (c) => c.afterTaxValue - current.afterTaxValue <= VALUE_TIE_TOLERANCE,
+    )
+      ? `Among the bracket targets this projection tested (your own real marginal rates), ${currentPercent} leaves the most after-tax value.`
+      : `Among the bracket targets this projection tested (your own real marginal rates), ${currentPercent} scores best: every target that leaves more after-tax value leaves more of your spending unmet.`;
   }
   const target = formatPercent(recommended.target, 0);
-  const extraCost = recommended.netCost - current.netCost;
-  return extraCost >= 0 && recommended.shortfallScore < current.shortfallScore
-    ? `Among the bracket targets this projection tested, ${target} scores as the better choice: it leaves less of your spending unmet than your current ${currentPercent} target, for about ${formatCurrency(extraCost)} more over your retirement. Worth reviewing on ${RETIREMENT_PROFILE_PLACE}.`
-    : `Among the bracket targets this projection tested, ${target} scores as the lower-cost choice — about ${formatCurrency(-extraCost)} less over your retirement than your current ${currentPercent} target. Worth reviewing on ${RETIREMENT_PROFILE_PLACE}.`;
+  const gain = recommended.afterTaxValue - current.afterTaxValue;
+  return gain <= 0 && recommended.shortfallScore < current.shortfallScore
+    ? `Among the bracket targets this projection tested, ${target} scores as the better choice: it leaves less of your spending unmet than your current ${currentPercent} target, for about ${formatCurrency(-gain)} less after-tax value in today's dollars. Worth reviewing on ${RETIREMENT_PROFILE_PLACE}.`
+    : `Among the bracket targets this projection tested, ${target} leaves about ${formatCurrency(gain)} more after-tax value in today's dollars than your current ${currentPercent} target. Worth reviewing on ${RETIREMENT_PROFILE_PLACE}.`;
+}
+
+/** One neighbouring target against the current one, `delta` being how much less value it leaves. */
+function neighbourSentence(choice: string, delta: number): string {
+  if (Math.abs(delta) <= VALUE_TIE_TOLERANCE)
+    return `${choice} would leave about the same after-tax value.`;
+  return delta > 0
+    ? `${choice} would leave about ${formatCurrency(delta)} less after-tax value, in today's dollars.`
+    : `${choice} would leave about ${formatCurrency(-delta)} more after-tax value, in today's dollars.`;
 }
 
 /**
- * The numeric explanation: lifetime-cost difference against neighboring candidate brackets,
+ * The numeric explanation: after-tax value difference against neighboring candidate brackets,
  * flagging when the household's setting isn't the optimizer's recommendation.
  */
 export function describeBracketTargetChoice(
@@ -125,23 +137,20 @@ export function describeBracketTargetChoice(
 
   parts.push(recommendationSentence(sorted, current, recommended));
 
-  if (lower) {
-    const delta = current.netCost - lower.netCost;
+  if (lower)
     parts.push(
-      delta > 0
-        ? `Filling only to ${formatPercent(lower.target, 0)} instead would cost about ${formatCurrency(delta)} less in tax today, but leaves more in Traditional accounts to be taxed later — worth it only if that later rate is expected to be lower.`
-        : `Filling only to ${formatPercent(lower.target, 0)} instead would leave more in Traditional accounts to be taxed later without reducing today's tax cost — this projection's own numbers show that's not worth it.`,
+      neighbourSentence(
+        `Filling only to ${formatPercent(lower.target, 0)} instead`,
+        current.afterTaxValue - lower.afterTaxValue,
+      ),
     );
-  }
-
-  if (higher) {
-    const delta = higher.netCost - current.netCost;
+  if (higher)
     parts.push(
-      delta > 0
-        ? `Filling further to ${formatPercent(higher.target, 0)} would cost about ${formatCurrency(delta)} more over your retirement — the extra tax paid now isn't offset by a large enough future benefit.`
-        : `Filling further to ${formatPercent(higher.target, 0)} doesn't cost meaningfully more over your retirement, but doesn't save anything either.`,
+      neighbourSentence(
+        `Filling further to ${formatPercent(higher.target, 0)}`,
+        current.afterTaxValue - higher.afterTaxValue,
+      ),
     );
-  }
 
   return parts.join(" ");
 }

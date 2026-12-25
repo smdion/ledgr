@@ -19,7 +19,8 @@ import { InflationField } from "./inflation-field";
 import { formatPercent } from "@/lib/utils/format";
 import { RetirementSetup } from "@/components/retirement/retirement-setup";
 import { HelpTip } from "@/components/ui/help-tip";
-import { IRS_LIMIT_GROWTH_RATE } from "@/lib/constants";
+import { readIrsLimitGrowthRate } from "@/lib/pure/tax/stored-tax-year";
+import { toNumber } from "@/lib/utils/numbers";
 import { SK_IRS_LIMIT_GROWTH_RATE } from "@/lib/constants/settings-keys";
 import { SocialSecuritySection } from "@/components/retirement/sections/social-security";
 import { TaxesSection } from "@/components/retirement/sections/taxes";
@@ -64,13 +65,6 @@ export function RetirementProfileTab({
   const editable = isAdmin(user) && !locked;
   const canPick = hasPermission(user, "contributionProfile") && !locked;
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
-  const irsLimitGrowthRow = appSettings?.find(
-    (s) => s.key === SK_IRS_LIMIT_GROWTH_RATE,
-  );
-  const irsLimitGrowthRate =
-    irsLimitGrowthRow && Number.isFinite(Number(irsLimitGrowthRow.value))
-      ? Number(irsLimitGrowthRow.value)
-      : IRS_LIMIT_GROWTH_RATE;
   const refreshPlan = useRefreshRetirementPlan();
   const [contributionProfileId, setContributionProfileId] =
     useActiveContributionProfile();
@@ -225,6 +219,10 @@ export function RetirementProfileTab({
   if (!data || !("settings" in data)) return <RetirementSetup />;
 
   const { settings, perPersonSettings } = data;
+  const irsLimitGrowthRate = readIrsLimitGrowthRate(
+    appSettings?.find((s) => s.key === SK_IRS_LIMIT_GROWTH_RATE)?.value,
+    toNumber(settings.annualInflation),
+  ).rate;
 
   return (
     <CardBoundary title="Projection Assumptions">

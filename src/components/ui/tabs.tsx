@@ -1,11 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { moveChoice, rovingTabIndex } from "./arrow-keys";
+import { EdgeFades, useScrollEdges } from "./scroll-edges";
 
 /**
  * Each look is the class set of one tab strip in the app. `list` is the
- * strip's own element; a tab's classes are `tab` plus `on` or `off`.
+ * strip's own element; a tab's classes are `tab` plus `on` or `off`. A look
+ * whose strip scrolls sideways sets `scrolls`: it gets the scroll-edge fades.
  */
 const LOOKS = {
   /** Profiles page: Budget, Salary, Contributions, … */
@@ -14,6 +16,7 @@ const LOOKS = {
     tab: "border-b-2 px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors",
     on: "border-blue-600 text-blue-600",
     off: "text-muted hover:text-secondary border-transparent",
+    scrolls: true,
   },
   /** Settings page sections. */
   "underline-nav": {
@@ -21,6 +24,14 @@ const LOOKS = {
     tab: "border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors",
     on: "border-blue-600 text-blue-600",
     off: "text-muted hover:text-secondary hover:border-strong border-transparent",
+    scrolls: true,
+  },
+  /** A Settings tab's sections: a row on phones, a column from md. */
+  side: {
+    list: "flex gap-1 overflow-x-auto md:flex-col",
+    tab: "flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors",
+    on: "bg-solid-accent text-on-solid",
+    off: "text-secondary hover:bg-surface-elevated",
   },
   /** Savings: Plan / Manage. */
   "underline-lg": {
@@ -75,6 +86,9 @@ const LOOKS = {
 
 export type TabsLook = keyof typeof LOOKS;
 
+/** Looks laid out as a column: Up and Down move too, Left and Right still do. */
+const VERTICAL_LOOKS: ReadonlySet<TabsLook> = new Set(["side"]);
+
 /** The classes a look gives its strip and a tab; tests compare them. */
 export function tabsClasses(look: TabsLook, selected: boolean) {
   const l = LOOKS[look];
@@ -109,6 +123,7 @@ export function Tabs<T extends string | number>({
   ariaLabel,
   ariaLabelledBy,
   id,
+  fullWidthBelowSm = false,
 }: {
   look: TabsLook;
   value: T;
@@ -117,15 +132,28 @@ export function Tabs<T extends string | number>({
   ariaLabel?: string;
   ariaLabelledBy?: string;
   id?: string;
+  /** Below `sm` the strip fills its row and the tabs share it equally. */
+  fullWidthBelowSm?: boolean;
 }) {
+  const fill = fullWidthBelowSm
+    ? { list: " max-sm:w-full", tab: " max-sm:flex-1" }
+    : { list: "", tab: "" };
   const values = tabs.map((t) => t.value);
   const chosen = values.indexOf(value);
-  return (
+  const vertical = VERTICAL_LOOKS.has(look);
+  const { ref: stripRef, start, end } = useScrollEdges<HTMLDivElement>();
+  const scrolls = "scrolls" in LOOKS[look];
+  useEffect(() => {
+    if (scrolls) revealChosenTab(stripRef.current);
+  }, [scrolls, value, stripRef]);
+  const strip = (
     <div
+      ref={stripRef}
       role="tablist"
+      aria-orientation={vertical ? "vertical" : undefined}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
-      className={LOOKS[look].list}
+      className={LOOKS[look].list + fill.list}
     >
       {tabs.map((t, i) => {
         const selected = t.value === value;
@@ -142,10 +170,8 @@ export function Tabs<T extends string | number>({
             tabIndex={rovingTabIndex(chosen, i)}
             title={t.title}
             onClick={() => onChange(t.value)}
-            onKeyDown={(e) =>
-              moveChoice(e, values, i, onChange, { vertical: false })
-            }
-            className={tabsClasses(look, selected).tab}
+            onKeyDown={(e) => moveChoice(e, values, i, onChange, { vertical })}
+            className={tabsClasses(look, selected).tab + fill.tab}
           >
             {t.label}
           </button>
@@ -153,4 +179,22 @@ export function Tabs<T extends string | number>({
       })}
     </div>
   );
+  if (!scrolls) return strip;
+  return (
+    <div className="relative max-w-full min-w-0">
+      {strip}
+      <EdgeFades start={start} end={end} surface="page" width="w-8" />
+    </div>
+  );
+}
+
+/** Scrolls a strip sideways so its chosen tab is in full view. */
+function revealChosenTab(strip: HTMLElement | null) {
+  const tab = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+  if (!strip || !tab) return;
+  const left = tab.offsetLeft - strip.offsetLeft;
+  const right = left + tab.offsetWidth;
+  if (left < strip.scrollLeft) strip.scrollLeft = left;
+  else if (right > strip.scrollLeft + strip.clientWidth)
+    strip.scrollLeft = right - strip.clientWidth;
 }

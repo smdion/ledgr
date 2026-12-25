@@ -117,7 +117,7 @@ export function TaxOptimizationContent() {
     <div className="space-y-4">
       <PageHeader
         title="Roth & conversions"
-        subtitle="Roth-conversion timing and withdrawal-sequencing strategies that minimise lifetime tax — modelled on your active Retirement Profile."
+        subtitle="Roth-conversion timing and withdrawal-sequencing strategies that leave the most after-tax value, in today's dollars — modelled on your active Retirement Profile."
       >
         {bracketYear != null && (
           <span className="text-caption text-muted rounded border px-2 py-1">

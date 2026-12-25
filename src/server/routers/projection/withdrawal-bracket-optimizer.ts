@@ -20,8 +20,8 @@ import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.s
 
 export const withdrawalBracketOptimizerRouter = createTRPCRouter({
   /**
-   * Finds the `rothBracketTarget` minimizing lifetime tax (plus a penalty for unconverted
-   * Traditional money) while still funding spending, against the requested profile's data.
+   * Finds the `rothBracketTarget` leaving the most after-tax value in today's dollars while
+   * still funding spending, against the requested profile's data.
    * See `optimizeRothBracketTarget` for the scoring.
    */
   computeWithdrawalBracketOptimizer: protectedProcedure

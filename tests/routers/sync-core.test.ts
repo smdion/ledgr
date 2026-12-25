@@ -1,7 +1,7 @@
 /**
  * Sync core router integration tests.
  *
- * Tests syncAll, getPreview, and computeExpenseComparison procedures.
+ * Tests syncAll, getPreview, and the Year-over-Year Comparison reading over the synced data.
  * External API calls are mocked — only DB-level logic is exercised.
  */
 import "./setup-mocks";
@@ -35,6 +35,11 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { YnabClient } from "@/lib/budget-api/ynab-client";
 import { ynabCategory, ynabTransaction } from "../fixtures/ynab-spec";
 import { syncRouter } from "@/server/routers/sync";
+import { comparisonPeriods } from "@/lib/pure/budget/comparison-periods";
+import {
+  expensesComparisonOver,
+  expensesComparisonReading,
+} from "@/server/services/readings/expenses-comparison";
 
 const createTestCaller = createTestCallerFor({
   sync: syncRouter,
@@ -1233,17 +1238,28 @@ describe("sync core — getPreview", () => {
   });
 });
 
-// ── computeExpenseComparison ─────────────────────────────────────────
+// ── The Year-over-Year Comparison reading ───────────────────────────
 
-describe("sync core — computeExpenseComparison", () => {
-  let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
+describe("sync core — the expenses comparison reading", () => {
+  let db: Awaited<ReturnType<typeof createTestCaller>>["rawDb"];
   let cleanup: () => void;
 
   beforeAll(async () => {
     const ctx = await createTestCaller();
-    caller = ctx.caller;
+    db = ctx.rawDb;
     cleanup = ctx.cleanup;
   });
+
+  // This month, March 2026, against March 2025.
+  const compare = () =>
+    expensesComparisonReading({ db, scope: { today: "2026-03-07" } });
+  // November against October, as synced on 1 December 2026.
+  const SYNCED = new Date("2026-12-01T12:00:00Z");
+  const NOVEMBER = {
+    ...comparisonPeriods("month", "2026-11-15"),
+    prior: { start: "2026-10-01", end: "2026-10-31" },
+  } as const;
+  const compareNovember = () => expensesComparisonOver(db, NOVEMBER);
 
   afterAll(() => cleanup());
 
@@ -1253,24 +1269,18 @@ describe("sync core — computeExpenseComparison", () => {
     mockCacheGet.mockResolvedValue(null);
   });
 
-  const dateRange = {
-    currentStart: "2026-03-01",
-    currentEnd: "2026-03-31",
-    priorStart: "2026-02-01",
-    priorEnd: "2026-02-28",
-  };
-
   it("returns empty categories when no API is active", async () => {
-    const result = await caller.sync.computeExpenseComparison(dateRange);
+    const result = await compare();
     expect(result.categories).toEqual([]);
     expect(result.service).toBeNull();
+    expect(result.verdict.kind).toBe("noBudgetApp");
   });
 
   it("returns empty categories when no cached transactions", async () => {
     mockGetActiveBudgetApi.mockResolvedValue("ynab");
     mockCacheGet.mockResolvedValue(null);
 
-    const result = await caller.sync.computeExpenseComparison(dateRange);
+    const result = await compare();
     expect(result.categories).toEqual([]);
     expect(result.service).toBe("ynab");
   });
@@ -1297,7 +1307,7 @@ describe("sync core — computeExpenseComparison", () => {
         },
         {
           id: "t3",
-          date: "2026-02-10",
+          date: "2025-03-10",
           amount: -80,
           categoryId: "c-groceries",
           categoryName: "Groceries",
@@ -1313,7 +1323,7 @@ describe("sync core — computeExpenseComparison", () => {
         },
         {
           id: "t5",
-          date: "2026-02-20",
+          date: "2025-03-20",
           amount: -150,
           categoryId: "c-dining",
           categoryName: "Dining",
@@ -1323,19 +1333,20 @@ describe("sync core — computeExpenseComparison", () => {
       fetchedAt: new Date(),
     });
 
-    const result = await caller.sync.computeExpenseComparison(dateRange);
+    const result = await compare();
     expect(result.service).toBe("ynab");
     expect(result.categories.length).toBe(2);
 
-    // Categories sorted by |current| descending: Dining(-200) then Groceries(-150)
+    // Largest spending first: Dining ($200) then Groceries ($150)
     const dining = result.categories.find((c) => c.name === "Dining")!;
-    expect(dining.current).toBe(-200);
-    expect(dining.prior).toBe(-150);
-    expect(dining.diff).toBe(-50); // current - prior
+    expect(dining.spent).toBe(200);
+    expect(dining.spentBefore).toBe(150);
+    expect(dining.spentMore).toBe(50);
+    expect(dining.spentMorePercent).toBeCloseTo(33.33, 2);
 
     const groceries = result.categories.find((c) => c.name === "Groceries")!;
-    expect(groceries.current).toBe(-150); // -100 + -50
-    expect(groceries.prior).toBe(-80);
+    expect(groceries.spent).toBe(150); // 100 + 50
+    expect(groceries.spentBefore).toBe(80);
   });
 
   it("excludes deleted transactions and those without category", async () => {
@@ -1370,9 +1381,9 @@ describe("sync core — computeExpenseComparison", () => {
       fetchedAt: new Date(),
     });
 
-    const result = await caller.sync.computeExpenseComparison(dateRange);
+    const result = await compare();
     expect(result.categories).toHaveLength(1);
-    expect(result.categories[0]!.current).toBe(-100);
+    expect(result.categories[0]!.spent).toBe(100);
   });
 
   it("excludes transactions outside both date ranges", async () => {
@@ -1399,11 +1410,12 @@ describe("sync core — computeExpenseComparison", () => {
       fetchedAt: new Date(),
     });
 
-    const result = await caller.sync.computeExpenseComparison(dateRange);
+    const result = await compare();
     expect(result.categories).toHaveLength(1);
     // Only the March transaction counts
-    expect(result.categories[0]!.current).toBe(-50);
-    expect(result.categories[0]!.prior).toBe(0);
+    expect(result.categories[0]!.spent).toBe(50);
+    // Nothing a year before reads 0, never −0.
+    expect(Object.is(result.categories[0]!.spentBefore, 0)).toBe(true);
   });
 
   it("leaves out YNAB's own categories without reading the saved credentials", async () => {
@@ -1431,7 +1443,7 @@ describe("sync core — computeExpenseComparison", () => {
     );
 
     try {
-      const result = await caller.sync.computeExpenseComparison(dateRange);
+      const result = await compare();
       expect(result.categories.map((c) => c.name)).toEqual(["Groceries"]);
       expect(mockGetClientForService).not.toHaveBeenCalled();
     } finally {
@@ -1439,7 +1451,7 @@ describe("sync core — computeExpenseComparison", () => {
     }
   });
 
-  it("computes pctChange correctly, null when prior is zero", async () => {
+  it("computes the change's share, null when prior is zero", async () => {
     mockGetActiveBudgetApi.mockResolvedValue("ynab");
     mockCacheGet.mockResolvedValue({
       data: [
@@ -1461,7 +1473,7 @@ describe("sync core — computeExpenseComparison", () => {
         },
         {
           id: "t3",
-          date: "2026-02-10",
+          date: "2025-03-10",
           amount: -100,
           categoryId: "c-old",
           categoryName: "OldCat",
@@ -1471,12 +1483,12 @@ describe("sync core — computeExpenseComparison", () => {
       fetchedAt: new Date(),
     });
 
-    const result = await caller.sync.computeExpenseComparison(dateRange);
+    const result = await compare();
     const newCat = result.categories.find((c) => c.name === "NewCat")!;
-    expect(newCat.percentChange).toBeNull(); // prior is 0
+    expect(newCat.spentMorePercent).toBeNull(); // prior is 0
 
     const oldCat = result.categories.find((c) => c.name === "OldCat")!;
-    expect(oldCat.percentChange).toBe(0); // same amount: (-100 - -100) / |-100| * 100 = 0
+    expect(oldCat.spentMorePercent).toBe(0); // the same $100 both months
   });
 
   /** A stand-in for each service's API; `body(url)` answers each request. */
@@ -1513,16 +1525,11 @@ describe("sync core — computeExpenseComparison", () => {
     mockCacheGet.mockImplementation(
       async (_db: unknown, _service: unknown, key: string) => ({
         data: cached[key as keyof typeof cached],
-        fetchedAt: new Date(),
+        fetchedAt: SYNCED,
       }),
     );
     try {
-      return await caller.sync.computeExpenseComparison({
-        currentStart: "2026-11-01",
-        currentEnd: "2026-11-30",
-        priorStart: "2026-10-01",
-        priorEnd: "2026-10-31",
-      });
+      return await compareNovember();
     } finally {
       vi.unstubAllGlobals();
       expect(fetchMock).not.toHaveBeenCalled();
@@ -1562,20 +1569,28 @@ describe("sync core — computeExpenseComparison", () => {
     // The recorded checking account, Nov against Oct, in dollars, splits
     // by their parts. Its October salary (Test Salary, an income category)
     // isn't an expense.
-    const row = (name: string, current: number, prior: number) =>
-      expect.objectContaining({ id: expect.any(String), name, current, prior });
-    expect(result).toEqual({
+    const row = (name: string, spent: number, spentBefore: number) =>
+      expect.objectContaining({
+        id: expect.any(String),
+        name,
+        spent,
+        spentBefore,
+      });
+    expect(result).toMatchObject({
+      verdict: { kind: "compared" },
       service: "actual",
-      total: { current: -84.75, prior: -380.45 },
+      total: { spent: 84.75, spentBefore: 380.45 },
       categories: [
-        row("Test Gas Utility", -33.33, -11.1),
-        row("Test Dining", -33.33, -1.1),
-        row("Test Vacation", -33.33, 0),
-        row("Test Groceries", 15.24, -93.5),
-        row("Test Misc", 0, -274.75),
+        row("Test Gas Utility", 33.33, 11.1),
+        row("Test Dining", 33.33, 1.1),
+        row("Test Vacation", 33.33, 0),
+        // A net refund this month reads below zero.
+        row("Test Groceries", -15.24, 93.5),
+        row("Test Misc", 0, 274.75),
       ],
     });
-    expect(result.categories[3]).toMatchObject({ diff: 108.74 });
+    // A net refund this month ($15.24 in) against $93.50 out: $108.74 less spent.
+    expect(result.categories[3]).toMatchObject({ spentMore: -108.74 });
   });
 
   it("compares expense categories on YNAB, income left out by its group whatever its name", async () => {
@@ -1630,17 +1645,18 @@ describe("sync core — computeExpenseComparison", () => {
       "ynab",
       new YnabClient("token", "budget-1"),
     );
-    expect(result).toEqual({
+    expect(result).toMatchObject({
+      verdict: { kind: "compared" },
       service: "ynab",
-      total: { current: -42, prior: -30 },
+      total: { spent: 42, spentBefore: 30 },
       categories: [
         {
           id: "cat-1",
           name: "Groceries",
-          current: -42,
-          prior: -30,
-          diff: -12,
-          percentChange: -40,
+          spent: 42,
+          spentBefore: 30,
+          spentMore: 12,
+          spentMorePercent: 40,
         },
       ],
     });
@@ -1679,15 +1695,10 @@ describe("sync core — computeExpenseComparison", () => {
     mockCacheGet.mockImplementation(
       async (_db: unknown, _service: unknown, key: string) => ({
         data: cached[key as keyof typeof cached],
-        fetchedAt: new Date(),
+        fetchedAt: SYNCED,
       }),
     );
-    const result = await caller.sync.computeExpenseComparison({
-      currentStart: "2026-11-01",
-      currentEnd: "2026-11-30",
-      priorStart: "2026-10-01",
-      priorEnd: "2026-10-31",
-    });
+    const result = await compareNovember();
     expect(result.categories.map((c) => c.name)).toEqual(["Salary", "Food"]);
   });
 
@@ -1750,20 +1761,15 @@ describe("sync core — computeExpenseComparison", () => {
     mockCacheGet.mockImplementation(
       async (_db: unknown, _service: unknown, key: string) => ({
         data: cached[key as keyof typeof cached],
-        fetchedAt: new Date(),
+        fetchedAt: SYNCED,
       }),
     );
-    const result = await caller.sync.computeExpenseComparison({
-      currentStart: "2026-11-01",
-      currentEnd: "2026-11-30",
-      priorStart: "2026-10-01",
-      priorEnd: "2026-10-31",
-    });
-    expect(result.categories.map((c) => [c.id, c.name, c.current])).toEqual([
-      ["c-food", "Food", -90],
-      ["c-misc-car", "Misc (Car)", -47],
-      ["c-misc-home", "Misc (Home)", -5],
+    const result = await compareNovember();
+    expect(result.categories.map((c) => [c.id, c.name, c.spent])).toEqual([
+      ["c-food", "Food", 90],
+      ["c-misc-car", "Misc (Car)", 47],
+      ["c-misc-home", "Misc (Home)", 5],
     ]);
-    expect(result.total).toEqual({ current: -142, prior: 0 });
+    expect(result.total).toEqual({ spent: 142, spentBefore: 0 });
   });
 });

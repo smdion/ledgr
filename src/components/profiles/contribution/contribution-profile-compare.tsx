@@ -7,6 +7,7 @@
  */
 import { trpc } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/utils/format";
+import { TextAction } from "@/components/ui/text-action";
 import {
   resolveContributionFieldDisplayState,
   type ContributionAccountActiveFields,
@@ -74,7 +75,8 @@ export function ContributionProfileCompare() {
                     >
                       not a funding target
                     </span>
-                    <button
+                    <TextAction
+                      tone="link"
                       onClick={() =>
                         setAccountActive.mutate({
                           id: account.id,
@@ -82,10 +84,10 @@ export function ContributionProfileCompare() {
                         })
                       }
                       disabled={setAccountActive.isPending}
-                      className="text-micro ml-1 text-green-500 hover:text-green-700 disabled:opacity-50"
+                      className="ml-1"
                     >
                       Restore as funding target
-                    </button>
+                    </TextAction>
                   </>
                 )}
               </td>

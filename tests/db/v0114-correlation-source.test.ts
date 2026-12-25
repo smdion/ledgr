@@ -6,6 +6,7 @@
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { CORRELATION_SOURCE_CONVERTER } from "@/lib/db/migrate/v0114-correlation-source";
+import { INTL_HISTORY_CONVERTER } from "@/lib/db/migrate/v012-intl-history";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
 import { exportBackup, importBackup } from "@/lib/db/backup/version-logic";
@@ -38,6 +39,9 @@ const TAG = pgJournal.entries.find((e) =>
 )!.tag;
 const HEAD = pgJournal.entries.at(-1)!.tag;
 
+/** The tag with the international history tag after it, as a restore runs them. */
+const WITH_NEXT = [CORRELATION_SOURCE_CONVERTER, INTL_HISTORY_CONVERTER];
+
 const backup = (rows: readonly Pair[]): Record<string, unknown[]> => ({
   asset_class_params: structuredClone(CLASSES),
   asset_class_correlations: structuredClone(rows) as Pair[],
@@ -50,10 +54,7 @@ describe("the correlation source tag", () => {
   });
 
   it.each(CASES)("%s", (_, rows, after) => {
-    const tables = expectRestoreReplaySafe(
-      CORRELATION_SOURCE_CONVERTER,
-      backup(rows),
-    );
+    const tables = expectRestoreReplaySafe(WITH_NEXT, backup(rows));
     expect(reading(tables["asset_class_correlations"]!)).toEqual(after);
   });
 
@@ -70,7 +71,7 @@ describe("the correlation source tag", () => {
       "INSERT INTO asset_class_correlations (id, class_a_id, class_b_id, correlation) VALUES (@id, @class_a_id, @class_b_id, @correlation)",
     );
     for (const r of rows) add.run(r);
-    expectSqliteReplaySafe(db, CORRELATION_SOURCE_CONVERTER);
+    expectSqliteReplaySafe(db, WITH_NEXT);
     expect(
       reading(db.prepare("SELECT * FROM asset_class_correlations").all()),
     ).toEqual(after);

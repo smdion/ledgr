@@ -34,7 +34,7 @@ export function WhatIfStep({
           className="flex items-start gap-2.5 text-left"
           aria-expanded={expanded}
         >
-          <span className="text-micro mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-blue-600 font-semibold text-white">
+          <span className="text-micro bg-solid-accent text-on-solid mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full font-semibold">
             {number}
           </span>
           <div>

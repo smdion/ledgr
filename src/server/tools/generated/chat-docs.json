@@ -830,10 +830,10 @@
         "id": "LIM-27",
         "section": "Limits",
         "computes": "Each year's own stored limits, grown into future years, and room left",
-        "authority": "Ledgr's own rule: IRC § 402(g)(4), § 415(d) index by CPI. Only a limit the registry marks indexed grows.",
+        "authority": "Ledgr's own rule: a year reads the newest stored limits at or before it (TAX-23's picker), grown from that year by the IRS limit growth setting, else the plan's inflation, held to 0–10%; IRC § 402(g)(4), § 415(d) index by CPI. Only a limit the registry marks indexed grows.",
         "status": "Ledgr's own rule",
         "tests": "16 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "Flat within a trial. Money over a year's limit overflows to brokerage. A dollar row that grows with the limits follows its own limit's path: limit(year) ÷ limit(as-of year). A row whose type has no IRS limit, or whose limit isn't stored, grows at the rate from the as-of year. An Auto Maximize row takes its room each year after year 0, catch-ups included. The room is what the cap pass lets its person still put in the limit group, less their other rows' money there. The year's employer money that counts toward the limit is in it. Rows sharing one room split it by their year-0 money, and the flag beats percent of pay. One cap pass sizes the rooms, with each maximize row at its person's room. So a family HSA's shared limit counts once beside each spouse's own catch-up. A joint row's room is what the owned rows leave, and an IRA's pay bound reads the maximized pre-tax rows. Each row stays within its own person's room. The cap pass's cut of a maximize row never overflows. What a row can't take past its own person's room goes to its peers by weight. The room pass cuts a key's rows evenly, not by weight. So with a pre-tax and a Roth maximize row in one limit, an IRA's pay bound can read another pre-tax mix than the year's. A row the user set on that IRA can then be cut, and the cut overflows. A row whose limit the pass can't size keeps its own money. A split year's work months take the room × the work share, a gap year's Portfolio cut scales it. A year with no one at work saves nothing. A continuing Portfolio row reports its room in the retired months. There no pay bounds an IRA row (IRC § 219(b)(1)(B)), so a continuing IRA row can report room the year's compensation doesn't allow. Year 0 keeps the row's stored amount, which the Contributions page set to this year's room. That page fills each maximize row from what the others leave, not by year-0 money. So two maximize rows can move between year 0 and year 1. A percent-of-contribution match stays at its configured size while a maximize row grows. For a type whose match counts toward the limit (HSA), the room is then overstated by the match on the extra money. The pages' caps for this year and, Jan 1 to Apr 15, last year read the same, past the newest stored year too; the Paycheck page and job net pay included. A year picked on the Paycheck page caps at its own stored limits. A Retirement profile pinned to an earlier tax year grows the Projection's year-0 caps from the pinned year's limits; the pages read the as-of year's"
+        "gaps": "Flat within a trial: in a Simulation, limits grow at the plan's inflation rate, not the trial's price path. The pages' caps read the active Retirement Profile's inflation. Money over a year's limit overflows to brokerage. A dollar row that grows with the limits follows its own limit's path: limit(year) ÷ limit(as-of year). A row whose type has no IRS limit, or whose limit isn't stored, grows at the rate from the as-of year. An Auto Maximize row takes its room each year after year 0, catch-ups included. The room is what the cap pass lets its person still put in the limit group, less their other rows' money there. The year's employer money that counts toward the limit is in it. Rows sharing one room split it by their year-0 money, and the flag beats percent of pay. One cap pass sizes the rooms, with each maximize row at its person's room. So a family HSA's shared limit counts once beside each spouse's own catch-up. A joint row's room is what the owned rows leave, and an IRA's pay bound reads the maximized pre-tax rows. Each row stays within its own person's room. The cap pass's cut of a maximize row never overflows. What a row can't take past its own person's room goes to its peers by weight. The room pass cuts a key's rows evenly, not by weight. So with a pre-tax and a Roth maximize row in one limit, an IRA's pay bound can read another pre-tax mix than the year's. A row the user set on that IRA can then be cut, and the cut overflows. A row whose limit the pass can't size keeps its own money. A split year's work months take the room × the work share, a gap year's Portfolio cut scales it. A year with no one at work saves nothing. A continuing Portfolio row reports its room in the retired months. There no pay bounds an IRA row (IRC § 219(b)(1)(B)), so a continuing IRA row can report room the year's compensation doesn't allow. Year 0 keeps the row's stored amount, which the Contributions page set to this year's room. That page fills each maximize row from what the others leave, not by year-0 money. So two maximize rows can move between year 0 and year 1. A percent-of-contribution match stays at its configured size while a maximize row grows. For a type whose match counts toward the limit (HSA), the room is then overstated by the match on the extra money. The pages' caps for this year and, Jan 1 to Apr 15, last year read the same, past the newest stored year too; the Paycheck page and job net pay included. A year picked on the Paycheck page caps at its own stored limits. A Retirement profile pinned to an earlier tax year grows the Projection's year-0 caps from the pinned year's limits; the pages read the as-of year's"
       },
       {
         "id": "LIM-28",
@@ -955,20 +955,20 @@
       {
         "id": "RET-12",
         "section": "Retirement rules",
-        "computes": "Best Roth bracket target across a whole Projection",
-        "authority": "Ledgr's own rule",
+        "computes": "Best Roth bracket target across a whole Projection: the one leaving the most after-tax value in today's dollars",
+        "authority": "Ledgr's own rule: each retirement year's spending, less an IRMAA surcharge paid inside the budget, plus the retirement money left, as if sold at the plan's end, each divided by its year's price level. The sale is a liquidation frame (22% on Traditional and HSA money, 15% on a brokerage's gain, Roth whole), not an inheritance. A conversion moves only the date the tax is paid, so at equal rates it leaves the same value",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "An exact cost tie keeps the current target, so no move is recommended. The candidates are the rates of every stored tax year the plan reads, and the current target"
+        "tests": "6 test cases worked out by hand pass.",
+        "gaps": "Values within $50 tie, and a tie keeps the current target, so no move is recommended. The candidates are the rates of every stored tax year the plan reads, and the current target. HSA money left is taxed at 22%, as the engine prices every HSA draw (none counted as medical). An heir's step-up (IRC § 1014) would leave a brokerage's gain untaxed; the frame doesn't model it"
       },
       {
         "id": "RET-13",
         "section": "Retirement rules",
-        "computes": "Conversion what-if",
-        "authority": "Ledgr's own rule",
+        "computes": "Conversion what-if: the break-even is the first year the conversion plan's after-tax value through that year passes the no-conversion run's by more than $50",
+        "authority": "Ledgr's own rule (RET-12's value, cut off at each year)",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "tests": "2 test cases worked out by hand pass.",
+        "gaps": "The lifetime tax shown beside it sums each year's tax in its own dollars"
       },
       {
         "id": "RET-14",
@@ -1158,6 +1158,15 @@
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "none known"
+      },
+      {
+        "id": "RET-35",
+        "section": "Retirement rules",
+        "computes": "A plan what-if: one lever moved on the saved plan, at fixed returns, beside the saved plan",
+        "authority": "Ledgr's own rule. A retire-age move shifts every person's retirement age before the timeline, as the strategy analysis does; only earners are checked, since only they set the withdrawal start. A spending change is added to the Retirement budget before the expense endings read it",
+        "status": "Ledgr's own rule",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "Saving more, a return or inflation change and a one-time purchase aren't levers yet. Changes by year stay on their calendar years. A spending change misses years with typed spending and balance-sized years; the answer says so"
       },
       {
         "id": "ENG-01",
@@ -1495,7 +1504,7 @@
       {
         "id": "ENG-38",
         "section": "Engine",
-        "computes": "Defaults: withdrawal rate 4%, return 7%, inflation 3%, limit growth 2%, contribution rate (with no pay only; pay and no contributions is 0%)",
+        "computes": "Defaults: withdrawal rate 4%, return 7%, inflation 3%, contribution rate (with no pay only; pay and no contributions is 0%)",
         "authority": "Ledgr's own rule. Bengen 1994's 4% holds for 30 years, 50-75% stocks, his data; the default makes no safety claim",
         "status": "Ledgr's own rule",
         "tests": "No test holds it.",
@@ -1756,11 +1765,11 @@
       {
         "id": "WDR-21",
         "section": "Strategies",
-        "computes": "Routing comparison",
+        "computes": "Routing comparison: the withdrawal strategy leaving the most after-tax value in today's dollars, among those whose plan holds (else among all)",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "tests": "4 test cases worked out by hand pass.",
+        "gaps": "Values within $50 tie, and a tie keeps the current settings. The page names them \"Your current settings\". The lifetime tax shown beside it sums each year's tax in its own dollars. Routing mostly decides which kind of money is left at the end, so RET-12's flat 22% on Traditional and HSA money left can decide the pick. So can its 15% on a brokerage's gain left: an heir's step-up (IRC § 1014) isn't counted, and with it a strategy that keeps the brokerage can win instead. The value counts Retirement-parented money only, while the ending balances shown beside it count every account"
       },
       {
         "id": "WDR-22",
@@ -1794,9 +1803,9 @@
         "section": "Simulation",
         "computes": "Correlation matrix and its Cholesky factor",
         "authority": "Cholesky decomposition (standard). The values are Ledgr's own calculation from public market history, 1961 to October 2026: Federal Reserve Board yield curves, Kenneth French's data library, yields from the Deutsche Bundesbank and Japan's Ministry of Finance, and US consumer prices. Stambaugh (1997) joins histories of different lengths.",
-        "status": "Verified (the values were worked out from the fetched sources, December 2026)",
+        "status": "Verified (worked out from the fetched sources, December 2026; French's files fetched again on 2026-12-24)",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "History has long spells of both signs, so one standard error is 0.13 on US stocks with US bonds and up to 0.24 on stocks with TIPS. The bonds are government bonds, and company bonds follow stocks more, so success rates can read a little high. International stocks leave out emerging markets"
+        "gaps": "History has long spells of both signs, so one standard error is 0.13 on US stocks with US bonds and up to 0.24 on stocks with TIPS. International stocks' pairs before 1975 come from the join, not a record. The bonds are government bonds, and company bonds follow stocks more, so success rates can read a little high. International stocks leave out emerging markets"
       },
       {
         "id": "SIM-04",
@@ -1823,7 +1832,7 @@
         "authority": "Ledgr's own calculation from public market history, 1961 to October 2026, with the series and the Stambaugh (1997) join of SIM-03: each class's compounded growth above US consumer prices (CPI-U, not seasonally adjusted) and the standard deviation of its 12-month return above them. A profile on Vanguard's forecast takes Vanguard's 30-year figures (October 31, 2026), which include 2.0% inflation, as (1 + r) / 1.02 − 1 and σ / 1.02",
         "status": "Arithmetic",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "International stocks start in July 1990, international bonds in 1972 and TIPS in 1999: their figures lean on the US classes through the join. The bonds are government bonds; Ledgr's bond classes also hold company bonds. Developed markets only, no emerging ones. Vanguard's swings include inflation's own spread, so with inflation risk on a profile on Vanguard's forecast counts that spread a little twice"
+        "gaps": "International stocks start in 1975 (French's International Indices, then Developed ex US from July 1990), international bonds in 1972 and TIPS in 1999: their figures lean on the US classes through the join. July 1961 to 1975 is still an estimate for international stocks, and it still reads low. The join gives those years about −0.6% a year above inflation, near US stocks' 0.3%. A recorded history of 15 developed markets (Jordà, Schularick and Taylor) reads about 5% for 1961 to 1974. So the shipped 4.3% likely understates. TIPS lean on international stocks' 1975 to 1990 years through the join, which regresses TIPS on every longer class. The bonds are government bonds; Ledgr's bond classes also hold company bonds. Developed markets only, no emerging ones. Vanguard's swings include inflation's own spread, so with inflation risk on a profile on Vanguard's forecast counts that spread a little twice"
       },
       {
         "id": "SIM-07",
@@ -2345,7 +2354,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "The Year-over-Year Comparison's period runs to the end of this month, but the synced days stop at the sync day. So before the month ends, it compares fewer days with the whole same months a year before. The reading's sentence names the sync day. Synced days that miss the start of either period send no figures. A budget app whose history starts after the year before's period still reads $0 for that year. A category refunded more than it spent reads below zero"
       },
       {
         "id": "HH-30",
@@ -2846,6 +2855,11 @@
         "rule": "Survivor step-up at a first death, and the survivor's single filing status after it",
         "authority": "42 USC § 402(e); IRC § 1(c)",
         "affects": "Every couple; the survivor's tax on the same income runs higher"
+      },
+      {
+        "rule": "Step-up in basis at death",
+        "authority": "IRC § 1014",
+        "affects": "Heirs of a brokerage: the Bracket Ceiling and withdrawal-strategy rankings tax its gain left at the end (RET-12, WDR-21)"
       },
       {
         "rule": "Qualified medical draws from an HSA: every draw is taxed as non-medical (RET-23)",
@@ -3374,7 +3388,10 @@
         "- Emergency fund: the fund's balance, money lent from it, months covered, its target and essential spending. Every savings goal's name, balance, target and monthly amount. Cash, the budget app it comes from, and Retirement and Portfolio money by tax type, with how much is locked and the days these were read.",
         "- Budget: the Budget profile's name, every column's name, total and months of the year, the year's total and monthly take-home pay. For the active column, every category and item by name, with its amount and whether it is essential.",
         "- Spending at a merchant: for each calendar year searched, the total spent there and the number of transactions. If a year has a single transaction, the total is that transaction's amount. Also the budget app's name, the days searched and, when a year has no data, the day the app's history starts.",
+        "- Spending by category: each budget category's name and what it spent this month, quarter or year to date and in the same months a year before, with the change, and the totals. Also the budget app's name and the days compared.",
         "- Asset mix: the dollars and share in each fund category and asset class, its target and gap, and what to sell and buy, with how much of it is in tax-advantaged accounts. Also the names of the asset classes, glide path and Retirement Profile, and the days the holdings were valued. It names no fund or account.",
+        "- Plan what-ifs: for the saved plan and the what-if, whether the plan holds, the year it fails, the retirement year, the nest egg and the end balance. Also the change asked about and the saved plan's success rate.",
+        "- Investment returns: each recorded year's return, gain or loss, contributions, employer match, distributions, rollovers, fees and start and end balance, for all accounts or one category. Also the lifetime gains, contributions, match and fees, the portfolio's value and the day of the latest snapshot. When the Performance account totals and the snapshot's differ, both totals. A note the page shows about a record it can't read can name its account.",
         "- How Ledgr works: Ledgr's own documentation only.",
         "- The retirement lookups also send each person’s name and age in the years they name, and can say when the Simulation last ran.",
         "- Any lookup can add what is missing, and Ledgr’s own notes and warnings. A note can quote an amount, a date or a name you typed, such as an account, employer or budget item."
@@ -3433,7 +3450,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 307 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 308 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3447,22 +3464,22 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 160 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 161 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 81 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 457 pass and 10 are known to fail today."
+        "- 84 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 469 pass and 10 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 122 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 119 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },
     {
       "heading": "What is left out",
       "text": [
-        "- Ledgr does not apply 21 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
+        "- Ledgr does not apply 22 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
         "- Each calculation lists its known gaps. When the chat is on, ask it how a figure is worked out to see them and how that figure is tested."
       ]
     },

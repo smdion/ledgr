@@ -302,7 +302,7 @@ describe("projection router — withdrawal routing DB fallback", () => {
 });
 
 describe("projection router — computeWithdrawalStrategyComparison", () => {
-  it("scores each strategy and names the cheapest as baselineLabel", async () => {
+  it("scores each strategy and names the most after-tax value as baselineLabel", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedTaxOptHousehold(db);
@@ -325,15 +325,15 @@ describe("projection router — computeWithdrawalStrategyComparison", () => {
       ).toBe(true);
       for (const s of res.strategies) {
         expect(s.lifetimeTax).toBeGreaterThanOrEqual(0);
+        expect(s.afterTaxValue).toBeGreaterThan(0);
         expect(s).toHaveProperty("terminalByTaxType");
         expect(s).toHaveProperty("failureYear");
       }
-      const cheapest = res.strategies
-        .slice()
-        .sort((a, b) => a.lifetimeTax - b.lifetimeTax)[0];
-      // baselineLabel is only forced to the overall-cheapest when at least
-      // one strategy doesn't deplete; this fixture doesn't deplete.
-      expect(res.baselineLabel).toBe(cheapest!.label);
+      const held = res.strategies.filter((s) => s.failureYear === null);
+      const pool = held.length > 0 ? held : res.strategies;
+      const most = Math.max(...pool.map((s) => s.afterTaxValue));
+      const best = res.strategies.find((s) => s.label === res.baselineLabel);
+      expect(best!.afterTaxValue).toBeGreaterThanOrEqual(most - 50);
     } finally {
       cleanup();
     }
@@ -367,7 +367,7 @@ describe("projection router — computeWithdrawalStrategyComparison", () => {
 });
 
 describe("projection router — computeRothConversionWhatIf", () => {
-  it("optimize mode delegates to optimizeRothBracketTarget (candidates sorted by netCost)", async () => {
+  it("optimize mode delegates to optimizeRothBracketTarget (candidates sorted by after-tax value)", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedTaxOptHousehold(db);
@@ -379,12 +379,13 @@ describe("projection router — computeRothConversionWhatIf", () => {
       const r = res.result as {
         recommendedTarget: number | null;
         currentTarget: number | null;
-        candidates: { target: number; netCost: number }[];
+        candidates: { target: number; afterTaxValue: number }[];
       };
       expect(r.candidates.length).toBeGreaterThan(0);
+      // Values within $50 tie, and a tie ranks the current target first.
       for (let i = 1; i < r.candidates.length; i++) {
-        expect(r.candidates[i]!.netCost).toBeGreaterThanOrEqual(
-          r.candidates[i - 1]!.netCost,
+        expect(r.candidates[i]!.afterTaxValue).toBeLessThanOrEqual(
+          r.candidates[i - 1]!.afterTaxValue + 50,
         );
       }
     } finally {

@@ -1,14 +1,18 @@
 "use client";
 
 /**
- * Lifetime-tax comparison of withdrawal presets (Traditional first, Brokerage first, Bracket
+ * After-tax value comparison of withdrawal presets (Traditional first, Brokerage first, Bracket
  * Filling via `WITHDRAWAL_ROUTING_MODE_LABELS`) plus the server's "Your current settings" row;
  * a preset that is the same run as the current plan is annotated (`matchesCurrentPlan`).
  */
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import type { RouterInputs } from "@/lib/trpc";
 import { trpc } from "@/lib/trpc";
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import {
+  ASSUMED_TERMINAL_GAIN_RATE,
+  ASSUMED_TERMINAL_RATE,
+} from "@/lib/pure/retirement/after-tax-value";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
@@ -49,6 +53,21 @@ function presetStrategies(): RouterInputs["projection"]["computeWithdrawalStrate
  *  numbers is a bug to surface, not annotate. */
 function ordersMatch(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((c, i) => c === b[i]);
+}
+
+/** How the strategies are ranked, with the end-of-plan rates the value applies. */
+function ValueNote() {
+  return (
+    <p className="text-muted text-xs">
+      The strategy that leaves the most after-tax value wins: retirement
+      spending plus the money left at the end, in today&apos;s dollars. That
+      money is valued as if sold (Traditional and HSA at{" "}
+      {formatPercent(ASSUMED_TERMINAL_RATE, 0)}, brokerage gains at{" "}
+      {formatPercent(ASSUMED_TERMINAL_GAIN_RATE, 0)}), so an heir&apos;s step-up
+      in basis isn&apos;t counted. Lifetime tax = federal + NIIT + IRMAA +
+      Roth-conversion tax, summed in each year&apos;s own dollars.
+    </p>
+  );
 }
 
 export function WithdrawalComparison({
@@ -109,15 +128,13 @@ export function WithdrawalComparison({
 
   return (
     <div className="space-y-2">
-      <p className="text-muted text-xs">
-        Lifetime tax = federal + NIIT + IRMAA + Roth-conversion tax, summed over
-        the whole decumulation horizon. Lowest wins.
-      </p>
+      <ValueNote />
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-right text-xs tabular-nums">
           <thead>
             <tr className="border-strong text-muted border-b-2 text-[11px]">
               <th className="px-2 py-2 text-left">Strategy</th>
+              <th className="px-2 py-2">After-tax value (today&apos;s $)</th>
               <th className="px-2 py-2">Lifetime tax</th>
               <th className="px-2 py-2">Ending pre-tax</th>
               <th className="px-2 py-2">Ending Roth</th>
@@ -151,9 +168,12 @@ export function WithdrawalComparison({
                   )}
                   {s.label === best && (
                     <span className="ml-1 text-[10px] text-green-700">
-                      lowest
+                      most value
                     </span>
                   )}
+                </td>
+                <td className="px-2 py-1.5">
+                  {formatCurrency(s.afterTaxValue)}
                 </td>
                 <td className="px-2 py-1.5">{formatCurrency(s.lifetimeTax)}</td>
                 <td className="text-muted px-2 py-1.5">

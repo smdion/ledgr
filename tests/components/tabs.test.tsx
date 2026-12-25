@@ -26,6 +26,12 @@ const BEFORE: Record<TabsLook, [string, string, string, string]> = {
     "border-blue-600 text-blue-600",
     "text-muted hover:text-secondary hover:border-strong border-transparent",
   ],
+  side: [
+    "flex gap-1 overflow-x-auto md:flex-col",
+    "flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors",
+    "bg-solid-accent text-on-solid",
+    "text-secondary hover:bg-surface-elevated",
+  ],
   "underline-lg": [
     "border-subtle flex border-b",
     "-mb-px border-b-2 px-5 py-2.5 text-sm font-medium transition-colors",
@@ -170,6 +176,22 @@ describe("Tabs", () => {
       key: "ArrowDown",
     });
     expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("tablist")).not.toHaveAttribute("aria-orientation");
+  });
+
+  it("lets up and down move a column of tabs, which says it is vertical", () => {
+    render(<Strip look="side" />);
+    const tab = (name: string) => screen.getByRole("tab", { name });
+    expect(screen.getByRole("tablist")).toHaveAttribute(
+      "aria-orientation",
+      "vertical",
+    );
+    fireEvent.keyDown(tab("Alpha"), { key: "ArrowDown" });
+    expect(tab("Beta")).toHaveFocus();
+    fireEvent.keyDown(tab("Beta"), { key: "ArrowUp" });
+    expect(tab("Alpha")).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(tab("Alpha"), { key: "ArrowRight" });
+    expect(tab("Beta")).toHaveFocus();
   });
 
   it("lets Tab reach only the chosen tab, or the first when none is", () => {
@@ -191,5 +213,22 @@ describe("Tabs", () => {
     expect(
       screen.getAllByRole("tab").map((t) => t.getAttribute("tabindex")),
     ).toEqual(["0", "-1"]);
+  });
+
+  it("fills its row below sm when asked, and only then", () => {
+    render(
+      <Tabs
+        look="tray"
+        fullWidthBelowSm
+        value="a"
+        onChange={() => {}}
+        tabs={TABS}
+      />,
+    );
+    expect(screen.getByRole("tablist").className).toBe(
+      `${tabsClasses("tray", false).list} max-sm:w-full`,
+    );
+    for (const tab of screen.getAllByRole("tab"))
+      expect(tab.className).toMatch(/ max-sm:flex-1$/);
   });
 });

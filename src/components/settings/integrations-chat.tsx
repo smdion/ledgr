@@ -12,6 +12,7 @@ import {
 import { errorText } from "@/lib/utils/mutation-error";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { confirm } from "@/components/ui/confirm-dialog";
 import { Toggle } from "@/components/ui/toggle";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { FormError } from "@/components/ui/form-error";
@@ -244,10 +245,10 @@ export function ChatCard() {
             <Button
               variant="danger"
               size="sm"
-              onClick={() => {
+              onClick={async () => {
                 const ask =
                   "Remove the Anthropic key? The chat goes away. Saved versions keep their copy, so revoke the key at Anthropic too.";
-                if (confirm(ask)) removeKey.mutate();
+                if (await confirm(ask, "Remove key")) removeKey.mutate();
               }}
               disabled={removeKey.isPending}
             >
