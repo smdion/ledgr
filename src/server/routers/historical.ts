@@ -58,8 +58,8 @@ export const historicalRouter = createTRPCRouter({
       const { salaryMap: salaryProfileActiveMap, notes: payNotes } =
         await loadEffectiveSalaryProfileNoted(ctx.db, null, counted, counted);
 
-      // Past years come only from historical_salaries; the current year is each person's
-      // salary and bonus from `yearGrossIncome`, as finalizing reads them: no other-pay rows.
+      // Past years come only from historical_salaries; the current year shows each person's
+      // yearly salary rate and bonus (`yearGrossIncome`), so it reads no other-pay rows.
       const salaryDetailsByYear = new Map<
         number,
         Map<string, { base: number; bonus: number; total: number }>

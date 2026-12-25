@@ -18,6 +18,7 @@ import { salaryEntry } from "../../helpers/salary-entry";
 /** A year's income with no other pay unless given (cash per check). */
 const yearIncome = (salary: number, bonus: number, cashPerCheck = 0) => ({
   salary,
+  salaryPaid: salary,
   bonus,
   otherCash: 0,
   earnings: cashPerCheck
@@ -182,6 +183,75 @@ describe("answer key: contribution rate", () => {
       rows,
     );
     cents(gross.grossIncome, 91_000);
+  });
+
+  describe("a 27-payday year counts every payday", () => {
+    // $78,000 paid biweekly from Friday January 1, 2027, with $500 of cash
+    // a check: the 27th payday is Friday December 31. On the default
+    // divisor each check is 78,000 ÷ 26 = 3,000.
+    const job = {
+      id: 1,
+      personId: 1,
+      startDate: "2020-01-01",
+      endDate: null,
+      isSpeculative: false,
+    };
+    const rows = [
+      {
+        id: 1,
+        jobId: 1,
+        earningName: "Allowance",
+        isCash: true,
+        federalTaxable: true,
+        ficaTaxable: true,
+      },
+    ];
+    const grossOn = (divisor?: "paydays") =>
+      yearGrossIncome(
+        2027,
+        2027,
+        [{ id: 1 }],
+        [job],
+        new Map(),
+        new Map([
+          [
+            1,
+            salaryEntry({
+              salary: 78_000,
+              anchorPayDate: "2027-01-01",
+              otherEarnings: { "1": 500 },
+              ...(divisor ? { salaryDivisor: divisor } : {}),
+            }),
+          ],
+        ]),
+        new Date(2027, 4, 15),
+        rows,
+      );
+
+    it("networth/PAY26-J [PAY-26] default divisor: 27 × 3,000 + 27 × 500 = $94,500", () => {
+      cents(grossOn().grossIncome, 94_500);
+    });
+
+    it('networth/PAY26-K [PAY-26] "paydays" divisor: 27 × 78,000/27 + 27 × 500 = $91,500', () => {
+      cents(grossOn("paydays").grossIncome, 91_500);
+    });
+
+    it("networth/PAY26-L [HH-77] pay so far on December 31 equals the year's gross income: $94,500", () => {
+      const pay = householdPaySoFar(
+        grossOn().perPerson,
+        [
+          {
+            ...job,
+            payPeriod: "biweekly",
+            anchorPayDate: "2027-01-01",
+            bonusMonth: null,
+            bonusDayOfMonth: null,
+          },
+        ],
+        payCalendarDayOf("2027-12-31"),
+      );
+      cents(pay!, 94_500);
+    });
   });
 
   it("networth/H17:past [HH-77] a finished year, $20,000 in on $125,000 is 16.0%", () => {

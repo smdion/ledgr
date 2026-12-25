@@ -9,6 +9,7 @@ const alex = { id: 1, name: "Alex" };
 const sam = { id: 2, name: "Sam" };
 const paid = (salary: number, bonus = 0, otherCash = 0) => ({
   salary,
+  salaryPaid: salary,
   bonus,
   otherCash,
   earnings: [],
