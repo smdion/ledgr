@@ -10,8 +10,8 @@ import { trpc } from "@/lib/trpc";
 import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { Card, ProgressBar } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ExpandRowButton } from "@/components/ui/expand-row-button";
-import { FIGURE_TILE_BOX, FigureTile } from "@/components/ui/figure-tile";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   TableFrame,
@@ -29,6 +29,7 @@ import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-pro
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { MerchantSearch } from "@/components/expenses/merchant-search";
+import { ExpenseSummaryTiles } from "@/components/expenses/expense-summary-tiles";
 // From config, never @/lib/budget-api: that barrel is server-only (DB, node:crypto).
 import { YNAB_EXPENSE_EXCLUDED_GROUPS } from "@/lib/config/ynab";
 import {
@@ -36,7 +37,6 @@ import {
   essentialColor,
   discretionaryColor,
   overUnderTextColor,
-  STATUS_COLORS,
 } from "@/lib/utils/colors";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
@@ -162,8 +162,6 @@ export function ExpensesContent() {
     paycheckData?.people ?? [],
     currentMonthKey(now),
   );
-  const monthlyNetIncome = income ?? 0;
-  const noIncomeNote = paycheckData ? "no paycheck" : "";
 
   // Build budget-vs-actual by matching API categories to budget items
   const budgetVsActual = useMemo(() => {
@@ -267,9 +265,6 @@ export function ExpensesContent() {
       };
     }, [budgetVsActual]);
 
-  const leftOver = monthlyNetIncome - totalActual;
-  const leftOverShare = monthlyNetIncome > 0 ? leftOver / monthlyNetIncome : 0;
-
   const toggleGroup = useCallback((name: string) => {
     setExpandedGroups((prev) => {
       const next = new Set(prev);
@@ -285,9 +280,7 @@ export function ExpensesContent() {
     return (
       <div>
         <PageHeader title="Expenses" />
-        <p className="text-muted mt-4 text-sm">
-          Connect and sync a budget API to view expense data.
-        </p>
+        <EmptyState message="Connect and sync a budget API to view expense data." />
       </div>
     );
   }
@@ -298,46 +291,13 @@ export function ExpensesContent() {
 
       <StoredDataNotes notes={paycheckData?.unknownTypeNotes ?? []} />
       <CardBoundary title="Expense Summary">
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <SummaryCard
-            label="Monthly Net Income"
-            value={income === null ? "—" : formatCurrency(income)}
-            sub={
-              extra > 0
-                ? `includes ${formatCurrency(extra)} extra paycheck`
-                : "from paycheck"
-            }
-            color="text-primary"
-          />
-          <SummaryCard
-            label="Total Budgeted"
-            value={formatCurrency(totalBudgeted)}
-            sub="this month"
-            color="text-primary"
-          />
-          <SummaryCard
-            label="Actual Spending"
-            value={formatCurrency(totalActual)}
-            sub={totalActual > totalBudgeted ? "over budget" : "under budget"}
-            color={overUnderTextColor(totalActual - totalBudgeted)}
-          />
-          <SummaryCard
-            label="Left Over After Spending"
-            value={monthlyNetIncome > 0 ? formatPercent(leftOverShare, 1) : "—"}
-            sub={
-              income === null
-                ? noIncomeNote
-                : `${formatCurrency(Math.max(0, income - totalActual))} left over`
-            }
-            color={
-              leftOverShare >= 0.2
-                ? STATUS_COLORS.green.text
-                : leftOverShare >= 0.1
-                  ? STATUS_COLORS.amber.text
-                  : STATUS_COLORS.red.text
-            }
-          />
-        </div>
+        <ExpenseSummaryTiles
+          income={income}
+          extra={extra}
+          totalBudgeted={totalBudgeted}
+          totalActual={totalActual}
+          noIncomeNote={paycheckData ? "no paycheck" : ""}
+        />
       </CardBoundary>
 
       <CardBoundary title="Budget vs Actual Charts">
@@ -582,26 +542,6 @@ export function ExpensesContent() {
 
 /** A table's first column on a phone: it stays put on the card's surface. */
 const FIXED_COLUMN = `max-md:z-10 max-md:bg-surface-primary ${TABLE_FIXED_CELL}`;
-
-function SummaryCard({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string;
-  value: string;
-  sub: string;
-  color: string;
-}) {
-  return (
-    <div className={FIGURE_TILE_BOX}>
-      <FigureTile name={label} tip={null} note={sub}>
-        <span className={color}>{value}</span>
-      </FigureTile>
-    </div>
-  );
-}
 
 function GroupRows({
   group,
