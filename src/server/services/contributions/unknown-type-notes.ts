@@ -1,6 +1,6 @@
 /** Stored contribution accounts the readers outside the projection note, each named: one of a type
  *  this version doesn't know (left out), a joint one with no job on Payroll Deduction (read as
- *  outside payroll), and one with no pay to run on (read as $0). */
+ *  outside payroll), one into a closed account and one with no pay to run on (read as $0). */
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import type { ContributionMethod } from "@/lib/config/enum-values";
@@ -17,6 +17,7 @@ import { contributionAccountName } from "@/server/services/contributions/account
 import {
   endedJobAccountNote,
   jointPayrollReadNote,
+  closedAccountNote,
   jointPercentReadNote,
   noPayScheduleNote,
   noSalaryNote,
@@ -66,10 +67,8 @@ export function loadPageContributionAccounts(
   return scope.share(
     `page-contribution-accounts:${scope.asOf.getTime()}`,
     async () => {
-      const { known, unknown } = await getActiveContributionAccountsByType(
-        scope,
-        scope.asOf,
-      );
+      const { known, unknown, closed } =
+        await getActiveContributionAccountsByType(scope, scope.asOf);
       const notes = await accountTexts(
         db,
         unknown,
@@ -78,6 +77,7 @@ export function loadPageContributionAccounts(
       const jointPayroll = known.filter(isJointPayrollRow);
       notes.push(
         ...(await accountTexts(db, jointPayroll, jointPayrollReadNote)),
+        ...(await accountTexts(db, closed, closedAccountNote)),
       );
       return { known, notes };
     },

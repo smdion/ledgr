@@ -310,6 +310,16 @@ describe("answer key: a closed account takes no contributions (ENG-34, Q-CLOSED-
     );
   });
 
+  it("names each row into a closed account on the Contributions page", async () => {
+    const summary = await caller.contribution.computeSummary({
+      contributionProfileId: ids.profile,
+    });
+    const closedNotes = summary.unknownTypeNotes.filter((n) =>
+      n.includes("pays into an account that is closed"),
+    );
+    expect(closedNotes).toHaveLength(2);
+  });
+
   it("budget/ENG-34-closed-link [ENG-34] Budget doesn't offer the closed IRA's row to link", async () => {
     const offered = await caller.budget.listContributionAccountsForLinking();
     expect(offered.map((o) => o.id)).not.toContain(ids.closedIraRow);
