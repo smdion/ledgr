@@ -428,7 +428,7 @@
     "src/server/services/profiles/salary-profile.ts": 148,
     "src/server/services/projection/coast-fire.ts": 198,
     "src/server/services/projection/engine-payload/age-steps.ts": 88,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 627,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 625,
     "src/server/services/projection/engine-payload/load.ts": 121,
     "src/server/services/projection/engine-payload/profile-switches.ts": 295,
     "src/server/services/projection/projection-cache.ts": 183,
@@ -529,10 +529,10 @@
       "ApiCategoryPicker": 156
     },
     "src/components/budget/budget-category-row.tsx": {
-      "BudgetCategoryRow": 180
+      "BudgetCategoryRow": 175
     },
     "src/components/budget/budget-item-row.tsx": {
-      "BudgetItemRow": 260
+      "BudgetItemRow": 255
     },
     "src/components/budget/budget-mode-manager.tsx": {
       "BudgetModeManager": 174
@@ -999,7 +999,7 @@
       "computeCoastFireSimulation": 152
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 559
+      "buildEnginePayload": 556
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 212

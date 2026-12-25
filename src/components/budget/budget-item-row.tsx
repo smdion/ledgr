@@ -4,6 +4,10 @@ import { useState, type SyntheticEvent } from "react";
 import { formatCurrency } from "@/lib/utils/format";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { asButton } from "@/components/ui/as-button";
+import {
+  TABLE_FIXED_CELL,
+  TABLE_FIXED_NAME,
+} from "@/components/ui/table-frame";
 import { ApiCategoryPicker } from "./api-category-picker";
 import { BudgetAmountText } from "./budget-amount-text";
 import type { RawItem } from "./types";
@@ -82,12 +86,7 @@ export function BudgetItemRow({
       className={`group border-subtle border-b transition-colors hover:bg-blue-50/60 ${index % 2 === 1 ? "bg-surface-sunken/60" : "bg-surface-primary"}`}
     >
       <td
-        className="text-muted sticky left-0 z-10 bg-inherit py-1.5 pr-3 pl-4"
-        style={
-          nameColWidth
-            ? { width: nameColWidth, maxWidth: nameColWidth }
-            : { maxWidth: "12rem" }
-        }
+        className={`text-muted sticky left-0 z-10 py-1.5 pr-3 pl-4 md:bg-inherit ${index % 2 === 1 ? "max-md:bg-surface-sunken" : "max-md:bg-surface-primary"} ${nameColWidth ? "md:w-(--name-col) md:max-w-(--name-col)" : "md:max-w-[12rem]"} ${TABLE_FIXED_CELL}`}
       >
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
           {canEdit && !amountsOnly ? (
@@ -114,7 +113,7 @@ export function BudgetItemRow({
             />
           )}
           <span
-            className="max-w-[10rem] flex-shrink-0 truncate"
+            className={`flex-shrink-0 max-md:min-w-0 max-md:basis-[calc(100%-1rem)] md:max-w-[10rem] md:truncate ${TABLE_FIXED_NAME}`}
             title={item.subcategory}
           >
             {item.subcategory}
@@ -274,7 +273,7 @@ export function BudgetItemRow({
               onChange={(e) =>
                 onSetDraft(item.id, col, parseFloat(e.target.value) || 0)
               }
-              className="border-strong ml-auto block w-full max-w-[100px] rounded border px-1.5 py-0.5 text-right text-xs tabular-nums focus:ring-1 focus:ring-blue-400 focus:outline-none"
+              className="border-strong ml-auto block rounded border px-1.5 py-0.5 text-right text-xs tabular-nums focus:ring-1 focus:ring-blue-400 focus:outline-none max-md:h-[30px] max-md:w-24 md:w-full md:max-w-[100px]"
             />
           </td>
         );

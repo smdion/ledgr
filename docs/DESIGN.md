@@ -72,7 +72,7 @@ Key concept → directory map:
 | tRPC routers                       | `src/server/routers/` (<!-- AUTO-GEN:primaryRouters -->31<!-- /AUTO-GEN --> primary + <!-- AUTO-GEN:settingsSubRouters -->4<!-- /AUTO-GEN --> settings sub-routers); the `net-worth/` folder is mounted as `netWorth`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Auth + tRPC middleware             | `src/server/auth.ts`, `src/server/trpc.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Pages (App Router)                 | `src/app/(dashboard)/` (<!-- AUTO-GEN:pages -->36<!-- /AUTO-GEN --> pages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Shared UI primitives               | `src/components/ui/` (<!-- AUTO-GEN:uiComponents -->52<!-- /AUTO-GEN --> components)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Shared UI primitives               | `src/components/ui/` (<!-- AUTO-GEN:uiComponents -->53<!-- /AUTO-GEN --> components)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Domain components                  | `src/components/{paycheck,budget,savings,net-worth,performance,debts,settings,profiles,contributions}/` — paycheck (<!-- AUTO-GEN:paycheckComponents -->16<!-- /AUTO-GEN -->), budget (<!-- AUTO-GEN:budgetComponents -->22<!-- /AUTO-GEN -->), savings (<!-- AUTO-GEN:savingsComponents -->30<!-- /AUTO-GEN -->), net-worth (<!-- AUTO-GEN:networthComponents -->15<!-- /AUTO-GEN -->), performance (<!-- AUTO-GEN:performanceComponents -->25<!-- /AUTO-GEN -->), debts (<!-- AUTO-GEN:mortgageComponents -->14<!-- /AUTO-GEN -->), settings (<!-- AUTO-GEN:settingsComponents -->36<!-- /AUTO-GEN -->); profiles (the Profiles page: contribution, salary, retirement, savings and What-If parts), contributions (contribution accounts and cards) |
 | Dashboard cards                    | `src/components/dashboard/` (<!-- AUTO-GEN:dashboardCards -->20<!-- /AUTO-GEN --> cards)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Budget API clients                 | `src/lib/budget-api/` (YNAB + Actual)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -603,6 +603,14 @@ every page then use that set.
 **What-If** (Profiles page tab) is the only unsaved sandbox: its pickers and
 edits are local state and never write the active profiles. To keep a What-If
 result, save its edits as profiles (and those profiles as a Plan).
+
+**The chat's plan what-if** (`projection.readings.getPlanWhatIf`, tool `what_if`)
+moves one lever of the saved plan (`what-if-levers.ts`). Retirement moves some
+whole years sooner or later, or the Retirement budget moves by a monthly amount.
+It runs through `planRuns` with the lever as `buildEnginePayload`'s what-if
+options (`payloadOptionsOf`), at fixed returns only. Its engine input has its
+own cache key, so no page reads it, and it starts no Simulation. A retire-age
+move reads only people with a job in the plan, and refuses one already retired.
 
 **View Mode** = global toggle: "Projected", "Year-end estimate", "Year to date".
 A card that can't honor it says so instead of silently showing another mode.
@@ -1362,7 +1370,7 @@ and the status rows on Milestones, Recommendations and Settings.
 
 ### Component Catalog
 
-Run `ls src/components/ui/` for the live list (<!-- AUTO-GEN:uiComponents -->52<!-- /AUTO-GEN --> components). Each
+Run `ls src/components/ui/` for the live list (<!-- AUTO-GEN:uiComponents -->53<!-- /AUTO-GEN --> components). Each
 component exports a `*Props` type with the full prop contract — read the file
 directly rather than maintaining a duplicate table here.
 
@@ -1494,6 +1502,9 @@ Money in a figure tile is whole dollars (`FigureTile money`, `TILE_MONEY_DECIMAL
 A status colour in a figure uses the AA text shades (green-700, amber-800, red-700) with a mark or a word.
 A ring's stroke is the -600 shade. `gainLossTextColor` and `overUnderTextColor` give the -700 shades.
 A wide table keeps its own cell density; only its frame and header row follow `TableFrame`.
+A sideways scroller shows the scroll-edge cue (`ui/scroll-edges.tsx`): a fade on the side that has more.
+`TableFrame` and the scrolling `Tabs` strips read it; a strip also scrolls its chosen tab into view.
+A wide table's first column takes `TABLE_FIXED_CELL` below `md`: it stays put, 88px to 36vw wide, with a shadow once scrolled.
 
 **Charts:** every Recharts chart renders in `ChartFrame`
 (`components/charts/chart-frame.tsx`), named as an image and described by an

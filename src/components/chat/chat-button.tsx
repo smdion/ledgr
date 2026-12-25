@@ -13,7 +13,7 @@ export function ChatButton() {
   const [open, setOpen] = useState(false);
   if (!status?.available) return null;
   return (
-    <div className="bg-surface-primary border-default flex items-center border-b px-2 print:hidden">
+    <div className="flex items-center px-2 print:hidden">
       <Button
         variant="ghost"
         size="xs"
