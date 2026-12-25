@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import {
+  DisclosureButton,
+  DisclosureChevron,
+} from "@/components/ui/disclosure-button";
 
 /**
  * Numbered, collapsible card for one What-If step (Paycheck → Budget → Savings).
@@ -28,11 +31,11 @@ export function WhatIfStep({
   return (
     <section className="border-default bg-surface-sunken/40 rounded-lg border p-4">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => setExpanded((e) => !e)}
-          className="flex items-start gap-2.5 text-left"
-          aria-expanded={expanded}
+        <DisclosureButton
+          open={expanded}
+          onToggle={() => setExpanded((e) => !e)}
+          chevron="none"
+          className="flex items-start gap-2.5"
         >
           <span className="text-micro bg-solid-accent text-on-solid mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full font-semibold">
             {number}
@@ -40,17 +43,13 @@ export function WhatIfStep({
           <div>
             <h3 className="text-primary flex items-center gap-1 text-sm leading-tight font-semibold">
               {title}
-              {expanded ? (
-                <ChevronDown className="text-faint h-3.5 w-3.5" />
-              ) : (
-                <ChevronRight className="text-faint h-3.5 w-3.5" />
-              )}
+              <DisclosureChevron open={expanded} className="text-faint" />
             </h3>
             {description && (
               <p className="text-caption text-faint mt-0.5">{description}</p>
             )}
           </div>
-        </button>
+        </DisclosureButton>
         {headerExtra}
       </div>
       {expanded && children}

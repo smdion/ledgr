@@ -75,11 +75,45 @@ describe("Contributions page", () => {
     const amount = screen.getByRole("spinbutton", {
       name: /prior-year amount$/,
     });
+    const owner = amount
+      .closest(".rounded-lg")!
+      .querySelector("h3")!
+      .textContent!.split(" — ")[0]!;
+    expect(amount.getAttribute("aria-label")).toMatch(
+      new RegExp(`^${owner} \\S`),
+    );
     fireEvent.change(amount, { target: { value: "250" } });
     fireEvent.blur(amount);
     expect(mutationCalls("contribution.accounts.setPriorYearAmount")).toEqual([
       { id: expect.any(Number), priorYearContribAmount: "250" },
     ]);
+  });
+
+  it("names a prior-year field by owner and account, and by parent when the owner has the type twice", async () => {
+    const { priorYearFieldName } =
+      await import("@/app/(dashboard)/contributions/prior-year-row");
+    const ira = (groupKey: string, parentCategory: string) => ({
+      groupKey,
+      accountType: "IRA",
+      parentCategory,
+    });
+    const retirement = ira("r", "Retirement");
+    const portfolio = ira("p", "Portfolio");
+    const hsa = {
+      groupKey: "h",
+      accountType: "HSA",
+      parentCategory: "Retirement",
+    };
+    expect(priorYearFieldName("Riley", retirement, [retirement, hsa])).toBe(
+      "Riley IRA prior-year amount",
+    );
+    const both = [retirement, portfolio];
+    expect(priorYearFieldName("Riley", retirement, both)).toBe(
+      "Riley IRA (Retirement) prior-year amount",
+    );
+    expect(priorYearFieldName("Riley", portfolio, both)).toBe(
+      "Riley IRA (Portfolio) prior-year amount",
+    );
   });
 
   it("shows a prior-year amount without a field to anyone else", async () => {

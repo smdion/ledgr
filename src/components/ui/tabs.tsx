@@ -33,6 +33,7 @@ const LOOKS = {
     on: "bg-solid-accent text-on-solid",
     off: "text-secondary hover:bg-surface-elevated",
     vertical: true,
+    scrolls: true,
   },
   /** Savings: Plan / Manage. */
   "underline-lg": {

@@ -84,6 +84,20 @@ describe("ConfirmDialog — confirm mode", () => {
     await expect(promise).resolves.toBe(true);
   });
 
+  it("paints the confirm red by default, and primary for an action that loses nothing", () => {
+    render(<ConfirmDialog />);
+    void openConfirm("Delete this account?");
+    expect(screen.getByRole("button", { name: "Confirm" }).className).toContain(
+      "bg-solid-danger",
+    );
+    act(() => {
+      void confirm("Mark the loan paid off today?", "Mark paid off", "primary");
+    });
+    const button = screen.getByRole("button", { name: "Mark paid off" });
+    expect(button.className).toContain("bg-solid-accent");
+    expect(button.className).not.toContain("bg-solid-danger");
+  });
+
   it("without a label has no title line and reads Confirm", () => {
     render(<ConfirmDialog />);
     void openConfirm("Delete this account?");

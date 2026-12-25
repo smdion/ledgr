@@ -1,19 +1,16 @@
 /**
  * Collapsed-<summary> status badges for the Integrations preview panel's four linking sections:
- * one labeled "N label" pill per status, same color tokens everywhere.
+ * one labeled "N label" count per status, in Badge's text shades.
  */
-// Tones for the dark summary line (STATUS_STYLES is for filled pills on a light
-// background); "amber" is the yellow-400 used for "suggested".
-const TONE_CLASSES: Record<
-  "green" | "amber" | "purple" | "faint" | "red",
-  string
-> = {
-  green: "text-green-400",
-  amber: "text-yellow-400",
-  purple: "text-purple-400",
-  faint: "text-faint",
-  red: "text-red-400",
-};
+import { Badge } from "@/components/ui/badge";
+
+const TONE_COLORS = {
+  green: "green",
+  amber: "amber",
+  purple: "purple",
+  faint: "gray",
+  red: "red",
+} as const;
 
 export function SectionSummaryBadge({
   value,
@@ -22,12 +19,18 @@ export function SectionSummaryBadge({
 }: {
   value: number;
   label: string;
-  tone: "green" | "amber" | "purple" | "faint" | "red";
+  tone: keyof typeof TONE_COLORS;
 }) {
   return (
-    <span className={`${TONE_CLASSES[tone]} whitespace-nowrap`}>
+    <Badge
+      subtle
+      size="sm"
+      case="normal"
+      color={TONE_COLORS[tone]}
+      className="whitespace-nowrap"
+    >
       {value} {label}
-    </span>
+    </Badge>
   );
 }
 

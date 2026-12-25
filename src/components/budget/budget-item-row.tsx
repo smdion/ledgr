@@ -4,6 +4,8 @@ import { useState, type SyntheticEvent } from "react";
 import { formatCurrency } from "@/lib/utils/format";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { asButton } from "@/components/ui/as-button";
+import { IconButton } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import {
   TABLE_FIXED_CELL,
   TABLE_FIXED_NAME,
@@ -48,6 +50,102 @@ type BudgetItemRowProps = {
    */
   amountsOnly?: boolean;
 };
+
+/** An item's actions while the table is unlocked: reorder, move to another
+ *  category, convert to a sinking fund, delete. */
+function ItemEditActions({
+  item,
+  index,
+  itemsInCategory,
+  categoryNames,
+  currentCategory,
+  onReorderItem,
+  onMoveItem,
+  onConvertToGoal,
+  onDeleteItem,
+}: Pick<
+  BudgetItemRowProps,
+  | "item"
+  | "index"
+  | "itemsInCategory"
+  | "categoryNames"
+  | "currentCategory"
+  | "onReorderItem"
+  | "onMoveItem"
+  | "onConvertToGoal"
+  | "onDeleteItem"
+>) {
+  return (
+    <span className="ml-1 inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap">
+      <IconButton
+        size="xs"
+        onClick={() => onReorderItem(item.id, "up")}
+        disabled={index === 0}
+        aria-label="Move up"
+      >
+        ↑
+      </IconButton>
+      <IconButton
+        size="xs"
+        onClick={() => onReorderItem(item.id, "down")}
+        disabled={index === itemsInCategory - 1}
+        aria-label="Move down"
+      >
+        ↓
+      </IconButton>
+      <select
+        aria-label={`Move ${item.subcategory} to category`}
+        value=""
+        onChange={(e) => {
+          if (e.target.value) {
+            onMoveItem(item.id, e.target.value);
+          }
+        }}
+        className="text-caption text-faint hover:text-secondary cursor-pointer border-none bg-transparent"
+        title="Move to category"
+      >
+        <option value="">Move...</option>
+        {categoryNames
+          .filter((cn) => cn !== currentCategory)
+          .map((cn) => (
+            <option key={cn} value={cn}>
+              {cn}
+            </option>
+          ))}
+      </select>
+      {onConvertToGoal && !item.contributionAccountId && (
+        <TextAction
+          tone="link"
+          onClick={async () => {
+            if (
+              await confirm(
+                `Convert "${item.subcategory}" to a sinking fund?`,
+                "Convert to sinking fund",
+              )
+            ) {
+              onConvertToGoal(item.id, item.subcategory);
+            }
+          }}
+          title="Convert to sinking fund"
+        >
+          → Fund
+        </TextAction>
+      )}
+      <IconButton
+        variant="danger-ghost"
+        size="xs"
+        onClick={async () => {
+          if (await confirm(`Delete "${item.subcategory}"?`, "Delete item")) {
+            onDeleteItem(item.id);
+          }
+        }}
+        aria-label="Delete item"
+      >
+        ×
+      </IconButton>
+    </span>
+  );
+}
 
 export function BudgetItemRow({
   item,
@@ -170,79 +268,23 @@ export function BudgetItemRow({
             />
           )}
           {canEdit && !amountsOnly && editMode && (
-            <span className="ml-1 inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap">
-              <button
-                onClick={() => onReorderItem(item.id, "up")}
-                disabled={index === 0}
-                className="text-faint hover:text-secondary disabled:cursor-not-allowed disabled:opacity-30"
-                title="Move up"
-              >
-                ↑
-              </button>
-              <button
-                onClick={() => onReorderItem(item.id, "down")}
-                disabled={index === itemsInCategory - 1}
-                className="text-faint hover:text-secondary disabled:cursor-not-allowed disabled:opacity-30"
-                title="Move down"
-              >
-                ↓
-              </button>
-              <select
-                aria-label={`Move ${item.subcategory} to category`}
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) {
-                    onMoveItem(item.id, e.target.value);
-                  }
-                }}
-                className="text-caption text-faint hover:text-secondary cursor-pointer border-none bg-transparent"
-                title="Move to category"
-              >
-                <option value="">Move...</option>
-                {categoryNames
-                  .filter((cn) => cn !== currentCategory)
-                  .map((cn) => (
-                    <option key={cn} value={cn}>
-                      {cn}
-                    </option>
-                  ))}
-              </select>
-              {onConvertToGoal && !item.contributionAccountId && (
-                <button
-                  onClick={async () => {
-                    if (
-                      await confirm(
-                        `Convert "${item.subcategory}" to a sinking fund?`,
-                      )
-                    ) {
-                      onConvertToGoal(item.id, item.subcategory);
-                    }
-                  }}
-                  className="text-caption text-blue-400 hover:text-blue-600"
-                  title="Convert to sinking fund"
-                >
-                  → Fund
-                </button>
-              )}
-              <button
-                onClick={async () => {
-                  if (await confirm(`Delete "${item.subcategory}"?`)) {
-                    onDeleteItem(item.id);
-                  }
-                }}
-                className="text-caption text-red-400 hover:text-red-600"
-                title="Delete item"
-              >
-                ×
-              </button>
-            </span>
+            <ItemEditActions
+              item={item}
+              index={index}
+              itemsInCategory={itemsInCategory}
+              categoryNames={categoryNames}
+              currentCategory={currentCategory}
+              onReorderItem={onReorderItem}
+              onMoveItem={onMoveItem}
+              onConvertToGoal={onConvertToGoal}
+              onDeleteItem={onDeleteItem}
+            />
           )}
         </span>
       </td>
       {Array.from({ length: numCols }, (_, col) => {
-        // Per-column first (the server's figure for this column);
-        // contribAmount is only the selected column's figure and is the
-        // back-compat fallback.
+        // The server's per-column figure first; contribAmount is only the
+        // selected column's figure, the fallback.
         const amount =
           item.contribAmounts?.[col] ??
           (item.contribAmount != null

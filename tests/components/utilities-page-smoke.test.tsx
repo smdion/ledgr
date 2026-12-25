@@ -7,7 +7,7 @@
 // trpc-mock, not run.
 import "../routers/setup-mocks";
 import "../baseline/mocks";
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
@@ -24,6 +24,9 @@ const page = seededPage(
     (await import("@/app/(dashboard)/upkeep/utilities/utilities-content"))
       .UtilitiesContent,
 );
+
+// Each card's padlock is remembered in storage; every test starts locked.
+beforeEach(() => localStorage.clear());
 
 describe("Utilities page", () => {
   it("shows the empty state with no utility", async () => {
@@ -78,7 +81,11 @@ describe("Utilities page", () => {
     page.fresh();
     await page.mount();
     expect(screen.queryByRole("button", { name: "Feb" })).toBeNull();
-    fireEvent.click(screen.getByTitle("Unlock to edit"));
+    fireEvent.click(screen.getByRole("button", { name: "Unlock to edit" }));
+    const lockKeys = Array.from({ length: localStorage.length }, (_, i) =>
+      localStorage.key(i)!,
+    ).filter((key) => /^ledgr:utility:\d+:locked$/.test(key));
+    expect(lockKeys.map((key) => localStorage.getItem(key))).toEqual(["false"]);
     fireEvent.click(screen.getByRole("button", { name: "Feb" }));
     expect(screen.getByDisplayValue("61.25")).toBeTruthy();
     expect(screen.getByDisplayValue("48")).toBeTruthy();

@@ -27,33 +27,11 @@ export type RawItem = {
   contribStatus?: ContributionResolutionStatus[] | null;
 };
 
-export type PayrollBreakdown = {
-  grossMonthly: number;
-  federalWithholding: number;
-  ficaSS: number;
-  ficaMedicare: number;
-  totalTaxes: number;
-  preTaxLines: { name: string; monthly: number }[];
-  totalPreTax: number;
-  postTaxLines: { name: string; monthly: number }[];
-  totalPostTax: number;
-  netMonthly: number;
-  takeHomeLines: { name: string; monthly: number }[];
-  grossLines: { name: string; monthly: number }[];
-  budgetNote: string;
-};
-
-export type ColumnResult = {
-  totalMonthly: number;
-  essentialTotal: number;
-  discretionaryTotal: number;
-};
-
-export type SinkingFundLine = {
-  id: number;
-  name: string;
-  monthlyContribution: number;
-};
+export type {
+  PayrollBreakdown,
+  ColumnResult,
+  SinkingFundLine,
+} from "@/lib/pure/budget/summary-rows.types";
 
 /** A single profile row from `trpc.budget.listProfileChoices`. */
 export type BudgetProfileListEntry =

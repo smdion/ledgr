@@ -196,7 +196,7 @@ describe("the profile tabs' padlock", () => {
 describe.each(TABS)("%s delete", (_name, tab) => {
   it('asks in a dialog named "Delete profile" before it deletes', async () => {
     renderTab(tab);
-    fireEvent.click(screen.getAllByRole("button", { name: "×" })[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Delete / })[0]!);
     await waitFor(() =>
       expect(confirm).toHaveBeenCalledWith(
         expect.stringContaining('Delete "'),

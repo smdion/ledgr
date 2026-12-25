@@ -176,36 +176,29 @@ function useLivePool(
   }: ReturnType<typeof useViewedBudget>,
   activeColumn: number,
 ) {
-  const {
-    cols,
-    columnMonths,
-    isWeighted,
-    payrollBreakdowns,
-    allColumnResults,
-  } = useBudgetDerivedData({
-    data: summary.data,
-    savingsGoals: undefined,
-    apiActualsData: null,
-    contributionProfileId: activeContributionProfileId,
-    salaryProfileId: activeSalaryProfileIdSetting,
-    editMode: false,
-    getDraft: (_id, _column, original) => original,
-    visibleCount: 0,
-  });
+  const { cols, columnMonths, isWeighted, payroll, allColumnResults } =
+    useBudgetDerivedData({
+      data: summary.data,
+      savingsGoals: undefined,
+      apiActualsData: null,
+      contributionProfileId: activeContributionProfileId,
+      salaryProfileId: activeSalaryProfileIdSetting,
+      editMode: false,
+      getDraft: (_id, _column, original) => original,
+      visibleCount: 0,
+    });
   const column = clampBudgetColumn({ columnLabels: cols }, activeColumn);
   return {
     livePoolEstimate:
       isWeighted && columnMonths && allColumnResults
         ? weightedYear(
             allColumnResults.map(
-              (r, i) =>
-                (payrollBreakdowns[i]?.netMonthly ?? 0) - r.totalMonthly,
+              (r) => (payroll?.netMonthly ?? 0) - r.totalMonthly,
             ),
             columnMonths,
           ) / 12
         : allColumnResults?.[column] != null
-          ? (payrollBreakdowns[column]?.netMonthly ?? 0) -
-            allColumnResults[column]!.totalMonthly
+          ? (payroll?.netMonthly ?? 0) - allColumnResults[column]!.totalMonthly
           : null,
     livePoolColumnLabel: isWeighted ? "Blended" : cols[column],
   };
