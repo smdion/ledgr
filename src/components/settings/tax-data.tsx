@@ -26,6 +26,7 @@ import { FplByHouseholdSettings } from "@/components/settings/fpl-by-household";
 import { IrsLimitGrowthSetting } from "./irs-limit-growth";
 import { GrowthSettings } from "@/components/growth/growth-settings";
 import { FixedByLaw } from "./fixed-by-law";
+import { Tabs } from "@/components/ui/tabs";
 import { useDeepLinkParam } from "@/components/settings/use-deep-link-param";
 import {
   SETTINGS_SECTION_PARAM,
@@ -131,20 +132,13 @@ export function TaxDataSettings() {
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-[200px_1fr]">
-      <nav className="flex gap-1 overflow-x-auto md:flex-col">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.key}
-            onClick={() => setSection(s.key)}
-            className={`rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors ${
-              section === s.key
-                ? "bg-blue-600 text-white"
-                : "text-secondary hover:bg-surface-elevated"
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      <nav>
+        <Tabs
+          look="side"
+          value={section}
+          onChange={setSection}
+          tabs={SECTIONS.map((s) => ({ value: s.key, label: s.label }))}
+        />
       </nav>
 
       <div>

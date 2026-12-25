@@ -125,10 +125,11 @@ describe("TaxDataSettings smoke", () => {
     expect(limitsWrapper()).not.toHaveClass("hidden");
     expect(taxWrapper()).toHaveClass("hidden");
 
-    fireEvent.click(screen.getByRole("button", { name: "Tax Brackets" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Tax Brackets" }));
 
-    expect(screen.getByRole("button", { name: "Tax Brackets" })).toHaveClass(
-      "bg-blue-600",
+    expect(screen.getByRole("tab", { name: "Tax Brackets" })).toHaveAttribute(
+      "aria-selected",
+      "true",
     );
     expect(limitsWrapper()).toHaveClass("hidden");
     expect(taxWrapper()).not.toHaveClass("hidden");
@@ -144,7 +145,7 @@ describe("TaxDataSettings smoke", () => {
 
   it("shows an empty state for a section with no data for the active year", () => {
     render(<TaxDataSettings />);
-    fireEvent.click(screen.getByRole("button", { name: "IRMAA Tables" }));
+    fireEvent.click(screen.getByRole("tab", { name: "IRMAA Tables" }));
     expect(
       screen.getByText(/No IRMAA brackets configured for 2025/),
     ).toBeVisible();
@@ -153,7 +154,7 @@ describe("TaxDataSettings smoke", () => {
   it("switching the shared year changes what every section shows", () => {
     render(<TaxDataSettings />);
     fireEvent.click(screen.getByRole("tab", { name: /2024/ }));
-    fireEvent.click(screen.getByRole("button", { name: "IRS Limits" }));
+    fireEvent.click(screen.getByRole("tab", { name: "IRS Limits" }));
     expect(screen.getByText(/No limits configured for 2024 yet/)).toBeVisible();
   });
 
@@ -161,7 +162,7 @@ describe("TaxDataSettings smoke", () => {
     render(<TaxDataSettings />);
     expect(screen.getByRole("tab", { name: /2025/ })).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", { name: "Growth and glide paths" }),
+      screen.getByRole("tab", { name: "Growth and glide paths" }),
     );
     expect(screen.queryByRole("tab", { name: /2025/ })).toBeNull();
   });

@@ -24,6 +24,7 @@ import {
   SK_SETTINGS_GENERAL_SECTION,
 } from "@/lib/constants/settings-keys";
 import { Button } from "@/components/ui/button";
+import { Tabs } from "@/components/ui/tabs";
 import { Toggle } from "@/components/ui/toggle";
 import { PeopleSettings } from "@/components/settings/people";
 
@@ -48,20 +49,13 @@ export function GeneralSettings() {
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-[200px_1fr]">
-      <nav className="flex gap-1 overflow-x-auto md:flex-col">
-        {GENERAL_SECTIONS.map((s) => (
-          <button
-            key={s.key}
-            onClick={() => setSection(s.key)}
-            className={`rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors ${
-              section === s.key
-                ? "bg-blue-600 text-white"
-                : "text-secondary hover:bg-surface-elevated"
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      <nav>
+        <Tabs
+          look="side"
+          value={section}
+          onChange={setSection}
+          tabs={GENERAL_SECTIONS.map((s) => ({ value: s.key, label: s.label }))}
+        />
       </nav>
 
       <div>

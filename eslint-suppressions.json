@@ -2614,11 +2614,6 @@
       "count": 1
     }
   },
-  "src/components/settings/access-control.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/settings/auth-settings.tsx": {
     "ratchet/no-raw-button": {
       "count": 1
@@ -2698,7 +2693,7 @@
       "count": 4
     },
     "ratchet/no-raw-button": {
-      "count": 5
+      "count": 4
     },
     "ratchet/no-raw-input": {
       "count": 1
@@ -2760,9 +2755,6 @@
       "count": 2
     },
     "no-alert": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },
@@ -2882,7 +2874,7 @@
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 3
+      "count": 2
     },
     "ratchet/no-raw-input": {
       "count": 1
