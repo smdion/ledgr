@@ -21,6 +21,8 @@ import {
 import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
 import { nestEggReading } from "@/server/services/readings/nest-egg";
 import { paycheckReading } from "@/server/services/readings/paycheck";
+import { PERF_CATEGORY_DISPLAY_ORDER } from "@/lib/config/display-labels";
+import { performanceReading } from "@/server/services/readings/performance";
 import { planSettingsReading } from "@/server/services/readings/plan-settings";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
 import {
@@ -111,5 +113,14 @@ export const readingsRouter = createTRPCRouter({
       .query(({ ctx, input }) => netWorthHistoryReading(ctx, input)),
     /** Today's budget: the active Budget profile at the Budget page's saved column. */
     getBudget: protectedProcedure.query(({ ctx }) => budgetReading(ctx)),
+    /** Each year's return and flows for one Performance category (default: all accounts), and
+     *  the lifetime totals, from the Performance page's own summary. */
+    getPerformance: protectedProcedure
+      .input(
+        z
+          .object({ category: z.enum(PERF_CATEGORY_DISPLAY_ORDER).optional() })
+          .optional(),
+      )
+      .query(({ ctx, input }) => performanceReading(ctx, input)),
   }),
 });

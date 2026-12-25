@@ -9,6 +9,10 @@ import {
 } from "@/lib/pure/accounts/basis-consistency";
 import { sumBy } from "@/lib/utils/math";
 import type { MasterAccount } from "@/components/performance/types";
+import {
+  BALANCE_MISMATCH_LABEL,
+  balanceMismatchSays,
+} from "@/lib/config/display-labels";
 
 type PerformanceWarningsProps = {
   data: Pick<
@@ -121,11 +125,12 @@ export function PerformanceWarnings({
             />
           </svg>
           <span>
-            <span className="font-semibold">Balance mismatch:</span> Performance
-            account totals ({formatCurrency(balanceMismatch.perfTotal)}) differ
-            from portfolio snapshot ({formatCurrency(balanceMismatch.snapTotal)}
-            ) by {formatCurrency(Math.abs(balanceMismatch.delta))}. Check that
-            ending balances and snapshot values are consistent.
+            <span className="font-semibold">{BALANCE_MISMATCH_LABEL}</span>{" "}
+            {balanceMismatchSays(
+              formatCurrency(balanceMismatch.perfTotal),
+              formatCurrency(balanceMismatch.snapTotal),
+              formatCurrency(Math.abs(balanceMismatch.delta)),
+            )}
           </span>
         </div>
       )}
