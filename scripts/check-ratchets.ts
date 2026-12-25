@@ -94,7 +94,7 @@ import {
   type KnownRename,
 } from "./ratchets/known-renamed";
 import type { Rise, Tree } from "./ratchets/rise";
-import { textAtRev } from "./text-at-rev";
+import { shownRev, textAtRev } from "./text-at-rev";
 
 export { RAISE };
 
@@ -744,7 +744,7 @@ function main(argv: string[]): number {
   const { failures, excused } = checkRatchets(base, head);
   for (const line of excused) console.log(`excused: ${line}`);
   for (const line of failures) console.error(line);
-  const since = base.slice(0, 12);
+  const since = shownRev(base);
   if (failures.length > 0) {
     console.error(
       `\n${failures.length} ratchet failure(s) since ${since}, ${excused.length} rise(s) excused; see docs/RULES.md § Refactoring.`,

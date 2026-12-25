@@ -6,7 +6,10 @@
 import { describe, it, expect } from "vitest";
 import {
   changedLeaves,
+  changedScreenFigures,
+  countLine,
   fileChanges,
+  measureFiles,
   parseArgs,
   summaryLine,
 } from "../../scripts/baseline-diff";
@@ -45,6 +48,126 @@ describe("baseline-diff", () => {
     expect(added).toEqual([
       "household el-h1, procedure new.query, field (whole file): (none) → $3",
     ]);
+  });
+
+  it("names a sync, text or screen file by its recorded folder", () => {
+    const sync = fileChanges(
+      "tests/baseline/__sync__/finalize/el-h2.json",
+      '{"total":100}',
+      '{"total":120}',
+    ).map(summaryLine);
+    expect(sync).toEqual([
+      "household __sync__/finalize, procedure el-h2, field total: $100 → $120",
+    ]);
+    const text = fileChanges(
+      "tests/baseline/__text__/el-h1.simulation.json",
+      '{"flag":true}',
+      '{"flag":false}',
+    ).map(summaryLine);
+    expect(text).toEqual([
+      "household __text__, procedure el-h1.simulation, field flag: true → false",
+    ]);
+  });
+
+  it("counts a screen's changed amounts and rates, not its wording", () => {
+    const before =
+      "Take-Home Pay\n$4,635.16\nSavings rate 12.5%\nAge 62, from 2031\n$4,635.16";
+    const reworded = "Take-home pay\n$4,635.16\nSavings rate 12.5%\nAge 63";
+    expect(changedScreenFigures(before, reworded)).toEqual([]);
+    const moved = before.replace("$4,635.16", "$4,700.00") + "\nOver by −$40";
+    expect(changedScreenFigures(before, moved)).toEqual([
+      { field: "figure", before: "$4,635.16", after: "$4,700.00" },
+      { field: "figure", before: undefined, after: "−$40" },
+    ]);
+    // Punctuation after a figure is wording.
+    expect(
+      changedScreenFigures("Save $5,000, then", "Save $5,000; then"),
+    ).toEqual([]);
+  });
+
+  it("reads a figure's sign, parentheses and suffix", () => {
+    const pairs = [
+      ["Change -15%", "Change 15%"],
+      ["Loss $215,242.05", "Loss ($215,242.05)"],
+      ["Net worth $519k", "Net worth $519M"],
+    ];
+    for (const [was, now] of pairs)
+      expect(changedScreenFigures(was!, now!), now).toHaveLength(1);
+  });
+
+  it("counts a changed figure whose value shows elsewhere on the page", () => {
+    expect(
+      changedScreenFigures("A $100\nB $200\nC $100", "A $200\nB $200\nC $100"),
+    ).toEqual([{ field: "figure", before: "$100", after: "$200" }]);
+    // A card that shows the page's figures again moves none.
+    expect(changedScreenFigures("A $100", "A $100\nCard: A $100")).toEqual([]);
+  });
+
+  it("counts two figures that trade places, and each link of a chain", () => {
+    const moves = (before: string, after: string) =>
+      changedScreenFigures(before, after).map((c) => [c.before, c.after]);
+    expect(moves("A $100, B $200", "A $200, B $100")).toEqual([
+      ["$100", "$200"],
+      ["$200", "$100"],
+    ]);
+    expect(moves("A $100, B $200", "A $200, B $300")).toEqual([
+      ["$100", "$200"],
+      ["$200", "$300"],
+    ]);
+    // The same across lines of one changed run.
+    expect(moves("A $100\nB $200\nTotal", "A $200\nB $300\nTotal")).toEqual([
+      ["$100", "$200"],
+      ["$200", "$300"],
+    ]);
+    // And in a response's prose.
+    const file = "tests/baseline/__text__/el-h1.simulation.json";
+    const m = measureFiles([file], () => [
+      JSON.stringify({ why: "Spends $100 now and $200 later." }),
+      JSON.stringify({ why: "Spends $200 now and $100 later." }),
+    ]);
+    expect(m.changes).toHaveLength(2);
+  });
+
+  it("counts the amounts in a response's text, and a new field apart", () => {
+    const file = "tests/baseline/__text__/el-h1.simulation.json";
+    const note = (s: string) => JSON.stringify({ why: s });
+    const reworded = [
+      note("Spends $40,000 a year."),
+      note("Spends $40,000 a year, with inflation."),
+    ];
+    const grown = ['{"a":1}', '{"a":1,"b":2}'];
+    const m = measureFiles(
+      [file, "tests/baseline/__baseline__/h1/p.json"],
+      (f) => (f === file ? reworded : grown) as [string, string],
+    );
+    expect([m.changes, m.shapes.map((c) => c.field)]).toEqual([[], ["b"]]);
+    const moved = measureFiles([file], () => [
+      note("Spends $40,000 a year."),
+      note("Spends $42,000 a year."),
+    ]);
+    expect(moved.changes.map(summaryLine)).toEqual([
+      'household __text__, procedure el-h1.simulation, field why: "$40,000" → "$42,000"',
+    ]);
+    const verdict = measureFiles([file], () => [
+      JSON.stringify({ status: "on_track" }),
+      JSON.stringify({ status: "behind" }),
+    ]);
+    expect(verdict.changes).toHaveLength(1);
+  });
+
+  it("counts a file added or removed whole apart from moved figures", () => {
+    const texts: Record<string, [string | null, string | null]> = {
+      "tests/baseline/__baseline__/h1/new.json": [null, '{"a":1}'],
+      "tests/baseline/__baseline__/h1/gone.json": ['{"a":1}', null],
+      "tests/baseline/__screens__/h1/budget.txt": ["$1.00", "$2.00"],
+      "tests/baseline/__baseline__/h1/same.json": ['{"a":1}', '{ "a": 1 }'],
+    };
+    const m = measureFiles(Object.keys(texts), (f) => texts[f]!);
+    expect(countLine(m, "HEAD")).toBe(
+      "1 figure(s) moved in 2 baseline file(s) since HEAD.",
+    );
+    expect(m.added).toEqual(["tests/baseline/__baseline__/h1/new.json"]);
+    expect(m.removed).toEqual(["tests/baseline/__baseline__/h1/gone.json"]);
   });
 
   it("finds nothing when the figures match", () => {
