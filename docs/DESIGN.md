@@ -148,7 +148,7 @@ An eye button in the sidebar hides every dollar amount (Actual Budget's "hide" m
 
 See § Settings Belong on Their Pages for the full domain-to-page mapping.
 
-Each page owns its domain's settings inline. The central Settings page holds only cross-cutting data, in the tabs and sections `lib/config/settings-sections.ts` lists: General (people, household, the Retirement page's auto-load switches, the living-costs mapping, data sources), Reference Data (IRS limits, tax/LTCG brackets, IRMAA, ACA/FPL, return rates, the figures fixed by law), Integrations, and for admins Access Control and Debug.
+Each page owns its domain's settings inline. The central Settings page holds only cross-cutting data, in the tabs and sections `lib/config/settings-sections.ts` lists: General (people, household, the Retirement page's auto-load switches, the living-costs mapping, data sources), Reference Data (IRS limits, tax/LTCG brackets, IRMAA, ACA/FPL, growth rates and glide paths, the figures fixed by law), Integrations, and for admins Access Control and Debug.
 
 ---
 
@@ -267,7 +267,7 @@ IRA (Vanguard)                                    $260,000.00
     Bob — Roth                                     $170,000.00
 ```
 
-**Data flow**: The `getSnapshots` router query LEFT JOINs `performanceAccounts` and `people` to return `perfAccountType`, `perfOwnerPersonId`, `ownerName`, and `subType` per portfolio row. Each row also carries `trackedAccountName`, its account's name as every page shows it (`loadTrackedAccountNames`, built from its parts' owners). Grouping logic lives in the component (`groupByPerformanceAccount()` for history, `groupFormRows()` for the new snapshot form).
+**Data flow**: The `netWorth.listSnapshots` query LEFT JOINs `performanceAccounts` and `people` to return `perfAccountType`, `perfOwnerPersonId`, `ownerName`, and `subType` per portfolio row. Each row also carries `trackedAccountName`, its account's name as every page shows it (`loadTrackedAccountNames`, built from its parts' owners). Grouping logic lives in the component (`groupByPerformanceAccount()` for history, `groupFormRows()` for the new snapshot form).
 
 ### Current Year vs Finalized Years
 
@@ -308,7 +308,7 @@ An edit to a finalized category row's own figures (`performance.updateAnnual`) t
 
 **Finalization captures point-in-time state.** `net_worth_annual` is the authoritative source for all historical year-level financial data. Portfolio snapshots and performance records are the raw inputs; `net_worth_annual` is the finalized output. Data that cannot be reconstructed from current state (e.g., tax location from a snapshot that may later be pruned) must be stored at finalization time.
 
-**`buildYearEndHistory()` is the single reader.** All year-level financial data flows through this helper. Finalized years read from `net_worth_annual`. The current year is built from live snapshot/performance/settings. No procedure should independently assemble year-level financial data — read from `buildYearEndHistory()` instead.
+**`buildYearEndHistory()` is the single reader** of year-level financial data: § Historical as Single Source of Truth has the rule and its exceptions.
 
 ---
 
@@ -396,7 +396,7 @@ Every setting can change by year ("Changes by year", resolved in `override-resol
 
 **Retirement scope and the plan judge.** Every year row carries two balances from one helper (`scopedBalances`, `balance-utils.ts`): `retirementBalance` — the aggregate minus Portfolio-parented accounts (`computeNonRetirementExclusion`, the same exclusion routing uses) — and `allAccountsBalance` (net-worth views only, lint-guarded). Depletion is retirement money running out. Whether a plan works is decided once, by `assessPlan` (`lib/pure/retirement/plan-outcome.ts`): the first retirement year with material unmet spending (the engine's `unmetNeedMaterial`, floor `shortfallMaterialityFloor`) or with retirement money gone while it or a later year still has spending due (`stillDue`). A strategy can size a year's amount from the balance (`amountFromBalance`). Such a year is due its Retirement budget less Social Security, because its own need comes from the money. When its money is gone and nothing was drawn, the engine sets that due as the row's unmet need (`withYearFunding`). So the plan judge, the Simulation and every year display read one fact. The verdict comes with a reason (`depleted` / `penaltyGap` / `shortfall`). Simulation trials, Coast FIRE, the optimizers, tax optimization, relocation, stress tests and the report all read it. Routing guarantees that make the verdict meaningful: bracket filling draws Traditional above the target once Roth/brokerage/HSA are gone; percentage mode places an emptied or capped account's share on the others; the gross-up funds what routing actually delivers and prices NIIT; penalty-locked categories are capped at what their tracked accounts can give (`reachableByCategory`). The full contract is § Account Categories. Showing simulated vs baseline figures follows one rule (`simulatedOrBaseline`, `usePlanEngineInput`, `DEFAULT_SIMULATION`) — § Account Categories, "Simulated vs baseline".
 
-**Tax-year resolution:** every tax-figure consumer (the projection engine, the paycheck calculator, `savings.ts`) resolves its year through one function, `resolveTaxParams()` (`lib/pure/tax/resolve-tax-params.ts`), instead of each maintaining its own `WHERE tax_year = …` query. It picks a year — `tax_params` is an optional per-year vintage marker, not a value store; the existing `contribution_limits`/`tax_brackets`/`ltcg_brackets`/`irmaa_brackets`/`fpl_by_household` tables remain the only value store — and returns that year's slices in the shapes each engine module already consumed. The projection prices each year on its own tax year: the newest stored year at or before it (`yearTaxRates`, `lib/pure/engine/bracket-growth.ts`). `resolveTaxYear` resolves the plan's newest year and each stored year from the as-of year up to it. Each table then grows from its own year to the row's, never backward. A year before every stored year reads the oldest one unchanged. IRS limits follow the same picker (`yearIrsLimits`, `lib/pure/tax/stored-tax-year.ts`) and grow from their own year at the limit growth rate. A dollar row that grows with the limits follows its own limit's path, limit(year) ÷ limit(as-of year) (`rowLimitGrowth`). The pages' year-0 caps read the as-of year's limits through it. The Paycheck and Taxes pages and the What-If tab read the as-of year's tables unless a year is picked (`resolvePaycheckTaxParams`). A year picked on the Paycheck page is a Paycheck and Taxes what-if: Budget, Savings and Household Income read the as-of year. The saved net pay per check reads the request's as-of year. The engine's gap-year paychecks read the plan's as-of year, a selected snapshot's year when there is one. A retirement profile can pin its resolved year via `retirement_profiles.tax_params_year` (NULL = track the latest enacted year, the default for every profile). The pin caps the newest year a row reads. So a profile pinned at or before its as-of year reproduces its numbers when a newer tax year is seeded. The pin is the Projection's alone, as a Paycheck pick is the Paycheck page's. The Projection's year-0 caps grow from the pinned year's limits. The pages' year-0 caps read the as-of year's. The pin is set through `retirement.retirementProfiles.update` (`taxParamsYear`); there's no UI control for it yet. `irmaa_brackets` and `fpl_by_household` feed the engine's IRMAA and ACA checks.
+**Tax-year resolution:** every tax-figure consumer (the projection engine, the paycheck calculator, `savings.ts`) resolves its year through one function, `resolveTaxParams()` (`lib/pure/tax/resolve-tax-params.ts`). None keeps its own `WHERE tax_year = …` query. The function picks a year and returns that year's slices in the shapes each engine module reads. `tax_params` is an optional per-year vintage marker, not a value store. The `contribution_limits`, `tax_brackets`, `ltcg_brackets`, `irmaa_brackets` and `fpl_by_household` tables are the only value store. The projection prices each year on its own tax year: the newest stored year at or before it (`yearTaxRates`, `lib/pure/engine/bracket-growth.ts`). `resolveTaxYear` resolves the plan's newest year and each stored year from the as-of year up to it. Each table then grows from its own year to the row's, never backward. A year before every stored year reads the oldest one unchanged. IRS limits follow the same picker (`yearIrsLimits`, `lib/pure/tax/stored-tax-year.ts`) and grow from their own year at the limit growth rate. A dollar row that grows with the limits follows its own limit's path, limit(year) ÷ limit(as-of year) (`rowLimitGrowth`). The pages' year-0 caps read the as-of year's limits through it. The Paycheck and Taxes pages and the What-If tab read the as-of year's tables unless a year is picked (`resolvePaycheckTaxParams`). A year picked on the Paycheck page is a Paycheck and Taxes what-if: Budget, Savings and Household Income read the as-of year. The saved net pay per check reads the request's as-of year. The engine's gap-year paychecks read the plan's as-of year, a selected snapshot's year when there is one. A Retirement Profile can pin its resolved year in `retirement_profiles.tax_params_year`. NULL tracks the latest enacted year, the default for every profile. The pin caps the newest year a row reads. So a profile pinned at or before its as-of year reproduces its numbers when a newer tax year is seeded. The pin is the Projection's alone, as a Paycheck pick is the Paycheck page's. The Projection's year-0 caps grow from the pinned year's limits. The pages' year-0 caps read the as-of year's. The pin is set through `retirement.retirementProfiles.update` (`taxParamsYear`); there's no UI control for it yet. `irmaa_brackets` and `fpl_by_household` feed the engine's IRMAA and ACA checks.
 
 ### Projection Card
 
@@ -440,9 +440,28 @@ The **target mix** is the active Retirement Profile's glide path: the one mix by
 
 ## Household annual income and tax
 
-This year's income figures come from one model: `computeAnnualEarnings()` (`lib/pure/household/household-income.ts`), built from each person's paycheck result — salary plus the **resolved** bonus (the set bonus if one is set for this year, else the formula), pre-tax money (pre-tax payroll contributions on regular checks and — for accounts set to `fromBonus` — on bonus checks, `annualContributionWithBonus`'s rule, plus pre-tax deductions) and FICA wages (gross less Section 125 deductions and payroll contributions to an account type with `payrollFicaExempt` — HSA — within its yearly cap: the IRS limit less employer money (`payrollFicaExemptCap`), one cap shared across a person's rows of the same account type (`shareFicaExemptCaps`), age at Dec 31 from `ficaCapContext`; only pre-tax rows count). A job counts only the checks it pays inside the year: the current job from its start date (none before it — `periodsBeforeStart`; a bonus dated before the start isn't its), plus any job that ended this year, from its own Salary Profile entry through its end date; the paycheck summary sums a person's jobs (`jobPaycheckSetup` builds each one's paycheck the same way). A person whose year starts with the current job and no earlier job counted gets `yearPayNote` (the Taxes page says pay before the start isn't counted). The IRS-limit caps size this tax year's checks at every job held in it (`capForRequest`), and a save is refused when it is over in that or a year at the jobs held now (`capForSaveCheck`). The paycheck router returns it per person and as `householdIncome`; the annual tax, the Income card, Living Costs and MAGI all read it. A job's bonus can go to extra spending instead of the budget (Salary Profile entry `bonusDestination`): Living Costs then shows its take-home (`bonusSpendingNet`) as its own bar.
+This year's income figures come from one model: `computeAnnualEarnings()` (`lib/pure/household/household-income.ts`), built from each person's paycheck result. It holds three figures:
 
-`calculateHouseholdTax()` figures the year's liability for this year's tax-return filing status (`lib/pure/tax/filing-status.ts`: the household setting `tax_filing_status`, else the active Retirement Profile's; a W-4 never stands in — `thisYearFilingStatus` in `server/services/tax/filing-status.ts`, which the IRS-limit caps, the Roth IRA phase-out and the engine's year-0 caps share; retirement years use the profile's status, or this year's when the profile is set to Auto (`filing_status` null); nothing known → Single, and a recommendation asks): federal on the combined income with one standard deduction; Social Security per person on FICA wages, capped at the wage base; Medicare per person; and the 0.9% Additional Medicare Tax on the household's combined Medicare wages above the filing status's **liability** threshold (`fica_medicare_surtax_liability_<status>`). Employers withhold it per employee above a separate **withholding** threshold (`fica_medicare_surtax_threshold`, IRC 3102(f)) — that row belongs to paycheck withholding only; the household tax uses it just to say how withheld and owed differ (Form 8959). Both are seeded reference rows, admin-editable. The NIIT thresholds, by contrast, stay in engine config: they're statutory, not indexed, and only the retirement engine reads them — don't "fix" one toward the other. The effective rate is federal ÷ wage AGI, the tax-return definition; FICA is its own line. Actual-YTD withholding is summed from the year schedule (`withheldThroughPeriod`), which charges full Social Security until the wage base and Additional Medicare once this employer's Medicare wages pass the withholding threshold — the per-check figure is the year's Social Security averaged over every check. A bonus check is withheld at the supplemental rate on its federal taxable wages (gross less the pre-tax money it takes).
+- **Salary plus the resolved bonus:** the set bonus if one is set for this year, else the formula.
+- **Pre-tax money:** pre-tax payroll contributions on regular checks, plus pre-tax deductions. Accounts set to `fromBonus` add their bonus-check contributions (`annualContributionWithBonus`'s rule).
+- **FICA wages:** gross less Section 125 deductions and payroll contributions to an account type with `payrollFicaExempt` (HSA), within its yearly cap. The cap is the IRS limit less employer money (`payrollFicaExemptCap`), at the age at Dec 31 from `ficaCapContext`. A row the cap pass capped is exempt in full: its money is already within that limit. Only pre-tax rows count.
+
+A job counts only the checks it pays inside the year. The current job counts from its start date: no check before it (`periodsBeforeStart`), and a bonus dated before the start isn't its. A job that ended this year counts from its own Salary Profile entry through its end date. The paycheck summary sums a person's jobs, and `jobPaycheckSetup` builds each one's paycheck the same way. A person whose year starts with the current job, with no earlier job counted, gets `yearPayNote`: the Taxes page says pay before the start isn't counted.
+
+The IRS-limit caps size this tax year's checks at every job held in it (`capForRequest`). A save is refused when it is over in that year, or in a year at the jobs held now (`capForSaveCheck`). The paycheck router returns the model per person and as `householdIncome`; the annual tax, the Income card, Living Costs and MAGI all read it. A job's bonus can go to extra spending instead of the budget (Salary Profile entry `bonusDestination`). Living Costs then shows its take-home (`bonusSpendingNet`) as its own bar.
+
+`calculateHouseholdTax()` figures the year's liability for this year's tax-return filing status. It has four parts:
+
+- Federal tax on the combined income, with one standard deduction.
+- Social Security per person on FICA wages, capped at the wage base.
+- Medicare per person.
+- The 0.9% Additional Medicare Tax on the household's combined Medicare wages above the filing status's **liability** threshold (`fica_medicare_surtax_liability_<status>`).
+
+**This year's filing status** (`lib/pure/tax/filing-status.ts`) is the household setting `tax_filing_status`, else the active Retirement Profile's. A W-4 never stands in. `thisYearFilingStatus` (`server/services/tax/filing-status.ts`) resolves it; the IRS-limit caps, the Roth IRA phase-out and the engine's year-0 caps share it. Retirement years read the profile's status, or this year's when the profile is set to Auto (`filing_status` null). With nothing known the status is Single, and a recommendation asks.
+
+Employers withhold the Additional Medicare Tax per employee above a separate **withholding** threshold (`fica_medicare_surtax_threshold`, IRC 3102(f)). That row belongs to paycheck withholding only. The household tax reads it just to say how withheld and owed differ (Form 8959). Both are seeded reference rows, admin-editable. The NIIT thresholds stay in engine config: they're statutory, not indexed, and only the retirement engine reads them. Don't "fix" one toward the other.
+
+The effective rate is federal ÷ wage AGI, the tax-return definition; FICA is its own line. Actual-YTD withholding is summed from the year schedule (`withheldThroughPeriod`). The schedule charges full Social Security until the wage base, and Additional Medicare once this employer's Medicare wages pass the withholding threshold. The per-check figure is the year's Social Security averaged over every check. A bonus check is withheld at the supplemental rate on its federal taxable wages (gross less the pre-tax money it takes).
 
 Roth IRA MAGI (`buildRothIraView`, `lib/pure/contributions/roth-ira.ts`) = wage AGI (already less HSA money paid outside payroll, an above-the-line deduction that `calculateHouseholdTax` takes off each earner's wages) + taxable investment income (`lib/pure/investments/investment-income.ts`: dividends and interest in taxable account types, this year so far plus last year's rest-of-year per feed, annualized where a feed's history is shorter; a tax year that hasn't started uses this year's estimate). Roth conversions are left out of both sides; the traditional IRA deduction isn't modelled. The verdict needs a safety margin below the phase-out start (default the range width, `roth_ira_direct_margin` setting). The detail lives on the Taxes page (Planning → Taxes: `TaxBreakdown` + `RothIraSection`); the dashboard's Household Income card stays light — two tax lines and one Roth IRA line (`RothIraLine`) linking there.
 
@@ -730,7 +749,16 @@ The orchestrator (`projection.ts`) calls modules in an explicit pipeline order; 
 
 ### Public API
 
-`engine/index.ts` is the only entry point: `calculateProjection()`, the tax helpers `estimateEffectiveTaxRate()`, `incomeCapForMarginalRate()`, `marginalRateAboveTarget()`, `computeTaxableSS()`, `walkDiscretionaryDraw()` (the draw beyond Traditional by marginal cost) and `gapUnmetNeedMaterial()` (whether a gap year's unmet need is a shortfall, at or over its floor), plus their types. Code outside the engine may also name its types, and the Zod schemas for its stored inputs, through `engine/types/index.ts`. Everything else is internal to `engine/`.
+`engine/index.ts` is the only entry point for values, and the file is the live list. It exports:
+
+- `calculateProjection()`.
+- The tax helpers `estimateEffectiveTaxRate()`, `incomeCapForMarginalRate()`, `marginalRateAboveTarget()` and `computeTaxableSS()`.
+- `walkDiscretionaryDraw()`: the draw beyond Traditional, by marginal cost.
+- `gapUnmetNeedMaterial()`: whether a gap year's unmet need is a shortfall, at or over its floor.
+- The year facts other areas read: `firstSpendingYear`, `spendingYears`, `isWorkingYear`, `retiredShareOfYear`, `workingYearsOf`, `moneyGone` and `stillDue`.
+- The opening state and settings readers: `openingParts`, `syntheticOpeningParts`, `specOwners`, `conversionOff`, `contributionGrowth`, `resolveDecumulationConfig`, `budgetShareLeft` and `retirementSpendingGrowth`.
+
+Code outside the engine names the engine's types, and the Zod schemas for its stored inputs, through `engine/types/index.ts`. Everything else is internal to `engine/`.
 
 ---
 
@@ -792,7 +820,7 @@ Portfolio Snapshots + Performance Data + Settings
 ### The Salary Profile layer
 
 `jobs` carries no compensation, schedule, W-4, or extra-paycheck-routing
-data of its own any more — it is pure identity/lifecycle (`id`, `personId`,
+data of its own: it is pure identity and lifecycle (`id`, `personId`,
 `startDate`, `endDate`, `isSpeculative`, `employerName`, `title`). Every
 number and election a job needs for a live calculation comes from a
 **Salary Profile**: `salary_profiles.salaries` maps `jobId` (string key) to
@@ -824,15 +852,14 @@ type SalaryEntry = {
 > **A job either has every required field in a given profile, or none at all.**
 
 There is no partial-pin state, no per-field presence check, and no "resolves
-live from the job record" fallback — a job has nothing left on `jobs` to
-fall back to. A profile that doesn't mention a job says **nothing** about
-it: salary/bonus resolve to $0/no bonus, and every other field resolves to
-`undefined`, which every consumer must treat as a real "incomplete" signal
-(see `mergeSalaryProfileJobFields`/`rowPaySchedule`'s pattern of
-excluding rather than guessing) — never a substitute for a live column,
-because none exists. `salaryEntrySchema` (`json-schemas.ts`) is `.strict()`
-so a partial or stale-shaped entry is rejected at write time, not silently
-stored and later misread. It also carries every limit: amounts are ≥ 0,
+live from the job record" fallback: `jobs` holds nothing to fall back to. A
+profile that doesn't mention a job says **nothing** about it. Its pay is not
+recorded (null, not $0: "One definition of compensation" below). Every other
+field resolves to `undefined`, which every consumer must treat as a real
+"incomplete" signal. `mergeSalaryProfileJobFields` and `rowPaySchedule` show
+the pattern: exclude, never guess. `salaryEntrySchema` (`json-schemas.ts`) is
+`.strict()`, so a partial or stale-shaped entry is rejected at write time.
+It also carries every limit: amounts are ≥ 0,
 `monthsInBonusYear` 0–12, `anchorPayDate` a real date (1900–2100),
 `bonusMonth` 1–12, `bonusDayOfMonth` 1–31, `budgetPeriodsPerMonth` > 0
 (null = the schedule's usual number).
@@ -844,13 +871,11 @@ or Profiles → Salary goes through `salaryEntryEdit()`
 (a field-level merge in one transaction — never a whole-`salaries` PUT from
 a client copy). Never add a second parse or a second set of limits.
 
-**This collapses two axes that used to be independent** (accepted per the
-project owner's explicit direction, not a silent side effect): "how much do
-I earn" and "what withholding/schedule elections apply" are now the same
-Salary Profile fact. If you want a different W-4 election or pay schedule
-without changing income, that still requires a different Salary Profile (or
-a different entry within one) — there is no way to vary only one axis
-independently of the other.
+**Pay and elections are one axis** (the owner's explicit decision, not a
+side effect): "how much do I earn" and "what withholding/schedule elections
+apply" are the same Salary Profile fact. A different W-4 election or pay
+schedule at the same income needs a different Salary Profile, or a different
+entry within one. Nothing varies one axis alone.
 
 **One definition of compensation.** `resolveCompensation()` in
 `lib/pure/household/compensation.ts` is the single place salary-plus-bonus is computed
@@ -866,45 +891,41 @@ the other (non-comp) fields onto a job object — every router that needs
 re-deriving the merge.
 
 **A Contribution Profile never touches jobs:** its buckets are
-`contributionAccounts` and `deductions` only (the `jobs` bucket that used to
-override `employerName`/bonus-pay-date/bonus-inclusion-flags is deleted
-wholesale). How much the bonus is is a Salary Profile fact. Whether a
-contribution is also taken from bonus checks is a per-account contribution
-election (`contributionAccounts[id].fromBonus`, absent = no), read only
-through `takesFromBonusCheck()` / `rowTakesFromBonusCheck()`
-(`lib/pure/paycheck/bonus.ts`: paid through payroll — `isPaidThroughPayroll()`,
-the one definition — and `fromBonus`). `bonusCheckContribution` (what the
-bonus check takes) and the employer match's pay both use it: an account's
-match is figured on base salary, plus the bonus only when its own match
-group (job/person + account type + parent category — a Roth/Traditional
-pair is one account) is taken from bonus checks
-(`matchPayGroupsWithBonus`, `lib/pure/contributions/employer-match.ts`). One account's
-election never moves another account's match. Two consequences of the
-deleted bucket, both intentional:
+`contributionAccounts` and `deductions` only. How much the bonus is is a
+Salary Profile fact. Whether a contribution is also taken from bonus checks
+is a per-account contribution election (`contributionAccounts[id].fromBonus`,
+absent = no). It is read only through `takesFromBonusCheck()` /
+`rowTakesFromBonusCheck()` (`lib/pure/paycheck/bonus.ts`): the account is paid
+through payroll (`isPaidThroughPayroll()`, the one definition) and has
+`fromBonus`. `bonusCheckContribution` (what the bonus check takes) and the
+employer match's pay both read it. An account's match is figured on base
+salary. The bonus is added only when the account's own match group is taken
+from bonus checks (`matchPayGroupsWithBonus`,
+`lib/pure/contributions/employer-match.ts`). A match group is job/person +
+account type + parent category, so a Roth/Traditional pair is one account.
+One account's election never moves another account's match. Two
+consequences, both intentional:
 
-1. **`employerName`'s profile-override capability is gone**, not preserved
-   elsewhere. Modeling "a different employer, same everything else" via a
-   named override is no longer supported — modeling a genuinely different
-   job means creating a new `jobs` row, which already carries its own
-   `employerName`. A real feature reduction, not a bug.
-2. **The permission gate for W-4/schedule/bonus-date fields moved.** These
-   used to be admin-only (raw `jobs.update`, `adminProcedure`). They're now
+1. **No profile overrides `employerName`.** "A different employer, same
+   everything else" is not a named override. A different job is a new
+   `jobs` row, which carries its own `employerName`. A real feature limit,
+   not a bug.
+2. **The W-4, schedule and bonus-date fields are not admin-gated.** They are
    part of a Salary Profile entry, written through
    `salaryProfile.create`/`update`/`duplicate`/`patchEntry`/`removeEntry`
-   (all `contributionProfileProcedure`; the editors use `patchEntry`) — no
-   longer admin-gated. Anyone who could already edit a Contribution Profile
-   can now set these for any job — including where the bonus goes
-   (`bonusDestination`, absent = the budget), which used to be an admin-only
-   household setting. The UI gates on the same permission
+   (all `contributionProfileProcedure`; the editors call `patchEntry`).
+   Anyone who can edit a Contribution Profile can set them for any job,
+   including where the bonus goes (`bonusDestination`, absent = the budget).
+   The UI gates on the same permission
    (`hasPermission(user, "contributionProfile")`, via
    `resolvePaycheckEditTarget`).
 
-**`paycheck_deductions` has no live amount of its own either** —
-`amount_per_period` was dropped the same way `contribution_accounts` lost
-its base contribution value. A deduction's dollar amount resolves ONLY via
-a Contribution Profile's `deductions` active-field entry
-(`applyDeductionActiveFields`), same no-base-value, exclude-if-absent rule
-`applyContribActiveFields` already uses for contribution accounts.
+**`paycheck_deductions` has no live amount of its own either,** as
+`contribution_accounts` has no base contribution value. A deduction's dollar
+amount resolves ONLY through a Contribution Profile's `deductions`
+active-field entry (`applyDeductionActiveFields`). It follows the rule
+`applyContribActiveFields` applies to contribution accounts: no base value,
+excluded if absent.
 
 ---
 
@@ -943,9 +964,18 @@ The Simulation runs the whole projection many times, each trial with its own ran
 1. **Person-centric, not employer-centric.** A person has jobs. Jobs change. The person persists.
 2. **Generic over specific.** Contribution accounts, savings goals, budget categories — all user-definable.
 3. **Snapshots for history, settings for current state.** Time-varying data gets point-in-time records.
-4. **Computed values are not stored — with documented exceptions.** Live totals, percentages, and projections are recalculated from source data at read time. **Exceptions** fall into three classes: (a) stored because inputs may not survive, (b) a deliberate point-in-time commitment recorded under whatever was active at save time — the "recorded fact" pattern — which stays fixed even though its inputs DO survive and remain deterministic, because re-deriving it later would mean the value silently changes out from under something that already treated it as settled (a materialized future transaction, a pinned actual), or (c) a pure performance cache of an expensive-but-fully-reproducible computation — inputs survive, recomputation is deterministic, and nothing downstream treats it as settled (unlike (b)), but the computation itself is expensive enough that repeating it on every read is wasteful. Class (c) is only safe when the cache key captures every input that could change the result — an incomplete key silently serves stale-but-presented-as-fresh data, which is exactly the failure mode (a)/(b) don't have to guard against.
-   - **`projection_cache`** (`lib/db/pg/api-sync.ts`, `src/server/services/projection/projection-cache.ts`) — the deterministic Retirement engine result, the Simulation, and the Coast FIRE Simulation. Coast FIRE keeps its answer and each age's whole run (`coastFireProbes`). The search, Today and "At an age I pick" read that one run per age, so no age runs twice. Class (c): the cache key is a SHA-256 hash of the canonicalized EXACT object passed to the pure calculator (not the raw tRPC input — the router resolves profile IDs into live DB state that isn't otherwise captured, so hashing only the tRPC input would silently serve stale cross-device results). `engineVersion` is folded into the uniqueness constraint; it is a hash of the code of the source files the cached projections run, comments aside, so a comment-only change keeps every row (`scripts/engine-hash.ts` writes `src/lib/generated/engine-hash.ts`, not committed, before every dev run, build and test run), so a deploy that changes that code invalidates every existing row and Simulation runs draw fresh samples. TTL 36h; eviction is opportunistic (fire-and-forget on write, not cron-driven) rather than a scheduled job, since writes are infrequent relative to reads. `seed` is stored WITH the row (a miss mints one, a hit replays it) so a cached Simulation result stays honestly reproducible rather than a frozen snapshot of randomness masquerading as determinism.
-   - **`utility_reading.cost` filled from the budget** (`source` `ynab`/`actual`, the utilities cost feed) — a month's net spend in the mapped budget category, stored because the budget's synced transactions only reach back about a year and a half; older months can't be recomputed, and the household can override any month (a typed cost is never replaced). Refreshed only by an explicit pull the household reviews. Class (a).
+4. **Computed values are not stored — with documented exceptions.** Live totals, percentages, and projections are recalculated from source data at read time. **Exceptions** fall into three classes:
+   - **(a) The inputs can fail to survive** (snapshots pruned, accounts restructured). Store at finalization or save time, and document the sync or cascade mechanism.
+   - **(b) A recorded fact:** a deliberate point-in-time commitment, recorded under whatever was active at save time. Its inputs survive and stay deterministic, but it stays fixed. Something already treats it as settled (a materialized future transaction, a pinned actual), and re-deriving it would change that silently. Document the sync mechanism, or why there is none.
+   - **(c) A performance cache** of an expensive computation that is fully reproducible. Nothing downstream treats it as settled. It is safe only when the cache key holds every input that can change the result: an incomplete key serves stale data as fresh. It needs an explicit invalidation path (TTL, version bump or force-refresh).
+
+   Everything else is computed at read time. The stored values:
+   - **`projection_cache`** (`lib/db/pg/api-sync.ts`, `src/server/services/projection/projection-cache.ts`) — the deterministic Retirement engine result, the Simulation, and the Coast FIRE Simulation. Coast FIRE keeps its answer and each age's whole run (`coastFireProbes`). The search, Today and "At an age I pick" read that one run per age, so no age runs twice. Class (c).
+     - **Key:** a SHA-256 hash of the canonicalized EXACT object passed to the pure calculator, not the raw tRPC input. The router resolves profile IDs into live DB state, so a hash of the tRPC input alone would serve stale cross-device results.
+     - **`engineVersion`** is part of the uniqueness constraint. It is a hash of the code of the source files the cached projections run, comments aside. So a comment-only change keeps every row, and a deploy that changes that code invalidates every row; Simulation runs then draw fresh samples. `scripts/engine-hash.ts` writes it to `src/lib/generated/engine-hash.ts` (not committed) before every dev run, build and test run.
+     - **TTL 36h.** Eviction is opportunistic (fire-and-forget on write), not a scheduled job, since writes are rare next to reads.
+     - **`seed`** is stored with the row: a miss mints one and a hit replays it. So a cached Simulation result is reproducible, not a frozen sample of randomness.
+   - **`utility_reading.cost` filled from the budget** (`source` `ynab`/`actual`, the utilities cost feed) — a month's net spend in the mapped budget category. The budget's synced transactions reach back only about a year and a half, so older months can't be recomputed. The household can override any month, and a typed cost is never replaced. Refreshed only by an explicit pull the household reviews. Class (a).
    - **`net_worth_annual`** — finalized year-end records capture point-in-time state (tax location breakdown from a Dec 31 snapshot that may later be pruned). Class (a).
    - **`annualReturnPct`** — stored on finalized `annual_performance` rows; recomputed on read for non-finalized years. Per-account returns are always computed on read from the row's own figures (`account_performance.annual_return_pct` is not read). A finalized year's stored return may not be reproducible from its rows (an override, imported history), so an edit to that year's account rows or to its category row keeps its basis rather than recomputing it (`rebaseLockedReturn`). Class (a).
    - **`lifetimeGains`, `lifetimeContributions`, `lifetimeMatch`** — cumulative fields on `annual_performance`. A category's lifetime is its latest earlier row's lifetime, else what its own row carried in, plus the year's flows (`lifetimeFrom`). Portfolio's adds each category's latest lifetime and the history kept only in Portfolio rows before any category row (`portfolioRow`). **Cascade rule:** when `account_performance` rows on a finalized year are edited, that year's category and Portfolio rows and the lifetime fields of every later year move by exactly what the edit changed — never re-summed from the first stored year, because a baseline can predate the tracked rows (history carried in at setup, an account that changed category). One path does this for every edit (`syncYearRollups` in `src/server/services/performance/performance-rollups.ts`); without it, corrections to historical data silently drift every forward lifetime total. An edit to a finalized category row (`performance.updateAnnual`) takes the same path (`editAnnualRow`), whether or not account rows count it. Its lifetime, Portfolio and later years' lifetimes move with it. A carry first takes every later year's lock in ascending order (`lockLaterYears`), so a concurrent rebuild of a later year can't overwrite what it moved. Class (a).
@@ -954,14 +984,12 @@ The Simulation runs the whole projection many times, each trial with its own ran
    - **A Salary Profile entry's `extraPaycheckRouting.baseNetPayPerCheck`** (with the `payPeriod`/`anchorPayDate` it was computed under) — snapshotted by `computeJobNetPayPerCheck` when an extra-paycheck routing rule is saved, under the profiles active at that moment. Class (b): it feeds a materializer that writes real future `savings_planned_transactions`, so browsing another profile must never rewrite it. A write to anything the net pay reads renews it (`net-pay-renewal.ts`, best-effort: it never blocks the write). Those writes are an edit to the **active** Salary or Contribution Profile, a contribution account or a deduction. Other pay, a budget-linked contribution amount and a person's edit count too. Edits to any other profile don't renew it. A switch of active profiles, a Plan applied and a job edit renew it and always rewrite the rows. Other writes rewrite the rows only when the stored net pay changed. Tax tables also move it with no write: a release installs them at start-up, and a new year's take over on Jan 1. So the server renews it once at each start (`instrumentation.node.ts`). It renews it again through `/api/paycheck/net-pay-renewal` once the household's year changes. A job whose net pay can't be stored keeps its saved one. Every write stores it through `netPaySnapshot`, dated with the household's year. Storing the schedule with the amount keeps the generated dates and the net-pay figure from the same moment. `enabled: false` (or no `rules`) pauses routing: the extra paycheck stays regular income.
    - **`budget_income_adjustments`** — the Budget-mode twin of the entry above, written by `budget-income-materializer.ts`. A job is in exactly one mode (`isExtraPaycheckBudgetMode`), so the two materializers cover every job once. One row per (job, month); regenerated by deleting and reinserting future rule rows (nothing references them). Class (b) for the same reason. `budget.computeActiveSummary` reports the real current month's total separately (`budgetIncomeAdjustmentThisMonth`) and never folds it into `netMonthlyIncome` — that figure follows the selected column, so mixing them would let a What-If disagree with itself.
 
-   If the inputs are preserved, the computation is deterministic, AND nothing downstream treats the value as a settled point-in-time commitment, compute at read time — unless the computation is expensive enough to justify a class (c) performance cache, in which case store it keyed by a hash of every input that affects the result, with an explicit invalidation path (TTL, version bump, or explicit force-refresh). If the inputs may not survive (snapshots pruned, accounts restructured) — class (a) — or the value is itself a deliberate "recorded as of when this was saved" commitment — class (b) — store at finalization/save time, but document the sync/cascade mechanism (or the explicit absence of one, and why, for class (b)).
-
 5. **Limits and rules are data, not code.** IRS limits, tax brackets, return rates — all in the DB, versioned by year. Figures set by law and not indexed are the exception: they live in code, each cited (§ The #1 Design Principle, 8).
 6. **DB is the single source of truth.** No hardcoded fallback values for user-specific data. Universal mathematical defaults (`DEFAULT_WITHDRAWAL_RATE = 0.04` in `constants.ts`) are acceptable as they represent well-established financial planning conventions, not user data.
 7. **Standardized naming.** Tax buckets use canonical keys everywhere: `preTax`, `taxFree`, `hsa`, `afterTax`. Display labels are applied at the UI layer via lookup maps. `parentCategory` (not `goalCategory`) is the unified field name across all tables.
 8. **No hardcoded user data.** Never reference specific names, employers, job titles, or other user-specific data in code. Everything comes from the DB. The app must work for any household, not just the current users.
 9. **Account type validation is app-level, not DB-level.** `accountType` columns are `text` (not enum), validated at the app layer against `ACCOUNT_TYPE_CONFIG` keys via `accountCategoryEnum()`. This allows adding new account types without DB migrations.
-10. **Programmatic account naming.** `accountLabel` is server-computed via `buildAccountLabel()` from `lib/utils/account-name.ts`: `{Owner} {Label?} {SubType || Type} ({Institution})`. `displayName` is an optional user override. All display uses `accountDisplayName()` — never inline `displayName ?? accountLabel` or direct field reads. The owner is part of the label (built from the owner's current name when the caller knows it); components must NOT append owner separately.
+10. **Programmatic account naming.** The server computes `accountLabel`, and all display goes through `accountDisplayName()`, never a direct field read (§ Account Naming). The owner is part of the label, so components must NOT append the owner separately.
 
 11. **Stored settings read leniently.** A stored order, split or override that names an unknown category drops that entry with a warning. A save merges unknown entries back. Only a row the user deleted drops them, and that drop is named.
 12. **Tax-table saves.** A negative rate is refused at save. A bracket table with a discontinuity saves with a warning that names the row. Stored tables read as before.
@@ -1166,7 +1194,7 @@ Each account type has a default `parentCategory` in `ACCOUNT_TYPE_CONFIG` (broke
 
 **Two words, two meanings.** "All accounts" means every account. "Portfolio money" means the Portfolio-parented accounts. Every account is either Retirement money (the subset used for retirement projections) or Portfolio money; together they are all accounts.
 
-**What Portfolio money may and may not affect (the retirement-scope contract, v0.8.11).** Portfolio-parented accounts (savings outside retirement accounts) are never spent in retirement. In the projection engine and everything built on it:
+**What Portfolio money may and may not affect (the retirement-scope contract).** Portfolio-parented accounts (savings outside retirement accounts) are never spent in retirement. In the projection engine and everything built on it:
 
 - **Retirement answers read retirement money only** — `retirementBalance` on each year row (every account minus the Portfolio-parented ones, `scopedBalances`): spending strategies, depletion (`retirementDepletionAge`), the plan verdict (`assessPlan`, `lib/pure/retirement/plan-outcome.ts` — the one judge for success/failure everywhere), simulation success, bands and terminal balances, Coast FIRE, strategy comparison, the Social Security / bracket optimizers, tax optimization, relocation, stress tests, nest-egg figures, and Simple tax mode (which simulates retirement money alone).
 - **Retirement money never becomes Portfolio money**: a Retirement contribution's overflow and reinvested RMD money go to Retirement brokerages (a projection-only one when there are none), and a retirement lump sum to its category's Retirement parts (a projection-only one when there are none); an employer match that names no parent is Retirement money, spread over its category's Retirement parts; the contribution-rate ceiling caps retirement contributions only. Over-limit money reaches that brokerage in every year (decision C4): the cap pass sends each over-limit row's configured money (`ContributionSpec.configured`), the engine caps it at each year's limits and ages, and the rest overflows; a part year overflows what the row's configured rate puts in over its part less what the part holds (`partOverLimit`), so year 0's late-year rule sends the months after the limit to the brokerage. Only a contribution rate an override sets caps the year's retirement money. The plan's own rate, and a profile switch's, is the rows' configured money as a share of pay. So it caps nothing and never cuts the overflow.
@@ -1181,9 +1209,9 @@ Each account type has a default `parentCategory` in `ACCOUNT_TYPE_CONFIG` (broke
 - **The one coupling: RMDs.** A Portfolio-parented Traditional account counts in its owner's RMD (the IRS doesn't care how accounts are categorized). The whole RMD is paid from the owner's Retirement accounts, which raises taxable income; what they can't pay is that owner's RMD shortfall, shown with its 25% excise estimate, and isn't drawn or taxed (RULES.md § Known Gaps).
 - **Each person's RMD comes from that person's own Retirement accounts and never spills to a spouse.** `enforceOwnerRmds` (`rmd-enforcement.ts`) pins it to their accounts; an account with no owner counts as the primary person's (`rmdOwnerOf`, one rule for the RMD base and the pins). What their accounts can't pay is their shortfall: since an RMD is a fraction of last year's balance, that means the money is Portfolio-parented, and the warning says so.
 
-**Simulated vs baseline (one display rule, v0.8.11).** A nest egg (or end balance) is shown through `simulatedOrBaseline` (`lib/pure/retirement/nest-egg-display.ts`) everywhere it appears — the dashboard's Retirement card and the Retirement page's hero:
+**Simulated vs baseline (one display rule).** A nest egg (or end balance) is shown through `simulatedOrBaseline` (`lib/pure/retirement/nest-egg-display.ts`) everywhere it appears — the dashboard's Retirement card and the Retirement page's hero:
 
-- With a simulation for the current inputs: the simulated median at the target age (retirement age, or today when already retired), "Range p25 – p75", and "Fixed-return plan (your growth rates): $X". Today's dollars for a simulated figure come from the Simulation itself (`MonteCarloResult.today`, read through `simulationDollars` in `lib/pure/simulation/dollars.ts`): each trial is deflated by the inflation it ran with before the percentiles are taken — never the nominal band deflated at the plan's rate afterwards, which would erase the inflation each trial drew. The baseline is deflated at the plan's rate. Trials vary inflation around the plan's own rates (inflation risk is only the spread, v0.9.5).
+- With a simulation for the current inputs: the simulated median at the target age (retirement age, or today when already retired), "Range p25 – p75", and "Fixed-return plan (your growth rates): $X". Today's dollars for a simulated figure come from the Simulation itself (`MonteCarloResult.today`, read through `simulationDollars` in `lib/pure/simulation/dollars.ts`): each trial is deflated by the inflation it ran with before the percentiles are taken. The nominal band is never deflated at the plan's rate afterwards: that would erase the inflation each trial drew. The baseline is deflated at the plan's rate. Trials vary inflation around the plan's own rates, so inflation risk is only the spread.
 - Without one: the baseline, labelled "Fixed-return plan", with a pointer to the Retirement page to run the simulation. The dashboard never runs a simulation; it reads the page's cached run.
 - A person filter always shows the baseline — the simulation is the whole household's.
 - Every surface builds its projection input with `usePlanEngineInput` (and the default simulation is `DEFAULT_SIMULATION`), so the dashboard reads exactly the run the Retirement page made. Cached runs key on the full built input with dates truncated to the calendar day, and expire after 36 h.
@@ -1250,13 +1278,13 @@ Each page owns its domain data. Users should never have to leave a page to confi
 
 - **People** (name, DOB) and **Household** — foundational identity used across all pages
 - **IRS Limits, Tax and LTCG Brackets, IRMAA, ACA/FPL** — yearly, multi-filing-status reference data
-- **Return Rates** (age-based expected rate of return) — reference/assumption data feeding projections broadly, not a single page's user-editable setting, despite superficially reading like retirement-adjacent settings
+- **Growth and glide paths** (the growth rate table by age, the built-in glide paths) — assumption data that feeds every projection, not one page's setting
 - **Fixed by law** — the figures set by law, read-only
-- **Integrations** — budget apps, SimpleFIN, Tiingo, SEC fund facts, tax data updates
+- **Integrations** — budget apps, SimpleFIN, Tiingo, SEC fund facts, tax data updates, chat, sync behavior
 
 These are true cross-cutting reference data that no single page owns.
 
-**On the Profiles page:** the **Retirement Profile** (retirement ages, timeline, income, decumulation plan, taxes, healthcare, Social Security — `retirement_settings`, each person's ages and Social Security on `retirement_profile_people`) lives on the Profiles page's Retirement tab, not the Retirement page. Originally page-local, but the other profile levers (Salary, Contributions, Budget, Savings) need visibility into these same assumptions, the same cross-cutting reasoning as Return Rates above — moved there in v0.7.8 rather than duplicated or left orphaned on a page that no longer owns it. Its Mix section (badge "Simulation") picks one of the five mixes and edits only Custom's rows; the three built-in mixes are edited in Settings. On Money Guy it shows the yearly rates, their source, and what Balanced alone would grow at today (`pickOwnRates`). The Growth rate section's badge names the Fixed-return plan, and the Simulation too while the household centres it on the table.
+**On the Profiles page:** the **Retirement Profile** (retirement ages, timeline, income, decumulation plan, taxes, healthcare, Social Security — `retirement_settings`, each person's ages and Social Security on `retirement_profile_people`) lives on the Profiles page's Retirement tab, not the Retirement page. The other profile levers (Salary, Contributions, Budget, Savings) read these same assumptions, so one page holds them all: the reasoning behind Growth and glide paths above. Its Mix section (badge "Simulation") picks one of the five mixes and edits only Custom's rows; the three built-in mixes are edited in Settings. On Money Guy it shows the yearly rates, their source, and what Balanced alone would grow at today (`pickOwnRates`). The Growth rate section's badge names the Fixed-return plan, and the Simulation too while the household centres it on the table.
 
 **Profile settings:** the active Retirement Profile's settings sit in one panel titled Profile, under the profile's name (`ProfileSettingsBand`). It is a `ControlZone`, like the Simulation, Compute and Display panels. On the Retirement page's Projection tab it sits under the headline cards, above the print links and the Simulation bar. Roth & conversions opens with it. Its chips write straight to the profile, behind the shared padlock. Every setting shows with no click, as one `SettingChip`, in three labelled rows (`SettingRow`). When holds the ages and Social Security. Spending holds the strategy, the spending raise and the bracket ceiling. Growth holds inflation, the mix and the returns. Locked and unlocked share one layout. On the Retirement page one Mix chip also shows the profile's glide path and its stock share at today's age, e.g. "Balanced · 63% stocks now" (`glidePathStocksText`). Unlocked, the chip is a picker of the five mixes, which saves through the growth card's writes (`useProfileGrowthWrites`). Locked, it is text. Custom's rows stay in the profile; the three glide paths' contents and the rate table stay in Settings. The Simulation's own inputs are a separate panel, Simulation Assumptions.
 

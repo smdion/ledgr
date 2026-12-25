@@ -22,13 +22,13 @@ A row being Verified says the rule was checked against its source, not that the 
 
 ## Adding or changing a calculation
 
-- **Every new calculation needs a row,** in the same commit: an id in its area, the function, an authority, the status, the test, and for a tax-law row the year it was checked for. A calculation with no outside authority still needs one: Owner design names the RULES, DESIGN or GLOSSARY section that defines it, and that section must exist.
+- **Every new calculation needs a row,** in the same commit. The row holds an id in its area, the function, an authority, the status and the test. A tax-law row also holds the year it was checked for. A calculation with no outside authority still needs an authority. Owner design names the RULES, DESIGN or GLOSSARY section that defines it, and that section must exist.
 - **A cited source starts Unverified.** It becomes Verified when someone fetches the document and checks the rule against it, and says which edition.
 - **Changing a figure** names its source and the size of the change in dollars on a stated example (RULES § Known Gaps).
 - **A test only counts as Independent** if its expected value can be worked out without running Ledgr.
 - **An answer-key case** is titled `<area>/<id> [ROW-ID]`, usually in an `answer-key-*` test file (`tests/fixtures/answer-key.ts` has the helpers and rules); run `pnpm docs:update` to refresh Tested.
 - **A moved function or test** gets its path fixed in the row. `pnpm docs:verify` fails when a Function or Test path doesn't exist.
-- **A new export of `lib/pure/` (the engine included) needs a row naming it.** `pnpm check:calculation-register` (CI) fails an export with no row, and a new row with no risk rating (H, M or L, in `scripts/calculation-register-baseline.json`). The exports without a row today and the high-risk rows with no independent test (neither "independent" in Test nor a passing answer-key case in Tested) are listed there; both lists may only shrink, so an entry that gets its row or test (or goes away) is removed in the same commit.
+- **A new export of `lib/pure/` (the engine included) needs a row naming it.** `pnpm check:calculation-register` (CI) fails an export with no row, and a new row with no risk rating (H, M or L, in `scripts/calculation-register-baseline.json`). That file lists the exports without a row today, and the high-risk rows with no independent test. A row has none when Test doesn't say "independent" and Tested has no passing answer-key case. Both lists only shrink: an entry that gets its row or test, or goes away, is removed in the same commit.
 
 Figures that change each year (brackets, limits, thresholds) live in `tax-data/us-federal/<year>.json`, not in code. Rows below cite the law; the year's figure is in the data file, and its `sources` name the notice it came from.
 
@@ -36,11 +36,11 @@ Figures that change each year (brackets, limits, thresholds) live in `tax-data/u
 
 A new tax year needs more than new figures: deductions, credits, phase-outs, sunsets and ages change in law too. When a `tax-data/us-federal/<year>.json` is added ([tax-data/README.md § Adding a year](../tax-data/README.md#adding-a-year)):
 
-1. Read what changed in the law for that year. For each change, find the rows whose Authority cites the section or publication it touches; fix the function, re-work that row's answer-key cases from the new law, and add cases for a new rule.
+1. Read what changed in the law for that year. For each change, find the rows whose Authority cites the section or publication it touches. Fix the function. Re-work that row's answer-key cases from the new law. Add cases for a new rule.
 2. Set **Checked for** to the new year on every tax-law row once it's been read against that year's law.
 3. Add hand-worked whole-return cases for the new year, one per supported filing status (Single, MFJ, HOH), in `tests/pure/tax/answer-key-tax.test.ts`, each titled with a `{return <year> <status>}` tag (`tax/X1 [TAX-16] {return 2026 MFJ} …`).
 
-`tests/lint/calculations-law-year.test.ts` fails while any tax-law row is checked for an older year than the newest shipped file, or a shipped year lacks a whole-return case for a status.
+`tests/lint/calculations-law-year.test.ts` fails in two cases: a tax-law row is checked for an older year than the newest shipped file, or a shipped year lacks a whole-return case for a status.
 
 ## Contents
 
