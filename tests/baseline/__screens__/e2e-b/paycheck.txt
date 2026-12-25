@@ -88,8 +88,8 @@ Net
 $22,823.70
 Check against a pay stub
 Contribution Accounts?(2)
-SS wage base cap hit at period 23 of 26(bonus in period 6 accelerates this)
-Take-home increases by $442.82/period after
+Social Security stops at check 23 of 26: pay has reached the wage base.The bonus in check 6 brings it sooner.
+From that check on, take-home pay rises by $442.82 a check.
 Social Security stops once your pay for the year passes $184,500.00; per-check figures average it over this job's checks this year.
 Riley
 Fabrikam Health
