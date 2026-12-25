@@ -1,7 +1,6 @@
 import * as schema from "@/lib/db/schema";
 import { type AccountCategory } from "@/lib/config/account-types";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
-import { contributionsByType } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import {
   mergeSalaryProfileJobFields,
   NO_YEAR_PAY,
@@ -9,6 +8,8 @@ import {
 } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { listTrackedAccounts } from "@/server/data/account-names";
+import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
+import { listJobs } from "@/server/data/people";
 import type { Db } from "@/lib/db";
 import type { Reads } from "@/server/data/request-scope";
 
@@ -27,15 +28,13 @@ type LiveContributionRow = Omit<
  * Salary Profile, never a Plan's or a caller's pick (see applyActiveSalary).
  */
 export async function loadLiveContribData(db: Db, asOf: Date, reads: Reads) {
-  const accounts = schema.contributionAccounts;
-  const [allJobs, allContributions, allPeople, allPerfAccounts] =
-    await Promise.all([
-      db.select().from(schema.jobs),
-      db.select().from(accounts).orderBy(accounts.id),
-      db.select().from(schema.people),
-      listTrackedAccounts(reads),
-    ]);
-  const activeContributions = allContributions.filter((c) => c.isActive);
+  const [allJobs, accounts, allPeople, allPerfAccounts] = await Promise.all([
+    reads.load(listJobs),
+    getActiveContributionAccountsByType(reads, asOf),
+    db.select().from(schema.people),
+    listTrackedAccounts(reads),
+  ]);
+  const allContributions = accounts.everyRow;
   const perfAccountMap = new Map(allPerfAccounts.map((pa) => [pa.id, pa]));
 
   const salaryProfileActiveMap = await loadEffectiveSalaryProfile(db, null);
@@ -55,10 +54,9 @@ export async function loadLiveContribData(db: Db, asOf: Date, reads: Reads) {
 
   const peopleMap = new Map(allPeople.map((p) => [p.id, p]));
 
-  // ContribRow-compatible rows for aggregation: active, of a type this version
-  // knows (the Contributions page names any other; the projection does too).
-  const contribs: LiveContributionRow[] =
-    contributionsByType(activeContributions).known;
+  // ContribRow-compatible rows for aggregation: active and counting today, of a type this
+  // version knows (the Contributions page names any other; the projection does too).
+  const contribs: LiveContributionRow[] = accounts.known;
 
   return {
     contribs,

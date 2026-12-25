@@ -7,7 +7,7 @@ import type { ContributionMethod } from "@/lib/config/enum-values";
 import { logWarnOnce } from "@/lib/logger";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { listTrackedAccounts } from "@/server/data/account-names";
-import { readsOf } from "@/server/data/request-scope";
+import { readsOf, type RequestScope } from "@/server/data/request-scope";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import {
   contributionsByType,
@@ -56,15 +56,32 @@ async function accountTexts(
   );
 }
 
-/** The known active accounts in id order, as a page that reads them itself
- *  (Contributions, Paycheck) takes them, and the note for each unknown one and
- *  each joint one with no job on Payroll Deduction (isJointPayrollRow). */
-export async function loadPageContributionAccounts(db: DbOrTx) {
-  const { known, unknown } = await getActiveContributionAccountsByType(db);
-  const notes = await accountTexts(db, unknown, unknownTypeContributionNote);
-  const jointPayroll = known.filter(isJointPayrollRow);
-  notes.push(...(await accountTexts(db, jointPayroll, jointPayrollReadNote)));
-  return { known, notes };
+/** The known active accounts that count on the scope's day, in id order, as a page that reads
+ *  them itself (Contributions, Paycheck) takes them, and the note for each unknown one and
+ *  each joint one with no job on Payroll Deduction (isJointPayrollRow). Shared by the request. */
+export function loadPageContributionAccounts(
+  db: DbOrTx,
+  scope: Pick<RequestScope, "asOf" | "share" | "load">,
+) {
+  return scope.share(
+    `page-contribution-accounts:${scope.asOf.getTime()}`,
+    async () => {
+      const { known, unknown } = await getActiveContributionAccountsByType(
+        scope,
+        scope.asOf,
+      );
+      const notes = await accountTexts(
+        db,
+        unknown,
+        unknownTypeContributionNote,
+      );
+      const jointPayroll = known.filter(isJointPayrollRow);
+      notes.push(
+        ...(await accountTexts(db, jointPayroll, jointPayrollReadNote)),
+      );
+      return { known, notes };
+    },
+  );
 }
 
 /** The ended jobs' rows (`ended`) to note, one for each tracked account: none for an account another
