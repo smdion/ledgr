@@ -12,6 +12,7 @@ import { resetTrpcMock, setQuery } from "./trpc-mock";
 import { ScenarioProvider } from "@/lib/context/scenario-context";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ExpensesContent } from "@/app/(dashboard)/expenses/expenses-content";
+import { categorySpend } from "@/lib/pure/budget/category-spend";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -171,6 +172,46 @@ describe("ExpensesContent", () => {
       );
       expect(card("Left Over After Spending")).toContain("—no paycheck");
     });
+  });
+
+  it("reads more spending this year as more, in the loss colour, with a plus", () => {
+    const spent = (amount: number, date: string) => ({
+      id: date,
+      accountId: "a1",
+      accountName: "Checking",
+      date,
+      amount,
+      payeeName: null,
+      categoryId: "c-dining",
+      categoryName: "Dining Out",
+      memo: null,
+      cleared: true,
+      approved: true,
+      deleted: false,
+    });
+    setQuery("sync.computeExpenseComparison", {
+      ...categorySpend(
+        [spent(-200, "2026-03-05"), spent(-150, "2025-03-05")],
+        {
+          current: { start: "2026-01-01", end: "2026-03-31" },
+          prior: { start: "2025-01-01", end: "2025-03-31" },
+        },
+        [
+          {
+            name: "Food",
+            categories: [{ id: "c-dining", name: "Dining Out" }],
+          },
+        ],
+        new Set(),
+      ),
+      service: "ynab",
+    });
+    mount();
+    const row = screen.getAllByText("Dining Out").at(-1)!.closest("tr")!;
+    const more = within(row).getByText("$50.00 more");
+    expect(more.className).toContain("text-red-700");
+    const share = within(row).getByText("+33.3%");
+    expect(share.className).toContain("text-red-700");
   });
 
   it("expands a group's categories on its row's click", () => {

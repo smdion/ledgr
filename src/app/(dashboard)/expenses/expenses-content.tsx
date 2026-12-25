@@ -594,18 +594,17 @@ export function ExpensesContent() {
                         {formatCurrency(Math.abs(cat.prior))}
                       </td>
                       <td
-                        className={`px-3 py-1.5 text-right tabular-nums ${overUnderTextColor(cat.diff)}`}
+                        className={`px-3 py-1.5 text-right tabular-nums ${overUnderTextColor(cat.spentMore)}`}
                       >
-                        {cat.diff !== 0
-                          ? formatCurrency(Math.abs(cat.diff))
-                          : "—"}
-                        {cat.diff < 0 ? " less" : cat.diff > 0 ? " more" : ""}
+                        {cat.spentMore === 0
+                          ? "—"
+                          : `${formatCurrency(Math.abs(cat.spentMore))} ${cat.spentMore > 0 ? "more" : "less"}`}
                       </td>
                       <td
-                        className={`px-3 py-1.5 text-right tabular-nums ${overUnderTextColor(cat.percentChange ?? 0)}`}
+                        className={`px-3 py-1.5 text-right tabular-nums ${overUnderTextColor(cat.spentMorePercent ?? 0)}`}
                       >
-                        {cat.percentChange !== null
-                          ? `${cat.percentChange > 0 ? "+" : ""}${formatPercent(cat.percentChange / 100, 1)}`
+                        {cat.spentMorePercent !== null
+                          ? `${cat.spentMorePercent > 0 ? "+" : ""}${formatPercent(cat.spentMorePercent / 100, 1)}`
                           : "—"}
                       </td>
                     </tr>

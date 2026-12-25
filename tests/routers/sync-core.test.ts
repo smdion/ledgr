@@ -1331,7 +1331,8 @@ describe("sync core — computeExpenseComparison", () => {
     const dining = result.categories.find((c) => c.name === "Dining")!;
     expect(dining.current).toBe(-200);
     expect(dining.prior).toBe(-150);
-    expect(dining.diff).toBe(-50); // current - prior
+    expect(dining.spentMore).toBe(50);
+    expect(dining.spentMorePercent).toBeCloseTo(33.33, 2);
 
     const groceries = result.categories.find((c) => c.name === "Groceries")!;
     expect(groceries.current).toBe(-150); // -100 + -50
@@ -1439,7 +1440,7 @@ describe("sync core — computeExpenseComparison", () => {
     }
   });
 
-  it("computes pctChange correctly, null when prior is zero", async () => {
+  it("computes the change's share, null when prior is zero", async () => {
     mockGetActiveBudgetApi.mockResolvedValue("ynab");
     mockCacheGet.mockResolvedValue({
       data: [
@@ -1473,10 +1474,10 @@ describe("sync core — computeExpenseComparison", () => {
 
     const result = await caller.sync.computeExpenseComparison(dateRange);
     const newCat = result.categories.find((c) => c.name === "NewCat")!;
-    expect(newCat.percentChange).toBeNull(); // prior is 0
+    expect(newCat.spentMorePercent).toBeNull(); // prior is 0
 
     const oldCat = result.categories.find((c) => c.name === "OldCat")!;
-    expect(oldCat.percentChange).toBe(0); // same amount: (-100 - -100) / |-100| * 100 = 0
+    expect(oldCat.spentMorePercent).toBe(0); // the same $100 both months
   });
 
   /** A stand-in for each service's API; `body(url)` answers each request. */
@@ -1575,7 +1576,8 @@ describe("sync core — computeExpenseComparison", () => {
         row("Test Misc", 0, -274.75),
       ],
     });
-    expect(result.categories[3]).toMatchObject({ diff: 108.74 });
+    // A net refund this month ($15.24 in) against $93.50 out: $108.74 less spent.
+    expect(result.categories[3]).toMatchObject({ spentMore: -108.74 });
   });
 
   it("compares expense categories on YNAB, income left out by its group whatever its name", async () => {
@@ -1639,8 +1641,8 @@ describe("sync core — computeExpenseComparison", () => {
           name: "Groceries",
           current: -42,
           prior: -30,
-          diff: -12,
-          percentChange: -40,
+          spentMore: 12,
+          spentMorePercent: 40,
         },
       ],
     });
