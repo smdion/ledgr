@@ -38,8 +38,8 @@ export function rothIraAdvice(
   const whereToSwitch = switchTo("Backdoor");
   const howBackdoor =
     "Backdoor: a non-deductible traditional IRA contribution, then converted to Roth.";
-  // Pre-tax IRA money makes its owner's backdoor conversion mostly taxable, so the
-  // backdoor is no way around the income limit for them.
+  // Pre-tax IRA money makes part of its owner's backdoor conversion taxable (pro rata), so
+  // the backdoor is no clean way around the income limit for them.
   const proRataTaxed = (p: { personId: number }) =>
     view.proRata.some((r) => r.personId === p.personId);
   const proRataNote =
