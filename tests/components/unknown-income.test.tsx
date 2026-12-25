@@ -111,7 +111,6 @@ describe("the spreadsheet's Financial Health Stats", () => {
           aawScoreMarket: null,
         })}
         yearB={year(2025, {})}
-        annualize={false}
         useMarketValue
         showOutdated={false}
       />,
