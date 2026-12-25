@@ -128,7 +128,7 @@
     "src/components/profiles/what-if/what-if-salary-step.tsx": 55,
     "src/components/profiles/what-if/what-if-save-actions.tsx": 140,
     "src/components/profiles/what-if/what-if-savings-step.tsx": 46,
-    "src/components/profiles/what-if/what-if-step.tsx": 59,
+    "src/components/profiles/what-if/what-if-step.tsx": 58,
     "src/components/profiles/what-if/what-if-tab.tsx": 550,
     "src/components/retirement-projection/coast-fire-card.tsx": 174,
     "src/components/retirement-projection/decumulation-config.tsx": 423,
@@ -842,7 +842,7 @@
       "LivingCostMappingEditor": 224
     },
     "src/components/settings/integrations-preview-panel.tsx": {
-      "PreviewPanel": 223
+      "PreviewPanel": 219
     },
     "src/components/settings/integrations-sec.tsx": {
       "SecCard": 184
