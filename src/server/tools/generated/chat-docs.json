@@ -329,7 +329,7 @@
         "authority": "IRC § 3121(a), (v)(1)(A); § 125",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "none known"
+        "gaps": "A job paying part of the year spreads the HSA's FICA-exempt cap over the calendar year's paydays, not its own checks, so a check can count less HSA money as exempt than the cap allows"
       },
       {
         "id": "PAY-05",
@@ -382,8 +382,8 @@
         "computes": "Social Security withheld per check, to the wage base",
         "authority": "IRC §§ 3101(a), 3121(a)(1); SSA wage base notice (2026, 2027)",
         "status": "Verified",
-        "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Per-check figure averages the year."
+        "tests": "3 test cases worked out by hand pass.",
+        "gaps": "Past the wage base, the per-check figure averages the job's checks this year; the year schedule shows each check."
       },
       {
         "id": "PAY-11",
@@ -401,7 +401,7 @@
         "authority": "IRC § 3102(f); Pub 15 (2026) § 9",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Averaged across checks rather than from the crossing check"
+        "gaps": "The per-check figure averages the job's checks this year rather than starting at the crossing check"
       },
       {
         "id": "PAY-13",
@@ -409,7 +409,7 @@
         "computes": "Take-home per check",
         "authority": "Arithmetic on PAY-01 to PAY-12",
         "status": "Arithmetic",
-        "tests": "3 test cases worked out by hand pass.",
+        "tests": "4 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -436,7 +436,7 @@
         "computes": "Bonus Social Security and Medicare (Additional Medicare past the threshold), on the wage-base room regular pay leaves",
         "authority": "IRC § 3121(a)(1), § 3102(f); Pub 15 (2026)",
         "status": "Verified",
-        "tests": "4 test cases worked out by hand pass.",
+        "tests": "5 test cases worked out by hand pass.",
         "gaps": "The bonus panel's estimate differs from its schedule row past the wage base"
       },
       {
@@ -2764,11 +2764,11 @@
       {
         "id": "HH-77",
         "section": "Household math",
-        "computes": "Contribution rates on Net Worth's yearly comparison: a year's contributions ÷ its gross income, the current year scaled to a full year when the page says so",
+        "computes": "Contribution rates on Net Worth's yearly comparison: a year's contributions ÷ its gross income over the same period, the current year's so far ÷ its pay so far (gross income × the share of the year's checks paid), in both views",
         "authority": "Arithmetic",
         "status": "Arithmetic",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "tests": "2 test cases worked out by hand pass.",
+        "gaps": "The current year's gross income is each job's full yearly pay, so a job that started this year overstates pay so far and the rate reads low. Money put in outside pay (an IRA lump sum) counts against pay so far, so early in the year a rate can read over 100%"
       }
     ],
     "notModelled": [
@@ -3425,7 +3425,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 588 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 590 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3434,13 +3434,13 @@
       "text": [
         "- 159 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 79 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 450 pass and 10 are known to fail today."
+        "- 80 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 453 pass and 10 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 124 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 123 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },
