@@ -35,7 +35,12 @@ export function householdPaySoFar(
     if (!income || income.salary + income.bonus === 0) continue;
     const job = jobs.find((j) => j.personId === person.id);
     if (!job?.payPeriod) return null;
-    total += jobPaySoFar({ ...job, payPeriod: job.payPeriod }, income, day);
+    const terms = {
+      salary: income.salary,
+      bonusGross: income.bonus,
+      earnings: [],
+    };
+    total += jobPaySoFar({ ...job, payPeriod: job.payPeriod }, terms, day);
   }
   return total;
 }

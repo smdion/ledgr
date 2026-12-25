@@ -21,7 +21,7 @@ export type PayJob = EndedJobCalendar &
   Pick<JobForPaycheckInput, "startDate" | "endDate">;
 type EndedJob = PayJob & { endDate: string };
 
-/** Its Salary Profile pay: base salary, this year's bonus and its other pay per check. */
+/** A job's Salary Profile pay: base salary, this year's bonus and its other pay per check. */
 export type EndedJobTerms = {
   salary: number;
   bonusGross: number;
@@ -75,28 +75,44 @@ export function endedJobChecks(job: EndedJob, bonusGross: number) {
   return jobChecksThrough(job, bonusGross, jobScheduleDates(job).endDate!);
 }
 
-/** A job's pay so far: salary × its checks paid through `day` ÷ its divisor, and its bonus once
- *  paid (`jobChecksThrough`). Salary and bonus are the year's, as the year's gross counts them. */
-export function jobPaySoFar(
-  job: PayJob,
-  pay: { salary: number; bonus: number },
-  day: PayCalendarDay,
-): number {
-  const {
-    checks,
-    salaryDivisor: divisor,
-    bonusPaid,
-  } = jobChecksThrough(job, pay.bonus, day);
-  return pay.salary * checkShare(checks, divisor) + (bonusPaid ? pay.bonus : 0);
+/** A job's pay on `checks` of its checks: salary × checks ÷ its divisor, its bonus when paid and
+ *  its other pay on them (yearOtherPay). `gross` adds the cash other pay (Total compensation,
+ *  gross income), `limitPay` the federal-taxable (IRC 219, 415(c) compensation). */
+export function payOnChecks(
+  terms: EndedJobTerms,
+  checks: number,
+  divisor: number,
+  bonusPaid: boolean,
+) {
+  const salary = terms.salary * checkShare(checks, divisor);
+  const bonus = bonusPaid ? terms.bonusGross : 0;
+  const other = yearOtherPay(terms.earnings, checks);
+  return {
+    salary,
+    bonus,
+    ...other,
+    gross: salary + bonus + other.otherCashPay,
+    limitPay: salary + bonus + other.otherFederalTaxable,
+  };
 }
 
-/** Its checks (`endedJobChecks`) and `wages`: salary × checks ÷ divisor, its bonus when paid,
- *  and its federal-taxable other pay on those checks (Paycheck's federal wages before pre-tax). */
+/** A job's pay so far (payOnChecks' `gross`): its checks paid through `day` and its bonus once
+ *  paid (`jobChecksThrough`). Salary, bonus and other pay are the year's, as its gross counts them. */
+export function jobPaySoFar(
+  job: PayJob,
+  terms: EndedJobTerms,
+  day: PayCalendarDay,
+): number {
+  const paid = jobChecksThrough(job, terms.bonusGross, day);
+  const { checks, salaryDivisor: divisor, bonusPaid } = paid;
+  return payOnChecks(terms, checks, divisor, bonusPaid).gross;
+}
+
+/** Its checks (`endedJobChecks`) and `wages`: its pay on them (payOnChecks' `limitPay`, Paycheck's
+ *  federal wages before pre-tax). */
 export function endedJobPay(job: EndedJob, terms: EndedJobTerms) {
   const paid = endedJobChecks(job, terms.bonusGross);
   const { checks, salaryDivisor: divisor, bonusPaid } = paid;
-  const { otherFederalTaxable } = yearOtherPay(terms.earnings, checks);
-  const bonus = bonusPaid ? terms.bonusGross : 0;
-  const salary = terms.salary * checkShare(checks, divisor);
-  return { ...paid, wages: salary + bonus + otherFederalTaxable };
+  const wages = payOnChecks(terms, checks, divisor, bonusPaid).limitPay;
+  return { ...paid, wages };
 }
