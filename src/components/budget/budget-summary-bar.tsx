@@ -38,7 +38,7 @@ type Props = {
     isWeighted: boolean;
     columnMonths: number[] | null;
     allColumnResults: ColumnResult[] | null | undefined;
-    payrollBreakdowns: (PayrollBreakdown | null)[];
+    payroll: PayrollBreakdown | null;
     sinkingFunds: SinkingFundLine[];
   };
   // Mutation errors (structural shape for FormError)
@@ -165,19 +165,14 @@ export function BudgetSummaryBar({
   const synced = apiSyncedProfile?.id === profileId ? apiSyncedProfile : null;
   const { profileName, activeProfileName, isViewingNonActive, onActivate } =
     profileDisplay;
-  const {
-    isWeighted,
-    columnMonths,
-    allColumnResults,
-    payrollBreakdowns,
-    sinkingFunds,
-  } = columnDisplay;
+  const { isWeighted, columnMonths, allColumnResults, payroll, sinkingFunds } =
+    columnDisplay;
   const totalSinking = computeTotalSinking(sinkingFunds);
   const activeResult = allColumnResults?.[activeColumn];
   const unallocated =
     activeResult && !isWeighted
       ? computeUnallocated(
-          payrollBreakdowns[activeColumn]?.netMonthly ?? 0,
+          payroll?.netMonthly ?? 0,
           activeResult.totalMonthly,
           totalSinking,
         )

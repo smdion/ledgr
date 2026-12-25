@@ -98,7 +98,7 @@ describe("BudgetSummaryBar", () => {
             isWeighted: false,
             columnMonths: null,
             allColumnResults: null,
-            payrollBreakdowns: [],
+            payroll: null,
             sinkingFunds: [],
           }}
           syncErrors={{ saveError: null, pullError: null, pushError: null }}
