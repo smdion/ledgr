@@ -6,6 +6,7 @@
  */
 import { useState, useMemo } from "react";
 import { useToday } from "@/lib/hooks/use-today";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { formatCurrency } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
 import type { ProjectionState } from "../projection-table-types";
@@ -17,6 +18,7 @@ import {
   BudgetOverrideForm,
 } from "./override-forms";
 import { type OverrideType, OVERRIDE_OPTIONS } from "./override-options";
+import { ADMIN_ONLY_OVERRIDES } from "./admin-only-overrides";
 import {
   pushAccumOverrideItems,
   pushDecumOverrideItems,
@@ -39,6 +41,7 @@ export function OverridesPanel({
   state,
   accumulationExpenseOverride: _accumulationExpenseOverride,
 }: OverridesPanelProps) {
+  const admin = isAdmin(useUser()); // salary and budget saves are admin-only
   const [showWizard, setShowWizard] = useState(false);
   const [wizardStep, setWizardStep] = useState<"year" | "type" | "fields">(
     "year",
@@ -72,11 +75,10 @@ export function OverridesPanel({
       type: string;
       summary: string;
       color: string;
-      onDelete: () => void;
+      onDelete?: () => void;
       onEdit?: () => void;
     }[] = [];
 
-    // Accumulation overrides
     pushAccumOverrideItems(
       state,
       items,
@@ -87,7 +89,6 @@ export function OverridesPanel({
       setShowWizard,
     );
 
-    // Decumulation overrides
     pushDecumOverrideItems(
       state,
       items,
@@ -98,7 +99,6 @@ export function OverridesPanel({
       setShowWizard,
     );
 
-    // Salary overrides
     for (const o of state.dbSalaryOverrides ?? []) {
       items.push({
         id: `salary-${o.id}`,
@@ -110,11 +110,12 @@ export function OverridesPanel({
             : "Salary",
         summary: `${formatCurrency(o.overrideSalary)}/yr${o.notes ? ` (${o.notes})` : ""}`,
         color: "blue",
-        onDelete: () => state.deleteSalaryOverride.mutate({ id: o.id }),
+        onDelete: admin
+          ? () => state.deleteSalaryOverride.mutate({ id: o.id })
+          : undefined,
       });
     }
 
-    // Budget overrides
     for (const o of state.dbBudgetOverrides ?? []) {
       items.push({
         id: `budget-${o.id}`,
@@ -123,12 +124,14 @@ export function OverridesPanel({
         type: "Budget",
         summary: `${formatCurrency(o.overrideMonthlyBudget * 12)}/yr (today's $)${o.notes ? ` (${o.notes})` : ""}`,
         color: "indigo",
-        onDelete: () => state.deleteBudgetOverride.mutate({ id: o.id }),
+        onDelete: admin
+          ? () => state.deleteBudgetOverride.mutate({ id: o.id })
+          : undefined,
       });
     }
 
     return items.sort((a, b) => a.year - b.year);
-  }, [state]);
+  }, [state, admin]);
 
   const totalCount = allOverrides.length;
 
@@ -307,17 +310,17 @@ export function OverridesPanel({
     }
   };
 
-  // Filter override options by phase
+  // The options for the year's phase that this viewer can save.
   const availableOptions = OVERRIDE_OPTIONS.filter(
     (opt) =>
-      opt.phase === "any" ||
-      (isPostRetirement && opt.phase === "post") ||
-      (!isPostRetirement && opt.phase === "pre"),
+      (admin || !ADMIN_ONLY_OVERRIDES.has(opt.key)) &&
+      (opt.phase === "any" ||
+        (isPostRetirement && opt.phase === "post") ||
+        (!isPostRetirement && opt.phase === "pre")),
   );
 
   return (
     <div className="space-y-3 rounded-lg border p-4">
-      {/* Header */}
       <OverridesHeader
         resetWizard={resetWizard}
         setShowWizard={setShowWizard}
@@ -326,10 +329,8 @@ export function OverridesPanel({
         totalCount={totalCount}
       />
 
-      {/* Wizard */}
       {showWizard && (
         <div className="bg-surface-sunken space-y-3 rounded-lg p-3">
-          {/* Step indicator */}
           <WizardProgress
             editingOverride={editingOverride}
             selectedYear={selectedYear}
@@ -367,7 +368,6 @@ export function OverridesPanel({
         </div>
       )}
 
-      {/* Saved overrides list */}
       <OverrideList allOverrides={allOverrides} />
 
       {totalCount === 0 && !showWizard && (

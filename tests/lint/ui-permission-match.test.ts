@@ -23,44 +23,6 @@ const IMPORT_LEVELS = 3;
 
 /** Real mismatches; a fix drops its line. */
 const MISMATCH_KNOWN: Record<string, string> = {
-  "src/app/(dashboard)/assets/assets-content.tsx assets.updateAsset":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/assets/assets-content.tsx assets.upsertOtherAsset":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/assets/assets-content.tsx assets.deleteOtherAsset":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/historical/historical-content.tsx historical.update":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/historical/historical-content.tsx historical.upsertNote":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/historical/historical-content.tsx historical.upsertSalary":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/house/home-improvements-card.tsx assets.addHomeImprovement":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/house/home-improvements-card.tsx assets.deleteHomeImprovement":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/house/home-improvements-card.tsx assets.updateHomeImprovement":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/house/property-taxes-card.tsx assets.upsertPropertyTax":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/house/property-taxes-card.tsx assets.deletePropertyTax":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx utilities.upsertReading":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx utilities.updateReading":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx utilities.deleteReading":
-    "admin save; the screen checks nothing",
-  "src/app/(dashboard)/networth/networth-content.tsx settings.appSettings.upsert":
-    "admin save; the screen checks nothing (cash, other assets, other liabilities)",
-  "src/components/net-worth/spreadsheet/spreadsheet-view.tsx settings.appSettings.upsert":
-    "admin save; the screen checks nothing (3-year salary average)",
-  "src/components/debts/what-if-section.tsx mortgage.mortgageWhatIfScenarios.create":
-    "admin save; the screen checks nothing",
-  "src/components/debts/what-if-section.tsx mortgage.mortgageWhatIfScenarios.update":
-    "admin save; the screen checks nothing",
-  "src/components/debts/what-if-section.tsx mortgage.mortgageWhatIfScenarios.delete":
-    "admin save; the screen checks nothing",
   "src/components/budget/use-budget-column-mutations.ts settings.appSettings.upsert":
     "the active column saves admin-only; the header click checks nothing",
   "src/components/profiles/contribution/account-row-types.ts contribution.accounts.setActive":
@@ -85,45 +47,14 @@ const MISMATCH_KNOWN: Record<string, string> = {
     "permission save; the screen checks nothing",
   "src/components/retirement-projection/use-projection-queries.ts retirement.projectionOverrides.clear":
     "permission save; the screen checks nothing",
-  "src/components/onboarding/onboarding-wizard.tsx people.create":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/onboarding-wizard.tsx jobs.create":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/onboarding-wizard.tsx salaryProfile.patchEntry":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/onboarding-wizard.tsx settings.completeOnboarding":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/onboarding-wizard.tsx settings.taxDataSync.setEnabled":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/onboarding-wizard.tsx sync.syncAll":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/wizard-navigation.ts people.create":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/wizard-navigation.ts jobs.create":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/wizard-navigation.ts salaryProfile.patchEntry":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/wizard-navigation.ts settings.taxDataSync.setEnabled":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/wizard-navigation.ts settings.completeOnboarding":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/wizard-saves.ts people.create":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/wizard-saves.ts jobs.create":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/wizard-saves.ts salaryProfile.patchEntry":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/wizard-saves.ts settings.taxDataSync.setEnabled":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/wizard-saves.ts settings.completeOnboarding":
-    "the setup wizard shows to non-admins",
-  "src/components/onboarding/wizard-saves.ts sync.syncAll":
-    "the setup wizard shows to non-admins",
 };
 
 /** `file`'s saves, each checked another way for `reason`. */
 const reviewed = (file: string, reason: string, saves: string[]) =>
   Object.fromEntries(saves.map((save) => [`${file} ${save}`, reason]));
+
+const WIZARD =
+  "the dashboard shows the setup wizard only to an admin, who holds every permission";
 
 /** Pairs whose gate is checked another way, each with its reason. */
 const REVIEWED_MATCHES: Record<string, string> = {
@@ -221,6 +152,17 @@ const REVIEWED_MATCHES: Record<string, string> = {
     "the tab returns early for a non-admin; an admin holds every permission",
     ["sync.syncAll"],
   ),
+  ...reviewed("src/components/onboarding/onboarding-wizard.tsx", WIZARD, [
+    "salaryProfile.patchEntry",
+    "sync.syncAll",
+  ]),
+  ...reviewed("src/components/onboarding/wizard-navigation.ts", WIZARD, [
+    "salaryProfile.patchEntry",
+  ]),
+  ...reviewed("src/components/onboarding/wizard-saves.ts", WIZARD, [
+    "salaryProfile.patchEntry",
+    "sync.syncAll",
+  ]),
 };
 
 /** The gate a procedure type stands for; null for an ungated one. */

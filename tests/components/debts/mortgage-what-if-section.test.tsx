@@ -18,6 +18,14 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 import { mutationCalls, resetTrpcMock } from "../trpc-mock";
 
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
+
 import { WhatIfSection } from "@/components/debts/what-if-section";
 import type {
   WhatIfResultRow,
@@ -64,7 +72,20 @@ const results: WhatIfResultRow[] = [
 
 describe("WhatIfSection smoke", () => {
   beforeEach(() => {
+    user.current = { name: "Alex", role: "admin", permissions: [] };
     resetTrpcMock();
+  });
+
+  it("shows a viewer the scenarios with no add, edit, delete or reorder", () => {
+    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    render(
+      <WhatIfSection whatIfResults={results} whatIfScenarios={scenarios} />,
+    );
+    expect(screen.getByText("+$200/mo")).toBeInTheDocument();
+    expect(screen.queryByText("+ Add scenario")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    expect(screen.queryByTitle("Move up")).toBeNull();
   });
 
   it("renders the results table with scenario rows", () => {

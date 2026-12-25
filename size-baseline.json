@@ -1,6 +1,6 @@
 {
   "files": {
-    "src/app/(dashboard)/assets/assets-content.tsx": 415,
+    "src/app/(dashboard)/assets/assets-content.tsx": 412,
     "src/app/(dashboard)/brokerage/brokerage-content.tsx": 131,
     "src/app/(dashboard)/brokerage/brokerage-figures.ts": 74,
     "src/app/(dashboard)/brokerage/brokerage-funding.tsx": 291,
@@ -453,7 +453,7 @@
   },
   "functions": {
     "src/app/(dashboard)/assets/assets-content.tsx": {
-      "AssetsContent": 367
+      "AssetsContent": 363
     },
     "src/app/(dashboard)/benchmarks/methodology/page.tsx": {
       "MethodologyPage": 200
@@ -482,7 +482,7 @@
     "src/app/(dashboard)/historical/historical-content.tsx": {
       "HistoricalContent": 175,
       "HistoricalTable": 536,
-      "HistoricalTable.map()": 310
+      "HistoricalTable.map()": 309
     },
     "src/app/(dashboard)/house/house-content.tsx": {
       "HouseContent": 228
@@ -494,7 +494,7 @@
       "MilestonesContent": 217
     },
     "src/app/(dashboard)/networth/networth-content.tsx": {
-      "NetWorthContent": 256
+      "NetWorthContent": 255
     },
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": {
       "PaycheckContent": 570,
@@ -516,7 +516,7 @@
       "ToolsContent": 443
     },
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": {
-      "UtilityCard": 330,
+      "UtilityCard": 329,
       "UtilityCard.map()": 186
     },
     "src/app/(dashboard)/versions/versions-content.tsx": {
@@ -596,7 +596,7 @@
       "RefinanceImpact": 169
     },
     "src/components/debts/what-if-section.tsx": {
-      "WhatIfSection": 276
+      "WhatIfSection": 255
     },
     "src/components/help/help-content.tsx": {
       "HelpContent": 231
@@ -638,7 +638,7 @@
       "ValidationContent": 394
     },
     "src/components/net-worth/assets-liabilities-cards.tsx": {
-      "AssetsLiabilitiesCards": 224
+      "AssetsLiabilitiesCards": 219
     },
     "src/components/net-worth/net-worth-compare.tsx": {
       "NetWorthCompare": 233
@@ -720,7 +720,7 @@
       "LumpSumForm": 155
     },
     "src/components/retirement-projection/overrides/overrides-panel.tsx": {
-      "OverridesPanel": 343,
+      "OverridesPanel": 341,
       "OverridesPanel.renderFields": 166
     },
     "src/components/retirement-projection/projection-chart.tsx": {

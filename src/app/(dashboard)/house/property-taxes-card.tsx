@@ -13,6 +13,7 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import { AddToggle } from "@/components/ui/add-toggle";
 import { DeleteRowButton } from "@/components/ui/delete-row-button";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useCardEdits } from "./use-card-edits";
 
 /** The card's form, edit row, lock and saves. The page calls it, so they outlast a reload of
@@ -24,9 +25,12 @@ export function usePropertyTaxEdits(
   const blank = { assessed: "", amount: "", note: "" };
   // A record's row is named by its year.
   const edits = useCardEdits({ year: thisYear, ...blank });
-  const [locked, toggleLocked] = useEditLock(
+  const [lockedByUser, toggleLocked] = useEditLock(
     EDIT_LOCK_KEYS.propertyTaxesEditLocked,
   );
+  // The saves are admin-only, so the card stays locked for anyone else.
+  const canEdit = isAdmin(useUser());
+  const locked = lockedByUser || !canEdit;
   const save = trpc.assets.upsertPropertyTax.useMutation({
     onSuccess: () => {
       invalidateAll();
@@ -38,7 +42,7 @@ export function usePropertyTaxEdits(
   const remove = trpc.assets.deletePropertyTax.useMutation({
     onSuccess: invalidateAll,
   });
-  return { ...edits, locked, toggleLocked, save, remove };
+  return { ...edits, canEdit, locked, toggleLocked, save, remove };
 }
 
 type Records = RouterOutputs["assets"]["listPropertyTaxes"];
@@ -53,10 +57,12 @@ export function PropertyTaxesCard({
     <Card
       title="Property Taxes"
       headerRight={
-        <span className="inline-flex items-center gap-2">
-          <EditLockToggle locked={locked} onToggle={toggleLocked} />
-          {!locked && <AddToggle adding={adding} setAdding={setAdding} />}
-        </span>
+        edits.canEdit && (
+          <span className="inline-flex items-center gap-2">
+            <EditLockToggle locked={locked} onToggle={toggleLocked} />
+            {!locked && <AddToggle adding={adding} setAdding={setAdding} />}
+          </span>
+        )
       }
     >
       {adding && (

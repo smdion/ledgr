@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -20,6 +21,7 @@ export function WhatIfSection({
   whatIfScenarios: WhatIfScenarioRow[];
 }) {
   const utils = trpc.useUtils();
+  const canEdit = isAdmin(useUser()); // every scenario save is admin-only
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [label, setLabel] = useState("");
@@ -148,10 +150,14 @@ export function WhatIfSection({
               <th className="text-muted px-4 py-2 text-right font-medium">
                 Months Saved
               </th>
-              <th className="text-muted w-16 px-2 py-2 text-center font-medium">
-                Order
-              </th>
-              <th className="text-muted w-20 py-2 pl-4 text-right font-medium" />
+              {canEdit && (
+                <>
+                  <th className="text-muted w-16 px-2 py-2 text-center font-medium">
+                    Order
+                  </th>
+                  <th className="text-muted w-20 py-2 pl-4 text-right font-medium" />
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -174,42 +180,16 @@ export function WhatIfSection({
                   <td className="px-4 py-2 text-right text-green-700">
                     {formatNumber(s.monthsSaved)}
                   </td>
-                  <td className="px-2 py-2 text-center">
-                    {scenarioRow &&
-                      renderReorderButtons(
-                        handleSwap,
-                        reorderMut,
-                        scenarioRow,
-                        whatIfScenarios,
-                      )}
-                  </td>
-                  <td className="py-2 pl-4 text-right">
-                    {scenarioRow && (
-                      <div className="flex justify-end gap-2">
-                        <TextAction
-                          tone="link"
-                          onClick={() => startEdit(scenarioRow)}
-                        >
-                          Edit
-                        </TextAction>
-                        <TextAction
-                          tone="danger"
-                          onClick={async () => {
-                            if (
-                              await confirm(
-                                `Delete scenario "${scenarioRow.label}"?`,
-                                "Delete scenario",
-                              )
-                            )
-                              deleteMut.mutate({ id: scenarioRow.id });
-                          }}
-                          title="Delete"
-                        >
-                          Delete
-                        </TextAction>
-                      </div>
-                    )}
-                  </td>
+                  {canEdit && (
+                    <ScenarioActionCells
+                      scenarioRow={scenarioRow}
+                      whatIfScenarios={whatIfScenarios}
+                      handleSwap={handleSwap}
+                      reorderMut={reorderMut}
+                      onEdit={startEdit}
+                      onDelete={(id) => deleteMut.mutate({ id })}
+                    />
+                  )}
                 </tr>
               );
             })}
@@ -267,7 +247,7 @@ export function WhatIfSection({
         </table>
       </div>
 
-      {!adding && editingId === null && (
+      {canEdit && !adding && editingId === null && (
         <TextAction
           tone="link"
           className="mt-3"
@@ -282,10 +262,65 @@ export function WhatIfSection({
 
       {whatIfResults.length === 0 && !adding && (
         <p className="text-faint mt-2 text-sm">
-          No scenarios configured. Add one above.
+          No scenarios configured.{canEdit && " Add one above."}
         </p>
       )}
     </Card>
+  );
+}
+
+/** A scenario row's Order and Edit/Delete cells, for a viewer who can save. */
+function ScenarioActionCells({
+  scenarioRow,
+  whatIfScenarios,
+  handleSwap,
+  reorderMut,
+  onEdit,
+  onDelete,
+}: {
+  scenarioRow: WhatIfScenarioRow | undefined;
+  whatIfScenarios: WhatIfScenarioRow[];
+  handleSwap: (indexA: number, indexB: number) => Promise<void>;
+  reorderMut: { isPending: boolean };
+  onEdit: (row: WhatIfScenarioRow) => void;
+  onDelete: (id: number) => void;
+}) {
+  return (
+    <>
+      <td className="px-2 py-2 text-center">
+        {scenarioRow &&
+          renderReorderButtons(
+            handleSwap,
+            reorderMut,
+            scenarioRow,
+            whatIfScenarios,
+          )}
+      </td>
+      <td className="py-2 pl-4 text-right">
+        {scenarioRow && (
+          <div className="flex justify-end gap-2">
+            <TextAction tone="link" onClick={() => onEdit(scenarioRow)}>
+              Edit
+            </TextAction>
+            <TextAction
+              tone="danger"
+              onClick={async () => {
+                if (
+                  await confirm(
+                    `Delete scenario "${scenarioRow.label}"?`,
+                    "Delete scenario",
+                  )
+                )
+                  onDelete(scenarioRow.id);
+              }}
+              title="Delete"
+            >
+              Delete
+            </TextAction>
+          </div>
+        )}
+      </td>
+    </>
   );
 }
 

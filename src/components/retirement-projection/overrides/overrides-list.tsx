@@ -57,70 +57,70 @@ export type OverrideListProps = {
     type: string;
     summary: string;
     color: string;
-    onDelete: () => void;
+    /** Absent where this viewer can't delete it. */
+    onDelete?: () => void;
     onEdit?: () => void;
   }[];
 };
 
 export function OverrideList({ allOverrides }: OverrideListProps) {
+  if (allOverrides.length === 0) return null;
   return (
-    <>
-      {allOverrides.length > 0 && (
-        <div className="space-y-1">
-          {allOverrides.map((item) => (
-            <div
-              key={item.id}
-              className={`flex items-center justify-between rounded px-3 py-1.5 text-xs ${
+    <div className="space-y-1">
+      {allOverrides.map((item) => (
+        <div
+          key={item.id}
+          className={`flex items-center justify-between rounded px-3 py-1.5 text-xs ${
+            item.color === "emerald"
+              ? "bg-emerald-50 text-emerald-800"
+              : item.color === "amber"
+                ? "bg-amber-50 text-amber-800"
+                : item.color === "blue"
+                  ? "bg-blue-50 text-blue-800"
+                  : "bg-indigo-50 text-indigo-800"
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="shrink-0 font-semibold">{item.year}</span>
+            <span
+              className={`text-micro shrink-0 rounded px-1.5 py-0.5 font-medium ${
                 item.color === "emerald"
-                  ? "bg-emerald-50 text-emerald-800"
+                  ? "bg-emerald-100 text-emerald-700"
                   : item.color === "amber"
-                    ? "bg-amber-50 text-amber-800"
+                    ? "bg-amber-100 text-amber-700"
                     : item.color === "blue"
-                      ? "bg-blue-50 text-blue-800"
-                      : "bg-indigo-50 text-indigo-800"
+                      ? "bg-blue-100 text-blue-700"
+                      : "bg-indigo-100 text-indigo-700"
               }`}
             >
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="shrink-0 font-semibold">{item.year}</span>
-                <span
-                  className={`text-micro shrink-0 rounded px-1.5 py-0.5 font-medium ${
-                    item.color === "emerald"
-                      ? "bg-emerald-100 text-emerald-700"
-                      : item.color === "amber"
-                        ? "bg-amber-100 text-amber-700"
-                        : item.color === "blue"
-                          ? "bg-blue-100 text-blue-700"
-                          : "bg-indigo-100 text-indigo-700"
-                  }`}
-                >
-                  {item.type}
-                </span>
-                <span className="truncate">{item.summary}</span>
-              </div>
-              <span className="ml-2 flex shrink-0 items-center gap-1">
-                {item.onEdit && (
-                  <button
-                    type="button"
-                    className="text-muted hover:text-primary"
-                    onClick={item.onEdit}
-                    aria-label="Edit"
-                  >
-                    &#9998;
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="text-muted hover:text-red-500"
-                  onClick={item.onDelete}
-                  aria-label="Delete"
-                >
-                  ×
-                </button>
-              </span>
-            </div>
-          ))}
+              {item.type}
+            </span>
+            <span className="truncate">{item.summary}</span>
+          </div>
+          <span className="ml-2 flex shrink-0 items-center gap-1">
+            {item.onEdit && (
+              <button
+                type="button"
+                className="text-muted hover:text-primary"
+                onClick={item.onEdit}
+                aria-label="Edit"
+              >
+                &#9998;
+              </button>
+            )}
+            {item.onDelete && (
+              <button
+                type="button"
+                className="text-muted hover:text-red-500"
+                onClick={item.onDelete}
+                aria-label="Delete"
+              >
+                ×
+              </button>
+            )}
+          </span>
         </div>
-      )}
-    </>
+      ))}
+    </div>
   );
 }

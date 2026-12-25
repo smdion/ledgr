@@ -13,7 +13,8 @@ type SpreadsheetControlsProps = {
   useMarketValue: boolean;
   onToggleMarketValue: () => void;
   useSalaryAverage: boolean;
-  onToggleSalaryAverage: () => void;
+  /** Absent for a viewer who can't save it: the checkbox shows its state, disabled. */
+  onToggleSalaryAverage?: () => void;
   showOutdated: boolean;
   onToggleShowOutdated: () => void;
 };
@@ -89,6 +90,7 @@ export function SpreadsheetControls({
             type="checkbox"
             checked={useSalaryAverage}
             onChange={onToggleSalaryAverage}
+            disabled={!onToggleSalaryAverage}
             className="border-default rounded"
           />
           <span className="text-muted whitespace-nowrap">

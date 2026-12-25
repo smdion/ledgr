@@ -6,6 +6,7 @@ import { useState, useMemo, useCallback } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { WarningBox } from "@/components/ui/warning-lines";
 import { formatDate } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
@@ -41,6 +42,7 @@ import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 
 export function NetWorthContent() {
   const utils = trpc.useUtils();
+  const canEdit = isAdmin(useUser()); // the typed-figure save is admin-only
   const targeting = useYearEndTargetingInput();
   const summary = trpc.netWorth.computeSummary.useQuery(targeting);
   const { data } = summary;
@@ -208,7 +210,6 @@ export function NetWorthContent() {
         />
       ) : (
         <>
-          {/* Net Worth Over Time */}
           <CardBoundary title="Net Worth Charts">
             {/* Chart X-axis toggle */}
             <div className="mb-2 flex justify-end">
@@ -262,10 +263,9 @@ export function NetWorthContent() {
             displayNetWorth={displayNetWorth}
             byTaxType={byTaxType}
             useMarketValue={useMarketValue}
-            handleSettingUpdate={handleSettingUpdate}
+            handleSettingUpdate={canEdit ? handleSettingUpdate : undefined}
           />
 
-          {/* YoY History Table */}
           <CardBoundary title="Year-over-Year History">
             {displayHistory && displayHistory.length > 1 && (
               <YoYTable history={displayHistory} hasHouse={hasHouse} />
