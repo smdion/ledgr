@@ -218,7 +218,7 @@
     "src/components/savings/transactions/filters.tsx": 207,
     "src/components/savings/transactions/row.tsx": 582,
     "src/components/savings/use-goal-status.ts": 19,
-    "src/components/settings/general.tsx": 360,
+    "src/components/settings/general.tsx": 350,
     "src/components/settings/integrations-simplefin.tsx": 435,
     "src/components/settings/integrations.tsx": 667,
     "src/components/settings/integrations/budget-section.tsx": 677,
@@ -839,7 +839,7 @@
       "FplByHouseholdSettings": 169
     },
     "src/components/settings/general.tsx": {
-      "LivingCostMappingEditor": 232
+      "LivingCostMappingEditor": 225
     },
     "src/components/settings/integrations-preview-panel.tsx": {
       "PreviewPanel": 223
@@ -865,9 +865,6 @@
     },
     "src/components/settings/integrations/savings-section.tsx": {
       "SavingsSection": 240
-    },
-    "src/components/settings/rbac-groups.tsx": {
-      "RbacGroupsSettings": 160
     },
     "src/components/settings/tax-brackets.tsx": {
       "TaxBracketsSettings": 292

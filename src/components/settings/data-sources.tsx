@@ -111,7 +111,7 @@ export function DataSourcesSettings() {
   };
 
   return (
-    <Card title="Data Sources">
+    <Card title="Data Sources" titleAs="h2">
       <p className="text-muted mb-3 text-xs">
         Where Ledgr&apos;s data comes from. A source needs attention only when
         it&apos;s late for its own rhythm or its last sync failed.

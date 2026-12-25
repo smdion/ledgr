@@ -1,7 +1,7 @@
 "use client";
 
-/** The tax-data editors' empty-year panel (copy a year forward, then add it)
- *  and their delete-year confirmation bar. */
+/** The tax-data editors' empty-year panel (copy a year forward, then add it),
+ *  the Tax Data tab's new-year form and the delete-year confirmation bar. */
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
@@ -66,7 +66,7 @@ export function AddYearPanel({
   );
 }
 
-/** The shared "+ Year" form: a year to add, copied from the latest figures. */
+/** The Tax Data tab's "+ Year" form: a year to add, copied from the latest figures. */
 export function NewYearForm({
   year,
   onYearChange,

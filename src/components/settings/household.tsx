@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { trpc } from "@/lib/trpc";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { SK_HOUSEHOLD_TIMEZONE } from "@/lib/constants/settings-keys";
+import { Card } from "@/components/ui/card";
 
 export function HouseholdSettings() {
   const router = useRouter();
@@ -25,13 +26,13 @@ export function HouseholdSettings() {
   const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   return (
-    <div>
-      <h3 className="text-primary mb-1 text-sm font-semibold">Household</h3>
-      <p className="text-muted mb-3 text-xs">
-        Settings that apply to everyone using this Ledgr.
-      </p>
-      <div className="divide-subtle divide-y rounded-lg border">
-        <div className="flex items-center justify-between gap-4 px-3 py-3">
+    <Card
+      title="Household"
+      titleAs="h2"
+      subtitle="Settings that apply to everyone using this Ledgr."
+    >
+      <div className="divide-subtle divide-y">
+        <div className="flex items-center justify-between gap-4 py-3">
           <div>
             <div className="text-primary text-sm font-medium">Time zone</div>
             <div className="text-muted mt-0.5 text-xs">
@@ -57,6 +58,6 @@ export function HouseholdSettings() {
           </select>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
