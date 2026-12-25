@@ -12,11 +12,11 @@
     "src/app/(dashboard)/budget/budget-content.tsx": 408,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 379,
-    "src/app/(dashboard)/expenses/expenses-content.tsx": 732,
+    "src/app/(dashboard)/expenses/expenses-content.tsx": 728,
     "src/app/(dashboard)/historical/historical-content.tsx": 861,
     "src/app/(dashboard)/house/house-content.tsx": 254,
     "src/app/(dashboard)/networth/networth-content.tsx": 297,
-    "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
+    "src/app/(dashboard)/paycheck/paycheck-content.tsx": 612,
     "src/app/(dashboard)/performance/performance-content.tsx": 401,
     "src/app/(dashboard)/portfolio/portfolio-content.tsx": 155,
     "src/app/(dashboard)/portfolio/portfolio-panels.tsx": 87,
@@ -85,7 +85,7 @@
     "src/components/onboarding/wizard-navigation.ts": 120,
     "src/components/onboarding/wizard-saves.ts": 144,
     "src/components/onboarding/wizard-state.ts": 32,
-    "src/components/paycheck/person-paycheck.tsx": 438,
+    "src/components/paycheck/person-paycheck.tsx": 428,
     "src/components/performance/update-performance-form.tsx": 847,
     "src/components/performance/year-row.tsx": 713,
     "src/components/portfolio/account-live-data.tsx": 343,
@@ -477,7 +477,7 @@
       "DataBrowserContent": 250
     },
     "src/app/(dashboard)/expenses/expenses-content.tsx": {
-      "ExpensesContent": 502
+      "ExpensesContent": 488
     },
     "src/app/(dashboard)/historical/historical-content.tsx": {
       "HistoricalContent": 175,
@@ -497,8 +497,8 @@
       "NetWorthContent": 256
     },
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": {
-      "PaycheckContent": 574,
-      "PaycheckContent.map()": 308
+      "PaycheckContent": 570,
+      "PaycheckContent.map()": 304
     },
     "src/app/(dashboard)/performance/performance-content.tsx": {
       "PerformanceContent": 357
@@ -657,16 +657,16 @@
       "SpreadsheetYearOverYearTable.map()": 181
     },
     "src/components/paycheck/other-pay-section.tsx": {
-      "OtherPaySection": 209
+      "OtherPaySection": 192
     },
     "src/components/paycheck/pay-stub.tsx": {
       "PayStub": 191
     },
     "src/components/paycheck/paystub-check.tsx": {
-      "PaystubCheck": 195
+      "PaystubCheck": 185
     },
     "src/components/paycheck/person-paycheck.tsx": {
-      "PersonPaycheck": 346
+      "PersonPaycheck": 338
     },
     "src/components/performance/account-notes-dialog.tsx": {
       "AccountNotesDialog": 195

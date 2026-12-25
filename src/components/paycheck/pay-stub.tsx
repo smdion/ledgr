@@ -4,6 +4,8 @@ import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
 import { PAY_STUB_TIPS } from "@/lib/config/display-labels/pay-help";
 import { FieldRow } from "@/components/ui/field-row";
+import { TextAction } from "@/components/ui/text-action";
+import { confirm } from "@/components/ui/confirm-dialog";
 import { SectionHeader } from "./section-header";
 import { ActionSlot, DeductionRow, splitLineLabel } from "./deduction-row";
 import type {
@@ -48,16 +50,17 @@ function GroupTitle({
         <HelpTip text={help} />
       </p>
       {onAdd && (
-        <button
-          onClick={onAdd}
-          className="text-caption text-blue-600 hover:underline dark:text-blue-400"
-          title={addLabel}
-        >
+        <TextAction tone="link" onClick={onAdd} aria-label={addLabel}>
           + Add
-        </button>
+        </TextAction>
       )}
     </div>
   );
+}
+
+/** Asks before a deduction line is removed. */
+async function confirmRemove(remove: () => void) {
+  if (await confirm("Remove this deduction?", "Remove deduction")) remove();
 }
 
 export function PayStub({
@@ -129,7 +132,7 @@ export function PayStub({
           onCreateDeduction={onCreateDeduction}
           onDelete={
             row.type === "real" && row.raw && onDeleteDeduction
-              ? () => onDeleteDeduction(row.raw!.id)
+              ? () => confirmRemove(() => onDeleteDeduction(row.raw!.id))
               : undefined
           }
           readOnly={readOnly}
@@ -242,7 +245,7 @@ export function PayStub({
               </span>
             }
           >
-            <Amount className="text-base font-semibold text-green-700 dark:text-green-400">
+            <Amount className="text-base font-semibold text-green-700">
               {formatCurrency(paycheck.netPay)}
             </Amount>
           </FieldRow>

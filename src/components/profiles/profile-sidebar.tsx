@@ -120,7 +120,8 @@ export function ProfileListRow({
               <TextAction
                 tone="danger"
                 onClick={onDelete}
-                ariaLabel={`Delete ${name}`}
+                aria-label={`Delete ${name}`}
+                title={`Delete ${name}`}
               >
                 ×
               </TextAction>
