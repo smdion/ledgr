@@ -85,7 +85,7 @@ export function HelpTip({
         }}
       >
         <span
-          className="bg-surface-strong text-muted text-caption ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full font-bold"
+          className="bg-surface-strong text-muted text-caption tap-area relative ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full font-bold"
           ref={ref}
           aria-label={label}
           {...(nested ? { onClick: toggle } : asButton(toggle))}

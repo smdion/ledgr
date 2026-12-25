@@ -5,6 +5,10 @@ import { formatCurrency } from "@/lib/utils/format";
 import { BudgetItemRow } from "./budget-item-row";
 import { AddItemForm } from "./add-item-form";
 import type { RawItem } from "./types";
+import {
+  TABLE_FIXED_CELL,
+  TABLE_FIXED_NAME,
+} from "@/components/ui/table-frame";
 
 type BudgetCategoryRowProps = {
   categoryName: string;
@@ -87,12 +91,7 @@ export function BudgetCategoryRow({
       {/* Category header row */}
       <tr className="bg-surface-elevated border-b">
         <td
-          className="text-primary bg-surface-elevated sticky left-0 z-10 overflow-hidden py-1.5 pr-3 font-semibold"
-          style={
-            nameColWidth
-              ? { width: nameColWidth, maxWidth: nameColWidth }
-              : { maxWidth: "12rem" }
-          }
+          className={`text-primary bg-surface-elevated sticky left-0 z-10 overflow-hidden py-1.5 pr-3 font-semibold ${nameColWidth ? "md:w-(--name-col) md:max-w-(--name-col)" : "md:max-w-[12rem]"} ${TABLE_FIXED_CELL}`}
         >
           <span className="flex min-w-0 flex-wrap items-center gap-2">
             {canEdit && !amountsOnly ? (
@@ -125,7 +124,7 @@ export function BudgetCategoryRow({
               />
             )}
             <span
-              className="max-w-[10rem] flex-shrink-0 truncate"
+              className={`flex-shrink-0 max-md:min-w-0 max-md:basis-[calc(100%-1.25rem)] md:max-w-[10rem] md:truncate ${TABLE_FIXED_NAME}`}
               title={categoryName}
             >
               {categoryName}
