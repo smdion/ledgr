@@ -9,10 +9,14 @@ import type {
   BudgetSummaryRowId,
 } from "@/lib/pure/budget/summary-rows.types";
 import {
+  OVER_WARNING_COLOUR,
+  SUMMARY_LOOK,
   SummaryRowName,
+  lineColour,
   lineName,
   monthsNote,
   overWarning,
+  signColour,
   summaryFigure,
 } from "./budget-summary-looks";
 
@@ -27,12 +31,6 @@ type SummaryCard = {
   note: string | null;
   column: number | null;
 };
-
-/** The rows that carry a card: take-home pay and savings. */
-const KEY_ROWS: ReadonlySet<BudgetSummaryRowId> = new Set([
-  "takeHome",
-  "savings",
-]);
 
 function cardsOf(
   cols: string[],
@@ -76,10 +74,11 @@ function CardRow({
 }) {
   const value = card.pick(row);
   const over = card.over(row);
+  const look = SUMMARY_LOOK[row.id];
   return (
     <div className="border-subtle border-t first:border-t-0">
       <div
-        className={`flex items-baseline justify-between gap-3 py-1.5 text-sm tabular-nums ${KEY_ROWS.has(row.id) ? "text-primary font-semibold" : "text-secondary"}`}
+        className={`flex items-baseline justify-between gap-3 py-1.5 text-sm tabular-nums ${look.bold ? "text-primary font-semibold" : "text-secondary"}`}
       >
         <SummaryRowName
           row={row}
@@ -89,9 +88,15 @@ function CardRow({
           onToggle={onToggle}
         />
         <span className="text-right">
-          {value !== null && summaryFigure(row.id, value)}
+          {value !== null && (
+            <span className={look.signed ? signColour(value) : ""}>
+              {summaryFigure(row.id, value)}
+            </span>
+          )}
           {over !== null && (
-            <span className="text-micro block font-normal text-red-600">
+            <span
+              className={`text-micro block font-normal ${OVER_WARNING_COLOUR}`}
+            >
               {overWarning(over, card.column !== null)}
             </span>
           )}
@@ -106,9 +111,11 @@ function CardRow({
               className="text-caption text-faint flex justify-between gap-3 py-0.5 pl-6 tabular-nums"
             >
               <span>{lineName(line.label)}</span>
-              <span>
-                {lineValue !== null && summaryFigure(row.id, lineValue)}
-              </span>
+              {lineValue !== null && (
+                <span className={lineColour(row, line.label, lineValue)}>
+                  {summaryFigure(row.id, lineValue)}
+                </span>
+              )}
             </div>
           );
         })}

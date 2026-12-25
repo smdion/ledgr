@@ -1,5 +1,7 @@
 /** How each Budget summary row looks and is named. */
+import type { ComponentProps } from "react";
 import { formatCurrency } from "@/lib/utils/format";
+import { STATUS_COLORS, gainLossTextColor } from "@/lib/utils/colors";
 import { HelpTip } from "@/components/ui/help-tip";
 import { StatusDot } from "@/components/ui/badge";
 import {
@@ -29,14 +31,12 @@ type RowLook = {
   line: string;
   /** The figures are money going out, shown with a minus. */
   minus: boolean;
-  /** The mark a row shows when it doesn't open. */
-  mark:
-    | "green-dot"
-    | "green-status"
-    | "blue-status"
-    | "purple-dot"
-    | "emerald-dot"
-    | null;
+  /** The dot a row shows when it doesn't open. */
+  mark: ComponentProps<typeof StatusDot>["color"] | null;
+  /** A phone card shows the row in bold. */
+  bold: boolean;
+  /** The figures colour by sign. */
+  signed: boolean;
 };
 
 const TAX_LOOK = {
@@ -47,6 +47,8 @@ const TAX_LOOK = {
   line: "text-red-500",
   minus: true,
   mark: null,
+  bold: false,
+  signed: false,
 } as const;
 
 export const SUMMARY_LOOK: Record<BudgetSummaryRowId, RowLook> = {
@@ -57,7 +59,9 @@ export const SUMMARY_LOOK: Record<BudgetSummaryRowId, RowLook> = {
     blended: "text-green-800",
     line: "text-green-700",
     minus: false,
-    mark: "green-dot",
+    mark: "green",
+    bold: false,
+    signed: false,
   },
   taxes: TAX_LOOK,
   preTax: TAX_LOOK,
@@ -69,7 +73,9 @@ export const SUMMARY_LOOK: Record<BudgetSummaryRowId, RowLook> = {
     blended: "text-green-700",
     line: "text-green-600",
     minus: false,
-    mark: "green-status",
+    mark: "green",
+    bold: true,
+    signed: false,
   },
   essential: {
     row: "border-subtle border-b",
@@ -78,7 +84,9 @@ export const SUMMARY_LOOK: Record<BudgetSummaryRowId, RowLook> = {
     blended: "text-blue-600",
     line: "",
     minus: true,
-    mark: "blue-status",
+    mark: "blue",
+    bold: false,
+    signed: false,
   },
   discretionary: {
     row: "border-subtle border-b",
@@ -87,7 +95,9 @@ export const SUMMARY_LOOK: Record<BudgetSummaryRowId, RowLook> = {
     blended: "text-purple-700",
     line: "",
     minus: true,
-    mark: "purple-dot",
+    mark: "purple",
+    bold: false,
+    signed: false,
   },
   savings: {
     row: "font-bold",
@@ -96,24 +106,29 @@ export const SUMMARY_LOOK: Record<BudgetSummaryRowId, RowLook> = {
     blended: "",
     line: "",
     minus: false,
-    mark: "emerald-dot",
+    mark: "green",
+    bold: true,
+    signed: true,
   },
 };
 
-/** Savings and the unallocated rest colour by sign. */
-export function savingsColour(value: number, line: boolean): string {
-  if (line) return value >= 0 ? "text-emerald-600" : "text-red-500";
-  return value >= 0 ? "text-emerald-700" : "text-red-600";
+/** The over-savings warning's colour. */
+export const OVER_WARNING_COLOUR = STATUS_COLORS.red.text;
+
+/** Savings and the unallocated rest colour by sign; $0 reads as fine. */
+export function signColour(value: number): string {
+  return gainLossTextColor(value, "good");
 }
 
-/** A breakdown line's figure colour. */
+/** A breakdown line's figure colour: a sinking fund in amber, the
+ *  unallocated rest by its sign, the rest in the row's line colour. */
 export function lineColour(
   row: BudgetSummaryRow,
   label: BudgetSummaryLineLabel,
   value: number,
 ): string {
-  if (label.kind === "fund") return "text-amber-500";
-  if (label.kind === "unallocated") return savingsColour(value, true);
+  if (label.kind === "fund") return STATUS_COLORS.amber.text;
+  if (label.kind === "unallocated") return signColour(value);
   return SUMMARY_LOOK[row.id].line;
 }
 
@@ -137,25 +152,6 @@ export function lineName(label: BudgetSummaryLineLabel): string {
   if (label.kind === "tax") return BUDGET_SUMMARY_TAX_NAMES[label.part];
   if (label.kind === "unallocated") return BUDGET_SUMMARY_UNALLOCATED_NAME;
   return label.name;
-}
-
-function RowMark({ mark }: { mark: RowLook["mark"] }) {
-  switch (mark) {
-    case "green-dot":
-      return <span className="h-2 w-2 rounded-full bg-green-600" />;
-    case "green-status":
-      return <StatusDot color="green" />;
-    case "blue-status":
-      return <StatusDot color="blue" className="flex-shrink-0" />;
-    case "purple-dot":
-      return (
-        <span className="h-2 w-2 flex-shrink-0 rounded-full bg-purple-400" />
-      );
-    case "emerald-dot":
-      return <span className="h-2 w-2 rounded-full bg-emerald-500" />;
-    case null:
-      return null;
-  }
 }
 
 const ROW_TIPS: Partial<Record<BudgetSummaryRowId, string>> =
@@ -183,12 +179,13 @@ export function SummaryRowName({
   onToggle?: () => void;
 }) {
   const tip = rowTip(row.id, budgetNote);
+  const mark = SUMMARY_LOOK[row.id].mark;
   return (
     <span className="flex items-center gap-1.5">
       {row.lines.length > 0 ? (
         <RowToggle open={open} row={row.id} onToggle={onToggle} />
       ) : (
-        <RowMark mark={SUMMARY_LOOK[row.id].mark} />
+        mark && <StatusDot color={mark} />
       )}
       {BUDGET_SUMMARY_ROW_NAMES[row.id]}
       {row.id === "savings" && savingsProfileName && (

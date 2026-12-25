@@ -11,6 +11,7 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { BudgetSummary } from "@/components/budget/budget-summary";
 import type { PayrollBreakdown } from "@/components/budget/types";
+import { gainLossTextColor } from "@/lib/utils/colors";
 import { pressKey } from "./keyboard";
 
 const payroll: PayrollBreakdown = {
@@ -34,7 +35,11 @@ const payroll: PayrollBreakdown = {
 
 function mount(
   onSetActiveColumn = vi.fn(),
-  options: { columnMonths?: number[] | null; sinking?: number } = {},
+  options: {
+    columnMonths?: number[] | null;
+    sinking?: number;
+    leanSpending?: number;
+  } = {},
 ) {
   render(
     <TooltipProvider>
@@ -48,7 +53,11 @@ function mount(
             essentialTotal: 3900,
             discretionaryTotal: 1300,
           },
-          { totalMonthly: 4100, essentialTotal: 3600, discretionaryTotal: 500 },
+          {
+            totalMonthly: options.leanSpending ?? 4100,
+            essentialTotal: 3600,
+            discretionaryTotal: (options.leanSpending ?? 4100) - 3600,
+          },
         ]}
         payrollBreakdowns={[payroll, payroll]}
         columnMonths={options.columnMonths ?? null}
@@ -208,6 +217,27 @@ describe("BudgetSummary", () => {
     expect(within(standard).getByText("$1,161.50")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Set active Lean" }));
     expect(onSetActiveColumn).toHaveBeenCalledWith(1);
+  });
+
+  it("colours savings by its sign in the table and on the cards", () => {
+    mount(vi.fn(), { leanSpending: 7000 });
+    const loss = `.${gainLossTextColor(-1)}`;
+    const lean = screen
+      .getAllByRole("heading", { level: 3 })[1]!
+      .closest<HTMLElement>("div.rounded-lg")!;
+    expect(
+      within(lean)
+        .getByText(/^.\$638\.50$/)
+        .closest(loss),
+    ).not.toBeNull();
+    const savings = within(screen.getByRole("table"))
+      .getAllByRole("row")
+      .find((tr) =>
+        tr.querySelector("td")?.textContent?.startsWith("Savings"),
+      )!;
+    expect(savings.querySelectorAll("td")[2]!.matches(loss)).toBe(true);
+    for (const figure of screen.getAllByText("$1,161.50"))
+      expect(figure.closest(`.${gainLossTextColor(1)}`)).not.toBeNull();
   });
 
   it("opens a row in every card from one card's toggle", () => {

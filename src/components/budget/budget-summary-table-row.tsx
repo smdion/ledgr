@@ -1,12 +1,13 @@
 /** One Budget summary table row and, when open, its breakdown lines. */
 import type { BudgetSummaryRow } from "@/lib/pure/budget/summary-rows.types";
 import {
+  OVER_WARNING_COLOUR,
   SUMMARY_LOOK,
   SummaryRowName,
   lineColour,
   lineName,
   overWarning,
-  savingsColour,
+  signColour,
   summaryFigure,
 } from "./budget-summary-looks";
 
@@ -17,8 +18,9 @@ const BLENDED_LINE_CELL = `${LINE_CELL} bg-surface-sunken/60`;
 
 /** A figure cell's colour: Savings by its sign, the rest by the row. */
 function figureColour(row: BudgetSummaryRow, value: number, blended: boolean) {
-  if (row.id === "savings") return savingsColour(value, false);
-  return blended ? SUMMARY_LOOK[row.id].blended : "";
+  const look = SUMMARY_LOOK[row.id];
+  if (look.signed) return signColour(value);
+  return blended ? look.blended : "";
 }
 
 export function SummaryTableRow({
@@ -61,7 +63,9 @@ export function SummaryTableRow({
             >
               {summaryFigure(row.id, value)}
               {over !== null && (
-                <div className="text-micro mt-0.5 leading-tight text-red-500">
+                <div
+                  className={`text-micro mt-0.5 leading-tight ${OVER_WARNING_COLOUR}`}
+                >
                   {overWarning(over, true)}
                 </div>
               )}
@@ -74,7 +78,9 @@ export function SummaryTableRow({
           >
             {summaryFigure(row.id, row.blended)}
             {row.over?.blended != null && (
-              <div className="text-micro mt-0.5 leading-tight font-normal text-red-500">
+              <div
+                className={`text-micro mt-0.5 leading-tight font-normal ${OVER_WARNING_COLOUR}`}
+              >
                 {overWarning(row.over.blended, false)}
               </div>
             )}
