@@ -70,8 +70,8 @@ describe("calculateXxx", () => {
 
 **Rules:**
 
-- `asOfDate` must always be a fixed date — never `new Date()` without a fixed value
-- Assert specific numeric outputs — `toBe(23000)` not `toBeTruthy()`
+- `asOfDate` must always be a fixed date — never `new Date()` without a fixed value, which fails at year boundaries
+- Assert specific numeric outputs — `toBe(23000)` not `toBeTruthy()` or `toBeDefined()`
 - One behavior per test — split multiple assertions into multiple `it()` blocks if they test different things
 - Derive the expected figure by hand from the rule or source and write the arithmetic beside it; never paste the function's current output as the expected value
 - Invented households only (`tests/pure/fixtures.ts`, `tests/fixtures/`), never a real household's figures
@@ -208,11 +208,8 @@ Never write a test that passes against broken code. If you write a test and it's
 
 ## Step 5 — What makes a test bad
 
-- Asserts `toBeTruthy()` or `toBeDefined()` for a financial value — this catches nothing
-- Uses `new Date()` without a fixed date — test will fail at year boundaries
+- Breaks a rule of Step 3
 - Mocks the DB in a router test — the whole point of router tests is the real DB path
-- Tests implementation instead of behavior (`expect(component.state.isOpen).toBe(true)` vs `expect(screen.getByRole('dialog')).toBeInTheDocument()`)
-- Uses `toMatchInlineSnapshot()` for financial output — reviewers auto-approve `-u` updates
 - Tests only the happy path for a function with documented edge cases
 
 ---
