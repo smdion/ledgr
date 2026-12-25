@@ -11,6 +11,15 @@ Household budget
 ACTIVE
 duplicate
 $43,800.00/yr1 column
+Standard
+Active
+Gross Income$6,000.00
+Taxes−$824.84
+Pre-Tax Deductions?−$540.00
+Take-Home Pay?$4,635.16
+Essential?−$3,400.00
+Discretionary?−$250.00
+Savings(Household budget)?$985.16
 Standard●
 Gross Income
 $6,000.00

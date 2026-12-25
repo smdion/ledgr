@@ -173,7 +173,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 : "Nest Egg at Retirement"
           }
         >
-          <div className="text-primary text-xl font-bold tabular-nums">
+          <div className="text-primary text-lg font-bold tabular-nums sm:text-xl">
             {formatCurrency(
               nestEggDisplay.kind === "simulated"
                 ? nestEggDisplay.median
@@ -200,7 +200,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         </KpiCard>
 
         <KpiCard label="End Balance">
-          <div className="text-primary text-xl font-bold tabular-nums">
+          <div className="text-primary text-lg font-bold tabular-nums sm:text-xl">
             {formatCurrency(
               endDisplay.kind === "simulated"
                 ? endDisplay.median
@@ -247,7 +247,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
               : "Nest Egg at Retirement"
         }
       >
-        <div className="text-primary text-xl font-bold tabular-nums">
+        <div className="text-primary text-lg font-bold tabular-nums sm:text-xl">
           {formatCurrency(nestEggDisplay.baseline)}
         </div>
         <div
@@ -261,7 +261,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
       <KpiCard
         label={isPersonFiltered ? `${personFilterName}'s Peak` : "Peak Balance"}
       >
-        <div className="text-primary text-xl font-bold tabular-nums">
+        <div className="text-primary text-lg font-bold tabular-nums sm:text-xl">
           {formatCurrency(peakBalance)}
         </div>
         <div className="text-caption text-faint mt-1">

@@ -83,6 +83,7 @@ export function DebtsCard() {
   const today = calendarDateOf(useToday());
   const [draft, setDraft] = useState<Draft>(() => blank(today));
   const [showPaid, setShowPaid] = useState(false);
+  const after = { onSuccess: () => setEditing(null) };
   const set = (k: keyof Draft) => (v: string) =>
     setDraft((d) => ({ ...d, [k]: v }));
   const open = debts?.filter((d) => d.open) ?? [];
@@ -113,7 +114,6 @@ export function DebtsCard() {
       paidOffDate: draft.paidOffDate || null,
       notes: draft.notes.trim() || null,
     };
-    const after = { onSuccess: () => setEditing(null) };
     if (editing === "new") create.mutate(fields, after);
     else if (editing !== null) update.mutate({ id: editing, ...fields }, after);
   };
@@ -245,10 +245,7 @@ export function DebtsCard() {
                   "Delete debt",
                 )
               )
-                remove.mutate(
-                  { id: editing },
-                  { onSuccess: () => setEditing(null) },
-                );
+                remove.mutate({ id: editing }, after);
             }}
           >
             Delete
@@ -364,6 +361,7 @@ export function DebtsCard() {
                             await confirm(
                               `Mark ${d.name} paid off today?`,
                               "Mark paid off",
+                              "primary",
                             )
                           )
                             markPaidOff.mutate({ id: d.id, date: today });

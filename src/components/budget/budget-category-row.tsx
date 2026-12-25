@@ -2,6 +2,8 @@
 
 import React from "react";
 import { formatCurrency } from "@/lib/utils/format";
+import { IconButton } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import { BudgetItemRow } from "./budget-item-row";
 import { AddItemForm } from "./add-item-form";
 import type { RawItem } from "./types";
@@ -131,23 +133,24 @@ export function BudgetCategoryRow({
             </span>
             {canEdit && !amountsOnly && editMode && (
               <>
-                <button
+                <IconButton
+                  size="xs"
                   onClick={() => onReorderCategory(categoryName, "up")}
                   disabled={isFirstCategory}
-                  className="text-faint hover:text-secondary disabled:cursor-not-allowed disabled:opacity-30"
-                  title="Move category up"
+                  aria-label="Move category up"
                 >
                   ↑
-                </button>
-                <button
+                </IconButton>
+                <IconButton
+                  size="xs"
                   onClick={() => onReorderCategory(categoryName, "down")}
                   disabled={isLastCategory}
-                  className="text-faint hover:text-secondary disabled:cursor-not-allowed disabled:opacity-30"
-                  title="Move category down"
+                  aria-label="Move category down"
                 >
                   ↓
-                </button>
-                <button
+                </IconButton>
+                <TextAction
+                  tone="link"
                   onClick={() => {
                     onSetAddingItemToCategory(
                       addingItemToCategory === categoryName
@@ -155,11 +158,10 @@ export function BudgetCategoryRow({
                         : categoryName,
                     );
                   }}
-                  className="text-caption font-medium text-blue-500 hover:text-blue-700"
                   title={`Add item to ${categoryName}`}
                 >
                   + item
-                </button>
+                </TextAction>
               </>
             )}
           </span>

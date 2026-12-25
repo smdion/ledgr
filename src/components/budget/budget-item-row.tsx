@@ -4,6 +4,8 @@ import { useState, type SyntheticEvent } from "react";
 import { formatCurrency } from "@/lib/utils/format";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { asButton } from "@/components/ui/as-button";
+import { IconButton } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import {
   TABLE_FIXED_CELL,
   TABLE_FIXED_NAME,
@@ -171,22 +173,22 @@ export function BudgetItemRow({
           )}
           {canEdit && !amountsOnly && editMode && (
             <span className="ml-1 inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap">
-              <button
+              <IconButton
+                size="xs"
                 onClick={() => onReorderItem(item.id, "up")}
                 disabled={index === 0}
-                className="text-faint hover:text-secondary disabled:cursor-not-allowed disabled:opacity-30"
-                title="Move up"
+                aria-label="Move up"
               >
                 ↑
-              </button>
-              <button
+              </IconButton>
+              <IconButton
+                size="xs"
                 onClick={() => onReorderItem(item.id, "down")}
                 disabled={index === itemsInCategory - 1}
-                className="text-faint hover:text-secondary disabled:cursor-not-allowed disabled:opacity-30"
-                title="Move down"
+                aria-label="Move down"
               >
                 ↓
-              </button>
+              </IconButton>
               <select
                 aria-label={`Move ${item.subcategory} to category`}
                 value=""
@@ -208,7 +210,8 @@ export function BudgetItemRow({
                   ))}
               </select>
               {onConvertToGoal && !item.contributionAccountId && (
-                <button
+                <TextAction
+                  tone="link"
                   onClick={async () => {
                     if (
                       await confirm(
@@ -218,31 +221,30 @@ export function BudgetItemRow({
                       onConvertToGoal(item.id, item.subcategory);
                     }
                   }}
-                  className="text-caption text-blue-400 hover:text-blue-600"
                   title="Convert to sinking fund"
                 >
                   → Fund
-                </button>
+                </TextAction>
               )}
-              <button
+              <IconButton
+                variant="danger-ghost"
+                size="xs"
                 onClick={async () => {
                   if (await confirm(`Delete "${item.subcategory}"?`)) {
                     onDeleteItem(item.id);
                   }
                 }}
-                className="text-caption text-red-400 hover:text-red-600"
-                title="Delete item"
+                aria-label="Delete item"
               >
                 ×
-              </button>
+              </IconButton>
             </span>
           )}
         </span>
       </td>
       {Array.from({ length: numCols }, (_, col) => {
-        // Per-column first (the server's figure for this column);
-        // contribAmount is only the selected column's figure and is the
-        // back-compat fallback.
+        // The server's per-column figure first; contribAmount is only the
+        // selected column's figure, the fallback.
         const amount =
           item.contribAmounts?.[col] ??
           (item.contribAmount != null

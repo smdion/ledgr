@@ -162,7 +162,7 @@ function LivingCostMappingEditor() {
     return set;
   }, [mapping]);
 
-  // Categories not yet assigned to any Ramsey range
+  // Categories not yet assigned to any guideline range
   const unassigned = useMemo(
     () => budgetCategories.filter((c: string) => !assignedCategories.has(c)),
     [budgetCategories, assignedCategories],

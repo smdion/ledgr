@@ -3,10 +3,33 @@ import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 
+type FieldAccount = Pick<
+  AccountTypeSnapshot,
+  "groupKey" | "accountType" | "parentCategory"
+>;
+
+/**
+ * A prior-year field's name: its owner and account, so two people's same-type fields read apart.
+ * The parent (Retirement, Portfolio) joins it when the owner holds that account type under both.
+ */
+export function priorYearFieldName(
+  owner: string,
+  a: FieldAccount,
+  ownersAccounts: readonly FieldAccount[],
+) {
+  const twice = ownersAccounts.some(
+    (b) => b.groupKey !== a.groupKey && b.accountType === a.accountType,
+  );
+  const account = twice
+    ? `${a.accountType} (${a.parentCategory})`
+    : a.accountType;
+  return `${owner} ${account} prior-year amount`;
+}
+
 export type PriorYearRowProps = {
   a: AccountTypeSnapshot;
-  /** The account owner's name, so two people's same-type fields read apart. */
-  owner: string;
+  /** The field's name (priorYearFieldName). */
+  fieldName: string;
   priorYearWindow: RouterOutputs["contribution"]["computeSummary"]["priorYearWindow"];
   canEditPriorYear: boolean;
   setPriorYear: ReturnType<
@@ -17,7 +40,7 @@ export type PriorYearRowProps = {
 /** An account's prior-year money: a field when one contribution holds it and you can edit. */
 export function PriorYearRow({
   a,
-  owner,
+  fieldName,
   priorYearWindow,
   canEditPriorYear,
   setPriorYear,
@@ -32,7 +55,7 @@ export function PriorYearRow({
           <td className="py-1.5 text-right">
             {canEditPriorYear && a.priorYear.contribs.length === 1 ? (
               <input
-                aria-label={`${owner} ${a.accountType} prior-year amount`}
+                aria-label={fieldName}
                 type="number"
                 step="0.01"
                 min="0"

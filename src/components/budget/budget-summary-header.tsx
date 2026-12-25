@@ -3,6 +3,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { CellButton } from "@/components/ui/cell-button";
+import { monthsNote } from "./budget-summary-looks";
 
 type BudgetSummaryHeaderProps = {
   nameColWidth: number | undefined;
@@ -49,7 +50,7 @@ export function BudgetSummaryHeader({
             onClick={isWeighted ? undefined : () => onSetActiveColumn(colIndex)}
             title={
               isWeighted
-                ? `${label} — ${columnMonths?.[colIndex] ?? 0} month${(columnMonths?.[colIndex] ?? 0) !== 1 ? "s" : ""}`
+                ? `${label} — ${monthsNote(columnMonths?.[colIndex] ?? 0)}`
                 : colIndex === activeColumn
                   ? `${label} is the active budget column`
                   : `Set ${label} as the active column`

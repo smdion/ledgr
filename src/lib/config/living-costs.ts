@@ -16,8 +16,8 @@ export const RAMSEY_RANGES: RamseyRange[] = [
 ];
 
 /**
- * Default mapping from Ramsey range names → budget category names.
- * Stored as { [ramseyName]: budgetCategoryName[] } in app_settings['living_cost_mapping'].
+ * Default mapping from Ledgr's guideline range names → budget category names.
+ * Stored as { [rangeName]: budgetCategoryName[] } in app_settings['living_cost_mapping'].
  */
 export const DEFAULT_LIVING_COST_MAPPING: Record<string, string[]> = {
   Housing: ["Housing", "Water/Sewer"],

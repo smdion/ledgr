@@ -90,6 +90,8 @@ export const EDIT_LOCK_KEYS = {
   portfolioSnapshotEditLocked: "ledgr:portfolio-snapshot:locked",
   /** House: the Property Taxes card's records. */
   propertyTaxesEditLocked: "ledgr:property-taxes:locked",
+  /** Upkeep → Utilities: one utility's card, by its service id. */
+  utilityEditLocked: (serviceId: number) => `ledgr:utility:${serviceId}:locked`,
 } as const;
 
 /**

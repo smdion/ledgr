@@ -517,7 +517,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         max: 0.1,
         step: 0.005,
         default: 0.05,
-        tooltip: "Base percent of balance, plus inflation inside the band.",
+        tooltip: "Base percent of balance, plus inflation every later year.",
         lever: {
           delta: -0.2,
           unit: "relative",

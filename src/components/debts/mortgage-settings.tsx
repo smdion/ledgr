@@ -7,6 +7,7 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { TextAction } from "@/components/ui/text-action";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FormInput, FormSelect } from "@/components/forms";
 import { emptyLoan, LoanFormFields, type LoanForm } from "./loan-form-fields";
 
@@ -367,13 +368,11 @@ export function MortgageSettings() {
               </div>
               <div>
                 <label className="text-muted mb-1 flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={extraForm.isRange}
                     onChange={(e) =>
                       setExtraForm({ ...extraForm, isRange: e.target.checked })
                     }
-                    className="rounded"
                   />
                   Recurring (date range)
                 </label>
@@ -431,13 +430,11 @@ export function MortgageSettings() {
                   }
                 />
                 <label className="text-muted mt-1 flex items-center gap-1.5 text-xs">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={extraForm.isActual}
                     onChange={(e) =>
                       setExtraForm({ ...extraForm, isActual: e.target.checked })
                     }
-                    className="rounded"
                   />
                   Historical (already paid)
                 </label>

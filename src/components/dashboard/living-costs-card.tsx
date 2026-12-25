@@ -327,8 +327,8 @@ function LivingCostsCardImpl() {
       contributionPeople,
       (p) => p.totals.views.projected.portfolioWithoutMatch,
     ) + jointPortfolioNoMatch;
-  // Unallocated uses ALL budget categories (not just the Ramsey-mapped
-  // ones shown as their own rows above) — a category with no Ramsey
+  // Unallocated uses ALL budget categories (not just the range-mapped
+  // ones shown as their own rows above) — a category with no range
   // mapping still counts as spent, it just doesn't get its own labeled row.
   const totalBudgetSpending = sumBy(budget.categories, (cat) =>
     Math.max(categoryTotals.get(cat.name) ?? 0, 0),

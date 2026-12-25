@@ -18,7 +18,7 @@ import {
 import { FieldRow } from "@/components/ui/field-row";
 import { SectionHeader } from "./section-header";
 import { ActionSlot, RemoveLineButton } from "./deduction-row";
-import { AddFormActions } from "./add-deduction-form";
+import { ADD_FORM_BOX, AddFormActions } from "./add-deduction-form";
 import { FormInput, FormSelect } from "@/components/forms";
 import { TextAction } from "@/components/ui/text-action";
 import type { EarningRow } from "./types";
@@ -105,13 +105,13 @@ export function OtherPaySection({
                 <span className="text-muted truncate">{row.earningName}</span>
               }
               hint={
-                <select
+                <FormSelect
+                  inline
                   aria-label={`How ${row.earningName} is paid and taxed`}
                   value={preset?.key ?? "custom"}
                   onChange={(e) => setPreset(row, e.target.value)}
                   disabled={readOnly || lineReadOnly}
                   title={preset?.label ?? "Custom tax treatment"}
-                  className="text-faint -ml-0.5 cursor-pointer appearance-none bg-transparent hover:underline disabled:cursor-default dark:bg-transparent"
                 >
                   {EARNING_PRESETS.map((p) => (
                     <option key={p.key} value={p.key} title={p.label}>
@@ -119,7 +119,7 @@ export function OtherPaySection({
                     </option>
                   ))}
                   {!preset && <option value="custom">Custom</option>}
-                </select>
+                </FormSelect>
               }
             >
               <InlineEdit
@@ -171,7 +171,7 @@ export function OtherPaySection({
                   },
                 );
               }}
-              className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs"
+              className={`${ADD_FORM_BOX} text-xs`}
             >
               <FormInput
                 aria-label="Other pay name"

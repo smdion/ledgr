@@ -117,7 +117,12 @@ export function ProfileListRow({
               </TextAction>
             )}
             {onDelete && (
-              <TextAction tone="danger" onClick={onDelete}>
+              <TextAction
+                tone="danger"
+                onClick={onDelete}
+                aria-label={`Delete ${name}`}
+                title={`Delete ${name}`}
+              >
                 ×
               </TextAction>
             )}

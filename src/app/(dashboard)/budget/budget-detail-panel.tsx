@@ -8,7 +8,7 @@
 import React from "react";
 import {
   BudgetModeManager,
-  BudgetSummaryTable,
+  BudgetSummary,
   AddItemForm,
   AddCategoryForm,
 } from "@/components/budget";
@@ -149,7 +149,7 @@ export function BudgetDetailPanel({
       )}
 
       {allColumnResults && (
-        <BudgetSummaryTable
+        <BudgetSummary
           cols={cols}
           activeColumn={activeColumn}
           onSetActiveColumn={setActiveColumn}
@@ -169,7 +169,7 @@ export function BudgetDetailPanel({
       )}
 
       {cols.length > 1 && !isWeighted && (
-        <p className="text-caption text-faint mb-2">
+        <p className="text-caption text-faint mb-2 hidden md:block">
           Click a column header to set the active budget column used across all
           pages
         </p>

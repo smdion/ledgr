@@ -1,6 +1,8 @@
 // Integrations labels: what Settings → Integrations says about its connections' checks, and its
 // credential forms' fields.
 
+import type { ApiSyncDirection } from "@/lib/config/enum-values";
+
 /** Credential-form field labels/placeholders per service (the forms themselves differ). */
 export const SERVICE_CREDENTIAL_FIELDS = {
   ynab: {
@@ -22,6 +24,16 @@ export const SERVICE_CREDENTIAL_FIELDS = {
     },
   },
 } as const;
+
+/** A mapping's sync direction on its chip: words, colour, and the direction a click moves to. */
+export const SYNC_DIRECTION_CHIPS = {
+  pull: { label: "→ pull", color: "blue", next: "push" },
+  push: { label: "← push", color: "green", next: "both" },
+  both: { label: "⇄ both", color: "purple", next: "pull" },
+} as const satisfies Record<
+  ApiSyncDirection,
+  { label: string; color: string; next: ApiSyncDirection }
+>;
 
 /** SimpleFIN's Remove confirm: the question and the action's words. */
 export const SIMPLEFIN_REMOVE_CONFIRM = {
