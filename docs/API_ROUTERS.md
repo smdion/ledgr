@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**440 procedures across 33 routers.**
+**441 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -26,13 +26,14 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `brokerage`
 
-| Procedure                  | Kind     | Auth                 | Source         | Description                                                                                                                                                                         |
-| -------------------------- | -------- | -------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `brokerage.computeSummary` | query    | `protectedProcedure` | `brokerage.ts` | Active brokerage goals, the budget lines that fund a contribution account, and with a budget API mapped, each snapshot account's balance from it where mapped, else the snapshot's. |
-| `brokerage.createGoal`     | mutation | `brokerageProcedure` | `brokerage.ts` |                                                                                                                                                                                     |
-| `brokerage.deleteGoal`     | mutation | `brokerageProcedure` | `brokerage.ts` |                                                                                                                                                                                     |
-| `brokerage.listGoals`      | query    | `protectedProcedure` | `brokerage.ts` | The active brokerage goals, by target year then priority.                                                                                                                           |
-| `brokerage.updateGoal`     | mutation | `brokerageProcedure` | `brokerage.ts` |                                                                                                                                                                                     |
+| Procedure                           | Kind     | Auth                 | Source         | Description                                                                                                                                                                         |
+| ----------------------------------- | -------- | -------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brokerage.computeSummary`          | query    | `protectedProcedure` | `brokerage.ts` | Active brokerage goals, the budget lines that fund a contribution account, and with a budget API mapped, each snapshot account's balance from it where mapped, else the snapshot's. |
+| `brokerage.createGoal`              | mutation | `brokerageProcedure` | `brokerage.ts` |                                                                                                                                                                                     |
+| `brokerage.deleteGoal`              | mutation | `brokerageProcedure` | `brokerage.ts` |                                                                                                                                                                                     |
+| `brokerage.listGoals`               | query    | `protectedProcedure` | `brokerage.ts` | The active brokerage goals, by target year then priority.                                                                                                                           |
+| `brokerage.setContributionIncrease` | mutation | `brokerageProcedure` | `brokerage.ts` | Save the fixed dollars Portfolio brokerage saving rises by each year; 0 for none.                                                                                                   |
+| `brokerage.updateGoal`              | mutation | `brokerageProcedure` | `brokerage.ts` |                                                                                                                                                                                     |
 
 ## `budget`
 

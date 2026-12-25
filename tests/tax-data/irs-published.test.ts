@@ -9,7 +9,8 @@
  *
  * A shipped year with no published fixture fails, so a new year's figures
  * are always checked: `pnpm tax-data:new-year` writes the blank fixture,
- * which is filled in from the notices and added to `PUBLISHED` below.
+ * which is filled in from the notices and added to `PUBLISHED`
+ * (`tests/fixtures/irs-published/index.ts`).
  *
  * Cases: answer key § Tax "Tables against the published figures"
  * (TAB-2025-*, TAB-2026-*, WH-2026-*; WH-2025-* added, since the item
@@ -25,21 +26,11 @@ import { describe, expect, it } from "vitest";
 import { readTaxData } from "../helpers/tax-data";
 import { toTaxableIncomeBrackets } from "@/lib/pure/tax/tax-brackets";
 import type { TaxDataYear } from "@/lib/db/migrate/reference-reconcile-core";
-import { PUBLISHED_2025 } from "../fixtures/irs-published/2025";
-import { PUBLISHED_2026 } from "../fixtures/irs-published/2026";
-import { PUBLISHED_2027 } from "../fixtures/irs-published/2027";
+import { PUBLISHED } from "../fixtures/irs-published";
 import type {
   FilingStatus,
-  PublishedYear,
   WithholdingRow,
 } from "../fixtures/irs-published/types";
-
-/** Every hand-keyed year. A new one is added here once it's filled in. */
-const PUBLISHED: Readonly<Record<string, PublishedYear>> = {
-  2025: PUBLISHED_2025,
-  2026: PUBLISHED_2026,
-  2027: PUBLISHED_2027,
-};
 
 const FIXTURE_DIR = path.resolve(__dirname, "../fixtures/irs-published");
 const shipped = readTaxData();
