@@ -120,6 +120,7 @@ export function WithdrawalComparison({
           <thead>
             <tr className="border-strong text-muted border-b-2 text-[11px]">
               <th className="px-2 py-2 text-left">Strategy</th>
+              <th className="px-2 py-2">After-tax value (today&apos;s $)</th>
               <th className="px-2 py-2">Lifetime tax</th>
               <th className="px-2 py-2">Ending pre-tax</th>
               <th className="px-2 py-2">Ending Roth</th>
@@ -156,6 +157,9 @@ export function WithdrawalComparison({
                       most value
                     </span>
                   )}
+                </td>
+                <td className="px-2 py-1.5">
+                  {formatCurrency(s.afterTaxValue)}
                 </td>
                 <td className="px-2 py-1.5">{formatCurrency(s.lifetimeTax)}</td>
                 <td className="text-muted px-2 py-1.5">
