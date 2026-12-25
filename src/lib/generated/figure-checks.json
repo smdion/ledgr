@@ -3,13 +3,13 @@
   "verified": 97,
   "unverified": 8,
   "lawHandWorked": 88,
-  "ruleHandWorked": 84,
-  "lawPassingCases": 593,
+  "ruleHandWorked": 85,
+  "lawPassingCases": 604,
   "lawExpectedFailures": 14,
-  "rulePassingCases": 469,
-  "ruleExpectedFailures": 10,
+  "rulePassingCases": 471,
+  "ruleExpectedFailures": 11,
   "ownRules": 161,
   "arithmetic": 42,
-  "ownOutputOnly": 119,
+  "ownOutputOnly": 118,
   "notModelled": 22
 }
