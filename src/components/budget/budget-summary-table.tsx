@@ -7,7 +7,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { StatusDot } from "@/components/ui/badge";
 import type { PayrollBreakdown, ColumnResult, SinkingFundLine } from "./types";
 import { BudgetSummaryHeader } from "./budget-summary-header";
-import { renderSavingsRows } from "./budget-summary-savings";
+import { SavingsSummaryRow } from "./budget-summary-savings";
 import { RowToggle } from "./budget-summary-row-toggle";
 
 type BudgetSummaryTableProps = {
@@ -544,18 +544,16 @@ export function BudgetSummaryTable({
               </tr>
 
               {/* Savings — combines sinking funds + unallocated remainder */}
-              {renderSavingsRows(
-                sinkingFunds,
-                setShowSavings,
-                showSavings,
-                savingsProfileName,
-                allColumnResults,
-                payrollBreakdowns,
-                isWeighted,
-                cols,
-                blended,
-                blendedCellClass,
-              )}
+              <SavingsSummaryRow
+                payrollBreakdowns={payrollBreakdowns}
+                allColumnResults={allColumnResults}
+                columnMonths={columnMonths}
+                sinkingFunds={sinkingFunds}
+                open={showSavings}
+                onToggle={() => setShowSavings(!showSavings)}
+                cols={cols}
+                savingsProfileName={savingsProfileName}
+              />
             </>
           )}
         </tbody>
