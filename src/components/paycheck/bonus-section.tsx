@@ -349,7 +349,7 @@ export function BonusSection({
               hint={`${formatPercent(takeHomeRate, 1)} take-home`}
               className="border-subtle border-t pt-1"
             >
-              <span className="font-semibold text-green-700 dark:text-green-400">
+              <span className="font-semibold text-green-700">
                 {formatCurrency(bonusEstimate.bonusNet)}
               </span>
             </FieldRow>

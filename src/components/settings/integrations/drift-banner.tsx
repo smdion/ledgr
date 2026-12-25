@@ -8,6 +8,8 @@
 import { useId } from "react";
 import { staleSyncLinkNote } from "@/lib/config/display-labels";
 import { canTakeStep, useUser } from "@/lib/context/user-context";
+import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import type { PreviewData, Service } from "../integrations-types";
 import { useIntegrationDriftMutations } from "./use-integration-drift-mutations";
 
@@ -29,38 +31,42 @@ export function DriftBanner({ service, profile, totalDrifted }: Props) {
   return (
     <>
       {profile.staleLink && (
-        <p className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-700">
-          {staleSyncLinkNote(canTake)}
-        </p>
+        <Callout tone="warn">{staleSyncLinkNote(canTake)}</Callout>
       )}
       {totalDrifted > 0 && (
-        <div className="flex items-center gap-2 rounded border border-amber-200 bg-amber-50 p-2 text-xs">
-          <span className="text-amber-700">
-            {totalDrifted} linked{" "}
-            {totalDrifted === 1 ? "item has" : "items have"} different names or
-            categories in Ledgr vs API
-          </span>
-          <div className="ml-auto flex gap-1">
-            <button
-              onClick={() =>
-                syncAllNamesMut.mutate({ service, direction: "pull" })
-              }
-              disabled={syncAllNamesMut.isPending}
-              className="text-caption rounded bg-amber-100 px-2 py-0.5 whitespace-nowrap text-amber-700 hover:bg-amber-200 disabled:opacity-50"
-            >
-              Use all API names
-            </button>
-            <button
-              onClick={() =>
-                syncAllNamesMut.mutate({ service, direction: "keepLedgr" })
-              }
-              disabled={syncAllNamesMut.isPending}
-              className="text-caption rounded bg-blue-50 px-2 py-0.5 whitespace-nowrap text-blue-600 hover:bg-blue-100 disabled:opacity-50"
-            >
-              Keep all Ledgr names
-            </button>
+        <Callout tone="warn">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>
+              {totalDrifted} linked{" "}
+              {totalDrifted === 1 ? "item has" : "items have"} different names
+              or categories in Ledgr vs API
+            </span>
+            <div className="ml-auto flex gap-1">
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={() =>
+                  syncAllNamesMut.mutate({ service, direction: "pull" })
+                }
+                disabled={syncAllNamesMut.isPending}
+                className="whitespace-nowrap"
+              >
+                Use all API names
+              </Button>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={() =>
+                  syncAllNamesMut.mutate({ service, direction: "keepLedgr" })
+                }
+                disabled={syncAllNamesMut.isPending}
+                className="whitespace-nowrap"
+              >
+                Keep all Ledgr names
+              </Button>
+            </div>
           </div>
-        </div>
+        </Callout>
       )}
 
       {profile.availableProfiles.length > 0 && (

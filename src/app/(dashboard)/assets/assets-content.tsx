@@ -6,6 +6,9 @@ import { useState } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { Button } from "@/components/ui/button";
+import { AddToggle } from "@/components/ui/add-toggle";
+import { DeleteRowButton } from "@/components/ui/delete-row-button";
+import { FormInput } from "@/components/forms";
 import { useToday } from "@/lib/hooks/use-today";
 import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
@@ -293,12 +296,7 @@ export function AssetsContent() {
               <h4 className="text-faint text-xs font-semibold tracking-wide uppercase">
                 Other Assets
               </h4>
-              <button
-                onClick={() => setAddingAsset(!addingAsset)}
-                className="text-caption rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-medium text-blue-600 transition-colors hover:bg-blue-100"
-              >
-                {addingAsset ? "Cancel" : "+ Add"}
-              </button>
+              <AddToggle adding={addingAsset} setAdding={setAddingAsset} />
             </div>
 
             {current.otherAssetItems.length === 0 && !addingAsset && (
@@ -346,26 +344,10 @@ export function AssetsContent() {
                     />
                   )}
                   {!item.synced && (
-                    <button
-                      onClick={() => deleteOAMutation.mutate({ id: item.id })}
-                      className="text-faint p-0.5 transition-all hover:text-red-600 md:opacity-0 md:group-hover:opacity-100"
-                      title="Remove asset"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        className="h-3.5 w-3.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M6 18L18 6M6 6l12 12"
-                        />
-                      </svg>
-                    </button>
+                    <DeleteRowButton
+                      label={`Remove ${item.name}`}
+                      onDelete={() => deleteOAMutation.mutate({ id: item.id })}
+                    />
                   )}
                 </div>
               </div>
@@ -374,21 +356,25 @@ export function AssetsContent() {
             {/* Add form */}
             {addingAsset && (
               <div className="mt-1 flex items-center gap-2 border-t py-2">
-                <input
+                <FormInput
+                  aria-label="Asset name"
                   type="text"
                   value={newAssetName}
                   onChange={(e) => setNewAssetName(e.target.value)}
                   placeholder="Asset name"
-                  className="border-strong bg-surface-primary flex-1 rounded border px-2 py-1 text-xs focus:ring-1 focus:ring-blue-300 focus:outline-none"
+                  className="flex-1 text-xs"
                   autoFocus
                 />
-                <input
-                  type="number"
-                  value={newAssetValue}
-                  onChange={(e) => setNewAssetValue(e.target.value)}
-                  placeholder="Value"
-                  className="border-strong bg-surface-primary w-24 rounded border px-2 py-1 text-xs focus:ring-1 focus:ring-blue-300 focus:outline-none"
-                />
+                <div className="w-24 shrink-0">
+                  <FormInput
+                    aria-label="Asset value"
+                    type="number"
+                    value={newAssetValue}
+                    onChange={(e) => setNewAssetValue(e.target.value)}
+                    placeholder="Value"
+                    className="text-xs"
+                  />
+                </div>
                 <Button
                   size="xs"
                   onClick={() => {

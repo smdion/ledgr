@@ -7,7 +7,7 @@ import { computeAnnualContribution } from "@/lib/pure/contributions/contribution
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
-import type { PayrollBreakdown, SinkingFundLine } from "./types";
+import type { PayrollBreakdown } from "./types";
 import type {
   AccountOwnership,
   ContributionMethod,
@@ -174,23 +174,4 @@ function monthlyContribution(
 ): number {
   if (method === "fixed_monthly") return value;
   return computeAnnualContribution(method, value, salary, periodsPerYear) / 12;
-}
-
-/** Sum of all sinking-fund monthly commitments. */
-export function computeTotalSinking(
-  sinkingFunds: SinkingFundLine[] | null | undefined,
-): number {
-  return sinkingFunds?.reduce((s, f) => s + f.monthlyContribution, 0) ?? 0;
-}
-
-/**
- * Take-home minus budgeted expenses minus sinking funds: the unassigned monthly
- * leftover. Shared by the Savings row and the summary bar headline.
- */
-export function computeUnallocated(
-  netMonthly: number,
-  totalMonthly: number,
-  totalSinking: number,
-): number {
-  return netMonthly - totalMonthly - totalSinking;
 }

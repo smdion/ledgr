@@ -2,6 +2,8 @@
 
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { FieldRow } from "@/components/ui/field-row";
+import { IconButton } from "@/components/ui/button";
+import { FormSelect } from "@/components/forms";
 import { formatCurrency } from "@/lib/utils/format";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { DeductionRowData, CreateDeductionData } from "./types";
@@ -38,7 +40,28 @@ export function splitLineLabel(
  *  there is one, and keeps every amount in the same column where not. */
 export function ActionSlot({ children }: { children?: React.ReactNode }) {
   return (
-    <span className="ml-1 inline-flex w-4 justify-center">{children}</span>
+    <span className="ml-1 inline-flex w-5.5 justify-center">{children}</span>
+  );
+}
+
+/** A line's ✕, named for the line; on a wide screen it shows on hover or focus. */
+export function RemoveLineButton({
+  name,
+  onRemove,
+}: {
+  name: string;
+  onRemove: () => void;
+}) {
+  return (
+    <IconButton
+      variant="danger-ghost"
+      size="xs"
+      onClick={onRemove}
+      aria-label={`Remove ${name}`}
+      className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+    >
+      ✕
+    </IconButton>
   );
 }
 
@@ -111,7 +134,8 @@ export function DeductionRow({
         row.raw && preset && !readOnly && !lineReadOnly ? (
           // How the stub lists it — moving a deduction between the stub's
           // before-tax and after-tax sections changes which taxes it skips.
-          <select
+          <FormSelect
+            inline
             aria-label={`How ${name} is taxed`}
             value={preset.key}
             onChange={(e) =>
@@ -119,14 +143,13 @@ export function DeductionRow({
             }
             disabled={readOnly}
             title={preset.label}
-            className="text-faint -ml-0.5 cursor-pointer appearance-none bg-transparent hover:underline dark:bg-transparent"
           >
             {DEDUCTION_PRESETS.map((p) => (
               <option key={p.key} value={p.key} title={p.label}>
                 {p.short}
               </option>
             ))}
-          </select>
+          </FormSelect>
         ) : undefined
       }
     >
@@ -137,25 +160,16 @@ export function DeductionRow({
           formatDisplay={(v) => `-${formatCurrency(Number(v))}`}
           type="number"
           min={0}
-          className="text-red-600 dark:text-red-400"
+          className="text-red-700"
           isEditable={!readOnly && !amountReadOnly}
           hideEditIcon
         />
       ) : (
-        <span className="text-red-600 dark:text-red-400">
-          -{formatCurrency(row.amount)}
-        </span>
+        <span className="text-red-700">-{formatCurrency(row.amount)}</span>
       )}
       <ActionSlot>
         {!readOnly && onDelete && (
-          <button
-            onClick={onDelete}
-            className="text-faint transition-opacity hover:text-red-500 md:opacity-0 md:group-hover:opacity-100"
-            title="Remove deduction"
-            aria-label={`Remove ${name}`}
-          >
-            ✕
-          </button>
+          <RemoveLineButton name={name} onRemove={onDelete} />
         )}
       </ActionSlot>
     </FieldRow>

@@ -14,6 +14,7 @@ import {
 } from "@/lib/pure/paycheck/extra-paycheck-months";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import { useToday } from "@/lib/hooks/use-today";
+import { Callout } from "@/components/ui/callout";
 
 const HORIZON_MONTHS = 12;
 
@@ -58,12 +59,9 @@ export function ExtraPaycheckBudgetNote() {
   if (entries.length === 0) return null;
 
   return (
-    <div className="border-subtle bg-surface-sunken/30 text-muted space-y-1 rounded border px-3 py-2 text-xs">
-      <p className="text-secondary font-medium">
-        Extra paychecks not routed to savings
-      </p>
+    <Callout tone="info" title="Extra paychecks not routed to savings">
       {entries.map((e) => (
-        <div key={e.jobId} className="space-y-0.5">
+        <div key={e.jobId} className="mt-1 space-y-0.5">
           <p>
             {e.personName} ({e.employerName}):{" "}
             {e.amount != null
@@ -80,6 +78,6 @@ export function ExtraPaycheckBudgetNote() {
           )}
         </div>
       ))}
-    </div>
+    </Callout>
   );
 }

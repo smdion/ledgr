@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { Button, IconButton } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { BUDGET_TIPS } from "@/lib/config/display-labels/budget-help";
 import { confirm } from "@/components/ui/confirm-dialog";
 
@@ -15,6 +17,35 @@ type BudgetModeManagerProps = {
   columnMonths?: number[] | null;
   onUpdateColumnMonths?: (months: number[] | null) => void;
 };
+
+/** The × that removes a column, after the user confirms. */
+function RemoveColumnButton({
+  label,
+  onRemove,
+}: {
+  label: string;
+  onRemove: () => void;
+}) {
+  return (
+    <IconButton
+      variant="danger-ghost"
+      size="xs"
+      onClick={async () => {
+        if (
+          await confirm(
+            `Remove the "${label}" column? All its amounts will be deleted.`,
+            "Remove column",
+          )
+        ) {
+          onRemove();
+        }
+      }}
+      aria-label="Remove column"
+    >
+      ×
+    </IconButton>
+  );
+}
 
 export function BudgetModeManager({
   cols,
@@ -57,65 +88,52 @@ export function BudgetModeManager({
 
   return (
     <div className="bg-surface-sunken mb-4 rounded-lg border p-3">
-      <h3 className="text-secondary mb-2 text-sm font-semibold">
+      <SectionHeading as="h3" className="mb-2">
         Budget Columns
         <HelpTip text={BUDGET_TIPS.modes} />
-      </h3>
+      </SectionHeading>
       <div className="space-y-2">
-        {cols.map((label, index) => {
-          return (
-            <div key={label} className="flex items-center gap-2">
-              <InlineEdit
-                value={label}
-                onSave={(newLabel) => {
-                  if (newLabel !== label) onRenameColumn(index, newLabel);
-                }}
-                formatDisplay={(v) => v}
-                parseInput={(v) => v.trim()}
-                type="text"
-                className="text-sm font-medium"
+        {cols.map((label, index) => (
+          <div key={label} className="flex items-center gap-2">
+            <InlineEdit
+              value={label}
+              onSave={(newLabel) => {
+                if (newLabel !== label) onRenameColumn(index, newLabel);
+              }}
+              formatDisplay={(v) => v}
+              parseInput={(v) => v.trim()}
+              type="text"
+              className="text-sm font-medium"
+            />
+            {isWeighted && canWeight && (
+              <div className="flex items-center gap-1">
+                <input
+                  aria-label={`Months for ${label}`}
+                  type="number"
+                  min={0}
+                  step="1"
+                  value={monthValueFor(index)}
+                  onChange={(e) =>
+                    setMonthDrafts((prev) => ({
+                      ...prev,
+                      [index]: e.target.value,
+                    }))
+                  }
+                  onBlur={(e) => commitMonths(index, e.target.value)}
+                  className="text-caption bg-surface-primary text-muted w-14 rounded border px-1.5 py-0.5 focus:border-blue-400 focus:outline-none"
+                  title="Months per year this column applies — must sum to 12 across all columns"
+                />
+                <span className="text-caption text-faint">mo</span>
+              </div>
+            )}
+            {cols.length > 1 && (
+              <RemoveColumnButton
+                label={label}
+                onRemove={() => onRemoveColumn(index)}
               />
-              {isWeighted && canWeight && (
-                <div className="flex items-center gap-1">
-                  <input
-                    aria-label={`Months for ${label}`}
-                    type="number"
-                    min={0}
-                    step="1"
-                    value={monthValueFor(index)}
-                    onChange={(e) =>
-                      setMonthDrafts((prev) => ({
-                        ...prev,
-                        [index]: e.target.value,
-                      }))
-                    }
-                    onBlur={(e) => commitMonths(index, e.target.value)}
-                    className="text-caption bg-surface-primary text-muted w-14 rounded border px-1.5 py-0.5 focus:border-blue-400 focus:outline-none"
-                    title="Months per year this column applies — must sum to 12 across all columns"
-                  />
-                  <span className="text-caption text-faint">mo</span>
-                </div>
-              )}
-              {cols.length > 1 && (
-                <button
-                  onClick={async () => {
-                    if (
-                      await confirm(
-                        `Remove the "${label}" column? All its amounts will be deleted.`,
-                      )
-                    ) {
-                      onRemoveColumn(index);
-                    }
-                  }}
-                  className="text-xs text-red-400 hover:text-red-600"
-                  title="Remove column"
-                >
-                  ×
-                </button>
-              )}
-            </div>
-          );
-        })}
+            )}
+          </div>
+        ))}
       </div>
       {canWeight && (
         <div className="text-caption mt-3 flex items-center gap-2">
@@ -171,7 +189,8 @@ export function BudgetModeManager({
             }
           }}
         />
-        <button
+        <Button
+          size="sm"
           onClick={() => {
             if (newModeName.trim()) {
               onAddColumn(newModeName.trim());
@@ -179,10 +198,9 @@ export function BudgetModeManager({
             }
           }}
           disabled={!newModeName.trim() || addColumnPending}
-          className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           Add
-        </button>
+        </Button>
       </div>
       <p className="text-caption text-faint mt-2">
         Click a column name to rename it. Each column is a set of amounts.

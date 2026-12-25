@@ -8,6 +8,7 @@ import { Card, Metric } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { CellButton } from "@/components/ui/cell-button";
+import { AddToggle } from "@/components/ui/add-toggle";
 import { SkeletonChart } from "@/components/ui/skeleton";
 import { UtilitiesQueryBoundary } from "./utilities-query-boundary";
 import { queryPending } from "@/components/ui/query-boundary";
@@ -22,7 +23,12 @@ import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { UtilityFeedCard } from "@/components/upkeep/utility-feed-card";
 import { AddUtilityForm } from "@/components/upkeep/add-utility-form";
 import { CHART_COLORS, overUnderTextColor } from "@/lib/utils/colors";
-import { ChevronDown, ChevronRight, Lock, LockOpen } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import {
+  EDIT_LOCK_KEYS,
+  EditLockToggle,
+  useEditLock,
+} from "@/components/ui/edit-lock-toggle";
 
 // Code-split Recharts — keep its payload out of the utilities page chunk.
 const CostTrendChart = dynamic(
@@ -77,7 +83,10 @@ function UtilityCard({
   const invalidate = () => utils.utilities.invalidate();
   const unit = svc.usageUnit ?? "unit";
 
-  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [locked, toggleLocked] = useEditLock(
+    EDIT_LOCK_KEYS.utilityEditLocked(svc.serviceId),
+  );
+  const isUnlocked = !locked;
   const [adding, setAdding] = useState(false);
   const [newYear, setNewYear] = useState(String(useToday().getFullYear()));
   const [newMonth, setNewMonth] = useState("1");
@@ -120,25 +129,8 @@ function UtilityCard({
       title={`${capitalize(svc.kind)} — ${svc.providerName}`}
       headerRight={
         <span className="inline-flex items-center gap-2">
-          <button
-            onClick={() => setIsUnlocked((l) => !l)}
-            className="text-faint hover:text-primary p-1 transition-colors"
-            title={isUnlocked ? "Lock editing" : "Unlock to edit"}
-          >
-            {isUnlocked ? (
-              <LockOpen className="h-3.5 w-3.5" />
-            ) : (
-              <Lock className="h-3.5 w-3.5" />
-            )}
-          </button>
-          {isUnlocked && (
-            <button
-              onClick={() => setAdding((p) => !p)}
-              className="text-caption bg-surface-elevated text-muted hover:bg-surface-strong rounded px-2 py-1 font-medium transition-colors"
-            >
-              {adding ? "Cancel" : "+ Add"}
-            </button>
-          )}
+          <EditLockToggle locked={locked} onToggle={toggleLocked} />
+          {isUnlocked && <AddToggle adding={adding} setAdding={setAdding} />}
         </span>
       }
     >

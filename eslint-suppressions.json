@@ -2,15 +2,6 @@
   "src/app/(dashboard)/assets/assets-content.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
-    },
-    "ratchet/no-unlabeled-control": {
-      "count": 2
     }
   },
   "src/app/(dashboard)/benchmarks/methodology/page.tsx": {
@@ -145,11 +136,6 @@
       "count": 2
     }
   },
-  "src/components/profiles/what-if/what-if-step.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/profiles/what-if/what-if-tab.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -203,12 +189,6 @@
     "ratchet/no-abbreviation": {
       "count": 1
     },
-    "ratchet/no-guarded-division": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
     "ratchet/no-string-closed-set-field": {
       "count": 2
     }
@@ -255,9 +235,6 @@
   },
   "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },
@@ -450,7 +427,7 @@
       "count": 2
     },
     "ratchet/no-raw-button": {
-      "count": 5
+      "count": 3
     },
     "ratchet/no-raw-input": {
       "count": 7
@@ -615,7 +592,7 @@
       "count": 2
     },
     "ratchet/no-raw-button": {
-      "count": 4
+      "count": 1
     }
   },
   "src/components/budget/budget-item-row.tsx": {
@@ -629,7 +606,7 @@
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 5
+      "count": 1
     },
     "ratchet/no-raw-input": {
       "count": 1
@@ -638,9 +615,6 @@
   "src/components/budget/budget-mode-manager.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
     },
     "ratchet/no-raw-input": {
       "count": 3
@@ -653,19 +627,6 @@
   },
   "src/components/budget/budget-retirement-note.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "src/components/budget/budget-summary-bar.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 3
-    }
-  },
-  "src/components/budget/budget-summary-table.tsx": {
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -852,61 +813,24 @@
       "count": 1
     }
   },
-  "src/components/debts/active-loan-card.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/debts/debts-card.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    },
-    "no-alert": {
-      "count": 3
-    },
-    "ratchet/no-abbreviation": {
-      "count": 3
-    },
-    "ratchet/no-raw-button": {
-      "count": 5
-    },
-    "ratchet/no-raw-input": {
-      "count": 11
-    }
-  },
-  "src/components/debts/historical-loans.tsx": {
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },
   "src/components/debts/loan-form-fields.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-input": {
-      "count": 12
     }
   },
   "src/components/debts/mortgage-settings.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 5
-    },
-    "ratchet/no-raw-input": {
-      "count": 7
     }
   },
   "src/components/debts/refinance-calculator.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
     }
   },
   "src/components/debts/refinance-impact.tsx": {
@@ -917,12 +841,6 @@
   "src/components/debts/what-if-section.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 7
-    },
-    "ratchet/no-raw-input": {
-      "count": 3
     }
   },
   "src/components/forms/form-field.tsx": {
@@ -1219,14 +1137,6 @@
       "count": 1
     }
   },
-  "src/components/paycheck/add-deduction-form.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
-    }
-  },
   "src/components/contributions/contrib-account-form.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 15
@@ -1277,11 +1187,6 @@
       "count": 2
     }
   },
-  "src/components/paycheck/deduction-row.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/paycheck/funding-bar.tsx": {
     "ratchet/no-string-closed-set-field": {
       "count": 1
@@ -1309,33 +1214,15 @@
   "src/components/paycheck/other-pay-section.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 4
-    },
-    "ratchet/no-raw-input": {
-      "count": 1
     }
   },
   "src/components/paycheck/pay-stub.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/paycheck/paystub-check.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
-    "ratchet/no-raw-input": {
-      "count": 3
-    },
-    "ratchet/no-raw-tablist": {
       "count": 1
     }
   },
@@ -2560,17 +2447,6 @@
       "count": 1
     }
   },
-  "src/components/settings/debug.tsx": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
-    "ratchet/no-raw-input": {
-      "count": 3
-    }
-  },
   "src/components/settings/fpl-by-household.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 5
@@ -2604,9 +2480,6 @@
   "src/components/settings/integrations-preview-panel.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 3
     }
   },
   "src/components/settings/integrations-sec.tsx": {
@@ -2619,15 +2492,6 @@
   },
   "src/components/settings/integrations-simplefin.tsx": {
     "max-lines-per-function": {
-      "count": 2
-    },
-    "ratchet/no-abbreviation": {
-      "count": 2
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
-    "ratchet/no-raw-input": {
       "count": 1
     }
   },
@@ -2644,17 +2508,7 @@
       "count": 6
     },
     "ratchet/no-raw-button": {
-      "count": 15
-    }
-  },
-  "src/components/settings/integrations/connection-card.tsx": {
-    "ratchet/no-raw-input": {
-      "count": 1
-    }
-  },
-  "src/components/settings/integrations/drift-banner.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
+      "count": 14
     }
   },
   "src/components/settings/integrations/portfolio-mapping-lists.tsx": {
@@ -2664,13 +2518,13 @@
   },
   "src/components/settings/integrations/portfolio-section.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/settings/integrations/savings-section.tsx": {
@@ -2709,11 +2563,6 @@
       "count": 1
     }
   },
-  "src/components/settings/simplefin-readded-prompt.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/settings/tax-brackets.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
@@ -2723,11 +2572,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 1
-    }
-  },
-  "src/components/settings/tax-data-updates.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 5
     }
   },
   "src/components/settings/tax-data.tsx": {

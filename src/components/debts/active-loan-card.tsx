@@ -5,6 +5,7 @@ import { formatCurrency, formatNumber } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
 import { LOAN_TIPS } from "@/lib/config/display-labels/debt-help";
 import { Badge } from "@/components/ui/badge";
+import { TextAction } from "@/components/ui/text-action";
 import { AmortizationTable } from "./amortization-table";
 import type { LoanSummary } from "./types";
 import { RetirementPayoffNote } from "./retirement-payoff-note";
@@ -99,12 +100,9 @@ export function ActiveLoanCard({
         </div>
 
         {/* Amortization toggle */}
-        <button
-          onClick={onToggleSchedule}
-          className="mt-4 text-sm text-blue-600 underline hover:text-blue-800"
-        >
+        <TextAction tone="link" className="mt-4" onClick={onToggleSchedule}>
           {showSchedule ? "Hide" : "Show"} amortization schedule
-        </button>
+        </TextAction>
 
         {showSchedule && (
           <AmortizationTable schedule={loan.amortizationSchedule} />

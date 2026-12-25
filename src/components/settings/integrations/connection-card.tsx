@@ -7,6 +7,9 @@
  */
 import { STATUS_COLORS } from "@/lib/utils/colors";
 import { Button } from "@/components/ui/button";
+import { StatusDot } from "@/components/ui/badge";
+import { Callout } from "@/components/ui/callout";
+import { FormField, FormInput } from "@/components/forms";
 import {
   unreadableCredentialsNote,
   type CredentialNounService,
@@ -26,9 +29,7 @@ export function UnreadableNote({
   const canTake = canTakeStep(useUser());
   if (status?.credentials !== "unreadable") return null;
   return (
-    <p className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-700">
-      {unreadableCredentialsNote(service, canTake)}
-    </p>
+    <Callout tone="warn">{unreadableCredentialsNote(service, canTake)}</Callout>
   );
 }
 
@@ -47,9 +48,7 @@ export function ConnectionStatusLine({
   const colors = connected ? STATUS_COLORS.green : STATUS_COLORS.red;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span
-        className={`inline-block h-2 w-2 rounded-full ${connected ? "bg-green-500" : "bg-red-400"}`}
-      />
+      <StatusDot color={connected ? "green" : "red"} />
       <span className={`text-sm ${colors.text}`}>
         {connected ? labels[0] : labels[1]}
       </span>
@@ -116,22 +115,15 @@ export function SecretConnectForm({
 }) {
   return (
     <div className="space-y-3">
-      <div>
-        <label
-          htmlFor={inputId}
-          className="text-muted mb-1 block text-xs font-medium"
-        >
-          {label}
-        </label>
-        <input
+      <FormField label={label}>
+        <FormInput
           id={inputId}
           type="password"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="border-strong w-full rounded border px-3 py-1.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
         />
-      </div>
+      </FormField>
       <div className="flex items-center gap-2">
         <Button
           variant="primary"
