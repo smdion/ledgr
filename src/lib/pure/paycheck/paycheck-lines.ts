@@ -7,16 +7,16 @@ import type {
   DeductionLine,
   EarningLine,
 } from "@/lib/pure/paycheck/paycheck.types";
-import { sumBy } from "@/lib/utils/math";
+import { roundToCents, sumBy } from "@/lib/utils/math";
 
-/** A deduction row (flags) with its resolved per-check amount. */
+/** A deduction row (flags) with its resolved per-check amount, to the cent as a check takes it. */
 export function deductionLine(
   row: { deductionName: string; isPretax: boolean; ficaExempt: boolean },
   amount: number,
 ): DeductionLine {
   return {
     name: row.deductionName,
-    amount,
+    amount: roundToCents(amount),
     taxTreatment: row.isPretax ? "pre_tax" : "after_tax",
     ficaExempt: row.ficaExempt,
   };
