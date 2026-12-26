@@ -20,6 +20,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { NoRetirementData } from "@/components/retirement/no-retirement-data";
 import { Disclaimer } from "@/components/ui/disclaimer";
+import { Callout } from "@/components/ui/callout";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
@@ -54,12 +55,9 @@ import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement
 function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
   if (!shown) return null;
   return (
-    <p
-      role="note"
-      className="mb-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-600"
-    >
+    <Callout tone="warn" role="note" className="mb-2">
       {UNREADABLE_SNAPSHOT_NOTE}
-    </p>
+    </Callout>
   );
 }
 

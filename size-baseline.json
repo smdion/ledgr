@@ -165,7 +165,7 @@
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 98,
     "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 114,
-    "src/components/retirement-projection/simulation/mc-assumptions-overview.tsx": 92,
+    "src/components/retirement-projection/simulation/mc-assumptions-overview.tsx": 87,
     "src/components/retirement-projection/simulation/mc-assumptions-toggle.tsx": 40,
     "src/components/retirement-projection/simulation/mc-bounds.tsx": 176,
     "src/components/retirement-projection/simulation/mc-correlation-section.tsx": 22,
@@ -714,7 +714,7 @@
       "WhatIfTab": 511
     },
     "src/components/retirement-projection/decumulation-config.tsx": {
-      "DecumulationConfig": 318
+      "DecumulationConfig": 317
     },
     "src/components/retirement-projection/lump-sum-form.tsx": {
       "LumpSumForm": 155
@@ -724,7 +724,7 @@
       "OverridesPanel.renderFields": 166
     },
     "src/components/retirement-projection/projection-chart.tsx": {
-      "ProjectionChart": 620
+      "ProjectionChart": 619
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
       "ProjectionHeroKpis": 269

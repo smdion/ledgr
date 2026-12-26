@@ -29,6 +29,7 @@ import { ChartFrame } from "@/components/charts/chart-frame";
 import { balanceSummary } from "./projection-chart.summary";
 import { Badge } from "@/components/ui/badge";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { Callout } from "@/components/ui/callout";
 import {
   milestoneIndices,
   yearReadingsOf,
@@ -290,12 +291,12 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
       </div>
       {/* Its own callout: this chart's one deterministic path, not the Simulation's ring. */}
       {shortfallEvents.length > 0 && (
-        <div className="text-micro mb-2 rounded bg-red-50 px-2 py-1 text-red-600">
+        <Callout tone="error" className="mb-2">
           ⚠ {shortfallEvents.length} year
           {shortfallEvents.length === 1 ? "" : "s"} in this deterministic
           projection couldn&apos;t fund the actual spending need — see the
           marked ages below.
-        </div>
+        </Callout>
       )}
       <div className="h-[320px]">
         <ChartFrame summary={balanceSummary(chartData, segmentKeys)}>
@@ -487,7 +488,6 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
               />
             )}
 
-            {/* Retirement age reference line */}
             {renderRetirementLine(chartData, retYear)}
 
             {/* Social Security start age marker */}

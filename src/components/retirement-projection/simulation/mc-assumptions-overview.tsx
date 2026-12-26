@@ -1,5 +1,6 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { formatPercent } from "@/lib/utils/format";
+import { Callout } from "@/components/ui/callout";
 import {
   growthRateToday,
   yourRateNote,
@@ -32,13 +33,7 @@ export function AssumptionsOverview({
         <span className="mx-1.5">&mdash;</span>
         {inputs.presetDescription}
       </div>
-      <div
-        className={`text-label rounded border px-2.5 py-2 leading-relaxed ${
-          inputs.taxMode === "simple"
-            ? "border-blue-200 bg-blue-50 text-blue-700"
-            : "border-orange-200 bg-orange-50 text-orange-700"
-        }`}
-      >
+      <Callout tone="info">
         <span className="text-caption font-bold tracking-wider uppercase">
           {SIMULATION_RUN_SETTINGS_LABELS.taxModes[inputs.taxMode]}
         </span>
@@ -46,7 +41,7 @@ export function AssumptionsOverview({
         {inputs.taxMode === "simple"
           ? "Single balance, no tax (cFIREsim-comparable)"
           : "Tax-aware multi-account simulation with gross-up"}
-      </div>
+      </Callout>
 
       <div
         data-reading="planSettings"
@@ -78,14 +73,14 @@ export function AssumptionsOverview({
       </div>
 
       {activeOverrides.length > 0 && (
-        <div className="text-label rounded border border-amber-200 bg-amber-50 px-2.5 py-2 text-amber-700">
+        <Callout tone="info">
           <span className="font-semibold">Set by you:</span>
           <ul className="mt-0.5 ml-3 list-disc space-y-0">
             {activeOverrides.map((o) => (
               <li key={o}>{o}</li>
             ))}
           </ul>
-        </div>
+        </Callout>
       )}
     </>
   );
