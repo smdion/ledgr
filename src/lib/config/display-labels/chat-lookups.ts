@@ -119,6 +119,12 @@ export const CHAT_LOOKUPS_SEND = [
       "each note the Projection Health card shows, under its heading: the contribution order, the glide path, the growth, inflation and salary growth assumptions, and a common starting point for the withdrawal strategy. A salary growth note names its person.",
   },
   {
+    lookup: "Strategy comparison",
+    tools: ["strategy_comparison"],
+    sends:
+      "each withdrawal strategy's row of the comparison the Retirement page last ran: whether and when it falls short, its Success and Stability, its spending, withdrawals and legacy in today's dollars, and the table's setup notes. It never runs the comparison.",
+  },
+  {
     lookup: "How Ledgr works",
     tools: ["explain_ledgr"],
     sends: "Ledgr's own documentation only.",

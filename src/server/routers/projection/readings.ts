@@ -29,6 +29,7 @@ import { portfolioReading } from "@/server/services/readings/portfolio";
 import { taxBucketsAtRetirementReading } from "@/server/services/readings/tax-buckets-at-retirement";
 import { stressTestReading } from "@/server/services/readings/stress-test";
 import { projectionHealthReading } from "@/server/services/readings/projection-health";
+import { strategyComparisonReading } from "@/server/services/readings/strategy-comparison";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import { planSettingsReading } from "@/server/services/readings/plan-settings";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
@@ -176,6 +177,17 @@ export const readingsRouter = createTRPCRouter({
       )
       .query(({ ctx, input }) =>
         projectionHealthReading(ctx, input?.selection),
+      ),
+    /** The Withdrawal Strategy Comparison table, from the comparison the page last ran (the
+     *  cache only; never a run); with no selection, the active profiles'. */
+    getStrategyComparison: protectedProcedure
+      .input(
+        z
+          .strictObject({ selection: profileSelectionSchema.optional() })
+          .optional(),
+      )
+      .query(({ ctx, input }) =>
+        strategyComparisonReading(ctx, input?.selection),
       ),
   }),
 });
