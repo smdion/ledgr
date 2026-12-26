@@ -117,9 +117,9 @@ function seedFullProjectionData(
  * FIXED age 62 (year 2056), chosen to land strictly between the worker's
  * two swept extremes' filing years (62 -> 2052, 70 -> 2060) so the two
  * candidates land on opposite sides of the "has the worker filed yet"
- * gate. Mirrors build-engine-payload.test.ts's two-person fixture shape,
- * adapted to this file's schema import (`schema-sqlite` vs the dynamic
- * `@/lib/db/schema` import build-engine-payload.test.ts uses).
+ * gate. Mirrors build-engine-payload-social-security.test.ts's two-person
+ * fixture shape, adapted to this file's schema import (`schema-sqlite` vs
+ * the dynamic `@/lib/db/schema` import build-engine-payload-helpers.ts uses).
  */
 async function seedMfjPiaHousehold(
   db: BetterSQLite3Database<typeof sqliteSchema>,
