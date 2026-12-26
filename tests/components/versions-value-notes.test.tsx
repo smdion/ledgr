@@ -1,22 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import { resetTrpcMock, setMutationResult, setQuery } from "./trpc-mock";
 
 // The Versions page lists the values a restore or import set to their
 // column's default and the links it cleared, until dismissed; a restore or
 // import that changed none lists nothing.
 
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin", name: "Test", permissions: [] }),
-  isAdmin: () => true,
-  hasPermission: () => true,
-}));
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
@@ -38,7 +28,7 @@ const LINK_LINE = "people, spouse person id (2 rows)";
 async function renderPage() {
   const { VersionsContent } =
     await import("@/app/(dashboard)/versions/versions-content");
-  return render(<VersionsContent />);
+  return renderWithApp(<VersionsContent />, { role: "admin" });
 }
 
 describe("Versions page: values a restore or import set to their default", () => {

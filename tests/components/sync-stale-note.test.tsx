@@ -5,7 +5,8 @@
  * show.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 import { resetTrpcMock } from "./trpc-mock";
 import {
   noSyncProfileNote,
@@ -23,12 +24,7 @@ const budgetUser = {
   role: "viewer" as const,
   permissions: ["budget" as const, "sync" as const],
 };
-let currentUser: typeof adminUser | typeof budgetUser = adminUser;
-
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => currentUser,
-}));
+let currentUser: AppUser = adminUser;
 
 const asAdmin = canTakeStep(adminUser);
 const budgetHolder = canTakeStep(budgetUser);
@@ -59,12 +55,13 @@ describe("DriftBanner", () => {
   it.each([true, false])(
     "says a link names a deleted profile only when it does (stale: %s)",
     (staleLink) => {
-      render(
+      renderWithApp(
         <DriftBanner
           service="ynab"
           profile={profile(staleLink)}
           totalDrifted={0}
         />,
+        currentUser,
       );
       expect(screen.queryByText(STALE_SYNC_LINK_NOTE) !== null).toBe(staleLink);
     },
@@ -73,7 +70,7 @@ describe("DriftBanner", () => {
 
 describe("BudgetSummaryBar", () => {
   function renderBar(apiSyncedProfile: { id: number; stale: boolean } | null) {
-    return render(
+    return renderWithApp(
       <BudgetPageContext.Provider
         value={{
           profileId: 1,
@@ -113,6 +110,7 @@ describe("BudgetSummaryBar", () => {
           isSavingBatch={false}
         />
       </BudgetPageContext.Provider>,
+      currentUser,
     );
   }
 
@@ -183,7 +181,7 @@ describe("BudgetProfileSidebar", () => {
     }) as never;
 
   function renderSidebar(syncedProfile: { id: number; stale: boolean }) {
-    render(
+    renderWithApp(
       <BudgetProfileSidebar
         profiles={[entry(1, "Main", true), entry(2, "Lean Year", false)]}
         displayProfileId={1}
@@ -197,6 +195,7 @@ describe("BudgetProfileSidebar", () => {
         onDeleteProfile={vi.fn()}
         onDuplicateProfile={vi.fn()}
       />,
+      currentUser,
     );
   }
 
