@@ -4,9 +4,9 @@
  * `projection.computeProjection` answers with a real engine run.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp } from "../../helpers/render-with-app";
 import { calculateProjection } from "@/lib/pure/engine";
 import { SK_RETIREMENT_MC_AUTOLOAD } from "@/lib/constants/settings-keys";
 import { annAndBo, engineDataFor, people } from "../projection-household";
@@ -79,16 +79,15 @@ beforeEach(() => {
 });
 
 const renderCard = () =>
-  render(
-    <UserProvider user={{ name: "Ann", role: "admin", permissions: [] }}>
-      <TooltipProvider>
-        <ProjectionCard
-          people={people}
-          dollarMode="real"
-          onDollarModeChange={vi.fn()}
-        />
-      </TooltipProvider>
-    </UserProvider>,
+  renderWithApp(
+    <TooltipProvider>
+      <ProjectionCard
+        people={people}
+        dollarMode="real"
+        onDollarModeChange={vi.fn()}
+      />
+    </TooltipProvider>,
+    { name: "Ann", role: "admin" },
   );
 
 describe("the note on a lump sum that picks no single account", () => {
