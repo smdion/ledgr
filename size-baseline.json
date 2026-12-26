@@ -9,7 +9,7 @@
     "src/app/(dashboard)/brokerage/brokerage-year-table-head.tsx": 36,
     "src/app/(dashboard)/brokerage/brokerage-year-table.tsx": 285,
     "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 119,
-    "src/app/(dashboard)/budget/budget-content.tsx": 408,
+    "src/app/(dashboard)/budget/budget-content.tsx": 407,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 379,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 668,
@@ -88,7 +88,7 @@
     "src/components/paycheck/person-paycheck.tsx": 428,
     "src/components/performance/update-performance-form.tsx": 847,
     "src/components/performance/year-row.tsx": 713,
-    "src/components/portfolio/account-live-data.tsx": 343,
+    "src/components/portfolio/account-live-data.tsx": 287,
     "src/components/portfolio/new-snapshot-form.tsx": 672,
     "src/components/portfolio/portfolio-chart.tsx": 451,
     "src/components/profiles/contribution/contribution-profile-manager.tsx": 153,
@@ -138,8 +138,8 @@
     "src/components/retirement-projection/overrides/override-items.ts": 179,
     "src/components/retirement-projection/overrides/override-options.ts": 67,
     "src/components/retirement-projection/overrides/override-wizard-steps.tsx": 209,
-    "src/components/retirement-projection/overrides/overrides-list.tsx": 126,
-    "src/components/retirement-projection/overrides/overrides-panel.tsx": 380,
+    "src/components/retirement-projection/overrides/overrides-list.tsx": 117,
+    "src/components/retirement-projection/overrides/overrides-panel.tsx": 379,
     "src/components/retirement-projection/projection-card/chart-area.tsx": 54,
     "src/components/retirement-projection/projection-card/coast-fire-custom-age.tsx": 84,
     "src/components/retirement-projection/projection-card/compute-controls.tsx": 54,
@@ -462,7 +462,7 @@
       "BrokerageGoalsSection": 293
     },
     "src/app/(dashboard)/budget/budget-content.tsx": {
-      "BudgetContent": 358
+      "BudgetContent": 357
     },
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": {
       "useBudgetDerivedData": 221
@@ -720,7 +720,7 @@
       "LumpSumForm": 155
     },
     "src/components/retirement-projection/overrides/overrides-panel.tsx": {
-      "OverridesPanel": 341,
+      "OverridesPanel": 339,
       "OverridesPanel.renderFields": 166
     },
     "src/components/retirement-projection/projection-chart.tsx": {

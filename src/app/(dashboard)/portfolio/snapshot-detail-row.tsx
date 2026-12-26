@@ -21,7 +21,7 @@ export type SnapshotDetailRowProps = {
   snap: RouterOutputs["netWorth"]["listSnapshots"]["snapshots"][number];
   snapshotEditLocked: boolean;
   syncPending: ReturnType<typeof useSnapshotSyncPending>["pending"];
-  syncPendingSnapshot: (snapshotId: number) => Promise<void>;
+  syncPendingSnapshot?: (snapshotId: number) => Promise<void>;
   syncServiceLabel: string;
   toggleSnapshotEditLock: () => void;
 };
@@ -49,8 +49,6 @@ export function SnapshotDetailRow({
             <div className="bg-surface-sunken px-8 py-2">
               {isLatest && canEdit && (
                 <div className="mb-2 space-y-2">
-                  {/* One padlock for the whole panel — no
-                                            per-value pencils. Locked by default. */}
                   <div className="flex items-center gap-2 text-xs">
                     <EditLockToggle
                       locked={snapshotEditLocked}
@@ -60,7 +58,7 @@ export function SnapshotDetailRow({
                       {snapshotEditLocked
                         ? "Balances are locked. Unlock to fix a wrong balance in this snapshot."
                         : `Click a balance to fix it — changes save immediately.${
-                            budgetApiConnected
+                            budgetApiConnected && syncPendingSnapshot
                               ? ` A "Sync to ${syncServiceLabel}" button appears here after an edit.`
                               : ""
                           }`}
@@ -73,19 +71,21 @@ export function SnapshotDetailRow({
                         {syncPending.count === 1 ? "" : "s"} not pushed to{" "}
                         {syncServiceLabel} yet.
                       </span>
-                      <button
-                        type="button"
-                        disabled={resyncPush.isPending}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void syncPendingSnapshot(snap.id);
-                        }}
-                        className="shrink-0 rounded bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
-                      >
-                        {resyncPush.isPending
-                          ? "Syncing…"
-                          : `Sync to ${syncServiceLabel}`}
-                      </button>
+                      {syncPendingSnapshot && (
+                        <button
+                          type="button"
+                          disabled={resyncPush.isPending}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void syncPendingSnapshot(snap.id);
+                          }}
+                          className="shrink-0 rounded bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+                        >
+                          {resyncPush.isPending
+                            ? "Syncing…"
+                            : `Sync to ${syncServiceLabel}`}
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

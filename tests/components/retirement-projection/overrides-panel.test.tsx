@@ -418,7 +418,7 @@ describe("OverridesPanel", () => {
     ["pre-retirement", RET_YEAR - 5],
     ["post-retirement", RET_YEAR + 5],
   ])("offers a viewer no salary or budget change for a %s year", (_, year) => {
-    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    user.current = { name: "Alex", role: "viewer", permissions: ["brokerage"] };
     render(<OverridesPanel state={baseMockState()} />);
     openWizardToTypeStep(String(year));
     expect(screen.getByText(/Lump Sum/)).toBeInTheDocument();
@@ -444,6 +444,28 @@ describe("OverridesPanel", () => {
     expect(screen.getByText("2060")).toBeInTheDocument();
     expect(screen.queryByLabelText("Delete")).toBeNull();
   });
+
+  it.each([
+    [[], false],
+    [["brokerage"], true],
+  ])(
+    "lets a viewer add, edit and delete contribution changes only with Brokerage (%j)",
+    (permissions, editable) => {
+      user.current = { name: "Alex", role: "viewer", permissions };
+      const state = baseMockState({
+        accumOverrides: [{ year: 2030, contributionRate: 0.2 }],
+        decumOverrides: [{ year: 2060, rothConversionTarget: 0.22 }],
+      });
+      render(<OverridesPanel state={state} />);
+      expect(screen.getByText("2030")).toBeInTheDocument();
+      expect(screen.getByText("2060")).toBeInTheDocument();
+      expect(screen.queryByText("+ Add a change") !== null).toBe(editable);
+      expect(screen.queryAllByLabelText("Edit")).toHaveLength(editable ? 2 : 0);
+      expect(screen.queryAllByLabelText("Delete")).toHaveLength(
+        editable ? 2 : 0,
+      );
+    },
+  );
 
   it("supports navigating back from the Type step to the Year step", () => {
     render(<OverridesPanel state={baseMockState()} />);

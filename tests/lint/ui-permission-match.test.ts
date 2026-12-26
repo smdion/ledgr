@@ -22,24 +22,7 @@ const SRC = path.join(ROOT, "src");
 const IMPORT_LEVELS = 3;
 
 /** Real mismatches; a fix drops its line. */
-const MISMATCH_KNOWN: Record<string, string> = {
-  "src/components/budget/use-budget-item-mutations.ts savings.convertBudgetItemToGoal":
-    "savings save under budget",
-  "src/components/debts/retirement-payoff-note.tsx budget.setMortgageItem":
-    "permission save; the screen checks nothing",
-  "src/components/layout/data-freshness.tsx sync.syncAll":
-    "permission save; the screen checks nothing, auto-sync included",
-  "src/components/layout/data-freshness.tsx simplefin.syncNow":
-    "permission save; the screen checks nothing",
-  "src/components/portfolio/use-portfolio-snapshot-mutations.ts sync.resyncPortfolioPush":
-    "sync save under portfolio",
-  "src/components/portfolio/account-live-data.tsx performance.updateCostBasis":
-    "permission save; the screen checks nothing",
-  "src/components/retirement-projection/use-projection-queries.ts retirement.projectionOverrides.save":
-    "permission save; the screen checks nothing",
-  "src/components/retirement-projection/use-projection-queries.ts retirement.projectionOverrides.clear":
-    "permission save; the screen checks nothing",
-};
+const MISMATCH_KNOWN: Record<string, string> = {};
 
 /** `file`'s saves, each checked another way for `reason`. */
 const reviewed = (file: string, reason: string, saves: string[]) =>

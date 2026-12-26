@@ -89,9 +89,6 @@ export function BudgetContent() {
 
   // ---- Mutations ----
   const { setActiveProfile } = useBudgetProfileMutations();
-  const handleActivateBudgetProfile = (id: number) => {
-    setActiveProfile.mutate({ id });
-  };
   const { addColumn, removeColumn, renameColumn, updateColumnMonths } =
     useBudgetColumnMutations();
   const { syncFromApi, syncToApi } = useBudgetSyncMutations();
@@ -255,12 +252,14 @@ export function BudgetContent() {
         ...(displayProfileId != null ? { profileId: displayProfileId } : {}),
       }),
     onDeleteItem: (id: number) => deleteItem.mutate({ id }),
-    onConvertToGoal: (id: number, name: string) =>
-      convertToGoal.mutate({
-        budgetItemId: id,
-        goalName: name,
-        targetMode: "ongoing",
-      }),
+    onConvertToGoal: hasPermission(user, "savings")
+      ? (id: number, name: string) =>
+          convertToGoal.mutate({
+            budgetItemId: id,
+            goalName: name,
+            targetMode: "ongoing",
+          })
+      : undefined,
     onAddItem: (category: string, subcategory: string, isEssential: boolean) =>
       createItem.mutate({
         category,
@@ -312,7 +311,7 @@ export function BudgetContent() {
               isViewingNonActive,
               onActivate:
                 profile?.id != null
-                  ? () => handleActivateBudgetProfile(profile.id!)
+                  ? () => setActiveProfile.mutate({ id: profile.id! })
                   : undefined,
             }}
             columnDisplay={{

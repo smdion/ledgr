@@ -6,6 +6,13 @@ import { holdMutation, mutationCalls, resetTrpcMock } from "./trpc-mock";
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
 
 import type { AccountInsight } from "@/components/portfolio/account-live-data";
 import type { Holding } from "@/components/investments/fund-holding-row";
@@ -83,6 +90,7 @@ const holding: Holding = {
 };
 
 beforeEach(() => {
+  user.current = { name: "Alex", role: "admin", permissions: [] };
   resetTrpcMock();
   // The writes don't settle: the test reads what was sent.
   holdMutation("investments.confirmStandIn");
@@ -115,6 +123,20 @@ describe("AccountLiveSection", () => {
       costBasis: "800.00",
     });
   });
+
+  it.each([
+    [["portfolio"], false],
+    [["portfolio", "performance"], true],
+  ])(
+    "offers the institution's cost basis only with Performance (%j)",
+    (permissions, offered) => {
+      user.current = { name: "Sam", role: "viewer", permissions };
+      render(<AccountLiveSection insight={insight} holdings={[]} />);
+      expect(screen.getByText(/Cost basis recorded/)).toBeInTheDocument();
+      const offers = screen.queryAllByRole("button", { name: "Use it" });
+      expect(offers.length > 0).toBe(offered);
+    },
+  );
 
   it("never says an incomplete cost basis matches; it names what it leaves out", () => {
     render(

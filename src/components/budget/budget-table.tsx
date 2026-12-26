@@ -38,7 +38,7 @@ export type RowHandlers = {
   onToggleCategoryEssential: (category: string, isEssential: boolean) => void;
   onMoveItem: (id: number, newCategory: string) => void;
   onDeleteItem: (id: number) => void;
-  onConvertToGoal: (id: number, name: string) => void;
+  onConvertToGoal?: (id: number, name: string) => void;
   onReorderItem: (id: number, direction: "up" | "down") => void;
   onReorderCategory: (category: string, direction: "up" | "down") => void;
   onAddItem: (

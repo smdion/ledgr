@@ -1,18 +1,14 @@
 import { HelpTip } from "@/components/ui/help-tip";
-import type { Dispatch, SetStateAction } from "react";
 
 export type OverridesHeaderProps = {
-  resetWizard: () => void;
-  setShowWizard: Dispatch<SetStateAction<boolean>>;
-  setWizardStep: Dispatch<SetStateAction<"year" | "type" | "fields">>;
+  /** Opens or closes the wizard; absent where this viewer can add no change. */
+  onToggle?: () => void;
   showWizard: boolean;
   totalCount: number;
 };
 
 export function OverridesHeader({
-  resetWizard,
-  setShowWizard,
-  setWizardStep,
+  onToggle,
   showWizard,
   totalCount,
 }: OverridesHeaderProps) {
@@ -27,24 +23,19 @@ export function OverridesHeader({
           <span className="text-caption text-faint">{totalCount} active</span>
         )}
       </div>
-      <button
-        type="button"
-        onClick={() => {
-          if (showWizard) {
-            resetWizard();
-          } else {
-            setShowWizard(true);
-            setWizardStep("year");
-          }
-        }}
-        className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-          showWizard
-            ? "bg-surface-strong text-muted hover:text-primary"
-            : "bg-indigo-600 text-white hover:bg-indigo-700"
-        }`}
-      >
-        {showWizard ? "Cancel" : "+ Add a change"}
-      </button>
+      {onToggle && (
+        <button
+          type="button"
+          onClick={onToggle}
+          className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
+            showWizard
+              ? "bg-surface-strong text-muted hover:text-primary"
+              : "bg-indigo-600 text-white hover:bg-indigo-700"
+          }`}
+        >
+          {showWizard ? "Cancel" : "+ Add a change"}
+        </button>
+      )}
     </div>
   );
 }

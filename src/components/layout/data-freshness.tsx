@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { RefreshCw } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { useUser, hasPermission } from "@/lib/context/user-context";
 import { formatDate } from "@/lib/utils/format";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import type { DataSourceStatus } from "@/lib/pure/sync/data-freshness";
@@ -22,6 +23,7 @@ export function DataFreshness({ compact }: { compact?: boolean }) {
     simplefinCanSync,
   } = useDataSourceStatuses();
   const hasFiredAutoSync = useRef(false);
+  const mayRunSync = hasPermission(useUser(), "sync");
 
   const syncAllMut = trpc.sync.syncAll.useMutation({
     onSuccess: () => {
@@ -45,8 +47,7 @@ export function DataFreshness({ compact }: { compact?: boolean }) {
 
   // Auto-sync on mount when data is stale. Fires at most once per mount.
   useEffect(() => {
-    if (hasFiredAutoSync.current) return;
-    if (!syncStatus) return;
+    if (!mayRunSync || hasFiredAutoSync.current || !syncStatus) return;
     if (!syncStatus.autoSync.enabled) return;
     if (syncStatus.credentials !== "ok") return;
     if (syncAllMut.isPending) return;
@@ -62,11 +63,11 @@ export function DataFreshness({ compact }: { compact?: boolean }) {
         service: syncStatus.service as BudgetApiService,
       });
     }
-  }, [syncStatus]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [syncStatus, mayRunSync]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!loaded) return null;
 
-  const canSync = budgetApiCanSync || simplefinCanSync;
+  const canSync = mayRunSync && (budgetApiCanSync || simplefinCanSync);
   const isSyncing = syncAllMut.isPending || simplefinSyncMut.isPending;
 
   const handleSync = () => {

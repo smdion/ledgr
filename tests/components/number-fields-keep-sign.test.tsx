@@ -36,6 +36,10 @@ vi.mock("@/lib/hooks/use-toast", () => ({
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
+}));
 
 const saveSpy = () => vi.fn<(...sent: unknown[]) => void>();
 type Save = ReturnType<typeof saveSpy>;

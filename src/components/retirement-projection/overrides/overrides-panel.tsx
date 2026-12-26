@@ -6,7 +6,7 @@
  */
 import { useState, useMemo } from "react";
 import { useToday } from "@/lib/hooks/use-today";
-import { isAdmin, useUser } from "@/lib/context/user-context";
+import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
 import { formatCurrency } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
 import type { ProjectionState } from "../projection-table-types";
@@ -25,6 +25,7 @@ import {
 } from "./override-items";
 import { LumpSumFields, ResetFields } from "./override-field-parts";
 import { OverridesHeader, OverrideList } from "./overrides-list";
+import type { OverrideListProps } from "./overrides-list";
 import {
   WizardProgress,
   WizardYearStep,
@@ -42,6 +43,7 @@ export function OverridesPanel({
   accumulationExpenseOverride: _accumulationExpenseOverride,
 }: OverridesPanelProps) {
   const admin = isAdmin(useUser()); // salary and budget saves are admin-only
+  const canSaveSets = hasPermission(useUser(), "brokerage"); // the other saves
   const [showWizard, setShowWizard] = useState(false);
   const [wizardStep, setWizardStep] = useState<"year" | "type" | "fields">(
     "year",
@@ -68,16 +70,7 @@ export function OverridesPanel({
 
   // Collect ALL overrides into a unified sorted list
   const allOverrides = useMemo(() => {
-    const items: {
-      id: string;
-      year: number;
-      phase: "pre" | "post" | "life";
-      type: string;
-      summary: string;
-      color: string;
-      onDelete?: () => void;
-      onEdit?: () => void;
-    }[] = [];
+    const items: OverrideListProps["allOverrides"] = [];
 
     pushAccumOverrideItems(
       state,
@@ -98,6 +91,9 @@ export function OverridesPanel({
       setWizardStep,
       setShowWizard,
     );
+    if (!canSaveSets)
+      for (const item of items)
+        Object.assign(item, { onDelete: undefined, onEdit: undefined });
 
     for (const o of state.dbSalaryOverrides ?? []) {
       items.push({
@@ -131,7 +127,7 @@ export function OverridesPanel({
     }
 
     return items.sort((a, b) => a.year - b.year);
-  }, [state, admin]);
+  }, [state, admin, canSaveSets]);
 
   const totalCount = allOverrides.length;
 
@@ -140,6 +136,11 @@ export function OverridesPanel({
     setWizardStep("year");
     setSelectedType(null);
     setEditingOverride(null);
+  };
+  const toggleWizard = () => {
+    setWizardStep("year");
+    if (showWizard) resetWizard();
+    else setShowWizard(true);
   };
 
   // Simple field forms for each override type
@@ -313,7 +314,7 @@ export function OverridesPanel({
   // The options for the year's phase that this viewer can save.
   const availableOptions = OVERRIDE_OPTIONS.filter(
     (opt) =>
-      (admin || !ADMIN_ONLY_OVERRIDES.has(opt.key)) &&
+      (ADMIN_ONLY_OVERRIDES.has(opt.key) ? admin : canSaveSets) &&
       (opt.phase === "any" ||
         (isPostRetirement && opt.phase === "post") ||
         (!isPostRetirement && opt.phase === "pre")),
@@ -322,9 +323,7 @@ export function OverridesPanel({
   return (
     <div className="space-y-3 rounded-lg border p-4">
       <OverridesHeader
-        resetWizard={resetWizard}
-        setShowWizard={setShowWizard}
-        setWizardStep={setWizardStep}
+        onToggle={admin || canSaveSets ? toggleWizard : undefined}
         showWizard={showWizard}
         totalCount={totalCount}
       />

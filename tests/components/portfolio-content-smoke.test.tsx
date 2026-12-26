@@ -12,9 +12,12 @@ import {
 // SummaryTable, AccountBalanceOverview, PortfolioQuickLook). Also exercises
 // the delete-snapshot mutation path.
 
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin" }),
-  hasPermission: () => true,
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
 }));
 
 vi.mock("@/lib/hooks/use-year-end-targeting", () => ({
@@ -155,6 +158,8 @@ vi.mock("@/lib/trpc", async () => ({
 
 describe("PortfolioContent smoke", () => {
   beforeEach(() => {
+    user.current = { name: "Alex", role: "admin", permissions: [] };
+    localStorage.clear();
     resetTrpcMock();
     setQuery("netWorth.computeSummary", mockSummary);
     setQuery("netWorth.listSnapshotTotals", mockSnapshotTotals);
@@ -230,4 +235,36 @@ describe("PortfolioContent smoke", () => {
       mutationCalls("netWorth.portfolioSnapshots.create"),
     ).not.toHaveLength(0);
   });
+
+  it.each([
+    [["portfolio"], false],
+    [["portfolio", "sync"], true],
+  ])(
+    "offers a push to the budget app only with Sync (%j)",
+    async (permissions, offered) => {
+      user.current = { name: "Sam", role: "viewer", permissions };
+      setQuery("sync.getSyncStatus", {
+        service: "actual",
+        credentials: "ok",
+        lastSynced: null,
+      });
+      localStorage.setItem(
+        "pf-snapshot-unsynced",
+        JSON.stringify({
+          snapshotId: 42,
+          snapshotDate: "2026-04-01",
+          count: 1,
+          editedAt: 1,
+        }),
+      );
+      const { PortfolioContent } =
+        await import("@/app/(dashboard)/portfolio/portfolio-content");
+      render(<PortfolioContent />);
+      fireEvent.click(screen.getByRole("button", { name: "Snapshot History" }));
+      expect(screen.queryAllByText(/^Sync to /).length > 0).toBe(offered);
+      expect(screen.queryAllByText("Resync").length > 0).toBe(offered);
+      // The note that the edit isn't in the budget app yet stays either way.
+      expect(screen.getByText(/been pushed to/)).toBeInTheDocument();
+    },
+  );
 });
