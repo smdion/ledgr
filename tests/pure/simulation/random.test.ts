@@ -1,7 +1,8 @@
 /**
  * Tests for the mix's median rate in random.ts: an uncentred Simulation run's
  * and the holdings' compounding rate (SIM-18).
- * Covers: portfolioMedianRate, resolveCorrelationPairs, correlationTable.
+ * Covers: portfolioMedianRate, resolveCorrelationPairs, correlationTable,
+ * interpolateAllocations.
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -9,6 +10,7 @@ import {
   blendedReturnStats,
   buildCorrelationMatrix,
   geometricMean,
+  interpolateAllocations,
   portfolioMedianRate,
 } from "@/lib/pure/simulation/random";
 import {
@@ -135,5 +137,16 @@ describe("correlationTable", () => {
     expect(t.between("Bonds", "Equity")).toBe(-0.2);
     expect(t.between("Equity", "Equity")).toBe(0);
     expect(correlationTable(assetClasses, []).names).toEqual([]);
+  });
+});
+
+describe("interpolateAllocations", () => {
+  it("holds the first row's mix before it and the last row's after it", () => {
+    const glidePath = [
+      { age: 30, allocations: { 1: 0.9, 2: 0.1 } },
+      { age: 60, allocations: { 1: 0.5, 2: 0.5 } },
+    ];
+    expect(interpolateAllocations(glidePath, 20)).toEqual({ 1: 0.9, 2: 0.1 });
+    expect(interpolateAllocations(glidePath, 95)).toEqual({ 1: 0.5, 2: 0.5 });
   });
 });

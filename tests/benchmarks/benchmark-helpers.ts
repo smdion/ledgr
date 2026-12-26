@@ -1,8 +1,7 @@
 /**
  * Shared helpers for benchmark tests.
  *
- * Provides input builders for deterministic engine and Monte Carlo tests,
- * plus tolerance constants calibrated against known platforms.
+ * Provides input builders for deterministic engine and Monte Carlo tests.
  */
 import {
   withConsistentStart,
@@ -39,23 +38,6 @@ export function trinityHorizon(years: number) {
     projectionEndYear: firstDrawYear + years - 1,
   };
 }
-
-// ---------------------------------------------------------------------------
-// Tolerances
-// ---------------------------------------------------------------------------
-
-export const TOLERANCES = {
-  /** ±15% for large balance comparisons. */
-  balancePercent: 0.15,
-  /** ±$50k absolute for large balances. */
-  balanceDollar: 50_000,
-  /** ±2 percentage points for tax rate comparisons. */
-  taxRate: 0.02,
-  /** ±2 percentage points for return rate assumptions. */
-  returnRate: 0.02,
-  /** ±5 percentage points for glide path allocation checks. */
-  allocationPct: 0.05,
-};
 
 // ---------------------------------------------------------------------------
 // Common account categories and defaults

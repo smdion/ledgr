@@ -265,8 +265,7 @@ describe("computeSpousalBenefit — greater-of logic", () => {
 
   it("applies the spousal early-claiming reduction at the CLAIMING SPOUSE's FRA", () => {
     // FRA 67, claiming spousal at 62 (60 months early) -> 32.5% of PIA total
-    // (confirmed against SSA's published spousal table in
-    // tests/config/social-security.test.ts).
+    // (answer-key ret/S16 works the same reduction).
     const result = computeSpousalBenefit(
       0,
       workerPia,
@@ -686,8 +685,8 @@ describe("PIA wiring equivalence (plan §8) — engine level", () => {
     // earlier version of this test called the same function on both sides
     // and only proved calculateProjection is deterministic (f(x) === f(x)).
     // FRA 67, 48 months early: 36mo * 5/9% + 12mo * 5/12% = 20% + 5% = 25%
-    // reduction -> 0.75 multiplier (same formula golden-tested directly in
-    // tests/config/social-security.test.ts).
+    // reduction -> 0.75 multiplier (answer-key ret/S3 works the same
+    // 48 months).
     const expectedAdjustedAmount = pia * 0.75;
 
     const base = makeSingleHousehold();
