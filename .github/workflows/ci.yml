@@ -117,6 +117,10 @@ jobs:
       - name: Verify docs freshness
         run: pnpm docs:verify
 
+      # A docs-only push skips the unit job, so the docs' writing counts run here.
+      - name: Writing counts in the docs
+        run: pnpm test tests/lint/writing.test.ts
+
       # Every calculator, engine and lib/pure export has a row in
       # docs/CALCULATIONS.md; the exports without one and the high-risk
       # rows with no answer-key case may only shrink

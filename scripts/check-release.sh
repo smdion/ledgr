@@ -35,7 +35,7 @@ if [[ -n "${TEST_DATABASE_URL:-}" ]]; then
   step "constraint snapshot" pnpm -s check:constraints
   for t in tests/routers/demo-postgres.test.ts tests/routers/fresh-install-postgres.test.ts \
     tests/db/converter-lists-postgres.test.ts tests/db/migration-refusal-postgres.test.ts \
-    tests/db/v0114-squash-upgrade-postgres.test.ts \
+    tests/db/v0114-squash-upgrade-postgres.test.ts tests/db/v0114-unknown-gross-income-postgres.test.ts \
     tests/routers/match-rate-writes-postgres.test.ts tests/routers/row-locks-postgres.test.ts tests/integration/backup-fence-postgres.test.ts \
     tests/scripts/rotate-encryption-key-postgres.test.ts tests/scripts/export-backup-snapshot-postgres.test.ts \
     tests/routers/seeded-postgres.test.ts \
