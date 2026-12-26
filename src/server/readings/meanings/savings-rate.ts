@@ -1,5 +1,6 @@
 /** What each figure of the savings rate reading means, in the Contributions page's words. */
 import type { Meaning } from "@/server/tools/figures";
+import { SAVINGS_RATE_PAY } from "@/lib/config/display-labels/savings-rate-sentences";
 
 const YEAR = "this tax year's projected full year, not year to date";
 const COUNTED =
@@ -15,7 +16,7 @@ function sideMeanings(withMatch: boolean) {
   return {
     rate: {
       label: `Savings rate (${label})`,
-      means: `${what}, ÷ gross pay (salary, bonus and cash other pay), for ${YEAR}. ${COUNTED}`,
+      means: `${what}, ÷ gross pay (${SAVINGS_RATE_PAY}), for ${YEAR}. ${COUNTED}`,
       ...RATE,
     },
     saved: {
@@ -49,7 +50,7 @@ export const SAVINGS_RATE_MEANINGS = {
   },
   pay: {
     label: "Gross pay",
-    means: `The salary, bonus and cash other pay the rate divides by, for ${YEAR}, of everyone with a current job (a salary of zero included). Someone with no current job adds no pay, but what they pay in outside payroll counts as saved.`,
+    means: `The ${SAVINGS_RATE_PAY} the rate divides by, for ${YEAR}, of everyone with a current job (a salary of zero included). Someone with no current job adds no pay, but what they pay in outside payroll counts as saved.`,
     ...RATE,
   },
   checkupLight: {
