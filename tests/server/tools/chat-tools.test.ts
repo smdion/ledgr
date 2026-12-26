@@ -53,6 +53,7 @@ const TOOL_NAMES = [
   "tax_buckets_at_retirement",
   "stress_test",
   "projection_health",
+  "strategy_comparison",
 ];
 const coastFire = readingTool("coastFire");
 /** The year year_detail is asked for: a working year in every seeded plan. */

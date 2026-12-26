@@ -20,6 +20,7 @@ import { planVerdict } from "./entries/plan-verdict";
 import { savingsRate } from "./entries/savings-rate";
 import { stressTest } from "./entries/stress-test";
 import { projectionHealth } from "./entries/projection-health";
+import { strategyComparison } from "./entries/strategy-comparison";
 import { taxBucketsAtRetirement } from "./entries/tax-buckets-at-retirement";
 import { withdrawal } from "./entries/withdrawal";
 import { year } from "./entries/year";
@@ -44,4 +45,5 @@ export const READINGS: readonly ReadingEntry[] = [
   taxBucketsAtRetirement,
   stressTest,
   projectionHealth,
+  strategyComparison,
 ];

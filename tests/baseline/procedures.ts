@@ -316,6 +316,8 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "projection.readings.getStressTest" },
   { path: "projection.readings.getProjectionHealth" },
   { path: "projection.computeStrategyComparison", input: activeSelection },
+  // After the page's comparison, so it reads that cached run.
+  { path: "projection.readings.getStrategyComparison" },
   { path: "projection.computeStrategyAnalysis", input: activeSelection },
   { path: "projection.computeStressTest", input: activeSelection },
   {

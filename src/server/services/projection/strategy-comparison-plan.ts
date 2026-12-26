@@ -17,6 +17,7 @@ import {
 import { buildStrategyParams } from "@/lib/pure/retirement/projection-settings";
 import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import { hashEngineInput } from "@/server/services/projection/projection-cache";
+import { calendarYear } from "@/lib/utils/date";
 
 /** The plan every strategy runs, and the key its comparison is cached under; `ready` false
  *  when there is no plan to compare. */
@@ -103,5 +104,12 @@ export async function strategyComparisonPlan(
     userStrategyParams: buildStrategyParams(settings),
     activeStrategy: readStoredStrategy(settings.withdrawalStrategy),
     retirementAge: payload.planWithdrawalsStartAge,
+    /** The flat inflation rate the page's Today's $ toggle reads. */
+    annualInflation: settings.annualInflation,
+    /** Whose ages a plan year names, as the page's Falls Short hover writes them. */
+    people: payload.people.map((p) => ({
+      name: p.name,
+      birthYear: calendarYear(p.dateOfBirth),
+    })),
   };
 }
