@@ -1748,9 +1748,9 @@
         "id": "WDR-19",
         "section": "Strategies",
         "computes": "Strategy comparison and summary",
-        "authority": "Ledgr's own rule",
+        "authority": "Ledgr's own rule. Ledgr's own rule: a gain counts when it is more than 2 points, and the advisor shows 3 levers at most. Two kept levers with the same survival gain rank by their \"vs budget\" gain, whatever their run's rate",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "tests": "5 test cases worked out by hand pass.",
         "gaps": "Strategies compared on unequal terms"
       },
       {
@@ -2272,7 +2272,7 @@
         "computes": "Snapshot totals and ending balances",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "tests": "3 test cases worked out by hand pass.",
         "gaps": "The brokerage summary pools accounts held in parts"
       },
       {
@@ -2282,7 +2282,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "a year's stored property tax wins over its year-end figure, in the year-end rows and in the House page's list; The current year's gross income is counted as finalizing records it: each person's recorded salary for the year, else their one current job's pay. So a person holding two jobs at once counts one of them, here and when the year is finalized. The live row's YTD ratio is weighted over that same one job per person. With no portfolio snapshot there is no live row, so today's figures are absent; an earlier year's row is never read as today's. A year's finalized category reads its annual row; each other category adds its account rows"
+        "gaps": "a year's stored property tax wins over its year-end figure, in the year-end rows and in the House page's list; The current year's gross income is counted as finalizing records it: each person's recorded salary for the year, else their one current job's pay. So a person holding two jobs at once counts one of them, here and when the year is finalized. The live row's YTD ratio is weighted over that same one job per person. With no portfolio snapshot there is no live row, so today's figures are absent; an earlier year's row is never read as today's. Today's row is the live one, else the as-of year's finalized row. A year's finalized category reads its annual row; each other category adds its account rows"
       },
       {
         "id": "HH-22",
@@ -2335,7 +2335,7 @@
         "computes": "Budget totals for the active column",
         "authority": "Ledgr's own rule: annual = active column × 12; month weights only for an explicit blend",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "tests": "3 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -2506,7 +2506,7 @@
         "computes": "Relocation: budgets compared, FI impact, purchases",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "tests": "4 test cases worked out by hand pass.",
         "gaps": "FI target counts loan payments, and the ongoing costs of every purchase listed. The card holds today's figures only: its \"Retire\" years and the purchases' figure are the FI projection's (HH-47). A scenario's spending and a profile's year adjustment read the FI projection's budget total (HH-47). An adjustment naming a deleted Budget Profile is left out, with a note: its year spends the budget. A stored negative typed amount reads as none, with a note: the scenario spends its Budget Profile. A stored year adjustment typed below $0 is left out, with a note: its year spends the budget. A stored large purchase field outside what the save takes reads as the nearest value it takes, with a note naming the purchase and the field. A financed purchase with no loan term, or a term of 0, counts as paid in full in its purchase year, with a note naming it. The analysis runs exactly when the projection can. Without a growth rate at today's age there is no analysis, and the response names why: a table with no row at or below today's age."
       },
       {
@@ -3469,13 +3469,13 @@
       "text": [
         "- 161 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 86 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 482 pass and 11 are known to fail today."
+        "- 90 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 497 pass and 11 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 117 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 113 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },
