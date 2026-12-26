@@ -97,19 +97,6 @@ export function incomeCapForMarginalRate(
   return Infinity;
 }
 
-/** @internal Only tests import it (knip --production).
- * The rate of the bracket above `targetRate`'s ceiling (prices non-qualified Roth growth stacked
- * on a filled bracket); `targetRate` itself when no bracket exceeds it. */
-export function marginalRateAboveTarget(
-  targetRate: number,
-  brackets: WithholdingBracket[],
-): number {
-  for (const b of brackets) {
-    if (b.rate > targetRate) return b.rate;
-  }
-  return targetRate;
-}
-
 // ---------------------------------------------------------------------------
 // Social Security taxation — IRS provisional income formula (Phase 2)
 // ---------------------------------------------------------------------------
