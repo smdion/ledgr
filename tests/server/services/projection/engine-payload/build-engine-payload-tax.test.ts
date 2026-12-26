@@ -26,7 +26,7 @@ import type { Db } from "@/lib/db";
 // The irmaa_brackets rows reach the engine payload: the seeded rows are in
 // it, and an admin edit to a row moves the resolved value.
 // ---------------------------------------------------------------------------
-describe("buildEnginePayload — irmaa_brackets wiring (R43)", () => {
+describe("buildEnginePayload — irmaa_brackets wiring", () => {
   let db: BetterSQLite3Database<typeof sqliteSchema>;
   let appDb: Db;
   let cleanup: () => void;
@@ -95,7 +95,7 @@ describe("buildEnginePayload — irmaa_brackets wiring (R43)", () => {
 // existed. A non-null value re-prices the projection under that year's
 // reference data.
 // ---------------------------------------------------------------------------
-describe("buildEnginePayload — tax_params_year profile pin (R43)", () => {
+describe("buildEnginePayload — tax_params_year profile pin", () => {
   let db: BetterSQLite3Database<typeof sqliteSchema>;
   let appDb: Db;
   let cleanup: () => void;
@@ -178,7 +178,7 @@ describe("buildEnginePayload — tax_params_year profile pin (R43)", () => {
   // unreachable through normal resolution, closing the outage vector
   // where an admin seeding one table early could 500 every household's
   // projections.
-  it("pinning a year with brackets but no contribution_limits row degrades to nearest, never throws (F2-4 hard case)", async () => {
+  it("pinning a year with brackets but no contribution_limits row degrades to nearest, never throws", async () => {
     const schema = await getSchema();
     const { eq } = await import("drizzle-orm");
     // A year with tax_brackets seeded but deliberately NO

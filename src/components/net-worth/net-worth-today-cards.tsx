@@ -89,7 +89,8 @@ export function NetWorthTodayCards({
   displayNetWorth: number | null;
   byTaxType: Map<string, number>;
   useMarketValue: boolean;
-  handleSettingUpdate: (key: string, value: string) => void;
+  /** Absent for a viewer who can't save: the typed figures read only. */
+  handleSettingUpdate?: (key: string, value: string) => void;
 }) {
   if (!result || displayHomeValue === null || displayNetWorth === null)
     return TODAY_CARD_TITLES.map((title) => (

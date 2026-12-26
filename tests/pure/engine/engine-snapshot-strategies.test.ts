@@ -1,23 +1,21 @@
 /**
- * Engine snapshots for the withdrawal strategies that had none.
+ * Engine snapshots for the seven withdrawal strategies that neither
+ * Guardrails (engine-snapshot-guardrails.test.ts) nor Fixed (every fixture
+ * that sets no strategy) covers.
  *
- * Behavior baseline (v0.10.0): before this file only Guyton-Klinger had
- * engine-snapshot fixtures (engine-snapshot-guardrails.test.ts, fixtures
- * 32-35 and others), and Fixed runs in every fixture that sets no strategy. The
- * seven strategies below ran through the engine nowhere a snapshot could
- * see them. Each test here PINS CURRENT BEHAVIOR, bugs included (the
- * strategy audit's G4, N1 and N2 among them): the snapshot records what
- * the engine produces today, not a checked answer. A change that moves a
- * figure here must say why in its commit; correctness lives in
+ * Each test pins current behavior, known faults included: the snapshot
+ * records what the engine produces, not a checked answer. A change that
+ * moves a figure here must say why in its commit; correctness lives in
  * answer-key-strategies.test.ts.
  *
  * One invented household for every strategy, so the snapshots differ only
  * by strategy: a single retiree, 66 in 2026 (born 1960, so RMDs start at
  * 75 in 2035), retired the year before, Social Security of $30,000 from
- * 67, $70,000 a year of spending, 29 projected years (to 2054), a return path
- * with loss years (68, 72-73, 81, 88) so the strategies that react to a
- * loss or a falling balance do. Each strategy runs on its default
- * parameters (no `strategyParams`), so a changed default shows here too.
+ * 67, $70,000 a year of spending, 30 projected years (2026 through
+ * 2055), a return path with loss years (68, 72-73, 81, 88) so the
+ * strategies that react to a loss or a falling balance do. Each strategy
+ * runs on its default parameters (no `strategyParams`), so a changed
+ * default shows here too.
  *
  * It is the engine-snapshot part for these strategies; the other
  * `engine-snapshot-*.test.ts` parts each hold one feature.

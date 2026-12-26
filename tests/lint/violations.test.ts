@@ -1331,7 +1331,7 @@ describe("RULES.md violations sweep", () => {
     }
   });
 
-  it("no { MFJ: … Single: … HOH: … } object literal outside src/lib/config/ (R43)", () => {
+  it("no { MFJ: … Single: … HOH: … } object literal outside src/lib/config/", () => {
     const violations = findFilingStatusObjectLiteralViolations();
     if (violations.length > 0) {
       expect.fail(
@@ -1346,7 +1346,7 @@ describe("RULES.md violations sweep", () => {
     }
   });
 
-  it("no re-declared name already exported from constants.ts / config/ (R43)", () => {
+  it("no re-declared name already exported from constants.ts / config/", () => {
     const violations = findRedeclaredConfigExportViolations();
     if (violations.length > 0) {
       expect.fail(
@@ -2501,7 +2501,7 @@ const ones = (files: string[]) => Object.fromEntries(files.map((f) => [f, 1]));
 const counts = (list: Record<string, { count: number }>) =>
   Object.fromEntries(Object.entries(list).map(([f, { count }]) => [f, count]));
 
-describe("UI structure known lists (owner Q4, v0.10.4)", () => {
+describe("UI structure known lists", () => {
   it("client page.tsx files under app/(dashboard) only shrink", () => {
     expect(
       knownListProblems(

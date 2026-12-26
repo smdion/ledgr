@@ -10,8 +10,19 @@
  * — a loosely-typed mock of `ProjectionState` with only the fields
  * OverridesPanel actually reads.
  */
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
+beforeEach(() => {
+  user.current = { name: "Alex", role: "admin", permissions: [] };
+});
 
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: ({ text }: { text?: string }) => (
@@ -402,6 +413,59 @@ describe("OverridesPanel", () => {
     const rateInput = screen.getByPlaceholderText("15") as HTMLInputElement;
     expect(rateInput.value).toBe("15");
   });
+
+  it.each([
+    ["pre-retirement", RET_YEAR - 5],
+    ["post-retirement", RET_YEAR + 5],
+  ])("offers a viewer no salary or budget change for a %s year", (_, year) => {
+    user.current = { name: "Alex", role: "viewer", permissions: ["brokerage"] };
+    render(<OverridesPanel state={baseMockState()} />);
+    openWizardToTypeStep(String(year));
+    expect(screen.getByText(/Lump Sum/)).toBeInTheDocument();
+    expect(screen.queryByText(/Contribution \/ Salary/)).toBeNull();
+    expect(screen.queryByText(/Budget Change/)).toBeNull();
+  });
+
+  it("gives a viewer no Delete on a saved salary or budget change", () => {
+    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    render(
+      <OverridesPanel
+        state={baseMockState({
+          dbSalaryOverrides: [
+            { id: 7, projectionYear: 2031, overrideSalary: 150000 },
+          ],
+          dbBudgetOverrides: [
+            { id: 8, projectionYear: 2060, overrideMonthlyBudget: 5000 },
+          ],
+        })}
+      />,
+    );
+    expect(screen.getByText("2031")).toBeInTheDocument();
+    expect(screen.getByText("2060")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Delete")).toBeNull();
+  });
+
+  it.each([
+    [[], false],
+    [["brokerage"], true],
+  ])(
+    "lets a viewer add, edit and delete contribution changes only with Brokerage (%j)",
+    (permissions, editable) => {
+      user.current = { name: "Alex", role: "viewer", permissions };
+      const state = baseMockState({
+        accumOverrides: [{ year: 2030, contributionRate: 0.2 }],
+        decumOverrides: [{ year: 2060, rothConversionTarget: 0.22 }],
+      });
+      render(<OverridesPanel state={state} />);
+      expect(screen.getByText("2030")).toBeInTheDocument();
+      expect(screen.getByText("2060")).toBeInTheDocument();
+      expect(screen.queryByText("+ Add a change") !== null).toBe(editable);
+      expect(screen.queryAllByLabelText("Edit")).toHaveLength(editable ? 2 : 0);
+      expect(screen.queryAllByLabelText("Delete")).toHaveLength(
+        editable ? 2 : 0,
+      );
+    },
+  );
 
   it("supports navigating back from the Type step to the Year step", () => {
     render(<OverridesPanel state={baseMockState()} />);

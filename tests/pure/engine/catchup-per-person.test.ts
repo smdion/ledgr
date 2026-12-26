@@ -133,7 +133,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
   );
 }
 
-describe("T24 — per-person catch-up gating (H10)", () => {
+describe("per-person catch-up gating", () => {
   it("grants super-catchup only to the 61-year-old, not standard catchup to both", () => {
     // AS_OF is 2025-01-01, so projection year 0 = 2025.
     // Person 1: born 1985 -> age 40 in 2025 (under catchupAge 50, gets nothing extra)

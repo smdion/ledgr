@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkRatchets } from "../../scripts/check-ratchets";
 import { initGitRepo } from "../helpers/git-repo";
 
-describe("checkRatchets: a body or a router split moved whole (owner Q14)", () => {
+describe("checkRatchets: a body or a router split moved whole", () => {
   let dir: string;
   const git = (...args: string[]) =>
     execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();
@@ -276,7 +276,7 @@ describe("checkRatchets: a body or a router split moved whole (owner Q14)", () =
     );
   };
 
-  it("passes a stage cut (owner v0.10.3 Q1): imports, signature, return, brace and call, its entry its moved lines and those", () => {
+  it("passes a stage cut: imports, signature, return, brace and call, its entry its moved lines and those", () => {
     git("checkout", "-q", "-B", "stage-base", base);
     write(YEAR, yearFn(vs(0, 900)));
     record([YEAR], { [YEAR]: { runYear: 904 } });
@@ -347,7 +347,7 @@ describe("checkRatchets: a body or a router split moved whole (owner Q14)", () =
     );
   };
 
-  it("passes a JSX run cut into a component (owner v0.10.4 Q3): imports, its function's lines and the call, its entry its moved lines and those", () => {
+  it("passes a JSX run cut into a component: imports, its function's lines and the call, its entry its moved lines and those", () => {
     git("checkout", "-q", "-B", "jsx-base", base);
     write(ROW, rowFn(tds(0, 900)));
     record([ROW], { [ROW]: { Row: 906 } });

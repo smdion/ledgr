@@ -14,7 +14,7 @@ import {
 } from "../../scripts/check-commit";
 import { initGitRepo } from "../helpers/git-repo";
 
-describe("notAMove: a stage cut from a long function (owner v0.10.3 Q1)", () => {
+describe("notAMove: a stage cut from a long function", () => {
   let dir: string;
   let cases = 0;
   const git = (...args: string[]) =>
@@ -445,7 +445,7 @@ describe("notAMove: a stage cut from a long function (owner v0.10.3 Q1)", () => 
     `${REFUSED.source}|no code moved between files`,
   );
 
-  it("passes a stage cut from a callback passed to a call, the callback's own and captured names passed in (owner Q18)", () => {
+  it("passes a stage cut from a callback passed to a call, the callback's own and captured names passed in", () => {
     const base = { [YEAR]: perPerson(payRun) };
     const after = { [YEAR]: perPerson(payCall, [], payStage()) };
     expect(cut(base, after)).toBeUndefined();
@@ -509,7 +509,7 @@ describe("notAMove: a stage cut from a long function (owner v0.10.3 Q1)", () => 
     expect(cut(base, { [YEAR]: outside })).toMatch(CALLBACK_REFUSED);
   });
 
-  describe("a moved comment reworded within RULES' three lines (owner v0.10.4 Q3)", () => {
+  describe("a moved comment reworded within RULES' three lines", () => {
     /** The run with a comment block above its loop. */
     const commented = (comment: string[]) => [
       rmdRun[0]!,

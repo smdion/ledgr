@@ -453,15 +453,10 @@ describe("routeWithdrawalsBracketFilling", () => {
     ]);
   });
 
-  it("draws brokerage instead of Roth once real ordinary income is high enough that Roth's REAL bracket rate exceeds LTCG (advisor review, 2026-08-29)", () => {
-    // Before the fix, Roth growth was priced off `rothBracketTarget`
-    // (here 0.1, "next bracket up is 12%") regardless of the household's
-    // REAL income level -- so a household with $700k of taxable SS still
-    // looked like it only owed 12% on Roth growth, wrongly cheaper than
-    // 20% LTCG. Roth growth is now priced off the household's actual
-    // ordinaryIncomeFloor, which at this income sits in TEST_BRACKETS'
-    // 35% bracket -- genuinely far more expensive than 20% LTCG, so
-    // brokerage must be drawn instead.
+  it("draws brokerage instead of Roth once real ordinary income is high enough that Roth's REAL bracket rate exceeds LTCG", () => {
+    // Roth growth is priced at the ordinary rate of the household's income,
+    // not `rothBracketTarget`. Here that is TEST_BRACKETS' 35% bracket,
+    // dearer than 20% LTCG, so brokerage is drawn.
     const config = makeDecumulationConfig();
     const balances = makeAccountBalances({
       preTax: 10000,
@@ -472,7 +467,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     const result = routeWithdrawalsBracketFilling(60000, config, balances, {
       taxBrackets: TEST_BRACKETS,
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
-      rothBracketTarget: 0.1, // no longer read for Roth-growth pricing
+      rothBracketTarget: 0.1, // not read for Roth-growth pricing
       taxableSS: 700000, // real ordinary income lands in the 35% bracket
       filingStatus: "MFJ",
       ranking: allGrowthRanking(balances),
@@ -485,7 +480,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     expect(rothSlot?.rothWithdrawal ?? 0).toBe(0);
   });
 
-  it("without filingStatus, degenerates to the pre-v0.7.9 fixed Roth-then-brokerage order (no regression for callers that don't pass it)", () => {
+  it("without filingStatus, keeps the fixed Roth-then-brokerage order", () => {
     const config = makeDecumulationConfig();
     const balances = makeAccountBalances({
       preTax: 10000,

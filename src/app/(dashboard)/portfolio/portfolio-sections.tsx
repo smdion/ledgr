@@ -9,7 +9,7 @@ export type PortfolioSyncBannerProps = {
   clearSyncPending: () => void;
   resyncPush: ReturnType<typeof usePortfolioSnapshotMutations>["resyncPush"];
   syncPending: ReturnType<typeof useSnapshotSyncPending>["pending"];
-  syncPendingSnapshot: (snapshotId: number) => Promise<void>;
+  syncPendingSnapshot?: (snapshotId: number) => Promise<void>;
   syncServiceLabel: string;
 };
 
@@ -24,8 +24,6 @@ export function PortfolioSyncBanner({
 }: PortfolioSyncBannerProps) {
   return (
     <>
-      {/* Un-synced balance edits, persisted in localStorage; nothing syncs on
-          its own: push here or in the expanded snapshot row. */}
       {canEdit && syncPending && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
           <span className="font-medium">
@@ -36,16 +34,18 @@ export function PortfolioSyncBanner({
             {syncServiceLabel} yet.
           </span>
           <span className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              disabled={resyncPush.isPending}
-              onClick={() => void syncPendingSnapshot(syncPending.snapshotId)}
-              className="rounded bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
-            >
-              {resyncPush.isPending
-                ? "Syncing…"
-                : `Sync to ${syncServiceLabel}`}
-            </button>
+            {syncPendingSnapshot && (
+              <button
+                type="button"
+                disabled={resyncPush.isPending}
+                onClick={() => void syncPendingSnapshot(syncPending.snapshotId)}
+                className="rounded bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+              >
+                {resyncPush.isPending
+                  ? "Syncing…"
+                  : `Sync to ${syncServiceLabel}`}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => clearSyncPending()}

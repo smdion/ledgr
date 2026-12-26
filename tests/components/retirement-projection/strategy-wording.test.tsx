@@ -19,6 +19,11 @@ vi.mock("@/components/ui/help-tip", () => ({
   ),
 }));
 
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
+}));
+
 /** The tooltips' text, joined. */
 const tips = () =>
   screen

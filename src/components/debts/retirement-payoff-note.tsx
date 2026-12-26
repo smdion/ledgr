@@ -5,6 +5,7 @@
  * payoff once the household names that line (never guessed); a figure-only budget is as entered.
  */
 import { trpc } from "@/lib/trpc";
+import { useUser, hasPermission } from "@/lib/context/user-context";
 
 export function RetirementPayoffNote({
   loanId,
@@ -14,6 +15,7 @@ export function RetirementPayoffNote({
   payoffDate: string;
 }) {
   const utils = trpc.useUtils();
+  const canPick = hasPermission(useUser(), "budget");
   const { data } = trpc.budget.listMortgageItemChoices.useQuery({ loanId });
   const setItem = trpc.budget.setMortgageItem.useMutation({
     onSuccess: () => {
@@ -35,7 +37,7 @@ export function RetirementPayoffNote({
           <select
             className="rounded border px-1.5 py-0.5"
             value={budget.linkedItemId ?? ""}
-            disabled={setItem.isPending}
+            disabled={!canPick || setItem.isPending}
             onChange={(e) =>
               setItem.mutate({
                 budgetProfileId: budget.budgetProfileId,

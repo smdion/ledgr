@@ -9,6 +9,14 @@ import {
   FIRST_YEAR_WITHDRAWAL_LABEL,
 } from "./withdrawal";
 import { SIMULATION_RUN_LABELS } from "./simulation-runs";
+import type { Remedy } from "./remedy";
+
+/** The setup wizard's step: only an admin sees the wizard, so anyone else reads who can. */
+export const FINISH_SETUP: Remedy = {
+  gate: "admin",
+  how: "Finish the setup steps above.",
+  what: "finish setting up Ledgr",
+};
 
 /** The dashboard cards' tips. */
 export const DASHBOARD_TIPS = {

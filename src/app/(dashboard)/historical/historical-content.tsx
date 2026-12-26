@@ -8,6 +8,7 @@ import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { YearBadge } from "@/components/historical/year-badge";
 import { trpc } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Card, Metric } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
@@ -18,7 +19,6 @@ import {
   HISTORICAL_TIPS,
 } from "@/lib/config/display-labels/historical";
 import { Tooltip } from "@/components/ui/tooltip";
-// Code-split the recharts-heavy jobs settings panel.
 // JobsSettings renders salary trend charts so it carries the recharts payload;
 // loads on historical page mount instead of bundling into the page chunk.
 const JobsSettings = dynamic(
@@ -344,6 +344,7 @@ function HistoricalTable({
   const showLiab = !hiddenGroups.has("liabilities");
   const showIncome = !hiddenGroups.has("incomeTax");
   const showSalary = !hiddenGroups.has("salary") && peopleNames.length > 0;
+  const admin = isAdmin(useUser()); // every save here is admin-only
 
   // Only show portfolio breakdown columns that have data in at least one year
   const portfolioBreakdownCols = ALL_portfolioBreakdownCols.filter((col) =>
@@ -546,7 +547,7 @@ function HistoricalTable({
         <tbody>
           {rows.map((row) => {
             const { change: dollarChange, changePercent: percentChange } = row;
-            const readOnly = row.isCurrent || row.notClosed === true;
+            const readOnly = !admin || row.isCurrent || row.notClosed === true;
             return (
               <tr
                 key={row.year}
@@ -554,7 +555,6 @@ function HistoricalTable({
                   row.isCurrent ? "bg-blue-50/30" : ""
                 }`}
               >
-                {/* Year — sticky left */}
                 <StickyLeftCell offset={0} borderRight>
                   <span className="font-medium">{row.year}</span>
                   <YearBadge {...row} />

@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { hasPermission, useUser } from "@/lib/context/user-context";
 import { CreateAccountForm } from "@/components/contributions/contribution-accounts-create-form";
 import { FormField, FormSelect } from "@/components/forms";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -26,6 +27,7 @@ export function InstitutionPicker({
   onChange: (id: number | null) => void;
 }) {
   const [creating, setCreating] = useState(false);
+  const canCreate = hasPermission(useUser(), "performance");
   const utils = trpc.useUtils();
   const { data: accounts } =
     trpc.performance.performanceAccounts.list.useQuery();
@@ -85,13 +87,15 @@ export function InstitutionPicker({
             </option>
           ))}
         </FormSelect>
-        <button
-          type="button"
-          onClick={() => setCreating(true)}
-          className="shrink-0 text-xs whitespace-nowrap text-blue-600 hover:text-blue-700"
-        >
-          + New
-        </button>
+        {canCreate && (
+          <button
+            type="button"
+            onClick={() => setCreating(true)}
+            className="shrink-0 text-xs whitespace-nowrap text-blue-600 hover:text-blue-700"
+          >
+            + New
+          </button>
+        )}
       </div>
     </FormField>
   );

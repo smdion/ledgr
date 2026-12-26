@@ -244,6 +244,14 @@ export function mutationCallOptions(path: MutationPath): unknown[] {
   return mockFor(mutations, path).mock.calls.map((c) => c[1]);
 }
 
+/** Every mutation path called at least once since the last reset, sorted. */
+export function mutationCalledPaths(): string[] {
+  return [...mutations]
+    .filter(([, m]) => m.mock.calls.length > 0)
+    .map(([path]) => path)
+    .sort();
+}
+
 function resultFor(path: string, vars: unknown): unknown {
   const answer = mutationResults.get(path) ?? {};
   return typeof answer === "function"

@@ -33,7 +33,7 @@ import { useToday } from "@/lib/hooks/use-today";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { comparisonSummary } from "./comparison-section.summary";
 import { DEFAULT_BENCHMARK_KEY } from "@/lib/config/benchmarks";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import {
   compactCurrency,
   formatCurrency,
@@ -126,7 +126,7 @@ export function ComparisonSection() {
     fromYear,
   });
   // Shared with the Performance page's index column.
-  const [benchmarkKey, setBenchmarkKey] = usePersistedSetting<string>(
+  const [benchmarkKey, setBenchmarkKey] = useViewChoice<string>(
     "benchmark_primary",
     DEFAULT_BENCHMARK_KEY,
   );

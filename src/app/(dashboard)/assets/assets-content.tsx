@@ -11,8 +11,9 @@ import { DeleteRowButton } from "@/components/ui/delete-row-button";
 import { FormInput } from "@/components/forms";
 import { useToday } from "@/lib/hooks/use-today";
 import { trpc } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Card, Metric } from "@/components/ui/card";
-import { InlineEdit } from "@/components/ui/inline-edit";
+import { AssetFigureEdit } from "./asset-figure-edit";
 import { formatCurrency } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -47,6 +48,8 @@ function ExternalLink({ href, label }: { href: string; label: string }) {
 }
 
 export function AssetsContent() {
+  // Every save on this page is admin-only.
+  const canEdit = isAdmin(useUser());
   const currentYear = useToday().getFullYear();
   const targeting = useYearEndTargetingInput();
   const summary = trpc.assets.computeSummary.useQuery(targeting);
@@ -200,18 +203,15 @@ export function AssetsContent() {
                 )}
               </span>
               {current.cashSource === "manual" ? (
-                <InlineEdit
-                  value={String(current.cash)}
-                  onSave={(v) =>
+                <AssetFigureEdit
+                  canEdit={canEdit}
+                  value={current.cash}
+                  onSave={(cash) =>
                     updateMutation.mutate({
                       year: currentYear,
-                      fields: { cash: Number(v) },
+                      fields: { cash },
                     })
                   }
-                  formatDisplay={(v) => formatCurrency(Number(v))}
-                  parseInput={(v) => v.replace(/[^0-9.-]/g, "")}
-                  type="number"
-                  className="font-medium"
                 />
               ) : (
                 <span className="font-medium">
@@ -234,18 +234,15 @@ export function AssetsContent() {
                   {current.houseValueSynced && <SyncBadge source={apiLabel} />}
                 </span>
                 {!current.houseValueSynced ? (
-                  <InlineEdit
-                    value={String(current.houseValue)}
-                    onSave={(v) =>
+                  <AssetFigureEdit
+                    canEdit={canEdit}
+                    value={current.houseValue}
+                    onSave={(houseValue) =>
                       updateMutation.mutate({
                         year: currentYear,
-                        fields: { houseValue: Number(v) },
+                        fields: { houseValue },
                       })
                     }
-                    formatDisplay={(v) => formatCurrency(Number(v))}
-                    parseInput={(v) => v.replace(/[^0-9.-]/g, "")}
-                    type="number"
-                    className="font-medium"
                   />
                 ) : (
                   <span className="font-medium">
@@ -296,13 +293,16 @@ export function AssetsContent() {
               <h4 className="text-faint text-xs font-semibold tracking-wide uppercase">
                 Other Assets
               </h4>
-              <AddToggle adding={addingAsset} setAdding={setAddingAsset} />
+              {canEdit && (
+                <AddToggle adding={addingAsset} setAdding={setAddingAsset} />
+              )}
             </div>
 
             {current.otherAssetItems.length === 0 && !addingAsset && (
               <p className="text-faint py-2 text-xs italic">
-                No other assets tracked. Click &quot;+ Add&quot; to track
-                vehicles, jewelry, or other valuables.
+                No other assets tracked.
+                {canEdit &&
+                  ' Click "+ Add" to track vehicles, jewelry, or other valuables.'}
               </p>
             )}
 
@@ -328,22 +328,19 @@ export function AssetsContent() {
                       {formatCurrency(item.value)}
                     </span>
                   ) : (
-                    <InlineEdit
-                      value={String(item.value)}
-                      onSave={(v) =>
+                    <AssetFigureEdit
+                      canEdit={canEdit}
+                      value={item.value}
+                      onSave={(value) =>
                         upsertOAMutation.mutate({
                           name: item.name,
                           year: currentYear,
-                          value: Number(v),
+                          value,
                         })
                       }
-                      formatDisplay={(v) => formatCurrency(Number(v))}
-                      parseInput={(v) => v.replace(/[^0-9.-]/g, "")}
-                      type="number"
-                      className="font-medium"
                     />
                   )}
-                  {!item.synced && (
+                  {canEdit && !item.synced && (
                     <DeleteRowButton
                       label={`Remove ${item.name}`}
                       onDelete={() => deleteOAMutation.mutate({ id: item.id })}
