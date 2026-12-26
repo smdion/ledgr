@@ -3,20 +3,14 @@
  * data, and for someone who isn't an admin, what the restore keeps: sign-ins,
  * access and chat settings, credentials, and the account links that still match.
  */
-import { describe, it, expect, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
 import { ReplacesNote } from "@/components/versions/replaces-note";
+import { renderWithApp } from "../helpers/render-with-app";
 
-let role = "admin";
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role, permissions: ["version"] }),
-  isAdmin: (user: { role: string }) => user.role === "admin",
-}));
-
-function renderAs(as: "admin" | "viewer") {
-  role = as;
-  const { container } = render(
+function renderAs(role: "admin" | "viewer") {
+  const { container } = renderWithApp(
     <ReplacesNote className="mb-1">with the contents of:</ReplacesNote>,
+    { role, permissions: ["version"] },
   );
   return container.textContent;
 }
