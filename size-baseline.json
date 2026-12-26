@@ -195,7 +195,7 @@
     "src/components/retirement-projection/use-projection-derived.ts": 529,
     "src/components/retirement-projection/use-projection-queries.ts": 642,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
-    "src/components/retirement-projection/withdrawal-comparison.tsx": 253,
+    "src/components/retirement-projection/withdrawal-comparison.tsx": 250,
     "src/components/retirement/profile-settings-band.tsx": 222,
     "src/components/retirement/sections/taxes.tsx": 391,
     "src/components/savings/api-sync-section.tsx": 575,
@@ -433,7 +433,7 @@
     "src/server/services/projection/projection-cache.ts": 183,
     "src/server/services/projection/relocation-analysis.ts": 296,
     "src/server/services/projection/relocation-projection.ts": 314,
-    "src/server/services/projection/strategy-analysis.ts": 555,
+    "src/server/services/projection/strategy-analysis.ts": 507,
     "src/server/services/savings/summary.ts": 327,
     "src/server/services/simulation/mc-inputs.ts": 20,
     "src/server/services/simulation/monte-carlo-projection.ts": 238,
@@ -756,7 +756,7 @@
       "useProjectionQueries": 603
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
-      "WithdrawalComparisonCard": 202
+      "WithdrawalComparisonCard": 198
     },
     "src/components/retirement/sections/rmd-handling.tsx": {
       "RmdHandlingSection": 201
@@ -1003,8 +1003,7 @@
       "computeRelocationFiProjection": 276
     },
     "src/server/services/projection/strategy-analysis.ts": {
-      "analyzeStrategy": 305,
-      "computeStrategyComparison": 192
+      "analyzeStrategy": 305
     },
     "src/server/services/savings/summary.ts": {
       "computeSavingsSummary": 305

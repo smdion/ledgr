@@ -4898,13 +4898,10 @@
       "count": 5
     },
     "max-lines-per-function": {
-      "count": 2
-    },
-    "ratchet/no-abbreviation": {
-      "count": 5
+      "count": 1
     },
     "ratchet/no-history-comment": {
-      "count": 2
+      "count": 1
     },
     "ratchet/no-unregistered-fallback": {
       "count": 2

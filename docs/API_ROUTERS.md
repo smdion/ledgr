@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**442 procedures across 33 routers.**
+**443 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -334,6 +334,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `projection.readings.getPortfolio`               | query    | `protectedProcedure` | `projection/readings.ts`                     | The latest portfolio snapshot's balances, grouped as the Portfolio page's Account Balances card groups them (portfolioBreakdowns).                                                                                                                                                     |
 | `projection.readings.getProjectionHealth`        | query    | `protectedProcedure` | `projection/readings.ts`                     | Projection Health's callouts, as the page's projection response carries them; with no selection, the active profiles'.                                                                                                                                                                 |
 | `projection.readings.getSavingsRate`             | query    | `protectedProcedure` | `projection/readings.ts`                     | The savings rate reading, with and without the employer match. With no input, the saved switches over the active profiles' projected year.                                                                                                                                             |
+| `projection.readings.getStrategyComparison`      | query    | `protectedProcedure` | `projection/readings.ts`                     | The Withdrawal Strategy Comparison table, from the comparison the page last ran (the cache only; never a run); with no selection, the active profiles'.                                                                                                                                |
 | `projection.readings.getStressTest`              | query    | `protectedProcedure` | `projection/readings.ts`                     | Projection Health's stress test rows, from the page's own query; with no selection, the active profiles'.                                                                                                                                                                              |
 | `projection.readings.getTaxBucketsAtRetirement`  | query    | `protectedProcedure` | `projection/readings.ts`                     | Tax Buckets' "At Retirement" totals and buckets, from the page's own query; with no selection, the active profiles'.                                                                                                                                                                   |
 | `projection.readings.getWithdrawal`              | query    | `protectedProcedure` | `projection/readings.ts`                     | The withdrawal reading for the saved plan: year 1's withdrawal and the cached Simulation's median of it; never starts a run.                                                                                                                                                           |

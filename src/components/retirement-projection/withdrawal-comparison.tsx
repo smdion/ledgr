@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { strategyRunNote } from "@/lib/config/display-labels/glide-path-names";
+import { FALLS_SHORT_REASONS } from "@/lib/config/display-labels/strategy-comparison";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";
@@ -96,7 +97,7 @@ export function WithdrawalComparisonCard({
         </p>
       )}
       <EngineWarnings warnings={notes} />
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" data-reading="strategyComparison">
         <table className="w-full text-xs">
           <thead>
             <tr className="text-faint border-b">
@@ -171,11 +172,7 @@ export function WithdrawalComparisonCard({
                     {s.failureYear != null ? (
                       <span
                         title={`${planYear(s.failureYear, people).label}: ${
-                          s.failureReason === "depleted"
-                            ? "Retirement money runs out"
-                            : s.failureReason === "penaltyGap"
-                              ? "Money locked by early-withdrawal penalties"
-                              : "Spending can't be fully funded"
+                          FALLS_SHORT_REASONS[s.failureReason ?? "shortfall"]
                         }`}
                       >
                         {s.failureYear}
