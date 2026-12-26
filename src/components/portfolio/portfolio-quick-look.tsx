@@ -7,6 +7,8 @@
 import { useState, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { FigureTile } from "@/components/ui/figure-tile";
+import { HelpTip } from "@/components/ui/help-tip";
+import { PORTFOLIO_TIPS } from "@/lib/config/display-labels/portfolio-tips";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
@@ -27,6 +29,20 @@ const GAIN = gainLossTextColor(1);
 const LOSS = gainLossTextColor(-1);
 const GRID = "grid grid-cols-2 gap-x-6 gap-y-2 md:grid-cols-4";
 const money = (v: number) => formatCurrency(v, TILE_MONEY_DECIMALS);
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 /** One group: its heading and a row of figures. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -41,17 +57,19 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 /** A figure; `tone` is the value's gain/loss colour class. */
 function Fig({
   name,
+  tip,
   tone,
   note,
   children,
 }: {
   name: string;
+  tip?: string;
   tone?: string;
   note?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <FigureTile name={name} tip={null} note={note}>
+    <FigureTile name={name} tip={tip && <HelpTip text={tip} />} note={note}>
       <span className={tone}>{children}</span>
     </FigureTile>
   );
@@ -100,21 +118,7 @@ export function PortfolioQuickLook({
     : stats.worstMonthPercent;
   const fmtMonth = (ym: string) => {
     const [y, m] = ym.split("-");
-    const months = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ];
-    return `${months[Number(m) - 1]} ${y}`;
+    return `${MONTHS[Number(m) - 1]} ${y}`;
   };
 
   return (
@@ -138,6 +142,7 @@ export function PortfolioQuickLook({
           </Fig>
           <Fig
             name="vs. Peak"
+            tip={PORTFOLIO_TIPS.vsPeak}
             tone={stats.isAtAth ? GAIN : LOSS}
             note={
               !stats.isAtAth &&
@@ -201,6 +206,7 @@ export function PortfolioQuickLook({
           {sharpestGain ? (
             <Fig
               name="Sharpest Gain"
+              tip={PORTFOLIO_TIPS.sharpest}
               tone={GAIN}
               note={
                 <>
@@ -216,7 +222,9 @@ export function PortfolioQuickLook({
                   `+${formatPercent(sharpestGain.deltaPct / sharpestGain.days / 100, 2)}/day`}
             </Fig>
           ) : (
-            <Fig name="Sharpest Gain">{NOT_ENOUGH}</Fig>
+            <Fig name="Sharpest Gain" tip={PORTFOLIO_TIPS.sharpest}>
+              {NOT_ENOUGH}
+            </Fig>
           )}
           {sharpestLoss ? (
             <Fig
@@ -282,12 +290,14 @@ export function PortfolioQuickLook({
         <Group title="Risk & Growth">
           <Fig
             name="Volatility"
+            tip={PORTFOLIO_TIPS.volatility}
             note={`per snapshot · Std dev of % changes (~${Math.round(stats.avgDays)}d avg gap)`}
           >
             {formatPercent(stats.volatility / 100, 2)}
           </Fig>
           <Fig
             name="All-Time Growth"
+            tip={PORTFOLIO_TIPS.allTimeGrowth}
             tone={clr(stats.allTimeGrowth)}
             note={`Since ${formatDate(stats.firstDate, "medium")} (${stats.totalSnapshots} snapshots)`}
           >

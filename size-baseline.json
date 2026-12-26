@@ -696,7 +696,7 @@
       "derivePortfolioQuickLookStats": 265
     },
     "src/components/portfolio/portfolio-quick-look.tsx": {
-      "PortfolioQuickLook": 237
+      "PortfolioQuickLook": 229
     },
     "src/components/profiles/retirement/retirement-profile-tab.tsx": {
       "RetirementProfileTab": 337

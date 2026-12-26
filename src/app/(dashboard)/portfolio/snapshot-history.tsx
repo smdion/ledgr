@@ -7,7 +7,7 @@ import { gainLossTextColor } from "@/lib/utils/colors";
 import { SortableHeader } from "@/components/ui/sortable-header";
 import { ExpandRowButton } from "@/components/ui/expand-row-button";
 import { SnapshotRowActions } from "./snapshot-rows";
-import { UnsyncedTag } from "./unsynced-tag";
+import { GapHeader, UnsyncedTag } from "./snapshot-table-tips";
 import { SnapshotDetailRow } from "./snapshot-detail-row";
 
 export type SnapshotTableProps = {
@@ -76,7 +76,7 @@ export function SnapshotTable({
                 {label}
               </SortableHeader>
             ))}
-            <th className="text-muted px-4 py-2 text-right font-medium">Gap</th>
+            <GapHeader />
             <th className="text-muted px-4 py-2 text-left font-medium">
               Notes
             </th>
