@@ -1963,7 +1963,7 @@
       {
         "id": "SIM-22",
         "section": "Simulation",
-        "computes": "Figures on the methodology's validation page",
+        "computes": "Figures on the methodology's validation page; which class figures sit outside their published ranges",
         "authority": "Cooley, Hubbard & Walz, AAII Journal Feb 1998; cFIREsim",
         "status": "Verified",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
