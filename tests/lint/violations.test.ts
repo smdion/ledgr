@@ -6,7 +6,7 @@
  * with a numbered bullet in that section.
  *
  * Checked rules:
- *    1. Hardcoded category string equality (e.g., `=== '401k'`)
+ *    1. Hardcoded category string equality (`=== '401k'`, `'401k' ===`, `.includes('hsa')`)
  *    2. Hardcoded category arrays (e.g., `['401k', '403b', 'hsa', 'ira', 'brokerage']`)
  *    3. parentCategory direct string comparison (use isPortfolioParent / isRetirementParent)
  *    4. taxType direct string comparison (use isTaxFree / config helpers)
@@ -295,9 +295,14 @@ function findPatternViolations(
   );
 }
 
+// A category literal compared either way round, or looked up with
+// `.includes(…)`: RULES Data-Driven 1 names both forms.
 function findCategoryEqualityViolations(): Violation[] {
+  const cat = `['"](?:${categoryAlternation()})['"]`;
   return findPatternViolations(
-    new RegExp(`(?:!==|===)\\s*['"](?:${categoryAlternation()})['"]`),
+    new RegExp(
+      `(?:!==|===)\\s*${cat}|${cat}\\s*(?:!==|===)|\\.includes\\(\\s*${cat}\\s*\\)`,
+    ),
     "no-category-string-equality",
   );
 }
@@ -1472,6 +1477,16 @@ const POSITIVE_CONTROLS: [string, () => Violation[], Record<string, string>][] =
       "category equality",
       findCategoryEqualityViolations,
       { "src/a.ts": 'if (t === "401k") run();\n' },
+    ],
+    [
+      "category equality, reversed",
+      findCategoryEqualityViolations,
+      { "src/a.ts": 'if ("hsa" !== t) run();\n' },
+    ],
+    [
+      "category equality, .includes",
+      findCategoryEqualityViolations,
+      { "src/a.ts": 'if (name.includes("ira")) run();\n' },
     ],
     [
       "closed-set array",
