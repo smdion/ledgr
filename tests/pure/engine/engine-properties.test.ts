@@ -1,7 +1,9 @@
 /**
  * Property tests over households drawn from config (every status a
- * projection files as, one or two people), and metamorphic properties: a
- * change to one input moves the result one way only.
+ * projection files as, one or two people), over two owners' parts with
+ * Portfolio parts beside them (money stays in its parent and its owner's
+ * part), and metamorphic properties: a change to one input moves the result
+ * one way only.
  *
  * Runs and seed as engine-invariants.test.ts: FAST_CHECK_NUM_RUNS (default
  * 50; `pnpm test:stress` 200, the nightly job 1,000) and FAST_CHECK_SEED
@@ -10,10 +12,16 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { calculateProjection } from "@/lib/pure/engine";
-import type { ProjectionInput } from "@/lib/pure/engine/types";
+import type {
+  EngineYearProjection,
+  ProjectionInput,
+} from "@/lib/pure/engine/types";
+import { isPortfolioParent } from "@/lib/config/account-types";
 import {
   arbitraryHousehold,
   arbitraryInput,
+  arbitraryPartsHousehold,
+  withPortfolioParts,
 } from "../fixtures/engine-arbitraries";
 
 const NUM_RUNS = parseInt(process.env.FAST_CHECK_NUM_RUNS ?? "50", 10);
@@ -69,6 +77,125 @@ describe("households from config: any filing status, one or two people", () => {
           );
         }
       }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+});
+
+/** A year's parts of one parent group, by part key. */
+function partsOf(year: EngineYearProjection, portfolio: boolean) {
+  return new Map(
+    year.individualAccountBalances
+      .filter((a) => isPortfolioParent(a.parentCategory) === portfolio)
+      .map((a) => [a.accountKey, a]),
+  );
+}
+
+const DOLLAR = 1;
+const portfolioMoney = fc.record({
+  brokerage: fc.integer({ min: 1_000, max: 500_000 }),
+  roth: fc.integer({ min: 1_000, max: 200_000 }),
+  saving: fc.oneof(fc.constant(0), fc.integer({ min: 1_000, max: 20_000 })),
+});
+
+describe("two owners' accounts held in parts, Retirement and Portfolio", () => {
+  it("Portfolio money moves no Retirement figure", () => {
+    fc.assert(
+      fc.property(arbitraryPartsHousehold(), portfolioMoney, (input, money) => {
+        const alone = calculateProjection(input).projectionByYear;
+        const withPortfolio = calculateProjection(
+          withPortfolioParts(input, money),
+        ).projectionByYear;
+        expect(withPortfolio).toHaveLength(alone.length);
+        alone.forEach((year, i) => {
+          const other = withPortfolio[i]!;
+          expect(
+            Math.abs(other.retirementBalance - year.retirementBalance),
+            `${year.year} retirement balance`,
+          ).toBeLessThanOrEqual(DOLLAR);
+          const retirement = partsOf(year, false);
+          // The six accounts in two owners' parts.
+          expect(retirement.size).toBeGreaterThanOrEqual(12);
+          const otherRetirement = partsOf(other, false);
+          for (const [key, part] of retirement)
+            expect(
+              Math.abs(
+                (otherRetirement.get(key)?.balance ?? NaN) - part.balance,
+              ),
+              `${year.year} ${key}`,
+            ).toBeLessThanOrEqual(DOLLAR);
+        });
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  it("Portfolio parts with no spec get no contributions and no draws", () => {
+    fc.assert(
+      fc.property(arbitraryPartsHousehold(), portfolioMoney, (input, money) => {
+        const years = calculateProjection(
+          withPortfolioParts(input, { ...money, saving: 0 }),
+        ).projectionByYear;
+        for (const year of years) {
+          const portfolio = partsOf(year, true);
+          expect(portfolio.size, `${year.year} Portfolio parts`).toBe(2);
+          for (const [key, part] of portfolio) {
+            const label = `${year.year} ${key}`;
+            expect(part.contribution, label).toBe(0);
+            expect(part.employerMatch, label).toBe(0);
+            expect(part.overflowContribution ?? 0, label).toBe(0);
+            expect(part.rampContribution ?? 0, label).toBe(0);
+            expect(part.draw?.withdrawal ?? 0, label).toBe(0);
+          }
+        }
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  it("owner 2's starting parts never move owner 1's before retirement", () => {
+    fc.assert(
+      fc.property(
+        arbitraryPartsHousehold(),
+        fc.double({ min: 0, max: 3, noNaN: true }),
+        (input, scale) => {
+          const scaled: ProjectionInput = {
+            ...input,
+            individualAccounts: input.individualAccounts.map((ia) =>
+              ia.ownerPersonId === 2
+                ? {
+                    ...ia,
+                    startingBalance: Math.round(ia.startingBalance * scale),
+                    ...(ia.startingBasis == null
+                      ? {}
+                      : {
+                          startingBasis: Math.round(ia.startingBasis * scale),
+                        }),
+                  }
+                : ia,
+            ),
+          };
+          const ownerOnes = (year: EngineYearProjection) =>
+            year.individualAccountBalances.filter((a) => a.ownerPersonId === 1);
+          const before = (years: EngineYearProjection[]) =>
+            years.filter((y) => y.year < input.retirementYear);
+          const base = before(calculateProjection(input).projectionByYear);
+          const moved = before(calculateProjection(scaled).projectionByYear);
+          expect(base.length).toBeGreaterThan(0);
+          base.forEach((year, i) => {
+            const other = new Map(
+              ownerOnes(moved[i]!).map((a) => [a.accountKey, a.balance]),
+            );
+            const parts = ownerOnes(year);
+            expect(parts.length, `${year.year} owner 1's parts`).toBe(6);
+            for (const part of parts)
+              expect(
+                Math.abs((other.get(part.accountKey) ?? NaN) - part.balance),
+                `${year.year} ${part.accountKey}`,
+              ).toBeLessThanOrEqual(DOLLAR);
+          });
+        },
+      ),
       { numRuns: NUM_RUNS },
     );
   });
