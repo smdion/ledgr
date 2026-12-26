@@ -310,13 +310,7 @@
     "HH-77": "L",
     "HH-78": "L"
   },
-  "highRiskWithoutIndependentTest": [
-    "ENG-11",
-    "PAY-27",
-    "PAY-28",
-    "SIM-22",
-    "TAX-24"
-  ],
+  "highRiskWithoutIndependentTest": ["PAY-27", "PAY-28", "SIM-22", "TAX-24"],
   "exportsWithoutRow": [
     "src/lib/pure/accounts/balance-dates.ts:summarizeBalanceDates",
     "src/lib/pure/accounts/basis-consistency.ts:findBasisGaps",

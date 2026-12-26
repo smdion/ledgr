@@ -139,8 +139,8 @@
         "computes": "Taxable share of Social Security",
         "authority": "IRC § 86; Pub 915 (2025) Worksheet 1",
         "status": "Verified",
-        "tests": "15 test cases worked out by hand pass.",
-        "gaps": "The gross-up first guesses 85% taxable"
+        "tests": "16 test cases worked out by hand pass.",
+        "gaps": "The gross-up first guesses 85% taxable. With no filing status, that guess stands: taxable Social Security is 85% of the benefits at any income, not the Pub 915 worksheet's figure"
       },
       {
         "id": "TAX-16",
@@ -625,7 +625,7 @@
         "computes": "Catch-up at 60 to 63, in place of the regular one",
         "authority": "IRC § 414(v)(2)(E)",
         "status": "Verified",
-        "tests": "7 test cases worked out by hand pass.",
+        "tests": "8 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -940,7 +940,7 @@
         "computes": "Roth conversion amount",
         "authority": "Ledgr's own rule for the size (the conversion and the benefits it and its tax sale's gains make taxable fill the target band); IRC § 408A(d)(3) for the tax; IRC § 86 and Pub 915 (2025) Worksheet 1 line 3 for the benefits a conversion makes taxable",
         "status": "Ledgr's own rule",
-        "tests": "41 test cases worked out by hand pass.",
+        "tests": "42 test cases worked out by hand pass.",
         "gaps": "The IRMAA cap counts the gains the conversion's tax sale realizes, and the benefits they make taxable, in the conversion's modified adjusted gross income. The band fill and RMD smoothing fit the conversion and the benefits it and the sale's gains make taxable under the band's top; the gains are taxed as gains, above the band. In a part year 0 the IRMAA cap reads the whole tax year, the year IRMAA two years on reads; the conversion's size, room and tax read the months left. RMD smoothing converts its target up to its own saved ceiling, else up to the year's Bracket Ceiling. A saved conversion rate never lifts it, except that a rate of 0 stops it. With conversions on, the household's own conversion is the floor under it"
       },
       {
@@ -1261,10 +1261,10 @@
       {
         "id": "ENG-11",
         "section": "Engine",
-        "computes": "Contributions spread to each account",
+        "computes": "Contributions spread to each account. A contribution pays its own account's part of its tax type: its owner's part when the account is held in owner parts. A joint contribution on an account held in owner parts is spread over each owner's part of its tax type by their balances. When those are $0, it goes by each owner's other parts of that account. When those are $0 too, it goes equally. Below $1 in all, the next rule blends in. Each share is placed to the cent, and the parts take exactly the amount. A cent left over or short moves one at a time from the largest share down, the earlier part on a tie",
         "authority": "Ledgr's own rule (accounts held in parts handled per part)",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "tests": "7 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -1273,8 +1273,8 @@
         "computes": "Overflow to brokerage, and the brokerage ramp",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "11 test cases worked out by hand pass.",
-        "gaps": "Overflow in every year, year 0 and part years included. A Portfolio contribution reported after retirement reports its money over the limit in the Portfolio brokerages. Its capped money is what the year's limits, at its ages, leave after every row's money earlier in the calendar year (ENG-05). No compensation bar holds it once the wages stop"
+        "tests": "12 test cases worked out by hand pass.",
+        "gaps": "Overflow in every year, year 0 and part years included. A Portfolio contribution reported after retirement reports its money over the limit in the Portfolio brokerages. Its capped money is what the year's limits, at its ages, leave after every row's money earlier in the calendar year (ENG-05). No compensation bar holds it once the wages stop. The first year with overflow above $0 is the plan's first overflow year, with its age and amount"
       },
       {
         "id": "ENG-13",
@@ -1639,10 +1639,10 @@
       {
         "id": "WDR-08",
         "section": "Strategies",
-        "computes": "Guardrails (Guyton-Klinger)",
+        "computes": "Guardrails (Guyton-Klinger). A year with a typed budget starts from the typed figure. After a loss year, the withdrawal rule skips no raise in it",
         "authority": "Guyton & Klinger, JFP Mar 2006",
         "status": "Verified",
-        "tests": "12 test cases worked out by hand pass.",
+        "tests": "14 test cases worked out by hand pass.",
         "gaps": "The Guyton-Klinger portfolio management rule (which asset class a draw sells) isn't modelled"
       },
       {
@@ -3471,7 +3471,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 619 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 623 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3480,13 +3480,13 @@
       "text": [
         "- 162 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 104 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 549 pass and 10 are known to fail today."
+        "- 105 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 558 pass and 10 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 105 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 104 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

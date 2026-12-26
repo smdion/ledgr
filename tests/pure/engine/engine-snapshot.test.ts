@@ -1244,7 +1244,7 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  it("fixture 24: filing status absent — falls back to flat SS taxation", () => {
+  it("fixture 24: no filing status — taxable Social Security is a flat 85% (key: tax/TAX15-FLAT)", () => {
     // Omit filingStatus entirely; engine should use flat 85% SS inclusion
     const input = makeInput({
       socialSecurityAnnual: 36000,
@@ -1440,7 +1440,7 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  it("fixture 28: Roth conversion constrained near IRMAA cliff", () => {
+  it("fixture 28: MFJ at 63, a 22% Roth conversion target with IRMAA awareness on (recorded figures only)", () => {
     const input = makeInput({
       currentAge: 63,
       retirementYear: AS_OF.getFullYear() + 2,
@@ -1594,7 +1594,7 @@ describe("engine snapshot parity", () => {
   // Fixtures 31–62: Advanced engine interactions
   // -------------------------------------------------------------------------
 
-  it("fixture 31: RMD + Roth conversion + IRMAA — triple interaction", () => {
+  it("fixture 31: RMDs and IRMAA-capped Roth conversions over 23 years (key: ret/RET10-12)", () => {
     const input = makeInput({
       currentAge: 72,
       retirementYear: AS_OF.getFullYear() - 7,
@@ -1925,7 +1925,7 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  it("fixture 35: G-K with budget override in a loss year", () => {
+  it("fixture 35: Guardrails with a typed budget year in 2028, at a flat 3% with no loss year (recorded figures only)", () => {
     const input = makeInput({
       currentAge: 68,
       retirementYear: AS_OF.getFullYear() - 3,
@@ -2370,7 +2370,7 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  it("fixture 43: High-income: RMD + SS + LTCG + Roth + IRMAA all active", () => {
+  it("fixture 43: high income, RMDs and IRMAA-capped Roth conversions with Social Security and LTCG over 22 years (key: ret/RET10-12)", () => {
     const input = makeInput({
       currentAge: 73,
       retirementYear: AS_OF.getFullYear() - 8,
@@ -2491,7 +2491,7 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  it("fixture 46: Catch-up: super catch-up ages 60-63 only", () => {
+  it("fixture 46: the 60-63 catch-up inside a projection, and its end at 64 (key: limits/LIM04-ENG)", () => {
     const input = makeInput({
       currentAge: 58,
       retirementYear: AS_OF.getFullYear() + 9,
@@ -3018,7 +3018,7 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  it("fixture 56: RMD excess above G-K spending (high traditional balance, low spending)", () => {
+  it("fixture 56: an RMD above Guardrails spending leaves the spending as it was, from $2M at 75 (key: strategies/GK-RMD)", () => {
     // Very large traditional balance → RMD forces withdrawals above G-K spending level
     const input = makeInput({
       currentAge: 75,
@@ -3098,7 +3098,7 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  it("fixture 57: RMD forces large withdrawal with G-K active (tests interaction)", () => {
+  it("fixture 57: an RMD above Guardrails spending leaves the spending as it was, from $1.5M at 76 (key: strategies/GK-RMD)", () => {
     // Moderate traditional balance but G-K would suggest low spending — RMD overrides
     const input = makeInput({
       currentAge: 76,

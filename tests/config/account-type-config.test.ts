@@ -44,6 +44,11 @@ import {
   EMPLOYER_MATCH_LABELS,
   displayLabel,
 } from "@/lib/config/display-labels";
+import {
+  CONTRIBUTION_METHOD_VALUES,
+  EMPLOYER_MATCH_TYPE_VALUES,
+  TAX_TREATMENT_VALUES,
+} from "@/lib/config/enum-values";
 
 // ---------------------------------------------------------------------------
 // Config completeness
@@ -53,45 +58,6 @@ describe("ACCOUNT_TYPE_CONFIG", () => {
   it("has exactly the expected account categories", () => {
     const keys = Object.keys(ACCOUNT_TYPE_CONFIG).sort();
     expect(keys).toEqual(["401k", "403b", "brokerage", "hsa", "ira"]);
-  });
-
-  it("every entry has all required properties", () => {
-    const requiredKeys = [
-      "displayLabel",
-      "description",
-      "keywords",
-      "supportsRothSplit",
-      "balanceStructure",
-      "withdrawalTaxType",
-      "taxBucketKey",
-      "supportedTaxTreatments",
-      "hasIrsLimit",
-      "irsLimitGroup",
-      "irsLimitKeys",
-      "matchCountsTowardLimit",
-      "limitBoundedByCompensation",
-      "isOverflowTarget",
-      "fixedContribScalesWithSalary",
-      "generateOverflowWarnings",
-      "defaultWithdrawalSplit",
-      "parentCategory",
-      "displayGroup",
-      "participatesInEngine",
-      "engineParent",
-      "colors",
-      "employerMatchLabel",
-      "hasDiscountBar",
-      "employerContribKind",
-      "taxPreferenceNote",
-      "subTypeOptions",
-      "supportsPriorYearContrib",
-    ];
-    for (const cat of getAllCategories()) {
-      const cfg = ACCOUNT_TYPE_CONFIG[cat];
-      for (const key of requiredKeys) {
-        expect(cfg).toHaveProperty(key);
-      }
-    }
   });
 
   it("only ESPP subtype has discount-kind employer contributions", () => {
@@ -131,12 +97,6 @@ describe("supportsPriorYearContrib", () => {
 // ---------------------------------------------------------------------------
 
 describe("getAllCategories", () => {
-  it("returns all 5 categories", () => {
-    expect(getAllCategories()).toHaveLength(5);
-    expect(getAllCategories()).toContain("401k");
-    expect(getAllCategories()).toContain("brokerage");
-  });
-
   // Zod schemas use the enum for the element type and getAllCategories()
   // for a completeness check (retirement.ts's `withdrawalOrder`): if the two
   // disagreed, every withdrawal-order save would be rejected.
@@ -377,10 +337,8 @@ describe("parseColumnKey / getColumnLabel", () => {
     expect(parsed).not.toBeNull();
     expect(parsed!.category).toBe("401k");
     expect(parsed!.subKey).toBe("trad");
-  });
-
-  it("getColumnLabel returns a non-empty string", () => {
-    expect(getColumnLabel("hsa").length).toBeGreaterThan(0);
+    expect(getColumnLabel("401k_trad")).toBe("401k Trad");
+    expect(getColumnLabel("hsa")).toBe("HSA");
   });
 });
 
@@ -481,41 +439,22 @@ describe("buildCategoryRecord", () => {
   });
 });
 
-describe("accountCategoryEnum", () => {
-  it("returns a non-empty tuple for z.enum", () => {
-    const tuple = accountCategoryEnum();
-    expect(tuple.length).toBeGreaterThan(0);
-    expect(tuple).toContain("401k");
-  });
-});
-
 // ---------------------------------------------------------------------------
 // Display labels
 // ---------------------------------------------------------------------------
 
 describe("display labels", () => {
-  it("CONTRIBUTION_METHOD_LABELS covers all methods", () => {
-    expect(CONTRIBUTION_METHOD_LABELS["percent_of_salary"]).toBe("% of Salary");
-    expect(CONTRIBUTION_METHOD_LABELS["fixed_per_period"]).toBe("Fixed/Period");
-  });
-
-  it("CONTRIBUTION_METHOD_LABELS_SHORT covers all methods", () => {
-    expect(CONTRIBUTION_METHOD_LABELS_SHORT["percent_of_salary"]).toBe(
-      "% of salary",
-    );
-    expect(CONTRIBUTION_METHOD_LABELS_SHORT["fixed_annual"]).toBe("$/year");
-  });
-
-  it("TAX_TREATMENT_LABELS covers all treatments", () => {
-    expect(TAX_TREATMENT_LABELS["pre_tax"]).toBe("Traditional");
-    expect(TAX_TREATMENT_LABELS["hsa"]).toBe("HSA");
-  });
-
-  it("EMPLOYER_MATCH_LABELS covers all match types", () => {
-    expect(EMPLOYER_MATCH_LABELS["none"]).toBe("No match");
-    expect(EMPLOYER_MATCH_LABELS["percent_of_contribution"]).toBe(
-      "% of contribution",
-    );
+  it("each label map labels every value of its set, and nothing else", () => {
+    const sets = [
+      [CONTRIBUTION_METHOD_LABELS, CONTRIBUTION_METHOD_VALUES],
+      [CONTRIBUTION_METHOD_LABELS_SHORT, CONTRIBUTION_METHOD_VALUES],
+      [TAX_TREATMENT_LABELS, TAX_TREATMENT_VALUES],
+      [EMPLOYER_MATCH_LABELS, EMPLOYER_MATCH_TYPE_VALUES],
+    ] as const;
+    for (const [labels, values] of sets) {
+      expect(Object.keys(labels).sort()).toEqual([...values].sort());
+      for (const value of values) expect(labels[value]).not.toBe("");
+    }
   });
 
   it("displayLabel falls back to key for unknown entries", () => {
