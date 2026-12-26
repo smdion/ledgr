@@ -1,7 +1,7 @@
 /**
  * Shared helpers used by both accumulation-year and decumulation-year handlers.
  */
-import { isPreTaxType, isRetirementMoney } from "../../../config/account-types";
+import { isPreTaxType } from "../../../config/account-types";
 import type { IndividualAccountInput } from "../../accounts/account-balances.types";
 import { projectedSeparationYear } from "../../accounts/separation-year";
 import { rmdOwnerOf } from "../rmd-enforcement";
@@ -57,14 +57,6 @@ export function decumulationYearConfig(
 /** Each owner takes their own RMD: a real account and someone's RMD age. */
 export function perOwnerRmds(ctx: ProjectionContext): boolean {
   return ctx.holdsRealAccount && ctx.rmdStartAgeByPerson.size > 0;
-}
-
-/** A Traditional part held as Retirement money: conversions move it, and its owner's RMD share
- *  is routed with the draw. */
-export function isRetirementTraditional(
-  ia: Pick<IndividualAccountInput, "taxType" | "parentCategory">,
-): boolean {
-  return isPreTaxType(ia.taxType) && isRetirementMoney(ia.parentCategory);
 }
 
 /** Each owned Traditional part's balance in `balances`, by part key: the

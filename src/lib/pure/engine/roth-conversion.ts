@@ -190,7 +190,7 @@ export function performRothConversion(
   const taxCostOfConversion = paid.tax;
 
   // Traditional → Roth on each category's parts, by Retirement-only balance;
-  // the tax from the overflow category's parts, each at its own basis.
+  // the tax from the overflow category's parts, its payers' own first.
   debitConvertedParts(
     parts,
     conversionCategoryShares(accountBalance, conversion, nonRetirement),

@@ -2,7 +2,7 @@ import type { UseTRPCQueryResult } from "@trpc/react-query/shared";
 import type { FocusStateValue } from "@/lib/config/focus-topics";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import type { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
-import { BUCKET_KEYS, BUCKET_META } from "./tax-buckets-grouping";
+import * as LABELS from "@/lib/config/display-labels/tax-buckets";
 import type { trpc, RouterOutputs, RouterError } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import type { Dispatch, SetStateAction } from "react";
+const SAYS = LABELS.AT_RETIREMENT_SAYS;
 
 export type TaxBucketSummaryProps = {
   activeEntries: AccountAnalysisEntry[] | null;
@@ -46,10 +47,10 @@ export function TaxBucketSummary({
     <>
       {/* Household-first bucket summary + expandable per-account detail */}
       {activeEntries !== null &&
-        BUCKET_KEYS.map((key) => {
+        LABELS.BUCKET_KEYS.map((key) => {
           const b = buckets.get(key);
           if (!b || b.entries.length === 0) return null;
-          const meta = BUCKET_META[key];
+          const meta = LABELS.BUCKET_META[key];
           const hasSplit =
             b.accessibleNow > 0 || b.locked > 0 || b.excluded > 0;
 
@@ -155,7 +156,10 @@ export function TaxBucketKpis({
           topic="earlyAccess"
           className="grid grid-cols-2 gap-3 md:grid-cols-3"
         >
-          <KpiCard label="Total across these buckets">
+          <KpiCard
+            label="Total across these buckets"
+            reading="taxBucketsAtRetirement"
+          >
             <div className="text-primary text-xl font-bold tabular-nums">
               {fmt(householdTotal)}
             </div>
@@ -213,8 +217,8 @@ export function TaxBucketsRetirementNotes({
         !projectionQuery.isLoading &&
         projection?.transitionYear == null && (
           <EmptyState
-            message="Already at or past your modeled retirement transition"
-            hint="There's no future accumulation phase left to project — the current projection either has retirement already behind it or isn't configured yet."
+            message={SAYS.noTransition.message}
+            hint={SAYS.noTransition.hint}
           />
         )}
 
@@ -226,16 +230,12 @@ export function TaxBucketsRetirementNotes({
           <div className="text-caption space-y-1 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
             {projection.unmatchedAccountNames.length > 0 && (
               <p>
-                No projected data found for:{" "}
-                {projection.unmatchedAccountNames.join(", ")} — showing
-                today&apos;s balance unchanged rather than guessing.
+                {SAYS.unmatched(projection.unmatchedAccountNames.join(", "))}
               </p>
             )}
             {projection.staleBasisAccountNames.length > 0 && (
               <p>
-                Roth basis for {projection.staleBasisAccountNames.join(", ")}{" "}
-                hasn&apos;t been updated since before this year — the projected
-                total may understate what&apos;s actually accessible.
+                {SAYS.staleBasis(projection.staleBasisAccountNames.join(", "))}
               </p>
             )}
           </div>
@@ -271,11 +271,11 @@ export function TaxBucketsHeader({
         subtitle={
           view === "now"
             ? "What your Retirement money holds, where, and how much is accessible penalty-free if you retire early — not a target ratio, a real liquidity check."
-            : projection?.retirementStartsThisYear
-              ? `Retirement starts this year (${projection.transitionYear}): today's balances, with each account's access judged under the plan's assumptions for this year.`
-              : projection?.transitionYear != null
-                ? `Projected at your household's retirement transition (${projection.transitionYear}) — assumes contributions continue as configured. Never mixed with today's real numbers.`
-                : "Projected at your household's retirement transition — assumes contributions continue as configured. Never mixed with today's real numbers."
+            : projection?.transitionYear == null
+              ? SAYS.noYear
+              : projection.retirementStartsThisYear
+                ? SAYS.startsThisYear(projection.transitionYear)
+                : SAYS.projected(projection.transitionYear)
         }
       >
         {canEdit && view === "now" && (

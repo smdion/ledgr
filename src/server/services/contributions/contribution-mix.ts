@@ -9,7 +9,10 @@ import {
   heldInYear,
   partYearJob,
 } from "@/lib/pure/contributions/cap-request";
-import { listContributionAccounts } from "@/server/data/contribution-accounts";
+import {
+  listActiveContributionAccounts,
+  readContributionRows,
+} from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { readsOf, type Reads } from "@/server/data/request-scope";
 import { isPreTaxTreatment, isTaxFree } from "@/lib/config/account-types";
@@ -101,11 +104,12 @@ function firstPayDay(
 /** The active profiles' capped rows that pay into a tracked account on `asOf`, with the jobs, pay
  *  and cap context they were worked out from; null when no active row names a tracked account. */
 async function loadMixRows(db: Db, asOf: PayCalendarDay, reads: Reads) {
-  const [allJobs, allRows] = await Promise.all([
-    reads.load(listJobs),
-    reads.load(listContributionAccounts),
-  ]);
-  const contribs = allRows.filter((c) => c.isActive);
+  const [allJobs, { rows: allRows }, { counting: contribs }] =
+    await Promise.all([
+      reads.load(listJobs),
+      reads.load(readContributionRows),
+      listActiveContributionAccounts(reads, asOf),
+    ]);
   if (!contribs.some((c) => c.performanceAccountId != null)) return null;
 
   const active = await loadEffectiveSalaryProfile(db, null);

@@ -121,7 +121,7 @@ export async function computeContributionSummary(
   ] = await Promise.all([
     ctx.scope.load(getAllPeople),
     ctx.scope.load(listJobs),
-    ctx.scope.load(loadPageContributionAccounts),
+    loadPageContributionAccounts(ctx.db, ctx.scope),
     loadYearIrsLimits(ctx.scope, currentYear),
     inPriorYearWindow
       ? loadYearIrsLimits(ctx.scope, priorYear)

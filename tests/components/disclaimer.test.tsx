@@ -67,12 +67,7 @@ describe("the shared disclaimer", () => {
   it("Projection Health shows it", async () => {
     const { PlanHealthCard } =
       await import("@/components/retirement/plan-health");
-    render(
-      <PlanHealthCard
-        retirementHorizonYears={30}
-        projectionInput={{ selection: {} }}
-      />,
-    );
+    render(<PlanHealthCard projectionInput={{ selection: {} }} />);
     expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
   });
 

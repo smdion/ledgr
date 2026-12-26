@@ -12,7 +12,12 @@ import {
   repriceConversionYear,
 } from "./conversion-year-reprice";
 import { settle as settleAt } from "./settle";
-import { reinvestExcess, takeBackExcess } from "../balance-deduction";
+import {
+  reinvestExcess,
+  socialSecurityOwners,
+  takeBackExcess,
+  type reinvestRmdExcess,
+} from "../balance-deduction";
 import { roundToCents } from "../../../utils/math";
 import type {
   DecumulationYear,
@@ -50,12 +55,13 @@ export function settleYearTax(
 
 /** The year's excess settled once its charges are final: a charge read from the year's own
  *  MAGI is taken from the RMD money reinvested before the conversion, as much as its tax left,
- *  then from Social Security's part, and the rest of that part is reinvested. */
+ *  then from Social Security's part, and the rest of that part is reinvested, by its owners. */
 export function reinvestYearSurplus(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
+  thisYear: Pick<DecumulationYear, "ssIncomeByPerson">,
   flow: {
-    settle: { rmd: number; socialSecurity: number; rmdReinvested: number };
+    settle: ReturnType<typeof reinvestRmdExcess>;
     conversion: { rothConversionTaxCost: number };
   },
   { irmaaPayment }: { irmaaPayment: { paidFromExcess: number } },
@@ -70,11 +76,13 @@ export function reinvestYearSurplus(
     Math.min(creditLeft, charge),
     ...parts,
     state.brokBasis,
+    settled.rmdOwners,
   );
   const socialSecurity = reinvestExcess(
     Math.max(0, settled.socialSecurity - (charge - fromRmd)),
     ...parts,
     state.brokBasis,
+    socialSecurityOwners(thisYear.ssIncomeByPerson, ctx.primaryPersonId),
   );
   settleAt(ctx, state, "decumulation.surplus");
   return {

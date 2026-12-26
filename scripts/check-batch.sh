@@ -29,6 +29,7 @@ step "dead code, production" pnpm -s check:dead-code:production
 step "layer rules (base $base)" pnpm -s check:layers --base "$base"
 step "readings (base $base)" pnpm -s check:readings --base "$base"
 step "ratchets and behavior baseline (base $base)" pnpm -s check:ratchets --base "$base"
+step "re-record counts ($base..HEAD)" pnpm -s tsx scripts/check-rerecord-count.ts --range "$base..HEAD"
 step "size baseline" pnpm -s check:file-size
 step "duplicate code" pnpm -s check:duplicates
 step "page work" pnpm -s check:page-work

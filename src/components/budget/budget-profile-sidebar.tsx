@@ -110,6 +110,7 @@ export function BudgetProfileSidebar({
                     if (
                       await confirm(
                         `Delete profile "${p.name}"? Its budget items and any savings allocations set for this profile will be permanently deleted too.`,
+                        "Delete profile",
                       )
                     ) {
                       onDeleteProfile(p.id);

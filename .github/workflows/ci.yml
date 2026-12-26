@@ -78,6 +78,11 @@ jobs:
       - name: Commit rules over the commits since the merge base
         run: pnpm tsx scripts/check-commit.ts --strict --range "$(git merge-base origin/main HEAD)..HEAD"
 
+      # A figure commit's count line says what it re-recorded: baseline-diff
+      # against its parent, over the four recorded folders. `none` moves nothing.
+      - name: Re-record counts over the commits since the merge base
+        run: pnpm tsx scripts/check-rerecord-count.ts --range "$(git merge-base origin/main HEAD)..HEAD"
+
       # Layer rules: no new violation, and the known list only shrinks
       # (checked against main's copy).
       - name: Layer rules (dependency-cruiser)

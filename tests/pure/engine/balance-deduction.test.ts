@@ -11,6 +11,7 @@ import {
   noteHeldParts,
   reinvestExcess,
   reinvestRmdExcess,
+  socialSecurityOwners,
   takeBackExcess,
   trackDepletions,
   yearExcess,
@@ -23,6 +24,9 @@ import type {
 } from "@/lib/pure/accounts/account-balances.types";
 import type { ProjectionResult } from "@/lib/pure/engine/types";
 import { makeIndividualAccount } from "../fixtures/engine-fixtures";
+
+/** Excess with no known owner: every target part by balance. */
+const NO_OWNER = new Map<number, number>();
 
 /** Buckets and per-account balances that agree: 401k 300k/100k, IRA
  *  100k/0, HSA 30k, brokerage 120k with 80k basis. */
@@ -101,11 +105,10 @@ describe("reinvestRmdExcess: what the RMD added past the draw's cost (D1), reinv
         afterTaxNeed,
         ssSurplus: 0,
         cost: { netCost: tax, taxCost: tax },
+        ownerRmd: null,
       },
-      accts,
-      indBal,
-      indKey,
-      basis,
+      { indAccounts: accts, indKey, primaryPersonId: null },
+      { indBalance: indBal, brokBasis: basis },
     ).rmd;
 
   it("returns 0 and changes nothing when the RMD added nothing to the draw", () => {
@@ -347,11 +350,15 @@ describe("reinvestRmdExcess: what the RMD added past the draw's cost (D1), reinv
     const accts = accounts();
     const indBal = indBalOf(accts);
     // 30,000 by 30k:10k -> 22,500 and 7,500.
-    expect(reinvestExcess(30000, accts, indBal, indKey, new Map())).toBe(30000);
+    expect(
+      reinvestExcess(30000, accts, indBal, indKey, new Map(), NO_OWNER),
+    ).toBe(30000);
     expect(indBal.get(indKey(accts[0]!))).toBe(52500);
     expect(indBal.get(indKey(accts[1]!))).toBe(17500);
     const untouched = indBalOf(accts);
-    expect(reinvestExcess(0, accts, untouched, indKey, new Map())).toBe(0);
+    expect(
+      reinvestExcess(0, accts, untouched, indKey, new Map(), NO_OWNER),
+    ).toBe(0);
     expect(untouched).toEqual(indBalOf(accts));
   });
 
@@ -364,13 +371,55 @@ describe("reinvestRmdExcess: what the RMD added past the draw's cost (D1), reinv
       [b!, 500],
     ]);
     // 4,000 by 30k:10k -> 3,000 and 1,000; B's basis 500 floors at 0.
-    expect(takeBackExcess(4000, accts, indBal, indKey, basis)).toBe(4000);
+    expect(takeBackExcess(4000, accts, indBal, indKey, basis, NO_OWNER)).toBe(
+      4000,
+    );
     expect([indBal.get(a!), indBal.get(b!)]).toEqual([27000, 9000]);
     expect([basis.get(a!), basis.get(b!)]).toEqual([17000, 0]);
     // The Portfolio account is untouched; asking for more takes what is held.
     expect(indBal.get(indKey(accts[2]!))).toBe(500000);
-    expect(takeBackExcess(50000, accts, indBal, indKey, basis)).toBe(36000);
-    expect(takeBackExcess(0, [], new Map(), indKey, new Map())).toBe(0);
+    expect(takeBackExcess(50000, accts, indBal, indKey, basis, NO_OWNER)).toBe(
+      36000,
+    );
+    expect(takeBackExcess(0, [], new Map(), indKey, new Map(), NO_OWNER)).toBe(
+      0,
+    );
+  });
+
+  it("takeBackExcess takes an owner's credit back from that owner's part first, the rest by balance", () => {
+    const [a, b] = accounts();
+    const accts = [
+      { ...a!, ownerPersonId: 1 },
+      { ...b!, ownerPersonId: 2 },
+    ];
+    const [ka, kb] = accts.map((ia) => indKey(ia));
+    const indBal = indBalOf(accts);
+    const owner2 = new Map([[2, 1]]);
+    // Person 2's part holds 10,000: all 4,000 from it.
+    expect(takeBackExcess(4000, accts, indBal, indKey, new Map(), owner2)).toBe(
+      4000,
+    );
+    expect([indBal.get(ka!), indBal.get(kb!)]).toEqual([30000, 6000]);
+    // 8,000: the 6,000 it holds, then 2,000 from what is left (person 1's).
+    expect(takeBackExcess(8000, accts, indBal, indKey, new Map(), owner2)).toBe(
+      8000,
+    );
+    expect([indBal.get(ka!), indBal.get(kb!)]).toEqual([28000, 0]);
+  });
+
+  it("socialSecurityOwners: each person's benefit; a household benefit is the primary person's", () => {
+    const entries = [
+      { personId: 1, amount: 30000 },
+      { personId: 2, amount: 0 },
+    ];
+    expect(socialSecurityOwners(entries, 1)).toEqual(
+      new Map([
+        [1, 30000],
+        [2, 0],
+      ]),
+    );
+    expect(socialSecurityOwners(undefined, 1)).toEqual(new Map([[1, 1]]));
+    expect(socialSecurityOwners(undefined, null)).toEqual(new Map());
   });
 });
 

@@ -100,12 +100,11 @@ export function useBudgetDerivedData({
     [numCols, paycheckData],
   );
 
-  const payrollBreakdowns: (PayrollBreakdown | null)[] = useMemo(
+  /** Every column's pay; none while the profile has no column. */
+  const payroll: PayrollBreakdown | null = useMemo(
     () =>
-      perColumnPaycheckData.map((d) =>
-        buildPayrollBreakdown(d?.people ?? null),
-      ),
-    [perColumnPaycheckData],
+      numCols > 0 ? buildPayrollBreakdown(paycheckData?.people ?? null) : null,
+    [numCols, paycheckData],
   );
 
   // ---- Raw items ----
@@ -263,7 +262,7 @@ export function useBudgetDerivedData({
     columnMonths,
     isWeighted,
     payNotes: paycheckData?.unknownTypeNotes ?? [],
-    payrollBreakdowns,
+    payroll,
     matchContribution,
     allColumnResults,
     rawItems,

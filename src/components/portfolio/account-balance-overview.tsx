@@ -54,7 +54,7 @@ export function AccountBalanceOverview() {
   } = overviewData;
 
   return (
-    <Card className="mt-6">
+    <Card className="mt-6" reading="portfolio">
       <div className="mb-4 flex items-baseline justify-between">
         <h3 className="text-secondary text-sm font-semibold">
           Account Balances

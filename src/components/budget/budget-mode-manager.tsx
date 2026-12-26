@@ -18,6 +18,35 @@ type BudgetModeManagerProps = {
   onUpdateColumnMonths?: (months: number[] | null) => void;
 };
 
+/** The × that removes a column, after the user confirms. */
+function RemoveColumnButton({
+  label,
+  onRemove,
+}: {
+  label: string;
+  onRemove: () => void;
+}) {
+  return (
+    <IconButton
+      variant="danger-ghost"
+      size="xs"
+      onClick={async () => {
+        if (
+          await confirm(
+            `Remove the "${label}" column? All its amounts will be deleted.`,
+            "Remove column",
+          )
+        ) {
+          onRemove();
+        }
+      }}
+      aria-label="Remove column"
+    >
+      ×
+    </IconButton>
+  );
+}
+
 export function BudgetModeManager({
   cols,
   onRenameColumn,
@@ -98,22 +127,10 @@ export function BudgetModeManager({
               </div>
             )}
             {cols.length > 1 && (
-              <IconButton
-                variant="danger-ghost"
-                size="xs"
-                onClick={async () => {
-                  if (
-                    await confirm(
-                      `Remove the "${label}" column? All its amounts will be deleted.`,
-                    )
-                  ) {
-                    onRemoveColumn(index);
-                  }
-                }}
-                aria-label="Remove column"
-              >
-                ×
-              </IconButton>
+              <RemoveColumnButton
+                label={label}
+                onRemove={() => onRemoveColumn(index)}
+              />
             )}
           </div>
         ))}

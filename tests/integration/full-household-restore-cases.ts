@@ -1,0 +1,317 @@
+/**
+ * A full household (the debt-payoff demo plus a row in each table it leaves
+ * empty) comes back identical through an import and a version restore, on
+ * SQLite and PostgreSQL. Static imports load no db module.
+ */
+import { it, expect } from "vitest";
+import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
+import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
+import { BUDGET_API_SERVICE_VALUES } from "@/lib/config/budget-apps";
+import { admin } from "../fixtures/restore-callers";
+import type { FenceDb } from "./backup-fence-cases";
+import {
+  app as ladder,
+  exported,
+  sortedRows,
+} from "./same-version-restore-cases";
+
+/** Backed-up tables nothing writes: the growth-model tag empties
+ *  `glide_path_allocations` on every restore (each profile's glide path
+ *  lives in `retirement_profile_glide_paths`). */
+const RETIRED_TABLES: readonly string[] = ["glide_path_allocations"];
+
+async function app() {
+  const schema = await import("@/lib/db/schema");
+  const { encryptJson } = await import("@/lib/crypto");
+  return { schema, ...(await ladder()), encryptJson };
+}
+
+/** The first row's id of a table the demo fills. */
+async function firstId(
+  db: FenceDb["db"],
+  table: PgTable & { id: AnyPgColumn },
+): Promise<number> {
+  const rows = await db.select({ id: table.id }).from(table);
+  const id = Math.min(...rows.map((r) => Number(r.id)));
+  if (!Number.isFinite(id)) throw new Error("the demo seed left a table empty");
+  return id;
+}
+
+/** The demo household, then a row in each backed-up table it leaves empty. */
+async function seedFullHousehold(db: FenceDb["db"]) {
+  const { schema: s, seed, encryptJson } = await app();
+  await seed(db, "debt-payoff");
+  const personId = await firstId(db, s.people);
+  const jobId = await firstId(db, s.jobs);
+  const goalId = await firstId(db, s.savingsGoals);
+  const loanId = await firstId(db, s.mortgageLoans);
+  const performanceAccountId = await firstId(db, s.performanceAccounts);
+  const budgetItemId = await firstId(db, s.budgetItems);
+  const budgetProfileId = await firstId(db, s.budgetProfiles);
+  const retirementProfileId = await firstId(db, s.retirementProfiles);
+  const salaryProfileId = await firstId(db, s.salaryProfiles);
+  const contributionProfileId = await firstId(db, s.contributionProfiles);
+  const assetClassId = await firstId(db, s.assetClassParams);
+  const presetId = await firstId(db, s.simulationPresets);
+
+  // The column's type is the decrypted config; it stores the envelope.
+  await db.insert(s.apiConnections).values([
+    {
+      service: "ynab",
+      config: encryptJson({
+        accessToken: "invented-token",
+        budgetId: "b-1",
+      }) as never,
+    },
+    {
+      service: "actual",
+      config: encryptJson({
+        serverUrl: "https://actual.example.invalid",
+        apiKey: "invented-key",
+        budgetSyncId: "sync-1",
+      }) as never,
+    },
+  ]);
+  await db.insert(s.localAdmins).values({
+    email: "admin@example.invalid",
+    passwordHash: "invented-hash",
+    name: "Invented Admin",
+  });
+  await db.insert(s.scenarios).values({
+    name: "Invented Plan",
+    budgetProfileId,
+    contributionProfileId,
+    salaryProfileId,
+    retirementProfileId,
+  });
+  const [brokerageGoal] = await db
+    .insert(s.brokerageGoals)
+    .values({ name: "Invented car", targetAmount: "30000", targetYear: 2030 })
+    .returning();
+  await db.insert(s.brokeragePlannedTransactions).values({
+    goalId: brokerageGoal!.id,
+    transactionDate: "2029-06-01",
+    amount: "5000",
+    description: "Invented deposit",
+  });
+  await db
+    .insert(s.historicalNotes)
+    .values({ year: 2025, field: "grossIncome", note: "Invented note" });
+  await db.insert(s.relocationScenarios).values({
+    name: "Invented move",
+    params: {
+      currentProfileId: budgetProfileId,
+      currentBudgetColumn: 0,
+      currentExpenseOverride: null,
+      relocationProfileId: budgetProfileId,
+      relocationBudgetColumn: 0,
+      relocationExpenseOverride: null,
+      yearAdjustments: [],
+      largePurchases: [],
+      currentContributionProfileId: null,
+      relocationContributionProfileId: null,
+      moveYear: 2030,
+    },
+  });
+  await db.insert(s.simulationUserPresets).values({
+    name: "Invented preset",
+    returnMean: "0.06",
+    returnStdDev: "0.12",
+    inflationMean: "0.03",
+    inflationStdDev: "0.01",
+  });
+  const [service] = await db
+    .insert(s.utilityService)
+    .values({ kind: "electric", providerName: "Invented Power" })
+    .returning();
+  await db
+    .insert(s.utilityReading)
+    .values({ serviceId: service!.id, year: 2025, month: 7, cost: "120.50" });
+  await db.insert(s.simplefinBalanceSnapshots).values({
+    snapshotDate: "2026-03-01",
+    totalBalance: "10000",
+    accountCount: 1,
+  });
+  const [security] = await db
+    .insert(s.securities)
+    .values({ name: "Invented Fund", ticker: "INVFD", kind: "mutual_fund" })
+    .returning();
+  await db.insert(s.securityFacts).values({
+    securityId: security!.id,
+    asOf: "2026-01-31",
+    source: "user",
+    expenseRatio: "0.0004",
+  });
+  await db
+    .insert(s.historicalSalaries)
+    .values({ personId, year: 2024, salary: "70000" });
+  const [planned] = await db
+    .insert(s.savingsPlannedTransactions)
+    .values({
+      goalId,
+      transactionDate: "2026-05-01",
+      amount: "250",
+      description: "Invented transfer",
+    })
+    .returning();
+  await db
+    .insert(s.savingsPlannedTxSettlements)
+    .values({ plannedTxId: planned!.id, occurrenceMonth: "2026-05-01" });
+  await db
+    .insert(s.savingsAllocationOverrides)
+    .values({ goalId, monthDate: "2026-04-01", amount: "75" });
+  await db
+    .insert(s.selfLoans)
+    .values({ fromGoalId: goalId, amount: "400", loanDate: "2026-02-01" });
+  await db.insert(s.mortgageWhatIfScenarios).values({
+    label: "Invented extra",
+    extraMonthlyPrincipal: "200",
+    loanId,
+  });
+  await db
+    .insert(s.mortgageExtraPayments)
+    .values({ loanId, amount: "1000", paymentDate: "2025-11-01" });
+  await db.insert(s.retirementSalaryOverrides).values({
+    personId,
+    projectionYear: 2030,
+    overrideSalary: "90000",
+  });
+  await db.insert(s.retirementBudgetChanges).values({
+    profileId: retirementProfileId,
+    projectionYear: 2035,
+    overrideMonthlyBudget: "4000",
+  });
+  await db.insert(s.projectionOverrides).values({
+    overrideType: "accumulation",
+    overrides: [{ year: 2030, contributionRate: 0.1 }],
+  });
+  await db.insert(s.retirementProfileGlidePaths).values({
+    profileId: retirementProfileId,
+    age: 40,
+    assetClassId,
+    allocation: "1",
+  });
+  await db
+    .insert(s.simulationPresetGlidePaths)
+    .values({ presetId, age: 40, assetClassId, allocation: "1" });
+  await db
+    .insert(s.paycheckDeductions)
+    .values({ jobId, deductionName: "Invented dental", isPretax: true });
+  await db
+    .insert(s.paycheckEarnings)
+    .values({ jobId, earningName: "Invented stipend" });
+  await db
+    .insert(s.budgetIncomeAdjustments)
+    .values({ jobId, monthDate: "2026-02-01", amount: "150" });
+  await db
+    .insert(s.accountBasis)
+    .values({ performanceAccountId, ownerPersonId: personId, year: 2025 });
+  await db.insert(s.savingsGoalCategoryLinks).values(
+    BUDGET_API_SERVICE_VALUES.map((service) => ({
+      savingsGoalId: goalId,
+      service,
+      categoryId: `${service}-goal`,
+    })),
+  );
+  await db.insert(s.budgetItemCategoryLinks).values(
+    BUDGET_API_SERVICE_VALUES.map((service) => ({
+      budgetItemId,
+      service,
+      categoryId: `${service}-line`,
+    })),
+  );
+  const [feed] = await db
+    .insert(s.simplefinAccounts)
+    .values({
+      externalAccountId: "ext-1",
+      orgName: "Invented Bank",
+      accountName: "Invented Brokerage",
+      lastBalance: "10000",
+      linkedPerformanceAccountId: performanceAccountId,
+    })
+    .returning();
+  await db.insert(s.simplefinAccountBalances).values({
+    simplefinAccountId: feed!.id,
+    // A whole second, so SQLite's seconds column gives it back unchanged.
+    balanceDate: new Date("2026-03-01T12:00:00.000Z"),
+    balance: "10000",
+  });
+  await db.insert(s.holdingObservations).values({
+    simplefinAccountId: feed!.id,
+    securityId: security!.id,
+    asOf: "2026-03-01",
+    shares: "12.34567891",
+    source: "simplefin",
+  });
+  await db.insert(s.investmentTransactions).values({
+    simplefinAccountId: feed!.id,
+    externalId: "tx-1",
+    posted: "2026-02-15",
+    amount: "-50",
+    description: "Invented fee",
+  });
+  const [period] = await db
+    .insert(s.holdingPeriods)
+    .values({ performanceAccountId, startDate: "2025-01-01", basis: "user" })
+    .returning();
+  await db.insert(s.holdingPeriodWeights).values({
+    holdingPeriodId: period!.id,
+    securityId: security!.id,
+    weight: "1",
+  });
+}
+
+export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
+  it("a full household's backup holds a row in every backed-up table, and an import into an empty database gives each back identical", async () => {
+    const first = await fresh();
+    let backup: Awaited<ReturnType<typeof exported>>;
+    try {
+      await seedFullHousehold(first.db);
+      backup = await exported(first.db);
+    } finally {
+      await first.done();
+    }
+    const empty = VERSION_TABLE_NAMES.filter(
+      (t) => (backup.tables[t] ?? []).length === 0,
+    );
+    expect(empty).toEqual(RETIRED_TABLES);
+
+    const second = await fresh();
+    try {
+      const { importBackup } = await app();
+      await importBackup(second.db, structuredClone(backup), admin);
+      expect(sortedRows((await exported(second.db)).tables)).toEqual(
+        sortedRows(backup.tables),
+      );
+    } finally {
+      await second.done();
+    }
+  }, 60_000);
+
+  it("a full household's version restore gives back every table identical after every table is emptied", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { createVersion, restoreVersion } = await app();
+      const { truncateTables } = await import("@/lib/db/compat");
+      await seedFullHousehold(db);
+      const before = await exported(db);
+      const version = await createVersion(db, {
+        name: "before edit",
+        type: "manual",
+        createdBy: "test",
+      });
+      await truncateTables(db as never, [...VERSION_TABLE_NAMES]);
+      const held = Object.entries((await exported(db)).tables).filter(
+        ([, rows]) => rows.length > 0,
+      );
+      expect(held).toEqual([]);
+
+      await restoreVersion(db, version.id, admin);
+      expect(sortedRows((await exported(db)).tables)).toEqual(
+        sortedRows(before.tables),
+      );
+    } finally {
+      await done();
+    }
+  }, 60_000);
+}

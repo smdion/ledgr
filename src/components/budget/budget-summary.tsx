@@ -15,7 +15,8 @@ type BudgetSummaryProps = {
   /** Absent for a viewer without Budget access: the column can't be picked. */
   onSetActiveColumn?: (col: number) => void;
   allColumnResults: ColumnResult[];
-  payrollBreakdowns: (PayrollBreakdown | null)[];
+  /** Every column's pay: a column is a spending level, not another pay. */
+  payroll: PayrollBreakdown | null;
   columnMonths: number[] | null;
   apiLinkedColumnIndex?: number | null;
   apiService?: string | null;
@@ -27,7 +28,7 @@ type BudgetSummaryProps = {
 };
 
 export function BudgetSummary(props: BudgetSummaryProps) {
-  const { cols, allColumnResults, payrollBreakdowns, columnMonths } = props;
+  const { cols, allColumnResults, payroll, columnMonths } = props;
   const [openRows, setOpenRows] = useState<ReadonlySet<BudgetSummaryRowId>>(
     () => new Set(),
   );
@@ -37,8 +38,6 @@ export function BudgetSummary(props: BudgetSummaryProps) {
       if (!next.delete(id)) next.add(id);
       return next;
     });
-  // One pay for every column: each column's breakdown is the same paycheck.
-  const payroll = payrollBreakdowns.find((b) => b !== null) ?? null;
   const rows = payroll
     ? budgetSummaryRows({
         payroll,

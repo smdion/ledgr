@@ -145,6 +145,11 @@ export function endedJobAccountNote(account: string): string {
   return `${account} belongs to a job that has ended, so Ledgr expects no more money in it. If you still pay into it, tie it to a current job on ${CONTRIBUTION_SETTINGS_PLACE}.`;
 }
 
+/** The note on an account that pays into a closed tracked account: it counts as $0 from today. */
+export function closedAccountNote(account: string): string {
+  return `${account} pays into an account that is closed, so it counts as $0 from today. Money already paid into it this year doesn't count toward this year's limit here. If you still pay into it, link it to an open account on ${CONTRIBUTION_SETTINGS_PLACE}.`;
+}
+
 /** The note on a percent match whose cap is saved above 100% of pay: it reads as no cap, and
  *  the stored cap is kept. */
 export function matchCapAbovePayNote(

@@ -64,5 +64,5 @@ export const CONTRIBUTION_RESOLUTION_TOOLTIPS: Record<
   inactive_in_sandbox: "Turned off in What-If — $0 in this sandbox only.",
   no_pay_period: `Linked contribution account has ${NO_PAY_THIS_YEAR} — excluded from this total, not defaulted.`,
   account_unavailable:
-    "Linked contribution account is inactive or was deleted.",
+    "Linked contribution account is inactive, was deleted, or pays into a closed account.",
 };

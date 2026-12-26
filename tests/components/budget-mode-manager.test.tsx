@@ -20,9 +20,8 @@ vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: () => null,
 }));
 
-vi.mock("@/components/ui/confirm-dialog", () => ({
-  confirm: () => Promise.resolve(true),
-}));
+const confirm = vi.hoisted(() => vi.fn(() => Promise.resolve(true)));
+vi.mock("@/components/ui/confirm-dialog", () => ({ confirm }));
 
 describe("BudgetModeManager", () => {
   const defaultProps = {
@@ -142,6 +141,10 @@ describe("BudgetModeManager", () => {
     await vi.waitFor(() => {
       expect(onRemoveColumn).toHaveBeenCalledWith(0);
     });
+    expect(confirm).toHaveBeenCalledWith(
+      expect.stringContaining('"Standard" column'),
+      "Remove column",
+    );
   });
 
   it("names the new-mode field for screen readers", () => {

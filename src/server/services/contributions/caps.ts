@@ -1,6 +1,6 @@
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import { TRPCError } from "@trpc/server";
-import { listContributionAccounts } from "@/server/data/contribution-accounts";
+import { listCountingContributionAccounts } from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { listAppSettings } from "@/server/data/settings";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
@@ -121,7 +121,7 @@ async function irsLimitJudge(
   asOf: Date,
 ): Promise<(agesAsOf: number) => string[]> {
   const [allContribs, allJobs, people, salaryMap] = await Promise.all([
-    listContributionAccounts(db),
+    listCountingContributionAccounts(readsOf(db), asOf),
     listJobs(db),
     getAllPeople(db),
     loadEffectiveSalaryProfile(db, null),

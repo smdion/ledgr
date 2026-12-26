@@ -2,8 +2,8 @@ import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
-import { eq } from "drizzle-orm";
-import * as schema from "@/lib/db/schema";
+import { listActiveContributionAccounts } from "@/server/data/contribution-accounts";
+import { readsOf } from "@/server/data/request-scope";
 import { contributionAmountUnreadable } from "@/lib/db/stored-active-fields";
 import type { ProfilePair } from "@/server/services/profile-selection";
 import { filterActiveJobs, whatIfForJob } from "@/lib/pure/household/profiles";
@@ -67,12 +67,11 @@ export async function resolveLinkedBudgetItemAmounts<
     }));
   }
 
-  const rawContribs = await db
-    .select()
-    .from(schema.contributionAccounts)
-    .where(eq(schema.contributionAccounts.isActive, true));
+  const reads = readsOf(db);
+  const day = await listActiveContributionAccounts(reads, scope.asOf);
+  const rawContribs = day.counting;
   const rawContributionIds = new Set(rawContribs.map((c) => c.id));
-  const allJobs = await listJobs(db);
+  const allJobs = await reads.load(listJobs);
   const effectiveSalaryMap: SalaryActiveMap = applySandboxSalaryEntries(
     opts?.sandboxSalaryEntries,
     new Map(),

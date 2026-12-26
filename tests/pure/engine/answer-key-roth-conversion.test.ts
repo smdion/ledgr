@@ -354,6 +354,7 @@ describe("answer key: the conversion's tax from a Retirement brokerage part", ()
         basis: brokBasis,
         rothBasis: new Map([[indKey(iraRoth), initRothBasisState(null, 2026)]]),
         year: 2026,
+        payers: new Map(),
       },
     };
     const r = performRothConversion(input);

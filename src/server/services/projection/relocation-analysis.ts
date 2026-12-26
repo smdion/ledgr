@@ -64,8 +64,8 @@ export async function computeRelocationAnalysis(
     appSettingsRows,
   ] = await Promise.all([
     getAllPeople(ctx.db),
-    listJobs(ctx.db),
-    getActiveContributionAccountsByType(ctx.db),
+    ctx.scope.load(listJobs),
+    getActiveContributionAccountsByType(ctx.scope, ctx.scope.asOf),
     getLatestSnapshot(ctx.db),
     listBudgetProfiles(ctx.db),
     listBudgetItems(ctx.db),

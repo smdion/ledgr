@@ -8,6 +8,7 @@ import {
   shiftGrowthRates,
   detectRosyAssumptions,
   returnTableRange,
+  shiftedRange,
 } from "@/lib/pure/simulation/stress-test";
 import { firstAgeAboveShipped } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { readReturnRatesFile } from "@/lib/db/migrate/reference-return-rates";
@@ -73,6 +74,18 @@ describe("returnTableRange", () => {
       ]),
     ).toEqual({ low: 0.05, high: 0.07 });
     expect(returnTableRange([])).toBeNull();
+  });
+});
+
+describe("shiftedRange", () => {
+  it("moves both ends of the range by the row's shift", () => {
+    const moved = shiftedRange({ low: 0.05, high: 0.07 }, -0.02);
+    expect(moved.low).toBeCloseTo(0.03, 10);
+    expect(moved.high).toBeCloseTo(0.05, 10);
+    expect(shiftedRange({ low: 0.06, high: 0.06 }, 0)).toEqual({
+      low: 0.06,
+      high: 0.06,
+    });
   });
 });
 

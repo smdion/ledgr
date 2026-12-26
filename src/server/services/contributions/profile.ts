@@ -17,8 +17,7 @@ import {
 } from "@/lib/pure/household/compensation";
 import type { Db } from "@/lib/db";
 import { sumBy } from "@/lib/utils/math";
-import { entryWithMergedRate } from "@/lib/pure/contributions/employer-match";
-import { readStoredMatchType } from "@/lib/db/stored-match-type";
+import { entryWithMatch } from "@/server/services/contributions/entry-match";
 import { activeProfileId } from "@/server/data/active-profile";
 
 /** Resolve a profile against live data (`liveJobSalaries` already reflects the active
@@ -104,13 +103,13 @@ export function applyContribActiveFields<
   R extends typeof schema.contributionAccounts.$inferSelect,
 >(
   rows: readonly (R | (R & ContributionActiveFields))[],
-  accountActiveFields: Record<string, Record<string, unknown>>,
+  allFields: Record<string, Record<string, unknown>>,
   /** `true` for the What-If layer over resolved rows: a row with no entry here keeps its value. */
   isOverlay = false,
 ): (R & ContributionActiveFields)[] {
   return rows
     .map((row): (R & ContributionActiveFields) | null => {
-      const activeFields = accountActiveFields[String(row.id)];
+      const activeFields = allFields[String(row.id)];
       // The first layer needs a value (there's no base value to fall back
       // to); an overlay entry may change just another field (e.g. fromBonus)
       // of a row the first layer already resolved.
@@ -121,8 +120,7 @@ export function applyContribActiveFields<
         return null;
       return {
         ...row,
-        ...entryWithMergedRate(row, activeFields),
-        ...readStoredMatchType(row, activeFields),
+        ...entryWithMatch(row, activeFields, isOverlay ? {} : allFields),
         // An overlay layer that doesn't set it keeps the first layer's.
         fromBonus:
           (activeFields.fromBonus ??

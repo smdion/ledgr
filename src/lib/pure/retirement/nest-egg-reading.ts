@@ -16,7 +16,11 @@ import type {
 } from "@/lib/pure/simulation/not-configured";
 import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
-import { baselineNestEgg, simulatedOrBaseline } from "./nest-egg-display";
+import {
+  baselineNestEgg,
+  peakClosing,
+  simulatedOrBaseline,
+} from "./nest-egg-display";
 import { filterYearByParentCategory } from "./parent-category-filter";
 import { rowTotal } from "./row-total";
 
@@ -121,6 +125,7 @@ export function nestEggReadingOf(baseline: NestEggBaseline, peek: NestEggPeek) {
       sentence: null,
       atRetirement: null,
       atEnd: null,
+      peak: null,
       notes,
     };
   const { settings, perPersonSettings: people } = baseline;
@@ -150,6 +155,17 @@ export function nestEggReadingOf(baseline: NestEggBaseline, peek: NestEggPeek) {
     ...point,
     when: planYear(point.year, people),
   });
+  // The Peak Balance over the same money; each dollars can peak in its own year.
+  const shown = rows.map((row) => ({
+    year: row.year,
+    nominal: rowTotal(filterYearByParentCategory(row, RETIREMENT_PAGE_PARENT)),
+  }));
+  const peak = {
+    today: withAges(
+      peakClosing(shown, (r) => deflate(r.nominal, r.year, "end")),
+    ),
+    nominal: withAges(peakClosing(shown, (r) => r.nominal)),
+  };
   return {
     topic: "nestEgg" as const,
     /** The plan's first year and everyone's age then. */
@@ -163,6 +179,7 @@ export function nestEggReadingOf(baseline: NestEggBaseline, peek: NestEggPeek) {
     sentence: null,
     atRetirement: withAges(retirement),
     atEnd: withAges(end),
+    peak,
     notes,
   };
 }

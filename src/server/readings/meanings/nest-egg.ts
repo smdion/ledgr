@@ -5,6 +5,8 @@ const NEST_EGG =
   "Retirement money at the retirement age; once already retired, this year's closing balance, which the Retirement page names Portfolio at Year End. The Dashboard's Retirement card shows the same figure.";
 const END =
   "The balance in retirement accounts in the plan's last projected year, as the Retirement page counts it.";
+const PEAK =
+  "The highest year-end balance in retirement accounts over the plan, as the Retirement page counts it.";
 const FIXED_TODAY =
   "At fixed returns, deflated at the plan's inflation as the page does.";
 const FIXED_NOMINAL = "At fixed returns, not deflated.";
@@ -48,4 +50,20 @@ export const NEST_EGG_MEANINGS = {
     calculation: "ENG-22",
   },
   endBalance: pointMeanings("End Balance", END),
+  peakYear: {
+    label: "Peak Balance year",
+    means:
+      "The year the deflated Peak Balance is for. The balance not deflated can peak in another year, which its own figure carries.",
+    calculation: "ENG-22",
+  },
+  peak: {
+    label: "Peak Balance",
+    means: `${PEAK} ${FIXED_TODAY}`,
+    calculation: "SIM-24",
+  },
+  peakNominal: {
+    label: "Peak Balance",
+    means: `${PEAK} ${FIXED_NOMINAL}`,
+    calculation: "ENG-22",
+  },
 } satisfies Record<string, Meaning | Record<string, Meaning>>;

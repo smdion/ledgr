@@ -9,7 +9,11 @@ import type {
   IndividualAccountInput,
 } from "../accounts/account-balances.types";
 import type { ProjectionResult } from "./types/projection-result";
-import { roundToCents } from "../../utils/math";
+import type {
+  ProjectionContext,
+  ProjectionLoopState,
+} from "./projection-year-handlers/types";
+import { roundToCents, sumBy } from "../../utils/math";
 import {
   getAllCategories,
   isRetirementMoney,
@@ -19,8 +23,13 @@ import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { inflowShares } from "./individual-accounts/part-weights";
 import { placeWhole } from "@/lib/pure/accounts/place-whole";
 import { followInflows, type BrokerageBasis } from "./brokerage-basis";
-import { debitByBalance } from "./individual-accounts/debit-by-balance";
+import {
+  debitByOwner,
+  ownerGroups,
+  type OwnerWeights,
+} from "./individual-accounts/owner-parts";
 import { surplusCreditFor } from "./draw-cost";
+import { rmdOwnerOf } from "./rmd-enforcement";
 
 // ---------------------------------------------------------------------------
 // The year's excess: what is left past spending and the draw's whole cost
@@ -50,58 +59,105 @@ export function yearExcess(drawn: YearDrawn) {
   };
 }
 
+/** The parts the excess lands in, and the person an ownerless RMD is owed by. */
+type ExcessParts = Pick<
+  ProjectionContext,
+  "indAccounts" | "indKey" | "primaryPersonId"
+>;
+
+/** Each person's total of `amounts`. */
+const byPerson = (amounts: { personId: number; amount: number }[]) =>
+  new Map(
+    [...new Set(amounts.map((a) => a.personId))].map((personId) => [
+      personId,
+      sumBy(
+        amounts.filter((a) => a.personId === personId),
+        (a) => a.amount,
+      ),
+    ]),
+  );
+
+/** Each owner's RMD drawn from their own parts (the owner path's pins). */
+function rmdOwners(
+  parts: ExcessParts,
+  pins: ReadonlyMap<string, number> | undefined,
+): OwnerWeights {
+  return byPerson(
+    parts.indAccounts.flatMap((ia) => {
+      const amount = pins?.get(parts.indKey(ia));
+      const personId = rmdOwnerOf(ia, parts.primaryPersonId);
+      return amount && personId != null ? [{ personId, amount }] : [];
+    }),
+  );
+}
+
+/** Each person's Social Security this year; a benefit entered for the
+ *  household, with no person entries, is the primary person's. */
+export function socialSecurityOwners(
+  ssIncomeByPerson: { personId: number; amount: number }[] | undefined,
+  primaryPersonId: number | null,
+): OwnerWeights {
+  if (ssIncomeByPerson) return byPerson(ssIncomeByPerson);
+  return new Map(primaryPersonId == null ? [] : [[primaryPersonId, 1]]);
+}
+
 /** The year's excess with its RMD part reinvested under "reinvest" ("spend"
- *  leaves it spent): `rmdReinvested`. Social Security's part waits for the
- *  year's charges (`reinvestYearSurplus`). */
+ *  leaves it spent): `rmdReinvested`, by `rmdOwners`. Social Security's part
+ *  waits for the year's charges (`reinvestYearSurplus`). */
 export function reinvestRmdExcess(
   mode: "reinvest" | "spend",
-  drawn: YearDrawn,
-  partAccounts: IndividualAccountInput[],
-  partBalance: Map<string, number>,
-  partKey: IndKeyFn,
-  partBasis: BrokerageBasis,
+  drawn: YearDrawn & { ownerRmd: { pins: Map<string, number> } | null },
+  parts: ExcessParts,
+  ledger: Pick<ProjectionLoopState, "indBalance" | "brokBasis">,
 ) {
   const excess = yearExcess(drawn);
   const amount = mode === "reinvest" ? excess.rmd : 0;
+  const owners = rmdOwners(parts, drawn.ownerRmd?.pins);
   const rmdReinvested = reinvestExcess(
     amount,
-    partAccounts,
-    partBalance,
-    partKey,
-    partBasis,
+    parts.indAccounts,
+    ledger.indBalance,
+    parts.indKey,
+    ledger.brokBasis,
+    owners,
   );
-  return { ...excess, rmdReinvested };
+  return { ...excess, rmdReinvested, rmdOwners: owners };
 }
 
 /**
  * `amount` of the year's excess credited to the Retirement-parented overflow accounts as new
- * basis (the RMD's part under "reinvest"; Social Security's once the year's charges are paid);
- * returns what was credited. The settled point after it gives the categories and buckets. */
+ * basis (the RMD's part under "reinvest"; Social Security's once the year's charges are paid),
+ * each owner's share in their parts (`ownerGroups`); returns what was credited. */
 export function reinvestExcess(
   amount: number,
   partAccounts: IndividualAccountInput[],
   partBalance: Map<string, number>,
   partKey: IndKeyFn,
   partBasis: BrokerageBasis,
+  owners: OwnerWeights,
 ): number {
-  return followInflows(partAccounts, partKey, partBalance, partBasis, () =>
-    creditExcess(roundToCents(amount), partAccounts, partBalance, partKey),
-  );
+  const excess = roundToCents(amount);
+  if (excess <= 0) return 0;
+  const groups = ownerGroups(excessTargets(partAccounts), owners, excess);
+  return followInflows(partAccounts, partKey, partBalance, partBasis, () => {
+    for (const group of groups)
+      creditExcess(group.amount, group.parts, partBalance, partKey);
+    return excess;
+  });
 }
 
-/** `excess`, its money credited (not its basis) to the
- *  Retirement-parented overflow accounts in `indBalance`. */
+/** `excess`, its money credited (not its basis) to `target`'s parts in
+ *  `partBalance`, by balance. */
 function creditExcess(
   excess: number,
-  indAccounts: IndividualAccountInput[],
-  indBalance: Map<string, number>,
-  indKey: IndKeyFn,
-): number {
-  if (excess <= 0) return 0;
-  const target = excessTargets(indAccounts);
+  target: IndividualAccountInput[],
+  partBalance: Map<string, number>,
+  partKey: IndKeyFn,
+): void {
+  if (excess <= 0) return;
   const first = target[0]!;
   const balanceOf = (ia: IndividualAccountInput) =>
-    Math.max(0, indBalance.get(indKey(ia)) ?? 0);
+    Math.max(0, partBalance.get(partKey(ia)) ?? 0);
   // inflowShares decides any group holding money; its fallback, the
   // first part taking it all, is the $0 branch below.
   const targetTotal = target.reduce((s, ia) => s + balanceOf(ia), 0);
@@ -112,16 +168,15 @@ function creditExcess(
     // Each share on the part's own balance, as the $0 branch.
     const raw = shares.map((s) => excess * s);
     placeWhole(excess, raw).forEach((share, i) => {
-      const k = indKey(target[i]!);
-      indBalance.set(k, roundToCents((indBalance.get(k) ?? 0) + share));
+      const k = partKey(target[i]!);
+      partBalance.set(k, roundToCents((partBalance.get(k) ?? 0) + share));
     });
   } else {
     // $0: the fallback above, written on the first part's own
     // balance (a part can sit below $0 until clampIndividualBalances).
-    const k = indKey(first);
-    indBalance.set(k, roundToCents((indBalance.get(k) ?? 0) + excess));
+    const k = partKey(first);
+    partBalance.set(k, roundToCents((partBalance.get(k) ?? 0) + excess));
   }
-  return excess;
 }
 
 /** The parts the year's excess lands in: the chosen account, else every
@@ -139,15 +194,16 @@ function excessTargets(partAccounts: IndividualAccountInput[]) {
   return target;
 }
 
-/** Up to `amount` of the year's credited excess taken back out of the parts it landed in, by
- *  their balance now (`debitByBalance`), at most what they hold; returns what was taken. The
- *  caller asks only for what is left of this year's credit, not yet grown: basis falls 1:1. */
+/** Up to `amount` of the year's credited excess taken back from the credit's `owners`' parts
+ *  (`debitByOwner`), at most what the target parts hold. The caller asks only for this year's
+ *  credit, not yet grown: basis falls 1:1. */
 export function takeBackExcess(
   amount: number,
   partAccounts: IndividualAccountInput[],
   partBalance: Map<string, number>,
   partKey: IndKeyFn,
   partBasis: BrokerageBasis,
+  owners: OwnerWeights,
 ): number {
   if (amount <= 0) return 0;
   const target = excessTargets(partAccounts);
@@ -155,7 +211,8 @@ export function takeBackExcess(
   const held = before.reduce((s, b) => s + Math.max(0, b), 0);
   const taken = roundToCents(Math.min(amount, held));
   if (taken <= 0) return 0;
-  debitByBalance({ balances: partBalance, keyOf: partKey }, target, taken);
+  const ledger = { balances: partBalance, keyOf: partKey };
+  debitByOwner(ledger, target, owners, taken);
   // 1:1 misses the exact basis by far less than the parts' basis ratio would.
   target.forEach((ia, i) => {
     const k = partKey(ia);
