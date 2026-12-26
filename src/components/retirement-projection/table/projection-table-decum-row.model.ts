@@ -13,7 +13,11 @@ import type {
   EngineDecumulationYear,
 } from "@/lib/pure/engine/types";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
-import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
+import {
+  STATUS_COLORS,
+  accountTextColor,
+  taxTypeTextColor,
+} from "@/lib/utils/colors";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
@@ -221,7 +225,8 @@ export function categoryCellColor(
 ) {
   const catLumps = lumpSumsForCategory(yearLumpSums, cat);
   const catLumpTotal = lumpSumTotal(catLumps);
-  if (catLumpTotal > 0 && catLumpTotal > withdrawal) return "text-green-600";
+  if (catLumpTotal > 0 && catLumpTotal > withdrawal)
+    return STATUS_COLORS.green.text;
   return accountTextColor(cat);
 }
 
@@ -257,7 +262,7 @@ export function taxTypeCellColor(
   const bucketLumps = lumpSumsForBucket(yearLumpSums, bucket);
   const bucketLumpTotal = lumpSumTotal(bucketLumps);
   if (bucketLumpTotal > 0 && bucketLumpTotal > bucketWithdrawal)
-    return "text-green-600";
+    return STATUS_COLORS.green.text;
   return taxTypeTextColor(bucket);
 }
 

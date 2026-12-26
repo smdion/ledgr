@@ -233,7 +233,7 @@ export function DecumulationRow({
         <td className="py-1.5 pr-2">{yearRow.year}</td>
       </Tooltip>
       <td className="px-2 py-1.5">
-        <span className="text-caption font-medium text-amber-600">DRAW</span>
+        <span className="text-caption font-medium text-amber-800">DRAW</span>
       </td>
       <RetirementSalaryCell yearRow={yearRow} state={state} />
       <Tooltip content="No contribution rate during retirement" side="top">
@@ -592,7 +592,7 @@ export function DecumulationRow({
             side="left"
             maxWidth={240}
           >
-            <span className="text-red-400">
+            <span className="text-red-700">
               ~
               {formatCurrency(
                 deflate(dyr.taxCost - dyr.ssTaxCost, yearRow.year),

@@ -9,7 +9,7 @@ import { DollarsPills } from "@/components/retirement-projection/projection-card
 import { AccountDetailRow } from "./tax-buckets-account-row";
 import type { BucketGroups } from "./tax-buckets-groups";
 import { FocusTarget } from "@/components/ui/focus-target";
-import { KpiCard } from "@/components/retirement-projection/kpi-card";
+import { FigureTile } from "@/components/ui/figure-tile";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Callout } from "@/components/ui/callout";
@@ -149,33 +149,31 @@ export function TaxBucketKpis({
           topic="earlyAccess"
           className="grid grid-cols-2 gap-3 md:grid-cols-3"
         >
-          <KpiCard label="Total across these buckets" reading={reading}>
-            <div className="text-primary text-xl font-bold tabular-nums">
-              {fmt(household.balance)}
-            </div>
-          </KpiCard>
-          <KpiCard
-            label={
+          <FigureTile boxed name="Total across these buckets" reading={reading}>
+            {fmt(household.balance)}
+          </FigureTile>
+          <FigureTile
+            boxed
+            tone="green"
+            name={
               view === "now" ? "Accessible now" : "Accessible at retirement"
             }
-            tooltip={[
+            help={[
               `Money you can take out ${when} with no early-withdrawal penalty. Tax can still apply. A conversion still in its 5 years locks the money behind it.`,
             ]}
           >
-            <div className="text-xl font-bold text-green-600 tabular-nums">
-              {fmt(household.accessible)}
-            </div>
-          </KpiCard>
-          <KpiCard
-            label="Locked"
-            tooltip={[
+            {fmt(household.accessible)}
+          </FigureTile>
+          <FigureTile
+            boxed
+            tone="amber"
+            name="Locked"
+            help={[
               `Money an early withdrawal ${when} would pay a penalty on. Each account below shows its own rate.`,
             ]}
           >
-            <div className="text-xl font-bold text-amber-600 tabular-nums">
-              {fmt(household.locked)}
-            </div>
-          </KpiCard>
+            {fmt(household.locked)}
+          </FigureTile>
         </FocusTarget>
       )}
     </>

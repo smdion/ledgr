@@ -29,14 +29,14 @@
     "src/app/(dashboard)/portfolio/snapshot-rows.tsx": 153,
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 100,
-    "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
+    "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 54,
     "src/app/(dashboard)/savings/savings-content.tsx": 563,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": 97,
     "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 131,
-    "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 286,
+    "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 284,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 54,
     "src/app/(dashboard)/tools/tools-content.tsx": 489,
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 498,
@@ -129,7 +129,7 @@
     "src/components/profiles/what-if/what-if-savings-step.tsx": 46,
     "src/components/profiles/what-if/what-if-step.tsx": 58,
     "src/components/profiles/what-if/what-if-tab.tsx": 550,
-    "src/components/retirement-projection/coast-fire-card.tsx": 174,
+    "src/components/retirement-projection/coast-fire-card.tsx": 155,
     "src/components/retirement-projection/decumulation-config.tsx": 423,
     "src/components/retirement-projection/index.tsx": 131,
     "src/components/retirement-projection/overrides/override-field-parts.tsx": 117,
@@ -137,7 +137,7 @@
     "src/components/retirement-projection/overrides/override-items.ts": 179,
     "src/components/retirement-projection/overrides/override-options.ts": 67,
     "src/components/retirement-projection/overrides/override-wizard-steps.tsx": 209,
-    "src/components/retirement-projection/overrides/overrides-list.tsx": 117,
+    "src/components/retirement-projection/overrides/overrides-list.tsx": 116,
     "src/components/retirement-projection/overrides/overrides-panel.tsx": 379,
     "src/components/retirement-projection/projection-card/chart-area.tsx": 54,
     "src/components/retirement-projection/projection-card/coast-fire-custom-age.tsx": 84,
@@ -160,12 +160,12 @@
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 673,
     "src/components/retirement-projection/projection-display.ts": 56,
-    "src/components/retirement-projection/projection-hero-kpis.tsx": 301,
+    "src/components/retirement-projection/projection-hero-kpis.tsx": 300,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 304,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 98,
     "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 114,
-    "src/components/retirement-projection/simulation/mc-assumptions-overview.tsx": 92,
+    "src/components/retirement-projection/simulation/mc-assumptions-overview.tsx": 87,
     "src/components/retirement-projection/simulation/mc-assumptions-toggle.tsx": 40,
     "src/components/retirement-projection/simulation/mc-bounds.tsx": 176,
     "src/components/retirement-projection/simulation/mc-correlation-section.tsx": 22,
@@ -714,26 +714,26 @@
       "WhatIfTab": 511
     },
     "src/components/retirement-projection/decumulation-config.tsx": {
-      "DecumulationConfig": 320
+      "DecumulationConfig": 317
     },
     "src/components/retirement-projection/lump-sum-form.tsx": {
       "LumpSumForm": 155
     },
     "src/components/retirement-projection/overrides/overrides-panel.tsx": {
-      "OverridesPanel": 339,
+      "OverridesPanel": 338,
       "OverridesPanel.renderFields": 166
     },
     "src/components/retirement-projection/projection-chart.tsx": {
-      "ProjectionChart": 621
+      "ProjectionChart": 619
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 274
+      "ProjectionHeroKpis": 269
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 243
     },
     "src/components/retirement-projection/spending-stability-chart.tsx": {
-      "SpendingStabilityChart": 412
+      "SpendingStabilityChart": 411
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
       "AccumulationRow": 554

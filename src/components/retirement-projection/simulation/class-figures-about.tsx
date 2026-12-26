@@ -1,4 +1,5 @@
 import { PublishedSource } from "@/components/growth/published-source";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 import type { SimulationInputs } from "./mc-simulation-types";
 
 /** Where the asset class table's figures come from: the published forecast, and the classes that
@@ -12,7 +13,7 @@ export function ClassFiguresAbout({
     <div className="mt-1 space-y-1">
       {published && <PublishedSource source={published} />}
       {own.length > 0 && (
-        <p className="text-caption text-amber-700">
+        <p className={`text-caption ${STATUS_COLORS.amber.text}`}>
           Your own numbers: {own.join(", ")}.
         </p>
       )}

@@ -204,8 +204,8 @@ export function LumpSumBadge({
   const amount = parseFloat(event.amount);
   const isWithdrawal = amount < 0;
   const bgClass = color === "amber" ? "bg-amber-50" : "bg-emerald-50";
-  const textClass = color === "amber" ? "text-amber-700" : "text-emerald-700";
-  const mutedClass = color === "amber" ? "text-amber-400" : "text-emerald-400";
+  const textClass = color === "amber" ? "text-amber-800" : "text-emerald-800";
+  const mutedClass = color === "amber" ? "text-amber-700" : "text-emerald-700";
 
   return (
     <div
@@ -240,7 +240,7 @@ export function LumpSumBadge({
         {onDelete && (
           <button
             type="button"
-            className={`${mutedClass} hover:text-red-500`}
+            className={`${mutedClass} hover:text-red-700`}
             onClick={onDelete}
             aria-label="Remove lump sum"
           >

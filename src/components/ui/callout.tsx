@@ -36,16 +36,19 @@ export function Callout({
   tone,
   title,
   className = "",
+  role,
   children,
 }: {
   tone: keyof typeof TONES;
   title?: ReactNode;
   className?: string;
+  role?: "note";
   children: ReactNode;
 }) {
   const { Icon, box, accent } = TONES[tone];
   return (
     <div
+      role={role}
       className={`text-secondary flex gap-2 rounded-lg border px-3 py-2.5 text-xs ${box} ${className}`}
     >
       <Icon

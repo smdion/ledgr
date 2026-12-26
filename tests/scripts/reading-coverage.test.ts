@@ -28,13 +28,15 @@ const problems = (input: Partial<Parameters<typeof coverageProblems>[0]>) =>
   });
 
 describe("markersIn", () => {
-  it("reads reading and data-reading literals with the element's literal label", () => {
-    const text = `const a = <KpiCard label="Coast FIRE" reading="coastFire" />;
+  it("reads reading and data-reading literals with the element's literal label or name", () => {
+    const text = `const a = <FigureTile name="Coast FIRE" reading="coastFire" />;
       const b = <div data-reading="planVerdict" />;
-      const c = <KpiCard label={label} reading={key} />;`;
+      const c = <FigureTile name={name} reading={key} />;
+      const d = <Card label="Nest Egg" reading="nestEgg" />;`;
     expect(markersIn("x.tsx", text)).toEqual([
       { file: "x.tsx", key: "coastFire", label: "Coast FIRE" },
       { file: "x.tsx", key: "planVerdict" },
+      { file: "x.tsx", key: "nestEgg", label: "Nest Egg" },
     ]);
   });
 });

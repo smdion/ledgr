@@ -1,7 +1,7 @@
 /**
  * Where each registry reading is shown, checked against the pages (check:readings). A card that
- * shows a registry reading carries its key, `reading="<key>"` on KpiCard or `data-reading` on
- * an element. It fails when:
+ * shows a registry reading carries its key, `reading="<key>"` on FigureTile or `data-reading` on
+ * an element. A marker's label is its element's literal `label` or `name`. It fails when:
  *
  * 1. an entry's page or card, or a figure's own, isn't in PAGE_CONTENTS (a figure can name
  *    the printed report instead);
@@ -49,7 +49,7 @@ export function markersIn(file: string, text: string): Marker[] {
         const key = literal(a);
         if (!MARKER_ATTRIBUTES.has(a.name.getText(source)) || key === undefined)
           continue;
-        const labelAttribute = named("label");
+        const labelAttribute = named("label") ?? named("name");
         const label = labelAttribute && literal(labelAttribute);
         markers.push({ file, key, ...(label !== undefined && { label }) });
       }

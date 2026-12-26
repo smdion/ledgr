@@ -6,7 +6,7 @@ export function SectionHeading({
   className = "",
   children,
 }: {
-  as?: "h3" | "h4";
+  as?: "h3" | "h4" | "h5";
   className?: string;
   children: ReactNode;
 }) {

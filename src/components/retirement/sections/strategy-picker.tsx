@@ -18,11 +18,12 @@ import { recommendWithdrawalStrategy } from "@/lib/pure/retirement/withdrawal-st
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 import { SettingChip, chipSelectCls } from "@/components/ui/setting-chip";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 
 /** A restored backup can carry a strategy key Ledgr doesn't have. */
 function UnknownStrategyNote({ storedKey }: { storedKey: string }) {
   return (
-    <span className="text-caption text-amber-600">
+    <span className={`text-caption ${STATUS_COLORS.amber.text}`}>
       Your saved strategy (<code>{storedKey}</code>) isn&apos;t one Ledgr has
       now, so the plan runs {runningStrategyName(storedKey).label}. Pick one.
     </span>

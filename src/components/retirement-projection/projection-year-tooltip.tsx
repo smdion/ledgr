@@ -160,7 +160,9 @@ function FlowLines(props: {
         />
       )}
       {f.rmd > 0 && (
-        <div className={f.rmdStarts && !rmdShort ? "text-amber-600" : rmdCls}>
+        <div
+          className={f.rmdStarts && !rmdShort ? tipColorClass.amber : rmdCls}
+        >
           <Row
             className={f.rmdStarts ? "font-medium" : caption}
             label={f.rmdStarts ? "RMDs begin" : "RMD (required withdrawal)"}

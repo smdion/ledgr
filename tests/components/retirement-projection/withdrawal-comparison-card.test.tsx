@@ -173,9 +173,9 @@ describe("WithdrawalComparisonCard", () => {
     const note =
       'Future Plan is saved as account type "future_type", which this version doesn\'t know, so the projection and Tax Buckets leave out its $40,000. Update Ledgr or change its account type.';
     render(<WithdrawalComparisonCard {...baseProps({ notes: [note] })} />);
-    expect(screen.getByText(note).parentElement!.className).toContain(
-      "bg-amber-50",
-    );
+    expect(
+      screen.getByText(note).parentElement!.parentElement!.className,
+    ).toContain("bg-amber-50");
   });
 
   it("shows one stability column, against the budget, with an em dash for a null rate", () => {

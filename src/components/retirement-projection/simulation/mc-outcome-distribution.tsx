@@ -70,7 +70,7 @@ export function OutcomeDistributionPanel({
                   <div key={label}>
                     <div className="text-caption text-faint">{desc}</div>
                     <div
-                      className={`font-medium ${val <= 0 ? "text-red-600" : "text-secondary"}`}
+                      className={`font-medium ${val <= 0 ? "text-red-700" : "text-secondary"}`}
                     >
                       {formatCurrency(val)}
                     </div>
