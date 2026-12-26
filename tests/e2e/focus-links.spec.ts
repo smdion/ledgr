@@ -15,7 +15,7 @@ test.describe("focus links", () => {
     await expect(
       page
         .getByText(
-          /Accessible at retirement|Already at or past your modeled retirement transition/,
+          /Accessible at retirement|This plan has no retirement year ahead/,
         )
         .first(),
     ).toBeVisible({ timeout: 30_000 });

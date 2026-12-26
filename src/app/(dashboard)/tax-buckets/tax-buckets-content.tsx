@@ -12,9 +12,9 @@ import { formatCurrency } from "@/lib/utils/format";
 import { viewDeflator } from "@/lib/pure/simulation/dollars";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { BulkRothBasisForm } from "./tax-buckets-bulk-basis";
-import { TaxBucketKpis, TaxBucketSummary } from "./tax-buckets-sections";
+import { TaxBucketKpis } from "./tax-buckets-kpis";
+import { TaxBucketSummary, TaxBucketsHeader } from "./tax-buckets-sections";
 import { TaxBucketsRetirementNotes } from "./tax-buckets-sections";
-import { TaxBucketsHeader } from "./tax-buckets-sections";
 import { atRetirementSentence, viewGroups } from "./tax-buckets-groups";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { useTaxBucketsProjection } from "./use-tax-buckets-projection";
@@ -76,7 +76,7 @@ export function TaxBucketsContent() {
   const sentence =
     view === "now" ? data.sentence : atRetirementSentence(atRetirement);
   const fmt = (amount: number) => formatCurrency(amount);
-  const kpis = { fmt, household: groups?.household, view };
+  const kpis = { fmt, household: groups?.household, view, now: data };
 
   return (
     <div className="space-y-6 p-4 sm:p-6">

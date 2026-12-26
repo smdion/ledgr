@@ -71,7 +71,7 @@ export function taxBucketsAtRetirementReadingOf(input: {
   const { projection } = input;
   const base = { topic: "taxBucketsAtRetirement", when: null } as const;
   const none = {
-    sentence: `${SAYS.noTransition.message}. ${SAYS.noTransition.hint}`,
+    sentence: `${SAYS.noTransition.message} ${SAYS.noTransition.hint}`,
     header: SAYS.noYear,
     notes: [],
     nowNotes: [...input.notes],

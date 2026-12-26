@@ -8,8 +8,6 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { DollarsPills } from "@/components/retirement-projection/projection-card/dollars-pills";
 import { AccountDetailRow } from "./tax-buckets-account-row";
 import type { BucketGroups } from "./tax-buckets-groups";
-import { FocusTarget } from "@/components/ui/focus-target";
-import { KpiCard } from "@/components/retirement-projection/kpi-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Callout } from "@/components/ui/callout";
@@ -121,63 +119,6 @@ export function TaxBucketSummary({
             </Card>
           );
         })}
-    </>
-  );
-}
-
-export type TaxBucketKpisProps = {
-  fmt: (amount: number) => string;
-  household: BucketGroups["household"] | undefined;
-  reading: "taxBuckets" | "taxBucketsAtRetirement";
-  view: FocusStateValue<"taxBucketsView">;
-};
-
-/** The hero figures: the buckets' total, accessible and locked amounts. */
-export function TaxBucketKpis({
-  fmt,
-  household,
-  reading,
-  view,
-}: TaxBucketKpisProps) {
-  const when = view === "now" ? "today" : "at retirement";
-  return (
-    <>
-      {/* Hero KPIs (Retirement page card style), shown only once the view's groups
-          exist so "at retirement" never shows zeroed KPIs while loading. */}
-      {household && (
-        <FocusTarget
-          topic="earlyAccess"
-          className="grid grid-cols-2 gap-3 md:grid-cols-3"
-        >
-          <KpiCard label="Total across these buckets" reading={reading}>
-            <div className="text-primary text-xl font-bold tabular-nums">
-              {fmt(household.balance)}
-            </div>
-          </KpiCard>
-          <KpiCard
-            label={
-              view === "now" ? "Accessible now" : "Accessible at retirement"
-            }
-            tooltip={[
-              `Money you can take out ${when} with no early-withdrawal penalty. Tax can still apply. A conversion still in its 5 years locks the money behind it.`,
-            ]}
-          >
-            <div className="text-xl font-bold text-green-600 tabular-nums">
-              {fmt(household.accessible)}
-            </div>
-          </KpiCard>
-          <KpiCard
-            label="Locked"
-            tooltip={[
-              `Money an early withdrawal ${when} would pay a penalty on. Each account below shows its own rate.`,
-            ]}
-          >
-            <div className="text-xl font-bold text-amber-600 tabular-nums">
-              {fmt(household.locked)}
-            </div>
-          </KpiCard>
-        </FocusTarget>
-      )}
     </>
   );
 }

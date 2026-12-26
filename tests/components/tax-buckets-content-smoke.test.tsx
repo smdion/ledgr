@@ -25,6 +25,7 @@ import {
   AT_RETIREMENT_SAYS,
   NOW_SAYS,
 } from "@/lib/config/display-labels/tax-buckets";
+import { PORTFOLIO_SENTENCES } from "@/lib/config/display-labels/portfolio-balances";
 import { formatCurrency } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
 import { annAndBo, engineDataFor } from "./projection-household";
@@ -277,12 +278,16 @@ describe("TaxBucketsContent smoke", () => {
     expect(screen.queryByText("Edit basis")).toBeNull();
   });
 
-  it("Now with no snapshot saved keeps its header line and $0 cards, with no bucket", () => {
+  it("Now with no snapshot saved says so, links to Portfolio and shows no card", () => {
     setNow({ ...breakdownAnswer(), accounts: [] }, false);
     renderPage();
     expect(document.body).toHaveTextContent(NOW_SAYS);
-    expect(screen.getByText("Total across these buckets")).toBeInTheDocument();
-    expect(document.body).toHaveTextContent(formatCurrency(0));
+    expect(document.body).toHaveTextContent(PORTFOLIO_SENTENCES.noSnapshot);
+    expect(
+      screen.getByRole("link", { name: "Portfolio page" }),
+    ).toHaveAttribute("href", "/portfolio");
+    expect(screen.queryByText("Total across these buckets")).toBeNull();
+    expect(document.body).not.toHaveTextContent(formatCurrency(0));
     expect(screen.queryByText("Ann 401k")).toBeNull();
   });
 
@@ -297,7 +302,8 @@ describe("TaxBucketsContent smoke", () => {
       AT_RETIREMENT_SAYS.noTransition.message,
     );
     expect(document.body).toHaveTextContent(AT_RETIREMENT_SAYS.noYear);
-    expect(document.body).toHaveTextContent(formatCurrency(0));
+    expect(screen.queryByText("Total across these buckets")).toBeNull();
+    expect(document.body).not.toHaveTextContent(formatCurrency(0));
     expect(screen.queryByText("Ann 401k")).toBeNull();
   });
 
