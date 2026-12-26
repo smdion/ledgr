@@ -12,6 +12,7 @@ import { FocusTarget } from "@/components/ui/focus-target";
 import { KpiCard } from "@/components/retirement-projection/kpi-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import type { Dispatch, SetStateAction } from "react";
@@ -199,7 +200,6 @@ export function TaxBucketsRetirementNotes({
   return (
     <>
       {view === "atRetirement" && isLoading && <Skeleton className="h-24" />}
-
       {view === "atRetirement" &&
         !isLoading &&
         atRetirement?.leads !== "baseline" && (
@@ -212,11 +212,11 @@ export function TaxBucketsRetirementNotes({
       {view === "atRetirement" &&
         atRetirement?.leads === "baseline" &&
         atRetirement.notes.length > 0 && (
-          <div className="text-caption space-y-1 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+          <Callout tone="warn" className="[&_p+p]:mt-1">
             {atRetirement.notes.map((note) => (
               <p key={note}>{note}</p>
             ))}
-          </div>
+          </Callout>
         )}
     </>
   );
