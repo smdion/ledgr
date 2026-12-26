@@ -434,7 +434,15 @@ describe("salaryProfile router", () => {
             [String(jobId)]: entry({ w4FilingStatus: "Single" }),
           },
         });
-        expect(profile).toBeDefined();
+        const stored = db
+          .select()
+          .from(sqliteSchema.salaryProfiles)
+          .where(eq(sqliteSchema.salaryProfiles.id, profile.id))
+          .get()!;
+        expect(stored.name).toBe("Bracket OK");
+        expect(
+          (stored.salaries as Record<string, SalaryEntry>)[String(jobId)],
+        ).toMatchObject({ w4FilingStatus: "Single", w4Box2cChecked: false });
       } finally {
         cleanup();
       }

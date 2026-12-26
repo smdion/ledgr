@@ -352,12 +352,27 @@ describe("a tax type the row's account type doesn't hold", () => {
       db.insert(schema.portfolioAccounts)
         .values({ ...mistypedBrokerage, snapshotId: previous })
         .run();
-      await expect(
-        caller.netWorth.portfolioSnapshots.create({
-          snapshotDate: "2025-07-01",
-          accounts: [mistypedBrokerage],
-        }),
-      ).resolves.toBeDefined();
+      await caller.netWorth.portfolioSnapshots.create({
+        snapshotDate: "2025-07-01",
+        accounts: [mistypedBrokerage],
+      });
+      const [snapshot] = db
+        .select()
+        .from(schema.portfolioSnapshots)
+        .where(eq(schema.portfolioSnapshots.snapshotDate, "2025-07-01"))
+        .all();
+      const saved = db
+        .select()
+        .from(schema.portfolioAccounts)
+        .where(eq(schema.portfolioAccounts.snapshotId, snapshot!.id))
+        .all();
+      expect(saved).toHaveLength(1);
+      expect(saved[0]).toMatchObject({
+        accountType: "brokerage",
+        taxType: "preTax",
+        institution: "Fidelity",
+      });
+      expect(Number(saved[0]!.amount)).toBe(5000);
     } finally {
       cleanup();
     }

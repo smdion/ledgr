@@ -834,7 +834,6 @@ describe("settings.rbacGroups.save", () => {
 
 describe("settings.appSettings non-admin filtering", () => {
   it("non-admin users do not see RBAC settings", async () => {
-    // Use a shared DB: seed data, then create both admin and viewer callers on same DB
     const ctx = await createTestCaller(adminSession);
     try {
       seedAppSetting(ctx.db, "rbac_admin_group", "custom-admin");
@@ -857,6 +856,21 @@ describe("settings.appSettings non-admin filtering", () => {
       ).toBeDefined();
     } finally {
       ctx.cleanup();
+    }
+
+    // A viewer, over the same settings, gets no rbac_* keys.
+    const viewer = await createTestCaller(viewerSession);
+    try {
+      seedAppSetting(viewer.db, "rbac_admin_group", "custom-admin");
+      seedAppSetting(viewer.db, "rbac_group_scenario", "custom-scenario");
+      seedAppSetting(viewer.db, "normal_setting", "visible");
+      const keys = (await viewer.caller.settings.appSettings.list()).map(
+        (r: { key: string }) => r.key,
+      );
+      expect(keys).toContain("normal_setting");
+      expect(keys.filter((k) => k.startsWith("rbac_"))).toEqual([]);
+    } finally {
+      viewer.cleanup();
     }
   });
 

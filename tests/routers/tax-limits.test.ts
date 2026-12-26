@@ -286,14 +286,17 @@ describe("settings.taxBrackets", () => {
         { threshold: 0, baseWithholding: 0, rate: 0.1 },
         { threshold: 50000, baseWithholding: 5000, rate: 0.22 },
       ];
-      const updated = await caller.settings.taxBrackets.update({
+      await caller.settings.taxBrackets.update({
         id: created!.id,
         taxYear: 2098,
         filingStatus: "HOH",
         w4Checkbox: true,
         brackets: newBrackets,
       });
-      expect(updated).toBeDefined();
+      const stored = (await caller.settings.taxBrackets.list()).find(
+        (r) => r.id === created!.id,
+      );
+      expect(stored!.brackets).toEqual(newBrackets);
     } finally {
       cleanup();
     }
@@ -438,17 +441,21 @@ describe("settings.ltcgBrackets", () => {
           { threshold: null, rate: 0.15 },
         ],
       });
-      const updated = await caller.settings.ltcgBrackets.update({
+      const newBrackets = [
+        { threshold: 0, rate: 0 },
+        { threshold: 50000, rate: 0.15 },
+        { threshold: null, rate: 0.2 },
+      ];
+      await caller.settings.ltcgBrackets.update({
         id: created!.id,
         taxYear: 2098,
         filingStatus: "Single",
-        brackets: [
-          { threshold: 0, rate: 0 },
-          { threshold: 50000, rate: 0.15 },
-          { threshold: null, rate: 0.2 },
-        ],
+        brackets: newBrackets,
       });
-      expect(updated).toBeDefined();
+      const stored = (await caller.settings.ltcgBrackets.list()).find(
+        (r) => r.id === created!.id,
+      );
+      expect(stored!.brackets).toEqual(newBrackets);
     } finally {
       cleanup();
     }
@@ -517,16 +524,20 @@ describe("settings.irmaaBrackets", () => {
         filingStatus: "Single",
         brackets: SAMPLE_IRMAA,
       });
-      const updated = await caller.settings.irmaaBrackets.update({
+      const newBrackets = [
+        { magiThreshold: 0, annualSurcharge: 0 },
+        { magiThreshold: 103000, annualSurcharge: 1046 },
+      ];
+      await caller.settings.irmaaBrackets.update({
         id: created!.id,
         taxYear: 2098,
         filingStatus: "Single",
-        brackets: [
-          { magiThreshold: 0, annualSurcharge: 0 },
-          { magiThreshold: 103000, annualSurcharge: 1046 },
-        ],
+        brackets: newBrackets,
       });
-      expect(updated).toBeDefined();
+      const stored = (await caller.settings.irmaaBrackets.list()).find(
+        (r) => r.id === created!.id,
+      );
+      expect(stored!.brackets).toEqual(newBrackets);
     } finally {
       cleanup();
     }

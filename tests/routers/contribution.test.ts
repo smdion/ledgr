@@ -994,9 +994,8 @@ describe("contribution router", () => {
       const brokAcct = person!.accountTypes.find(
         (a) => a.parentCategory === "Portfolio",
       );
-      expect(brokAcct).toBeDefined();
-      // The display name should be derived from the performance account
-      expect(brokAcct!.accountType).toBeTruthy();
+      // The card is named for the linked performance account.
+      expect(brokAcct!.accountType).toBe("Fidelity Growth Brokerage");
     });
   });
 
