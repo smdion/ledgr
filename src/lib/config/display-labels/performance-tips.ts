@@ -1,5 +1,6 @@
 // The Performance page's tips and its category tabs' hover text, apart from the display-labels
 // index so the other pages don't bundle them.
+import { COST_KINDS } from "@/lib/config/performance-help";
 import {
   PERF_CATEGORY_ALL,
   PERF_CATEGORY_BROKERAGE,
@@ -26,6 +27,7 @@ export const PERFORMANCE_TABLE_TIPS = {
     "Withdrawals or money taken out of accounts during the year. For ESPP this includes dividends kept in the ESPP account rather than wired out.",
   rollovers:
     "Internal transfers between accounts. Positive = money rolled in, negative = money rolled out. For ESPP, negative rollovers are share sale proceeds wired to the brokerage. Should net to zero at Portfolio level.",
+  fees: `${COST_KINDS.accountFees.label}: ${COST_KINDS.accountFees.help} ${COST_KINDS.fundCosts.label} (expense ratios) aren't here — they're inside the funds' prices and already in Gain/Loss; see Benchmarks.`,
   gainLoss:
     "Change in value after contributions, distributions, and fees. For ESPP accounts, this measures against the full market value at purchase — since shares are bought at a discount, your loss relative to what you actually paid is smaller than this figure alone shows.",
   ending:
