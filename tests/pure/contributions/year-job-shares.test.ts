@@ -1,7 +1,7 @@
 /** Each job's part of a year (capOnYearJobs) and the years that differ (yearSteps). Made-up jobs,
  *  worked by hand. */
 import { describe, it, expect } from "vitest";
-import type { CapJob } from "@/lib/pure/contributions/cap-request";
+import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
 import type { CapPassRow } from "@/lib/pure/contributions/cap-pass";
 import {
   capOnYearJobs,
