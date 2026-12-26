@@ -1643,7 +1643,7 @@
         "authority": "Guyton & Klinger, JFP Mar 2006",
         "status": "Verified",
         "tests": "14 test cases worked out by hand pass.",
-        "gaps": "The Guyton-Klinger portfolio management rule (which asset class a draw sells) isn't modelled"
+        "gaps": "The Guyton-Klinger portfolio management rule (which asset class a draw sells) isn't modelled. The typed-year rule is the owner's, not the paper's: after a loss year, the withdrawal rule never lowers a typed budget year's figure. The guardrail raises and cuts still apply to it"
       },
       {
         "id": "WDR-09",
