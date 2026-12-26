@@ -4,7 +4,7 @@ import { z } from "zod/v4";
 import {
   FALLS_SHORT_REASONS,
   STRATEGY_COMPARISON_NOT_RUN,
-} from "@/lib/config/display-labels/retirement-projection";
+} from "@/lib/config/display-labels/strategy-comparison";
 import type {
   StrategyComparisonReading,
   StrategyComparisonRow,

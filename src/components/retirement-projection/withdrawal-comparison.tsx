@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { strategyRunNote } from "@/lib/config/display-labels/glide-path-names";
-import { FALLS_SHORT_REASONS } from "@/lib/config/display-labels/retirement-projection";
+import { FALLS_SHORT_REASONS } from "@/lib/config/display-labels/strategy-comparison";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";

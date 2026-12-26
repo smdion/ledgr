@@ -324,17 +324,6 @@ export const RETIRED_PLAN_HOLDS = "Already retired: the plan passes";
  *  sentence (which adds its caveat) read this one wording. */
 export const RETIRED_BASELINE_HOLDS = `${FIXED_RETURN_PLAN}: already retired, and the plan passes`;
 
-/** Why a strategy falls short, as the comparison's Falls Short hover writes it. */
-export const FALLS_SHORT_REASONS = {
-  depleted: "Retirement money runs out",
-  penaltyGap: "Money locked by early-withdrawal penalties",
-  shortfall: "Spending can't be fully funded",
-} as const;
-
-/** The chat's answer when no comparison is cached for the plan: it never runs one. */
-export const STRATEGY_COMPARISON_NOT_RUN =
-  "The strategy comparison hasn't run for today's saved settings and the latest snapshot; the Retirement page's Strategy Comparison tab runs it";
-
 /** The Coast FIRE answers in a word: contributions could stop today, or at no age. */
 export const COAST_FIRE_ALREADY = "Already there";
 export const COAST_FIRE_NOT_REACHABLE = "Not reachable";
