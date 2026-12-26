@@ -14,8 +14,8 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import Database from "better-sqlite3";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
+import { openMigratorDir, type MigratorDir } from "../helpers/migrator-dir";
 
 const TAG = "9999_future_dated_probe";
 /** Applied twice, the insert fails on app_settings' key. */
@@ -23,8 +23,7 @@ const SQL = `INSERT INTO app_settings (key, value) VALUES ('future_dated_probe',
 
 describe("a migration dated after the clock (SQLite, real migrator)", () => {
   let dir: string;
-  const env = { ...process.env };
-  const REPO = process.cwd();
+  let migrator: MigratorDir;
   const open = () => new Database(process.env.SQLITE_PATH!);
   const probes = () => {
     const db = open();
@@ -38,24 +37,10 @@ describe("a migration dated after the clock (SQLite, real migrator)", () => {
   };
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-future-dated-"));
-    fs.cpSync(
-      path.join(REPO, "drizzle-sqlite"),
-      path.join(dir, "drizzle-sqlite"),
-      { recursive: true },
-    );
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
-    process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
-    process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
-    delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;
-    process.chdir(dir);
+    migrator = openMigratorDir("ledgr-future-dated-", "shipped");
+    dir = migrator.dir;
   });
-  afterEach(() => {
-    process.chdir(REPO);
-    process.env = { ...env };
-    fs.rmSync(dir, { recursive: true, force: true });
-  });
+  afterEach(() => migrator.close());
 
   /** Adds the probe as the journal's last entry, dated a year from now. */
   function addFutureEntry() {
