@@ -4,8 +4,9 @@
  * to a Portfolio brokerage (a projected one when the household has none) and
  * Retirement's to a Retirement brokerage. The rate ceiling scales Retirement
  * money only, a gap year cuts Portfolio's as Portfolio saving, and a slot
- * too small for the overflow trims Retirement's part first. Invented
- * households only.
+ * too small for the overflow trims Retirement's part first. Through the
+ * engine, the 60-63 catch-up (LIM-04) ends at 64, and that year is the
+ * first overflow year. Invented households only.
  */
 import { assert, describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
@@ -43,7 +44,8 @@ import {
   portfolioRoth,
   portfolioSavingSpecs,
 } from "../fixtures/gap-year-couple";
-import { acct } from "../fixtures/two-person-household";
+import { acct, household } from "../fixtures/two-person-household";
+import { withAccountId } from "../fixtures/engine-input";
 
 /** Limits far above any amount here, but the 401(k)'s own. */
 const limitsWith401k = (limit: number) => ({
@@ -380,6 +382,95 @@ describe("answer key: the year's overflow by parent", () => {
         retirementBrokerage: of(retirementBrokerage).overflow,
       },
       { portfolioBrokerage: 400, retirementBrokerage: 0 },
+    );
+  });
+});
+
+// One person, born 1966 (60 in 2026), works to 2031 at 150,000 with no
+// match. A fixed 34,750 a year to their 401(k); limits 23,500 and a
+// catch-up of 7,500, or 11,250 at 60-63 in its place (IRC § 414(v)(2)(E)),
+// with 0% limit growth. Ages 60-63 (2026-2029): 23,500 + 11,250 = 34,750,
+// so all of it fits. At 64 (2030) the limit is 23,500 + 7,500 = 31,000, and
+// 3,750 overflows to the brokerage. So 2030 is the first overflow year, at
+// 64, for 3,750.
+function catchUpRun() {
+  const own401k = withAccountId(acct("A 401k", "401k", 0, 1));
+  const spec: ContributionSpec = {
+    category: "401k",
+    name: own401k.name,
+    method: "fixed_annual",
+    value: 34_750,
+    salaryFraction: 1,
+    baseAnnual: 34_750,
+    taxTreatment: "pre_tax",
+    personId: 1,
+    allocationPriority: 0,
+    contributionScaling: "fixed_amount",
+    contributionAccountId: 1,
+    account: paysInto(own401k),
+  };
+  const result = calculateProjection(
+    household([own401k, acct("A Brokerage", "brokerage", 0, 1, "afterTax")], {
+      asOfDate: new Date("2026-01-01"),
+      currentAge: 60,
+      birthYear: 1966,
+      perPersonBirthYears: [1966],
+      socialSecurityEntries: [
+        {
+          personId: 1,
+          personName: "Ann",
+          birthYear: 1966,
+          startAge: 70,
+          annualAmount: 0,
+        },
+      ],
+      filingStatus: "Single",
+      retirementYear: 2032,
+      projectionEndYear: 2032,
+      currentSalary: 150_000,
+      salaryByPerson: { 1: 150_000 },
+      contributionSpecs: [spec],
+    }),
+  );
+  const year = (y: number) => {
+    const row = result.projectionByYear.find((r) => r.year === y);
+    assert(row?.phase === "accumulation", `${y} is a working year`);
+    const slot = row.slots.find((s) => s.category === "401k");
+    return {
+      [`contribution${y}`]: slot?.employeeContrib ?? NaN,
+      [`overflow${y}`]: row.overflowToBrokerage,
+    };
+  };
+  return { result, year };
+}
+
+describe("answer key through the engine: the 60-63 catch-up and the first overflow year", () => {
+  it("limits/LIM04-ENG [LIM-04] 60-63 holds 34,750 in the 401(k); at 64 it holds 31,000 and 3,750 overflows", () => {
+    const { year } = catchUpRun();
+    cents(
+      { ...year(2026), ...year(2029), ...year(2030), ...year(2031) },
+      {
+        contribution2026: 34_750,
+        overflow2026: 0,
+        contribution2029: 34_750,
+        overflow2029: 0,
+        contribution2030: 31_000,
+        overflow2030: 3_750,
+        contribution2031: 31_000,
+        overflow2031: 3_750,
+      },
+    );
+  });
+
+  it("eng/OF-8 [ENG-12] the first overflow year is 2030, at 64, for 3,750", () => {
+    const { result } = catchUpRun();
+    cents(
+      {
+        year: result.firstOverflowYear ?? NaN,
+        age: result.firstOverflowAge ?? NaN,
+        amount: result.firstOverflowAmount ?? NaN,
+      },
+      { year: 2030, age: 64, amount: 3_750 },
     );
   });
 });

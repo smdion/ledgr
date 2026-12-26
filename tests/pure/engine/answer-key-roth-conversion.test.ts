@@ -26,6 +26,7 @@ import {
   type KeyHousehold,
 } from "../../fixtures/answer-key-household";
 import { runOneYear } from "../../fixtures/answer-key";
+import { calculateProjection } from "@/lib/pure/engine";
 import { readTaxData } from "../../helpers/tax-data";
 import { performRothConversion } from "@/lib/pure/engine/roth-conversion";
 import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
@@ -856,6 +857,77 @@ describe("answer key through the engine: the IRMAA cap and Medicare two years on
       converted: 40_423.33,
       tax: 9_529.63,
     });
+  });
+});
+
+// ── RMDs, conversions and the IRMAA cap over five years ─────────────────
+// Single, born 1951 (RMD age 73), a 1,000,000 Traditional IRA, a 500,000
+// brokerage all basis, no Social Security, no spending; conversions on at
+// 22%, IRMAA-aware. Each year's RMD is the prior Dec 31 balance over the
+// Uniform Lifetime divisor (Treas. Reg. § 1.401(a)(9)-5; Pub 590-B (2025)
+// Table III: 75 → 24.6, 76 → 23.7, 77 → 22.9, 78 → 22.0, 79 → 21.1). The
+// year's MAGI is the RMD and the conversion: the tax sale has no gain. The
+// first tier starts above 109,000 (CMS26), under the 22% band's gross top
+// (at least 105,700 + 16,100 = 121,800). So each year converts 109,000
+// less its RMD, and the IRA falls by 109,000 a year:
+// 2026: 1,000,000 / 24.6 = 40,650.41, converts 68,349.59, ends 891,000;
+// 2027: 891,000 / 23.7 = 37,594.94, converts 71,405.06, ends 782,000;
+// 2028: 782,000 / 22.9 = 34,148.47, converts 74,851.53, ends 673,000;
+// 2029: 673,000 / 22.0 = 30,590.91, converts 78,409.09, ends 564,000;
+// 2030: 564,000 / 21.1 = 26,729.86, converts 82,270.14.
+
+function cappedRun() {
+  const base = engineHousehold({
+    status: "Single",
+    people: [{ birthYear: 1951 }],
+    traditionalIra: 1_000_000,
+    brokerage: { balance: 500_000, basis: 500_000 },
+    spending: 0,
+    endYear: 2030,
+  });
+  const d = base.decumulationDefaults;
+  const years = calculateProjection({
+    ...base,
+    irmaaAwareRothConversions: true,
+    decumulationDefaults: {
+      ...d,
+      distributionTaxRates: {
+        ...d.distributionTaxRates,
+        enableRothConversions: true,
+        rothConversionTarget: 0.22,
+      },
+    },
+  }).projectionByYear;
+  return Object.fromEntries(
+    years.flatMap((r) => {
+      if (r.phase !== "decumulation")
+        throw new Error(`${r.year} isn't retired`);
+      return [
+        [`rmd${r.year}`, r.rmdAmount],
+        [`converted${r.year}`, r.rothConversionAmount],
+      ];
+    }),
+  );
+}
+
+describe("answer key through the engine: five years of RMDs and capped conversions", () => {
+  it("ret/RET10-12 [RET-10] each year converts the first tier's 109,000 less that year's RMD", () => {
+    cents(
+      cappedRun(),
+      {
+        rmd2026: 40_650.41,
+        converted2026: 68_349.59,
+        rmd2027: 37_594.94,
+        converted2027: 71_405.06,
+        rmd2028: 34_148.47,
+        converted2028: 74_851.53,
+        rmd2029: 30_590.91,
+        converted2029: 78_409.09,
+        rmd2030: 26_729.86,
+        converted2030: 82_270.14,
+      },
+      1,
+    );
   });
 });
 
