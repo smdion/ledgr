@@ -1542,9 +1542,6 @@
     },
     "ratchet/no-lint-violation-ok": {
       "count": 2
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
     }
   },
   "src/components/portfolio/snapshot-draft.ts": {
