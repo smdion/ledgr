@@ -21,11 +21,7 @@ const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
 });
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-  getClientForService: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 describe("contribution summary — a job ending this year", () => {
   beforeAll(() => {
