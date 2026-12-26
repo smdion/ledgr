@@ -50,7 +50,6 @@ const UNTESTED_KNOWN = [
   "engine/projection-year-handlers/goal-draws.ts",
   "engine/projection-year-handlers/rmd-step.ts",
   "engine/projection-year-handlers/stated-need.ts",
-  "engine/projection-year-handlers/tax-settlement.ts",
   "engine/projection-year-handlers/tax-year-settlement.ts",
   "engine/projection-year-handlers/working-year-flows.ts",
   "engine/projection-year-handlers/year-contributions.ts",
