@@ -748,7 +748,7 @@ The orchestrator (`projection.ts`) calls modules in an explicit pipeline order; 
 `engine/index.ts` is the only entry point for values, and the file is the live list. It exports:
 
 - `calculateProjection()`.
-- The tax helpers `estimateEffectiveTaxRate()`, `incomeCapForMarginalRate()`, `marginalRateAboveTarget()` and `computeTaxableSS()`.
+- The tax helpers `estimateEffectiveTaxRate()`, `incomeCapForMarginalRate()` and `computeTaxableSS()`.
 - `walkDiscretionaryDraw()`: the draw beyond Traditional, by marginal cost.
 - `gapUnmetNeedMaterial()`: whether a gap year's unmet need is a shortfall, at or over its floor.
 - The year facts other areas read: `firstSpendingYear`, `spendingYears`, `isWorkingYear`, `retiredShareOfYear`, `workingYearsOf`, `moneyGone` and `stillDue`.

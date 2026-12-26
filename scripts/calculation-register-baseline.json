@@ -470,7 +470,6 @@
     "src/lib/pure/engine/projection-year-handlers/helpers.ts:updatePerPersonTradBalance",
     "src/lib/pure/engine/qcd.ts:totalQcdAmount",
     "src/lib/pure/engine/rmd-enforcement.ts:rmdOwnerOf",
-    "src/lib/pure/engine/tax-estimation.ts:marginalRateAboveTarget",
     "src/lib/pure/engine/tax-estimation.ts:taxableSSFor",
     "src/lib/pure/household/app-settings.ts:parseAppSettings",
     "src/lib/pure/household/household-income.ts:sumHouseholdIncome",
