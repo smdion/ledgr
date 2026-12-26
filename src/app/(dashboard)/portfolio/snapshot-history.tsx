@@ -7,6 +7,7 @@ import { gainLossTextColor } from "@/lib/utils/colors";
 import { SortableHeader } from "@/components/ui/sortable-header";
 import { ExpandRowButton } from "@/components/ui/expand-row-button";
 import { SnapshotRowActions } from "./snapshot-rows";
+import { UnsyncedTag } from "./unsynced-tag";
 import { SnapshotDetailRow } from "./snapshot-detail-row";
 
 export type SnapshotTableProps = {
@@ -107,12 +108,10 @@ export function SnapshotTable({
                       />
                       {formatDate(snap.snapshotDate, "medium")}
                       {syncPending?.snapshotId === snap.id && (
-                        <span
-                          className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800"
-                          title={`${syncPending.count} balance change(s) not pushed to ${syncServiceLabel} yet`}
-                        >
-                          unsynced
-                        </span>
+                        <UnsyncedTag
+                          count={syncPending.count}
+                          service={syncServiceLabel}
+                        />
                       )}
                     </span>
                   </td>
