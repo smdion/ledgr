@@ -4,6 +4,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/lib/hooks/use-toast";
 import { readBrowserJson, type StoredFits } from "@/lib/hooks/browser-storage";
+import { useBrowserChoice, viewChoiceKey } from "@/lib/hooks/view-choice-store";
 import { isForbiddenError } from "@/lib/utils/mutation-error";
 
 /** A seed the hook can hold: a setting is one string, number, boolean or
@@ -17,8 +18,8 @@ function isSettingValue<T extends string | number | boolean | null>(
 
 /**
  * A setting in app_settings: the DB value wins once loaded, localStorage seeds
- * it before (a seed `fits` refuses seeds nothing). `writeVia` swaps the
- * admin-only upsert for a narrower mutation (e.g. contributionProfile.setActive).
+ * it before (a seed `fits` refuses seeds nothing). `writeVia` swaps the admin-only
+ * upsert for a narrower mutation; `browserOnly` keeps a change in this browser.
  */
 export function usePersistedSetting<T extends string | number | boolean | null>(
   key: string,
@@ -26,6 +27,7 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
   options?: {
     writeVia?: (value: T) => Promise<unknown>;
     fits?: StoredFits<T>;
+    browserOnly?: boolean;
   },
 ): [T, (value: T) => void, boolean] {
   const utils = trpc.useUtils();
@@ -59,6 +61,14 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
       setLocalValue(stored);
   }, [key, fits]);
 
+  // A browser-only choice lives under its own key: the DB value overwrites `setting:<key>`.
+  const browserOnly = options?.browserOnly === true;
+  const [browserValue, setBrowserValue] = useBrowserChoice(
+    viewChoiceKey(key),
+    fits,
+    browserOnly,
+  );
+
   // A local change not yet confirmed by the query. A per-write generation lets
   // only the latest write clear the guard, so a stale echo can't clobber input.
   const pendingWrite = useRef(false);
@@ -80,6 +90,7 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
 
   const setValue = useCallback(
     (newValue: T) => {
+      if (browserOnly) return setBrowserValue(newValue);
       pendingWrite.current = true;
       setWriting(true);
       const myGeneration = ++writeGeneration.current;
@@ -137,18 +148,20 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
         },
       );
     },
-    [key, upsert, writeVia, utils],
+    [key, upsert, writeVia, utils, browserOnly, setBrowserValue],
   );
 
-  // The DB value once loaded (unless a write is in flight); a key the DB lacks
-  // is its default, never a stale localStorage value.
+  // A browser-only choice, else the DB value once loaded (unless a write is in
+  // flight); a key the DB lacks is its default, never a stale localStorage value.
   const dbEntry = settings?.find((s) => s.key === key);
   const value =
-    writing || settings === undefined
-      ? localValue
-      : dbEntry !== undefined
-        ? (dbEntry.value as T)
-        : defaultValue;
+    browserOnly && browserValue !== undefined
+      ? browserValue
+      : writing || settings === undefined
+        ? localValue
+        : dbEntry !== undefined
+          ? (dbEntry.value as T)
+          : defaultValue;
   return [value, setValue, settings !== undefined];
 }
 

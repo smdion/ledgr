@@ -11,7 +11,7 @@ import { TaxDataUpdates } from "./tax-data-updates";
 import { useToday } from "@/lib/hooks/use-today";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import {
   SK_SETTINGS_TAX_DATA_SECTION,
   SK_SETTINGS_TAX_DATA_YEAR,
@@ -78,7 +78,7 @@ export function TaxDataSettings() {
   const [section, setSection] = useDeepLinkParam(
     SETTINGS_SECTION_PARAM,
     SECTION_KEYS,
-    usePersistedSetting<SectionKey>(SK_SETTINGS_TAX_DATA_SECTION, "limits"),
+    useViewChoice<SectionKey>(SK_SETTINGS_TAX_DATA_SECTION, "limits"),
   );
   // The growth section and Fixed by Law have no year axis.
   const isYearSection = TAX_YEAR_SECTIONS.some((s) => s.key === section);
@@ -101,7 +101,7 @@ export function TaxDataSettings() {
     coverage[year] = `${n}/${tableCount}`;
   }
 
-  const [persistedYear, setPersistedYear] = usePersistedSetting<number>(
+  const [persistedYear, setPersistedYear] = useViewChoice<number>(
     SK_SETTINGS_TAX_DATA_YEAR,
     thisYear,
   );

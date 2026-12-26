@@ -19,6 +19,10 @@ vi.mock("@/lib/hooks/use-persisted-setting", () => ({
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
 }));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => ({ name: "Sam", role: "admin", permissions: [] }),
+}));
 
 import { SavingsGoalsCard } from "@/components/dashboard/savings-goals-card";
 import {

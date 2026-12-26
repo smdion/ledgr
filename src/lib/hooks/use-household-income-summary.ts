@@ -6,7 +6,8 @@
  * Paycheck/Taxes what-if: only the Taxes page reads it (`useTaxesPageSummary`).
  */
 import { trpc } from "@/lib/trpc";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
+import { isWholeNumber } from "@/lib/hooks/browser-storage";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 import { useEffectiveContributionProfileId } from "@/lib/hooks/use-effective-contrib-profile-id";
 import { SK_PAYCHECK_TAX_YEAR } from "@/lib/constants/settings-keys";
@@ -34,11 +35,18 @@ export function useHouseholdIncomeSummary() {
   return usePaycheckSummary(null);
 }
 
+const isTaxYearPick = (v: unknown): v is number | null =>
+  v === null || isWholeNumber(v);
+
+/** The tax year picked on the Paycheck page (null: the as-of year), a viewer's own choice. */
+export function usePaycheckTaxYear() {
+  return useViewChoice<number | null>(SK_PAYCHECK_TAX_YEAR, null, {
+    fits: isTaxYearPick,
+  });
+}
+
 /** The Taxes page's summary: the Paycheck page's picked tax year, else the as-of year. */
 export function useTaxesPageSummary() {
-  const [taxYearSetting] = usePersistedSetting<number | null>(
-    SK_PAYCHECK_TAX_YEAR,
-    null,
-  );
-  return usePaycheckSummary(taxYearSetting);
+  const [taxYear] = usePaycheckTaxYear();
+  return usePaycheckSummary(taxYear);
 }

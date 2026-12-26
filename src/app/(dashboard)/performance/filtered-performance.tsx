@@ -3,7 +3,7 @@
 /** The Performance page's custom filter: the accounts and years you pick, summed by year. */
 
 import type { RouterOutputs } from "@/lib/trpc";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { accountTypeToPerformanceCategory } from "@/lib/config/display-labels";
 import { isRetirementMoney } from "@/lib/config/account-types";
 import { AccountPicker } from "@/components/performance/account-picker";
@@ -32,12 +32,12 @@ type Summary = Pick<
   "accountRows" | "accountTypeCategories" | "currentYear" | "parentCategories"
 >;
 
-/** The saved accounts and years, as strings: usePersistedSetting can't hold Sets. The page
+/** The saved accounts and years, as strings: a view choice can't hold Sets. The page
  *  calls it, so a save still under way outlasts the filter being closed. */
 export function usePerformanceFilter() {
   const [selectedAccountIdsStr, setSelectedAccountIdsStr] =
-    usePersistedSetting<string>("performance_selected_account_ids", "");
-  const [yearRangeStr, setYearRangeStr] = usePersistedSetting<string>(
+    useViewChoice<string>("performance_selected_account_ids", "");
+  const [yearRangeStr, setYearRangeStr] = useViewChoice<string>(
     "performance_year_range",
     "",
   );

@@ -12,7 +12,7 @@ import { formatDate } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import dynamic from "next/dynamic";
 import { EmptyState } from "@/components/ui/empty-state";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { NetWorthCompare } from "@/components/net-worth/net-worth-compare";
 import { NetWorthTodayCards } from "@/components/net-worth/net-worth-today-cards";
 import { todayFigures } from "@/components/net-worth/today-figures";
@@ -54,7 +54,7 @@ export function NetWorthContent() {
     });
   const primaryBirthYear = historyData?.primaryBirthYear;
   const [useMarketValue, setUseMarketValue] = useState(true);
-  const [viewMode, setViewMode] = usePersistedSetting<"cards" | "spreadsheet">(
+  const [viewMode, setViewMode] = useViewChoice<"cards" | "spreadsheet">(
     "networth_view_mode",
     "cards",
   );

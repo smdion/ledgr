@@ -1,5 +1,6 @@
 /** Keys for usePersistedSetting / usePersistedToggle, stored in localStorage (instant reads)
- *  and the app_settings table (persistence). Every persisted setting's key goes here. */
+ *  and the app_settings table (persistence); a non-admin's view choice stays in `view:<key>`.
+ *  Every persisted setting's key goes here. */
 
 // ── Budget ──────────────────────────────────────────────────────────
 /** The active budget column, saved on Budget (`budget.setActiveColumn`). */

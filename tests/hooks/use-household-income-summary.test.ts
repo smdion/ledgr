@@ -19,6 +19,7 @@ vi.mock("@/lib/trpc", async () => ({
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: "admin", name: "T", permissions: [] }),
   hasPermission: () => true,
+  isAdmin: () => true,
 }));
 
 /** The tax year each call to paycheck.computeSummary asked for. */

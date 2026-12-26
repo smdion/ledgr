@@ -14,7 +14,7 @@ import { useUser, hasPermission } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { BudgetRetirementNote } from "@/components/budget/budget-retirement-note";
-import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
+import { useIntegerViewChoice } from "@/lib/hooks/use-view-choice";
 import { SK_BUDGET_NAME_COL_WIDTH } from "@/lib/constants/settings-keys";
 import { BudgetEmptyState } from "@/components/budget/budget-empty-state";
 import { BudgetProfileList } from "@/components/budget/budget-profile-list";
@@ -52,7 +52,7 @@ export function BudgetContent() {
   const user = useUser();
   const canEdit = hasPermission(user, "budget");
   const [activeColumn, setActiveColumn] = useActiveBudgetColumn();
-  const [nameColWidth, setNameColWidth] = useIntegerSetting(
+  const [nameColWidth, setNameColWidth] = useIntegerViewChoice(
     SK_BUDGET_NAME_COL_WIDTH,
     192,
   );
