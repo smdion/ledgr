@@ -15,7 +15,6 @@ import { mutationCalls } from "./trpc-mock";
 
 const state = vi.hoisted(() => ({
   tab: null as string | null,
-  user: { name: "Alex", role: "admin", permissions: [] as string[] },
   replace: vi.fn(),
 }));
 
@@ -30,10 +29,6 @@ vi.mock("next/navigation", () => ({
     new URLSearchParams(state.tab ? { tab: state.tab } : {}),
   usePathname: () => "/profiles",
 }));
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => state.user,
-}));
 
 const page = seededPage(
   "e2e-b",
@@ -42,10 +37,9 @@ const page = seededPage(
 
 const open = (tab: string | null, permissions?: Permission[]) => {
   state.tab = tab;
-  state.user = permissions
-    ? { name: "Alex", role: "viewer", permissions }
-    : { name: "Alex", role: "admin", permissions: [] };
-  return page.mount();
+  return page.mount(
+    permissions ? { role: "viewer", permissions } : { role: "admin" },
+  );
 };
 const tabNames = () =>
   screen.getAllByRole("tab").map((t) => t.textContent?.trim());
