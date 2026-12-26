@@ -26,13 +26,11 @@ export async function taxBucketBreakdown(db: DbOrTx, asOf: Date) {
 
 /** Tax Buckets' "now" view of one load. */
 export function taxBucketView({
-  breakdown,
   analysis,
   people,
   snapshotData,
 }: Awaited<ReturnType<typeof loadTaxBuckets>>) {
   return {
-    portfolioByTaxType: breakdown.portfolioByTaxType,
     accounts: analysis,
     // Left out of both views, each noted as the projection notes it.
     unknownTypeNotes: unknownTypeRows(snapshotData?.accounts ?? [], people).map(

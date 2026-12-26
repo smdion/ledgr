@@ -1,29 +1,29 @@
-import type { UseTRPCQueryResult } from "@trpc/react-query/shared";
 import type { FocusStateValue } from "@/lib/config/focus-topics";
 import type { DollarBasis } from "@/lib/config/enum-values";
-import type { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import * as LABELS from "@/lib/config/display-labels/tax-buckets";
-import type { trpc, RouterOutputs, RouterError } from "@/lib/trpc";
+import type { trpc, RouterOutputs } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HelpTip } from "@/components/ui/help-tip";
 import { DollarsPills } from "@/components/retirement-projection/projection-card/dollars-pills";
 import { AccountDetailRow } from "./tax-buckets-account-row";
-import type { AccountAnalysisEntry } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
+import type { BucketGroups } from "./tax-buckets-groups";
 import { FocusTarget } from "@/components/ui/focus-target";
 import { KpiCard } from "@/components/retirement-projection/kpi-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import type { Dispatch, SetStateAction } from "react";
 const SAYS = LABELS.AT_RETIREMENT_SAYS;
 
 export type TaxBucketSummaryProps = {
-  activeEntries: AccountAnalysisEntry[] | null;
-  buckets: ReturnType<typeof buildBuckets>["buckets"];
+  groups: BucketGroups | null;
   canEdit: boolean;
   fmt: (amount: number) => string;
+  /** Words an account's entry, which is in its own dollars, in the toggle's basis. */
+  fmtEntry: (amount: number) => string;
   updateRothBasis: ReturnType<
     typeof trpc.taxBuckets.updateRothBasis.useMutation
   >;
@@ -35,10 +35,10 @@ export type TaxBucketSummaryProps = {
 
 /** The household bucket summary, with each bucket's expandable per-account detail. */
 export function TaxBucketSummary({
-  activeEntries,
-  buckets,
+  groups,
   canEdit,
   fmt,
+  fmtEntry,
   updateRothBasis,
   updateSeparationDate,
   view,
@@ -46,13 +46,10 @@ export function TaxBucketSummary({
   return (
     <>
       {/* Household-first bucket summary + expandable per-account detail */}
-      {activeEntries !== null &&
-        LABELS.BUCKET_KEYS.map((key) => {
-          const b = buckets.get(key);
-          if (!b || b.entries.length === 0) return null;
+      {groups !== null &&
+        groups.buckets.map(({ key, amounts: b, entries }) => {
           const meta = LABELS.BUCKET_META[key];
-          const hasSplit =
-            b.accessibleNow > 0 || b.locked > 0 || b.excluded > 0;
+          const hasSplit = b.accessible > 0 || b.locked > 0 || b.excluded > 0;
 
           return (
             <Card
@@ -77,7 +74,7 @@ export function TaxBucketSummary({
                         ? "accessible now"
                         : "accessible at retirement"}
                     </Badge>
-                    <span className="tabular-nums">{fmt(b.accessibleNow)}</span>
+                    <span className="tabular-nums">{fmt(b.accessible)}</span>
                   </span>
                   <span className="flex items-center gap-1">
                     <Badge color="amber">locked</Badge>
@@ -94,15 +91,15 @@ export function TaxBucketSummary({
 
               <details className="group mt-3">
                 <summary className="text-caption text-muted cursor-pointer select-none">
-                  Per-account detail ({b.entries.length})
+                  Per-account detail ({entries.length})
                 </summary>
                 <div className="mt-3 space-y-4">
-                  {b.entries.map((entry) => (
+                  {entries.map((entry) => (
                     <AccountDetailRow
                       key={`${entry.performanceAccountId}-${entry.taxType}-${entry.ownerPersonId}`}
                       entry={entry}
                       view={view}
-                      fmt={fmt}
+                      fmt={fmtEntry}
                       canEdit={canEdit && view === "now"}
                       onSaveRothBasis={(v) =>
                         updateRothBasis.mutate({
@@ -129,39 +126,32 @@ export function TaxBucketSummary({
 }
 
 export type TaxBucketKpisProps = {
-  activeEntries: AccountAnalysisEntry[] | null;
   fmt: (amount: number) => string;
-  householdAccessible: number;
-  householdLocked: number;
-  householdTotal: number;
+  household: BucketGroups["household"] | undefined;
+  reading: "taxBuckets" | "taxBucketsAtRetirement";
   view: FocusStateValue<"taxBucketsView">;
 };
 
 /** The hero figures: the buckets' total, accessible and locked amounts. */
 export function TaxBucketKpis({
-  activeEntries,
   fmt,
-  householdAccessible,
-  householdLocked,
-  householdTotal,
+  household,
+  reading,
   view,
 }: TaxBucketKpisProps) {
   const when = view === "now" ? "today" : "at retirement";
   return (
     <>
-      {/* Hero KPIs (Retirement page card style), shown only once entries exist
-          so "at retirement" never shows zeroed KPIs while loading. */}
-      {activeEntries !== null && (
+      {/* Hero KPIs (Retirement page card style), shown only once the view's groups
+          exist so "at retirement" never shows zeroed KPIs while loading. */}
+      {household && (
         <FocusTarget
           topic="earlyAccess"
           className="grid grid-cols-2 gap-3 md:grid-cols-3"
         >
-          <KpiCard
-            label="Total across these buckets"
-            reading="taxBucketsAtRetirement"
-          >
+          <KpiCard label="Total across these buckets" reading={reading}>
             <div className="text-primary text-xl font-bold tabular-nums">
-              {fmt(householdTotal)}
+              {fmt(household.balance)}
             </div>
           </KpiCard>
           <KpiCard
@@ -173,7 +163,7 @@ export function TaxBucketKpis({
             ]}
           >
             <div className="text-xl font-bold text-green-600 tabular-nums">
-              {fmt(householdAccessible)}
+              {fmt(household.accessible)}
             </div>
           </KpiCard>
           <KpiCard
@@ -183,7 +173,7 @@ export function TaxBucketKpis({
             ]}
           >
             <div className="text-xl font-bold text-amber-600 tabular-nums">
-              {fmt(householdLocked)}
+              {fmt(household.locked)}
             </div>
           </KpiCard>
         </FocusTarget>
@@ -193,29 +183,26 @@ export function TaxBucketKpis({
 }
 
 type AtRetirement =
-  RouterOutputs["projection"]["computeTaxBucketsAtRetirement"];
+  RouterOutputs["projection"]["readings"]["getTaxBucketsAtRetirement"];
 
 export type TaxBucketsRetirementNotesProps = {
-  projection: AtRetirement["projection"];
-  projectionQuery: UseTRPCQueryResult<AtRetirement, RouterError>;
+  atRetirement: AtRetirement | undefined;
+  isLoading: boolean;
   view: FocusStateValue<"taxBucketsView">;
 };
 
 /** The At Retirement view's loading line, its failed state and its notes. */
 export function TaxBucketsRetirementNotes({
-  projection,
-  projectionQuery,
+  atRetirement,
+  isLoading,
   view,
 }: TaxBucketsRetirementNotesProps) {
   return (
     <>
-      {view === "atRetirement" && projectionQuery.isLoading && (
-        <Skeleton className="h-24" />
-      )}
-
+      {view === "atRetirement" && isLoading && <Skeleton className="h-24" />}
       {view === "atRetirement" &&
-        !projectionQuery.isLoading &&
-        projection?.transitionYear == null && (
+        !isLoading &&
+        atRetirement?.leads !== "baseline" && (
           <EmptyState
             message={SAYS.noTransition.message}
             hint={SAYS.noTransition.hint}
@@ -223,22 +210,13 @@ export function TaxBucketsRetirementNotes({
         )}
 
       {view === "atRetirement" &&
-        projection &&
-        projection.transitionYear != null &&
-        (projection.unmatchedAccountNames.length > 0 ||
-          projection.staleBasisAccountNames.length > 0) && (
-          <div className="text-caption space-y-1 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
-            {projection.unmatchedAccountNames.length > 0 && (
-              <p>
-                {SAYS.unmatched(projection.unmatchedAccountNames.join(", "))}
-              </p>
-            )}
-            {projection.staleBasisAccountNames.length > 0 && (
-              <p>
-                {SAYS.staleBasis(projection.staleBasisAccountNames.join(", "))}
-              </p>
-            )}
-          </div>
+        atRetirement?.leads === "baseline" &&
+        atRetirement.notes.length > 0 && (
+          <Callout tone="warn" className="[&_p+p]:mt-1">
+            {atRetirement.notes.map((note) => (
+              <p key={note}>{note}</p>
+            ))}
+          </Callout>
         )}
     </>
   );
@@ -247,7 +225,8 @@ export function TaxBucketsRetirementNotes({
 export type TaxBucketsHeaderProps = {
   canEdit: boolean;
   dollarMode: DollarBasis;
-  projection: AtRetirement["projection"];
+  /** The view's header line, as its reading words it. */
+  sentence: string;
   setDollarMode: Dispatch<SetStateAction<DollarBasis>>;
   setShowBulkBasis: Dispatch<SetStateAction<boolean>>;
   setView: (value: FocusStateValue<"taxBucketsView">) => void;
@@ -258,7 +237,7 @@ export type TaxBucketsHeaderProps = {
 export function TaxBucketsHeader({
   canEdit,
   dollarMode,
-  projection,
+  sentence,
   setDollarMode,
   setShowBulkBasis,
   setView,
@@ -266,18 +245,7 @@ export function TaxBucketsHeader({
 }: TaxBucketsHeaderProps) {
   return (
     <>
-      <PageHeader
-        title="Tax buckets & basis"
-        subtitle={
-          view === "now"
-            ? "What your Retirement money holds, where, and how much is accessible penalty-free if you retire early — not a target ratio, a real liquidity check."
-            : projection?.transitionYear == null
-              ? SAYS.noYear
-              : projection.retirementStartsThisYear
-                ? SAYS.startsThisYear(projection.transitionYear)
-                : SAYS.projected(projection.transitionYear)
-        }
-      >
+      <PageHeader title="Tax buckets & basis" subtitle={sentence}>
         {canEdit && view === "now" && (
           <button
             type="button"

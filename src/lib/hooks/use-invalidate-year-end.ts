@@ -14,6 +14,5 @@ export function useInvalidateYearEnd(): () => Promise<unknown> {
       utils.projection.readings.invalidate(),
       utils.performance.computeSummary.invalidate(),
       utils.assets.computeSummary.invalidate(),
-      utils.taxBuckets.computeBreakdown.invalidate(),
     ]);
 }

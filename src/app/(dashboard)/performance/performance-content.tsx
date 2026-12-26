@@ -88,7 +88,7 @@ export function PerformanceContent() {
   const updateRothBasis = trpc.taxBuckets.updateRothBasis.useMutation({
     onSuccess: () => {
       utils.performance.computeSummary.invalidate();
-      utils.taxBuckets.computeBreakdown.invalidate();
+      utils.projection.readings.getTaxBuckets.invalidate();
     },
   });
   const [notesAccountId, setNotesAccountId] = useState<number | null>(null);
@@ -291,7 +291,7 @@ export function PerformanceContent() {
             onSaved={() => {
               setShowUpdateBasis(false);
               utils.performance.computeSummary.invalidate();
-              utils.taxBuckets.computeBreakdown.invalidate();
+              utils.projection.readings.getTaxBuckets.invalidate();
               utils.settings.getDataFreshness.invalidate();
             }}
           />

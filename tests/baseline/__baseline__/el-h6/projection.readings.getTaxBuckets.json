@@ -1,0 +1,1 @@
+{"accounts":[{"ageThresholdStatus":{"thresholdAge":59.5},"balance":2000000,"slices":[{"amount":2000000}]}],"buckets":[{"amounts":{"accessible":0,"balance":2000000,"excluded":0,"locked":2000000},"entries":[{"ageThresholdStatus":{"thresholdAge":59.5},"balance":2000000,"slices":[{"amount":2000000}]}]}],"household":{"accessible":0,"balance":2000000,"excluded":0,"locked":2000000}}

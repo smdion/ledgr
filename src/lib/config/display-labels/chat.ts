@@ -13,6 +13,7 @@ export const CHAT_TOPICS = [
       "retirement_withdrawal",
       "year_detail",
       "coast_fire",
+      "tax_buckets",
       "tax_buckets_at_retirement",
       "stress_test",
       "projection_health",

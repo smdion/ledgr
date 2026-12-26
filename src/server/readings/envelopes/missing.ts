@@ -1,4 +1,5 @@
-/** What a retirement reading can't give yet: the Projection's setup, the Simulation's run. */
+/** What a reading can't give yet: a portfolio snapshot, the Projection's setup, the
+ *  Simulation's run. */
 import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
 import { NO_SPENDING_YEAR } from "@/lib/config/display-labels/coast-fire-sentences";
 import { FIRST_YEAR_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
@@ -42,6 +43,17 @@ export function projectionMissing(
     status: "notSetUp",
     says: ledgr(NOT_READY[why ?? "not_set_up"]),
     enterOn: SET_UP_ON[why ?? "not_set_up"],
+  };
+}
+
+/** No portfolio snapshot saved: the reading's sentence says what that leaves out. */
+export function snapshotMissing(says: string): Missing<LedgrText> {
+  return {
+    key: "snapshot",
+    label: ledgr("Portfolio snapshot"),
+    status: "notEntered",
+    says: ledgr(says),
+    enterOn: where("Portfolio", "Account Balances"),
   };
 }
 
