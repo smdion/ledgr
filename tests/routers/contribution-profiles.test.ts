@@ -21,6 +21,7 @@ import { eq } from "drizzle-orm";
 import { contributionRouter } from "@/server/routers/contribution";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
 import { settingsRouter } from "@/server/routers/settings";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -28,10 +29,7 @@ const createTestCaller = createTestCallerFor({
   settings: settingsRouter,
 });
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 describe("contributionProfiles router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -450,17 +448,14 @@ describe("contributionProfiles coverage", () => {
 
   describe("list — real rows only", () => {
     it("never prepends a synthetic id-0 Live row", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         seedContribProfile(db, { name: "SomeProfile" });
         const profiles = await caller.contributionProfile.list();
         expect(profiles.map((p: { id: number }) => p.id)).not.toContain(0);
         expect(
           profiles.find((p: { name: string }) => p.name === "SomeProfile"),
         ).toBeDefined();
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -468,8 +463,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("list — activeFieldCount reflects contribution active fields", () => {
     it("counts contribution account active fields", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         seedJob(db, personId);
         const acctId = seedContribAccount(db, { personId });
@@ -494,9 +488,7 @@ describe("contributionProfiles coverage", () => {
         // Salary is no longer part of a Contribution Profile — only the
         // 1 contribution account active field counts.
         expect(p!.activeFieldCount).toBe(1);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -504,8 +496,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("list — resolved summary with seeded data", () => {
     it("summary reflects real salary and contribution values", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         seedJob(db, personId, { annualSalary: "100000" });
         seedContribAccount(db, {
@@ -523,9 +514,7 @@ describe("contributionProfiles coverage", () => {
         );
         expect(p).toBeDefined();
         expect(p!.summary.combinedSalary).toBeGreaterThan(0);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -533,8 +522,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getById — account details with seeded contrib accounts", () => {
     it("returns accountDetails with active fields", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { employerName: "TechCorp" });
         const acctId = seedContribAccount(db, {
@@ -577,9 +565,7 @@ describe("contributionProfiles coverage", () => {
         expect(
           (detail!.activeFields as Record<string, unknown>).contributionValue,
         ).toBe("0.20");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -587,8 +573,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getById — disambiguation appends tax treatment label", () => {
     it("appends tax label when multiple accounts share person + accountType", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { employerName: "TechCorp" });
         // Two 401k accounts, different tax treatments. Only one sibling may
@@ -622,15 +607,12 @@ describe("contributionProfiles coverage", () => {
         for (const a of accts) {
           expect(a.accountName).toContain(" — ");
         }
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
   it("names an account of an ended job by that job's employer, as its note does", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "Alex");
       const old = { employerName: "Old Co", endDate: "2026-02-13" };
       const row = { personId, accountType: "401k" as const, label: null };
@@ -647,17 +629,14 @@ describe("contributionProfiles coverage", () => {
       const shown = detail!.accountDetails.map((a) => a.liveAccountName);
       expect(shown).toEqual(names);
       expect(compared.accounts.map((a) => a.accountName)).toEqual(names);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   // ── GETBYID: explicit performanceAccountId link ──
 
   describe("getById — explicit performanceAccountId link", () => {
     it("uses linked perf account for institution and display name", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { employerName: "TechCorp" });
         const perfId = seedPerformanceAccount(db, {
@@ -684,9 +663,7 @@ describe("contributionProfiles coverage", () => {
         expect(detail).toBeDefined();
         // Institution from the linked perf account should be used
         // The account name should derive from the perf account
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("names a person-specific contribution row by that person, even when the linked performance account is jointly owned", async () => {
@@ -697,8 +674,7 @@ describe("contributionProfiles coverage", () => {
       // string — no way to tell them apart. The contribution row's own
       // personId is more specific than the account's ownershipType and
       // must win.
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const alexId = await seedPerson(db, "Alex");
         const jordanId = await seedPerson(db, "Jordan");
         const perfId = seedPerformanceAccount(db, {
@@ -746,9 +722,7 @@ describe("contributionProfiles coverage", () => {
         )!;
         expect(alexCompare.accountName).toContain("Alex");
         expect(jordanCompare.accountName).toContain("Jordan");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -756,8 +730,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getById — deductionDetails with active fields", () => {
     it("includes the resolved amount and isIncomplete=false when a profile sets it", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { employerName: "OriginalCo" });
         const deductionId = db
@@ -792,9 +765,7 @@ describe("contributionProfiles coverage", () => {
         expect(deduction!.employerName).toBe("OriginalCo");
         expect(deduction!.isIncomplete).toBe(false);
         expect(deduction!.activeFields?.amountPerPeriod).toBe("12.50");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -802,8 +773,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getById — deductionDetails without active fields", () => {
     it("marks a deduction with no active amount as incomplete", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId);
         db.insert(sqliteSchema.paycheckDeductions)
@@ -826,9 +796,7 @@ describe("contributionProfiles coverage", () => {
         const deduction = result!.deductionDetails[0];
         expect(deduction!.activeFields).toBeNull();
         expect(deduction!.isIncomplete).toBe(true);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -836,8 +804,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getById — institution fallback chain", () => {
     it("falls back to job employer when no perf account linked", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         seedJob(db, personId, { employerName: "FallbackCorp" });
         seedContribAccount(db, {
@@ -856,9 +823,7 @@ describe("contributionProfiles coverage", () => {
         expect(result).not.toBeNull();
         // Account should exist (institution falls back to employer)
         expect(result!.accountDetails.length).toBeGreaterThanOrEqual(1);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -866,8 +831,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("update — no immutable profile any more", () => {
     it("edits contribution active fields on the migration-seeded baseline", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         const [seeded] = await caller.contributionProfile.list();
         const updated = await caller.contributionProfile.update({
           id: seeded!.id,
@@ -887,14 +851,11 @@ describe("contributionProfiles coverage", () => {
           >
         ).contributionAccounts;
         expect(accts!["1"]!.contributionValue).toBe("0.20");
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("a rename or description edit keeps the profile's contribution values", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const fields = {
           contributionAccounts: {
             "1": {
@@ -917,23 +878,18 @@ describe("contributionProfiles coverage", () => {
           description: "still mine",
         });
         expect(after.contributionActiveFields).toEqual(fields);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("renames the migration-seeded baseline", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         const [seeded] = await caller.contributionProfile.list();
         const updated = await caller.contributionProfile.update({
           id: seeded!.id,
           name: "Renamed Baseline",
         });
         expect(updated.name).toBe("Renamed Baseline");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -941,8 +897,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("update — active fields update", () => {
     it("updates contribution active fields on a non-default profile", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedContribProfile(db, {
           name: "ActiveFieldsUpdate",
         });
@@ -964,14 +919,11 @@ describe("contributionProfiles coverage", () => {
           >
         ).contributionAccounts;
         expect(accts!["1"]!.contributionValue).toBe("0.2");
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("updates contribution active fields with a deduction override on a non-default profile", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedContribProfile(db, {
           name: "ContribActiveFieldsUpd",
         });
@@ -996,14 +948,11 @@ describe("contributionProfiles coverage", () => {
         >;
         expect(activeFields.contributionAccounts!["5"]).toBeDefined();
         expect(activeFields.deductions!["2"]!.amountPerPeriod).toBe("25.00");
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("clears description with null", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedContribProfile(db, {
           name: "ClearDesc",
           description: "Has description",
@@ -1013,9 +962,7 @@ describe("contributionProfiles coverage", () => {
           description: null,
         });
         expect(updated.description).toBeNull();
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1023,15 +970,12 @@ describe("contributionProfiles coverage", () => {
 
   describe("delete — last-remaining guard", () => {
     it("throws when deleting the only remaining profile", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         const [only] = await caller.contributionProfile.list();
         await expect(
           caller.contributionProfile.delete({ id: only!.id }),
         ).rejects.toThrow("only remaining");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1040,8 +984,7 @@ describe("contributionProfiles coverage", () => {
       // The scenarios FK is `set null`, so without this guard deleting would
       // silently unpin every Plan referencing it. salaryProfile.delete had
       // this check first; contributionProfile.delete was missing it.
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedContribProfile(db, { name: "PinnedByPlan" });
         db.insert(sqliteSchema.scenarios)
           .values({
@@ -1053,9 +996,7 @@ describe("contributionProfiles coverage", () => {
         await expect(
           caller.contributionProfile.delete({ id: profileId }),
         ).rejects.toThrow("used by Plan");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1063,8 +1004,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("delete — active profile guard", () => {
     it("throws when deleting the currently active profile", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedContribProfile(db, {
           name: "ActiveProfile",
         });
@@ -1082,9 +1022,7 @@ describe("contributionProfiles coverage", () => {
         ).rejects.toThrow(
           "Cannot delete the active profile. Switch to a different profile first.",
         );
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1092,17 +1030,14 @@ describe("contributionProfiles coverage", () => {
 
   describe("delete — non-existent profile", () => {
     it("throws Profile not found for non-existent id", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         // Seed a second profile so the last-remaining guard doesn't fire
         // first and mask the not-found path.
         seedContribProfile(db, { name: "Extra" });
         await expect(
           caller.contributionProfile.delete({ id: 99999 }),
         ).rejects.toThrow("Profile not found");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1110,17 +1045,14 @@ describe("contributionProfiles coverage", () => {
 
   describe("create — minimal input", () => {
     it("creates a profile with no description", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         const profile = await caller.contributionProfile.create({
           name: "Minimal",
           contributionActiveFields: { contributionAccounts: {} },
         });
         expect(profile.name).toBe("Minimal");
         expect(profile.description).toBeNull();
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1128,8 +1060,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("create — with active fields", () => {
     it("creates a profile with contribution active fields", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         const profile = await caller.contributionProfile.create({
           name: "Full Active",
           description: "Has everything",
@@ -1154,9 +1085,7 @@ describe("contributionProfiles coverage", () => {
           >
         ).contributionAccounts;
         expect(contribActiveFields!["10"]).toBeDefined();
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1164,8 +1093,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("list — with seeded job and contributions", () => {
     it("the profile list caps a family HSA at the family limit", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         seedJob(db, personId, { annualSalary: "100000" });
         const acctId = seedContribAccount(db, {
@@ -1189,9 +1117,7 @@ describe("contributionProfiles coverage", () => {
           (p) => p.id === profileId,
         )!;
         expect(listed.summary.annualContributions).toBeCloseTo(7000, 0);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1199,8 +1125,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getById — baseline profile with seeded data", () => {
     it("returns account details from live data", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         seedJob(db, personId, { employerName: "TestCorp" });
         seedContribAccount(db, {
@@ -1217,9 +1142,7 @@ describe("contributionProfiles coverage", () => {
         expect(result!.accountDetails.length).toBe(1);
         // A profile with empty contributionActiveFields customizes nothing.
         expect(result!.accountDetails[0]!.activeFields).toBeNull();
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1227,8 +1150,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getById — institution falls back to empty string", () => {
     it("handles contrib account with no matching active job", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         // Create a job but with endDate set (inactive)
         seedJob(db, personId, {
@@ -1251,9 +1173,7 @@ describe("contributionProfiles coverage", () => {
         // The ended job's employer is not used as the institution.
         expect(result!.accountDetails).toHaveLength(1);
         expect(result!.accountDetails[0]!.accountName).toBe("Alex IRA");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1261,8 +1181,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getById — Portfolio parent category", () => {
     it("handles brokerage account with Portfolio parent", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         seedJob(db, personId);
         seedContribAccount(db, {
@@ -1285,9 +1204,7 @@ describe("contributionProfiles coverage", () => {
         );
         expect(detail).toBeDefined();
         expect(detail!.parentCategory).toBe("Portfolio");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1299,8 +1216,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getById — an unlinked account and a label holding its person's name", () => {
     it("keeps its own name: no performance account is matched by label", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Jordan");
         const otherPersonId = await seedPerson(db, "Other");
         seedJob(db, personId);
@@ -1327,9 +1243,7 @@ describe("contributionProfiles coverage", () => {
         expect(result!.accountDetails[0]!.accountName).toBe(
           "Jordan 401k (TestCo)",
         );
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1340,8 +1254,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getById — inactive contrib accounts in accountDetails", () => {
     it("includes inactive accounts in rawContribRows", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         seedJob(db, personId);
         seedContribAccount(db, {
@@ -1362,9 +1275,7 @@ describe("contributionProfiles coverage", () => {
         });
         expect(result).not.toBeNull();
         expect(result!.accountDetails.length).toBe(2);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1372,8 +1283,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getById — account with custom label", () => {
     it("uses custom label in account name", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         seedJob(db, personId);
         seedContribAccount(db, {
@@ -1391,9 +1301,7 @@ describe("contributionProfiles coverage", () => {
         expect(detail).toBeDefined();
         // liveAccountName should use the custom label
         expect(detail!.liveAccountName).toContain("My Custom 401k");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1401,8 +1309,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getById — no perf account, no job => empty institution", () => {
     it("falls back to empty institution when no job and no perf account", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         // No job seeded — contrib account has no job
         seedContribAccount(db, {
@@ -1419,9 +1326,7 @@ describe("contributionProfiles coverage", () => {
         });
         expect(result!.accountDetails).toHaveLength(1);
         expect(result!.accountDetails[0]!.accountName).toBe("Alex IRA");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -1429,8 +1334,7 @@ describe("contributionProfiles coverage", () => {
 
   describe("getComparisonData", () => {
     it("returns every profile and every account with active fields keyed by account id", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const acctId = seedContribAccount(db, { personId });
         const profileId = seedContribProfile(db, {
@@ -1461,26 +1365,20 @@ describe("contributionProfiles coverage", () => {
         expect(
           profile.accountActiveFields[String(acctId)]?.contributionValue,
         ).toBe("0.20");
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("a profile with empty contributionActiveFields has an empty accountActiveFields map", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedContribProfile(db, { name: "CompareEmpty" });
         const result = await caller.contributionProfile.getComparisonData();
         const profile = result.profiles.find((p) => p.id === profileId)!;
         expect(profile.accountActiveFields).toEqual({});
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("disambiguates same-person/same-type sibling accounts by tax treatment", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const trad = seedContribAccount(db, {
           personId,
@@ -1500,9 +1398,7 @@ describe("contributionProfiles coverage", () => {
         const tradAccount = result.accounts.find((a) => a.id === trad)!;
         const rothAccount = result.accounts.find((a) => a.id === roth)!;
         expect(tradAccount.accountName).not.toBe(rothAccount.accountName);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("names an account by its own linked institution, not the owner's current employer", async () => {
@@ -1511,8 +1407,7 @@ describe("contributionProfiles coverage", () => {
       // "Alex IRA (TechCorp)" instead of "Alex IRA (Vanguard)" — because
       // getComparisonData synthesized "institution" from the current job for
       // every account type, ignoring the account's real linked institution.
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         seedJob(db, personId, { employerName: "TechCorp" });
         const perfAccountId = seedPerformanceAccount(db, {
@@ -1532,16 +1427,13 @@ describe("contributionProfiles coverage", () => {
         const ira = result.accounts.find((a) => a.id === iraId)!;
         expect(ira.accountName).toContain("Vanguard");
         expect(ira.accountName).not.toContain("TechCorp");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
   describe("setAccountActiveFields — field-level patch", () => {
     it("patches a single field without disturbing sibling fields", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const accountId = seedContribAccount(db, { personId });
         const profileId = seedContribProfile(db, {
@@ -1570,14 +1462,11 @@ describe("contributionProfiles coverage", () => {
         expect(fields.contributionValue).toBe("5000");
         expect(fields.contributionMethod).toBe("fixed_annual");
         expect(fields.isActive).toBe(false);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("unset removes only the named keys", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const accountId = seedContribAccount(db, { personId });
         const profileId = seedContribProfile(db, {
@@ -1607,14 +1496,11 @@ describe("contributionProfiles coverage", () => {
         expect(fields.contributionValue).toBeUndefined();
         expect(fields.contributionMethod).toBeUndefined();
         expect(fields.isActive).toBe(false);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("fully-unsetting an entry removes the account key entirely", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const accountId = seedContribAccount(db, { personId });
         const profileId = seedContribProfile(db, {
@@ -1635,15 +1521,12 @@ describe("contributionProfiles coverage", () => {
         const compare = await caller.contributionProfile.getComparisonData();
         const profile = compare.profiles.find((p) => p.id === profileId)!;
         expect(profile.accountActiveFields[String(accountId)]).toBeUndefined();
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     // A dollar contribution saves to the cent; a percent keeps its digits.
     it("saves a dollar contribution to the cent, and a percent as sent", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const dollarId = seedContribAccount(db, { personId });
         const percentId = seedContribAccount(db, {
@@ -1683,14 +1566,11 @@ describe("contributionProfiles coverage", () => {
           saved.contributionAccounts[String(dollarId)]?.["employerMatchValue"],
         ).toBe("1200");
         expect(valueOf(percentId)).toBe(0.06125);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("rejects a merged result that pairs contributionValue without contributionMethod", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const accountId = seedContribAccount(db, { personId });
         const profileId = seedContribProfile(db, {
@@ -1704,14 +1584,11 @@ describe("contributionProfiles coverage", () => {
             fields: { contributionValue: "5000" },
           }),
         ).rejects.toThrow(/must be set together/);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("throws for a non-existent profile", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const accountId = seedContribAccount(db, { personId });
         await expect(
@@ -1721,16 +1598,13 @@ describe("contributionProfiles coverage", () => {
             fields: { isActive: false },
           }),
         ).rejects.toThrow("Profile not found");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
   describe("setDeductionActiveFields — field-level patch", () => {
     it("sets and unsets amountPerPeriod", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedContribProfile(db, {
           contributionActiveFields: { contributionAccounts: {} },
         });
@@ -1757,14 +1631,11 @@ describe("contributionProfiles coverage", () => {
           deductions?: Record<string, unknown>;
         };
         expect(afterUnset.deductions?.["1"]).toBeUndefined();
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("saves an amount to the cent", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedContribProfile(db, {
           contributionActiveFields: { contributionAccounts: {} },
         });
@@ -1778,14 +1649,11 @@ describe("contributionProfiles coverage", () => {
           deductions?: Record<string, { amountPerPeriod?: string }>;
         };
         expect(saved.deductions?.["1"]?.amountPerPeriod).toBe("45.68");
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("reads past an entry's key from a newer Ledgr and keeps it on a patch", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedContribProfile(db, {
           name: "Newer keys",
           contributionActiveFields: {
@@ -1811,14 +1679,11 @@ describe("contributionProfiles coverage", () => {
           amountPerPeriod: "50",
           catchupRoute: "roth",
         });
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("throws for a non-existent profile", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         await expect(
           caller.contributionProfile.setDeductionActiveFields({
             profileId: 999999,
@@ -1826,9 +1691,7 @@ describe("contributionProfiles coverage", () => {
             fields: { amountPerPeriod: "50" },
           }),
         ).rejects.toThrow("Profile not found");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 });

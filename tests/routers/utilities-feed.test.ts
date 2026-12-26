@@ -10,10 +10,12 @@ import { createTestCallerFor, adminSession, viewerSession } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { BudgetTransaction } from "@/lib/budget-api/types";
 import { utilitiesRouter } from "@/server/routers/utility-bills";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   utilities: utilitiesRouter,
 });
+const asViewer = () => createTestCaller(viewerSession);
 
 const txn = (
   date: string,
@@ -128,6 +130,7 @@ async function household(service: "ynab" | "actual") {
   });
   return { ...t, gas, water };
 }
+const ynabHousehold = () => household("ynab");
 
 describe.each(["ynab", "actual"] as const)(
   "utilities cost feed (%s)",
@@ -226,8 +229,7 @@ describe.each(["ynab", "actual"] as const)(
 
 describe("utilities cost feed — who wrote the cost", () => {
   it("adding usage to a fed month keeps it the feed's; changing the cost makes it typed in", async () => {
-    const { caller, db, gas, cleanup } = await household("ynab");
-    try {
+    await withCaller(ynabHousehold, async ({ caller, db, gas }) => {
       await caller.utilities.applyBudgetApiFeed({
         planHash: (await caller.utilities.computeBudgetApiFeedPreview())
           .planHash,
@@ -255,14 +257,11 @@ describe("utilities cost feed — who wrote the cost", () => {
         usage: "75",
       });
       expect(source()).toBe("manual");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("nothing mapped or nothing synced: an empty plan; only an admin can pull", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       expect(
         await caller.utilities.computeBudgetApiFeedPreview(),
       ).toMatchObject({
@@ -272,22 +271,16 @@ describe("utilities cost feed — who wrote the cost", () => {
       expect(
         (await caller.utilities.listBudgetApiCategories()).categories,
       ).toEqual([]);
-    } finally {
-      cleanup();
-    }
-    const viewer = await createTestCaller(viewerSession);
-    try {
+    });
+    await withCaller(asViewer, async (viewer) => {
       await expect(
         viewer.caller.utilities.applyBudgetApiFeed({ planHash: "x" }),
       ).rejects.toThrow();
-    } finally {
-      viewer.cleanup();
-    }
+    });
   });
 
   it("applies only the plan that was reviewed — a cost typed in since isn't overwritten", async () => {
-    const { caller, gas, cleanup } = await household("ynab");
-    try {
+    await withCaller(ynabHousehold, async ({ caller, gas }) => {
       const plan = await caller.utilities.computeBudgetApiFeedPreview();
       // Someone types January's gas in after the review.
       await caller.utilities.upsertReading({
@@ -304,14 +297,11 @@ describe("utilities cost feed — who wrote the cost", () => {
         .years.find((y) => y.year === 2025)!
         .readings.find((r) => r.month === 1)!;
       expect(jan.cost).toBe(150);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("two utilities can't be fed from one category; an inactive utility isn't fed", async () => {
-    const { caller, gas, water, cleanup } = await household("ynab");
-    try {
+    await withCaller(ynabHousehold, async ({ caller, gas, water }) => {
       await expect(
         caller.utilities.updateService({
           id: water.id,
@@ -321,14 +311,11 @@ describe("utilities cost feed — who wrote the cost", () => {
       await caller.utilities.updateService({ id: gas.id, active: false });
       const plan = await caller.utilities.computeBudgetApiFeedPreview();
       expect(plan.changes.every((c) => c.serviceId !== gas.id)).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("two utilities stored on one category: neither is written, both are named; another utility still pulls", async () => {
-    const { caller, db, gas, water, cleanup } = await household("ynab");
-    try {
+    await withCaller(ynabHousehold, async ({ caller, db, gas, water }) => {
       // The save refuses this; a restore or an older install can hold it.
       db.update(schema.utilityService)
         .set({ budgetApiCategoryId: "cat-gas" })
@@ -362,14 +349,11 @@ describe("utilities cost feed — who wrote the cost", () => {
       ).toEqual({ written: 1 });
       const written = db.select().from(schema.utilityReading).all();
       expect(written.map((r) => r.serviceId)).toEqual([electric.id]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a year's cost per unit counts only months with usage (fed months are cost-only)", async () => {
-    const { caller, gas, cleanup } = await household("ynab");
-    try {
+    await withCaller(ynabHousehold, async ({ caller, gas }) => {
       await caller.utilities.upsertReading({
         serviceId: gas.id,
         year: 2024,
@@ -388,8 +372,6 @@ describe("utilities cost feed — who wrote the cost", () => {
         .years.find((y) => y.year === 2024)!;
       expect(y.totalCost).toBe(400);
       expect(y.costPerUnit).toBe(2); // 100 / 50, not 400 / 50
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

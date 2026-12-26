@@ -4,7 +4,6 @@
 import "./setup-mocks";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
-  adminSession,
   createTestCallerFor,
   seedContributionAccount,
   seedContributionProfile,
@@ -14,6 +13,7 @@ import {
 } from "./setup";
 import { contributionRouter } from "@/server/routers/contribution";
 import { paycheckRouter } from "@/server/routers/paycheck";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -50,8 +50,7 @@ async function summaries(
 describe("a contribution row with no pay to run on", () => {
   it("names a joint per-check row whose household jobs pay on different schedules", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const alex = await seedPerson(ctx.db, "Alex");
       const sam = await seedPerson(ctx.db, "Sam");
       seedJob(ctx.db, alex, { annualSalary: "90000", payPeriod: "biweekly" });
@@ -79,15 +78,12 @@ describe("a contribution row with no pay to run on", () => {
       const note = expect.stringContaining(`Brokerage ${PER_CHECK}`);
       expect(contribution.unknownTypeNotes).toEqual([note]);
       expect(paycheck.unknownTypeNotes).toEqual([note]);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("names a person's per-check row when that person has no current job", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const alex = await seedPerson(ctx.db, "Alex");
       seedJob(ctx.db, alex, { annualSalary: "90000", payPeriod: "biweekly" });
       const sam = await seedPerson(ctx.db, "Sam");
@@ -112,15 +108,12 @@ describe("a contribution row with no pay to run on", () => {
       });
       expect(contribution.unknownTypeNotes).toEqual([note]);
       expect(paycheck.unknownTypeNotes).toEqual([note]);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("names a person's percent row when no current job's Salary Profile pay applies", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const alex = await seedPerson(ctx.db, "Alex");
       seedJob(ctx.db, alex, { annualSalary: "90000", payPeriod: "biweekly" });
       const sam = await seedPerson(ctx.db, "Sam");
@@ -141,9 +134,7 @@ describe("a contribution row with no pay to run on", () => {
       );
       expect(contribution.unknownTypeNotes).toEqual([note]);
       expect(paycheck.unknownTypeNotes).toEqual([note]);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it.each([
@@ -153,8 +144,7 @@ describe("a contribution row with no pay to run on", () => {
     "plans $0, as the note says, for a person's own rows when their one job this year $when",
     async ({ dates }) => {
       vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
-      const ctx = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async (ctx) => {
         const sam = await seedPerson(ctx.db, "Sam");
         seedJob(ctx.db, sam, { annualSalary: "90000", ...dates });
         const own = {
@@ -183,9 +173,7 @@ describe("a contribution row with no pay to run on", () => {
         expect(views.projected.totalWithMatch).toBe(10);
         expect(views.blended.totalWithMatch).toBe(10);
         expect(contribution.unknownTypeNotes).toHaveLength(2);
-      } finally {
-        ctx.cleanup();
-      }
+      });
     },
   );
 
@@ -193,8 +181,7 @@ describe("a contribution row with no pay to run on", () => {
     "says an ended job's account expects no more money, and nothing else of it (%s)",
     async (contributionMethod) => {
       vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
-      const ctx = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async (ctx) => {
         const sam = await seedPerson(ctx.db, "Sam");
         const pay = { annualSalary: "90000", payPeriod: "biweekly" } as const;
         const old = seedJob(ctx.db, sam, {
@@ -218,9 +205,7 @@ describe("a contribution row with no pay to run on", () => {
         const note = endedNote("Sam 401k (Old Co)");
         expect(contribution.unknownTypeNotes).toEqual([note]);
         expect(paycheck.unknownTypeNotes).toEqual([note]);
-      } finally {
-        ctx.cleanup();
-      }
+      });
     },
   );
 
@@ -231,8 +216,7 @@ describe("a contribution row with no pay to run on", () => {
     "says it once for a tracked account two ended rows paid into, when $who still pays into it",
     async ({ stillPays }) => {
       vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
-      const ctx = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async (ctx) => {
         const sam = await seedPerson(ctx.db, "Sam");
         const alex = await seedPerson(ctx.db, "Alex");
         const old = { annualSalary: "90000", endDate: "2026-02-13" };
@@ -269,16 +253,13 @@ describe("a contribution row with no pay to run on", () => {
         const notes = stillPays ? [] : [endedNote("Sam 401k (Example Bank)")];
         expect(contribution.unknownTypeNotes).toEqual(notes);
         expect(paycheck.unknownTypeNotes).toEqual(notes);
-      } finally {
-        ctx.cleanup();
-      }
+      });
     },
   );
 
   it("names a stored joint percent row: it has no pay of its own", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const alex = await seedPerson(ctx.db, "Alex");
       seedJob(ctx.db, alex, { annualSalary: "90000", payPeriod: "biweekly" });
       const joint = seedContributionAccount(ctx.db, {
@@ -301,15 +282,12 @@ describe("a contribution row with no pay to run on", () => {
       expect(contribution.unknownTypeNotes).toEqual([
         expect.stringContaining("Brokerage is a joint account with no job"),
       ]);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("adds no note for a per-check row its person's job pays", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const alex = await seedPerson(ctx.db, "Alex");
       const jobId = seedJob(ctx.db, alex, {
         annualSalary: "90000",
@@ -324,8 +302,6 @@ describe("a contribution row with no pay to run on", () => {
       });
       expect(contribution.unknownTypeNotes).toEqual([]);
       expect(paycheck.unknownTypeNotes).toEqual([]);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });

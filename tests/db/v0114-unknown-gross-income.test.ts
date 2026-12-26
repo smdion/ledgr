@@ -9,7 +9,6 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import Database from "better-sqlite3";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { tmpdir } from "node:os";
 import { createTestCaller } from "../routers/setup-app";
 import * as schema from "@/lib/db/schema-sqlite";
 import { exportBackup, importBackup } from "@/lib/db/backup/version-logic";
@@ -19,16 +18,15 @@ import { runSQLite } from "../../db-migrate";
 import { admin } from "../fixtures/restore-callers";
 import pgJournal from "../../drizzle/meta/_journal.json";
 import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
-import { linkMigratorData } from "./migrator-data";
+import { openMigratorDir, type MigratorDir } from "../helpers/migrator-dir";
 
-const REPO = process.cwd();
 const TAGS = pgJournal.entries.map((e) => e.tag);
 const AT = TAGS.findIndex((t) => t.endsWith("_unknown_gross_income"));
 const LOCATION = `{"retirement":{"preTax":1000},"portfolio":{}}`;
 
 describe("the unknown gross income tag (SQLite)", () => {
   let dir: string;
-  const env = { ...process.env };
+  let migrator: MigratorDir;
   const journalPath = () =>
     path.join(dir, "drizzle-sqlite", "meta", "_journal.json");
   const open = () => new Database(process.env.SQLITE_PATH!);
@@ -45,23 +43,10 @@ describe("the unknown gross income tag (SQLite)", () => {
   };
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-unknown-income-"));
-    fs.cpSync(
-      path.join(REPO, "drizzle-sqlite"),
-      path.join(dir, "drizzle-sqlite"),
-      { recursive: true },
-    );
-    linkMigratorData(REPO, dir);
-    process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
-    process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
-    delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;
-    process.chdir(dir);
+    migrator = openMigratorDir("ledgr-unknown-income-", "empty");
+    dir = migrator.dir;
   });
-  afterEach(() => {
-    process.chdir(REPO);
-    process.env = { ...env };
-    fs.rmSync(dir, { recursive: true, force: true });
-  });
+  afterEach(() => migrator.close());
 
   it("keeps every stored row, $0 income included, and drops the $0 default", () => {
     setJournal(sqliteJournal.entries.slice(0, AT));

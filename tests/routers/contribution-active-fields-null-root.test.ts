@@ -8,10 +8,7 @@
 import "./setup-mocks";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 import {
   adminSession,

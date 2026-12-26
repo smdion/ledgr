@@ -7,9 +7,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import Database from "better-sqlite3";
-import * as fs from "node:fs";
 import * as path from "node:path";
-import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
 import { MATCH_RATE_CONVERTER } from "@/lib/db/migrate/v0102-match-rate";
 import { MATCH_VALUE_CONVERTER } from "@/lib/db/migrate/v0102-match-value";
@@ -26,8 +24,7 @@ import {
   expectRegistryReplaySafe,
   expectRestoreMatchesSqlite,
 } from "./converter-replay";
-
-const REPO = process.cwd();
+import { openMigratorDir, type MigratorDir } from "../helpers/migrator-dir";
 
 /** Rows as 0015 left them: a match type and value, no rate (profiles
  *  with a stored entry; the column is NOT NULL). */
@@ -71,28 +68,13 @@ function takenByEveryTag() {
 }
 
 describe("the converter registry at the journal head", () => {
-  let dir: string;
-  const env = { ...process.env };
+  let migrator: MigratorDir;
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-converter-registry-"));
-    fs.cpSync(
-      path.join(REPO, "drizzle-sqlite"),
-      path.join(dir, "drizzle-sqlite"),
-      { recursive: true },
-    );
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
-    process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
-    process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
-    process.chdir(dir);
+    migrator = openMigratorDir("ledgr-converter-registry-", "shipped");
     runSQLite();
   });
-  afterEach(() => {
-    process.chdir(REPO);
-    process.env = { ...env };
-    fs.rmSync(dir, { recursive: true, force: true });
-  });
+  afterEach(() => migrator.close());
 
   it("run twice over older-shaped rows, writes nothing the second time", () => {
     const db = new Database(process.env.SQLITE_PATH!);

@@ -32,6 +32,7 @@ type DbType = NodePgDatabase<typeof pgSchema>;
 export interface TestDbContext {
   db: BetterSQLite3Database<typeof sqliteSchema>;
   rawDb: DbType;
+  sqlite: InstanceType<typeof Database>;
   schema: typeof sqliteSchema;
   /** The same tables typed as the app's schema — use with `rawDb`. */
   appSchema: typeof pgSchema;
@@ -108,14 +109,23 @@ export function noGrowthRateToday(
   );
 }
 
+/** A SQLite handle as the app's db: the transactions a SQLite install runs
+ *  (real commit and rollback), and the same db typed for PostgreSQL, as the
+ *  routers and services take it. */
+export function sqliteAppDb(sqlite: InstanceType<typeof Database>): {
+  db: BetterSQLite3Database<typeof sqliteSchema>;
+  rawDb: DbType;
+} {
+  const db = withAsyncTransactions(
+    drizzle(sqlite, { schema: sqliteSchema }),
+    sqlite,
+  );
+  return { db, rawDb: db as unknown as DbType };
+}
+
 export async function createTestDb(): Promise<TestDbContext> {
   const sqlite = openTestSqlite();
-  const plainDb = drizzle(sqlite, { schema: sqliteSchema });
-
-  // The same transactions a SQLite install runs: real commit and rollback.
-  const db = withAsyncTransactions(plainDb, sqlite);
-
-  const rawDb = db as unknown as DbType;
+  const { db, rawDb } = sqliteAppDb(sqlite);
 
   const cleanup = () => {
     try {
@@ -128,6 +138,7 @@ export async function createTestDb(): Promise<TestDbContext> {
   return {
     db,
     rawDb,
+    sqlite,
     schema: sqliteSchema,
 
     appSchema: sqliteSchema as unknown as typeof pgSchema,

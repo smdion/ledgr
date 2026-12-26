@@ -12,10 +12,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Database from "better-sqlite3";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
+import { openMigratorDir, type MigratorDir } from "../helpers/migrator-dir";
 
-const REPO = process.cwd();
 const FOLDER = "drizzle-sqlite";
 
 type Journal = {
@@ -32,27 +31,14 @@ type Snapshot = {
 };
 
 let dir: string;
-const env = { ...process.env };
+let migrator: MigratorDir;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-migrate-strict-"));
-  fs.cpSync(path.join(REPO, FOLDER), path.join(dir, FOLDER), {
-    recursive: true,
-  });
-  // The migrator reads its reference data from the working directory.
-  for (const data of ["tax-data", "reference-data"])
-    fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
-  process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
-  process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
-  delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;
-  process.chdir(dir);
+  migrator = openMigratorDir("ledgr-migrate-strict-", "shipped");
+  dir = migrator.dir;
   runSQLite();
 });
-afterEach(() => {
-  process.chdir(REPO);
-  process.env = { ...env };
-  fs.rmSync(dir, { recursive: true, force: true });
-});
+afterEach(() => migrator.close());
 
 /** Add one migration after the shipped ones: its SQL, and a snapshot that
  *  is the last shipped one plus `expectColumn` on `people`. */

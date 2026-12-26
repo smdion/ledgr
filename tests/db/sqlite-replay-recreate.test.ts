@@ -14,16 +14,14 @@ import Database from "better-sqlite3";
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { tmpdir } from "node:os";
 import {
   refuseUnknownColumnSkip,
   runSQLite,
   type RecreateShape,
 } from "../../db-migrate";
 import { addInventedTag, withoutColumn } from "./invented-tag";
-import { linkMigratorData } from "./migrator-data";
+import { openMigratorDir, type MigratorDir } from "../helpers/migrator-dir";
 
-const REPO = process.cwd();
 const FOLDER = "drizzle-sqlite";
 const TABLE = "holding_observations";
 const DROPPED = "avg_cost_per_share";
@@ -31,8 +29,7 @@ const ADDED = "invented_later";
 const RECREATE_TAG = "9998_invented_recreate";
 const ADD_TAG = "9999_invented_add";
 
-let dir: string;
-const env = { ...process.env };
+let migrator: MigratorDir;
 
 const journal = () =>
   JSON.parse(
@@ -87,22 +84,10 @@ function recreateSql(): string {
 }
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-replay-recreate-"));
-  fs.cpSync(path.join(REPO, FOLDER), path.join(dir, FOLDER), {
-    recursive: true,
-  });
-  linkMigratorData(REPO, dir);
-  process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
-  process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
-  delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;
-  process.chdir(dir);
+  migrator = openMigratorDir("ledgr-replay-recreate-", "empty");
   runSQLite();
 });
-afterEach(() => {
-  process.chdir(REPO);
-  process.env = { ...env };
-  fs.rmSync(dir, { recursive: true, force: true });
-});
+afterEach(() => migrator.close());
 
 const HOLDING = {
   id: 1,

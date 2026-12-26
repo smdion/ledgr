@@ -13,6 +13,7 @@ import {
   OWNERSHIP_REFUSED,
 } from "@/lib/config/display-labels";
 import { contributionRouter } from "@/server/routers/contribution";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -20,8 +21,7 @@ const createTestCaller = createTestCallerFor({
 
 describe("contribution.accounts.update keeps the fields it isn't sent", () => {
   it("an inline edit keeps the match tax type, auto-maximize, priority and parent", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "Alex", "1990-01-01");
       const id = seedContributionAccount(db, {
         personId,
@@ -51,14 +51,11 @@ describe("contribution.accounts.update keeps the fields it isn't sent", () => {
         allocationPriority: 3,
         ownership: "individual",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("an edit that leaves out ownership and isActive keeps a joint, inactive account", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const id = seedContributionAccount(db, {
         personId: null,
         ownership: "joint",
@@ -80,14 +77,11 @@ describe("contribution.accounts.update keeps the fields it isn't sent", () => {
         isActive: false,
         label: "Joint savings",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("the ownership checks read the stored ownership when the edit leaves it out", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "Sam", "1990-01-01");
       const joint = seedContributionAccount(db, {
         personId: null,
@@ -130,14 +124,11 @@ describe("contribution.accounts.update keeps the fields it isn't sent", () => {
           employerMatchType: "none",
         }),
       ).rejects.toThrow(OWNERSHIP_REFUSED.personId);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("an edit of a row that doesn't exist is refused as not found", async () => {
-    const { caller, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.contribution.accounts.update({
           id: 999999,
@@ -147,16 +138,13 @@ describe("contribution.accounts.update keeps the fields it isn't sent", () => {
           employerMatchType: "none",
         }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("contribution.accounts.create keeps its defaults", () => {
   it("a new account with none of the defaulted fields takes each default", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "Alex", "1990-01-01");
       const created = await caller.contribution.accounts.create({
         personId,
@@ -189,8 +177,6 @@ describe("contribution.accounts.create keeps its defaults", () => {
           employerMatchType: "none",
         }),
       ).rejects.toThrow(OWNERSHIP_REFUSED.personId);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

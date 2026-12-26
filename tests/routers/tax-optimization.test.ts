@@ -18,7 +18,6 @@ import "./setup-mocks";
 import { describe, it, expect, assert } from "vitest";
 import {
   createTestCallerFor,
-  adminSession,
   seedActiveContributions,
   seedFirstProfileWithRaise,
   seedStandardDataset,
@@ -28,6 +27,7 @@ import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { noGrowthRateToday } from "../helpers/db-harness";
 import { projectionRouter } from "@/server/routers/projection";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   projection: projectionRouter,
@@ -91,8 +91,7 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
 
 describe("projection router — computeTaxProjection", () => {
   it("no return rate: each tool says to set one, instead of the engine throwing", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
       noGrowthRateToday(db);
       expect(await caller.projection.computeTaxProjection({})).toMatchObject({
@@ -112,19 +111,14 @@ describe("projection router — computeTaxProjection", () => {
           mode: "optimize",
         }),
       ).toMatchObject({ result: null, notConfigured: "no_return_rate" });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns an empty result when no retirement data is seeded", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const res = await caller.projection.computeTaxProjection({});
       expect(res).toEqual({ rows: [], meta: null });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects unauthenticated access", async () => {
@@ -142,8 +136,7 @@ describe("projection router — computeTaxProjection", () => {
   });
 
   it("returns one row per decumulation year with a monotonic cumulative tax", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
 
       const res = await caller.projection.computeTaxProjection({});
@@ -161,9 +154,7 @@ describe("projection router — computeTaxProjection", () => {
         prevCumulative = row.cumulativeTax;
         prevYear = row.year;
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   // The figures that move, by name, and the ones that don't, once. The
@@ -171,8 +162,7 @@ describe("projection router — computeTaxProjection", () => {
   // every row is "not checked" with no "ACA lost" flag (verdict N8;
   // answer-key ret/A31, `tests/pure/advice/report/aca-irmaa-narrative.test.ts`).
   it("every TaxYearRow's figures, by name", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
       const res = await caller.projection.computeTaxProjection({});
       // Headline figures first.
@@ -257,16 +247,13 @@ describe("projection router — computeTaxProjection", () => {
         [2080, 90, 8723.54, 763214.68, 124826.05, 411206.97, 51783.07, 0, 152464.46, 129594.79, 0.15, 6161400.55, 11183066.62, ["RMD", "Roth conversion"]],
         ],
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("projection router — withdrawal routing DB fallback", () => {
   it("'Your current settings' resolves the household's persisted withdrawal_routing_mode, not a hardcoded default", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
       // No client override is ever sent here (computeWithdrawalStrategyComparison's
       // input carries no decumulationDefaults) — this only proves the DB
@@ -295,16 +282,13 @@ describe("projection router — withdrawal routing DB fallback", () => {
       assert(currentPlan && "withdrawalOrder" in currentPlan);
       expect(Array.isArray(currentPlan.withdrawalOrder)).toBe(true);
       expect(currentPlan.withdrawalOrder.length).toBeGreaterThan(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("projection router — computeWithdrawalStrategyComparison", () => {
   it("scores each strategy and names the most after-tax value as baselineLabel", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
       const res = await caller.projection.computeWithdrawalStrategyComparison({
         strategies: [
@@ -334,14 +318,11 @@ describe("projection router — computeWithdrawalStrategyComparison", () => {
       const most = Math.max(...pool.map((s) => s.afterTaxValue));
       const best = res.strategies.find((s) => s.label === res.baselineLabel);
       expect(best!.afterTaxValue).toBeGreaterThanOrEqual(most - 50);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("bracket_filling never costs more lifetime tax than naive traditional-first", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
       const res = await caller.projection.computeWithdrawalStrategyComparison({
         strategies: [
@@ -360,16 +341,13 @@ describe("projection router — computeWithdrawalStrategyComparison", () => {
       expect(optimized.lifetimeTax).toBeLessThanOrEqual(
         tradFirst.lifetimeTax + 1e-6,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("projection router — computeRothConversionWhatIf", () => {
   it("optimize mode delegates to optimizeRothBracketTarget (candidates sorted by after-tax value)", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
       const res = await caller.projection.computeRothConversionWhatIf({
         mode: "optimize",
@@ -388,14 +366,11 @@ describe("projection router — computeRothConversionWhatIf", () => {
           r.candidates[i - 1]!.afterTaxValue + 50,
         );
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("explicit mode returns a before/after with a sane break-even and bounded conversions", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedTaxOptHousehold(db);
 
       // Baseline projection to learn the horizon + starting Traditional balance.
@@ -431,8 +406,6 @@ describe("projection router — computeRothConversionWhatIf", () => {
       expect(totalConverted).toBeLessThanOrEqual(startingTraditional * 3);
       expect(r.lifetimeTaxWith).toBeGreaterThanOrEqual(0);
       expect(r.lifetimeTaxWithout).toBeGreaterThanOrEqual(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

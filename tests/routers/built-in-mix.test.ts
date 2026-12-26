@@ -9,6 +9,7 @@ import { eq } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { seedJob, seedPerson, seedRetirementProfilePerson } from "./setup";
 import { createTestCaller } from "./setup-app";
+import { withCaller } from "../helpers/with-caller";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { SystemGlidePathKey } from "@/lib/constants/glide-path";
 
@@ -72,21 +73,17 @@ describe("a built-in glide path follows the plan's retirement age", () => {
     ["one person retiring at 65", [{ born: 1985, retiresAt: 65 }], 65],
     ["one person retired for years", [{ born: 1950, retiresAt: 60 }], 60],
   ])("%s", async (_, people, retiresAt) => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const id = await seedPlan(db, "default", people);
       const model = await caller.growthModel.get({ retirementProfileId: id });
       expect(model.source?.product).toBe("Target Retirement Funds");
       expect(stocksAt(model, retiresAt)).toBeCloseTo(0.5, 9);
       expect(stocksAt(model, retiresAt + 7)).toBeCloseTo(0.3, 9);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a couple: the primary person's age in the year the last earner retires", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       // Person 2 turns 62 in 2044, when Person 1, the primary, turns 64.
       const id = await seedPlan(db, "default", [
         { born: 1980, retiresAt: 60 },
@@ -98,14 +95,11 @@ describe("a built-in glide path follows the plan's retirement age", () => {
       expect(stocksAt(model, 64)).toBeCloseTo(0.5, 9);
       const [, balanced] = await caller.systemGlidePaths.list();
       expect(balanced!.retirementAge).toBe(64);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("Fewer stocks names the ages it holds Balanced's stocks, from today on; its own version has none", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const id = await seedPlan(db, "conservative", [
         { born: 1985, retiresAt: 55 },
       ]);
@@ -124,14 +118,11 @@ describe("a built-in glide path follows the plan's retirement age", () => {
         expectedRevision: fewer!.revision,
       });
       expect(await read()).toMatchObject({ source: null, limitedAges: null });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a class the published mix needs turned off: no target, and the reason", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const id = await seedPlan(db, "default", [{ born: 1985, retiresAt: 65 }]);
       db.update(schema.assetClassParams)
         .set({ isActive: false })
@@ -142,14 +133,11 @@ describe("a built-in glide path follows the plan's retirement age", () => {
       const overview = await caller.investments.getHoldingsOverview();
       expect(overview.targetGlidePath.mixIssue).toBe("gone_class");
       expect(overview.glidePath).toEqual([]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("Benchmarks draws Vanguard's line beside another mix, and not beside Balanced or Money Guy, whose mix is that line", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const id = await seedPlan(db, "aggressive", [
         { born: 1985, retiresAt: 60 },
       ]);
@@ -166,8 +154,6 @@ describe("a built-in glide path follows the plan's retirement age", () => {
         expect(onThatLine.vanguardStocks, glidePath).toBeNull();
         expect(onThatLine.retirementAge).toBe(60);
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

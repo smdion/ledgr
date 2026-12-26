@@ -2,7 +2,8 @@
  *  shared other-liabilities figure (net worth reads the same). */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
-import { createTestCallerFor, adminSession, viewerSession } from "./setup";
+import { createTestCallerFor, viewerSession } from "./setup";
+import { withCaller } from "../helpers/with-caller";
 import * as schema from "@/lib/db/schema-sqlite";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import { debtsRouter } from "@/server/routers/debts";
@@ -29,8 +30,7 @@ const loan = {
 
 describe("debts router", () => {
   it("lists a debt with its payoff month counted from the balance's date", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await caller.debts.create(loan);
       const [d] = await caller.debts.list();
       expect(d).toMatchObject({
@@ -42,14 +42,11 @@ describe("debts router", () => {
         months: 120,
         payoffMonth: "2036-01",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("flags a payment that never pays it off, and no estimate without a payment", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await caller.debts.create({
         ...loan,
         name: "Card",
@@ -72,25 +69,19 @@ describe("debts router", () => {
         never: false,
         payoffMonth: null,
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("refuses a rate typed as a percent", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.debts.create({ ...loan, interestRate: "6.5" }),
       ).rejects.toThrow(/fraction/);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a paid-off debt stays as history with its last balance, and leaves the total", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const d = await caller.debts.create(loan);
       expect((await caller.debts.computeSummary()).itemized).toBe(20000);
       await caller.debts.markPaidOff({ id: d!.id, date: "2026-03-01" });
@@ -104,28 +95,22 @@ describe("debts router", () => {
       // Clearing the payoff date reopens it at that balance, not $0.
       await caller.debts.update({ id: d!.id, paidOffDate: null });
       expect((await caller.debts.computeSummary()).itemized).toBe(20000);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("as of a past Dec 31 (finalizing that year), a debt paid off since still counts", async () => {
-    const { caller, rawDb, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, rawDb }) => {
       const d = await caller.debts.create(loan);
       await caller.debts.markPaidOff({ id: d!.id, date: "2026-02-15" });
       const at = (asOf: Date) =>
         getEffectiveOtherLiabilities(rawDb, { asOf }).then((r) => r.itemized);
       expect(await at(new Date(2025, 11, 31))).toBe(20000);
       expect(await at(new Date(2026, 11, 31))).toBe(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a person who owns a debt can't be deleted — a clear message, not a foreign-key error", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const p = await caller.people.create({
         name: "Pat",
         dateOfBirth: "1990-05-01",
@@ -136,14 +121,11 @@ describe("debts router", () => {
       );
       await caller.debts.update({ id: d!.id, ownerPersonId: null });
       await caller.people.delete({ id: p!.id });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("net worth's other liabilities = the typed figure + open debts, and reports both parts", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       db.insert(schema.appSettings)
         .values({ key: "current_other_liabilities", value: 1500 })
         .run();
@@ -159,14 +141,11 @@ describe("debts router", () => {
       expect(await caller.debts.computeSummary()).toMatchObject({
         total: 21500,
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a balance pulled from the budget is what's owed — in the list and in net worth — while the typed one stays", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const created = await caller.debts.create({
         ...loan,
         purchasePrice: "30000",
@@ -188,14 +167,11 @@ describe("debts router", () => {
       expect(await caller.debts.computeSummary()).toMatchObject({
         itemized: 18000,
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a pulled balance of zero counts as paid off", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       await caller.debts.create(loan);
       db.update(schema.debts)
         .set({ apiBalance: "0.00", apiBalanceDate: "2026-10-28" })
@@ -205,14 +181,11 @@ describe("debts router", () => {
       expect(await caller.debts.computeSummary()).toMatchObject({
         itemized: 0,
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a stored kind this version doesn't know is judged as Other in Milestones and stays stored", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       await caller.debts.create(loan);
       // A downgrade or a hand edit: the column's type admits only known kinds.
       db.update(schema.debts)
@@ -221,9 +194,7 @@ describe("debts router", () => {
       const { debts } = await caller.milestones.computeInputs({});
       expect(debts.map((d) => d.kind)).toEqual(["other"]);
       expect((await caller.debts.list()).map((d) => d.kind)).toEqual(["heloc"]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("only an admin can change debts; anyone signed in can read them", async () => {

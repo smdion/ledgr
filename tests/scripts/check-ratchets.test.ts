@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -23,6 +22,7 @@ import {
   sizeRises,
   suppressionRises,
 } from "../../scripts/ratchets/counts";
+import { initGitRepo } from "../helpers/git-repo";
 import {
   attributeMoves,
   groupsOf,
@@ -642,10 +642,7 @@ describe("checkRatchets in a repository", () => {
   let base: string;
 
   beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-ratchets-"));
-    git("init", "-q", "-b", "main");
-    git("config", "user.email", "t@example.invalid");
-    git("config", "user.name", "Test");
+    dir = initGitRepo("ledgr-ratchets-");
     write("src/r.ts", [...lines("a", 300), ...lines("b", 300)].join("\n"));
     write("size-baseline.json", size({ "src/r.ts": 600 }));
     write("tests/baseline/__baseline__/h1/p.json", "{}");
@@ -993,10 +990,7 @@ describe("checkRatchets: a body or a router split moved whole (owner Q14)", () =
   let base: string;
 
   beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-ratchets-q14-"));
-    git("init", "-q", "-b", "main");
-    git("config", "user.email", "t@example.invalid");
-    git("config", "user.name", "Test");
+    dir = initGitRepo("ledgr-ratchets-q14-");
     write(ROUTER, router(inline));
     record([ROUTER], { [ROUTER]: { "rRouter.summary.query()": 413 } });
     base = commit("chore: base");
@@ -1306,10 +1300,7 @@ describe("checkRatchets: Known-renamed", () => {
   let base: string;
 
   beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-known-renamed-"));
-    git("init", "-q", "-b", "main");
-    git("config", "user.email", "t@example.invalid");
-    git("config", "user.name", "Test");
+    dir = initGitRepo("ledgr-known-renamed-");
     fs.mkdirSync(path.join(dir, "tests/lint"), { recursive: true });
     fs.mkdirSync(path.join(dir, "src"), { recursive: true });
     fs.writeFileSync(path.join(dir, "src/r.ts"), "export const r = 1;\n");

@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -17,6 +16,7 @@ import {
   structuralMoves,
   type CommitFacts,
 } from "../../scripts/check-commit";
+import { initGitRepo } from "../helpers/git-repo";
 
 const DAY = 86_400;
 
@@ -1000,10 +1000,7 @@ describe("notAMove: a router split moves whole procedures to a new part", () => 
     parent([...a, mount], ['import { barRouter } from "./bar";']);
 
   beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-router-split-"));
-    git("init", "-q", "-b", "main");
-    git("config", "user.email", "t@example.invalid");
-    git("config", "user.name", "Test");
+    dir = initGitRepo("ledgr-router-split-");
     write({ [FOO]: parent([...a, ...b, ...c]) });
     git("add", "-A");
     git("commit", "-q", "-m", "base");
@@ -1278,10 +1275,7 @@ describe("notAMove: a stage cut from a long function (owner v0.10.3 Q1)", () => 
   });
 
   beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-stage-cut-"));
-    git("init", "-q", "-b", "main");
-    git("config", "user.email", "t@example.invalid");
-    git("config", "user.name", "Test");
+    dir = initGitRepo("ledgr-stage-cut-");
   });
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
@@ -1934,10 +1928,7 @@ describe("notAMove: a UI cut (owner v0.10.4 Q3)", () => {
   ];
 
   beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-ui-cut-"));
-    git("init", "-q", "-b", "main");
-    git("config", "user.email", "t@example.invalid");
-    git("config", "user.name", "Test");
+    dir = initGitRepo("ledgr-ui-cut-");
   });
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 

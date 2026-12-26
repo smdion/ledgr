@@ -6,9 +6,6 @@
  */
 import { describe, it, beforeEach, afterEach } from "vitest";
 import Database from "better-sqlite3";
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
 import { SALARY_ENTRIES_CONVERTER } from "@/lib/db/migrate/v0106-salary-entries";
 import { ACTIVE_FIELDS_CONVERTER } from "@/lib/db/migrate/v0106-active-fields";
@@ -28,8 +25,7 @@ import { PERFORMANCE_ACCOUNTS, yearRows } from "./performance-category-cases";
 import { LIMITS } from "./retired-limits-cases";
 import { deductionRows } from "./after-tax-exempt-cases";
 import { JOBS, SNAPSHOT_PERSON } from "./salary-entries-cases";
-
-const REPO = process.cwd();
+import { openMigratorDir, type MigratorDir } from "../helpers/migrator-dir";
 
 type Fixture = Record<string, Record<string, unknown>[]>;
 
@@ -87,30 +83,17 @@ const allRows = (): Fixture => ({
 });
 
 describe("the stored-JSON tag's shapes at the journal head", () => {
-  let dir: string;
+  let migrator: MigratorDir;
   let db: Database.Database;
-  const env = { ...process.env };
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-stored-json-parity-"));
-    fs.cpSync(
-      path.join(REPO, "drizzle-sqlite"),
-      path.join(dir, "drizzle-sqlite"),
-      { recursive: true },
-    );
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
-    process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
-    process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
-    process.chdir(dir);
+    migrator = openMigratorDir("ledgr-stored-json-parity-", "shipped");
     runSQLite();
     db = new Database(process.env.SQLITE_PATH);
   });
   afterEach(() => {
     db.close();
-    process.chdir(REPO);
-    process.env = { ...env };
-    fs.rmSync(dir, { recursive: true, force: true });
+    migrator.close();
   });
 
   /** Rows into `db` as they are (text as text, booleans as 1/0). */
