@@ -27,20 +27,4 @@ test.describe("Budget page", () => {
       /Total spending \+ savings: \$40,800\.00\/yr/,
     );
   });
-
-  test("budget page loads with no error", async ({ page }) => {
-    // Wait for meaningful content, not networkidle
-    await expect(page.locator("body")).toContainText(/budget|no data|loading/i);
-
-    // No error overlays
-    const errorOverlay = page.locator(
-      "#__next-build-error, [data-nextjs-dialog]",
-    );
-    expect(await errorOverlay.count()).toBe(0);
-
-    const bodyText = await page.locator("body").innerText();
-    expect(bodyText).not.toMatch(/unhandled/i);
-    expect(bodyText).not.toMatch(/application error/i);
-    expect(bodyText.length).toBeGreaterThan(50);
-  });
 });

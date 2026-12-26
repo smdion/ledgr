@@ -33,46 +33,4 @@ test.describe("Dashboard page", () => {
     await expect(main).toContainText("$4,500.00 needed");
     await expect(main).toContainText(/Monthly pool[^$]*\$250\.00\/mo/);
   });
-
-  test("renders dashboard cards with no error", async ({ page }) => {
-    // Dashboard should show card-like containers
-    const body = page.locator("body");
-    await expect(body).toBeVisible();
-
-    // No error boundaries should be triggered
-    const errorBoundary = page.locator('[data-testid="error-boundary"]');
-    expect(await errorBoundary.count()).toBe(0);
-
-    // No Next.js error overlays
-    const errorOverlay = page.locator(
-      "#__next-build-error, [data-nextjs-dialog]",
-    );
-    expect(await errorOverlay.count()).toBe(0);
-
-    // Dashboard should have substantial content — cards, numbers, labels
-    const bodyText = await body.innerText();
-    expect(bodyText.length).toBeGreaterThan(100);
-
-    // Should not contain crash indicators
-    expect(bodyText).not.toMatch(/application error/i);
-    expect(bodyText).not.toMatch(/unhandled/i);
-  });
-
-  test("all major pages are accessible from navigation", async ({ page }) => {
-    const majorPages = [
-      "/paycheck",
-      "/budget",
-      "/portfolio",
-      "/retirement",
-      "/networth",
-      "/savings",
-      "/settings",
-    ];
-
-    for (const pagePath of majorPages) {
-      const response = await page.goto(pagePath);
-      expect(response).not.toBeNull();
-      expect(response!.status()).toBeLessThan(500);
-    }
-  });
 });

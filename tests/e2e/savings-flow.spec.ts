@@ -25,20 +25,4 @@ test.describe("Savings page flow", () => {
     await main.getByRole("button", { name: /Car fund/ }).click();
     await expect(main).toContainText("$4,500.00 remaining");
   });
-
-  test("savings page loads with no error", async ({ page }) => {
-    await expect(page.locator("body")).toContainText(
-      /savings|fund|goal|emergency|target|balance|no data|empty|create/i,
-    );
-
-    const errorOverlay = page.locator(
-      "#__next-build-error, [data-nextjs-dialog]",
-    );
-    expect(await errorOverlay.count()).toBe(0);
-
-    const bodyText = await page.locator("body").innerText();
-    expect(bodyText.length).toBeGreaterThan(50);
-    expect(bodyText).not.toMatch(/unhandled/i);
-    expect(bodyText).not.toMatch(/application error/i);
-  });
 });

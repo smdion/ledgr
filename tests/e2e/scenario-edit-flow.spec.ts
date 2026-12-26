@@ -20,18 +20,6 @@ test.describe("Scenario edit flow", () => {
     await page.waitForLoadState("domcontentloaded");
   });
 
-  test("dashboard renders without error overlays", async ({ page }) => {
-    // The dashboard is the home page in the (dashboard) route group.
-    // We don't assert specific cards because they depend on seeded
-    // data — just that no error overlay or hard error is shown.
-    await expect(page.locator("body")).not.toContainText(/Application error/i);
-
-    const errorOverlay = page.locator(
-      "#__next-build-error, [data-nextjs-dialog]",
-    );
-    expect(await errorOverlay.count()).toBe(0);
-  });
-
   test("scenario bar is present and clickable", async ({ page }) => {
     // The ScenarioBar component is mounted at the dashboard layout
     // level. It should be in the DOM regardless of which sub-page
@@ -59,19 +47,5 @@ test.describe("Scenario edit flow", () => {
     ).toBeVisible();
     // No baseline wording anywhere in the header.
     await expect(bar).not.toContainText(/Main Plan|Active \(global\)/);
-  });
-
-  test("retirement page renders the plan health card", async ({ page }) => {
-    // v0.5 PlanHealthCard integration smoke test. The card only
-    // renders when there are findings — for the demo seed it should
-    // surface at least the strategy recommendation.
-    await page.goto("/retirement");
-    await page.waitForLoadState("domcontentloaded");
-
-    // Either the card is present (good) or the page rendered without
-    // error (also fine — depends on demo data shape). We don't assert
-    // specific content because helpers may render zero callouts for
-    // some seed states.
-    await expect(page.locator("body")).not.toContainText(/Application error/i);
   });
 });

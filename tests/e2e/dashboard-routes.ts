@@ -1,0 +1,31 @@
+/** The dashboard routes that show household data, as the sidebar lists them:
+ *  not Help or the methodology pages (static prose), nor /demo (the profile
+ *  picker). */
+export const DASHBOARD_ROUTES = [
+  "/",
+  "/paycheck",
+  "/budget",
+  "/savings",
+  "/expenses",
+  "/portfolio",
+  "/performance",
+  "/brokerage",
+  "/house",
+  "/assets",
+  "/liabilities",
+  "/networth",
+  "/historical",
+  "/upkeep/utilities",
+  "/recommendations",
+  "/milestones",
+  "/retirement",
+  "/contributions",
+  "/analytics",
+  "/tax-buckets",
+  "/tax-optimization",
+  "/tools",
+  "/budget?tab=whatif",
+  "/versions",
+  "/settings",
+  "/data-browser",
+];
