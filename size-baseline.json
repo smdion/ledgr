@@ -20,11 +20,12 @@
     "src/app/(dashboard)/performance/performance-content.tsx": 401,
     "src/app/(dashboard)/portfolio/portfolio-content.tsx": 155,
     "src/app/(dashboard)/portfolio/portfolio-panels.tsx": 87,
-    "src/app/(dashboard)/portfolio/portfolio-sections.tsx": 125,
+    "src/app/(dashboard)/portfolio/portfolio-sections.tsx": 111,
     "src/app/(dashboard)/portfolio/portfolio-settings-sections.tsx": 44,
-    "src/app/(dashboard)/portfolio/snapshot-detail-row.tsx": 147,
-    "src/app/(dashboard)/portfolio/snapshot-history-card.tsx": 132,
-    "src/app/(dashboard)/portfolio/snapshot-history.tsx": 290,
+    "src/app/(dashboard)/portfolio/snapshot-detail-row.tsx": 138,
+    "src/app/(dashboard)/portfolio/snapshot-filters.tsx": 91,
+    "src/app/(dashboard)/portfolio/snapshot-history-card.tsx": 131,
+    "src/app/(dashboard)/portfolio/snapshot-history.tsx": 200,
     "src/app/(dashboard)/portfolio/snapshot-pagination.tsx": 50,
     "src/app/(dashboard)/portfolio/snapshot-rows.tsx": 153,
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
@@ -501,7 +502,7 @@
       "PaycheckContent.map()": 304
     },
     "src/app/(dashboard)/performance/performance-content.tsx": {
-      "PerformanceContent": 357
+      "PerformanceContent": 352
     },
     "src/app/(dashboard)/recommendations/recommendations-content.tsx": {
       "RecommendationsContent": 182
@@ -669,7 +670,7 @@
       "AccountPicker": 182
     },
     "src/components/performance/performance-table.tsx": {
-      "PerformanceTable": 181
+      "PerformanceTable": 162
     },
     "src/components/performance/update-basis-form.tsx": {
       "UpdateBasisForm": 290
@@ -695,7 +696,7 @@
       "derivePortfolioQuickLookStats": 265
     },
     "src/components/portfolio/portfolio-quick-look.tsx": {
-      "PortfolioQuickLook": 293
+      "PortfolioQuickLook": 229
     },
     "src/components/profiles/retirement/retirement-profile-tab.tsx": {
       "RetirementProfileTab": 337

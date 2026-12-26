@@ -7,6 +7,7 @@ import "../routers/setup-mocks";
 import "../baseline/mocks";
 import { describe, it, expect, vi } from "vitest";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { EDIT_LOCK_KEYS } from "@/components/ui/edit-lock-toggle";
 import * as schema from "@/lib/db/schema-sqlite";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { seededPage } from "../baseline/screen-mount";
@@ -122,6 +123,17 @@ describe("Performance page", () => {
     expect(
       screen.getByText(/ holds \$[\d,.]+ with no cost basis entered/),
     ).toBeTruthy();
+  });
+
+  it("remembers that the year table was unlocked", async () => {
+    await page.mount();
+    fireEvent.click(screen.getByRole("button", { name: "Unlock to edit" }));
+    expect(screen.getByText("Editing")).toBeTruthy();
+    expect(
+      localStorage.getItem(EDIT_LOCK_KEYS.performanceTableEditLocked),
+    ).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Lock editing" }));
+    expect(screen.getByText("View only — unlock to edit")).toBeTruthy();
   });
 
   // The page shows the saved setting, and the mock saves nothing: each

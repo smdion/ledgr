@@ -3,15 +3,19 @@
 /** Small shared renderer used by the portfolio Account Balance Overview —
  *  label/amount rows with a total and optional percentage of total. */
 
+import type { ReactNode } from "react";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 
 export function SummaryTable({
   title,
+  tip,
   rows,
   total,
   showPercent = false,
 }: {
   title: string;
+  /** A "?" after the title. */
+  tip?: ReactNode;
   rows: { label: string; amount: number }[];
   total: number;
   showPercent?: boolean;
@@ -20,6 +24,7 @@ export function SummaryTable({
     <div>
       <h4 className="text-muted mb-2 text-xs font-semibold tracking-wide uppercase">
         {title}
+        {tip}
       </h4>
       <div className="space-y-1">
         {rows.map((r) => (

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { WarningBox } from "@/components/ui/warning-lines";
 import { FormField, FormInput } from "@/components/forms";
 import { formatCurrency } from "@/lib/utils/format";
+import { FIGURE_TILE_LABEL } from "@/components/ui/figure-tile";
 import {
   cashSourceNote,
   CLOSE_YEAR_FIELD_LABELS as LABELS,
@@ -97,10 +98,10 @@ function ShownFigure({
   note: string;
 }) {
   return (
-    <div className="space-y-1 text-sm">
-      <div className="flex justify-between gap-3">
-        <span className="text-secondary font-medium">{label}</span>
-        <span className="tabular-nums">{formatCurrency(amount)}</span>
+    <div>
+      <div className={FIGURE_TILE_LABEL}>{label}</div>
+      <div className="text-primary mt-0.5 text-sm font-semibold tabular-nums">
+        {formatCurrency(amount)}
       </div>
       <Note>{note}</Note>
     </div>
