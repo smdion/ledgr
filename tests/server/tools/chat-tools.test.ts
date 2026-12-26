@@ -44,6 +44,7 @@ const TOOL_NAMES = [
   "paycheck",
   "emergency_fund",
   "net_worth_history",
+  "compare_years",
   "budget",
   "merchant_spending",
   "spending_by_category",

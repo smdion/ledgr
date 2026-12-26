@@ -1,0 +1,131 @@
+/** The year comparison reading: two recorded years side by side, as Compare Years shows them. */
+import { z } from "zod/v4";
+import {
+  comparePairLabel,
+  compareYearLabel,
+  YEAR_COMPARE_WORDS,
+} from "@/lib/config/display-labels/year-compare";
+import type {
+  ComparePair,
+  CompareRow,
+  CompareSection,
+  CompareYear,
+} from "@/lib/pure/net-worth/year-compare";
+import type { Missing } from "@/lib/pure/readings/reading-state";
+import { defineReading } from "@/server/readings/define";
+import type {
+  EnvelopeParts,
+  FigureBuilder,
+  FigureId,
+  FigureSpec,
+} from "@/server/readings/envelope";
+import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
+import { YEAR_COMPARE_MEANINGS as M } from "@/server/readings/meanings/year-compare";
+import type { Meaning } from "@/server/tools/figures";
+
+const recorded = (meaning: Meaning): FigureSpec => ({
+  meaning,
+  basis: "recorded",
+});
+const SPECS = {
+  netWorth: recorded(M.netWorth),
+  netWorthChange: recorded(M.netWorthChange),
+  netWorthChangePercent: recorded(M.netWorthChangePercent),
+};
+type F = FigureBuilder<keyof typeof SPECS>;
+/** A row the chat sends: its name has a figure, a Change and a ChangePercent in SPECS. */
+type RowName = "netWorth";
+type Reading = {
+  pair: ComparePair | null;
+  sections: { netWorth: CompareSection<RowName> } | null;
+};
+
+/** One row's figures: each year's, and the change between them. */
+function rowFigures(
+  { name, earlier, later, change, changePercent }: CompareRow<RowName>,
+  pair: ComparePair,
+  f: F,
+): FigureId[] {
+  const inYear = (y: CompareYear, value: number | null) =>
+    value === null
+      ? []
+      : [
+          f.money(name, value, {
+            row: ledgr(compareYearLabel(y)),
+            dollars: { yearOf: y.year },
+          }),
+        ];
+  const row = ledgr(comparePairLabel(pair));
+  return [
+    ...inYear(pair.earlier, earlier),
+    ...inYear(pair.later, later),
+    ...(change === null ? [] : [f.money(`${name}Change`, change, { row })]),
+    ...(changePercent === null
+      ? []
+      : [f.change(`${name}ChangePercent`, changePercent, { row })]),
+  ];
+}
+
+/** No year at all, or each year asked for that has no record. */
+function missingOf({ pair }: Reading): Missing<LedgrText>[] {
+  if (!pair)
+    return [
+      {
+        key: "years",
+        label: ledgr("Recorded years"),
+        status: "notEntered",
+        says: ledgr(YEAR_COMPARE_WORDS.noYears),
+        enterOn: where("Portfolio", "Portfolio Snapshots"),
+      },
+    ];
+  return [pair.earlier, pair.later]
+    .filter((y) => y.state === "noRecord")
+    .map(({ year }) => ({
+      key: "year",
+      label: ledgr(String(year)),
+      status: "unavailable",
+      says: ledgr(`${year} has no record to compare.`),
+      enterOn: where("Historical", "Year-End History"),
+    }));
+}
+
+function yearCompareParts(r: Reading, f: F): EnvelopeParts {
+  const { pair, sections } = r;
+  const shown = sections ? Object.values(sections) : [];
+  const figures = pair
+    ? shown.flatMap((s) => s.rows.flatMap((row) => rowFigures(row, pair, f)))
+    : [];
+  return {
+    asOf: null,
+    answers:
+      figures.length === 0 ? [] : [{ basis: "recorded", leads: true, figures }],
+    missing: missingOf(r),
+    notes: shown.flatMap((s) => s.notes),
+  };
+}
+
+export const yearCompare = defineReading({
+  key: "yearCompare",
+  procedure: "projection.readings.getYearCompare",
+  shownOn: { page: "Historical", card: "Compare Years" },
+  figures: SPECS,
+  tool: {
+    name: "compare_years",
+    answers:
+      "Call this to compare two years the user names, or for the Compare Years page: each year's net worth, and the change from the earlier to the later. With no years given it compares the latest closed year with the closed one before it. The year in progress is marked so far.",
+    notFor:
+      "It doesn't give every year's net worth, or its parts: net_worth_history does. It doesn't give spending: spending_by_category does.",
+    input: z.strictObject({
+      years: z
+        .strictObject({
+          yearA: z.int().min(1900).max(2100),
+          yearB: z.int().min(1900).max(2100),
+        })
+        .optional()
+        .describe("The two years, in either order. They must differ."),
+    }),
+    args: ({ years }) => years,
+  },
+  read: () => ({ now: new Date(0) }),
+  envelope: yearCompareParts,
+});

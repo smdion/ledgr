@@ -129,8 +129,8 @@ export const PAGE_CONTENTS = [
   {
     page: "Historical",
     shows:
-      "Each finalized year's figures, and each person's jobs and salaries.",
-    cards: ["Year-End History", "Job History"],
+      "Each finalized year's figures, two years compared, and each person's jobs and salaries.",
+    cards: ["Year-End History", "Compare Years", "Job History"],
   },
   {
     page: "Utilities",
