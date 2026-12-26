@@ -312,8 +312,6 @@
   },
   "highRiskWithoutIndependentTest": [
     "ENG-11",
-    "LIM-26",
-    "PAY-26",
     "PAY-27",
     "PAY-28",
     "SIM-22",

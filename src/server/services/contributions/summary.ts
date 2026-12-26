@@ -84,10 +84,8 @@ import {
 } from "@/lib/pure/contributions/account-money-shares";
 
 const NO_PAY: ReturnType<typeof personPay> = {
-  dbSalary: 0,
   pay: { salary: 0, bonusGross: 0 },
   salary: 0,
-  totalCompensation: 0,
 };
 
 export const zContributionSummaryInput = z
@@ -257,7 +255,7 @@ export async function computeContributionSummary(
       const payPeriod = currentJob?.payPeriod;
       const activeJob = currentJob && payPeriod ? currentJob : null;
       const payMissing = currentJob && !activeJob;
-      const { dbSalary, pay, salary, totalCompensation } = activeJob
+      const { pay, salary } = activeJob
         ? personPay(
             salaryProfileActiveMap,
             activeJob,
@@ -295,7 +293,6 @@ export async function computeContributionSummary(
         salary,
         periodsPerYear,
         limitsRecord,
-        totalCompensation,
         age,
         priorYearLimitsRecord,
       });
@@ -460,7 +457,7 @@ export async function computeContributionSummary(
         rawContribs,
         resolveContributionLimit,
         categoryMap,
-        yearPay ? yearPay.salary * (yearPay.share ?? 1) : 0, // the salary on this year's checks
+        yearPay ? yearPay.salary * (yearPay.share ?? 1) : 0, // the salary on this year's contribution periods
         inPriorYearWindow,
         resolveContributionPriorYearLimit,
         household,
@@ -502,11 +499,10 @@ export async function computeContributionSummary(
           portfolioMatch: ytdActualPortfolioMatch,
         },
         pay: payByView(
-          {
-            yearPay: yearCompensation,
-            checksPaid: checks.paid,
-            checks: checks.total,
-          },
+          activeJob && payPeriod && yearPay
+            ? { job: { ...activeJob, payPeriod }, pay: yearPay }
+            : null,
+          asOfDate,
           endedPay.ofPerson(person.id),
           startsAt !== null,
         ),
@@ -516,7 +512,7 @@ export async function computeContributionSummary(
         person,
         salary: payMissing ? null : salary,
         totalCompensation: payMissing ? null : yearCompensation,
-        bonusGross: roundToCents(totalCompensation - dbSalary),
+        bonusGross: roundToCents(pay.bonusGross),
         periodsPerYear,
         checksThisYear: checks.total,
         checksLeft: checks.total - checks.paid,

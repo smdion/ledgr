@@ -8,11 +8,12 @@ import {
 } from "./contribution-rows";
 import { contributionRowAmounts } from "./row-amounts";
 
-/** A job's pay for the cap pass: base salary and bonus, `totalComp` (the W-2 pay before pre-tax
- *  money that bounds an IRA), the `share` of a year's regular checks it pays (absent = all) and
- *  whether it `ended` before the date (its rows' money is already in). */
+/** A job's pay for the cap pass: salary and bonus, the IRA and 415(c) pay (`limitPay`; absent:
+ *  `totalComp`), the `share` of a year's regular checks it pays (absent = all) and whether it
+ *  `ended` before the date (its rows' money is already in). */
 export type CapJobPay = JobSalaryRef & {
   totalComp?: number;
+  limitPay?: number;
   share?: number;
   ended?: true;
 };
