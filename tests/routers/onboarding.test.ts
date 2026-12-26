@@ -4,13 +4,9 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, afterEach } from "vitest";
-import {
-  createTestCallerFor,
-  seedPerson,
-  seedAppSetting,
-  adminSession,
-} from "./setup";
+import { createTestCallerFor, seedPerson, seedAppSetting } from "./setup";
 import { settingsRouter } from "@/server/routers/settings";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   settings: settingsRouter,
@@ -31,35 +27,26 @@ vi.mock("@/lib/auth/password", () => ({
 
 describe("settings.getOnboardingStatus", () => {
   it("returns { complete: false } on a fresh database", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.getOnboardingStatus();
       expect(result).toEqual({ complete: false });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns { complete: true } when people exist", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       await seedPerson(db, "Test User", "1990-01-01");
       const result = await caller.settings.getOnboardingStatus();
       expect(result).toEqual({ complete: true });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns { complete: true } when onboarding_completed setting exists", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedAppSetting(db, "onboarding_completed", true);
       const result = await caller.settings.getOnboardingStatus();
       expect(result).toEqual({ complete: true });
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -69,29 +56,23 @@ describe("settings.getOnboardingStatus", () => {
 
 describe("settings.completeOnboarding", () => {
   it("sets onboarding_completed and returns { ok: true }", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.completeOnboarding();
       expect(result).toEqual({ ok: true });
 
       // Now getOnboardingStatus should return true
       const check = await caller.settings.getOnboardingStatus();
       expect(check.complete).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("is idempotent — calling twice doesn't throw", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await caller.settings.completeOnboarding();
       await caller.settings.completeOnboarding();
       const check = await caller.settings.getOnboardingStatus();
       expect(check.complete).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -101,15 +82,12 @@ describe("settings.completeOnboarding", () => {
 
 describe("settings.getOidcStatus", () => {
   it("returns configured: false when env vars are not set", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.getOidcStatus();
       expect(result.configured).toBe(false);
       expect(result.reachable).toBe(false);
       expect(result.issuer).toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -148,15 +126,12 @@ describe("settings.getFirstRunState", () => {
   });
 
   it("says no once onboarding is complete under OIDC, with no local admin", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await caller.settings.completeOnboarding();
       expect(await caller.settings.getFirstRunState()).toEqual({
         adminNeeded: false,
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("says no under DEMO_ONLY, and the create is refused", async () => {
@@ -194,8 +169,7 @@ describe("settings.getFirstRunState", () => {
 
 describe("settings.createLocalAdmin", () => {
   it("creates a local admin on a fresh database", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.createLocalAdmin({
         name: "Admin User",
         email: "admin@example.com",
@@ -204,14 +178,11 @@ describe("settings.createLocalAdmin", () => {
       expect(result).toBeDefined();
       expect(result).toHaveProperty("id");
       expect(typeof result.id).toBe("number");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("throws when a local admin already exists", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       // Create the first admin
       await caller.settings.createLocalAdmin({
         name: "First Admin",
@@ -227,9 +198,7 @@ describe("settings.createLocalAdmin", () => {
           password: "AnotherPass456!",
         }),
       ).rejects.toThrow(/local admin account already exists/i);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("is refused signed out once onboarding is complete under OIDC", async () => {
@@ -263,8 +232,7 @@ describe("settings.createLocalAdmin", () => {
   });
 
   it("normalizes email to lowercase and trims name", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const result = await caller.settings.createLocalAdmin({
         name: "  Padded Name  ",
         email: "UPPER@Example.COM",
@@ -279,14 +247,11 @@ describe("settings.createLocalAdmin", () => {
       expect(admin).toBeDefined();
       expect(admin!.email).toBe("upper@example.com");
       expect(admin!.name).toBe("Padded Name");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("stores the hashed password (not the plaintext)", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const result = await caller.settings.createLocalAdmin({
         name: "Hash Test",
         email: "hash@example.com",
@@ -299,14 +264,11 @@ describe("settings.createLocalAdmin", () => {
       expect(admin).toBeDefined();
       // hashPassword mock returns "hashed"
       expect(admin!.passwordHash).toBe("hashed");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects password shorter than 12 characters", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.createLocalAdmin({
           name: "Short Pass",
@@ -314,14 +276,11 @@ describe("settings.createLocalAdmin", () => {
           password: "Short1A",
         }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects password without uppercase letter or digit", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.createLocalAdmin({
           name: "No Upper",
@@ -329,14 +288,11 @@ describe("settings.createLocalAdmin", () => {
           password: "alllowercase!",
         }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects empty name", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.createLocalAdmin({
           name: "",
@@ -344,14 +300,11 @@ describe("settings.createLocalAdmin", () => {
           password: "SecurePass123!",
         }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects invalid email", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.createLocalAdmin({
           name: "Valid Name",
@@ -359,9 +312,7 @@ describe("settings.createLocalAdmin", () => {
           password: "SecurePass123!",
         }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -382,16 +333,13 @@ describe("settings.getOidcStatus — with env vars", () => {
     process.env.AUTH_AUTHENTIK_ID = "test-client-id";
     process.env.AUTH_AUTHENTIK_SECRET = "test-client-secret";
 
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.getOidcStatus();
       expect(result.configured).toBe(true);
       // fetch will fail since the URL is not reachable
       expect(result.reachable).toBe(false);
       expect(result.issuer).toBe("https://auth.example.com");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns configured: false when only some env vars are set", async () => {
@@ -400,15 +348,12 @@ describe("settings.getOidcStatus — with env vars", () => {
     delete process.env.AUTH_AUTHENTIK_ID;
     delete process.env.AUTH_AUTHENTIK_SECRET;
 
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.getOidcStatus();
       expect(result.configured).toBe(false);
       expect(result.reachable).toBe(false);
       expect(result.issuer).toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns configured: false when issuer is missing", async () => {
@@ -416,12 +361,9 @@ describe("settings.getOidcStatus — with env vars", () => {
     process.env.AUTH_AUTHENTIK_ID = "test-client-id";
     process.env.AUTH_AUTHENTIK_SECRET = "test-client-secret";
 
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.getOidcStatus();
       expect(result.configured).toBe(false);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
