@@ -1,4 +1,5 @@
 import { HelpTip } from "@/components/ui/help-tip";
+import { SectionHeading } from "@/components/ui/section-heading";
 import type { Dispatch, SetStateAction } from "react";
 
 export type OverridesHeaderProps = {
@@ -19,9 +20,7 @@ export function OverridesHeader({
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Changes by year
-        </h4>
+        <SectionHeading>Changes by year</SectionHeading>
         <HelpTip text="Change contributions, withdrawals, salary, budget, or add lump sums at specific future years. Changes carry forward until the next change." />
         {totalCount > 0 && (
           <span className="text-caption text-faint">{totalCount} active</span>

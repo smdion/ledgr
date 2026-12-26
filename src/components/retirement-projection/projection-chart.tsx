@@ -28,6 +28,7 @@ import { CHART_FONT } from "@/components/charts/chart-defaults";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { balanceSummary } from "./projection-chart.summary";
 import { Badge } from "@/components/ui/badge";
+import { SectionHeading } from "@/components/ui/section-heading";
 import {
   milestoneIndices,
   yearReadingsOf,
@@ -265,7 +266,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
   return (
     <div className="bg-surface-sunken chart-fade-in rounded-lg p-3">
       <div className="mb-2 flex items-start justify-between gap-2">
-        <h5 className="text-muted text-xs font-medium uppercase">
+        <SectionHeading as="h5">
           <Badge color="blue" case="normal" className="mr-1.5">
             $
           </Badge>
@@ -285,7 +286,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
               Sim. preview
             </span>
           )}
-        </h5>
+        </SectionHeading>
       </div>
       {/* Its own callout: this chart's one deterministic path, not the Simulation's ring. */}
       {shortfallEvents.length > 0 && (
@@ -568,7 +569,6 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
           </ComposedChart>
         </ChartFrame>
       </div>
-      {/* Legend */}
       <div className="text-caption text-faint mt-2 flex flex-wrap items-center gap-3">
         {segmentKeys.map((seg) => (
           <span key={seg.key} className="flex items-center gap-1">

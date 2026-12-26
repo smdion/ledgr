@@ -37,6 +37,7 @@ import {
 } from "recharts";
 import { CHART_FONT } from "@/components/charts/chart-defaults";
 import { ChartFrame } from "@/components/charts/chart-frame";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { stabilitySummary } from "./spending-stability-chart.summary";
 import { chartTheme } from "@/lib/utils/chart-theme";
 import { useTheme } from "@/lib/hooks/use-theme";
@@ -77,9 +78,9 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
   if (readings.length === 0) {
     return (
       <div className="bg-surface-sunken rounded-lg p-3">
-        <h5 className="text-muted mb-2 text-xs font-medium uppercase">
+        <SectionHeading as="h5" className="mb-2">
           Yearly Stability
-        </h5>
+        </SectionHeading>
         <div className="text-muted flex h-[320px] items-center justify-center text-sm">
           No decumulation years to display — retirement hasn&apos;t started yet
           in this projection.
@@ -165,7 +166,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-start justify-between gap-2">
-        <h5 className="text-muted text-xs font-medium uppercase">
+        <SectionHeading as="h5">
           <span className="text-micro mr-1.5 rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-600 normal-case">
             %
           </span>
@@ -173,7 +174,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
           <span className="text-micro text-faint ml-2 font-normal normal-case">
             {STABILITY_CHART_SUBTITLE}
           </span>
-        </h5>
+        </SectionHeading>
       </div>
       {/* Always-visible explainer: without it, drifting bars read as a bug at a glance. */}
       <div className="text-micro text-faint mb-2">
@@ -405,7 +406,6 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
             </>
           )}
 
-          {/* Deterministic bars — same style as Balance chart */}
           {showBars && (
             <Bar
               yAxisId="left"

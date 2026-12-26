@@ -3,6 +3,8 @@
 /** Withdrawal strategy configuration panel — bracket filling, waterfall, and percentage routing modes with account order and tax preference editors. */
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { HelpTip } from "@/components/ui/help-tip";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { PANEL_BOX } from "@/components/ui/card";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { accountTextColor } from "@/lib/utils/colors";
 import { strategyBudgetUse, taxTypeLabel } from "@/lib/config/display-labels";
@@ -40,10 +42,10 @@ function SectionHeader({
 }) {
   return (
     <div className="mb-2 flex items-center justify-between">
-      <h4 className="text-muted text-xs font-medium tracking-wide uppercase">
+      <SectionHeading>
         {title}
         {help && <HelpTip text={help} />}
-      </h4>
+      </SectionHeading>
       {children}
     </div>
   );
@@ -162,7 +164,6 @@ export function DecumulationConfig({
     tradPreferenceEngineCategories().includes(c),
   );
 
-  // Compact order display for collapsed view
   const orderSummary =
     displayedMode === "bracket_filling"
       ? `${tradPreferenceOrder.map((c) => getAccountTypeConfig(c).displayLabel).join(" → ")} → ${taxTypeLabel("taxFree")}/Brokerage/HSA (cost-ranked)`
@@ -178,15 +179,14 @@ export function DecumulationConfig({
             .join(", ");
 
   return (
-    <div className="space-y-3 rounded-lg border p-4">
-      {/* Header — matches overrides panel style */}
+    <div className={`${PANEL_BOX} space-y-3`}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
+          <SectionHeading>
             {isPersonFiltered
               ? `Withdrawal Routing — ${personFilterName}`
               : "Withdrawal Routing"}
-          </h4>
+          </SectionHeading>
           <HelpTip text="Determines WHICH accounts fund your spending. The spending amount comes from your strategy, set on Profiles → Retirement." />
           {!showDecumConfig && (
             <span className="text-caption text-faint">

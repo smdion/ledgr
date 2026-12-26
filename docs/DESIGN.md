@@ -1498,7 +1498,8 @@ a plain `<a>` that needs a full page load takes `buttonClasses(look, size)`.
 
 A Callout's shades are each in the dark remap, so it needs no `dark:` class.
 A figure's name is a text-muted caption and its value `text-xl font-semibold`.
-The Retirement headline's money is `text-lg` below `sm` and `text-xl` from `sm`, so two figures fit a phone's row.
+A boxed figure's value is `text-lg` below `sm` and `text-xl` from `sm`, so two figures fit a phone's row.
+A panel inside a Card is `PANEL_BOX` (`ui/card.tsx`), a light border box with no shadow. Its title is a `SectionHeading`, as is a chart's title.
 Money in a figure tile is whole dollars (`FigureTile money`, `TILE_MONEY_DECIMALS`); a table keeps cents.
 A status colour in a figure uses the AA text shades (green-700, amber-800, red-700) with a mark or a word.
 A ring's stroke is the -600 shade. `gainLossTextColor` and `overUnderTextColor` give the -700 shades.

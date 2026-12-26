@@ -9,6 +9,8 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { TAX_BY_DECADE_TIP } from "@/lib/config/display-labels/projection-table-help";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { FigureTile } from "@/components/ui/figure-tile";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { PANEL_BOX } from "@/components/ui/card";
 import type { ProjectionState } from "../projection-table-types";
 import {
   computeLifetimeTaxSummary,
@@ -114,11 +116,11 @@ function TaxSummaryCardBody({ summary }: { summary: LifetimeTaxSummary }) {
           </div>
 
           {decades.length > 1 && (
-            <div className="border-subtle bg-surface-primary/40 rounded-lg border px-3 py-2.5">
-              <div className="text-caption text-faint mb-2 flex items-center gap-1 font-semibold tracking-wider uppercase">
+            <div className={PANEL_BOX}>
+              <SectionHeading className="mb-2 flex items-center gap-1">
                 Tax Paid by Decade
                 <HelpTip text={TAX_BY_DECADE_TIP} />
-              </div>
+              </SectionHeading>
               <table className="text-label w-full border-collapse">
                 <thead>
                   <tr className="border-b">

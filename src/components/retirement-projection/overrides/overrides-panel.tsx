@@ -23,6 +23,7 @@ import {
 } from "./override-items";
 import { LumpSumFields, ResetFields } from "./override-field-parts";
 import { OverridesHeader, OverrideList } from "./overrides-list";
+import { PANEL_BOX } from "@/components/ui/card";
 import {
   WizardProgress,
   WizardYearStep,
@@ -316,8 +317,7 @@ export function OverridesPanel({
   );
 
   return (
-    <div className="space-y-3 rounded-lg border p-4">
-      {/* Header */}
+    <div className={`${PANEL_BOX} space-y-3`}>
       <OverridesHeader
         resetWizard={resetWizard}
         setShowWizard={setShowWizard}
