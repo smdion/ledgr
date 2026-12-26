@@ -24,8 +24,9 @@ const routes = fs
   .map((file) => file.split(path.sep).join("/"))
   .filter((file) => file.endsWith("route.ts"));
 
+const callsDataWrite = (text: string) => /\bdataWrite\(/.test(text);
 const wraps = (route: string) =>
-  /\bdataWrite\(/.test(fs.readFileSync(path.join(API, route), "utf8"));
+  callsDataWrite(fs.readFileSync(path.join(API, route), "utf8"));
 
 describe("API routes that write", () => {
   it("run their work through dataWrite", () => {
@@ -36,5 +37,17 @@ describe("API routes that write", () => {
     expect(
       Object.keys(EXEMPT).filter((r) => !routes.includes(r) || wraps(r)),
     ).toEqual([]);
+  });
+
+  it("the finder tells a planted unwrapped write from a wrapped one", () => {
+    expect(callsDataWrite("export const POST = () => db.insert(t);")).toBe(
+      false,
+    );
+    expect(callsDataWrite("export const POST = () => dataWriter(t);")).toBe(
+      false,
+    );
+    expect(callsDataWrite("return dataWrite(async () => db.insert(t));")).toBe(
+      true,
+    );
   });
 });

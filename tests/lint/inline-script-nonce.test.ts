@@ -20,9 +20,8 @@ function sourceFiles(dir: string): string[] {
 
 type ScriptTag = { at: string; hasNonce: boolean };
 
-/** Every `<script>` and `<Script>` element in a file. */
-function scriptTags(file: string): ScriptTag[] {
-  const text = fs.readFileSync(file, "utf8");
+/** Every `<script>` and `<Script>` element in a file's text. */
+function scriptTags(file: string, text: string): ScriptTag[] {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const found: ScriptTag[] = [];
   const visit = (node: ts.Node) => {
@@ -45,7 +44,9 @@ function scriptTags(file: string): ScriptTag[] {
 }
 
 describe("inline scripts carry the nonce", () => {
-  const tags = sourceFiles(SRC).flatMap(scriptTags);
+  const tags = sourceFiles(SRC).flatMap((file) =>
+    scriptTags(file, fs.readFileSync(file, "utf8")),
+  );
 
   it("finds the root layout's theme script", () => {
     expect(tags.some((t) => t.at.startsWith("app/layout.tsx:"))).toBe(true);
@@ -53,5 +54,20 @@ describe("inline scripts carry the nonce", () => {
 
   it("every script element passes nonce", () => {
     expect(tags.filter((t) => !t.hasNonce).map((t) => t.at)).toEqual([]);
+  });
+
+  it("the finder flags a planted script with no nonce", () => {
+    const planted = (tag: string) =>
+      scriptTags(path.join(SRC, "a.tsx"), `export const A = () => ${tag};\n`);
+    expect(planted('<script src="/x.js" />')).toEqual([
+      { at: "a.tsx:1", hasNonce: false },
+    ]);
+    expect(planted('<Script src="/x.js"></Script>')).toEqual([
+      { at: "a.tsx:1", hasNonce: false },
+    ]);
+    expect(planted('<script nonce={nonce} src="/x.js" />')).toEqual([
+      { at: "a.tsx:1", hasNonce: true },
+    ]);
+    expect(planted('<div data-x="script" />')).toEqual([]);
   });
 });
