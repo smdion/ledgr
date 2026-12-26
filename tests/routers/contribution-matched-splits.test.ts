@@ -32,10 +32,7 @@ const createTestCaller = createTestCallerFor({
   savings: savingsRouter,
 });
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 const AMOUNT = {
   contributionValue: "5",

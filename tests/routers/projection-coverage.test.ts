@@ -54,10 +54,7 @@ const createTestCaller = createTestCallerFor({
   retirement: retirementRouter,
 });
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 // The simulation runs in-process with a handful of trials instead of on the
 // worker thread at full size. These tests check the routers and the
