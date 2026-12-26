@@ -4,17 +4,14 @@
  * these hooks) says what happened.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { act } from "@testing-library/react";
+import { renderHookWithApp } from "../helpers/render-with-app";
 import { resetTrpcMock, setMutationError, utilsCalls } from "./trpc-mock";
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
 }));
 vi.mock("@/lib/hooks/use-toast", () => ({
   toast: { error: toastError, success: vi.fn(), info: vi.fn() },
@@ -33,7 +30,9 @@ beforeEach(() => {
 describe("push reloads on error", () => {
   it("budget push invalidates the summary", () => {
     setMutationError("budget.syncBudgetToApi", stopped);
-    const { result } = renderHook(() => useBudgetSyncMutations());
+    const { result } = renderHookWithApp(() => useBudgetSyncMutations(), {
+      role: "admin",
+    });
     act(() => result.current.syncToApi.mutate({}));
     expect(
       utilsCalls("budget.computeActiveSummary.invalidate"),
@@ -44,7 +43,9 @@ describe("push reloads on error", () => {
 
   it("savings push invalidates savings", () => {
     setMutationError("savings.pushContributionsToApi", stopped);
-    const { result } = renderHook(() => useApiSync());
+    const { result } = renderHookWithApp(() => useApiSync(), {
+      role: "admin",
+    });
     act(() => result.current.pushToApi.mutate({}));
     expect(utilsCalls("savings.invalidate")).not.toHaveLength(0);
     expect(toastError).not.toHaveBeenCalled();

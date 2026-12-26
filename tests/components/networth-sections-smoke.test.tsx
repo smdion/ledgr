@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 
 // Smoke tests for src/components/net-worth/ — this directory previously had
 // zero test coverage. These are pure presentational components (props in,
@@ -43,11 +44,7 @@ let projectedFi: {
   isScenario: boolean;
   fi: { year: number; age: number } | null;
 } = { isLoading: false, hasProjection: false, isScenario: false, fi: null };
-let role: "admin" | "viewer" = "admin";
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ role, name: "Test", permissions: [] }),
-}));
+const ADMIN: AppUser = { role: "admin" };
 vi.mock("@/lib/hooks/use-dashboard-projection", () => ({
   useProjectedFiYear: () => projectedFi,
 }));
@@ -172,15 +169,16 @@ describe("FinancialIndependenceCard smoke", () => {
   };
 
   it("names the spending the target covers, with no note when it is the one chosen", () => {
-    render(<FinancialIndependenceCard {...baseProps} />);
+    renderWithApp(<FinancialIndependenceCard {...baseProps} />, ADMIN);
     expect(
       screen.getByText(FI_SPENDING_BASIS.todays_budget),
     ).toBeInTheDocument();
-    render(
+    renderWithApp(
       <FinancialIndependenceCard
         {...baseProps}
         fiSpending={{ ...baseProps.fiSpending, mode: "retirement_budget" }}
       />,
+      ADMIN,
     );
     expect(
       screen.getByText(FI_SPENDING_BASIS.retirement_budget),
@@ -191,11 +189,12 @@ describe("FinancialIndependenceCard smoke", () => {
   });
 
   it("says when the Retirement budget is chosen but the target covers Today's Budget", () => {
-    render(
+    renderWithApp(
       <FinancialIndependenceCard
         {...baseProps}
         fiSpending={{ ...baseProps.fiSpending, noProjection: true }}
       />,
+      ADMIN,
     );
     expect(
       screen.getByText(FI_SPENDING_BASIS.todays_budget),
@@ -216,7 +215,7 @@ describe("FinancialIndependenceCard smoke", () => {
         }}
       />
     );
-    const { rerender } = render(card);
+    const { unmount } = renderWithApp(card, ADMIN);
     expect(
       screen.getByText(/for it\. Pick one on Profiles → Retirement\.$/),
     ).toBeInTheDocument();
@@ -225,9 +224,8 @@ describe("FinancialIndependenceCard smoke", () => {
     ).toBeInTheDocument();
 
     // A member can save none of these, so each note names an admin.
-    role = "viewer";
-    rerender(<div>{card}</div>);
-    role = "admin";
+    unmount();
+    renderWithApp(card, { role: "viewer" });
     expect(
       screen.getByText(/An admin can pick one on Profiles → Retirement\.$/),
     ).toBeInTheDocument();
@@ -246,7 +244,7 @@ describe("FinancialIndependenceCard smoke", () => {
       isScenario: false,
       fi: null,
     };
-    render(<FinancialIndependenceCard {...baseProps} />);
+    renderWithApp(<FinancialIndependenceCard {...baseProps} />, ADMIN);
     expect(screen.getByText("Set up retirement")).toBeInTheDocument();
   });
 
@@ -257,7 +255,7 @@ describe("FinancialIndependenceCard smoke", () => {
       isScenario: false,
       fi: null,
     };
-    render(<FinancialIndependenceCard {...baseProps} />);
+    renderWithApp(<FinancialIndependenceCard {...baseProps} />, ADMIN);
     expect(
       screen.getByText("Not reached in the projection"),
     ).toBeInTheDocument();
@@ -270,7 +268,7 @@ describe("FinancialIndependenceCard smoke", () => {
       isScenario: false,
       fi: { year: 2045, age: 55 },
     };
-    render(<FinancialIndependenceCard {...baseProps} />);
+    renderWithApp(<FinancialIndependenceCard {...baseProps} />, ADMIN);
     expect(screen.getByText("2045")).toBeInTheDocument();
     expect(screen.getByText("From your projection")).toBeInTheDocument();
   });
@@ -282,12 +280,18 @@ describe("FinancialIndependenceCard smoke", () => {
       isScenario: false,
       fi: null,
     };
-    render(<FinancialIndependenceCard {...baseProps} fiProgress={1.1} />);
+    renderWithApp(
+      <FinancialIndependenceCard {...baseProps} fiProgress={1.1} />,
+      ADMIN,
+    );
     expect(screen.getByText("Reached")).toBeInTheDocument();
   });
 
   it("names the FI rate and where to set it when it is the default", () => {
-    render(<FinancialIndependenceCard {...baseProps} fiRateIsDefault />);
+    renderWithApp(
+      <FinancialIndependenceCard {...baseProps} fiRateIsDefault />,
+      ADMIN,
+    );
     expect(screen.getByText(/^FI rate/)).toBeInTheDocument();
     expect(
       screen.getByText("FI target (spending ÷ FI rate)"),
@@ -300,7 +304,7 @@ describe("FinancialIndependenceCard smoke", () => {
   });
 
   it("has no expense scenario picker (the FI target reads the active budget column)", () => {
-    render(<FinancialIndependenceCard {...baseProps} />);
+    renderWithApp(<FinancialIndependenceCard {...baseProps} />, ADMIN);
     expect(screen.queryByText(/Expense Scenario/)).toBeNull();
   });
 });
