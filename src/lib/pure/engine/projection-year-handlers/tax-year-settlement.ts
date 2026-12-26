@@ -7,16 +7,17 @@ import { reinvestRmdExcess, trackDepletions } from "../balance-deduction";
 import { floorParts } from "../category-slices";
 import { performRothConversion } from "../roth-conversion";
 import { conversionRate, type RmdSmoothingTerms } from "../conversion-room";
-import { rmdOwnerOf } from "../rmd-enforcement";
 import { computeRmdSmoothingTargets } from "../rmd-smoothing";
 import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
-import { isRetirementTraditional, perOwnerRmds } from "./helpers";
+import { perOwnerRmds } from "./helpers";
+import { traditionalByOwner } from "../individual-accounts/conversion";
 import { irmaaOutsideNeed } from "./irmaa-charge";
 import { laterNeedOf } from "./later-need";
 import { irmaaCapTerms } from "./whole-tax-year";
 import type { ConversionTaxTerms } from "../conversion-tax";
+import type { OwnerWeights } from "../individual-accounts/owner-parts";
 import { refreshViews } from "./settle";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { yearDrawNeed } from "./expense-need";
@@ -135,7 +136,7 @@ export function yearRothConversion(
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
   flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "priced" | "parts">,
-  onTop: ConversionTaxTerms,
+  onTop: ConversionTaxTerms & { payers: OwnerWeights },
 ) {
   const { rmdStartAgeByPerson, indAccounts, indKey, input } = ctx;
   const { filingStatus } = input;
@@ -146,6 +147,15 @@ export function yearRothConversion(
     indBalance,
     indKey,
   );
+  const parts = {
+    accounts: indAccounts,
+    balances: indBalance,
+    keyOf: indKey,
+    basis: brokBasis,
+    rothBasis: state.indBasis,
+    year,
+    payers: onTop.payers,
+  };
   const { totalTraditionalWithdrawal } = flow.rmd;
   const { targetWithdrawal, pay } = flow.need.recurring;
   const { resolvedConversionTarget } = flow.route;
@@ -154,25 +164,14 @@ export function yearRothConversion(
   // RMD-aware conversion smoothing (rmd-smoothing.ts): per owner, so tracked accounts only.
   let rmdSmoothing: RmdSmoothingTerms | undefined;
   if (config.rmdSmoothingEnabled && perOwnerRmds(ctx) && share > 0) {
+    const byOwner = traditionalByOwner(parts, ctx.primaryPersonId);
     const smoothingPeople = Array.from(rmdStartAgeByPerson.entries()).map(
-      ([personId, { startAge, birthYear }]) => {
-        const personTraditionalBalance = indAccounts
-          .filter(
-            (ia) =>
-              rmdOwnerOf(ia, ctx.primaryPersonId) === personId &&
-              isRetirementTraditional(ia),
-          )
-          .reduce(
-            (s, ia) => s + Math.max(0, indBalance.get(indKey(ia)) ?? 0),
-            0,
-          );
-        return {
-          personId,
-          currentAge: ageInYear(birthYear, year),
-          rmdStartAge: startAge,
-          personTraditionalBalance,
-        };
-      },
+      ([personId, { startAge, birthYear }]) => ({
+        personId,
+        currentAge: ageInYear(birthYear, year),
+        rmdStartAge: startAge,
+        personTraditionalBalance: byOwner.get(personId) ?? 0,
+      }),
     );
     // A year's draw, not spending (Social Security covers part of spending), part year's ÷ share.
     const need = yearlyRate(targetWithdrawal, share);
@@ -214,14 +213,7 @@ export function yearRothConversion(
     accountBalance,
     // Portfolio-parented money stays out of the conversion and its tax.
     nonRetirement,
-    parts: {
-      accounts: indAccounts,
-      balances: indBalance,
-      keyOf: indKey,
-      basis: brokBasis,
-      rothBasis: state.indBasis,
-      year,
-    },
+    parts,
     rmdSmoothing,
     taxTerms: onTop,
   });
