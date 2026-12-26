@@ -1,20 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
 import { SimulationSettings } from "@/components/retirement-projection/projection-card/simulation-settings";
 import type { ProjectionState } from "@/components/retirement-projection/projection-table-types";
+import { renderWithApp, type AppUser } from "../../helpers/render-with-app";
 
-const user = vi.hoisted(() => ({
-  current: { permissions: [] as string[], role: "viewer" },
-}));
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({
-    id: "u",
-    name: "Robin",
-    email: "r@example.test",
-    ...user.current,
-  }),
-}));
+let user: AppUser = { role: "viewer" };
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
 const mutate = vi.fn();
@@ -31,13 +21,13 @@ function renderWith(runSettings: Partial<ProjectionState["runSettings"]> = {}) {
   };
   // eslint-disable-next-line no-restricted-syntax -- the control reads only these fields of the page's state
   const state = fields as unknown as ProjectionState;
-  return render(<SimulationSettings state={state} />);
+  return renderWithApp(<SimulationSettings state={state} />, user);
 }
 
 describe("SimulationSettings: Trials and Tax Mode, saved for the household", () => {
   beforeEach(() => {
     mutate.mockReset();
-    user.current = { permissions: ["scenario"], role: "viewer" };
+    user = { role: "viewer", permissions: ["scenario"] };
   });
 
   it("shows the saved pair and saves a pick, one field at a time", () => {
@@ -51,7 +41,7 @@ describe("SimulationSettings: Trials and Tax Mode, saved for the household", () 
   });
 
   it("a viewer without the Plan permission sees the values read-only", () => {
-    user.current = { permissions: [], role: "viewer" };
+    user = { role: "viewer" };
     renderWith();
     const trials = screen.getByLabelText("Trials");
     expect(trials).toBeDisabled();

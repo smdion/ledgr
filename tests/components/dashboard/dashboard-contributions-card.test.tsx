@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { vi } from "vitest";
+import { renderWithApp } from "../../helpers/render-with-app";
 import {
   holdMutation,
   resetTrpcMock,
@@ -25,11 +26,6 @@ vi.mock("@/lib/context/scenario-context", () => ({
   useScenario: () => ({ viewMode: shownView.mode, isInScenario: false }),
 }));
 const shownView = vi.hoisted(() => ({ mode: "projected" }));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "viewer", name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-  hasPermission: () => true,
-}));
 vi.mock("@/lib/hooks/use-persisted-setting", () => ({
   usePersistedSetting: (_key: string, defaultValue: unknown) => [
     defaultValue,
@@ -189,7 +185,7 @@ beforeEach(() => {
 describe("ContributionsCard smoke", () => {
   it("renders a loading card while the query is pending", () => {
     contribQueryIs({ data: undefined, isLoading: true, error: null });
-    render(<ContributionsCard />);
+    renderWithApp(<ContributionsCard />, { role: "viewer" });
     expect(screen.getByText("Contributions")).toBeInTheDocument();
   });
 
@@ -199,7 +195,7 @@ describe("ContributionsCard smoke", () => {
       isLoading: false,
       error: new Error("x"),
     });
-    render(<ContributionsCard />);
+    renderWithApp(<ContributionsCard />, { role: "viewer" });
     expect(
       screen.getByText("Couldn't load Contributions. Try again."),
     ).toBeInTheDocument();
@@ -208,7 +204,7 @@ describe("ContributionsCard smoke", () => {
 
   it("renders per-person account types with funding bars and household totals", () => {
     contribQueryIs({ data: mockData, isLoading: false, error: null });
-    render(<ContributionsCard />);
+    renderWithApp(<ContributionsCard />, { role: "viewer" });
     expect(screen.getByText("Alice")).toBeInTheDocument();
     expect(screen.getByText("401(k)")).toBeInTheDocument();
     expect(screen.getByText("ESPP")).toBeInTheDocument();
@@ -226,7 +222,7 @@ describe("ContributionsCard smoke", () => {
         total: { saved: 9000, unposted: 500, status: "on_pace" },
       },
     });
-    render(<ContributionsCard />);
+    renderWithApp(<ContributionsCard />, { role: "viewer" });
     expect(screen.getAllByText("On pace").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/Saved so far this year/)).toBeInTheDocument();
     expect(screen.getByText(/on its way/)).toBeInTheDocument();
@@ -252,7 +248,7 @@ describe("ContributionsCard smoke", () => {
       isLoading: false,
       error: null,
     });
-    render(<ContributionsCard />);
+    renderWithApp(<ContributionsCard />, { role: "viewer" });
     expect(screen.getByText("Joint")).toBeInTheDocument();
     expect(screen.getByText("Joint Brokerage")).toBeInTheDocument();
   });
@@ -276,7 +272,7 @@ describe("ContributionsCard smoke", () => {
       error: null,
     });
     shownView.mode = "ytd";
-    render(<ContributionsCard />);
+    renderWithApp(<ContributionsCard />, { role: "viewer" });
     shownView.mode = "projected";
     expect(screen.getByText(/Joint Match$/)).toHaveTextContent(
       "+$150.00 Joint Match",
@@ -312,7 +308,7 @@ describe("ContributionsCard smoke", () => {
       error: null,
     });
     shownView.mode = mode;
-    render(<ContributionsCard />);
+    renderWithApp(<ContributionsCard />, { role: "viewer" });
     shownView.mode = "projected";
     const shown = screen.queryAllByText(/^(Traditional|Roth): \$/);
     expect(shown.map((line) => line.textContent)).toEqual(lines);
@@ -334,7 +330,7 @@ describe("ContributionsCard smoke", () => {
       isLoading: false,
       error: null,
     });
-    render(<ContributionsCard />);
+    renderWithApp(<ContributionsCard />, { role: "viewer" });
     expect(screen.getByText("Over")).toBeInTheDocument();
   });
 });

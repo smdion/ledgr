@@ -5,13 +5,10 @@
  * account's move across it.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
+import { renderWithApp } from "../../helpers/render-with-app";
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin", permissions: [] }),
-  hasPermission: () => true,
-}));
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
 }));
@@ -63,7 +60,9 @@ describe("LinkedBalanceCard load", () => {
       setQuery("simplefin.getStatus", { credentials: "ok" });
       setQuery(path, undefined);
       setQueryState(path, { error: new Error("x") });
-      const { unmount } = render(<LinkedBalanceCard />);
+      const { unmount } = renderWithApp(<LinkedBalanceCard />, {
+        role: "admin",
+      });
       expect(screen.getByRole("alert")).toHaveTextContent(
         "Couldn't load Current Balances. Try again.",
       );
@@ -100,10 +99,11 @@ describe("LinkedBalanceCard since the snapshot", () => {
       closeReports: [],
       unpricedMoves: [],
     });
-    render(
+    renderWithApp(
       <TooltipProvider>
         <LinkedBalanceCard />
       </TooltipProvider>,
+      { role: "admin" },
     );
     expect(screen.getByText("−$48.92")).toHaveClass("text-red-600");
     expect(screen.getByText(/since your Nov 1 snapshot/)).toBeInTheDocument();
@@ -148,10 +148,11 @@ describe("LinkedBalanceCard daily change notes", () => {
         },
       ],
     });
-    render(
+    renderWithApp(
       <TooltipProvider>
         <LinkedBalanceCard />
       </TooltipProvider>,
+      { role: "admin" },
     );
     expect(
       screen.getByText("Fidelity change not in yet · no Voya report Nov 2–4"),
@@ -234,10 +235,11 @@ describe("LinkedBalanceCard daily change notes", () => {
         },
       ],
     });
-    render(
+    renderWithApp(
       <TooltipProvider>
         <LinkedBalanceCard />
       </TooltipProvider>,
+      { role: "admin" },
     );
     // The balance change is on hover only: no second line.
     expect(screen.queryByText(/market and deposits not split/)).toBeNull();
@@ -311,10 +313,11 @@ describe("LinkedBalanceCard daily change notes", () => {
         },
       ],
     });
-    render(
+    renderWithApp(
       <TooltipProvider>
         <LinkedBalanceCard />
       </TooltipProvider>,
+      { role: "admin" },
     );
     const line = screen.getByText(
       "Not in daily changes (no holdings): Sam HSA (Voya) and Joint IRA (Vanguard)",
@@ -347,10 +350,11 @@ describe("LinkedBalanceCard daily change notes", () => {
       closeReports: [],
       unpricedMoves: [],
     });
-    render(
+    renderWithApp(
       <TooltipProvider>
         <LinkedBalanceCard />
       </TooltipProvider>,
+      { role: "admin" },
     );
     expect(
       screen.getByText(
