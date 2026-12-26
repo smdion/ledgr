@@ -5,15 +5,22 @@ vi.mock("@/lib/db/dialect", () => ({
   isPostgres: vi.fn(() => false),
 }));
 
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
+import {
+  SQLiteSyncDialect,
+  integer,
+  sqliteTable,
+} from "drizzle-orm/sqlite-core";
 import { openTestSqlite } from "../helpers/db-harness";
 import { isPostgres } from "@/lib/db/dialect";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { decimalText } from "@/lib/db/sqlite-decimal";
 import {
   countRows,
   excluded,
+  moneySum,
   tableExistsSQL,
   listTablesSQL,
   validateColumns,
@@ -97,6 +104,70 @@ describe("excluded", () => {
     expect(new SQLiteSyncDialect().sqlToQuery(excluded(column)).sql).toBe(
       expected,
     );
+  });
+});
+
+describe("moneySum", () => {
+  // RULES § Product standards: a database sum of a money column is exact to
+  // the cent, though SQLite's sum() reads decimal text as floats.
+  const moneyRows = sqliteTable("money_sum_rows", {
+    group: integer("group_id").notNull(),
+    amount: decimalText("amount").notNull(),
+  });
+  const ROWS: [number, string][] = [
+    [1, "0.1"],
+    [1, "0.2"],
+    [2, "-0.1"],
+    [2, "-0.2"],
+    [3, "1500000.10"],
+    [3, "2500000.20"],
+    [4, "0.29"],
+    [4, "0.58"],
+  ];
+
+  function seeded() {
+    mockedIsPostgres.mockReturnValue(false);
+    const sqlite = openTestSqlite();
+    sqlite.exec(
+      "CREATE TABLE money_sum_rows (group_id integer NOT NULL, amount text NOT NULL)",
+    );
+    const db = drizzle(sqlite);
+    db.insert(moneyRows)
+      .values(ROWS.map(([group, amount]) => ({ group, amount })))
+      .run();
+    return db;
+  }
+
+  it("sums whole cents exactly on SQLite, negatives included, where sum() misses", () => {
+    const db = seeded();
+    const totals = (total: ReturnType<typeof moneySum>) =>
+      db
+        .select({ group: moneyRows.group, total })
+        .from(moneyRows)
+        .groupBy(moneyRows.group)
+        .orderBy(moneyRows.group)
+        .all()
+        .map((r) => [r.group, Number(r.total)]);
+    expect(totals(moneySum(moneyRows.amount))).toEqual([
+      [1, 0.3],
+      [2, -0.3],
+      [3, 4_000_000.3],
+      [4, 0.87],
+    ]);
+    // The control: a plain sum() of the same text misses the cents.
+    expect(totals(sql<number>`sum(${moneyRows.amount})`)[0]).toEqual([
+      1, 0.30000000000000004,
+    ]);
+  });
+
+  it("is null with no rows, never $0", () => {
+    const db = seeded();
+    const [row] = db
+      .select({ total: moneySum(moneyRows.amount) })
+      .from(moneyRows)
+      .where(eq(moneyRows.group, 99))
+      .all();
+    expect(row!.total).toBeNull();
   });
 });
 

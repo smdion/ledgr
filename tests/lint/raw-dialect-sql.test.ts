@@ -9,6 +9,8 @@
  *   B. SQL only one dialect understands (`PRAGMA`, `pg_…`, a `::type`
  *      cast, `jsonb`, `ILIKE`, `strftime`, `json_extract`) sits only in a
  *      file that branches on the dialect (`isPostgres()`).
+ *   C. A database sum goes through `moneySum` (SQLite's `sum()` reads
+ *      decimal text as floats), so no other file writes `sum(` in SQL.
  *
  * The database layer itself is exempt: `compat.ts`, the per-dialect schema
  * folders (`lib/db/pg/`, `lib/db/sqlite/`) and the migrator
@@ -37,8 +39,13 @@ const RUNS_RAW_SQL: Record<string, string> = {
 const RUNS_RAW = /\.execute\(|\.(?:all|run|get)\(\s*sql[`.]/;
 const ONE_DIALECT =
   /\bPRAGMA\b|\bpg_[a-z_]+|::[a-z][a-z0-9_]*\b|\bjsonb\b|\bILIKE\b|\bstrftime\(|\bjson_extract\(/;
-/** An `sql` template or `sql.raw(…)` string, up to its closing backtick. */
-const SQL_TEXT = /\bsql(?:\.raw\()?`([^`]*)`/g;
+/** An `sql` template (typed `sql<T>` too), or a `sql.raw(…)` string in any quotes. */
+const SQL_TEXT =
+  /\bsql(?:<[^`]*?>)?(?:`([^`]*)`|\.raw\(\s*(?:`([^`]*)`|"([^"]*)"|'([^']*)'))/g;
+
+/** The SQL text of every `sql` template and `sql.raw(…)` string in `body`. */
+const sqlTexts = (body: string) =>
+  [...body.matchAll(SQL_TEXT)].map((m) => m[1] ?? m[2] ?? m[3] ?? m[4] ?? "");
 
 function* sources(dir: string): Generator<string> {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -81,9 +88,7 @@ describe("raw SQL goes through lib/db/compat.ts", () => {
     const unbranched = files()
       .filter(({ rel, text }) => {
         const body = code(text);
-        const oneDialect = [...body.matchAll(SQL_TEXT)].some((m) =>
-          ONE_DIALECT.test(m[1]!),
-        );
+        const oneDialect = sqlTexts(body).some((t) => ONE_DIALECT.test(t));
         return (
           oneDialect && !/\bisPostgres\(/.test(body) && !(rel in RUNS_RAW_SQL)
         );
@@ -91,4 +96,43 @@ describe("raw SQL goes through lib/db/compat.ts", () => {
       .map(({ rel }) => rel);
     expect(unbranched).toEqual([]);
   });
+
+  it("C. a database sum goes through moneySum: no sum( in SQL text, no sum helper from drizzle-orm", () => {
+    const summing = files()
+      .filter(({ text }) => sumsInSql(code(text)))
+      .map(({ rel }) => rel);
+    expect(summing, "sum a money column with moneySum").toEqual([]);
+  });
+
+  it("C's finder catches a planted sum and passes moneySum's callers", () => {
+    expect(sumsInSql("const q = sql`sum(${t.amount})`;")).toBe(true);
+    expect(sumsInSql("db.select({ n: sql<number>`SUM( amount )` })")).toBe(
+      true,
+    );
+    expect(sumsInSql("sql<Record<string, number>>`sum(x)`")).toBe(true);
+    expect(sumsInSql('sql.raw("SELECT sum(amount) FROM t")')).toBe(true);
+    expect(sumsInSql("sql.raw('SELECT SUM(amount) FROM t')")).toBe(true);
+    expect(sumsInSql('import { eq, sum } from "drizzle-orm";')).toBe(true);
+    expect(sumsInSql('import { sumDistinct } from "drizzle-orm";')).toBe(true);
+    expect(sumsInSql('import * as orm from "drizzle-orm"; orm.sum(x);')).toBe(
+      true,
+    );
+    expect(sumsInSql("total: moneySum(schema.portfolioAccounts.amount)")).toBe(
+      false,
+    );
+    expect(sumsInSql("const total = sum(values);")).toBe(false);
+  });
 });
+
+/** A `sum(` in SQL text, or drizzle-orm's `sum`/`sumDistinct` imported by name or
+ *  called through a namespace import. */
+function sumsInSql(body: string): boolean {
+  const inSql = sqlTexts(body).some((t) => /\bsum\s*\(/i.test(t));
+  const imported = [
+    ...body.matchAll(/import\s*\{([^}]*)\}\s*from\s*["']drizzle-orm["']/g),
+  ].some((m) => /\bsum(?:Distinct)?\b/.test(m[1]!));
+  const namespace = [
+    ...body.matchAll(/import\s*\*\s*as\s+(\w+)\s+from\s*["']drizzle-orm["']/g),
+  ].some((m) => new RegExp(`\\b${m[1]}\\.sum(?:Distinct)?\\(`).test(body));
+  return inSql || imported || namespace;
+}

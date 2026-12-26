@@ -1435,7 +1435,7 @@
         "computes": "Coast FIRE age, fixed returns",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "1 test case worked out by hand passes.",
+        "tests": "3 test cases worked out by hand pass.",
         "gaps": "Shown for the primary person only"
       },
       {
@@ -3479,7 +3479,7 @@
       "text": [
         "- 162 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 86 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 493 pass and 11 are known to fail today."
+        "- 86 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 495 pass and 11 are known to fail today."
       ]
     },
     {
