@@ -5,7 +5,6 @@
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -14,6 +13,7 @@ import {
   statedCounts,
 } from "../../scripts/check-rerecord-count";
 import { measure, measureFiles } from "../../scripts/baseline-diff";
+import { initGitRepo } from "../helpers/git-repo";
 
 const RERECORD = "Baseline-rerecord: tests/baseline/** —";
 /** A figure commit's message: its count line, if any, and its item. */
@@ -100,10 +100,7 @@ describe("checkRange", () => {
   let base: string;
 
   beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-rerecord-count-"));
-    git("init", "-q", "-b", "main");
-    git("config", "user.email", "t@example.invalid");
-    git("config", "user.name", "Test");
+    dir = initGitRepo("ledgr-rerecord-count-");
     write("tests/baseline/__sync__/finalize/h1.json", '{"total":100}');
     write(SCREEN, "Take-Home Pay\n$4,635.16\n");
     base = commit("chore: base");
