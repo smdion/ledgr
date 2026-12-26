@@ -81,7 +81,7 @@ export function PerformanceWarnings({
     <>
       {/* Roth conversion basis entered on a later year but not its own */}
       {basisGaps.length > 0 && (
-        <div className="mb-3 rounded-md border border-amber-400/60 bg-amber-50/40 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
+        <Callout tone="warn" className="mb-3">
           {basisGaps.map((g) => (
             <p key={`${g.performanceAccountId}-${g.ownerPersonId}-${g.year}`}>
               {basisGapLabel(g)}: {g.year} conversion basis is{" "}
@@ -91,12 +91,12 @@ export function PerformanceWarnings({
               columns and fix their line on the {g.year} row.
             </p>
           ))}
-        </div>
+        </Callout>
       )}
 
       {/* Brokerages with money and no cost basis entered */}
       {missingCostBasis.length > 0 && (
-        <div className="mb-3 rounded-md border border-amber-400/60 bg-amber-50/40 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
+        <Callout tone="warn" className="mb-3">
           {missingCostBasis.map(({ account, balance }) => (
             <p key={account.id}>
               {accountDisplayName(account)} holds {formatCurrency(balance)} with
@@ -105,7 +105,7 @@ export function PerformanceWarnings({
               paid on its {currentYear} row.
             </p>
           ))}
-        </div>
+        </Callout>
       )}
 
       {/* Ending balance consistency warning */}
