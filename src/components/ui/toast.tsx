@@ -7,6 +7,7 @@ import {
 } from "@/lib/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { STATUS_COLORS } from "@/lib/utils/colors";
+import { maskAmountsInText } from "@/lib/utils/format";
 
 const variantStyles: Record<ToastVariant, string> = {
   success: `${STATUS_COLORS.green.bg} ${STATUS_COLORS.green.border} ${STATUS_COLORS.green.text}`,
@@ -81,7 +82,7 @@ function ToastItem({
       } ${variantStyles[variant]}`}
     >
       <ToastIcon variant={variant} />
-      <span className="flex-1">{message}</span>
+      <span className="flex-1">{maskAmountsInText(message)}</span>
       {action && (
         <button
           type="button"

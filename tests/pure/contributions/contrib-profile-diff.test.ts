@@ -69,14 +69,14 @@ describe("diffContributionProfileSwap", () => {
       account({ live: { contributionValue: "10", isActive: true } }),
     ]);
     expect(lines).toEqual([
-      "Alex 401k: excluded → using account's own value (currently 10)",
+      "Alex 401k: excluded → using account's own value (currently 10%)",
     ]);
   });
 
   it("multiple affected accounts produce multiple lines in stable order", () => {
     const outgoing = {
       "1": { contributionValue: "14", contributionMethod: "percent_of_salary" },
-      "2": { contributionValue: "500" },
+      "2": { contributionValue: "500", contributionMethod: "fixed_annual" },
     };
     const lines = diffContributionProfileSwap(outgoing, {}, [
       account({
@@ -90,12 +90,12 @@ describe("diffContributionProfileSwap", () => {
       account({
         id: 2,
         accountName: "Alex IRA",
-        live: { contributionValue: "0" },
+        live: { contributionValue: "0", contributionMethod: "fixed_annual" },
       }),
     ]);
     expect(lines).toEqual([
       "Alex 401k: 14% → using account's own value (currently 0%)",
-      "Alex IRA: 500 → using account's own value (currently 0)",
+      "Alex IRA: $500.00 → using account's own value (currently $0.00)",
     ]);
   });
 
@@ -144,7 +144,7 @@ describe("diffContributionProfileSwap — Roth IRA route", () => {
         { "1": value },
         [account({ accountName: "Alex Roth IRA" })],
       ),
-    ).toEqual(["Alex Roth IRA: 625 via backdoor → 625"]);
+    ).toEqual(["Alex Roth IRA: $625.00 via backdoor → $625.00"]);
     expect(
       diffContributionProfileSwap(
         { "1": { ...value, rothRoute: "direct" } },

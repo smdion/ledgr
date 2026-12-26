@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
+import { setPrivacyMode } from "@/lib/utils/privacy-mode";
 import { renderWithApp } from "../helpers/render-with-app";
 import { ContributionSnapshot } from "@/components/contributions/contribution-snapshot";
 import {
@@ -177,6 +178,18 @@ describe("ContributionSnapshot", () => {
     renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(screen.getByText("Over limit")).toBeInTheDocument();
     expect(screen.getByText(msg)).toBeInTheDocument();
+    cleanup();
+    setPrivacyMode(true);
+    try {
+      renderWithApp(<ContributionSnapshot />, VIEWER);
+      expect(
+        screen.getByText(
+          /over the IRS limit — set it to at most 20.41% of pay/,
+        ),
+      ).not.toHaveTextContent("11,500");
+    } finally {
+      setPrivacyMode(false);
+    }
   });
 
   it("names Family beside an HSA whose limit is sized at Family, a catch-up included", () => {

@@ -4,6 +4,7 @@
  */
 
 import { takesFromBonusCheck } from "@/lib/pure/paycheck/bonus";
+import { formatUsd } from "@/lib/utils/currency";
 
 type ContributionFieldSet = {
   contributionValue?: string | number | null;
@@ -68,10 +69,13 @@ function fieldsDiffer(
 
 function formatValue(fields: ContributionFieldSet, isPayroll: boolean): string {
   if (fields.isActive === false) return "excluded";
-  const isPercent = fields.contributionMethod === "percent_of_salary";
+  // An entry with no method reads as a percent, as the contribution figures read it.
+  const isPercent =
+    (fields.contributionMethod ?? "percent_of_salary") === "percent_of_salary";
   const value = fields.contributionValue;
   if (value == null) return "using account's own value";
-  const amount = `${isPercent ? `${value}%` : String(value)}${
+  // With its "$", so privacy mode finds and masks it in the line.
+  const amount = `${isPercent ? `${value}%` : formatUsd(Number(value))}${
     fields.rothRoute === "backdoor" ? " via backdoor" : ""
   }`;
   return takesFromBonusCheck({
