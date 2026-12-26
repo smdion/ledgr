@@ -8,10 +8,7 @@
 import "./setup-mocks";
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 import { eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
