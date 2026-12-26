@@ -12,20 +12,20 @@ import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
 import type { Dispatch, SetStateAction } from "react";
 
 export type WhatIfContributionsStepProps = {
-  canManagePaycheck: boolean;
   contributionMakeRealPendingId: number | null;
   contributionProfileName: string | null;
   contribTotals: { annual: number; match: number };
   deductionMakeRealPendingId: number | null;
-  handleMakeDeductionReal: (addition: DeductionAddition, jobId: number) => void;
+  /** Absent when the user can't save a deduction. */
+  handleMakeDeductionReal?: (a: DeductionAddition, jobId: number) => void;
   paycheckLoading: boolean;
   sandbox: ReturnType<typeof useSandboxState>;
-  setMakeRealAddition: Dispatch<SetStateAction<ContributionAddition | null>>;
+  /** Absent when the user can't save a contribution account. */
+  setMakeRealAddition?: Dispatch<SetStateAction<ContributionAddition | null>>;
   views: PaycheckPersonView[];
 };
 
 export function WhatIfContributionsStep({
-  canManagePaycheck,
   contributionMakeRealPendingId,
   contributionProfileName,
   contribTotals,
@@ -68,7 +68,6 @@ export function WhatIfContributionsStep({
           onAddAccount={sandbox.addContributionAddition}
           onUpdateAddition={sandbox.updateContributionAddition}
           onRemoveAddition={sandbox.removeContributionAddition}
-          canManagePaycheck={canManagePaycheck}
           onMakeReal={setMakeRealAddition}
           makeRealPendingId={contributionMakeRealPendingId}
         />
@@ -83,7 +82,6 @@ export function WhatIfContributionsStep({
           onAddDeduction={sandbox.addDeduction}
           onUpdateAddition={sandbox.updateDeductionAddition}
           onRemoveAddition={sandbox.removeDeductionAddition}
-          canManagePaycheck={canManagePaycheck}
           onMakeReal={handleMakeDeductionReal}
           makeRealPendingId={deductionMakeRealPendingId}
         />

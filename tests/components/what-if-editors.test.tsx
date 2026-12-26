@@ -82,7 +82,6 @@ function deductionsEditor(
     onAddDeduction: vi.fn(),
     onUpdateAddition: vi.fn(),
     onRemoveAddition: vi.fn(),
-    canManagePaycheck: true,
     onMakeReal: vi.fn(),
     makeRealPendingId: null,
     ...over,
@@ -103,7 +102,6 @@ function contributionsEditor(
     onAddAccount: vi.fn(),
     onUpdateAddition: vi.fn(),
     onRemoveAddition: vi.fn(),
-    canManagePaycheck: true,
     onMakeReal: vi.fn(),
     makeRealPendingId: null,
     ...over,
@@ -146,8 +144,8 @@ describe("What-If deductions editor", () => {
     expect(p.onRemoveAddition).toHaveBeenCalledWith(-1);
   });
 
-  it("make real: admins only, and shows it's saving", () => {
-    deductionsEditor({ canManagePaycheck: false });
+  it("make real: only when it can be saved, and shows it's saving", () => {
+    deductionsEditor({ onMakeReal: undefined });
     expect(screen.queryByText("Make real")).toBeNull();
     document.body.innerHTML = "";
     deductionsEditor({ makeRealPendingId: -1 });
@@ -167,7 +165,6 @@ describe("What-If deductions editor", () => {
         onAddDeduction={vi.fn()}
         onUpdateAddition={vi.fn()}
         onRemoveAddition={vi.fn()}
-        canManagePaycheck
         onMakeReal={vi.fn()}
         makeRealPendingId={null}
       />,
@@ -210,8 +207,8 @@ describe("What-If contribution accounts editor", () => {
     expect(p.onRemoveAddition).toHaveBeenCalledWith(-2);
   });
 
-  it("make real: admins only", () => {
-    contributionsEditor({ canManagePaycheck: false });
+  it("make real: only when it can be saved", () => {
+    contributionsEditor({ onMakeReal: undefined });
     expect(screen.queryByText("Make real")).toBeNull();
   });
 });

@@ -21,9 +21,9 @@ export const PERMISSION_SCOPES: Record<Permission, string> = {
   scenario:
     "Save, edit and delete Plans, and change glide paths, Simulation returns and Simulation assumptions. Applying a Plan needs only the permission for each profile it changes, and an admin for a Retirement Profile.",
   portfolio:
-    "Add and delete portfolio snapshots and accounts, and edit holdings and fund facts. Without it, Benchmarks, holding history, SimpleFIN detail and suggestions, and the Roth IRA card don't show.",
+    "Add and delete portfolio snapshots, add and edit an account's sub-accounts, and edit holdings and fund facts. Without it, Benchmarks, holding history, SimpleFIN detail and suggestions, and the Roth IRA card don't show.",
   performance:
-    "Edit Performance accounts and yearly entries, finalize a year, and set cost basis, Roth basis and separation dates.",
+    "Add, edit, close and delete accounts, edit yearly Performance entries, finalize a year, and set cost basis, Roth basis and separation dates.",
   budget:
     "Edit budget items, amounts, columns and Budget profiles. Link items to contributions, the mortgage or the budget app, and push or pull amounts with it.",
   savings:

@@ -6,7 +6,6 @@ import type { usePlanNamesUsing } from "@/lib/hooks/use-plans";
 import { planInUseMessage } from "@/lib/pure/household/plans";
 import { toast } from "@/lib/hooks/use-toast";
 import { useToday } from "@/lib/hooks/use-today";
-import { isAdmin, useUser } from "@/lib/context/user-context";
 import { ProfileBarAmount } from "@/components/profiles/profile-tab-layout";
 import {
   ProfileListRow,
@@ -27,13 +26,13 @@ import { ProfileInlineEditor } from "./profile-inline-editor";
 export function ProfileManagerTabs({
   viewMode,
   setViewMode,
-  setAddingAccount,
+  onAddAccount,
 }: {
   viewMode: "profiles" | "compare";
   setViewMode: Dispatch<SetStateAction<"profiles" | "compare">>;
-  setAddingAccount: Dispatch<SetStateAction<boolean>>;
+  /** Absent for a non-admin: adding an account is admin-only. */
+  onAddAccount?: () => void;
 }) {
-  const canAddAccount = isAdmin(useUser());
   return (
     <div className="mb-4 flex items-center justify-between border-b">
       <Tabs
@@ -45,8 +44,8 @@ export function ProfileManagerTabs({
           { value: "compare", label: "Compare" },
         ]}
       />
-      {canAddAccount && (
-        <TextAction tone="link" onClick={() => setAddingAccount(true)}>
+      {onAddAccount && (
+        <TextAction tone="link" onClick={onAddAccount}>
           + Add Account
         </TextAction>
       )}
