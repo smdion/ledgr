@@ -238,7 +238,7 @@ export function makeTrinityInput(
 }
 
 /**
- * Standard test fixture matching engine-snapshot.test.ts defaults.
+ * Standard test fixture matching engine-snapshot-helpers.ts defaults.
  * Age 35, retire 65, end 90, $150k salary, $72k expenses.
  */
 export function makeStandardInput(

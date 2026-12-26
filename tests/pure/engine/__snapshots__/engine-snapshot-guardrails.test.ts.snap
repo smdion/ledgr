@@ -1,0 +1,331 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`engine snapshot parity > fixture 32: Guyton-Klinger — upper guardrail triggers spending increase 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "brokerage",
+      "depletionAge": 72,
+      "depletionYear": 2031,
+      "subType": undefined,
+    },
+  ],
+  "finalYear": {
+    "age": 95,
+    "allAccountsBalance": 9866158.19,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 66,
+    "allAccountsBalance": 1274088.81,
+    "projectedExpenses": 50000,
+    "totalWithdrawal": 53191.49,
+  },
+  "sustainableWithdrawal": 63829.79,
+  "totalYears": 30,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 1274088.81,
+    "phase": "decumulation",
+    "projectedExpenses": 50000,
+    "totalWithdrawal": 53191.49,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 33: Guyton-Klinger — lower guardrail triggers spending decrease 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "brokerage",
+      "depletionAge": 67,
+      "depletionYear": 2026,
+      "subType": undefined,
+    },
+    {
+      "category": "401k",
+      "depletionAge": 77,
+      "depletionYear": 2036,
+      "subType": "traditional",
+    },
+    {
+      "category": "401k",
+      "depletionAge": 79,
+      "depletionYear": 2038,
+      "subType": "roth",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 83,
+      "depletionYear": 2042,
+      "subType": "traditional",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 84,
+      "depletionYear": 2043,
+      "subType": "roth",
+    },
+    {
+      "category": "hsa",
+      "depletionAge": 84,
+      "depletionYear": 2043,
+      "subType": undefined,
+    },
+  ],
+  "finalYear": {
+    "age": 95,
+    "allAccountsBalance": 0,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": 84,
+  "retirementDepletionYear": 2043,
+  "retirementYear": {
+    "age": 66,
+    "allAccountsBalance": 659878.09,
+    "projectedExpenses": 66666.67,
+    "totalWithdrawal": 70921.99,
+  },
+  "sustainableWithdrawal": 85106.39,
+  "totalYears": 30,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 659878.09,
+    "phase": "decumulation",
+    "projectedExpenses": 66666.67,
+    "totalWithdrawal": 70921.99,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 34: Guyton-Klinger — a 1% return below inflation is no loss year, so no raise is skipped 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "brokerage",
+      "depletionAge": 70,
+      "depletionYear": 2028,
+      "subType": undefined,
+    },
+    {
+      "category": "401k",
+      "depletionAge": 82,
+      "depletionYear": 2040,
+      "subType": "traditional",
+    },
+    {
+      "category": "401k",
+      "depletionAge": 86,
+      "depletionYear": 2044,
+      "subType": "roth",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 87,
+      "depletionYear": 2045,
+      "subType": "traditional",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 89,
+      "depletionYear": 2047,
+      "subType": "roth",
+    },
+    {
+      "category": "hsa",
+      "depletionAge": 90,
+      "depletionYear": 2048,
+      "subType": undefined,
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 0,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": 90,
+  "retirementDepletionYear": 2048,
+  "retirementYear": {
+    "age": 67,
+    "allAccountsBalance": 682917.9,
+    "projectedExpenses": 45833.33,
+    "totalWithdrawal": 22721.41,
+  },
+  "sustainableWithdrawal": 27265.69,
+  "totalYears": 24,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 682917.9,
+    "phase": "decumulation",
+    "projectedExpenses": 45833.33,
+    "totalWithdrawal": 22721.41,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 35: Guardrails with a typed budget year in 2028, at a flat 3% with no loss year (recorded figures only) 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "brokerage",
+      "depletionAge": 70,
+      "depletionYear": 2027,
+      "subType": undefined,
+    },
+    {
+      "category": "401k",
+      "depletionAge": 79,
+      "depletionYear": 2036,
+      "subType": "traditional",
+    },
+    {
+      "category": "401k",
+      "depletionAge": 83,
+      "depletionYear": 2040,
+      "subType": "roth",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 85,
+      "depletionYear": 2042,
+      "subType": "traditional",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 87,
+      "depletionYear": 2044,
+      "subType": "roth",
+    },
+    {
+      "category": "hsa",
+      "depletionAge": 88,
+      "depletionYear": 2045,
+      "subType": undefined,
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 0,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": 88,
+  "retirementDepletionYear": 2045,
+  "retirementYear": {
+    "age": 68,
+    "allAccountsBalance": 582025.08,
+    "projectedExpenses": 50000,
+    "totalWithdrawal": 27136.42,
+  },
+  "sustainableWithdrawal": 32563.7,
+  "totalYears": 23,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 582025.08,
+    "phase": "decumulation",
+    "projectedExpenses": 50000,
+    "totalWithdrawal": 27136.42,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 56: an RMD above Guardrails spending leaves the spending as it was, from $2M at 75 (key: strategies/GK-RMD) 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 95,
+    "allAccountsBalance": 6136256.18,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 75,
+    "allAccountsBalance": 2197527.76,
+    "projectedExpenses": 33333.33,
+    "totalWithdrawal": 81300.81,
+  },
+  "sustainableWithdrawal": 21210.53,
+  "totalYears": 21,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 2197527.76,
+    "phase": "decumulation",
+    "projectedExpenses": 33333.33,
+    "totalWithdrawal": 81300.81,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 57: an RMD above Guardrails spending leaves the spending as it was, from $1.5M at 76 (key: strategies/GK-RMD) 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 95,
+    "allAccountsBalance": 2873482.09,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 76,
+    "allAccountsBalance": 1616242.74,
+    "projectedExpenses": 29166.67,
+    "totalWithdrawal": 63291.14,
+  },
+  "sustainableWithdrawal": 18814.1,
+  "totalYears": 20,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 1616242.74,
+    "phase": "decumulation",
+    "projectedExpenses": 29166.67,
+    "totalWithdrawal": 63291.14,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 71: a Guyton-Klinger year 1 starts from the stated budget, inflated to the retirement year 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 75,
+    "allAccountsBalance": 4081175.59,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 2832408.22,
+    "projectedExpenses": 96169.7,
+    "totalWithdrawal": 126539.07,
+  },
+  "sustainableWithdrawal": 126539.07,
+  "totalYears": 16,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 2116003.96,
+    "phase": "accumulation",
+    "projectedSalary": 0,
+    "slotCount": 5,
+    "totalEmployee": 0,
+    "totalEmployer": 0,
+  },
+}
+`;

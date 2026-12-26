@@ -2,8 +2,8 @@
  * Engine snapshots for the withdrawal strategies that had none.
  *
  * Behavior baseline (v0.10.0): before this file only Guyton-Klinger had
- * engine-snapshot fixtures (engine-snapshot.test.ts, fixtures 32-35 and
- * others), and Fixed runs in every fixture that sets no strategy. The
+ * engine-snapshot fixtures (engine-snapshot-guardrails.test.ts, fixtures
+ * 32-35 and others), and Fixed runs in every fixture that sets no strategy. The
  * seven strategies below ran through the engine nowhere a snapshot could
  * see them. Each test here PINS CURRENT BEHAVIOR, bugs included (the
  * strategy audit's G4, N1 and N2 among them): the snapshot records what
@@ -19,8 +19,8 @@
  * loss or a falling balance do. Each strategy runs on its default
  * parameters (no `strategyParams`), so a changed default shows here too.
  *
- * Kept apart from engine-snapshot.test.ts, which is over the file-size
- * limit.
+ * It is the engine-snapshot part for these strategies; the other
+ * `engine-snapshot-*.test.ts` parts each hold one feature.
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";

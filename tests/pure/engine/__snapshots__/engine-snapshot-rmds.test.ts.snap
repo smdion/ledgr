@@ -1,0 +1,287 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`engine snapshot parity > fixture 14: RMDs — birth year 1955 (RMD start age 73) 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 1781257.17,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 68,
+    "allAccountsBalance": 991524.2,
+    "projectedExpenses": 50000,
+    "totalWithdrawal": 32833.33,
+  },
+  "sustainableWithdrawal": 39400,
+  "totalYears": 23,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 991524.2,
+    "phase": "decumulation",
+    "projectedExpenses": 50000,
+    "totalWithdrawal": 32833.33,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 15: RMDs — birth year 1965 (RMD start age 75) 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 77,
+      "depletionYear": 2042,
+      "subType": "traditional",
+    },
+    {
+      "category": "401k",
+      "depletionAge": 81,
+      "depletionYear": 2046,
+      "subType": "roth",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 84,
+      "depletionYear": 2049,
+      "subType": "traditional",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 86,
+      "depletionYear": 2051,
+      "subType": "roth",
+    },
+    {
+      "category": "brokerage",
+      "depletionAge": 90,
+      "depletionYear": 2055,
+      "subType": undefined,
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 93273,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 62,
+    "allAccountsBalance": 811041.98,
+    "projectedExpenses": 57784.37,
+    "totalWithdrawal": 74082.52,
+  },
+  "sustainableWithdrawal": 74082.52,
+  "totalYears": 31,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 777631.46,
+    "phase": "accumulation",
+    "projectedSalary": 0,
+    "slotCount": 5,
+    "totalEmployee": 0,
+    "totalEmployer": 0,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 16: RMD forces withdrawal above bracket-filling preference 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 3570432.44,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 70,
+    "allAccountsBalance": 1394288.37,
+    "projectedExpenses": 41666.67,
+    "totalWithdrawal": 22149.57,
+  },
+  "sustainableWithdrawal": 26579.48,
+  "totalYears": 21,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 1394288.37,
+    "phase": "decumulation",
+    "projectedExpenses": 41666.67,
+    "totalWithdrawal": 22149.57,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 17: RMD + Roth conversion targeting 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 2011054.11,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 70,
+    "allAccountsBalance": 1086882.27,
+    "projectedExpenses": 45833.33,
+    "totalWithdrawal": 32703,
+  },
+  "sustainableWithdrawal": 39243.6,
+  "totalYears": 21,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 1086882.27,
+    "phase": "decumulation",
+    "projectedExpenses": 45833.33,
+    "totalWithdrawal": 32703,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 31: RMDs and IRMAA-capped Roth conversions over 23 years (key: ret/RET10-12) 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "brokerage",
+      "depletionAge": 78,
+      "depletionYear": 2031,
+      "subType": undefined,
+    },
+    {
+      "category": "401k",
+      "depletionAge": 90,
+      "depletionYear": 2043,
+      "subType": "traditional",
+    },
+  ],
+  "finalYear": {
+    "age": 95,
+    "allAccountsBalance": 4144339.19,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 72,
+    "allAccountsBalance": 1515001.54,
+    "projectedExpenses": 58333.33,
+    "totalWithdrawal": 23333.33,
+  },
+  "sustainableWithdrawal": 28000,
+  "totalYears": 24,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 1515001.54,
+    "phase": "decumulation",
+    "projectedExpenses": 58333.33,
+    "totalWithdrawal": 23333.33,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 43: high income, RMDs and IRMAA-capped Roth conversions with Social Security and LTCG over 22 years (key: ret/RET10-12) 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 95,
+    "allAccountsBalance": 10099639.44,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 73,
+    "allAccountsBalance": 3792384.36,
+    "projectedExpenses": 100000,
+    "totalWithdrawal": 86792.45,
+  },
+  "sustainableWithdrawal": 88593.85,
+  "totalYears": 23,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 3792384.36,
+    "phase": "decumulation",
+    "projectedExpenses": 100000,
+    "totalWithdrawal": 86792.45,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-RMD without enableRothConversions set (self-contained toggle) 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 80,
+    "allAccountsBalance": 4433839.59,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 2860008.89,
+    "projectedExpenses": 75000,
+    "totalWithdrawal": 84700,
+  },
+  "sustainableWithdrawal": 101640,
+  "totalYears": 16,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 2860008.89,
+    "phase": "decumulation",
+    "projectedExpenses": 75000,
+    "totalWithdrawal": 84700,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 69: same household with rmdSmoothingEnabled=false — no pre-RMD conversions, and a measurably LARGER RMD at age 75 than fixture 68 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 80,
+    "allAccountsBalance": 5214719.24,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 2872792.78,
+    "projectedExpenses": 75000,
+    "totalWithdrawal": 84700,
+  },
+  "sustainableWithdrawal": 101640,
+  "totalYears": 16,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 2872792.78,
+    "phase": "decumulation",
+    "projectedExpenses": 75000,
+    "totalWithdrawal": 84700,
+  },
+}
+`;

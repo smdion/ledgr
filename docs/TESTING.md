@@ -35,7 +35,7 @@ Tests mirror the source layout; to see what covers a module, look in the matchin
 
 ## Suites worth knowing
 
-- **`pure/engine/engine-snapshot.test.ts`** — ~70 regression pins: what the code produced when each was written, not reviewed answers; each pins key figures (`toBe`) and a metrics snapshot. A failure reads "sustainable withdrawal changed from X to Y". Every fixture must have consistent starting money (see below).
+- **`pure/engine/engine-snapshot*.test.ts`** — ~70 regression pins: what the code produced when each was written, not reviewed answers; each pins key figures (`toBe`) and a metrics snapshot. The base file pins the general households, and each other part holds one feature. Most parts build their input with `engine-snapshot-helpers.ts`. A failure reads "sustainable withdrawal changed from X to Y". Every fixture must have consistent starting money (see below).
 - **`pure/engine/engine-golden.test.ts`** — the engine's golden fixtures: whole projections worked by hand year by year. Each review is recorded in `pure/engine/reviewed.json`, keyed by the sha256 of the fixture's engine input; a changed input fails until its figures are re-derived and the new hash recorded (no date check).
 - **`pure/engine/unreached-paths.test.ts`** — invented-household cases for engine paths no baseline household reaches (RMD excess with a Social Security surplus, per-owner RMD rows, QCD, IRMAA on top, a conversion year with NIIT, the rate ceiling, a gap year 0, the rarer eligibility reasons); each proves it reached its branch, then pins the year and every account's draw in `pure/engine/__pins__/` (`LEDGR_BASELINE_WRITE=1` writes it).
 - **`pure/engine/engine-invariants.test.ts`** — property-based ([fast-check](https://github.com/dubzzz/fast-check)): balance conservation, limits never exceeded, phases never reverse, non-negative tax, generated inputs consistent with themselves. 50 runs by default; `FAST_CHECK_NUM_RUNS` for more.
@@ -84,7 +84,7 @@ Fixtures use invented data only — never a real household's figures.
 When engine output changes on purpose:
 
 ```bash
-pnpm vitest run tests/pure/engine/engine-snapshot.test.ts -u
+pnpm vitest run tests/pure/engine/engine-snapshot.test.ts tests/pure/engine/engine-snapshot-tax.test.ts -u
 ```
 
 Name each test file to re-record. A bare `-u` re-records every snapshot in the suite. Put `-u` after the files. It takes an optional value, so a file after it runs the whole suite. `-u` writes each named file's `__snapshots__/<file>.snap` and rewrites its inline snapshots (`toMatchInlineSnapshot`) in the test file itself. Never write a `.snap` file by hand. When tests run on another machine, run the command there and copy back only those files.

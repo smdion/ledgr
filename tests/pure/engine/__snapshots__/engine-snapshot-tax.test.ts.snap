@@ -1,0 +1,578 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`engine snapshot parity > fixture 21: SS torpedo — MFJ filing status 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 85,
+      "depletionYear": 2050,
+      "subType": "traditional",
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 2186630.81,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 1093316.84,
+    "projectedExpenses": 79198.57,
+    "totalWithdrawal": 101536.63,
+  },
+  "sustainableWithdrawal": 101536.63,
+  "totalYears": 31,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 856981.61,
+    "phase": "accumulation",
+    "projectedSalary": 0,
+    "slotCount": 5,
+    "totalEmployee": 0,
+    "totalEmployer": 0,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 22: SS torpedo — Single filing status 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 75,
+      "depletionYear": 2040,
+      "subType": "traditional",
+    },
+    {
+      "category": "401k",
+      "depletionAge": 78,
+      "depletionYear": 2043,
+      "subType": "roth",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 80,
+      "depletionYear": 2045,
+      "subType": "traditional",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 81,
+      "depletionYear": 2046,
+      "subType": "roth",
+    },
+    {
+      "category": "brokerage",
+      "depletionAge": 84,
+      "depletionYear": 2049,
+      "subType": undefined,
+    },
+    {
+      "category": "hsa",
+      "depletionAge": 85,
+      "depletionYear": 2050,
+      "subType": undefined,
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 0,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": 85,
+  "retirementDepletionYear": 2050,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 686266.02,
+    "projectedExpenses": 62227.45,
+    "totalWithdrawal": 79778.79,
+  },
+  "sustainableWithdrawal": 79778.79,
+  "totalYears": 31,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 550161.03,
+    "phase": "accumulation",
+    "projectedSalary": 0,
+    "slotCount": 5,
+    "totalEmployee": 0,
+    "totalEmployer": 0,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 23: SS income = 0 (no Social Security) 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 25787834.75,
+  },
+  "firstOverflowAge": 36,
+  "firstOverflowAmount": 3129,
+  "firstOverflowYear": 2026,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 7556354.6,
+    "projectedExpenses": 136341.89,
+    "totalWithdrawal": 174797.29,
+  },
+  "sustainableWithdrawal": 174797.29,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 243340.46,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 5,
+    "totalEmployee": 31250,
+    "totalEmployer": 3750,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 24: no filing status — taxable Social Security is a flat 85% (key: tax/TAX15-FLAT) 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 33454034.69,
+  },
+  "firstOverflowAge": 36,
+  "firstOverflowAmount": 3129,
+  "firstOverflowYear": 2026,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 7570741.76,
+    "projectedExpenses": 125854.05,
+    "totalWithdrawal": 161351.35,
+  },
+  "sustainableWithdrawal": 161351.35,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 243340.46,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 5,
+    "totalEmployee": 31250,
+    "totalEmployer": 3750,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 25: LTCG 0% zone — low income retiree stays in 0% bracket 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 1774210.95,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 488444.26,
+    "projectedExpenses": 33333.33,
+    "totalWithdrawal": 8333.33,
+  },
+  "sustainableWithdrawal": 10000,
+  "totalYears": 26,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 488444.26,
+    "phase": "decumulation",
+    "projectedExpenses": 33333.33,
+    "totalWithdrawal": 8333.33,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 26: LTCG 15%/20% zone — higher income retiree 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "brokerage",
+      "depletionAge": 77,
+      "depletionYear": 2037,
+      "subType": undefined,
+    },
+    {
+      "category": "401k",
+      "depletionAge": 84,
+      "depletionYear": 2044,
+      "subType": "traditional",
+    },
+    {
+      "category": "401k",
+      "depletionAge": 87,
+      "depletionYear": 2047,
+      "subType": "roth",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 90,
+      "depletionYear": 2050,
+      "subType": "traditional",
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 756499.21,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 1573284.3,
+    "projectedExpenses": 100000,
+    "totalWithdrawal": 62966.59,
+  },
+  "sustainableWithdrawal": 75559.91,
+  "totalYears": 26,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 1573284.3,
+    "phase": "decumulation",
+    "projectedExpenses": 100000,
+    "totalWithdrawal": 62966.59,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 27: Roth conversion enabled via filingStatus — converts from brokerage proceeds 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 4053910.41,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 1868849.83,
+    "projectedExpenses": 89605.92,
+    "totalWithdrawal": 114879.39,
+  },
+  "sustainableWithdrawal": 114879.39,
+  "totalYears": 36,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 743775.39,
+    "phase": "accumulation",
+    "projectedSalary": 120000,
+    "slotCount": 5,
+    "totalEmployee": 25000,
+    "totalEmployer": 3000,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 28: MFJ at 63, a 22% Roth conversion target with IRMAA awareness on (recorded figures only) 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 85,
+      "depletionYear": 2047,
+      "subType": "traditional",
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 1398597.36,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 1021438.62,
+    "projectedExpenses": 68290.63,
+    "totalWithdrawal": 87552.1,
+  },
+  "sustainableWithdrawal": 87552.1,
+  "totalYears": 28,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 945148.44,
+    "phase": "accumulation",
+    "projectedSalary": 100000,
+    "slotCount": 5,
+    "totalEmployee": 20833.33,
+    "totalEmployer": 2500,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 29: Roth conversion + ACA subsidy window (pre-65) 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 62,
+      "depletionYear": 2037,
+      "subType": "traditional",
+    },
+    {
+      "category": "401k",
+      "depletionAge": 65,
+      "depletionYear": 2040,
+      "subType": "roth",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 66,
+      "depletionYear": 2041,
+      "subType": "traditional",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 67,
+      "depletionYear": 2042,
+      "subType": "roth",
+    },
+    {
+      "category": "brokerage",
+      "depletionAge": 74,
+      "depletionYear": 2049,
+      "subType": undefined,
+    },
+    {
+      "category": "hsa",
+      "depletionAge": 76,
+      "depletionYear": 2051,
+      "subType": undefined,
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 0,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": 76,
+  "retirementDepletionYear": 2051,
+  "retirementYear": {
+    "age": 55,
+    "allAccountsBalance": 1074319.68,
+    "projectedExpenses": 73541.53,
+    "totalWithdrawal": 94284.02,
+  },
+  "sustainableWithdrawal": 94284.02,
+  "totalYears": 41,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 685232.62,
+    "phase": "accumulation",
+    "projectedSalary": 140000,
+    "slotCount": 5,
+    "totalEmployee": 29166.67,
+    "totalEmployer": 3500,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 30: Roth conversion skipped — zero brokerage balance 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 77,
+      "depletionYear": 2042,
+      "subType": "traditional",
+    },
+    {
+      "category": "401k",
+      "depletionAge": 82,
+      "depletionYear": 2047,
+      "subType": "roth",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 84,
+      "depletionYear": 2049,
+      "subType": "traditional",
+    },
+    {
+      "category": "hsa",
+      "depletionAge": 85,
+      "depletionYear": 2050,
+      "subType": undefined,
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 0,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": 85,
+  "retirementDepletionYear": 2050,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 658597.64,
+    "projectedExpenses": 56570.41,
+    "totalWithdrawal": 72526.17,
+  },
+  "sustainableWithdrawal": 72526.17,
+  "totalYears": 31,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 437660.16,
+    "phase": "accumulation",
+    "projectedSalary": 80000,
+    "slotCount": 5,
+    "totalEmployee": 16666.67,
+    "totalEmployer": 2000,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 41: rothConversionTarget override via raw scan 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "brokerage",
+      "depletionAge": 68,
+      "depletionYear": 2027,
+      "subType": undefined,
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 2264293.35,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 66,
+    "allAccountsBalance": 910937.46,
+    "projectedExpenses": 50000,
+    "totalWithdrawal": 50000,
+  },
+  "sustainableWithdrawal": 60000,
+  "totalYears": 25,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 910937.46,
+    "phase": "decumulation",
+    "projectedExpenses": 50000,
+    "totalWithdrawal": 50000,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 54: IRMAA awareness enabled, income near cliff 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "brokerage",
+      "depletionAge": 70,
+      "depletionYear": 2029,
+      "subType": undefined,
+    },
+    {
+      "category": "401k",
+      "depletionAge": 75,
+      "depletionYear": 2034,
+      "subType": "traditional",
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 2342574.94,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 66,
+    "allAccountsBalance": 1341200.88,
+    "projectedExpenses": 75000,
+    "totalWithdrawal": 38418.36,
+  },
+  "sustainableWithdrawal": 46102.03,
+  "totalYears": 25,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 1341200.88,
+    "phase": "decumulation",
+    "projectedExpenses": 75000,
+    "totalWithdrawal": 38418.36,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 55: IRMAA awareness disabled, income near cliff 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "brokerage",
+      "depletionAge": 70,
+      "depletionYear": 2029,
+      "subType": undefined,
+    },
+    {
+      "category": "401k",
+      "depletionAge": 74,
+      "depletionYear": 2033,
+      "subType": "traditional",
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 2334153.8,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 66,
+    "allAccountsBalance": 1335929.72,
+    "projectedExpenses": 75000,
+    "totalWithdrawal": 38418.36,
+  },
+  "sustainableWithdrawal": 46102.03,
+  "totalYears": 25,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 1335929.72,
+    "phase": "decumulation",
+    "projectedExpenses": 75000,
+    "totalWithdrawal": 38418.36,
+  },
+}
+`;
