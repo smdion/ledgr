@@ -38,6 +38,7 @@ import {
   type CapacityPerson,
 } from "@/lib/pure/savings/savings-capacity";
 import { goalClient } from "../helpers/goal-client";
+import { withCaller } from "../helpers/with-caller";
 import { BudgetApiError } from "@/lib/budget-api/errors";
 import { budgetRouter } from "@/server/routers/budget";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
@@ -127,19 +128,15 @@ describe("savings.computeSummary", () => {
   });
 
   it("returns summary with no active goals", async () => {
-    const freshCtx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (freshCtx) => {
       const result = await freshCtx.caller.savings.computeSummary();
       expect(result.goals).toHaveLength(0);
       expect(result.efund).toBeNull();
-    } finally {
-      freshCtx.cleanup();
-    }
+    });
   });
 
   it("returns summary with an efund goal using budget tiers", async () => {
-    const freshCtx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (freshCtx) => {
       const profileId = await seedBudgetProfile(
         freshCtx.db,
         "EFund Budget",
@@ -164,9 +161,7 @@ describe("savings.computeSummary", () => {
       const result = await freshCtx.caller.savings.computeSummary();
       expect(result.efund).not.toBeNull();
       expect(result.goals.length).toBeGreaterThanOrEqual(1);
-    } finally {
-      freshCtx.cleanup();
-    }
+    });
   });
 
   it("handles API-linked goals when budget API is active", async () => {
@@ -228,14 +223,11 @@ describe("savings.computeSummary", () => {
 
 describe("savings.listApiBalances", () => {
   it("returns empty balances when no budget API active", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const result = await ctx.caller.savings.listApiBalances();
       expect(result.balances).toEqual([]);
       expect(result.service).toBeNull();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("returns service but empty balances when cache is null", async () => {
@@ -322,14 +314,11 @@ describe("savings.listApiBalances", () => {
 
 describe("savings.pushContributionsToApi", () => {
   it("throws PRECONDITION_FAILED when no budget API client", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       await expect(ctx.caller.savings.pushContributionsToApi()).rejects.toThrow(
         "No budget app is chosen for sync.",
       );
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("pushes contributions for linked goals", async () => {
@@ -595,8 +584,7 @@ describe("Pull In New Pay and Update % use the page's amount left", () => {
 
 describe("savings.recalculateAllocation", () => {
   it("recomputes a percentage-based goal's monthlyContribution from the live pool and persists it as a profile override", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Percent Goal",
@@ -615,14 +603,11 @@ describe("savings.recalculateAllocation", () => {
       const override = getOverrideRow(ctx.db, goalId, profileId);
       expect(override).toBeDefined();
       expect(Number(override!.monthlyContribution)).not.toBe(150);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("with no current job's paycheck, refuses saying what the income pool needs", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       ctx.db
         .update(sqliteSchemaTables.jobs)
@@ -643,14 +628,11 @@ describe("savings.recalculateAllocation", () => {
         message:
           "The income pool can't be worked out: it needs a budget and a current job's paycheck. Set up whichever is missing first.",
       });
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("leaves non-percentage goals untouched and reports updated:0 when no percentage-based goals exist", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Flat Goal",
@@ -665,14 +647,11 @@ describe("savings.recalculateAllocation", () => {
       expect(getOverrideRow(ctx.db, goalId, profileId)).toEqual(
         expect.objectContaining({ allocationPercent: null }),
       );
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("only recalculates the specified goalId, leaving other percentage-based goals untouched", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalA = seedSavingsGoal(ctx.db, { name: "Goal A", isActive: true });
       seedSavingsGoalAllocation(ctx.db, goalA, profileId, {
@@ -692,14 +671,11 @@ describe("savings.recalculateAllocation", () => {
       expect(
         getOverrideRow(ctx.db, goalB, profileId)!.monthlyContribution,
       ).toBe("250");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("skips inactive percentage-based goals", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Inactive Percent Goal",
@@ -715,14 +691,11 @@ describe("savings.recalculateAllocation", () => {
       expect(
         getOverrideRow(ctx.db, goalId, profileId)!.monthlyContribution,
       ).toBe("150");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("recalculates every active percentage-based goal when goalId is omitted", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalA = seedSavingsGoal(ctx.db, { name: "Goal A", isActive: true });
       seedSavingsGoalAllocation(ctx.db, goalA, profileId, {
@@ -737,14 +710,11 @@ describe("savings.recalculateAllocation", () => {
 
       const result = await ctx.caller.savings.recalculateAllocation();
       expect(result.updated).toBe(2);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("fills dollar goals first: a percent goal gets its percent of the pool left after them", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Percent",
@@ -769,14 +739,11 @@ describe("savings.recalculateAllocation", () => {
       );
       // 10% × (pool − 300) = 10% × pool − 30.
       expect(Math.abs(after - (whole - 30))).toBeLessThanOrEqual(0.01);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("leaves percent goals at $0 when dollar goals take more than the pool", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Percent",
@@ -794,14 +761,11 @@ describe("savings.recalculateAllocation", () => {
       expect(
         Number(getOverrideRow(ctx.db, goalId, profileId)!.monthlyContribution),
       ).toBe(0);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("recomputes against a non-active profile's budget items when profileId is given, without touching the active profile's override", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId: activeProfileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Percent Goal",
@@ -846,9 +810,7 @@ describe("savings.recalculateAllocation", () => {
       expect(
         getOverrideRow(ctx.db, goalId, activeProfileId)!.monthlyContribution,
       ).toBe(activeOverride!.monthlyContribution);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -858,8 +820,7 @@ describe("savings.recalculateAllocation", () => {
 
 describe("savings.lockInAllocationPercent", () => {
   it("recomputes a percentage-based goal's allocationPercent from the live pool without touching monthlyContribution, as a profile override", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Percent Goal",
@@ -879,14 +840,11 @@ describe("savings.lockInAllocationPercent", () => {
       expect(override).toBeDefined();
       expect(Number(override!.monthlyContribution)).toBe(150);
       expect(override!.allocationPercent).not.toBe("10");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("leaves non-percentage goals untouched and reports updated:0 when no percentage-based goals exist", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Flat Goal",
@@ -901,14 +859,11 @@ describe("savings.lockInAllocationPercent", () => {
       expect(
         getOverrideRow(ctx.db, goalId, profileId)!.monthlyContribution,
       ).toBe("150");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("only updates the specified goalId, leaving other percentage-based goals untouched", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalA = seedSavingsGoal(ctx.db, { name: "Goal A", isActive: true });
       seedSavingsGoalAllocation(ctx.db, goalA, profileId, {
@@ -928,14 +883,11 @@ describe("savings.lockInAllocationPercent", () => {
       expect(getOverrideRow(ctx.db, goalB, profileId)!.allocationPercent).toBe(
         "20",
       );
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("skips inactive percentage-based goals", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Inactive Percent Goal",
@@ -951,14 +903,11 @@ describe("savings.lockInAllocationPercent", () => {
       expect(getOverrideRow(ctx.db, goalId, profileId)!.allocationPercent).toBe(
         "10",
       );
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("updates every active percentage-based goal when goalId is omitted", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalA = seedSavingsGoal(ctx.db, { name: "Goal A", isActive: true });
       seedSavingsGoalAllocation(ctx.db, goalA, profileId, {
@@ -973,14 +922,11 @@ describe("savings.lockInAllocationPercent", () => {
 
       const result = await ctx.caller.savings.lockInAllocationPercent();
       expect(result.updated).toBe(2);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("recomputes against a non-active profile's budget items when profileId is given", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId: activeProfileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Percent Goal",
@@ -1016,14 +962,11 @@ describe("savings.lockInAllocationPercent", () => {
       expect(Number(altOverride!.allocationPercent)).not.toBe(
         Number(activeOverride!.allocationPercent),
       );
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("locks in a percent of the pool left after the dollar goals", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Percent",
@@ -1049,14 +992,11 @@ describe("savings.lockInAllocationPercent", () => {
       );
       // 150 of (pool − 300), not of the whole pool (3 places stored).
       expect(Math.abs(ofRest - (150 / (pool - 300)) * 100)).toBeLessThan(0.01);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("refuses when the dollar goals take the whole pool", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Percent",
@@ -1077,14 +1017,11 @@ describe("savings.lockInAllocationPercent", () => {
         message:
           "The dollar goals take the whole income pool — no percent is left to update",
       });
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("refuses percents that would total over 100 beside the goals left as stored", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Percent",
@@ -1106,14 +1043,11 @@ describe("savings.lockInAllocationPercent", () => {
         message:
           "The percent goals take more than the income pool left after the dollar goals — lower one first",
       });
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("round-trips with recalculateAllocation: locking in % then pulling in pay recovers the original dollar amount within a cent", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { profileId } = seedStandardDataset(ctx.db);
       const goalId = seedSavingsGoal(ctx.db, {
         name: "Round Trip Goal",
@@ -1131,9 +1065,7 @@ describe("savings.lockInAllocationPercent", () => {
       expect(
         Math.abs(Number(override!.monthlyContribution) - 289.9),
       ).toBeLessThan(1);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -1143,13 +1075,10 @@ describe("savings.lockInAllocationPercent", () => {
 
 describe("savings.listEfundReimbursements", () => {
   it("returns null when no budget API active", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const result = await ctx.caller.savings.listEfundReimbursements();
       expect(result).toBeNull();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("returns null when no efund goal with reimbursement category", async () => {
@@ -2541,8 +2470,7 @@ describe("savings.extraPaycheckRouting refusals say why in words, naming no id",
     )?.netPay;
 
   it("a job with no entry in the active Salary Profile", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const { personId } = seedStandardDataset(db);
       const goalId = seedSavingsGoal(db, { name: "Vacation" });
       const { id: jobId } = db
@@ -2570,14 +2498,11 @@ describe("savings.extraPaycheckRouting refusals say why in words, naming no id",
         missing:
           "This job has no entry in the active Salary Profile. Add one before saving extra-paycheck routing.",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a job whose W-4 filing status has no tax brackets", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const { personId } = seedStandardDataset(db);
       const goalId = seedSavingsGoal(db, { name: "Vacation" });
       const jobId = seedJob(db, personId, { employerName: "BracketCo" });
@@ -2597,8 +2522,6 @@ describe("savings.extraPaycheckRouting refusals say why in words, naming no id",
         missing:
           "No tax brackets are stored for the W-4 filing status the active Salary Profile sets for the job at BracketCo.",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
