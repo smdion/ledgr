@@ -2281,7 +2281,7 @@
         "computes": "Year-end history",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "tests": "4 test cases worked out by hand pass.",
         "gaps": "a year's stored property tax wins over its year-end figure, in the year-end rows and in the House page's list; The current year's gross income is counted as finalizing records it: each person's recorded salary for the year, else their one current job's pay. So a person holding two jobs at once counts one of them, here and when the year is finalized. The live row's YTD ratio is weighted over that same one job per person. With no portfolio snapshot there is no live row, so today's figures are absent; an earlier year's row is never read as today's. Today's row is the live one, else the as-of year's finalized row. A year's finalized category reads its annual row; each other category adds its account rows"
       },
       {
@@ -3469,13 +3469,13 @@
       "text": [
         "- 161 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 90 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 497 pass and 11 are known to fail today."
+        "- 91 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 501 pass and 11 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 113 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 112 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },
