@@ -22,6 +22,7 @@ import {
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { netWorthRouter } from "@/server/routers/net-worth";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   netWorth: netWorthRouter,
@@ -135,19 +136,6 @@ describe("netWorth router", () => {
   afterAll(() => cleanup());
 
   describe("computeSummary", () => {
-    it("does not throw with minimal DB", async () => {
-      await expect(caller.netWorth.computeSummary()).resolves.toBeDefined();
-    });
-
-    // The figures' presence is in the router baseline (17 households);
-    // these three parts aren't.
-    it("returns the house flag, people and other-asset items", async () => {
-      const result = await caller.netWorth.computeSummary();
-      expect(result).toHaveProperty("hasHouse");
-      expect(result).toHaveProperty("people");
-      expect(result).toHaveProperty("otherAssetItems");
-    });
-
     it("with no mortgage, other liabilities or home, those figures are 0", async () => {
       const result = await caller.netWorth.computeSummary();
       // With seeded snapshots, portfolioTotal should be > 0
@@ -170,20 +158,9 @@ describe("netWorth router", () => {
       expect(result.people[0]).toHaveProperty("name");
     });
 
-    it("portfolioAccounts is an array", async () => {
-      const result = await caller.netWorth.computeSummary();
-      expect(Array.isArray(result.portfolioAccounts)).toBe(true);
-    });
-
-    it("otherAssetItems is an array", async () => {
-      const result = await caller.netWorth.computeSummary();
-      expect(Array.isArray(result.otherAssetItems)).toBe(true);
-    });
-
     it("snapshotDate reflects the latest snapshot", async () => {
       const result = await caller.netWorth.computeSummary();
-      // Data was seeded with snapshots, so snapshotDate should be a string
-      expect(typeof result.snapshotDate).toBe("string");
+      expect(result.snapshotDate).toBe("2025-01-15");
     });
 
     it("dates fiTarget by the current year-end row's year", async () => {
@@ -436,15 +413,6 @@ describe("netWorth.portfolioSnapshots.getLatest", () => {
     });
     expect(closed!.accounts.map((a) => Number(a.amount))).toEqual([75000]);
   });
-
-  it("returned snapshot has expected shape", async () => {
-    const result = await caller.netWorth.portfolioSnapshots.getLatest();
-    expect(result).not.toBeNull();
-    expect(result).toHaveProperty("snapshot");
-    expect(result).toHaveProperty("accounts");
-    expect(result!.snapshot).toHaveProperty("id");
-    expect(result!.snapshot).toHaveProperty("snapshotDate");
-  });
 });
 
 describe("netWorth.portfolioSnapshots createAccount/updateAccount/delete", () => {
@@ -526,14 +494,20 @@ describe("netWorth.portfolioSnapshots createAccount/updateAccount/delete", () =>
   });
 
   it("updateAccount with no changes is a no-op", async () => {
+    const accountNow = async () =>
+      (await caller.netWorth.portfolioSnapshots.getLatest())!.accounts.find(
+        (a: { id: number }) => a.id === createdAcctId,
+      );
+    const before = await accountNow();
+    expect(before).toMatchObject({
+      institution: "Schwab",
+      ownerPersonId: personId,
+      isActive: false,
+    });
     await caller.netWorth.portfolioSnapshots.updateAccount({
       id: createdAcctId,
     });
-    const latest = await caller.netWorth.portfolioSnapshots.getLatest();
-    const found = latest!.accounts.find(
-      (a: { id: number }) => a.id === createdAcctId,
-    );
-    expect(found).toBeDefined();
+    expect(await accountNow()).toEqual(before);
   });
 
   it("creates account with performanceAccountId link", async () => {
@@ -604,8 +578,7 @@ describe("netWorth.portfolioSnapshots createAccount/updateAccount/delete", () =>
 
 describe("netWorth snapshot account order is stable across an inline balance edit", () => {
   it("listSnapshots and getLatest both return accounts in id order, unchanged after updateAccount", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { db, caller } = ctx;
       await seedPerson(db, "Dana", "1988-03-03");
       const p1 = seedPerformanceAccount(db, {
@@ -656,16 +629,13 @@ describe("netWorth snapshot account order is stable across an inline balance edi
       expect(afterLatest!.accounts.map((a: { id: number }) => a.id)).toEqual(
         orderBefore,
       );
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
 describe("netWorth.listSnapshots names each account from its parts", () => {
   it("sends the tracked name, built from the parts' owners", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { db, caller } = ctx;
       const alex = await seedPerson(db, "Alex", "1980-01-01");
       const sam = await seedPerson(db, "Sam", "1982-01-01");
@@ -689,9 +659,7 @@ describe("netWorth.listSnapshots names each account from its parts", () => {
         "Alex & Sam IRA (Acme Invest)",
         "Alex & Sam IRA (Acme Invest)",
       ]);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -700,8 +668,7 @@ describe("netWorth.listSnapshots names each account from its parts", () => {
 
 describe("netWorth.portfolioSnapshots.delete", () => {
   it("deletes an existing snapshot", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const perfAcctId = seedPerformanceAccount(ctx.db, {
         institution: "Fidelity",
         accountType: "401k",
@@ -718,40 +685,42 @@ describe("netWorth.portfolioSnapshots.delete", () => {
 
       const latest = await ctx.caller.netWorth.portfolioSnapshots.getLatest();
       expect(latest).toBeNull();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
-  it("is idempotent for non-existent snapshot", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
-      await expect(
-        ctx.caller.netWorth.portfolioSnapshots.delete({ id: 99999 }),
-      ).resolves.toBeDefined();
-    } finally {
-      ctx.cleanup();
-    }
+  it("deleting a snapshot that doesn't exist keeps the others", async () => {
+    await withCaller(createTestCaller, async (ctx) => {
+      const perfAcctId = seedPerformanceAccount(ctx.db, {
+        institution: "Fidelity",
+        accountType: "401k",
+      });
+      const snapId = seedSnapshot(ctx.db, "2026-06-01", [
+        {
+          performanceAccountId: perfAcctId,
+          amount: "50000",
+          taxType: "preTax",
+        },
+      ]);
+      await ctx.caller.netWorth.portfolioSnapshots.delete({ id: 99999 });
+      const latest = await ctx.caller.netWorth.portfolioSnapshots.getLatest();
+      expect(latest!.snapshot.id).toBe(snapId);
+    });
   });
 });
 
 describe("portfolioSnapshots.create", () => {
   it("creates a snapshot with no accounts", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const result = await ctx.caller.netWorth.portfolioSnapshots.create({
         snapshotDate: "2025-06-15",
         accounts: [],
       });
       expect(result.snapshotDate).toBe("2025-06-15");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("creates a snapshot with accounts and syncs parentCategory from the linked performance account", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const perfAcctId = seedPerformanceAccount(ctx.db, {
         parentCategory: "Portfolio",
       });
@@ -778,14 +747,11 @@ describe("portfolioSnapshots.create", () => {
         .where(eq(schema.portfolioAccounts.snapshotId, result.id));
       expect(createdAccounts).toHaveLength(1);
       expect(createdAccounts[0]?.parentCategory).toBe("Portfolio");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("an unlinked account sent with no parent category takes its type's", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const result = await ctx.caller.netWorth.portfolioSnapshots.create({
         snapshotDate: "2025-06-15",
         accounts: [
@@ -805,14 +771,11 @@ describe("portfolioSnapshots.create", () => {
         .from(schema.portfolioAccounts)
         .where(eq(schema.portfolioAccounts.snapshotId, result.id));
       expect(created?.parentCategory).toBe("Portfolio");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("zeroes the amount for a closed account's row instead of carrying forward its stale balance", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const closedPerfAcctId = seedPerformanceAccount(ctx.db, {
         institution: "Valic",
         isActive: false,
@@ -871,14 +834,11 @@ describe("portfolioSnapshots.create", () => {
       if (currentYearAcctPerf.length > 0) {
         expect(Number(currentYearAcctPerf[0]?.endingBalance)).toBe(0);
       }
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("leaves a historical snapshot's already-recorded row untouched", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const perfAcctId = seedPerformanceAccount(ctx.db, {
         institution: "Milliman",
       });
@@ -915,9 +875,7 @@ describe("portfolioSnapshots.create", () => {
         .from(schema.portfolioAccounts)
         .where(eq(schema.portfolioAccounts.snapshotId, historicalSnapId));
       expect(historicalAccounts[0]?.amount).toBe("50000");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -927,8 +885,7 @@ describe("portfolioSnapshots.create", () => {
 
 describe("netWorth.portfolioSnapshots.updateAccount — balance edit", () => {
   it("edits an amount on the latest snapshot and re-derives ending balances", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const schema = await import("@/lib/db/schema");
       const { eq } = await import("drizzle-orm");
       const perfAcctId = seedPerformanceAccount(ctx.db, {
@@ -984,14 +941,11 @@ describe("netWorth.portfolioSnapshots.updateAccount — balance edit", () => {
         .from(schema.accountPerformance)
         .where(eq(schema.accountPerformance.performanceAccountId, perfAcctId));
       expect(Number(perf!.endingBalance)).toBe(62500);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("rejects an amount edit on a non-latest snapshot", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const schema = await import("@/lib/db/schema");
       const { eq } = await import("drizzle-orm");
       const perfAcctId = seedPerformanceAccount(ctx.db, { institution: "Old" });
@@ -1012,14 +966,11 @@ describe("netWorth.portfolioSnapshots.updateAccount — balance edit", () => {
           amount: "99999",
         }),
       ).rejects.toThrow(/most recent snapshot/i);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("a finalized year's snapshot can be corrected; its Performance figures stay", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const schema = await import("@/lib/db/schema");
       const { eq } = await import("drizzle-orm");
       const perfAcctId = seedPerformanceAccount(ctx.db, {
@@ -1066,14 +1017,11 @@ describe("netWorth.portfolioSnapshots.updateAccount — balance edit", () => {
         .from(schema.annualPerformance)
         .where(eq(schema.annualPerformance.year, 2024));
       expect(locked!.endingBalance).toBe("20000");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("metadata-only updateAccount is unchanged (returns amountEdited: false)", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const schema = await import("@/lib/db/schema");
       const { eq } = await import("drizzle-orm");
       const perfAcctId = seedPerformanceAccount(ctx.db, {
@@ -1096,14 +1044,11 @@ describe("netWorth.portfolioSnapshots.updateAccount — balance edit", () => {
         .from(schema.portfolioAccounts)
         .where(eq(schema.portfolioAccounts.id, row!.id));
       expect(after!.label).toBe("Renamed");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("create rejects a duplicate snapshot_date with CONFLICT", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       seedSnapshot(ctx.db, "2025-07-04", []);
       await expect(
         ctx.caller.netWorth.portfolioSnapshots.create({
@@ -1111,8 +1056,6 @@ describe("netWorth.portfolioSnapshots.updateAccount — balance edit", () => {
           accounts: [],
         }),
       ).rejects.toThrow(/already exists for 2025-07-04/i);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });

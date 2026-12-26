@@ -117,9 +117,13 @@ jobs:
       - name: Verify docs freshness
         run: pnpm docs:verify
 
+      # A docs-only push skips the unit job, so the docs' writing counts run here.
+      - name: Writing counts in the docs
+        run: pnpm test tests/lint/writing.test.ts
+
       # Every calculator, engine and lib/pure export has a row in
       # docs/CALCULATIONS.md; the exports without one and the high-risk
-      # rows with no independent test may only shrink
+      # rows with no answer-key case may only shrink
       # (scripts/calculation-register-baseline.json).
       - name: Calculation register check
         run: pnpm check:calculation-register
@@ -369,7 +373,7 @@ jobs:
             files: tests/benchmarks/cfiresim-comparison.test.ts
             filter: "Default preset tracks close to historical/cFIREsim"
           - group: cfiresim
-            files: tests/benchmarks/cfiresim-comparison.test.ts tests/benchmarks/monte-carlo-properties.test.ts tests/benchmarks/accumulation-sanity.test.ts tests/benchmarks/glide-path.test.ts tests/benchmarks/asset-assumptions.test.ts tests/benchmarks/tax-accuracy.test.ts tests/benchmarks/withdrawal-sensitivity.test.ts
+            files: tests/benchmarks/cfiresim-comparison.test.ts tests/benchmarks/monte-carlo-properties.test.ts tests/benchmarks/accumulation-sanity.test.ts tests/benchmarks/asset-assumptions.test.ts tests/benchmarks/tax-accuracy.test.ts tests/benchmarks/withdrawal-sensitivity.test.ts
             filter: "^(?!.*Default preset tracks close to historical/cFIREsim)"
           - group: scenarios
             files: tests/benchmarks/trinity-study.test.ts tests/benchmarks/engine-cpu.test.ts

@@ -18,15 +18,15 @@
  *
  * 2026, a check: gross 5,000; federal wages 4,800, × 12 = 57,600; tax
  * (57,600 − 10,000) × 10% = 4,760 a year, 396.666… a check; FICA wages
- * 4,800: Social Security 297.60, Medicare 69.60. Net 5,000 − 200 −
- * 396.666… − 297.60 − 69.60 = 4,036.133…, 4,036.13 to the cent; the
+ * 4,800: Social Security 297.60, Medicare 69.60. Net from the lines to
+ * the cent, 5,000 − 200 − 396.67 − 297.60 − 69.60 = 4,036.13; the
  * year 12 × 4,036.13 = 48,433.56. Need 100,000 − 48,433.56 = 51,566.44.
  *
  * 2027, pay 61,800, a check 5,150: federal wages 4,950, × 12 = 59,400; on
  * the table grown 3%, (59,400 − 10,300) × 10% = 4,910, 409.166… a check;
- * Social Security 306.90, Medicare 71.775. Net 5,150 − 200 − 409.166… −
- * 306.90 − 71.775 = 4,162.158…, 4,162.16; the year 49,945.92. Spending
- * 103,000; need 103,000 − 49,945.92 = 53,054.08.
+ * Social Security 306.90, Medicare 71.78. Net 5,150 − 200 − 409.17 −
+ * 306.90 − 71.78 = 4,162.15; the year 49,945.80. Spending 103,000;
+ * need 103,000 − 49,945.80 = 53,054.20.
  */
 import { assert, describe, expect, it } from "vitest";
 import { payCalendarDayOf } from "@/lib/utils/date";
@@ -168,18 +168,18 @@ describe("answer key: a gap year's take-home is the paycheck's net (decision D7)
     );
   });
 
-  it("engine/D7-later [ENG-15] 2027 at 61,800 on the grown table: 12 checks of 4,162.16, the need 53,054.08", () => {
-    cents({ need: gapDraw(2027).need }, { need: 53_054.08 });
+  it("engine/D7-later [ENG-15] 2027 at 61,800 on the grown table: 12 checks of 4,162.15, the need 53,054.20", () => {
+    cents({ need: gapDraw(2027).need }, { need: 53_054.2 });
   });
 
-  it("engine/D7-indexed [ENG-15] 2035's withholding grows with the year's tax tables: 12 checks of 5,316.44, the need 66,680.04", () => {
+  it("engine/D7-indexed [ENG-15] 2035's withholding grows with the year's tax tables: 12 checks of 5,316.43, the need 66,680.16", () => {
     // Nine years of 3%: g = 1.03^9 = 1.3047732. Pay 60,000g, a check
     // 6,523.87; federal wages 6,323.87 × 12 = 75,886.44; the table's
     // 10,000 grown to 13,047.73, as the return's: tax 6,283.87 a year,
     // 523.66 a check; Social Security 392.08, Medicare 91.70. Net
-    // 5,316.44, the year 63,797.28. Spending 100,000g = 130,477.32; need
-    // 66,680.04 (on today's table it would be 66,984.84).
-    cents({ need: gapDraw(2035).need }, { need: 66_680.04 });
+    // 6,523.87 − 200 − 523.66 − 392.08 − 91.70 = 5,316.43, the year
+    // 63,797.16. Spending 100,000g = 130,477.32; need 66,680.16.
+    cents({ need: gapDraw(2035).need }, { need: 66_680.16 });
   });
 
   it("engine/D7-own-year [ENG-15] a 2027 paycheck table grows from 2027, not the return tables' 2026: the need 66,718.08", () => {
@@ -191,14 +191,14 @@ describe("answer key: a gap year's take-home is the paycheck's net (decision D7)
     cents({ need: gap.need }, { need: 66_718.08 });
   });
 
-  it("engine/D7-table-year [ENG-15] 2027 limits with 2026's withholding tables: the table grows from 2026, the need 66,680.04", () => {
+  it("engine/D7-table-year [ENG-15] 2027 limits with 2026's withholding tables: the table grows from 2026, the need 66,680.16", () => {
     // 2027's tables aren't stored, so the paycheck reads 2026's: the
-    // 10,000 grows 1.03^9 to 13,047.73, as engine/D7-indexed (66,680.04).
+    // 10,000 grows 1.03^9 to 13,047.73, as engine/D7-indexed (66,680.16).
     // Bo's pay never reaches the wage base and the table takes no standard
     // deduction, so the limits' year moves nothing here.
     const account = acct("Bo Brokerage", "brokerage", 1_000_000, 2, "afterTax");
     const gap = gapDraw(2035, account, { 2: BO_PAYCHECK }, 2027, 2026);
-    cents({ need: gap.need }, { need: 66_680.04 });
+    cents({ need: gap.need }, { need: 66_680.16 });
   });
 
   it("engine/D7-stacked [ENG-15] the draw's tax stacks on 60,000 of wages: 62,237.77 drawn, 10,671.33 of tax", () => {

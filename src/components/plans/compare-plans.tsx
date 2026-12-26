@@ -9,6 +9,7 @@ import { yearOneWithdrawal } from "@/lib/pure/retirement/withdrawal-reading";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
 import { FieldRow } from "@/components/ui/field-row";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -229,8 +230,7 @@ export function ComparePlans() {
       <div className="flex flex-wrap gap-3">
         {plans.map((p) => (
           <label key={p.id} className="flex items-center gap-1.5 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={selected.includes(p.id)}
               onChange={() => toggle(p.id)}
             />

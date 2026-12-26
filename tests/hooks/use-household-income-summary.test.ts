@@ -4,7 +4,7 @@
  * of its summary) always reads the as-of year.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { renderHookWithApp } from "../helpers/render-with-app";
 import {
   useHouseholdIncomeSummary,
   useTaxesPageSummary,
@@ -16,10 +16,7 @@ import { queryCalls, resetTrpcMock, setQuery } from "../components/trpc-mock";
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../components/trpc-mock")).trpc,
 }));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin", name: "T", permissions: [] }),
-  hasPermission: () => true,
-}));
+const ADMIN = { role: "admin" } as const;
 
 /** The tax year each call to paycheck.computeSummary asked for. */
 const askedYears = () =>
@@ -38,13 +35,13 @@ beforeEach(() => {
 
 describe("the Paycheck page's picked tax year", () => {
   it("the Household Income summary reads the as-of year, not the pick", () => {
-    renderHook(() => useHouseholdIncomeSummary());
+    renderHookWithApp(() => useHouseholdIncomeSummary(), ADMIN);
     expect(askedYears().length).toBeGreaterThan(0);
     expect(askedYears().every((year) => year === undefined)).toBe(true);
   });
 
   it("the Taxes page reads the pick", () => {
-    renderHook(() => useTaxesPageSummary());
+    renderHookWithApp(() => useTaxesPageSummary(), ADMIN);
     expect(askedYears().at(-1)).toBe(2027);
   });
 
@@ -59,9 +56,9 @@ describe("the Paycheck page's picked tax year", () => {
       queryCalls("investments.getRothIraInputs").map(
         (input) => (input as { taxYear: number }).taxYear,
       );
-    renderHook(() => useRothIra(useTaxesPageSummary()));
+    renderHookWithApp(() => useRothIra(useTaxesPageSummary()), ADMIN);
     expect(rothYears().at(-1)).toBe(2027);
-    renderHook(() => useRothIra(useHouseholdIncomeSummary()));
+    renderHookWithApp(() => useRothIra(useHouseholdIncomeSummary()), ADMIN);
     expect(rothYears().at(-1)).toBe(2026);
   });
 });

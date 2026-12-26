@@ -40,17 +40,10 @@ import * as path from "node:path";
 
 const SRC_DIR = path.resolve(__dirname, "../../src");
 
-// Files that legitimately use raw color utilities. Each entry includes a
-// reason; adding requires reviewer signoff.
-const EXEMPT: Set<string> = new Set([
-  // Skeleton colors are deliberately fixed because skeletons should look
-  // the same regardless of theme — they're loading placeholders.
-  "src/components/ui/skeleton.tsx",
-  // Tooltip + ConfirmDialog use raw colors for high-contrast emergency UI.
-  "src/components/ui/tooltip.tsx",
-  // Theme picker itself.
-  "src/components/layout/theme-toggle.tsx",
-]);
+// Files that legitimately use raw color utilities, each with a reason;
+// adding requires reviewer signoff. Empty today. An entry whose file is
+// gone, or that holds no raw gray, fails (staleExemption).
+const EXEMPT = new Set<string>([]);
 
 // Patterns we flag. Tailwind gray-N00 utilities specifically — other
 // colors (red/amber/green/blue) are usually status, not theme.
@@ -80,6 +73,28 @@ function relPath(abs: string): string {
   return path.relative(path.resolve(__dirname, "../.."), abs);
 }
 
+/** The 1-based lines of `content` holding a raw gray utility: comment lines
+ *  and lines on or up to 3 below a `theme-audit-ok` are passed. */
+function grayLines(content: string): number[] {
+  const lines = content.split("\n");
+  const found: number[] = [];
+  lines.forEach((line, i) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("//") || trimmed.startsWith("*")) return;
+    const excusedBy = lines.slice(Math.max(0, i - 3), i + 1);
+    if (excusedBy.some((l) => l.includes("theme-audit-ok"))) return;
+    if (GRAY_PATTERN.test(line)) found.push(i + 1);
+  });
+  return found;
+}
+
+/** Why an EXEMPT entry is stale, from its file's text (null when the file
+ *  is gone): gone, or it holds no raw gray. Null when it is still needed. */
+function staleExemption(text: string | null): string | null {
+  if (text === null) return "gone";
+  return grayLines(text).length > 0 ? null : "no raw gray";
+}
+
 function findGrayViolations(): ThemeViolation[] {
   const violations: ThemeViolation[] = [];
   for (const file of walkComponentFiles(SRC_DIR)) {
@@ -87,25 +102,12 @@ function findGrayViolations(): ThemeViolation[] {
     if (EXEMPT.has(rel)) continue;
     const content = fs.readFileSync(file, "utf8");
     const lines = content.split("\n");
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]!;
-      const trimmed = line.trim();
-      // Skip comments
-      if (trimmed.startsWith("//") || trimmed.startsWith("*")) continue;
-      // Inline escape hatch on this line or any of the 3 preceding
-      const hasEscape =
-        line.includes("theme-audit-ok") ||
-        (i > 0 && lines[i - 1]!.includes("theme-audit-ok")) ||
-        (i > 1 && lines[i - 2]!.includes("theme-audit-ok")) ||
-        (i > 2 && lines[i - 3]!.includes("theme-audit-ok"));
-      if (hasEscape) continue;
-      if (GRAY_PATTERN.test(line)) {
-        violations.push({
-          file: rel,
-          line: i + 1,
-          snippet: trimmed.slice(0, 100),
-        });
-      }
+    for (const line of grayLines(content)) {
+      violations.push({
+        file: rel,
+        line,
+        snippet: lines[line - 1]!.trim().slice(0, 100),
+      });
     }
   }
   return violations;
@@ -129,5 +131,36 @@ describe("theme audit (M26 — centralize colors)", () => {
           `line if a hardcoded gray is intentional.\n\nViolations:\n${summary}${more}`,
       );
     }
+  });
+
+  it("the finder flags a planted gray and passes tokens, comments and the escape hatch", () => {
+    expect(grayLines('<div className="p-2 bg-gray-200" />')).toEqual([1]);
+    expect(grayLines('<p className="dark:text-gray-400" />')).toEqual([1]);
+    expect(grayLines('<div className="bg-surface-elevated" />')).toEqual([]);
+    expect(grayLines("// bg-gray-200 was here\n * text-gray-500")).toEqual([]);
+    const under = (blank: number) =>
+      `// theme-audit-ok: fixture\n${"\n".repeat(blank)}<i className="bg-gray-100" />`;
+    expect(grayLines(under(2))).toEqual([]);
+    expect(grayLines(under(3))).toEqual([5]);
+  });
+
+  it("every EXEMPT entry exists and holds a raw gray", () => {
+    const root = path.resolve(__dirname, "../..");
+    const stale = [...EXEMPT].flatMap((rel) => {
+      const abs = path.join(root, rel);
+      const why = staleExemption(
+        fs.existsSync(abs) ? fs.readFileSync(abs, "utf8") : null,
+      );
+      return why === null ? [] : [`${rel}: ${why}`];
+    });
+    expect(stale).toEqual([]);
+  });
+
+  it("a stale EXEMPT entry fails: a gone file, or one with no raw gray", () => {
+    expect(staleExemption(null)).toBe("gone");
+    expect(staleExemption('<div className="bg-surface-elevated" />')).toBe(
+      "no raw gray",
+    );
+    expect(staleExemption('<div className="bg-gray-200" />')).toBeNull();
   });
 });

@@ -7,6 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { errorText } from "@/lib/utils/mutation-error";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { SIMPLEFIN_REMOVE_CONFIRM } from "@/lib/config/display-labels/integrations";
 import { formatCurrency } from "@/lib/utils/format";
@@ -16,23 +17,8 @@ import {
   SecretConnectForm,
   UnreadableNote,
 } from "./integrations/connection-card";
-import {
-  AccountRow,
-  type SimplefinAccountListItem,
-} from "./simplefin-account-row";
-
-/** Group accounts by institution, preserving the orgName/accountName order the query already returns. */
-function groupAccountsByOrg(
-  accounts: SimplefinAccountListItem[],
-): Array<[string, SimplefinAccountListItem[]]> {
-  const groups = new Map<string, SimplefinAccountListItem[]>();
-  for (const account of accounts) {
-    const existing = groups.get(account.orgName);
-    if (existing) existing.push(account);
-    else groups.set(account.orgName, [account]);
-  }
-  return Array.from(groups.entries());
-}
+import { AccountRow } from "./simplefin-account-row";
+import { groupAccountsByOrg } from "./simplefin-account-groups";
 
 export function SimplefinCard() {
   const utils = trpc.useUtils();
@@ -208,12 +194,10 @@ export function SimplefinCard() {
               uses their combined balance.
             </p>
             {suggestionCount > 0 && (
-              <div className="flex flex-wrap items-center gap-2 rounded bg-blue-50 p-2 text-xs text-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
-                <span>
-                  {suggestionCount} account{suggestionCount === 1 ? "" : "s"}{" "}
-                  can be linked (or linked more precisely) by institution,
-                  account type and balance — check each suggestion below, or
-                </span>
+              <Callout tone="info">
+                {suggestionCount} account{suggestionCount === 1 ? "" : "s"} can
+                be linked (or linked more precisely) by institution, account
+                type and balance — check each suggestion below, or{" "}
                 <Button
                   size="xs"
                   variant="primary"
@@ -222,7 +206,7 @@ export function SimplefinCard() {
                 >
                   Link all suggestions
                 </Button>
-              </div>
+              </Callout>
             )}
             {groupAccountsByOrg(accounts).map(([orgName, orgAccounts]) => (
               <div key={orgName}>

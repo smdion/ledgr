@@ -1,7 +1,7 @@
 /**
  * A part year's income as the whole tax year later years read
  * (`whole-tax-year.ts`). Self-derived; the engine's figures are
- * answer-keyed in `answer-key-behaviors.test.ts` (engine/D2-retired-irmaa-lookback).
+ * answer-keyed in `answer-key-year0.test.ts` (engine/D2-retired-irmaa-lookback).
  */
 import { describe, expect, it } from "vitest";
 import { wholeTaxYear } from "@/lib/pure/engine/projection-year-handlers/whole-tax-year";

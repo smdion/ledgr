@@ -4,6 +4,7 @@ import type { ContributionCut, PaycheckInput } from "./paycheck.types";
 import { getPeriodsPerYear } from "../../config/pay-periods";
 import { checkWithholding } from "./check-withholding";
 import { isPreTax, regularFicaExemptPerPeriod } from "./taxable-wages";
+import { roundToCents } from "../../utils/math";
 
 /** What a usual check deducts and withholds. */
 export type CheckMoney = {
@@ -47,8 +48,9 @@ function extraCheckCuts(input: PaycheckInput) {
       const extra = ca.extraCheck;
       if (!ca.isPayrollDeducted || !extra?.takesNothing) continue;
       if (payday <= extra.coveredChecks) continue;
-      if (isPreTax(ca.taxTreatment)) cut.preTax += ca.perPeriodContribution;
-      else cut.postTax += ca.perPeriodContribution;
+      const line = roundToCents(ca.perPeriodContribution);
+      if (isPreTax(ca.taxTreatment)) cut.preTax += line;
+      else cut.postTax += line;
       cut.ficaExempt += regularFicaExemptPerPeriod(ca, input);
     }
     return cut.preTax !== 0 || cut.postTax !== 0 || cut.ficaExempt !== 0

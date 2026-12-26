@@ -69,10 +69,20 @@ function code(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 }
 
+/** A: the file runs raw SQL itself. */
+const runsRaw = (text: string) => RUNS_RAW.test(code(text));
+
+/** B: the file holds one dialect's SQL and doesn't branch on the dialect. */
+function unbranchedDialect(text: string): boolean {
+  const body = code(text);
+  const oneDialect = sqlTexts(body).some((t) => ONE_DIALECT.test(t));
+  return oneDialect && !/\bisPostgres\(/.test(body);
+}
+
 describe("raw SQL goes through lib/db/compat.ts", () => {
   it("A. nothing outside the database layer runs raw SQL itself", () => {
     const running = files()
-      .filter(({ text }) => RUNS_RAW.test(code(text)))
+      .filter(({ text }) => runsRaw(text))
       .map(({ rel }) => rel);
     expect(
       running.filter((r) => !(r in RUNS_RAW_SQL)),
@@ -86,15 +96,33 @@ describe("raw SQL goes through lib/db/compat.ts", () => {
 
   it("B. one dialect's SQL sits only in a file that branches on the dialect", () => {
     const unbranched = files()
-      .filter(({ rel, text }) => {
-        const body = code(text);
-        const oneDialect = sqlTexts(body).some((t) => ONE_DIALECT.test(t));
-        return (
-          oneDialect && !/\bisPostgres\(/.test(body) && !(rel in RUNS_RAW_SQL)
-        );
-      })
+      .filter(
+        ({ rel, text }) => unbranchedDialect(text) && !(rel in RUNS_RAW_SQL),
+      )
       .map(({ rel }) => rel);
     expect(unbranched).toEqual([]);
+  });
+
+  it("A's finder catches planted raw SQL and passes compat's helpers", () => {
+    expect(runsRaw("await db.execute(sql`select 1`);")).toBe(true);
+    expect(runsRaw("db.all(sql`select 1`);")).toBe(true);
+    expect(runsRaw("db.run(sql.raw('vacuum'));")).toBe(true);
+    expect(runsRaw("await queryRaw(db, sql`select 1`);")).toBe(false);
+    expect(runsRaw("// db.execute(sql`select 1`)")).toBe(false);
+  });
+
+  it("B's finder catches one dialect's SQL with no isPostgres() branch", () => {
+    expect(unbranchedDialect("sql`SELECT amount::numeric FROM t`")).toBe(true);
+    expect(unbranchedDialect("sql.raw('PRAGMA foreign_keys = ON')")).toBe(true);
+    expect(unbranchedDialect("sql`SELECT * FROM t WHERE n ILIKE ${q}`")).toBe(
+      true,
+    );
+    expect(
+      unbranchedDialect(
+        "isPostgres() ? sql`SELECT a::int` : sql`SELECT CAST(a AS INT)`",
+      ),
+    ).toBe(false);
+    expect(unbranchedDialect("sql`SELECT a FROM t`")).toBe(false);
   });
 
   it("C. a database sum goes through moneySum: no sum( in SQL text, no sum helper from drizzle-orm", () => {

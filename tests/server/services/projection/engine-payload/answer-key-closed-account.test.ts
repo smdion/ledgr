@@ -58,11 +58,10 @@ import {
   seedPerson,
 } from "../../../../routers/setup";
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-  getClientForService: vi.fn().mockResolvedValue(null),
-}));
+vi.mock(
+  "@/lib/budget-api",
+  () => import("../../../../helpers/budget-api-stub"),
+);
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,

@@ -25,7 +25,8 @@ change → stage → pnpm gate → fresh reviewer → commit → push → CI →
 2. **Change one behavior.** A behavior change starts from a failing test.
 3. **Stage it and run `pnpm gate`**: lint, the type-aware lint and format
    on the staged files, the type-checks (`src`, tests and scripts),
-   `tests/lint` and the tests related to the staged files.
+   `tests/lint` and the tests related to the staged files. It also runs
+   the tests `scripts/gate-tests.json` maps to the staged files.
    Fix every failure before review.
 4. **Fresh review.** Spawn the `reviewer` agent with one line of intent and
    the gate's output. Never give it the plan, the advisor's report, your

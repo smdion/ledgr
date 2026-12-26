@@ -6,7 +6,6 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import {
-  adminSession,
   createTestCallerFor,
   seedAppSetting,
   seedBudgetItem,
@@ -15,6 +14,7 @@ import {
   seedPerformanceAccount,
 } from "./setup";
 import { performanceRouter } from "@/server/routers/performance";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   performance: performanceRouter,
@@ -22,8 +22,7 @@ const createTestCaller = createTestCallerFor({
 
 describe("performance.finalizeYear", () => {
   it("writes a category's year that had no annual row, and can't run twice", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const perfId = seedPerformanceAccount(db);
       db.insert(schema.accountPerformance)
         .values({
@@ -55,14 +54,11 @@ describe("performance.finalizeYear", () => {
       await expect(
         caller.performance.finalizeYear({ year: 2024 }),
       ).rejects.toThrow(/already finalized/);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("stores Portfolio as the account categories' sum, Retirement rollup aside", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const add = (accountType: string, end: string) => {
         const id = seedPerformanceAccount(db, {
           institution: `Example ${accountType}`,
@@ -101,14 +97,11 @@ describe("performance.finalizeYear", () => {
         .all()
         .find((r) => r.category === "Portfolio");
       expect(Number(portfolio?.endingBalance)).toBe(170000);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("carries lifetime across a gap year", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       // 2022 is the last year on file before 2024; 2023 has no rows.
       for (const category of ["401k/IRA", "Portfolio"])
         db.insert(schema.annualPerformance)
@@ -152,17 +145,14 @@ describe("performance.finalizeYear", () => {
         expect(
           Number(rows.find((r) => r.category === category)?.lifetimeGains),
         ).toBe(1100);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   // No earlier Portfolio row (a demo-shaped seed), or a doubled one: Portfolio
   // adds its categories either way, and the earlier row stays as stored.
   for (const earlierPortfolio of [undefined, "2000"])
     it(`builds Portfolio's lifetime from its categories (earlier Portfolio ${earlierPortfolio ?? "none"})`, async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const lifetimes = earlierPortfolio
           ? { "401k/IRA": "1000", Portfolio: earlierPortfolio }
           : { "401k/IRA": "1000" };
@@ -209,14 +199,11 @@ describe("performance.finalizeYear", () => {
         expect(Number(portfolio(2024)?.lifetimeGains)).toBe(1100);
         if (earlierPortfolio)
           expect(Number(portfolio(2023)?.lifetimeGains)).toBe(2000);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
   it("adds and finalizes a category row with no account rows, and carries a closed category's lifetime", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const annual = (
         year: number,
         category: string,
@@ -275,9 +262,7 @@ describe("performance.finalizeYear", () => {
       const hsa = rows.find((r) => r.category === "HSA");
       expect(hsa?.isFinalized).toBe(true);
       expect(Number(hsa?.endingBalance)).toBe(20000);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -310,8 +295,7 @@ describe("performance.finalizeYear records the year's FI target", () => {
       .find((r) => r.yearEndDate === "2024-12-31");
 
   it("with no Retirement Profile, records Today's Budget over the default FI rate", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedYear(db);
       seedBudgetItem(db, await seedBudgetProfile(db), { amounts: [500] });
       db.delete(schema.retirementProfiles).run();
@@ -321,14 +305,11 @@ describe("performance.finalizeYear records the year's FI target", () => {
         150000,
         "todays_budget",
       ]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("over a year's existing row, writes the pair with the active profile's FI rate", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedYear(db);
       seedBudgetItem(db, await seedBudgetProfile(db), { amounts: [500] });
       const profileId = await seedRetirementProfile(db, "Plan B");
@@ -352,16 +333,13 @@ describe("performance.finalizeYear records the year's FI target", () => {
         120000,
         "todays_budget",
       ]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("performance.computeSummary lifetime totals", () => {
   it("a category with no stored row in a finalized year still carries its gains forward", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const hsa = seedPerformanceAccount(db, {
         institution: "Example HSA",
         accountType: "hsa",
@@ -408,16 +386,13 @@ describe("performance.computeSummary lifetime totals", () => {
         (r) => r.year === 2025 && r.category === "HSA",
       );
       expect(hsa2025?.lifetimeGains).toBe(150);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("performance.computeSummary Retirement rollup", () => {
   it("has no lifetime of its own; the page's lifetime figures keep the All accounts row's", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       // Imported history: 2023 is the first year on file, and its stored
       // lifetime totals include the years before it.
       for (const category of ["401k/IRA", "Portfolio"])
@@ -456,8 +431,6 @@ describe("performance.computeSummary Retirement rollup", () => {
         lifetimeGains: 5000,
         annualReturnPct: expect.any(Number),
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

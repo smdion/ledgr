@@ -2,16 +2,17 @@
 
 /**
  * What every savings rate counts (employer match, Portfolio money). Admins save
- * it to settings, others keep it in this browser; the store below updates all.
+ * it to settings, others keep it in this browser; the browser store updates all.
  */
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo } from "react";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import {
   SK_SAVINGS_RATE_INCLUDE_PORTFOLIO,
   SK_SAVINGS_RATE_MATCH,
 } from "@/lib/constants/settings-keys";
-import { oneOf, readBrowserJson } from "@/lib/hooks/browser-storage";
+import { oneOf } from "@/lib/hooks/browser-storage";
+import { useBrowserChoice } from "@/lib/hooks/view-choice-store";
 import { isRecord } from "@/lib/utils/is-record";
 import { excludesSavingsMatch } from "@/lib/pure/contributions/savings-match-switch";
 
@@ -29,34 +30,18 @@ const isSavedChoices = (v: unknown): v is Partial<Choices> =>
   (v.portfolio === undefined || isPortfolio(v.portfolio));
 
 const STORAGE_KEY = "ledgr-savings-rate-options";
-const EMPTY: Choices = { match: null, portfolio: null };
-let current: Choices = EMPTY;
-let loaded = false;
-const listeners = new Set<() => void>();
 
-function load(): Choices {
-  if (!loaded && typeof window !== "undefined") {
-    loaded = true;
-    current = { ...EMPTY, ...readBrowserJson(STORAGE_KEY, isSavedChoices) };
-  }
-  return current;
-}
-
-function update(next: Partial<Choices>, remember: boolean) {
-  current = { ...load(), ...next };
-  if (remember) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
-    } catch {
-      // not persisted in this browser; the session still updates
-    }
-  }
-  listeners.forEach((l) => l());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+/** This browser's switches (each null when unset), and their setter. */
+function useBrowserSwitches() {
+  const [saved, setSaved] = useBrowserChoice(STORAGE_KEY, isSavedChoices, true);
+  const choices = useMemo<Choices>(
+    () => ({
+      match: saved?.match ?? null,
+      portfolio: saved?.portfolio ?? null,
+    }),
+    [saved],
+  );
+  return [choices, setSaved] as const;
 }
 
 /** This browser's own switches (the savings rate reading resolves the saved ones), and the
@@ -71,22 +56,22 @@ export function useSavingsRateChoices() {
     SK_SAVINGS_RATE_INCLUDE_PORTFOLIO,
     true,
   );
-  const choices = useSyncExternalStore(subscribe, load, () => EMPTY);
+  const [choices, setChoices] = useBrowserSwitches();
   // The store updates every component now; the setting (admins) persists it.
   const toggleMatch = useCallback(
     (excludedNow: boolean) => {
       const next: MatchChoice = excludedNow ? "include" : "exclude";
-      update({ match: next }, !canSave);
+      setChoices((now) => ({ ...now, match: next }), !canSave);
       if (canSave) setSavedMatch(next);
     },
-    [canSave, setSavedMatch],
+    [canSave, setChoices, setSavedMatch],
   );
   const togglePortfolio = useCallback(
     (includedNow: boolean) => {
-      update({ portfolio: !includedNow }, !canSave);
+      setChoices((now) => ({ ...now, portfolio: !includedNow }), !canSave);
       if (canSave) setSavedPortfolio(!includedNow);
     },
-    [canSave, setSavedPortfolio],
+    [canSave, setChoices, setSavedPortfolio],
   );
   return {
     match: choices.match ?? undefined,
@@ -104,7 +89,7 @@ export function useSavingsRateOptions(highIncome: boolean): {
     SK_SAVINGS_RATE_MATCH,
     "auto",
   );
-  const choices = useSyncExternalStore(subscribe, load, () => EMPTY);
+  const [choices] = useBrowserSwitches();
   return {
     excludeMatch: excludesSavingsMatch(choices.match ?? savedMatch, highIncome),
   };

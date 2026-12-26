@@ -25,6 +25,7 @@ import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { brokerageRouter } from "@/server/routers/brokerage";
 import { settingsRouter } from "@/server/routers/settings";
 import { growthSettings } from "@/server/services/projection/engine-payload/growth-settings";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({ brokerage: brokerageRouter });
 const createSettingsCaller = createTestCallerFor({ settings: settingsRouter });
@@ -69,7 +70,8 @@ describe("brokerage router", () => {
         targetYear: new Date().getFullYear() + 1,
         priority: 2,
       });
-      expect(goal).toBeDefined();
+      const stored = await caller.brokerage.listGoals();
+      expect(stored.map((g: { id: number }) => g.id)).toContain(goal!.id);
     });
 
     describe("takes the household's year or later as the target", () => {
@@ -153,19 +155,11 @@ describe("brokerage router", () => {
   // ── COMPUTE SUMMARY ──
 
   describe("computeSummary", () => {
-    it("returns goals and apiBalances", async () => {
+    it("lists a goal with its stored target in dollars", async () => {
       const summary = await caller.brokerage.computeSummary();
-      expect(summary).toHaveProperty("goals");
-      expect(summary).toHaveProperty("apiBalances");
-      expect(Array.isArray(summary.goals)).toBe(true);
-      expect(Array.isArray(summary.apiBalances)).toBe(true);
-    });
-
-    it("goals have numeric targetAmount", async () => {
-      const summary = await caller.brokerage.computeSummary();
-      for (const g of summary.goals) {
-        expect(typeof g.targetAmount).toBe("number");
-      }
+      expect(
+        summary.goals.map((g) => ({ name: g.name, target: g.targetAmount })),
+      ).toContainEqual({ name: "Used Car", target: 15000 });
     });
 
     it("apiBalances is empty when no budget API is configured", async () => {
@@ -178,8 +172,7 @@ describe("brokerage router", () => {
   // name the tracked account it funds, so a page never shows the other
   // account's link.
   it("budget links carry the tracked account they fund", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const { db } = ctx;
       const person = db
         .insert(sqliteSchema.people)
@@ -226,9 +219,7 @@ describe("brokerage router", () => {
           [longTerm, "LT Brokerage"],
         ]),
       );
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -282,8 +273,7 @@ describe("brokerage.setContributionIncrease", () => {
   });
 
   it("is the one save: the generic setting write refuses the key, even for an admin", async () => {
-    const ctx = await createSettingsCaller();
-    try {
+    await withCaller(createSettingsCaller, async (ctx) => {
       await expect(
         ctx.caller.settings.appSettings.upsert({
           key: "brokerage_contribution_increase",
@@ -291,8 +281,6 @@ describe("brokerage.setContributionIncrease", () => {
         }),
       ).rejects.toThrow(/on Brokerage/);
       expect(storedRamp(ctx.db)).toBe(0);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });

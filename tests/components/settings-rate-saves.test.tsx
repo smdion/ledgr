@@ -4,7 +4,8 @@
  * prefills as the percent it reads at six places.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import {
   holdMutation,
   mutationCalls,
@@ -14,10 +15,6 @@ import {
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin", name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
 }));
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
@@ -54,7 +51,7 @@ function editUnset(typed: string) {
 describe("rates the settings send as numbers", () => {
   it("IRS limit growth: 1.1% saves 0.011, not 0.011000000000000001", () => {
     setQuery("settings.appSettings.list", []);
-    render(<IrsLimitGrowthSetting />);
+    renderWithApp(<IrsLimitGrowthSetting />, { role: "admin" });
     editUnset("1.1");
     expect(mutationCalls("settings.appSettings.upsert").at(-1)).toEqual(
       expect.objectContaining({ value: 0.011 }),
@@ -63,7 +60,7 @@ describe("rates the settings send as numbers", () => {
 
   it("IRS limit growth: unset reads the plan's inflation; a typed 2% is saved", () => {
     setQuery("settings.appSettings.list", []);
-    render(<IrsLimitGrowthSetting />);
+    renderWithApp(<IrsLimitGrowthSetting />, { role: "admin" });
     expect(screen.getByText("(default)")).toBeTruthy();
     editUnset("2");
     expect(mutationCalls("settings.appSettings.upsert").at(-1)).toEqual(
@@ -75,7 +72,7 @@ describe("rates the settings send as numbers", () => {
     setQuery("settings.appSettings.list", [
       { key: "irs_limit_growth_rate", value: 0.025 },
     ]);
-    render(<IrsLimitGrowthSetting />);
+    renderWithApp(<IrsLimitGrowthSetting />, { role: "admin" });
     editShown("2.5%", "");
     expect(mutationCalls("settings.appSettings.upsert").at(-1)).toEqual(
       expect.objectContaining({ key: "irs_limit_growth_rate", value: null }),
@@ -93,7 +90,7 @@ describe("rates the settings send as numbers", () => {
         shipped: false,
       },
     ]);
-    render(<TaxBracketsSettings year={YEAR} />);
+    renderWithApp(<TaxBracketsSettings year={YEAR} />, { role: "admin" });
     editShown("10.0%", "1.1");
     expect(mutationCalls("settings.taxBrackets.update").at(-1)).toEqual(
       expect.objectContaining({
@@ -112,7 +109,7 @@ describe("rates the settings send as numbers", () => {
         shipped: false,
       },
     ]);
-    render(<LtcgBracketsSettings year={YEAR} />);
+    renderWithApp(<LtcgBracketsSettings year={YEAR} />, { role: "admin" });
     fireEvent.click(screen.getByText("23.8%"));
     const input = screen.getByDisplayValue(/^23\.[78]/);
     expect(input).toHaveValue(23.8);

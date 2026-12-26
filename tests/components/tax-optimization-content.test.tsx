@@ -1,15 +1,12 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
 
 // The page's queries go through the shared tRPC mock; its tools and the
 // Profile settings band are stubbed (their own tests cover them).
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin", name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
 }));
 vi.mock("@/lib/hooks/use-active-retirement-profile", () => ({
   useActiveRetirementProfile: () => [null, vi.fn()],
@@ -49,7 +46,7 @@ describe("TaxOptimizationContent", () => {
       meta: { bracketsThroughYear: 2026 },
       notes: ["A tax note"],
     });
-    render(<TaxOptimizationContent />);
+    renderWithApp(<TaxOptimizationContent />, { role: "admin" });
     expect(screen.getAllByText("A tax note")).toHaveLength(1);
   });
 });

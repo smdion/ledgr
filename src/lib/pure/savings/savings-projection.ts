@@ -3,6 +3,8 @@
  * from now".
  */
 
+import { checksPerMonth } from "@/lib/pure/paycheck/monthly-take-home";
+
 /** A savings goal's planned-transaction row; recurring rows repeat
  *  every `recurrenceMonths`. */
 export interface PlannedTransaction {
@@ -306,7 +308,10 @@ export function computeDerivedPoolByYear(
   for (let year = startYear + 1; year <= startYear + projectionYears; year++) {
     let projectedMonthlyNet = 0;
     for (const earner of earners) {
-      const perMonth = earner.budgetPerMonth ?? earner.periodsPerYear / 12;
+      const perMonth = checksPerMonth(
+        earner.periodsPerYear,
+        earner.budgetPerMonth,
+      );
       const raises = earner.yearlyGrowth ?? {};
       let netPerCheck = earner.netPay;
       for (let y = startYear + 1; y <= year; y++) {

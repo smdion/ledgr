@@ -18,10 +18,7 @@ import {
   MigrationRefusal,
 } from "@/lib/db/migrate/converter-refusal";
 import { isRow, parsedJson } from "@/lib/db/migrate/converter-rows";
-import {
-  convertBackup,
-  tagConverters,
-} from "@/lib/db/migrate/migration-converters";
+import { convertBackup } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { salaryEntrySchema } from "@/lib/db/shapes/json-schemas";
 import { pgJournal } from "../helpers/release-journals";
@@ -74,11 +71,6 @@ function refusalOf(cases: readonly SalaryCase[]): MigrationRefusal {
 }
 
 describe("the stored-JSON tag's Salary Profile entries", () => {
-  it("is the tag's first converter, after the tag's SQL", () => {
-    expect(tagConverters(STORED_JSON_TAG)[0]).toBe(SALARY_ENTRIES_CONVERTER);
-    expect(SALARY_ENTRIES_CONVERTER.runs).toBe("afterSql");
-  });
-
   it("converts every root and retired key (JSON text), and a replay writes nothing", () => {
     const tables = expectRestoreReplaySafe(
       SALARY_ENTRIES_CONVERTER,

@@ -2,7 +2,8 @@ name: Migrator sweep
 
 # The squash upgrade suite samples its journal points on every `pnpm test`
 # (tests/helpers/journal-sample.ts: first, last and four seeded others, the
-# seed printed). This weekly run on main sweeps every point.
+# seed printed). This weekly run on main and the newest version branch
+# (scripts/ci-branches.sh) sweeps every point.
 # It is outside ci.yml on purpose: scripts/ci-gate.ts reads only ci.yml.
 on:
   schedule:
@@ -13,13 +14,33 @@ permissions:
   contents: read
 
 jobs:
+  branches:
+    name: Branches to test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.branches.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Main and the newest version branch
+        id: branches
+        run: git ls-remote --heads origin | bash scripts/ci-branches.sh
+
   sweep:
-    name: Every journal point replays
+    name: Every journal point replays (${{ matrix.branch }})
+    needs: branches
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ fromJSON(needs.branches.outputs.list) }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.branch }}
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 

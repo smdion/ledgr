@@ -18,6 +18,7 @@ import {
   TABLE_HEAD_CELL,
   TABLE_ROW,
   TABLE_FIXED_CELL,
+  TABLE_FIXED_CARD,
   TABLE_FIXED_NAME,
 } from "@/components/ui/table-frame";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -363,7 +364,7 @@ export function ExpensesContent() {
               <thead>
                 <tr>
                   <th
-                    className={`${TABLE_HEAD_CELL} ${FIXED_COLUMN} text-left`}
+                    className={`${TABLE_HEAD_CELL} ${TABLE_FIXED_CARD} text-left`}
                   >
                     Category
                   </th>
@@ -401,7 +402,7 @@ export function ExpensesContent() {
               </tbody>
               <tfoot>
                 <tr className="border-strong border-t-2 font-semibold">
-                  <td className={`text-primary px-3 py-2 ${FIXED_COLUMN}`}>
+                  <td className={`text-primary px-3 py-2 ${TABLE_FIXED_CARD}`}>
                     Total
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">
@@ -465,7 +466,7 @@ export function ExpensesContent() {
                 <thead>
                   <tr>
                     <th
-                      className={`${TABLE_HEAD_CELL} ${FIXED_COLUMN} text-left`}
+                      className={`${TABLE_HEAD_CELL} ${TABLE_FIXED_CARD} text-left`}
                     >
                       Category
                     </th>
@@ -485,7 +486,7 @@ export function ExpensesContent() {
                   {yoyData.categories.map((cat) => (
                     <tr key={cat.id} className={TABLE_ROW}>
                       <td
-                        className={`text-secondary px-3 py-1.5 ${FIXED_COLUMN}`}
+                        className={`text-secondary px-3 py-1.5 ${TABLE_FIXED_CARD}`}
                       >
                         <span className={TABLE_FIXED_NAME}>{cat.name}</span>
                       </td>
@@ -514,7 +515,7 @@ export function ExpensesContent() {
                 </tbody>
                 <tfoot>
                   <tr className="border-strong border-t-2 font-semibold">
-                    <td className={`px-3 py-2 ${FIXED_COLUMN}`}>Total</td>
+                    <td className={`px-3 py-2 ${TABLE_FIXED_CARD}`}>Total</td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {formatCurrency(yoyData.total.spent)}
                     </td>
@@ -539,9 +540,6 @@ export function ExpensesContent() {
 }
 
 // ── Sub-components ──
-
-/** A table's first column on a phone: it stays put on the card's surface. */
-const FIXED_COLUMN = `max-md:z-10 max-md:bg-surface-primary ${TABLE_FIXED_CELL}`;
 
 function GroupRows({
   group,
@@ -622,7 +620,7 @@ function GroupRows({
                   : 0;
             return (
               <tr key={item.category} className={TABLE_ROW}>
-                <td className={`text-muted py-1 pr-3 pl-8 ${FIXED_COLUMN}`}>
+                <td className={`text-muted py-1 pr-3 pl-8 ${TABLE_FIXED_CARD}`}>
                   <span className="flex items-center gap-1.5">
                     <span
                       className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${item.isEssential ? essentialColor() : discretionaryColor()}`}

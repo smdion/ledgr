@@ -43,16 +43,26 @@ function senderFiles(): string[] {
   });
 }
 
-function routeLiterals(file: string): string[] {
-  return fs
-    .readFileSync(file, "utf8")
+/** The 1-based lines of a file's text that hold a route literal. */
+function routeLiteralLines(text: string): number[] {
+  return text
     .split("\n")
     .flatMap((line, i) =>
-      !isComment(line) && ROUTE_LITERAL.test(line)
-        ? [`${path.relative(SRC, file)}:${i + 1}: ${line.trim()}`]
-        : [],
+      !isComment(line) && ROUTE_LITERAL.test(line) ? [i + 1] : [],
     );
 }
+
+function routeLiterals(file: string): string[] {
+  const text = fs.readFileSync(file, "utf8");
+  const lines = text.split("\n");
+  return routeLiteralLines(text).map(
+    (n) => `${path.relative(SRC, file)}:${n}: ${lines[n - 1]!.trim()}`,
+  );
+}
+
+/** Whether a page's text is a redirect, which drops the query. */
+const isRedirectPage = (text: string) =>
+  /export default (async )?function \w+\([^)]*\)\s*\{\s*redirect\(/.test(text);
 
 describe("links into pages", () => {
   it("senders build links with focusHref / FocusLink, not route strings", () => {
@@ -154,9 +164,25 @@ describe("links into pages", () => {
   it.each(topics)("%s: its home is not a redirect", (_topic, home) => {
     const page = path.join(APP, home.route.slice(1), "page.tsx");
     expect(fs.existsSync(page)).toBe(true);
+    expect(isRedirectPage(fs.readFileSync(page, "utf8"))).toBe(false);
+  });
+
+  it("the finders flag a planted route literal and a planted redirect home", () => {
+    expect(routeLiteralLines('const a = { href: "/budget" };')).toEqual([1]);
     expect(
-      /export default (async )?function \w+\([^)]*\)\s*\{\s*redirect\(/.test(
-        fs.readFileSync(page, "utf8"),
+      routeLiteralLines('\n<Link href="/budget?focus=rent">Rent</Link>'),
+    ).toEqual([2]);
+    expect(routeLiteralLines('<CardHeader href="/budget" />')).toEqual([]);
+    expect(routeLiteralLines('// href: "/budget"')).toEqual([]);
+    expect(routeLiteralLines("const a = { href: focusHref(focus) };")).toEqual(
+      [],
+    );
+    expect(
+      isRedirectPage('export default function Page() {\n  redirect("/a");\n}'),
+    ).toBe(true);
+    expect(
+      isRedirectPage(
+        "export default async function Page() {\n  return <Content />;\n}",
       ),
     ).toBe(false);
   });

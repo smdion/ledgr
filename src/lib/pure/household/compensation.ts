@@ -148,33 +148,6 @@ export function resolveCompensation(
 }
 
 /**
- * One person's income for a year: their historical_salaries row, else (current
- * year only) the active Salary Profile entry for their active job. Null when that job
- * has no pay recorded; `recorded` is false when there is no row and no job to read.
- */
-export function resolvePersonYearIncome(
-  year: number,
-  currentYear: number,
-  historicalRow: { salary: string | null; bonus: string | null } | undefined,
-  activeJobId: number | null | undefined,
-  salaryProfileActiveMap: SalaryProfileActiveMap,
-): { salary: number; bonus: number; recorded: boolean } | null {
-  if (historicalRow) {
-    return {
-      salary: toNumber(historicalRow.salary),
-      bonus: toNumber(historicalRow.bonus),
-      recorded: true,
-    };
-  }
-  if (year === currentYear && activeJobId != null) {
-    const job = { id: activeJobId };
-    const pay = thisYearJobPay(job, salaryProfileActiveMap, undefined, year);
-    return pay && { salary: pay.salary, bonus: pay.bonusGross, recorded: true };
-  }
-  return { salary: 0, bonus: 0, recorded: false };
-}
-
-/**
  * A fetched Salary Profile's entries by job id; empty with no profile.
  */
 export function applySalaryProfileRow(

@@ -33,7 +33,7 @@ describe("Paycheck page", () => {
     expect(screen.getByRole("heading", { name: "Paycheck" })).toBeTruthy();
     expect(screen.getAllByText("Jordan").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Riley").length).toBeGreaterThan(0);
-    expect(screen.getByText("$5,226.71")).toBeTruthy();
+    expect(screen.getByText("$5,226.72")).toBeTruthy();
   });
 
   it("saves a W-4 filing status once unlocked", async () => {

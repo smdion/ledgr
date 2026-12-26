@@ -8,7 +8,7 @@
 // trpc-mock, not run.
 import "../routers/setup-mocks";
 import "../baseline/mocks";
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import * as schema from "@/lib/db/schema-sqlite";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
@@ -21,12 +21,53 @@ vi.mock("@/lib/trpc", async () => ({
   ),
 }));
 
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
+beforeEach(() => {
+  user.current = { name: "Alex", role: "admin", permissions: [] };
+});
+
 const page = seededPage(
   "e2e-b",
   async () =>
     (await import("@/app/(dashboard)/historical/historical-content"))
       .HistoricalContent,
 );
+
+/** A finalized 2025 (the seeder writes only today's snapshot). */
+function finalize2025() {
+  page
+    .household()
+    .db.insert(schema.netWorthAnnual)
+    .values({
+      yearEndDate: "2025-12-31",
+      grossIncome: "250000",
+      combinedAgi: "0",
+      cash: "0",
+      houseValue: "0",
+      retirementTotal: "0",
+      hsa: "0",
+      ltBrokerage: "0",
+      espp: "0",
+      rBrokerage: "0",
+      otherAssets: "0",
+      mortgageBalance: "0",
+      otherLiabilities: "0",
+      taxFreeTotal: "0",
+      taxDeferredTotal: "0",
+      portfolioTotal: "0",
+      portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+    })
+    .onConflictDoNothing()
+    .run();
+  clearSharedBuilds();
+  page.fresh();
+}
 
 describe("Historical page", () => {
   it("shows the year-end table with the current year", async () => {
@@ -67,32 +108,7 @@ describe("Historical page", () => {
   });
 
   it("saves a past year's edited cell", async () => {
-    // A finalized 2025 (the seeder writes only today's snapshot).
-    page
-      .household()
-      .db.insert(schema.netWorthAnnual)
-      .values({
-        yearEndDate: "2025-12-31",
-        grossIncome: "250000",
-        combinedAgi: "0",
-        cash: "0",
-        houseValue: "0",
-        retirementTotal: "0",
-        hsa: "0",
-        ltBrokerage: "0",
-        espp: "0",
-        rBrokerage: "0",
-        otherAssets: "0",
-        mortgageBalance: "0",
-        otherLiabilities: "0",
-        taxFreeTotal: "0",
-        taxDeferredTotal: "0",
-        portfolioTotal: "0",
-        portfolioByTaxLocation: { retirement: {}, portfolio: {} },
-      })
-      .run();
-    clearSharedBuilds();
-    page.fresh();
+    finalize2025();
     await page.mount();
     const row = screen.getByText("2025").closest("tr")!;
     const cell = within(row).getAllByTitle("Double-click to edit")[0]!;
@@ -103,5 +119,14 @@ describe("Historical page", () => {
     expect(mutationCalls("historical.update")).toEqual([
       { year: 2025, fields: { otherLiabilities: 1234 } },
     ]);
+  });
+
+  it("offers a viewer no edit on a past year's cell", async () => {
+    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    finalize2025();
+    await page.mount();
+    const row = within(screen.getByText("2025").closest("tr")!);
+    expect(row.queryByText("Not closed yet")).toBeNull();
+    expect(row.queryAllByTitle("Double-click to edit")).toEqual([]);
   });
 });

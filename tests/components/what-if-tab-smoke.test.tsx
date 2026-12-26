@@ -15,7 +15,7 @@
  * for real on mocked tRPC.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within } from "@testing-library/react";
 import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
@@ -23,7 +23,12 @@ import {
   SK_ACTIVE_SALARY_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
 import { formatCurrency } from "@/lib/utils/format";
-import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
+import {
+  mutationCalledPaths,
+  mutationCalls,
+  resetTrpcMock,
+  setQuery,
+} from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -91,7 +96,7 @@ vi.mock("@/components/budget", async (importOriginal) => ({
 }));
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp } from "../helpers/render-with-app";
 import { WhatIfTab } from "@/components/profiles/what-if/what-if-tab";
 
 beforeEach(() => {
@@ -127,18 +132,11 @@ beforeEach(() => {
 });
 
 const renderTab = () =>
-  render(
-    <UserProvider
-      user={{ name: "Alex", role: "viewer", permissions: ["budget"] }}
-    >
-      <TooltipProvider>
-        <WhatIfTab
-          canDuplicateProfile
-          canCreatePlan
-          canManagePaycheck={false}
-        />
-      </TooltipProvider>
-    </UserProvider>,
+  renderWithApp(
+    <TooltipProvider>
+      <WhatIfTab canDuplicateProfile canCreatePlan canManagePaycheck={false} />
+    </TooltipProvider>,
+    { name: "Alex", role: "viewer", permissions: ["budget"] },
   );
 
 /** The salary input on a person's row in step 1. */
@@ -326,6 +324,28 @@ describe("WhatIfTab smoke", () => {
         taxYearOverride?: number;
       };
       expect(last.taxYearOverride).toBeUndefined();
+    } finally {
+      paycheckViews.mockImplementation(() => ({ views, isLoading: false }));
+    }
+  });
+
+  it("drafts, profile picks, a tax year and Reset sandbox call no save", () => {
+    paycheckViews.mockImplementation(() => ({
+      views,
+      isLoading: false,
+      rawData: { taxYear: 2026, defaultTaxYear: 2026, taxYears: [2027, 2026] },
+    }));
+    try {
+      renderTab();
+      draftEverything();
+      pick("Salary", 8);
+      pick("Contribution", 5);
+      pick("Budget", 2);
+      fireEvent.click(screen.getByRole("radio", { name: "2027" }));
+      fireEvent.click(screen.getByRole("button", { name: /reset sandbox/i }));
+
+      expect(salaryInput("Priya")).toHaveValue(118000);
+      expect(mutationCalledPaths()).toEqual([]);
     } finally {
       paycheckViews.mockImplementation(() => ({ views, isLoading: false }));
     }

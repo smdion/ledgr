@@ -63,12 +63,9 @@ const createTestCaller = createTestCallerFor({
   taxBuckets: taxBucketsRouter,
 });
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 // The strategy comparison's Simulations run in this thread, 5 trials each:
-// these tests read its notes, never a rate (projection-coverage's pattern).
+// these tests read its notes, never a rate (as projection-coverage-mocks.ts).
 vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
   const { calculateMonteCarlo } =
     await import("@/lib/pure/simulation/monte-carlo");
@@ -388,13 +385,17 @@ describe("a contribution account of an account type this version doesn't know", 
       .from(schema.contributionProfiles)
       .where(eq(schema.contributionProfiles.id, contributionProfileId))
       .all();
+    expect(row!.name).toBe("Renamed");
     expect(
       (
         row!.contributionActiveFields as {
           contributionAccounts: Record<string, unknown>;
         }
       ).contributionAccounts[String(unknownId)],
-    ).toBeDefined();
+    ).toEqual({
+      contributionValue: "0.10",
+      contributionMethod: "percent_of_salary",
+    });
   });
 });
 

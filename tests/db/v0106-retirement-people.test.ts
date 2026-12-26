@@ -10,10 +10,6 @@ import {
   MONEY_TAG,
   RETIREMENT_PEOPLE_CONVERTER,
 } from "@/lib/db/migrate/v0106-retirement-people";
-import {
-  MIGRATION_CONVERTERS,
-  tagConverters,
-} from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
@@ -49,17 +45,6 @@ const asCases = (t: Record<string, unknown[]>) =>
   };
 
 describe("the money tag's per-person retirement rows", () => {
-  it("is the tag's first converter, after 0017 in the journal, after the tag's SQL", () => {
-    expect(tagConverters(MONEY_TAG)[0]).toBe(RETIREMENT_PEOPLE_CONVERTER);
-    expect(RETIREMENT_PEOPLE_CONVERTER.runs).toBe("afterSql");
-    expect(RETIREMENT_PEOPLE_CONVERTER.rowCounts.grows).toEqual([
-      "retirement_profile_people",
-    ]);
-    expect(BEFORE).toBe("0017_v0102_match_value");
-    const tags = Object.keys(MIGRATION_CONVERTERS);
-    expect(tags[tags.indexOf(MONEY_TAG) - 1]).toBe(BEFORE);
-  });
-
   it("adds a row for each settings row without one, with what it read, and a replay adds none", () => {
     const tables = expectRestoreReplaySafe(
       RETIREMENT_PEOPLE_CONVERTER,

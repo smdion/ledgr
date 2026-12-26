@@ -1,12 +1,7 @@
 /** The "Close <year>" window: its four steps before and after Dec 31, and what each saves. */
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -18,7 +13,6 @@ import {
   setQuery,
 } from "./trpc-mock";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
 import { CloseYearWindow } from "@/components/performance/close-year-window";
 import type { AccountRow } from "@/components/performance/types";
 import type { Permission } from "@/lib/config/permissions";
@@ -97,17 +91,16 @@ const show = ({
   permissions?: Permission[];
 } = {}) => {
   const onClose = vi.fn();
-  render(
+  renderWithApp(
     <TooltipProvider>
-      <UserProvider user={{ name: "Alex", role: "viewer", permissions }}>
-        <CloseYearWindow
-          year={year}
-          annualRows={[]}
-          accountRows={accounts}
-          onClose={onClose}
-        />
-      </UserProvider>
+      <CloseYearWindow
+        year={year}
+        annualRows={[]}
+        accountRows={accounts}
+        onClose={onClose}
+      />
     </TooltipProvider>,
+    { name: "Alex", role: "viewer", permissions },
   );
   return onClose;
 };

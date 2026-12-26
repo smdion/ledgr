@@ -4,15 +4,11 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type React from "react";
-import { fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { fireEvent, renderHook, screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
-  isAdmin: () => true,
-  hasPermission: () => true,
 }));
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
@@ -83,7 +79,7 @@ describe.each(CASES)("$name", ({ instant, browser, household, today }) => {
   };
   const open = (ui: React.ReactElement) => {
     at();
-    return render(ui, { wrapper });
+    return renderWithApp(wrapper({ children: ui }), { role: "admin" });
   };
 
   it("useToday is the household's day, and the same Date while it lasts", () => {

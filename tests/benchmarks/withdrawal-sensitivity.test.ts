@@ -2,7 +2,7 @@
  * Withdrawal Rate Sensitivity Tests
  *
  * Validates that success rates respond correctly to changes in withdrawal rate
- * and time horizon, and documents the sensitivity curve. The grids run from
+ * and time horizon. The grids run from
  * the sensitivity cases of src/lib/config/validation-benchmarks.ts, and each
  * case's bound is asserted at its grid point.
  */
@@ -48,15 +48,6 @@ describe("Withdrawal rate sensitivity", () => {
       expect(point, "each case is a grid point").toBeDefined();
       expectWithin(point!.successRate, c.accepts);
     });
-
-    it("documents the full SWR sensitivity curve", () => {
-      console.table(
-        results.map((r) => ({
-          "SWR (%)": (r.swr * 100).toFixed(1),
-          "Success Rate (%)": (r.successRate * 100).toFixed(1),
-        })),
-      );
-    });
   });
 
   describe("Time horizon sweep — monotonically decreasing success rates", () => {
@@ -80,15 +71,6 @@ describe("Withdrawal rate sensitivity", () => {
       const point = results.find((r) => r.years === c.years);
       expect(point, "each case is a grid point").toBeDefined();
       expectWithin(point!.successRate, c.accepts);
-    });
-
-    it("documents the full horizon sensitivity curve", () => {
-      console.table(
-        results.map((r) => ({
-          Horizon: `${r.years}yr`,
-          "Success Rate (%)": (r.successRate * 100).toFixed(1),
-        })),
-      );
     });
   });
 });

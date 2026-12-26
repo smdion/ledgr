@@ -89,66 +89,8 @@ describe("fraToMonths", () => {
   });
 });
 
-// Expected percentages below are SSA's own published "early or late
-// retirement" benefit-percentage tables (ssa.gov), not hand-derived —
-// this is the golden-file check the plan doc requires before wiring this
-// into the engine.
-describe("getClaimingAdjustmentMultiplier — FRA 66 (born 1943-1954)", () => {
-  const fra = { years: 66, months: 0 };
-
-  it("age 62 (48 months early) => 75.0% of PIA", () => {
-    expect(getClaimingAdjustmentMultiplier(fra, 62 * 12)).toBeCloseTo(0.75, 5);
-  });
-
-  it("age 63 (36 months early) => 80.0% of PIA", () => {
-    expect(getClaimingAdjustmentMultiplier(fra, 63 * 12)).toBeCloseTo(0.8, 5);
-  });
-
-  it("age 64 (24 months early) => 86.7% of PIA", () => {
-    expect(getClaimingAdjustmentMultiplier(fra, 64 * 12)).toBeCloseTo(
-      0.8667,
-      3,
-    );
-  });
-
-  it("age 65 (12 months early) => 93.3% of PIA", () => {
-    expect(getClaimingAdjustmentMultiplier(fra, 65 * 12)).toBeCloseTo(
-      0.9333,
-      3,
-    );
-  });
-
-  it("age 66 (exactly FRA) => 100% of PIA", () => {
-    expect(getClaimingAdjustmentMultiplier(fra, 66 * 12)).toBe(1);
-  });
-
-  it("age 70 (48 months delayed) => 132.0% of PIA", () => {
-    expect(getClaimingAdjustmentMultiplier(fra, 70 * 12)).toBeCloseTo(1.32, 5);
-  });
-});
-
-describe("getClaimingAdjustmentMultiplier — FRA 67 (born 1960+)", () => {
-  const fra = { years: 67, months: 0 };
-
-  it("age 62 (60 months early) => 70.0% of PIA", () => {
-    expect(getClaimingAdjustmentMultiplier(fra, 62 * 12)).toBeCloseTo(0.7, 5);
-  });
-
-  it("age 65 (24 months early) => 86.7% of PIA", () => {
-    expect(getClaimingAdjustmentMultiplier(fra, 65 * 12)).toBeCloseTo(
-      0.8667,
-      3,
-    );
-  });
-
-  it("age 67 (exactly FRA) => 100% of PIA", () => {
-    expect(getClaimingAdjustmentMultiplier(fra, 67 * 12)).toBe(1);
-  });
-
-  it("age 70 (36 months delayed) => 124.0% of PIA", () => {
-    expect(getClaimingAdjustmentMultiplier(fra, 70 * 12)).toBeCloseTo(1.24, 5);
-  });
-});
+// The claiming adjustment's months early and late are hand-worked in
+// tests/pure/retirement/answer-key-social-security.test.ts (ret/S1 to S13).
 
 // Expected percentages below are SSA's own published spousal-benefit
 // percentage-of-worker's-PIA tables — a DIFFERENT reduction rate than the
@@ -185,15 +127,6 @@ describe("getSpousalAdjustmentMultiplier — FRA 66 (born 1943-1954)", () => {
   it("age 70 (delayed) earns NO extra credit — still capped at 50%", () => {
     const multiplier = getSpousalAdjustmentMultiplier(fra, 70 * 12);
     expect(multiplier).toBe(1);
-  });
-});
-
-describe("getSpousalAdjustmentMultiplier — FRA 67 (born 1960+)", () => {
-  const fra = { years: 67, months: 0 };
-
-  it("age 62 (60 months early) => 32.5% of PIA total", () => {
-    const multiplier = getSpousalAdjustmentMultiplier(fra, 62 * 12);
-    expect(multiplier * SPOUSAL_BENEFIT_BASE_RATE).toBeCloseTo(0.325, 3);
   });
 });
 

@@ -8,8 +8,8 @@
  * to one savings goal.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { UserProvider } from "@/lib/context/user-context";
+import { screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import type { Permission } from "@/lib/config/permissions";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
 import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
@@ -68,10 +68,9 @@ afterEach(() => {
 });
 
 const renderAs = (user: Person) =>
-  render(
-    <UserProvider user={user}>
-      <ExtraPaycheckRulesEditor goals={goals} monthDates={monthDates} />
-    </UserProvider>,
+  renderWithApp(
+    <ExtraPaycheckRulesEditor goals={goals} monthDates={monthDates} />,
+    user,
   );
 
 const ACTIONS = ["+ Add rule", "Apply growth rates", "Savings", "Budget"];

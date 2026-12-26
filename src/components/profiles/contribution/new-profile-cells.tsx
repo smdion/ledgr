@@ -11,6 +11,7 @@ import type {
 } from "./account-row-types";
 import type { AccountFieldKey } from "./account-fields";
 import { LabelOptions } from "@/components/ui/label-options";
+import { Checkbox } from "@/components/ui/checkbox";
 
 /** One account row's values and setters, as each create-form cell reads them. */
 export type NewProfileRowProps = {
@@ -39,8 +40,7 @@ function NewProfileEnabledCell({
 }: NewProfileRowProps) {
   return (
     <td className="py-1.5 align-top">
-      <input
-        type="checkbox"
+      <Checkbox
         checked={!isDisabled}
         disabled={!ad.liveIsActive}
         onChange={(e) =>
@@ -51,7 +51,7 @@ function NewProfileEnabledCell({
             return next;
           })
         }
-        className="border-strong mt-0.5 rounded disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-0.5 disabled:cursor-not-allowed"
         title={
           !ad.liveIsActive
             ? "This account isn't a funding target — this checkbox has no effect until it's restored"

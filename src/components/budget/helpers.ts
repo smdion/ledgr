@@ -6,6 +6,11 @@
 import { computeAnnualContribution } from "@/lib/pure/contributions/contribution-amount";
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
+import {
+  checksPerMonth,
+  monthlyTakeHomes,
+  netMonthlyTakeHome,
+} from "@/lib/pure/paycheck/monthly-take-home";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import type { PayrollBreakdown } from "./types";
 import type {
@@ -26,14 +31,17 @@ export function buildPayrollBreakdown(
       ficaMedicare: number;
       preTaxDeductions: { name: string; amount: number }[];
       postTaxDeductions: { name: string; amount: number }[];
+      netPay: number;
     } | null;
     job: unknown;
     person: { name: string };
     budgetPerMonth?: number;
     budgetNote?: string;
   }>;
-  const activePeople = data.filter((d) => d.paycheck && d.job);
-  if (activePeople.length === 0) return null;
+  // The household's monthly take-home, on the one path Budget's summary reads; null when no one is paid.
+  const netMonthly = netMonthlyTakeHome({ people: data });
+  if (netMonthly === null) return null;
+  const activePeople = monthlyTakeHomes(data);
 
   let grossMonthly = 0;
   let federalWithholding = 0;
@@ -47,10 +55,9 @@ export function buildPayrollBreakdown(
   // Collect budget notes from all people for dynamic help text
   const budgetNotes: string[] = [];
 
-  for (const d of activePeople) {
+  for (const { person: d, monthly: takeHome } of activePeople) {
     const pc = d.paycheck!;
-    // Use server-provided budget periods per month (respects per-job override)
-    const perMonth = d.budgetPerMonth ?? pc.periodsPerYear / 12;
+    const perMonth = checksPerMonth(pc.periodsPerYear, d.budgetPerMonth);
     const toMonthly = (perPeriod: number) => perPeriod * perMonth;
     if (d.budgetNote) budgetNotes.push(d.budgetNote);
 
@@ -74,29 +81,13 @@ export function buildPayrollBreakdown(
     }
 
     if (activePeople.length > 1) {
-      const personTaxes = toMonthly(
-        pc.federalWithholding + pc.ficaSS + pc.ficaMedicare,
-      );
-      const personPreTax = pc.preTaxDeductions.reduce(
-        (s, ded) => s + toMonthly(ded.amount),
-        0,
-      );
-      const personPostTax = pc.postTaxDeductions.reduce(
-        (s, ded) => s + toMonthly(ded.amount),
-        0,
-      );
-      takeHomeLines.push({
-        name: d.person.name,
-        monthly:
-          toMonthly(pc.gross) - personTaxes - personPreTax - personPostTax,
-      });
+      takeHomeLines.push({ name: d.person.name, monthly: takeHome });
     }
   }
 
   const totalPreTax = preTaxLines.reduce((s, d) => s + d.monthly, 0);
   const totalPostTax = postTaxLines.reduce((s, d) => s + d.monthly, 0);
   const totalTaxes = federalWithholding + ficaSS + ficaMedicare;
-  const netMonthly = grossMonthly - totalTaxes - totalPreTax - totalPostTax;
 
   // Build dynamic budget note from all people's notes
   const budgetNote =

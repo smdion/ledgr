@@ -8,7 +8,7 @@ import {
   type AccountMoney,
   type PayingRow,
 } from "./account-money-shares";
-import type { CapJob, JobYearPay } from "./cap-request";
+import type { CapJob, JobYearPay } from "./job-year-pay";
 import { rowCard } from "./row-pay";
 
 type Row = Parameters<typeof rowCard>[0] &

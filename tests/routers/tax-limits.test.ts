@@ -7,8 +7,9 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect } from "vitest";
-import { createTestCallerFor, adminSession } from "./setup";
+import { createTestCallerFor } from "./setup";
 import { readTaxData } from "../helpers/tax-data";
+import { withCaller } from "../helpers/with-caller";
 import { and, eq } from "drizzle-orm";
 import {
   applyReferenceData,
@@ -21,10 +22,7 @@ const createTestCaller = createTestCallerFor({
   settings: settingsRouter,
 });
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CONTRIBUTION LIMITS
@@ -32,19 +30,15 @@ vi.mock("@/lib/budget-api", () => ({
 
 describe("settings.contributionLimits", () => {
   it("list returns the seeded reference rows", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const rows = await caller.settings.contributionLimits.list();
       // The test DB carries tax-data/us-federal/ (every shipped year).
       expect(rows.some((r) => r.taxYear === 2026)).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("create inserts a contribution limit and returns it", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.contributionLimits.create({
         taxYear: 2099,
         limitType: "ira_limit",
@@ -54,14 +48,11 @@ describe("settings.contributionLimits", () => {
       expect(result!.taxYear).toBe(2099);
       expect(result!.limitType).toBe("ira_limit");
       expect(result!.value).toBe("23500");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("refuses a limit below zero", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.contributionLimits.create({
           taxYear: 2099,
@@ -69,14 +60,11 @@ describe("settings.contributionLimits", () => {
           value: "-0.062",
         }),
       ).rejects.toThrow("Must be zero or more");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("created limit appears in list", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const created = await caller.settings.contributionLimits.create({
         taxYear: 2098,
         limitType: "ira_limit",
@@ -86,14 +74,11 @@ describe("settings.contributionLimits", () => {
       const found = rows.find((r: { id: number }) => r.id === created!.id);
       expect(found).toBeDefined();
       expect(found!.value).toBe("5000");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("create with notes stores them", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.contributionLimits.create({
         taxYear: 2099,
         limitType: "ira_catchup_limit",
@@ -101,14 +86,11 @@ describe("settings.contributionLimits", () => {
         notes: "Standard IRA limit",
       });
       expect(result!.notes).toBe("Standard IRA limit");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("update changes the value", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const created = await caller.settings.contributionLimits.create({
         taxYear: 2099,
         limitType: "hsa_individual_limit",
@@ -121,14 +103,11 @@ describe("settings.contributionLimits", () => {
         value: "8550",
       });
       expect(updated!.value).toBe("8550");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("delete removes the row", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const created = await caller.settings.contributionLimits.create({
         taxYear: 2099,
         limitType: "401k_catchup_limit",
@@ -138,14 +117,11 @@ describe("settings.contributionLimits", () => {
       const rows = await caller.settings.contributionLimits.list();
       const found = rows.find((r: { id: number }) => r.id === created!.id);
       expect(found).toBeUndefined();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("refuses a key Ledgr doesn't know, on create and on update", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.contributionLimits.create({
           taxYear: 2099,
@@ -166,14 +142,11 @@ describe("settings.contributionLimits", () => {
           value: "7000",
         }),
       ).rejects.toThrow(/Not a limit Ledgr knows/);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects invalid taxYear below 2000", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.contributionLimits.create({
           taxYear: 1999,
@@ -181,14 +154,11 @@ describe("settings.contributionLimits", () => {
           value: "100",
         }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("refuses a value its column can't hold, on both databases, and keeps the largest it can", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       // value is numeric(14,6): eight digits before the point.
       const largest = await caller.settings.contributionLimits.create({
         taxYear: 2099,
@@ -212,14 +182,11 @@ describe("settings.contributionLimits", () => {
           value: "100000000",
         }),
       ).rejects.toThrow(/at most 8 digits before the decimal point/);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects non-numeric value string", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.contributionLimits.create({
           taxYear: 2099,
@@ -227,9 +194,7 @@ describe("settings.contributionLimits", () => {
           value: "abc",
         }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -245,19 +210,15 @@ const SAMPLE_BRACKETS = [
 
 describe("settings.taxBrackets", () => {
   it("list returns the seeded reference rows", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const rows = await caller.settings.taxBrackets.list();
       // The test DB carries tax-data/us-federal/ (every shipped year).
       expect(rows.some((r) => r.taxYear === 2026)).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("create inserts brackets and returns the row", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       // Use a year unlikely to conflict with seed data
       const result = await caller.settings.taxBrackets.create({
         taxYear: 2099,
@@ -268,14 +229,11 @@ describe("settings.taxBrackets", () => {
       expect(result).toBeDefined();
       expect(result!.taxYear).toBe(2099);
       expect(result!.filingStatus).toBe("MFJ");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("update changes the brackets data", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const created = await caller.settings.taxBrackets.create({
         taxYear: 2098,
         filingStatus: "HOH",
@@ -286,17 +244,18 @@ describe("settings.taxBrackets", () => {
         { threshold: 0, baseWithholding: 0, rate: 0.1 },
         { threshold: 50000, baseWithholding: 5000, rate: 0.22 },
       ];
-      const updated = await caller.settings.taxBrackets.update({
+      await caller.settings.taxBrackets.update({
         id: created!.id,
         taxYear: 2098,
         filingStatus: "HOH",
         w4Checkbox: true,
         brackets: newBrackets,
       });
-      expect(updated).toBeDefined();
-    } finally {
-      cleanup();
-    }
+      const stored = (await caller.settings.taxBrackets.list()).find(
+        (r) => r.id === created!.id,
+      );
+      expect(stored!.brackets).toEqual(newBrackets);
+    });
   });
 
   it.each([
@@ -306,8 +265,7 @@ describe("settings.taxBrackets", () => {
   ])(
     "refuses a row whose %s is below 0, and saves nothing",
     async (field, row) => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         const before = await caller.settings.taxBrackets.list();
         await expect(
           caller.settings.taxBrackets.create({
@@ -318,15 +276,12 @@ describe("settings.taxBrackets", () => {
           }),
         ).rejects.toThrow(`A withholding table's ${field} can't be below 0.`);
         expect(await caller.settings.taxBrackets.list()).toEqual(before);
-      } finally {
-        cleanup();
-      }
+      });
     },
   );
 
   it("saves a table whose rows don't continue, with a warning naming the row", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const brackets = [
         { threshold: 0, baseWithholding: 0, rate: 0.1 },
         { threshold: 50000, baseWithholding: 4000, rate: 0.22 },
@@ -349,14 +304,11 @@ describe("settings.taxBrackets", () => {
         brackets: [brackets[0]!, { ...brackets[1]!, baseWithholding: 5000 }],
       });
       expect(fixed?.warning).toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("delete removes the row", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const created = await caller.settings.taxBrackets.create({
         taxYear: 2097,
         filingStatus: "Single",
@@ -367,14 +319,11 @@ describe("settings.taxBrackets", () => {
       const rows = await caller.settings.taxBrackets.list();
       const found = rows.find((r: { id: number }) => r.id === created!.id);
       expect(found).toBeUndefined();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects invalid filing status", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.taxBrackets.create({
           taxYear: 2099,
@@ -384,9 +333,7 @@ describe("settings.taxBrackets", () => {
           brackets: SAMPLE_BRACKETS,
         }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -402,19 +349,15 @@ const SAMPLE_LTCG = [
 
 describe("settings.ltcgBrackets", () => {
   it("list returns the seeded reference rows", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const rows = await caller.settings.ltcgBrackets.list();
       // The test DB carries tax-data/us-federal/ (every shipped year).
       expect(rows.some((r) => r.taxYear === 2026)).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("create inserts LTCG brackets", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.ltcgBrackets.create({
         taxYear: 2099,
         filingStatus: "MFJ",
@@ -422,14 +365,11 @@ describe("settings.ltcgBrackets", () => {
       });
       expect(result).toBeDefined();
       expect(result!.taxYear).toBe(2099);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("update changes LTCG brackets", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const created = await caller.settings.ltcgBrackets.create({
         taxYear: 2098,
         filingStatus: "Single",
@@ -438,25 +378,26 @@ describe("settings.ltcgBrackets", () => {
           { threshold: null, rate: 0.15 },
         ],
       });
-      const updated = await caller.settings.ltcgBrackets.update({
+      const newBrackets = [
+        { threshold: 0, rate: 0 },
+        { threshold: 50000, rate: 0.15 },
+        { threshold: null, rate: 0.2 },
+      ];
+      await caller.settings.ltcgBrackets.update({
         id: created!.id,
         taxYear: 2098,
         filingStatus: "Single",
-        brackets: [
-          { threshold: 0, rate: 0 },
-          { threshold: 50000, rate: 0.15 },
-          { threshold: null, rate: 0.2 },
-        ],
+        brackets: newBrackets,
       });
-      expect(updated).toBeDefined();
-    } finally {
-      cleanup();
-    }
+      const stored = (await caller.settings.ltcgBrackets.list()).find(
+        (r) => r.id === created!.id,
+      );
+      expect(stored!.brackets).toEqual(newBrackets);
+    });
   });
 
   it("delete removes the row", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const created = await caller.settings.ltcgBrackets.create({
         taxYear: 2097,
         filingStatus: "HOH",
@@ -466,9 +407,7 @@ describe("settings.ltcgBrackets", () => {
       const rows = await caller.settings.ltcgBrackets.list();
       const found = rows.find((r: { id: number }) => r.id === created!.id);
       expect(found).toBeUndefined();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -484,19 +423,15 @@ const SAMPLE_IRMAA = [
 
 describe("settings.irmaaBrackets", () => {
   it("list returns the seeded reference rows", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const rows = await caller.settings.irmaaBrackets.list();
       // The test DB carries tax-data/us-federal/ (every shipped year).
       expect(rows.some((r) => r.taxYear === 2026)).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("create inserts IRMAA brackets", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.irmaaBrackets.create({
         taxYear: 2099,
         filingStatus: "MFJ",
@@ -504,37 +439,35 @@ describe("settings.irmaaBrackets", () => {
       });
       expect(result).toBeDefined();
       expect(result!.taxYear).toBe(2099);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("update changes IRMAA brackets", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const created = await caller.settings.irmaaBrackets.create({
         taxYear: 2098,
         filingStatus: "Single",
         brackets: SAMPLE_IRMAA,
       });
-      const updated = await caller.settings.irmaaBrackets.update({
+      const newBrackets = [
+        { magiThreshold: 0, annualSurcharge: 0 },
+        { magiThreshold: 103000, annualSurcharge: 1046 },
+      ];
+      await caller.settings.irmaaBrackets.update({
         id: created!.id,
         taxYear: 2098,
         filingStatus: "Single",
-        brackets: [
-          { magiThreshold: 0, annualSurcharge: 0 },
-          { magiThreshold: 103000, annualSurcharge: 1046 },
-        ],
+        brackets: newBrackets,
       });
-      expect(updated).toBeDefined();
-    } finally {
-      cleanup();
-    }
+      const stored = (await caller.settings.irmaaBrackets.list()).find(
+        (r) => r.id === created!.id,
+      );
+      expect(stored!.brackets).toEqual(newBrackets);
+    });
   });
 
   it("delete removes the row", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const created = await caller.settings.irmaaBrackets.create({
         taxYear: 2097,
         filingStatus: "HOH",
@@ -544,14 +477,11 @@ describe("settings.irmaaBrackets", () => {
       const rows = await caller.settings.irmaaBrackets.list();
       const found = rows.find((r: { id: number }) => r.id === created!.id);
       expect(found).toBeUndefined();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects invalid filing status", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.irmaaBrackets.create({
           taxYear: 2099,
@@ -560,9 +490,7 @@ describe("settings.irmaaBrackets", () => {
           brackets: SAMPLE_IRMAA,
         }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -583,19 +511,15 @@ const SAMPLE_FPL = {
 
 describe("settings.fplByHousehold", () => {
   it("list returns the seeded reference rows", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const rows = await caller.settings.fplByHousehold.list();
       // The test DB carries tax-data/us-federal/ (every shipped year).
       expect(rows.some((r) => r.taxYear === 2026)).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("create inserts an FPL row", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const result = await caller.settings.fplByHousehold.create({
         taxYear: 2099,
         amounts: SAMPLE_FPL,
@@ -603,14 +527,11 @@ describe("settings.fplByHousehold", () => {
       expect(result).toBeDefined();
       expect(result!.taxYear).toBe(2099);
       expect((result!.amounts as Record<string, number>)["4"]).toBe(32150);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("update changes FPL amounts", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const created = await caller.settings.fplByHousehold.create({
         taxYear: 2098,
         amounts: SAMPLE_FPL,
@@ -621,14 +542,11 @@ describe("settings.fplByHousehold", () => {
         amounts: { ...SAMPLE_FPL, "1": 16000 },
       });
       expect((updated!.amounts as Record<string, number>)["1"]).toBe(16000);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("delete removes the row", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const created = await caller.settings.fplByHousehold.create({
         taxYear: 2097,
         amounts: SAMPLE_FPL,
@@ -637,14 +555,11 @@ describe("settings.fplByHousehold", () => {
       const rows = await caller.settings.fplByHousehold.list();
       const found = rows.find((r: { id: number }) => r.id === created!.id);
       expect(found).toBeUndefined();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects a partial amounts map (missing household sizes)", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.settings.fplByHousehold.create({
           taxYear: 2099,
@@ -652,9 +567,7 @@ describe("settings.fplByHousehold", () => {
           amounts: { "1": 15650, "2": 21150, "3": 26650, "4": 32150 },
         }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -669,8 +582,7 @@ describe("settings.contributionLimits — provenance", () => {
     )!;
 
   it("saving a shipped figure unchanged keeps it shipped (just confirmed)", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const row = await ira2026(caller);
       expect(row.origin).toBe("seed");
       await caller.settings.contributionLimits.update({
@@ -683,14 +595,11 @@ describe("settings.contributionLimits — provenance", () => {
       const after = await ira2026(caller);
       expect(after.origin).toBe("seed");
       expect(after.confirmedAt).not.toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("changing it makes it the household's; Reset to default puts the shipped value back", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const row = await ira2026(caller);
       await caller.settings.contributionLimits.update({
         id: row.id,
@@ -704,14 +613,11 @@ describe("settings.contributionLimits — provenance", () => {
       const reset = await ira2026(caller);
       expect(reset.origin).toBe("seed");
       expect(Number(reset.value)).toBe(7500);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("after an approved community update: it's what Ledgr ships, Reset returns to it, and a restore re-applies it", async () => {
-    const { caller, db, rawDb, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db, rawDb }) => {
       const update = readTaxData();
       update.dataVersion += 1;
       update.years["2026"]!.limits.ira_limit!.value = 7600;
@@ -753,14 +659,11 @@ describe("settings.contributionLimits — provenance", () => {
         .run();
       await applyReferenceData(rawDb);
       expect(Number((await ira2026(caller)).value)).toBe(7600);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("applying the tax data is one transaction: a failure in the update undoes the shipped pass", async () => {
-    const { caller, db, rawDb, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db, rawDb }) => {
       const row = await ira2026(caller);
       db.update(schema.contributionLimits)
         .set({ value: "7000", origin: "seed", sourceVersion: 0 })
@@ -776,14 +679,11 @@ describe("settings.contributionLimits — provenance", () => {
       ).rejects.toThrow(/format 99/);
       // The shipped pass's correction (7000 → 7500) was rolled back.
       expect(Number((await ira2026(caller)).value)).toBe(7000);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a shipped figure can't be deleted; one Ledgr doesn't ship can", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const row = await ira2026(caller);
       await expect(
         caller.settings.contributionLimits.delete({ id: row.id }),
@@ -794,14 +694,11 @@ describe("settings.contributionLimits — provenance", () => {
         value: "7000",
       });
       await caller.settings.contributionLimits.delete({ id: own!.id });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a +Year copy is carried forward, not the household's own", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const row = await caller.settings.contributionLimits.create({
         taxYear: 2031,
         limitType: "ira_limit",
@@ -809,16 +706,13 @@ describe("settings.contributionLimits — provenance", () => {
         carried: true,
       });
       expect(row).toMatchObject({ origin: "carried", confirmedAt: null });
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("settings.taxData", () => {
   it("Add year copies every table forward as carried, listed to confirm", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       // Copied from the newest shipped year.
       const file = readTaxData();
       const newest = Math.max(...Object.keys(file.years).map(Number));
@@ -858,20 +752,15 @@ describe("settings.taxData", () => {
           (r) => r.id === ira.id,
         ),
       ).toMatchObject({ origin: "carried" });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("each IRS limit carries the value Ledgr ships", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const ira = (await caller.settings.contributionLimits.list()).find(
         (r) => r.taxYear === 2026 && r.limitType === "ira_limit",
       )!;
       expect(ira.shippedValue).toBe(7500);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

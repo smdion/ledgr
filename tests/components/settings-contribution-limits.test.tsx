@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 
 // Smoke tests for src/components/settings/contribution-limits.tsx — IRS
 // contribution limit / FICA / standard-deduction editor. Part of closing
@@ -14,12 +15,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 // settings-tax-data.test.tsx) — tests pass it directly instead of
 // clicking an in-component year tab.
 
-let currentRole: "admin" | "viewer" = "admin";
-
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-}));
+let user: AppUser = { role: "admin" };
 
 const mockLimits2025 = [
   {
@@ -88,7 +84,7 @@ import { ContributionLimitsSettings } from "@/components/settings/contribution-l
 
 describe("ContributionLimitsSettings smoke", () => {
   it("links each shipped figure's source document", () => {
-    render(<ContributionLimitsSettings year={2025} />);
+    renderWithApp(<ContributionLimitsSettings year={2025} />, user);
     const link = screen.getByRole("link", {
       name: "IRS Publication 15 (2025)",
     });
@@ -100,40 +96,40 @@ describe("ContributionLimitsSettings smoke", () => {
   });
 
   beforeEach(() => {
-    currentRole = "admin";
+    user = { role: "admin" };
   });
 
   it("renders the FICA/Medicare group for the given year", () => {
-    render(<ContributionLimitsSettings year={2025} />);
+    renderWithApp(<ContributionLimitsSettings year={2025} />, user);
     expect(screen.getByText("Contribution & Tax Limits")).toBeInTheDocument();
     expect(screen.getByText("Social Security & Medicare")).toBeInTheDocument();
   });
 
   it("shows a change indicator when a value differs from the prior year", () => {
-    render(<ContributionLimitsSettings year={2025} />);
+    renderWithApp(<ContributionLimitsSettings year={2025} />, user);
     // ss_wage_base changed 168600 -> 176100, an increase, so an up arrow
     // with the prior-year value in its title should render.
     expect(screen.getByTitle(/2024: \$168,600/)).toBeInTheDocument();
   });
 
   it("renders the prior year's own data when given that year directly", () => {
-    render(<ContributionLimitsSettings year={2024} />);
+    renderWithApp(<ContributionLimitsSettings year={2024} />, user);
     expect(screen.getByText("$168,600.00")).toBeInTheDocument();
   });
 
   it("shows the Delete-year action for admins", () => {
-    render(<ContributionLimitsSettings year={2025} />);
+    renderWithApp(<ContributionLimitsSettings year={2025} />, user);
     expect(screen.getByText("Delete 2025")).toBeInTheDocument();
   });
 
   it("hides admin-only controls (Delete year, edit affordances) for a viewer", () => {
-    currentRole = "viewer";
-    render(<ContributionLimitsSettings year={2025} />);
+    user = { role: "viewer" };
+    renderWithApp(<ContributionLimitsSettings year={2025} />, user);
     expect(screen.queryByText("Delete 2025")).toBeNull();
   });
 
   it("saves an edited limit via InlineEdit", () => {
-    render(<ContributionLimitsSettings year={2025} />);
+    renderWithApp(<ContributionLimitsSettings year={2025} />, user);
     // ss_wage_base displays as currency; click to enter edit mode.
     const display = screen.getByText("$176,100.00");
     fireEvent.click(display);
@@ -153,7 +149,7 @@ describe("ContributionLimitsSettings smoke", () => {
     ["6.20%", "6.2"],
     ["$176,100.00", "176100"],
   ])("a cleared limit (%s) saves nothing, never 0", (shown, opened) => {
-    render(<ContributionLimitsSettings year={2025} />);
+    renderWithApp(<ContributionLimitsSettings year={2025} />, user);
     fireEvent.click(screen.getByText(shown));
     const input = screen.getByDisplayValue(opened);
     fireEvent.change(input, { target: { value: "" } });
@@ -162,7 +158,7 @@ describe("ContributionLimitsSettings smoke", () => {
   });
 
   it("+ Set adds a carried 0, which the real figure replaces when it ships", () => {
-    render(<ContributionLimitsSettings year={2025} />);
+    renderWithApp(<ContributionLimitsSettings year={2025} />, user);
     fireEvent.click(screen.getAllByText("+ Set")[0]!);
     expect(mutationCalls("settings.contributionLimits.create")).toEqual([
       expect.objectContaining({ taxYear: 2025, value: "0", carried: true }),
@@ -170,7 +166,7 @@ describe("ContributionLimitsSettings smoke", () => {
   });
 
   it("refuses a typed -5 for a percent limit", () => {
-    render(<ContributionLimitsSettings year={2025} />);
+    renderWithApp(<ContributionLimitsSettings year={2025} />, user);
     fireEvent.click(screen.getByText("6.20%"));
     const input = screen.getByDisplayValue("6.2");
     fireEvent.change(input, { target: { value: "-5" } });
@@ -190,7 +186,7 @@ describe("ContributionLimitsSettings smoke", () => {
         shippedSources: [],
       },
     ]);
-    render(<ContributionLimitsSettings year={2026} />);
+    renderWithApp(<ContributionLimitsSettings year={2026} />, user);
     fireEvent.change(screen.getByLabelText("Copy from:"), {
       target: { value: "2025" },
     });

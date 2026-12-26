@@ -19,6 +19,7 @@ import { additionalMedicareWithheld } from "./additional-medicare";
 import { bonusOnSchedule } from "./bonus-check";
 import { findExtraPaycheckMonths } from "./extra-paycheck-months";
 import { buildYearSchedule } from "./year-schedule";
+import { checkNet } from "./year-totals";
 import { jobChecksThisYear } from "./job-last-check";
 import { salaryDivisor, yearPaydays } from "./year-paydays";
 import {
@@ -147,23 +148,14 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
   const ficaMedicare =
     ficaBase * input.taxBrackets.medicareRate + additionalMedicarePerCheck;
 
-  // ── Step 5: Net pay ──
-  const netPay =
-    gross -
-    totalPreTax -
-    federalWithholding -
-    ficaSS -
-    ficaMedicare -
-    totalPostTax;
-
-  // ── Step 6: Bonus estimate ──
+  // ── Step 5: Bonus estimate ──
   // Uses the IRS supplemental flat rate (e.g. 22%) instead of marginal bracket rate.
   const bonusEstimate = calculateBonus(input, marginalRate, jobFicaWages);
 
-  // ── Step 7: Extra paycheck months (biweekly, 3 paydays; walked from the anchor payday) ──
+  // ── Step 6: Extra paycheck months (biweekly, 3 paydays; walked from the anchor payday) ──
   const extraPaycheckMonths = findExtraPaycheckMonths(input);
 
-  // ── Step 8: Year schedule ──
+  // ── Step 7: Year schedule ──
   // Every payday, the bonus in its month, SS stopping at the wage base; paydays outside the job pay 0.
   const yearSchedule = buildYearSchedule(
     input,
@@ -186,7 +178,7 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
     input.anchorPayDate,
   );
 
-  // ── Step 9: Next pay date and frequency label ──
+  // ── Step 8: Next pay date and frequency label ──
   const nextPayDate = findNextPayDate(
     input.asOfDate,
     input.payPeriod,
@@ -207,7 +199,15 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
     ficaSS: roundToCents(ficaSS),
     ficaMedicare: roundToCents(ficaMedicare),
     postTaxDeductions,
-    netPay: roundToCents(netPay),
+    // Take-home from the lines shown, each to the cent.
+    netPay: checkNet({
+      gross,
+      preTax: totalPreTax,
+      federal: federalWithholding,
+      ficaSS,
+      ficaMedicare,
+      postTax: totalPostTax,
+    }),
     bonusEstimate,
     extraPaycheckMonths,
     yearSchedule,

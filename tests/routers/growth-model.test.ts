@@ -282,7 +282,7 @@ describe("growth model", () => {
       .run();
   });
 
-  it("growth rates: the Fixed-return plan always grows at the table's rows from today's age, never the mix", async () => {
+  it("sim/GR1 [SIM-31] growth rates: the Fixed-return plan always grows at the table's rows from today's age, never the mix", async () => {
     const onTable = await modelOf(onModerate);
     expect(planGrowthRates(onTable, plan)).toEqual([
       { label: "Age 30", rate: 0.08 },

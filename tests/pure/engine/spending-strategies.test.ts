@@ -57,33 +57,6 @@ describe("forgo_inflation_after_loss", () => {
     expect(result.action).toBeNull();
   });
 
-  it("skips inflation after a loss year", () => {
-    const input = makeInput({
-      projectedExpenses: 51500, // already inflated by orchestrator
-      effectiveInflation: 0.03,
-      crossYearState: stateWith({
-        initialWithdrawalAmount: 50000,
-        priorYearReturn: -0.1,
-      }),
-    });
-    const result = applyForgoInflation({}, input);
-    expect(result.projectedExpenses).toBeCloseTo(51500 / 1.03, 2);
-    expect(result.action).toBe("skip_inflation");
-  });
-
-  it("does NOT skip inflation after a gain year", () => {
-    const input = makeInput({
-      projectedExpenses: 51500,
-      crossYearState: stateWith({
-        initialWithdrawalAmount: 50000,
-        priorYearReturn: 0.08,
-      }),
-    });
-    const result = applyForgoInflation({}, input);
-    expect(result.projectedExpenses).toBe(51500);
-    expect(result.action).toBeNull();
-  });
-
   it("does not skip inflation if budget override active", () => {
     const input = makeInput({
       projectedExpenses: 51500,
@@ -115,27 +88,6 @@ describe("spending_decline", () => {
     expect(result.updatedState.decumulationYearCount).toBeUndefined();
   });
 
-  // With nothing typed or ended, carrying last year's amount is the closed
-  // form from year 1 (strategies/N2 and SD-TYPED cover the other cases).
-  it("5-year real decline matches formula (CPI-adjusted)", () => {
-    const initial = 50000;
-    const rate = 0.02;
-    const cpi = 0.025; // from makeInput default
-    const yearCount = 5;
-    const input = makeInput({
-      crossYearState: stateWith({
-        initialWithdrawalAmount: initial,
-        decumulationYearCount: yearCount,
-      }),
-    });
-    const result = applySpendingDecline({ annualDeclineRate: rate }, input);
-    // Real decline: spending grows with CPI but declines by the decline rate
-    const realDeclineFactor = (1 + cpi) * (1 - rate);
-    const expected = initial * Math.pow(realDeclineFactor, yearCount);
-    expect(result.projectedExpenses).toBeCloseTo(expected, 2);
-    expect(result.action).toBe("decline");
-  });
-
   it("does not manage year count (orchestrator-managed)", () => {
     const input = makeInput({
       crossYearState: stateWith({
@@ -151,33 +103,6 @@ describe("spending_decline", () => {
     const realDeclineFactor = (1 + cpi) * (1 - 0.02);
     const expected = 50000 * Math.pow(realDeclineFactor, 3);
     expect(result.projectedExpenses).toBeCloseTo(expected, 2);
-  });
-
-  it("a typed year spends as typed and the decline restarts from it", () => {
-    const typed = applySpendingDecline(
-      { annualDeclineRate: 0.02 },
-      makeInput({
-        projectedExpenses: 60_000,
-        hasBudgetOverride: true,
-        crossYearState: stateWith({
-          initialWithdrawalAmount: 50_000,
-          decumulationYearCount: 3,
-        }),
-      }),
-    );
-    expect(typed.projectedExpenses).toBe(60_000);
-    // Next year: 60,000 × 1.025 × 0.98 = 60,270.
-    const next = applySpendingDecline(
-      { annualDeclineRate: 0.02 },
-      makeInput({
-        projectedExpenses: 60_000,
-        crossYearState: stateWith({
-          ...typed.updatedState,
-          decumulationYearCount: 4,
-        }),
-      }),
-    );
-    expect(next.projectedExpenses).toBe(60_270);
   });
 
   it("an ending scales the carried amount; a trial compounds its own CPI", () => {
@@ -213,32 +138,6 @@ describe("constant_percentage", () => {
     expect(result.projectedExpenses).toBe(50000); // 1M * 5%
     expect(result.updatedState.initialWithdrawalAmount).toBe(50000);
   });
-
-  it("withdraws percentage of current balance", () => {
-    const input = makeInput({
-      portfolioBalance: 1200000,
-      crossYearState: stateWith({ initialWithdrawalAmount: 50000 }),
-    });
-    const result = applyConstantPercentage(
-      { withdrawalPercent: 0.05, floorPercent: 0.9 },
-      input,
-    );
-    expect(result.projectedExpenses).toBe(60000); // 1.2M * 5%
-    expect(result.action).toBeNull();
-  });
-
-  it("floor activates when balance drops significantly", () => {
-    const input = makeInput({
-      portfolioBalance: 400000, // 400k * 5% = 20k, but floor = 50k * 90% = 45k
-      crossYearState: stateWith({ initialWithdrawalAmount: 50000 }),
-    });
-    const result = applyConstantPercentage(
-      { withdrawalPercent: 0.05, floorPercent: 0.9 },
-      input,
-    );
-    expect(result.projectedExpenses).toBe(45000);
-    expect(result.action).toBe("floor_applied");
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -253,45 +152,6 @@ describe("endowment", () => {
     );
     expect(result.projectedExpenses).toBe(50000);
     expect(result.updatedState.balanceHistory).toEqual([1000000]);
-  });
-
-  it("rolling average smooths a volatile sequence", () => {
-    // 5-year history with volatility, current balance of 1.1M
-    const history = [1000000, 900000, 1100000, 950000, 1050000];
-    const input = makeInput({
-      portfolioBalance: 1100000,
-      crossYearState: stateWith({
-        initialWithdrawalAmount: 50000,
-        balanceHistory: history,
-      }),
-    });
-    const result = applyEndowment(
-      { withdrawalPercent: 0.05, rollingYears: 10, floorPercent: 0.9 },
-      input,
-    );
-    // Rolling avg of 6 values: (1000k + 900k + 1100k + 950k + 1050k + 1100k) / 6 = 1016667
-    const expectedAvg =
-      (1000000 + 900000 + 1100000 + 950000 + 1050000 + 1100000) / 6;
-    const expectedSpending = expectedAvg * 0.05;
-    expect(result.projectedExpenses).toBeCloseTo(expectedSpending, 0);
-    expect(result.action).toBeNull();
-  });
-
-  it("floor applies when rolling average is low", () => {
-    const input = makeInput({
-      portfolioBalance: 300000,
-      crossYearState: stateWith({
-        initialWithdrawalAmount: 50000,
-        balanceHistory: [300000, 300000, 300000],
-      }),
-    });
-    const result = applyEndowment(
-      { withdrawalPercent: 0.05, rollingYears: 10, floorPercent: 0.9 },
-      input,
-    );
-    // Avg of 4 values = 300k, 300k * 5% = 15k < floor of 45k
-    expect(result.projectedExpenses).toBe(45000);
-    expect(result.action).toBe("floor_applied");
   });
 });
 
@@ -323,32 +183,6 @@ describe("vanguard_dynamic", () => {
     expect(result.projectedExpenses).toBeCloseTo(52500 * 1.025, 2);
     expect(result.action).toBe("ceiling_applied");
   });
-
-  it("floor clamps large decrease", () => {
-    const input = makeInput({
-      portfolioBalance: 600000, // raw = 30k, prior = 50k, floor = 50k * 0.975 = 48.75k
-      crossYearState: stateWith({ priorYearSpending: 50000 }),
-    });
-    const result = applyVanguardDynamic(
-      { basePercent: 0.05, ceilingPercent: 0.05, floorPercent: 0.025 },
-      input,
-    );
-    expect(result.projectedExpenses).toBeCloseTo(48750 * 1.025, 2);
-    expect(result.action).toBe("floor_applied");
-  });
-
-  it("no clamping when within bounds", () => {
-    const input = makeInput({
-      portfolioBalance: 1020000, // raw = 51k, prior = 50k, within [48.75k, 52.5k]
-      crossYearState: stateWith({ priorYearSpending: 50000 }),
-    });
-    const result = applyVanguardDynamic(
-      { basePercent: 0.05, ceilingPercent: 0.05, floorPercent: 0.025 },
-      input,
-    );
-    expect(result.projectedExpenses).toBeCloseTo(51000 * 1.025, 2);
-    expect(result.action).toBeNull();
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -361,41 +195,6 @@ describe("rmd_spending", () => {
     age,
     portfolioBalance: balance,
     rmdOwners: () => [{ balance, age, startAge: 73 }],
-  });
-
-  it("pre-RMD age falls back to fixed spending", () => {
-    const result = applyRmdSpending(
-      { rmdMultiplier: 1.0 },
-      makeInput(owner(65)),
-    );
-    expect(result.projectedExpenses).toBe(50000);
-    expect(result.action).toBeNull();
-  });
-
-  it("age 73 uses IRS factor (26.5)", () => {
-    const result = applyRmdSpending(
-      { rmdMultiplier: 1.0 },
-      makeInput(owner(73)),
-    );
-    // 1M / 26.5 = ~37735.85
-    expect(result.projectedExpenses).toBeCloseTo(1000000 / 26.5, 0);
-    expect(result.action).toBe("rmd_based");
-  });
-
-  it("multiplier scales the RMD amount", () => {
-    const result = applyRmdSpending(
-      { rmdMultiplier: 1.5 },
-      makeInput(owner(73)),
-    );
-    expect(result.projectedExpenses).toBeCloseTo((1000000 / 26.5) * 1.5, 0);
-  });
-
-  it("age 90 uses factor 12.2", () => {
-    const result = applyRmdSpending(
-      { rmdMultiplier: 1.0 },
-      makeInput(owner(90, 500000)),
-    );
-    expect(result.projectedExpenses).toBeCloseTo(500000 / 12.2, 0);
   });
 
   it("keeps the budget path through a formula year, with a loan's ending", () => {

@@ -11,6 +11,7 @@ import {
 import {
   SAVINGS_LINE_HELP as LINE_HELP,
   SAVINGS_LINE_LABELS as LINE_LABEL,
+  SAVINGS_RATE_PAY,
   SAVINGS_VIEW_SUFFIX as VIEW_SUFFIX,
 } from "@/lib/config/display-labels/savings-rate-sentences";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
@@ -112,7 +113,7 @@ export function SavingsRateBreakdown({
       {targets && (
         <p className="text-faint">
           {formatPercent(targets.good)} is good, {formatPercent(targets.great)}+
-          is great · share of total compensation (salary + bonus)
+          is great · share of total compensation ({SAVINGS_RATE_PAY})
         </p>
       )}
     </div>

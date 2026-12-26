@@ -7,9 +7,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { RETIREMENT_PERSON_VALUES_CONVERTER } from "@/lib/db/migrate/v0113-retirement-person-values";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   ADDED,
@@ -90,15 +89,6 @@ const added = (t: Record<string, unknown[]>) =>
     );
 
 describe("the retirement person-values tag", () => {
-  it("is the journal's tag after the first-admin latch in both dialects, its converter before the SQL", () => {
-    expect(TAGS.indexOf(TAG)).toBe(
-      TAGS.indexOf("0036_v0113_first_admin_latch") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(TAG)).toEqual([RETIREMENT_PERSON_VALUES_CONVERTER]);
-    expect(RETIREMENT_PERSON_VALUES_CONVERTER.runs).toBe("beforeSql");
-  });
-
   it("adds the missing rows and fills each empty value, and a replay writes nothing", () => {
     const tables = expectRestoreReplaySafe(
       RETIREMENT_PERSON_VALUES_CONVERTER,

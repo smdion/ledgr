@@ -1,6 +1,7 @@
 /**
  * Smoke test for the Profiles page: its tabs, the one padlock and who may use it, the Savings
- * tab's live pool, and one mutation (Make active on the Savings tab). Mounts page.tsx itself.
+ * tab's live pool, who sees account setup, and one mutation (Make active on the Savings tab).
+ * Mounts page.tsx itself.
  */
 // The page mounted on a seeded baseline household, its queries answered by
 // the router (tests/baseline/screen-mount.tsx); mutations are recorded by
@@ -15,7 +16,6 @@ import { mutationCalls } from "./trpc-mock";
 
 const state = vi.hoisted(() => ({
   tab: null as string | null,
-  user: { name: "Alex", role: "admin", permissions: [] as string[] },
   replace: vi.fn(),
 }));
 
@@ -30,10 +30,6 @@ vi.mock("next/navigation", () => ({
     new URLSearchParams(state.tab ? { tab: state.tab } : {}),
   usePathname: () => "/profiles",
 }));
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => state.user,
-}));
 
 const page = seededPage(
   "e2e-b",
@@ -42,10 +38,9 @@ const page = seededPage(
 
 const open = (tab: string | null, permissions?: Permission[]) => {
   state.tab = tab;
-  state.user = permissions
-    ? { name: "Alex", role: "viewer", permissions }
-    : { name: "Alex", role: "admin", permissions: [] };
-  return page.mount();
+  return page.mount(
+    permissions ? { role: "viewer", permissions } : { role: "admin" },
+  );
 };
 const tabNames = () =>
   screen.getAllByRole("tab").map((t) => t.textContent?.trim());
@@ -138,5 +133,49 @@ describe("Profiles page", () => {
     expect(mutationCalls("budget.setActiveProfile")).toEqual([
       { id: created.id },
     ]);
+  });
+
+  it("shows account setup on Contributions to an admin only", async () => {
+    const { caller } = page.household();
+    const [account] = await caller.contribution.accounts.list();
+    await caller.contribution.accounts.setActive({
+      id: account!.id,
+      isActive: false,
+    });
+    const restores = () =>
+      screen.queryAllByRole("button", { name: "Restore as funding target" })
+        .length;
+    /** The unlocked Contributions tab: [Restore on the editor, on Compare]. */
+    const restoresShown = async (permissions?: Permission[]) => {
+      page.fresh();
+      localStorage.setItem("ledgr:budget:locked", "false");
+      await open("contributions", permissions);
+      const onEditor = restores();
+      fireEvent.click(screen.getByRole("tab", { name: "Compare" }));
+      return [onEditor, restores()];
+    };
+    try {
+      expect(await restoresShown(["contributionProfile"])).toEqual([0, 0]);
+      expect(
+        screen.queryByRole("button", { name: "+ Add Account" }),
+      ).toBeNull();
+      cleanup();
+      const [onEditor, onCompare] = await restoresShown();
+      expect(onEditor).toBeGreaterThan(0);
+      expect(onCompare).toBeGreaterThan(0);
+      fireEvent.click(screen.getByRole("button", { name: "+ Add Account" }));
+      const panel = screen.getByRole("dialog", {
+        name: "Add Contribution Account",
+      });
+      expect(
+        within(panel).getByText("+ New", { selector: "button" }),
+      ).toBeInTheDocument();
+    } finally {
+      await caller.contribution.accounts.setActive({
+        id: account!.id,
+        isActive: true,
+      });
+      page.fresh();
+    }
   });
 });

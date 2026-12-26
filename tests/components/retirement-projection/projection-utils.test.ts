@@ -29,11 +29,7 @@ import {
   computeAccountSplits,
 } from "@/components/retirement-projection/table/projection-columns";
 import { computeColumnChange } from "@/components/retirement-projection/table/column-year.model";
-import {
-  filterSpecsForBucket,
-  bucketSlotMap,
-} from "@/components/retirement-projection/table/bucket-slots";
-import { safeDivide } from "@/lib/utils/math";
+import { filterSpecsForBucket } from "@/components/retirement-projection/table/bucket-slots";
 import { accountBalancesFromTaxBuckets } from "../../pure/fixtures/tax-bucket-split";
 import { getAllCategories } from "@/lib/config/account-types";
 import type { LumpSum } from "@/lib/pure/engine/types";
@@ -43,13 +39,6 @@ import type { LumpSum } from "@/lib/pure/engine/types";
 // ---------------------------------------------------------------------------
 
 describe("catDisplayLabel", () => {
-  it("includes the core account categories", () => {
-    expect(getAllCategories()).toContain("401k");
-    expect(getAllCategories()).toContain("ira");
-    expect(getAllCategories()).toContain("hsa");
-    expect(getAllCategories()).toContain("brokerage");
-  });
-
   it("has a display label for every category", () => {
     for (const cat of getAllCategories()) {
       expect(typeof catDisplayLabel[cat]).toBe("string");
@@ -127,24 +116,6 @@ describe("colBalance", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- intentionally partial to omit the "hsa" key entirely
     const ba = {} as any;
     expect(colBalance(ba, "hsa")).toBe(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// safeDivide
-// ---------------------------------------------------------------------------
-
-describe("safeDivide", () => {
-  it("divides normally when the denominator is nonzero", () => {
-    expect(safeDivide(10, 4)).toBe(2.5);
-  });
-
-  it("returns 0 when the denominator is exactly 0", () => {
-    expect(safeDivide(10, 0)).toBe(0);
-  });
-
-  it("returns 0 for 0/0", () => {
-    expect(safeDivide(0, 0)).toBe(0);
   });
 });
 
@@ -461,23 +432,6 @@ describe("lumpSumsForBucket / lumpSumsForCategory / lumpSumTotal", () => {
 
   it("sums to 0 for an empty list", () => {
     expect(lumpSumTotal([])).toBe(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// bucketSlotMap sanity (data-driven table shape)
-// ---------------------------------------------------------------------------
-
-describe("bucketSlotMap", () => {
-  it("has entries for preTax and taxFree", () => {
-    expect(bucketSlotMap.preTax).toBeDefined();
-    expect(bucketSlotMap.taxFree).toBeDefined();
-  });
-
-  it("has an entry for every single-bucket category's tax bucket key", () => {
-    // hsa is a known single-bucket category
-    expect(bucketSlotMap.hsa).toBeDefined();
-    expect(bucketSlotMap.hsa!.categoryFilter).toBe("hsa");
   });
 });
 

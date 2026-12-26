@@ -15,6 +15,8 @@ export const TABLE_ROW = "border-subtle hover:bg-surface-secondary border-t";
  */
 export const TABLE_FIXED_CELL =
   "max-md:sticky max-md:left-0 max-md:min-w-[88px] max-md:max-w-[36vw] max-md:whitespace-normal max-md:group-data-scrolled/edges:shadow-[6px_0_6px_-4px_rgb(0_0_0/0.15)]";
+/** `TABLE_FIXED_CELL` in a Card: above the cells that scroll under it, on the card's surface. */
+export const TABLE_FIXED_CARD = `max-md:z-10 max-md:bg-surface-primary ${TABLE_FIXED_CELL}`;
 /** A name in the fixed column: it wraps to at most two lines below `md`. */
 export const TABLE_FIXED_NAME = "max-md:line-clamp-2 max-md:break-words";
 

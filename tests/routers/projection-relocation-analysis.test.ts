@@ -5,7 +5,7 @@
  * - empty DB (early return with nulls)
  * - person only (no settings -> null)
  * - person + settings but no budget profiles -> null
- * - fully populated data -> non-null result with expected shape
+ * - fully populated data -> a non-null result
  * - expense overrides, year adjustments, contribution overrides, large purchases
  * - return rates, the profile's FI rate
  * - multi-column / weighted budget profiles
@@ -26,6 +26,7 @@ import {
 } from "./setup";
 import { salaryEntry } from "../helpers/salary-entry";
 import { noGrowthRateToday } from "../helpers/db-harness";
+import { withCaller } from "../helpers/with-caller";
 import { present } from "../fixtures/answer-key";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -252,24 +253,11 @@ describe("projection.computeRelocationAnalysis", () => {
   afterAll(() => cleanup());
 
   describe("computeRelocationAnalysis -- early returns", () => {
-    it("returns without throwing on an empty DB", async () => {
-      const result =
-        await caller.projection.computeRelocationAnalysis(minimalInput);
-      expect(result).toBeDefined();
-    });
-
     it("returns null result and null scenarios when DB has no people or settings", async () => {
       const result =
         await caller.projection.computeRelocationAnalysis(minimalInput);
       expect(result.result).toBeNull();
       expect(result.scenarios).toBeNull();
-    });
-
-    it("has expected top-level shape", async () => {
-      const result =
-        await caller.projection.computeRelocationAnalysis(minimalInput);
-      expect(result).toHaveProperty("result");
-      expect(result).toHaveProperty("scenarios");
     });
 
     it("returns null when person exists but no retirement settings", async () => {
@@ -278,19 +266,6 @@ describe("projection.computeRelocationAnalysis", () => {
         await caller.projection.computeRelocationAnalysis(minimalInput);
       expect(result.result).toBeNull();
       expect(result.scenarios).toBeNull();
-    });
-
-    it("accepts optional fields (empty override arrays) without throwing", async () => {
-      const result = await caller.projection.computeRelocationAnalysis({
-        ...minimalInput,
-        yearAdjustments: [],
-        largePurchases: [],
-        currentContributionProfileId: null,
-        relocationContributionProfileId: null,
-        currentExpenseOverride: null,
-        relocationExpenseOverride: null,
-      });
-      expect(result).toBeDefined();
     });
 
     it("refuses a purchase's dollars past the money limit, as a save does", async () => {
@@ -312,15 +287,12 @@ describe("projection.computeRelocationAnalysis", () => {
 
   describe("auth", () => {
     it("viewer can call computeRelocationAnalysis", async () => {
-      const { caller: viewerCaller, cleanup: viewerCleanup } =
-        await createTestCaller(viewerSession);
-      try {
+      const asViewer = () => createTestCaller(viewerSession);
+      await withCaller(asViewer, async ({ caller: viewerCaller }) => {
         const result =
           await viewerCaller.projection.computeRelocationAnalysis(minimalInput);
         expect(result).toBeDefined();
-      } finally {
-        viewerCleanup();
-      }
+      });
     });
   });
 });
@@ -396,7 +368,7 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     expect(result.scenarios).not.toBeNull();
   });
 
-  it("result contains expected relocation fields", async () => {
+  it("leaves the year-by-year figures to the FI projection", async () => {
     const result = await caller.projection.computeRelocationAnalysis({
       currentProfileId: profileId,
       currentBudgetColumn: 0,
@@ -404,18 +376,6 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
       relocationBudgetColumn: 0,
     });
     const r = result.result!;
-    expect(r).toHaveProperty("current.annualExpenses");
-    expect(r).toHaveProperty("relocation.annualExpenses");
-    expect(r).toHaveProperty("annualExpenseDelta");
-    expect(r).toHaveProperty("monthlyExpenseDelta");
-    expect(r).toHaveProperty("percentExpenseIncrease");
-    expect(r).toHaveProperty("current.leftOverRate");
-    expect(r).toHaveProperty("relocation.leftOverRate");
-    expect(r).toHaveProperty("leftOverRateDrop");
-    expect(r).toHaveProperty("current.fiTarget");
-    expect(r).toHaveProperty("relocation.fiTarget");
-    expect(r).toHaveProperty("additionalNestEggNeeded");
-    expect(r).toHaveProperty("warnings");
     // The year-by-year figures are the FI projection's (computeRelocationFiProjection).
     for (const gone of ["projectionByYear", "fiAgeDelay", "current.fiAge"])
       expect(r).not.toHaveProperty(gone);
@@ -500,23 +460,6 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     expect(p.columnTotals.length).toBe(1);
     // Rent(2000) + Groceries(600) + Dining(200)
     expect(p.columnTotals[0]).toBe(2800);
-  });
-
-  it("returns contribution profile data in response", async () => {
-    const result = await caller.projection.computeRelocationAnalysis({
-      currentProfileId: profileId,
-      currentBudgetColumn: 0,
-      relocationProfileId: profileId,
-      relocationBudgetColumn: 0,
-    });
-    expect(result).toHaveProperty("scenarios.relocation.contributions");
-    const cp = result.scenarios!.current.contributions;
-    expect(cp).toHaveProperty("annualContributions");
-    expect(cp).toHaveProperty("employerMatch");
-    expect(cp).toHaveProperty("combinedSalary");
-    expect(typeof cp.annualContributions).toBe("number");
-    expect(typeof cp.employerMatch).toBe("number");
-    expect(typeof cp.combinedSalary).toBe("number");
   });
 
   it("same profile/column for both sides yields zero expense delta", async () => {
@@ -1709,8 +1652,7 @@ describe("projection.computeRelocationAnalysis -- all optional inputs combined",
 
 describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution", () => {
   it("a Contribution Profile can no longer change payPeriod — both arms annualize against the same Salary Profile schedule", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "SchedulePerson", "1990-01-01");
       await markPrimary(db, personId);
       await seedRetirementSettings(db, personId);
@@ -1815,14 +1757,11 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       // Profile is picked.
       expect(current.annualContributions).toBeCloseTo(2600, 0);
       expect(relocation.annualContributions).toBeCloseTo(2600, 0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("degrades gracefully (excludes the one contribution, never throws) when a jobless fixed_per_period account can't resolve a pay period", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "StrandedAcctPerson", "1990-01-01");
       await markPrimary(db, personId);
       await seedRetirementSettings(db, personId);
@@ -1929,14 +1868,11 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       // The healthy account's contribution still counts — only the
       // stranded one is excluded, not the whole arm.
       expect(current.annualContributions).toBeGreaterThan(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("counts what the bonus check takes for an account set to fromBonus (the contribution summary's rule)", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "BonusArm", "1990-01-01");
       await markPrimary(db, personId);
       await seedRetirementSettings(db, personId);
@@ -2007,9 +1943,7 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       expect(
         result.scenarios.relocation.contributions.annualContributions,
       ).toBeCloseTo(10_000, 0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 

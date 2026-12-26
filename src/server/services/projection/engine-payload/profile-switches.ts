@@ -4,7 +4,7 @@
  * IRS limits at each later year's ages and job dates, so one row can add further switches.
  */
 import type { CapRequestHousehold } from "@/lib/pure/contributions/cap-pass";
-import type { CapJob } from "@/lib/pure/contributions/cap-request";
+import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
 import {
   capOnYearJobs,
   lastJobStepYear,

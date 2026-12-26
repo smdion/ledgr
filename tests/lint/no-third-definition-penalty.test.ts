@@ -48,15 +48,19 @@ function* walkTsFiles(dir: string): Generator<string> {
   }
 }
 
+/** Whether a file's text holds an `export const` of `constName`. */
+function exportsConst(constName: string, text: string): boolean {
+  return new RegExp(`export const ${constName}\\b`).test(text);
+}
+
 function countExportConstDefinitions(constName: string): {
   count: number;
   files: string[];
 } {
-  const re = new RegExp(`export const ${constName}\\b`);
   const files: string[] = [];
   for (const file of walkTsFiles(SRC_ROOT)) {
     const content = fs.readFileSync(file, "utf8");
-    if (re.test(content)) {
+    if (exportsConst(constName, content)) {
       files.push(path.relative(SRC_ROOT, file));
     }
   }
@@ -73,6 +77,20 @@ describe("criterion 12A: no second definition of the four penalty constants", ()
     const { count, files } = countExportConstDefinitions(constName);
     expect(files).toEqual(["lib/constants.ts"]);
     expect(count).toBe(1);
+  });
+
+  it("the finder flags a planted second definition", () => {
+    const name = "PENALTY_FREE_AGE";
+    expect(exportsConst(name, `export const ${name} = 59.5;`)).toBe(true);
+    expect(exportsConst(name, `export const ${name}: number = 59.5;`)).toBe(
+      true,
+    );
+    expect(exportsConst(name, `export const ${name}_LABEL = "59½";`)).toBe(
+      false,
+    );
+    expect(
+      exportsConst(name, `import { ${name} } from "@/lib/constants";`),
+    ).toBe(false);
   });
 });
 

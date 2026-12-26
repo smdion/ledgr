@@ -12,10 +12,8 @@ import {
   DEFAULT_LIVING_COST_MAPPING,
 } from "@/lib/config/living-costs";
 import { formatPercent } from "@/lib/utils/format";
-import {
-  usePersistedToggle,
-  usePersistedSetting,
-} from "@/lib/hooks/use-persisted-setting";
+import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import {
   SK_RETIREMENT_SIMULATION_AUTOLOAD,
   SK_RETIREMENT_MC_AUTOLOAD,
@@ -43,10 +41,7 @@ export function GeneralSettings() {
   const [section, setSection] = useDeepLinkParam(
     SETTINGS_SECTION_PARAM,
     SECTION_KEYS,
-    usePersistedSetting<GeneralSectionKey>(
-      SK_SETTINGS_GENERAL_SECTION,
-      "people",
-    ),
+    useViewChoice<GeneralSectionKey>(SK_SETTINGS_GENERAL_SECTION, "people"),
   );
 
   return (

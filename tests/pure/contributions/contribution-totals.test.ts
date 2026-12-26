@@ -11,7 +11,6 @@ import type { ContributionInput } from "@/lib/pure/contributions/contribution.ty
 describe("calculateContributions", () => {
   describe("Person A contributions", () => {
     const input: ContributionInput = {
-      annualSalary: 120000,
       contributionAccounts: PERSON_A_CONTRIBUTIONS,
       limits: {},
       asOfDate: AS_OF_DATE,
@@ -25,43 +24,21 @@ describe("calculateContributions", () => {
       // Total = 24700
       expect(result.totalAnnualContributions).toBeCloseTo(24700, 2);
     });
-
-    it("builds group rates dynamically", () => {
-      // retirement group: Roth 401k (12000 + 3600) + Roth IRA (6500)
-      // = 22100 / 120000 ≈ 0.18417
-      expect(result.groupRates["retirement"]).toBeCloseTo(0.1842, 4);
-      // portfolio group (brokerage in fixtures): 2600 / 120000 ≈ 0.02167
-      expect(result.groupRates["portfolio"]).toBeCloseTo(0.0217, 4);
-      // total = sum of all groups = 24700 / 120000 ≈ 0.20583
-      expect(result.groupRates["total"]).toBeCloseTo(0.2058, 4);
-    });
   });
 
   describe("Person B contributions", () => {
     const input: ContributionInput = {
-      annualSalary: 110000,
       contributionAccounts: PERSON_B_CONTRIBUTIONS,
       limits: {},
       asOfDate: AS_OF_DATE,
     };
     const result = calculateContributions(input);
 
-    it("includes employer match in group rates", () => {
-      // retirement: Trad 401k (13200 + 4400) + Roth 401k (6600) + Roth IRA (6500)
-      // = 30700 / 110000 ≈ 0.27909
-      expect(result.groupRates["retirement"]).toBeCloseTo(0.2791, 4);
-    });
-
-    it("separates non-retirement accounts", () => {
-      // In fixtures, HSA + ESPP are grouped under 'portfolio'
-      // portfolio group: HSA (5200 + 750) + ESPP (8800)
-      // = 14750 / 110000 ≈ 0.13409
-      expect(result.groupRates["portfolio"]).toBeCloseTo(0.1341, 4);
-    });
-
-    it("has total rate across all groups", () => {
-      // total = retirement + portfolio = (30700 + 14750) / 110000 ≈ 0.41318
-      expect(result.groupRates["total"]).toBeCloseTo(0.4132, 4);
+    it("includes employer match in the total, and leaves it out of the employee total", () => {
+      // Trad 401k (13200 + 4400) + Roth 401k (6600) + Roth IRA (6500)
+      // + HSA (5200 + 750) + ESPP (8800) = 45450; without match 40300.
+      expect(result.totalAnnualContributions).toBeCloseTo(45450, 2);
+      expect(result.totalEmployeeOnly).toBeCloseTo(40300, 2);
     });
   });
 
@@ -195,14 +172,12 @@ describe("calculateContributions", () => {
     ];
 
     const personAResult = calculateContributions({
-      annualSalary: PERSON_A_SALARY,
       contributionAccounts: personAAccounts,
       limits: {},
       asOfDate: AS_OF_DATE,
     });
 
     const personBResult = calculateContributions({
-      annualSalary: PERSON_B_SALARY,
       contributionAccounts: personBAccounts,
       limits: {},
       asOfDate: AS_OF_DATE,
@@ -236,21 +211,8 @@ describe("calculateContributions", () => {
   });
 
   describe("edge cases", () => {
-    it("handles zero salary without division error", () => {
-      const result = calculateContributions({
-        annualSalary: 0,
-        contributionAccounts: [],
-        limits: {},
-        asOfDate: AS_OF_DATE,
-      });
-      expect(result.totalAnnualContributions).toBe(0);
-      // total rate is 0 when no accounts exist
-      expect(result.groupRates["total"]).toBe(0);
-    });
-
     it("handles no contributions", () => {
       const result = calculateContributions({
-        annualSalary: 100000,
         contributionAccounts: [],
         limits: {},
         asOfDate: AS_OF_DATE,

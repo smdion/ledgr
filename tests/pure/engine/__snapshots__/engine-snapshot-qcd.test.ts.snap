@@ -1,0 +1,104 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`engine snapshot parity > fixture 65: qcdMaximize fully covers a modest RMD (no taxable distribution forced) 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "brokerage",
+      "depletionAge": 78,
+      "depletionYear": 2028,
+      "subType": undefined,
+    },
+    {
+      "category": "ira",
+      "depletionAge": 84,
+      "depletionYear": 2034,
+      "subType": "traditional",
+    },
+  ],
+  "finalYear": {
+    "age": 85,
+    "allAccountsBalance": 2315744.75,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 75,
+    "allAccountsBalance": 2099826.3,
+    "projectedExpenses": 33333.33,
+    "totalWithdrawal": 14290.78,
+  },
+  "sustainableWithdrawal": 17148.94,
+  "totalYears": 11,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 2099826.3,
+    "phase": "decumulation",
+    "projectedExpenses": 33333.33,
+    "totalWithdrawal": 14290.78,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 66: qcdMaximize capped below a large RMD — remainder still forces a taxable distribution + reinvested excess 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 78,
+    "allAccountsBalance": 7065386.78,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 75,
+    "allAccountsBalance": 6235514.63,
+    "projectedExpenses": 33333.33,
+    "totalWithdrawal": 132902.44,
+  },
+  "sustainableWithdrawal": 21210.53,
+  "totalYears": 4,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 6235514.63,
+    "phase": "decumulation",
+    "projectedExpenses": 33333.33,
+    "totalWithdrawal": 132902.44,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 67: same as fixture 66 but rmdExcessHandling='spend' — lower end balance, by design 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 78,
+    "allAccountsBalance": 6587825.01,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 75,
+    "allAccountsBalance": 6142862.73,
+    "projectedExpenses": 33333.33,
+    "totalWithdrawal": 132902.44,
+  },
+  "sustainableWithdrawal": 21210.53,
+  "totalYears": 4,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 6142862.73,
+    "phase": "decumulation",
+    "projectedExpenses": 33333.33,
+    "totalWithdrawal": 132902.44,
+  },
+}
+`;

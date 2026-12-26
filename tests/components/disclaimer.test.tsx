@@ -5,7 +5,8 @@
  * Each page's children are stubbed: only the disclaimer is under test.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import { evaluateMilestones } from "@/lib/pure/advice/milestones/milestones";
 import { makeInput } from "../fixtures/milestones";
 import { setQueryState } from "./trpc-mock";
@@ -13,10 +14,6 @@ import { setQueryState } from "./trpc-mock";
 const DISCLAIMER =
   "Estimates from the figures and assumptions you entered. Not financial, tax or legal advice.";
 
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "viewer", name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-}));
 const input = makeInput({});
 vi.mock("@/lib/hooks/use-milestones", () => ({
   useMilestones: () => ({
@@ -60,21 +57,26 @@ describe("the shared disclaimer", () => {
   it("Milestones shows it", async () => {
     const { MilestonesContent } =
       await import("@/app/(dashboard)/milestones/milestones-content");
-    render(<MilestonesContent />);
+    renderWithApp(<MilestonesContent />, { role: "viewer" });
     expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
   });
 
   it("Projection Health shows it", async () => {
     const { PlanHealthCard } =
       await import("@/components/retirement/plan-health");
-    render(<PlanHealthCard projectionInput={{ selection: {} }} />);
+    renderWithApp(<PlanHealthCard projectionInput={{ selection: {} }} />, {
+      role: "viewer",
+    });
     expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
   });
 
   it("the report's footer shows it and keeps the risk-analysis note", async () => {
     const { ReportFooter } =
       await import("@/components/retirement-projection/report/report-header");
-    render(<ReportFooter generatedAt={new Date("2026-11-03T12:00:00Z")} />);
+    renderWithApp(
+      <ReportFooter generatedAt={new Date("2026-11-03T12:00:00Z")} />,
+      { role: "viewer" },
+    );
     expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
     expect(
       screen.getByText(/The risk analysis in this report/),

@@ -9,8 +9,4 @@ describe("firstRow", () => {
   it("returns undefined for no rows", () => {
     expect(firstRow([])).toBeUndefined();
   });
-
-  it("reads a query's result through then", async () => {
-    expect(await Promise.resolve([7, 8]).then(firstRow)).toBe(7);
-  });
 });

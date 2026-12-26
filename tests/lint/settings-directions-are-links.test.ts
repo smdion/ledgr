@@ -33,24 +33,42 @@ function isComment(line: string): boolean {
   );
 }
 
+/** The 1-based lines of `text` with a plain-text direction. Text inside a
+ *  NavLink/Link on the same line is already a link. */
+function plainDirections(text: string): number[] {
+  const found: number[] = [];
+  text.split("\n").forEach((line, i) => {
+    if (isComment(line) || !DIRECTION.test(line)) return;
+    if (/<(Nav)?Link\b[^>]*>[^<]*(Settings|Portfolio) (→|&gt;)/.test(line))
+      return;
+    found.push(i + 1);
+  });
+  return found;
+}
+
 describe("page directions are links", () => {
   it("no plain-text 'Settings →' / 'Portfolio →' in UI", () => {
     const offenders: string[] = [];
     for (const file of walk(SRC_ROOT)) {
       const rel = path.relative(SRC_ROOT, file);
       if (EXEMPT.has(rel)) continue;
-      fs.readFileSync(file, "utf8")
-        .split("\n")
-        .forEach((line, i) => {
-          if (isComment(line) || !DIRECTION.test(line)) return;
-          // Text inside a NavLink/Link on the same line is already a link.
-          if (
-            /<(Nav)?Link\b[^>]*>[^<]*(Settings|Portfolio) (→|&gt;)/.test(line)
-          )
-            return;
-          offenders.push(`${rel}:${i + 1}: ${line.trim()}`);
-        });
+      const text = fs.readFileSync(file, "utf8");
+      const lines = text.split("\n");
+      for (const n of plainDirections(text)) {
+        offenders.push(`${rel}:${n}: ${lines[n - 1]!.trim()}`);
+      }
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("the finder flags a planted plain direction and passes links and comments", () => {
+    expect(plainDirections("<p>Open Settings → Integrations.</p>")).toEqual([
+      1,
+    ]);
+    expect(plainDirections("<p>Portfolio &gt; Accounts</p>")).toEqual([1]);
+    expect(
+      plainDirections('<Link href="/settings">Settings → Integrations</Link>'),
+    ).toEqual([]);
+    expect(plainDirections("// Settings → Integrations")).toEqual([]);
   });
 });

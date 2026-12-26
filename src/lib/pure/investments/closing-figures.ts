@@ -2,20 +2,21 @@
 import { calendarYear } from "@/lib/utils/date";
 import { sumBy } from "@/lib/utils/math";
 import { nearestToYearEnd } from "./finalize-year";
+import {
+  type PersonYearIncome,
+  yearIncomeTotal,
+} from "@/lib/pure/household/year-income";
 
 /** The gross income a year closes with unless someone types another: the total of `yearGrossIncome`'s
  *  people, or null (not known) while anyone who worked that year has no pay for it, or nobody has
  *  any. `known` and `missing` name who is in it and who isn't. */
 export function closingIncome<P extends { id: number; name: string }>(
-  perPerson: readonly {
-    person: P;
-    income: { salary: number; bonus: number; recorded: boolean } | null;
-  }[],
+  perPerson: readonly { person: P; income: PersonYearIncome | null }[],
   worked: (person: P) => boolean,
 ) {
   const known = perPerson.flatMap(({ person, income }) =>
     income?.recorded
-      ? [{ name: person.name, amount: income.salary + income.bonus }]
+      ? [{ name: person.name, amount: yearIncomeTotal(income) }]
       : [],
   );
   const missing = perPerson

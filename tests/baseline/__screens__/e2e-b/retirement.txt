@@ -10,16 +10,16 @@ Lifetime Stability?
 vs budget
 Nest Egg at Retirement
 $2,825,391.92
-Range $2,437,569.76 – $3,083,110.23
+Range $2,437,569.71 – $3,083,110.07
 Fixed-return plan (your growth rates): $2,075,575.20
 End Balance
-$977,354.97
-Range $756,137.45 – $1,759,431.10 in 2081
+$977,354.92
+Range $756,137.43 – $1,759,431.04 in 2081
 Fixed-return plan (your growth rates): $678,880.88
 Coast FIRE?
 Fixed-return plan: 2033 (Jordan 49, Riley 47)
-$67,588.19 first-year withdrawal
-vs $63,842.66 spending
+$67,588.18 first-year withdrawal
+vs $63,842.65 spending
 Simulated: not run yet
 Run
 The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about 8.6%, from market history. Both include inflation.
@@ -187,7 +187,7 @@ $1,716,588.10
 $95,804.50
 $279,551.04
 $2,091,943.64
-$2,742,266.25
+$2,742,266.14
 1 warning
 2046
 DRAW
@@ -229,7 +229,7 @@ $1,393,248.79
 $119,142.11
 $409,191.53
 $1,921,582.43
-$2,568,527.59
+$2,568,527.49
 ~$6,936.10 tax (7.6% eff.) + $4,689.14 on Social Security
 2060
 DRAW
@@ -271,7 +271,7 @@ $778,883.23
 $0.00
 $571,585.56
 $1,350,468.79
-$1,753,372.58
+$1,753,372.52
 ~$11,387.82 tax (10.6% eff.) + $5,860.32 on Social Security
 2075
 DRAW
@@ -285,7 +285,7 @@ $482,718.44
 $0.00
 $533,668.81
 $1,016,387.25
-$1,240,503.79
+$1,240,503.74
 ~$11,595.64 tax (10.7% eff.) + $5,904.16 on Social Security
 2080
 DRAW
@@ -299,7 +299,7 @@ $128,778.57
 $0.00
 $597,334.94
 $726,113.51
-$1,085,246.46
+$1,085,246.41
 ~$6,493.90 tax (8.4% eff.) + $4,628.32 on Social Security
 2081
 DRAW
@@ -313,7 +313,7 @@ $58,348.47
 $0.00
 $620,532.41
 $678,880.88
-$977,354.97
+$977,354.92
 ~$5,968.87 tax (8.3% eff.) + $4,550.10 on Social Security
 Lifetime Tax Paid (Retirement)$456,747.05(13.1% effective)
 How contributions & distributions are projected

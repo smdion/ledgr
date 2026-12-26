@@ -6,7 +6,10 @@
  */
 
 import React from "react";
-import { BudgetCategoryRow } from "./budget-category-row";
+import {
+  BudgetCategoryRow,
+  type BudgetRowActions,
+} from "./budget-category-row";
 import { useBudgetPageContext } from "./budget-page-context";
 import { Badge } from "@/components/ui/badge";
 import { ScrollEdges } from "@/components/ui/scroll-edges";
@@ -31,28 +34,11 @@ export type TableLayout = {
   sentinelRef: React.RefObject<HTMLTableRowElement | null>;
 };
 
-export type RowHandlers = {
-  getDraft: (id: number, colIndex: number, original: number) => number;
+// The adding-item state is here too, so the standalone add-item form
+// outside the table shares the same handler via rowHandlers.
+export type RowHandlers = BudgetRowActions & {
   setDraft: (id: number, colIndex: number, amount: number) => void;
-  onToggleItemEssential: (id: number, isEssential: boolean) => void;
-  onToggleCategoryEssential: (category: string, isEssential: boolean) => void;
-  onMoveItem: (id: number, newCategory: string) => void;
-  onDeleteItem: (id: number) => void;
-  onConvertToGoal: (id: number, name: string) => void;
-  onReorderItem: (id: number, direction: "up" | "down") => void;
-  onReorderCategory: (category: string, direction: "up" | "down") => void;
-  onAddItem: (
-    category: string,
-    subcategory: string,
-    isEssential: boolean,
-  ) => void;
-  addItemPending: boolean;
   addItemError: { message: string } | null;
-  matchContribution: (subcategory: string, colIndex?: number) => number | null;
-  // Adding-item state bundled here so the standalone add-item form
-  // outside the table can share the same handler via rowHandlers.
-  addingItemToCategory: string | null;
-  onSetAddingItemToCategory: (category: string | null) => void;
 };
 
 type Props = {

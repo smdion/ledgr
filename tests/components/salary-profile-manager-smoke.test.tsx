@@ -10,10 +10,10 @@
  * the second profile sets).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import type { RouterOutputs } from "@/lib/trpc";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp } from "../helpers/render-with-app";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
 import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { formatCurrency } from "@/lib/utils/format";
@@ -128,12 +128,11 @@ beforeEach(() => {
 });
 
 const renderManager = (locked = false) =>
-  render(
-    <UserProvider user={{ name: "Priya", role: "admin", permissions: [] }}>
-      <TooltipProvider>
-        <SalaryProfileManager canEdit locked={locked} />
-      </TooltipProvider>
-    </UserProvider>,
+  renderWithApp(
+    <TooltipProvider>
+      <SalaryProfileManager canEdit locked={locked} />
+    </TooltipProvider>,
+    { name: "Priya", role: "admin" },
   );
 
 /** Clicks a profile's row in the list (the row, not its rename field). */

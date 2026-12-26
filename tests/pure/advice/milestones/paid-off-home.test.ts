@@ -2,16 +2,10 @@ import { describe, it, expect } from "vitest";
 import {
   evaluateMilestones,
   type MilestoneInput,
-  type MilestoneResult,
 } from "@/lib/pure/advice/milestones/milestones";
 import { extraPrincipalToPayOffBy } from "@/lib/pure/advice/milestones/paid-off-home";
 import { makeInput, makeSavings, makeYear } from "../../../fixtures/milestones";
-
-function byId(results: MilestoneResult[], id: string): MilestoneResult {
-  const r = results.find((x) => x.id === id);
-  if (!r) throw new Error(`no result ${id}`);
-  return r;
-}
+import { byId } from "./milestones-helpers";
 
 describe("paid-off home fits the household", () => {
   // Every FOO step before 9 done: limits filled and the 25% retirement rate met.

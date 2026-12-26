@@ -7,16 +7,13 @@
 import "./setup-mocks";
 import { describe, it, expect, vi } from "vitest";
 import * as engine from "@/lib/pure/engine";
-import {
-  createTestCallerFor,
-  adminSession,
-  seedFirstProfileWithRaise,
-  seedStandardDataset,
-} from "./setup";
-import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import type * as sqliteSchema from "@/lib/db/schema-sqlite";
-import * as schema from "@/lib/db/schema-sqlite";
+import { createTestCallerFor, adminSession } from "./setup";
 import { noGrowthRateToday } from "../helpers/db-harness";
+import { withCaller } from "../helpers/with-caller";
+import {
+  seedFullProjectionData,
+  type ProjectionHousehold,
+} from "../helpers/projection-seed";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
@@ -32,88 +29,35 @@ const createTestCaller = createTestCallerFor({
   projection: projectionRouter,
 });
 
-/** Same shape as projection-coverage.test.ts's seedFullProjectionData —
- *  duplicated locally rather than imported (that helper isn't exported)
- *  to keep this file self-contained, matching the convention of other
- *  single-endpoint router test files in this directory. */
-function seedFullProjectionData(
-  db: BetterSQLite3Database<typeof sqliteSchema>,
-) {
-  const { personId, perfAcctId } = seedStandardDataset(db);
-
-  db.insert(schema.retirementSettings)
-    .values({
-      personId,
-      returnAfterRetirement: "0.05",
-      annualInflation: "0.03",
-      spendingRaise: "0.025",
-      taxMultiplier: "1.0",
-      grossUpForTaxes: true,
-      withdrawalStrategy: "fixed",
-      gkSkipInflationAfterLoss: true,
-      enableRothConversions: false,
-      enableIrmaaAwareness: false,
-      enableAcaAwareness: false,
-      householdSize: 2,
-      filingStatus: "MFJ",
-    })
-    .run();
-  seedFirstProfileWithRaise(db, null, {
-    retirementAge: 65,
-    endAge: 90,
-    socialSecurityMonthly: "2500",
-    ssStartAge: 67,
-  });
-
-  db.insert(schema.returnRateTable)
-    .values({ age: 35, rateOfReturn: "0.07" })
-    .run();
-  db.insert(schema.returnRateTable)
-    .values({ age: 65, rateOfReturn: "0.05" })
-    .run();
-
-  db.insert(schema.contributionAccounts)
-    .values({
-      accountType: "401k",
-      taxTreatment: "pre_tax",
-      employerMatchType: "none",
-      isActive: true,
-      personId,
-      performanceAccountId: perfAcctId,
-      parentCategory: "Retirement",
-    })
-    .run();
-}
+/** A married household with no raise rate stored. */
+const MARRIED_NO_RAISE_STORED: ProjectionHousehold = {
+  filingStatus: "MFJ",
+  householdSize: 2,
+  salaryAnnualIncrease: null,
+};
 
 describe("projection router — computeWithdrawalBracketOptimizer", () => {
   it("no return rate: says to set one, instead of the engine throwing", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
-      seedFullProjectionData(db);
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
       noGrowthRateToday(db);
       expect(
         await caller.projection.computeWithdrawalBracketOptimizer({}),
       ).toEqual({ result: null, notConfigured: "no_return_rate", notes: [] });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns null result when no retirement data is seeded", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const response =
         await caller.projection.computeWithdrawalBracketOptimizer({});
       expect(response).toEqual({ result: null, notes: [] });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns a BracketOptimizerResult shape with seeded data", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
-      seedFullProjectionData(db);
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
 
       const response =
         await caller.projection.computeWithdrawalBracketOptimizer({});
@@ -127,15 +71,12 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
         expect(c).toHaveProperty("shortfallScore");
         expect(c).toHaveProperty("depleted");
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns exactly what a direct call to optimizeRothBracketTarget produces for the same resolved engine input", async () => {
-    const { caller, db, rawDb, cleanup } = await createTestCaller(adminSession);
-    try {
-      seedFullProjectionData(db);
+    await withCaller(createTestCaller, async ({ caller, db, rawDb }) => {
+      seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
 
       const response =
         await caller.projection.computeWithdrawalBracketOptimizer({});
@@ -164,24 +105,19 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
       const direct = optimizeRothBracketTarget(engineInput);
 
       expect(response.result).toEqual(direct);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("accepts a client decumulation routing override", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
-      seedFullProjectionData(db);
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
 
       const response =
         await caller.projection.computeWithdrawalBracketOptimizer({
           decumulationDefaults: { withdrawalRoutingMode: "waterfall" },
         });
       expect(response.result).not.toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects unauthenticated access", async () => {
@@ -202,7 +138,7 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     const runs = vi.spyOn(engine, "calculateProjection");
     try {
-      seedFullProjectionData(db);
+      seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
 
       const response =
         await caller.projection.computeWithdrawalBracketOptimizer({});

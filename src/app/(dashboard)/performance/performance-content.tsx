@@ -8,7 +8,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { useToday } from "@/lib/hooks/use-today";
 import { useUser, hasPermission } from "@/lib/context/user-context";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
 import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
 import { formatDate } from "@/lib/utils/format";
@@ -58,18 +58,18 @@ export function PerformanceContent() {
   const [showUpdateBasis, setShowUpdateBasis] = useState(false);
   const [tableLocked, setTableLocked] = useState(true);
   // Hidden by default: most views don't need basis columns, which add width.
-  const [showBasisColumn, setShowBasisColumn] = usePersistedSetting<boolean>(
+  const [showBasisColumn, setShowBasisColumn] = useViewChoice<boolean>(
     "performance_show_basis_column",
     false,
   );
   const [showUnrealizedColumn, setShowUnrealizedColumn] =
-    usePersistedSetting<boolean>("performance_show_unrealized_column", false);
-  const [onlyBasisColumn, setOnlyBasisColumn] = usePersistedSetting<boolean>(
+    useViewChoice<boolean>("performance_show_unrealized_column", false);
+  const [onlyBasisColumn, setOnlyBasisColumn] = useViewChoice<boolean>(
     "performance_only_basis_column",
     false,
   );
 
-  const [useCustomFilter, setUseCustomFilter] = usePersistedSetting<boolean>(
+  const [useCustomFilter, setUseCustomFilter] = useViewChoice<boolean>(
     "performance_use_custom_filter",
     false,
   );

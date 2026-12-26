@@ -28,6 +28,14 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
 }));
 
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
+
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
 function baseState(overrides: Partial<ProjectionState> = {}): ProjectionState {
@@ -78,7 +86,15 @@ describe("McResultsSection — Clear Cache client-invalidation", () => {
   });
 
   beforeEach(() => {
+    user.current = { name: "Alex", role: "admin", permissions: [] };
     resetTrpcMock();
+  });
+
+  it("offers a viewer no Clear Cache button", () => {
+    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    render(<McResultsSection state={baseState()} />);
+    expect(screen.getByRole("button", { name: "Re-run" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clear Cache" })).toBeNull();
   });
 
   it("invalidates the client-side projection query cache once the server-side clear succeeds", () => {

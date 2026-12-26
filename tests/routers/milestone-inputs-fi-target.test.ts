@@ -3,7 +3,7 @@
  * (Social Security covers the Retirement budget) passes null, which the FI
  * milestone reads as "covered"; with no row, the FI basis's own target
  * (here no Budget, so 0, read as "unknown";
- * tests/pure/advice/milestones/milestones.test.ts).
+ * tests/pure/advice/milestones/journey.test.ts).
  */
 import "./setup-mocks";
 import { describe, it, expect, vi, beforeEach } from "vitest";

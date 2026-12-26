@@ -6,6 +6,11 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
+import {
+  TABLE_FIXED_CARD,
+  TABLE_FIXED_NAME,
+} from "@/components/ui/table-frame";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { formatDate } from "@/lib/utils/format";
 
@@ -57,11 +62,15 @@ export function VersionList({
           }
         />
       ) : (
-        <div className="-mx-3 overflow-x-auto sm:-mx-4">
+        <ScrollEdges className="-mx-3 sm:-mx-4">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left">
-                <th className="text-muted px-3 py-2 font-medium">Name</th>
+                <th
+                  className={`text-muted px-3 py-2 font-medium ${TABLE_FIXED_CARD}`}
+                >
+                  Name
+                </th>
                 <th className="text-muted px-3 py-2 font-medium">Type</th>
                 <th className="text-muted px-3 py-2 text-right font-medium">
                   Tables
@@ -87,8 +96,10 @@ export function VersionList({
                   key={v.id}
                   className="border-subtle hover:bg-surface-sunken border-b"
                 >
-                  <td className="text-primary px-3 py-2">
-                    <div className="font-medium">{v.name}</div>
+                  <td className={`text-primary px-3 py-2 ${TABLE_FIXED_CARD}`}>
+                    <div className={`font-medium ${TABLE_FIXED_NAME}`}>
+                      {v.name}
+                    </div>
                     {v.description && (
                       <div className="text-faint mt-0.5 max-w-[200px] truncate text-xs">
                         {v.description}
@@ -154,7 +165,7 @@ export function VersionList({
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollEdges>
       )}
     </Card>
   );

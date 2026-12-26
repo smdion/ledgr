@@ -11,10 +11,7 @@ import {
   ConverterRefusal,
   MigrationRefusal,
 } from "@/lib/db/migrate/converter-refusal";
-import {
-  convertBackup,
-  tagConverters,
-} from "@/lib/db/migrate/migration-converters";
+import { convertBackup } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
@@ -86,11 +83,6 @@ const TEXT =
   NET_PAY_SNAPSHOT_CONVERTER.refusals.net_pay_snapshot_in_savings_mode;
 
 describe("the money tag's extra-paycheck snapshots", () => {
-  it("is the tag's third converter, after the tag's SQL", () => {
-    expect(tagConverters(MONEY_TAG)[2]).toBe(NET_PAY_SNAPSHOT_CONVERTER);
-    expect(NET_PAY_SNAPSHOT_CONVERTER.runs).toBe("afterSql");
-  });
-
   it.each([
     ["JSON values", false],
     ["JSON text", true],

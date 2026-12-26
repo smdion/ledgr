@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import { skipToken } from "@tanstack/react-query";
 import {
   holdMutation,
@@ -18,12 +19,6 @@ import {
 
 vi.mock("@/lib/hooks/use-debounced-value", () => ({
   useDebouncedValue: <T,>(v: T) => v,
-}));
-
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin" }),
-  isAdmin: () => true,
-  canTakeStep: () => () => true,
 }));
 
 vi.mock("@/components/ui/page-header", () => ({
@@ -174,7 +169,7 @@ describe("ToolsPage smoke", () => {
   it("renders relocation form fields and key section headers", async () => {
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
-    render(<ToolsContent />);
+    renderWithApp(<ToolsContent />, { role: "admin" });
 
     // Page header
     expect(screen.getByText("Relocation")).toBeInTheDocument();
@@ -197,7 +192,7 @@ describe("ToolsPage smoke", () => {
   it("reads ages from people, never running a projection for them", async () => {
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
-    render(<ToolsContent />);
+    renderWithApp(<ToolsContent />, { role: "admin" });
     expect(queryCalls("people.list").length).toBeGreaterThan(0);
     expect(queryCalls("projection.computeProjection")).toEqual([]);
   });
@@ -206,7 +201,7 @@ describe("ToolsPage smoke", () => {
     setQuery("budget.listProfileChoices", []);
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
-    render(<ToolsContent />);
+    renderWithApp(<ToolsContent />, { role: "admin" });
 
     expect(screen.getByRole("button", { name: /^Save$/i })).toBeDisabled();
     expect(screen.getByText(/This needs a budget profile/)).toBeInTheDocument();
@@ -225,7 +220,7 @@ describe("ToolsPage smoke", () => {
     });
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
-    render(<ToolsContent />);
+    renderWithApp(<ToolsContent />, { role: "admin" });
 
     expect(screen.getByText(/retirement settings/)).toBeTruthy();
     expect(screen.queryByText(/Create a budget profile first/i)).toBeNull();
@@ -238,7 +233,7 @@ describe("ToolsPage smoke", () => {
     });
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
-    render(<ToolsContent />);
+    renderWithApp(<ToolsContent />, { role: "admin" });
 
     expect(
       screen.getByText("Couldn't load the relocation analysis. Try again."),
@@ -264,7 +259,7 @@ describe("ToolsPage smoke", () => {
       ]);
       const { ToolsContent } =
         await import("@/app/(dashboard)/tools/tools-content");
-      render(<ToolsContent />);
+      renderWithApp(<ToolsContent />, { role: "admin" });
 
       const inputs = queryCalls("projection.computeRelocationAnalysis");
       expect(inputs.at(-1)).toMatchObject({
@@ -327,7 +322,7 @@ describe("ToolsPage smoke", () => {
     });
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
-    render(<ToolsContent />);
+    renderWithApp(<ToolsContent />, { role: "admin" });
   }
   const sentColumn = () =>
     queryCalls("projection.computeRelocationAnalysis").at(-1);
@@ -461,7 +456,7 @@ describe("ToolsPage smoke", () => {
     setQuery("retirement.retirementProfiles.list", undefined);
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
-    render(<ToolsContent />);
+    renderWithApp(<ToolsContent />, { role: "admin" });
 
     expect(new Set(queryCalls("projection.computeRelocationAnalysis"))).toEqual(
       new Set([skipToken]),
@@ -472,7 +467,7 @@ describe("ToolsPage smoke", () => {
     setQuery("settings.appSettings.list", undefined);
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
-    render(<ToolsContent />);
+    renderWithApp(<ToolsContent />, { role: "admin" });
 
     for (const path of [
       "projection.computeRelocationAnalysis",
@@ -484,7 +479,7 @@ describe("ToolsPage smoke", () => {
   it("invokes the save-scenario mutation path", async () => {
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
-    render(<ToolsContent />);
+    renderWithApp(<ToolsContent />, { role: "admin" });
 
     // Click the top-level Save button (no selectedScenarioId → opens dialog)
     fireEvent.click(screen.getByRole("button", { name: /^Save$/i }));

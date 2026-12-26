@@ -1,7 +1,7 @@
 /**
  * A retirement year with no savings goal: `retiredGoalDraws` draws nothing, adds nothing to the
  * row, and records the year's whole tax year as priced. The goals themselves are answer-keyed
- * through the engine (engine/GL3–GL10, answer-key-behaviors.test.ts).
+ * through the engine (engine/GL3–GL10, answer-key-goal-draws.test.ts).
  */
 import { describe, expect, it } from "vitest";
 import { retiredGoalDraws } from "@/lib/pure/engine/projection-year-handlers/retired-goal-draws";

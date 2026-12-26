@@ -70,7 +70,12 @@ describe("with shocks", () => {
     expect(p.growth(2)).toBeCloseTo(1.04 * 1.02, 12);
   });
 
-  it("one shock moves both rates, keeping the gap", () => {
+  it("sim/IP1 [SIM-07] one shock moves both rates, keeping the gap", () => {
+    // Year 1: 3% + 1% shock = 4%, raise 2% + 1% = 3%. Year 2: 3% − 1% = 2%, 2% − 1% = 1%.
+    expect(p.rate(1)).toBeCloseTo(0.04, 12);
+    expect(p.postRate(1)).toBeCloseTo(0.03, 12);
+    expect(p.rate(2)).toBeCloseTo(0.02, 12);
+    expect(p.postRate(2)).toBeCloseTo(0.01, 12);
     expect(p.rate(1) - p.postRate(1)).toBeCloseTo(0.01, 12);
     expect(p.rate(2) - p.postRate(2)).toBeCloseTo(0.01, 12);
   });

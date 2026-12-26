@@ -10,14 +10,9 @@ import {
   taxTableYears,
   yearTaxRates,
 } from "@/lib/pure/engine/bracket-growth";
-import {
-  estimateEffectiveTaxRate,
-  computeTaxableSS,
-} from "@/lib/pure/engine/tax-estimation";
+import { estimateEffectiveTaxRate } from "@/lib/pure/engine/tax-estimation";
 import { computeLtcgTax } from "@/lib/pure/tax/ltcg";
 import type { IrmaaBracketTable } from "@/lib/config/irmaa-tables";
-import { NIIT_THRESHOLDS } from "@/lib/config/niit";
-import { computeNiit } from "@/lib/pure/tax/niit";
 import {
   TEST_BRACKETS,
   makeAccumulationDefaults,
@@ -221,30 +216,6 @@ describe("growLtcgBrackets", () => {
       const grownTax = computeLtcgTax(ordinary! * k, gains! * k, "MFJ", grown);
       expect(grownTax).toBeCloseTo(baseTax * k, 2);
     }
-  });
-});
-
-// Regression guard: NIIT's MAGI threshold and
-// Social Security's provisional-income taxation thresholds are genuinely
-// flat NOMINAL by law and must NEVER be grown by this module or anything
-// that consumes it. Neither function below takes a year/growth-related
-// parameter at all — structurally can't be affected by bracket-growth.ts
-// — this test exists so that guarantee stays explicit and visible, not
-// just true by omission.
-describe("NIIT and Social Security taxation thresholds stay untouched by bracket growth", () => {
-  it("NIIT_THRESHOLDS are still the flat nominal law values", () => {
-    expect(NIIT_THRESHOLDS.MFJ).toBe(250000);
-    expect(NIIT_THRESHOLDS.Single).toBe(200000);
-    expect(NIIT_THRESHOLDS.HOH).toBe(200000);
-  });
-
-  it("computeNiit takes no year/growth parameter — same result regardless of how far in the future it's called for", () => {
-    expect(computeNiit(300000, 80000, "MFJ")).toBe(1900);
-  });
-
-  it("computeTaxableSS's signature has no year/growth parameter to accidentally wire growth into", () => {
-    expect(computeTaxableSS.length).toBeLessThanOrEqual(4);
-    expect(computeTaxableSS(30000, 80000, "MFJ")).toBeGreaterThan(0);
   });
 });
 

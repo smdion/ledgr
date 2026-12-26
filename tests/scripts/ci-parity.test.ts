@@ -54,13 +54,31 @@ function ciSteps(yaml: string): { name: string; commands: string[] }[] {
   return steps;
 }
 
-/** The part of a CI command a local script must also name. */
-function checkKey(command: string): string {
+/** The parts of a CI command a local script must also name: each test file
+ *  of a `pnpm test` with several. */
+function checkKeys(command: string): string[] {
   const words = command.replace(/^pnpm (run |-s )?/, "").split(/\s+/);
-  if (words[0] === "tsx" || words[0] === "bash") return words[1]!;
-  if (words[0] === "npx") return words.slice(1, 3).join(" ");
-  if (words[0] === "test" && words[1]) return words[1];
-  return words[0]!;
+  if (words[0] === "tsx" || words[0] === "bash") return [words[1]!];
+  if (words[0] === "npx") return [words.slice(1, 3).join(" ")];
+  if (words[0] === "test" && words[1]) {
+    const files = words.slice(1).filter((w) => w.startsWith("tests/"));
+    return files.length ? files : [words[1]];
+  }
+  return [words[0]!];
+}
+
+/** A local script names the key, or, for a test file, a folder holding it as
+ *  a whole word (`vitest run tests/lint`). */
+function namedLocally(local: string, key: string): boolean {
+  if (local.includes(key)) return true;
+  const parts = key.split("/");
+  return parts.slice(1, -1).some((_, i) => {
+    const folder = parts.slice(0, i + 2).join("/");
+    return new RegExp(
+      `\\s${folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`,
+      "m",
+    ).test(local);
+  });
 }
 
 describe("CI parity", () => {
@@ -83,8 +101,8 @@ describe("CI parity", () => {
       .flatMap((s) =>
         s.commands
           .filter((c) => !/^pnpm install\b/.test(c))
-          .map((c) => ({ step: s.name, key: checkKey(c) }))
-          .filter(({ key }) => !local.includes(key)),
+          .flatMap((c) => checkKeys(c).map((key) => ({ step: s.name, key })))
+          .filter(({ key }) => !namedLocally(local, key)),
       );
     expect(missing).toEqual([]);
   });
@@ -92,5 +110,17 @@ describe("CI parity", () => {
   it("lists no CI-only step that CI no longer has", () => {
     const names = new Set(ciSteps(ci).map((s) => s.name));
     expect(Object.keys(CI_ONLY).filter((n) => !names.has(n))).toEqual([]);
+  });
+
+  it("checks every file of a multi-file test step, each by file or folder", () => {
+    expect(
+      checkKeys("pnpm test tests/a/one.test.ts tests/b/two.test.ts"),
+    ).toEqual(["tests/a/one.test.ts", "tests/b/two.test.ts"]);
+    const local =
+      "step x npx vitest run tests/lint\nstep y pnpm test tests/a/one.test.ts";
+    expect(namedLocally(local, "tests/a/one.test.ts")).toBe(true);
+    expect(namedLocally(local, "tests/lint/writing.test.ts")).toBe(true);
+    expect(namedLocally(local, "tests/b/two.test.ts")).toBe(false);
+    expect(namedLocally(local, "tests/lintx/three.test.ts")).toBe(false);
   });
 });

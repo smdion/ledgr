@@ -1,7 +1,8 @@
 name: Year-end clock
 
 # Every test starts at one fixed "now" (tests/setup-clock.ts), so a commit
-# gives the same results on any day. This nightly run on main moves that
+# gives the same results on any day. This nightly run on main and the
+# newest version branch (scripts/ci-branches.sh) moves that
 # clock to the year's edge in the household's time zone: the date-heavy
 # files (`pnpm test:tz`, America/Chicago) at 23:30 on Dec 31 and 00:30 on
 # Jan 1, where the local day and year differ from UTC's. It is outside
@@ -15,13 +16,33 @@ permissions:
   contents: read
 
 jobs:
+  branches:
+    name: Branches to test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.branches.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Main and the newest version branch
+        id: branches
+        run: git ls-remote --heads origin | bash scripts/ci-branches.sh
+
   year-end:
-    name: Date-heavy tests at the year's edge in Chicago
+    name: Date-heavy tests at the year's edge in Chicago (${{ matrix.branch }})
+    needs: branches
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ fromJSON(needs.branches.outputs.list) }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.branch }}
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 

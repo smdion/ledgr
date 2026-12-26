@@ -55,14 +55,22 @@ function deflateCalls(code: string): string[][] {
   });
 }
 
+/** The value of each call in `code` that deflates a balance to a year
+ *  without saying "end". */
+function undatedBalances(code: string): string[] {
+  return deflateCalls(code)
+    .filter(
+      ([value, year, at]) =>
+        year !== undefined && NAMES_A_BALANCE.test(value!) && at !== '"end"',
+    )
+    .map(([value]) => value!);
+}
+
 describe("a balance in Today's $ is dated at its year's close", () => {
   const undated = sourceFiles(SRC).flatMap((file) =>
-    deflateCalls(fs.readFileSync(file, "utf8"))
-      .filter(
-        ([value, year, at]) =>
-          year !== undefined && NAMES_A_BALANCE.test(value!) && at !== '"end"',
-      )
-      .map(([value]) => `${path.relative(SRC, file)}: ${value}`),
+    undatedBalances(fs.readFileSync(file, "utf8")).map(
+      (value) => `${path.relative(SRC, file)}: ${value}`,
+    ),
   );
 
   it("every balance says it closes its year, but those priced with their flow", () => {
@@ -83,5 +91,15 @@ describe("a balance in Today's $ is dated at its year's close", () => {
         'deflate(\n  Math.max(0, balance),\n  row.year,\n  "end",\n)',
       ),
     ).toEqual([["Math.max(0, balance)", "row.year", '"end"']]);
+  });
+
+  it("the flag filter flags a planted balance with no close and passes the rest", () => {
+    expect(undatedBalances("deflate(endBalance, row.year)")).toEqual([
+      "endBalance",
+    ]);
+    expect(undatedBalances('toDisplay(bal, year, "start")')).toEqual(["bal"]);
+    expect(undatedBalances('deflate(endBalance, row.year, "end")')).toEqual([]);
+    expect(undatedBalances("deflate(spending, row.year)")).toEqual([]);
+    expect(undatedBalances("deflate(endBalance)")).toEqual([]);
   });
 });

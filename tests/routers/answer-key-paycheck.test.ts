@@ -54,10 +54,7 @@ import { paycheckRouter } from "@/server/routers/paycheck";
 
 const createTestCaller = createTestCallerFor({ paycheck: paycheckRouter });
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 const NOON_AUG_14 = "2026-08-14T12:00:00Z";
 /** PW-3.15: ±$0.01 a check on a year's sum of 26 checks. */

@@ -16,7 +16,7 @@ import { IntegrationsSettings } from "@/components/settings/integrations";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs, tabPanelProps } from "@/components/ui/tabs";
 import { useUser, isAdmin } from "@/lib/context/user-context";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { SK_SETTINGS_ACTIVE_TAB } from "@/lib/constants/settings-keys";
 import { useDeepLinkParam } from "@/components/settings/use-deep-link-param";
 import {
@@ -42,7 +42,7 @@ export function SettingsContent() {
   const [persistedTab, setActiveTab] = useDeepLinkParam(
     SETTINGS_TAB_PARAM,
     tabs.map((t) => t.key),
-    usePersistedSetting<string>(SK_SETTINGS_ACTIVE_TAB, "general"),
+    useViewChoice<string>(SK_SETTINGS_ACTIVE_TAB, "general"),
     SECTION_PARAM_ONLY,
   );
   const activeTab = OLD_TAX_TAB_KEYS.includes(persistedTab)

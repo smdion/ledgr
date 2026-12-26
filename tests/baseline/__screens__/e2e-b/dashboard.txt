@@ -20,7 +20,7 @@ $30,000.00 gross / $21,105.00 net
 Riley
 $70,000.00
 Net annual (after tax + deductions)$215,242.05
-Per-period take-home$5,226.71 /$2,355.14
+Per-period take-home$5,226.72 /$2,355.15
 Roth IRA MAGI (est.)Use backdoor$265,020.00
 Taxes (annual)$61,274.71
 Federal $41,072.80 · FICA $20,201.9115.5% effective?· 24.0% marginal?

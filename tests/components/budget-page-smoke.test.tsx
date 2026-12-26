@@ -24,7 +24,25 @@ const page = seededPage(
     (await import("@/app/(dashboard)/budget/budget-content")).BudgetContent,
 );
 
-beforeEach(() => localStorage.clear());
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
+
+beforeEach(() => {
+  localStorage.clear();
+  user.current = { name: "Alex", role: "admin", permissions: [] };
+});
+
+const unlock = () =>
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Unlock profile editing on every page",
+    }),
+  );
 
 describe("Budget page", () => {
   it("shows the header, the profile link and the budget, with no tabs", async () => {
@@ -44,11 +62,7 @@ describe("Budget page", () => {
   it("opens editing with the padlock, and adds a category", async () => {
     await page.mount();
     expect(screen.queryByRole("button", { name: "+ New Category" })).toBeNull();
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Unlock profile editing on every page",
-      }),
-    );
+    unlock();
     expect(localStorage.getItem("ledgr:budget:locked")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "+ New Category" }));
     fireEvent.change(screen.getByLabelText("New category name"), {
@@ -67,4 +81,18 @@ describe("Budget page", () => {
       }),
     ]);
   });
+
+  it.each([
+    [["budget"], false],
+    [["budget", "savings"], true],
+  ])(
+    "offers the sinking-fund conversion only with Savings (%j)",
+    async (permissions, shown) => {
+      user.current = { name: "Sam", role: "viewer", permissions };
+      await page.mount();
+      unlock();
+      const offers = screen.queryAllByTitle("Convert to sinking fund");
+      expect(offers.length > 0).toBe(shown);
+    },
+  );
 });

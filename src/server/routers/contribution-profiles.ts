@@ -67,7 +67,6 @@ export const contributionProfileRouter = createTRPCRouter({
       .select()
       .from(schema.contributionProfiles)
       .orderBy(schema.contributionProfiles.createdAt);
-
     const {
       contribs,
       jobs,
@@ -77,9 +76,11 @@ export const contributionProfileRouter = createTRPCRouter({
     } = await loadLiveContribData(ctx.db, ctx.scope.asOf, ctx.scope);
     const capHousehold = await loadCapHousehold(
       ctx.db,
-      await getAllPeople(ctx.db),
+      await ctx.scope.load(getAllPeople),
       null,
       ctx.scope.asOf,
+      ctx.scope.asOf.getFullYear(),
+      ctx.scope,
     );
 
     return profiles.map((profile) => {
@@ -105,7 +106,6 @@ export const contributionProfileRouter = createTRPCRouter({
         (sum, val) => sum + val,
         0,
       );
-
       const accountActiveFields = readContributionActiveFields(
         profile.contributionActiveFields,
         profile.id,

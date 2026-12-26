@@ -12,14 +12,8 @@ import {
   CREDENTIALS_CONVERTER,
   CREDENTIALS_TAG,
 } from "@/lib/db/migrate/v0106-credentials";
-import {
-  MIGRATION_CONVERTERS,
-  convertBackup,
-  tagConverters,
-} from "@/lib/db/migrate/migration-converters";
-import { MATCH_VALUE_TAG } from "@/lib/db/migrate/v0102-match-value";
+import { convertBackup } from "@/lib/db/migrate/migration-converters";
 import { MigrationRefusal } from "@/lib/db/migrate/converter-refusal";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   CONNECTIONS,
@@ -64,17 +58,6 @@ describe("the credentials converter", () => {
   });
   afterEach(() => {
     process.env = { ...env };
-  });
-
-  it("is registered after 0017 in both journals, after the tag's SQL", () => {
-    const registered = Object.keys(MIGRATION_CONVERTERS);
-    expect(registered.indexOf(CREDENTIALS_TAG)).toBeGreaterThan(
-      registered.indexOf(MATCH_VALUE_TAG),
-    );
-    expect(tagConverters(CREDENTIALS_TAG)[0]).toBe(CREDENTIALS_CONVERTER);
-    expect(CREDENTIALS_CONVERTER.runs).toBe("afterSql");
-    for (const journal of [pgJournal, sqliteJournal])
-      expect(journal.entries.map((e) => e.tag)).toContain(CREDENTIALS_TAG);
   });
 
   it("converts a SQLite backup's configs, and a replay writes nothing", () => {

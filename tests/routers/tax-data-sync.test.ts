@@ -20,10 +20,12 @@ import { readTaxData } from "../helpers/tax-data";
 import { packSignedTaxData, signTaxData } from "@/lib/tax-data/signature";
 import * as schema from "@/lib/db/schema-sqlite";
 import { settingsRouter } from "@/server/routers/settings";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   settings: settingsRouter,
 });
+const asViewer = () => createTestCaller(viewerSession);
 
 /** A verified update waiting for review: IRA limit 2026 → 7600. */
 function addPending(
@@ -56,8 +58,7 @@ const ira2026 = async (
 
 describe("settings.taxDataSync", () => {
   it("shows what a waiting update changes, and approving applies exactly that", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const version = addPending(db);
       expect(
         (await caller.settings.taxDataSync.getStatus()).pending,
@@ -86,14 +87,11 @@ describe("settings.taxDataSync", () => {
         (await caller.settings.taxDataSync.getStatus()).pending,
       ).toBeNull();
       expect(await caller.settings.taxDataSync.computePreview()).toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("refuses to apply when the figures changed since the review", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const version = addPending(db);
       const preview = (await caller.settings.taxDataSync.computePreview())!;
       // The household edits the figure after reviewing.
@@ -113,40 +111,31 @@ describe("settings.taxDataSync", () => {
       ).rejects.toThrow(/changed since you reviewed/);
       // Their edit stands either way.
       expect(Number((await ira2026(caller)).value)).toBe(9000);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("refuses a stored file that no longer verifies", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       addPending(db, { tamper: true });
       await expect(
         caller.settings.taxDataSync.computePreview(),
       ).rejects.toThrow(/no longer verifies/);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("dismissing keeps the figures and stops offering it", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const version = addPending(db);
       await caller.settings.taxDataSync.dismiss({ dataVersion: version });
       expect(
         (await caller.settings.taxDataSync.getStatus()).pending,
       ).toBeNull();
       expect(Number((await ira2026(caller)).value)).toBe(7500);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("an admin turns checking on and off", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const sync = caller.settings.taxDataSync;
       await caller.settings.taxDataSync.setEnabled({ enabled: true });
       expect(await sync.getStatus()).toMatchObject({
@@ -158,9 +147,7 @@ describe("settings.taxDataSync", () => {
         enabled: false,
         offReason: "setting",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("checking now keeps a newer signed release for review, once a minute", async () => {
@@ -200,8 +187,7 @@ describe("settings.taxDataSync", () => {
   });
 
   it("anyone signed in sees the status; only an admin decides", async () => {
-    const { caller, db, cleanup } = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async ({ caller, db }) => {
       const version = addPending(db);
       expect(
         (await caller.settings.taxDataSync.getStatus()).pending,
@@ -212,8 +198,6 @@ describe("settings.taxDataSync", () => {
       await expect(
         caller.settings.taxDataSync.setEnabled({ enabled: true }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

@@ -4,17 +4,14 @@
  * default.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithApp } from "../../helpers/render-with-app";
 import { resetTrpcMock, setQuery } from "../trpc-mock";
 
 let saved: number | null = null;
 const setSaved = vi.fn();
 vi.mock("@/lib/hooks/use-persisted-setting", () => ({
   usePersistedSetting: () => [saved, setSaved, true],
-}));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin" }),
-  isAdmin: () => true,
 }));
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 vi.mock("@/lib/trpc", async () => ({
@@ -35,19 +32,19 @@ describe("HighIncomeLineEdit", () => {
   });
 
   it("shows the default with the filing status it follows", () => {
-    render(<HighIncomeLineEdit />);
+    renderWithApp(<HighIncomeLineEdit />, { role: "admin" });
     expect(screen.getByText("$100,000 (Single)")).toBeInTheDocument();
   });
 
   it("a saved line wins, without a basis", () => {
     saved = 150_000;
-    render(<HighIncomeLineEdit />);
+    renderWithApp(<HighIncomeLineEdit />, { role: "admin" });
     expect(screen.getByText("$150,000")).toBeInTheDocument();
   });
 
   it("clearing it goes back to the default", () => {
     saved = 150_000;
-    render(<HighIncomeLineEdit />);
+    renderWithApp(<HighIncomeLineEdit />, { role: "admin" });
     fireEvent.click(screen.getByText("$150,000"));
     const input = screen.getByRole("spinbutton");
     fireEvent.change(input, { target: { value: "" } });

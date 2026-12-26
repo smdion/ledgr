@@ -53,6 +53,18 @@ describe("router tests give app code the app's db", () => {
     expect(offending(REPLACES_EXECUTE)).toEqual([]);
   });
 
+  it("the finders flag a planted cast and a planted execute swap", () => {
+    expect(SEED_HANDLE_CAST.test("run(db as never);")).toBe(true);
+    expect(SEED_HANDLE_CAST.test("run(db as unknown as AppDb);")).toBe(true);
+    expect(SEED_HANDLE_CAST.test("run(rawDb as never);")).toBe(false);
+    expect(SEED_HANDLE_CAST.test("run(rawDb);")).toBe(false);
+    expect(REPLACES_EXECUTE.test("rawDb.execute = vi.fn();")).toBe(true);
+    expect(REPLACES_EXECUTE.test('rawDb["execute"] = vi.fn();')).toBe(true);
+    expect(REPLACES_EXECUTE.test("if (rawDb.execute === undefined) {}")).toBe(
+      false,
+    );
+  });
+
   it("every exempt file exists", () => {
     for (const rel of Object.keys(BUILDS_HANDLES))
       expect(fs.existsSync(path.join(ROUTERS, rel)), rel).toBe(true);

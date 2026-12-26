@@ -15,7 +15,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "vitest";
-import { cents, xfail } from "../fixtures/answer-key";
+import { cents } from "../fixtures/answer-key";
 
 const RECORDED = path.join(import.meta.dirname, "__baseline__");
 
@@ -240,14 +240,13 @@ describe("ws-h6 and ws-h6s: retired, RMDs at flat returns", () => {
 describe("take-home per check foots to the lines shown", () => {
   // ws-h1: 2,230.77 - 60 - 176.65 - 134.59 - 31.48 - 133.85 = 1,694.20.
   // ws-h3: 5,384.62 - 1,038.46 - 353.85 - 302.85 - 70.83 = 3,618.63.
-  xfail({
-    id: "baseline/ws-take-home-foots [PAY-13]",
-    todo: 'v0.12 Paycheck "take-home equals the rounded lines shown" (Q-NETPAY-FOOT-1225)',
-    run: () => ({
-      wsH1: check("ws-h1", "netPay").netPay!,
-      wsH3: check("ws-h3", "netPay").netPay!,
-    }),
-    expected: { wsH1: 1694.2, wsH3: 3618.63 },
-    today: { wsH1: 1694.21, wsH3: 3618.64 },
+  it("baseline/ws-take-home-foots [PAY-13]", () => {
+    cents(
+      {
+        wsH1: check("ws-h1", "netPay").netPay!,
+        wsH3: check("ws-h3", "netPay").netPay!,
+      },
+      { wsH1: 1694.2, wsH3: 3618.63 },
+    );
   });
 });

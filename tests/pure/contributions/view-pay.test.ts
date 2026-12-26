@@ -1,12 +1,32 @@
-/** Invented jobs: one at $52,000 a year with 5 of its 26 checks paid unless a case says so. */
+/** Invented jobs: one at $52,000 a year, paid biweekly from Friday January 2, 2026, with 5 of
+ *  its 26 checks paid by March 1 unless a case says so. */
 import { describe, expect, it } from "vitest";
 import { endedPayByCard, payByView } from "@/lib/pure/contributions/view-pay";
+import { payCalendarDayOf } from "@/lib/utils/date";
 
-const current = { yearPay: 52000, checksPaid: 5, checks: 26 };
+const job = {
+  id: 1,
+  personId: 1,
+  isSpeculative: false,
+  payPeriod: "biweekly" as const,
+  anchorPayDate: "2026-01-02",
+  startDate: "2020-01-01",
+  endDate: null,
+  bonusMonth: null,
+  bonusDayOfMonth: null,
+};
+const pay = {
+  job: { id: 1, personId: 1 },
+  salary: 52000,
+  bonusGross: 0,
+  totalComp: 52000,
+};
+const current = { job, pay };
+const MAR_1 = payCalendarDayOf("2026-03-01");
 
 describe("payByView", () => {
   it("adds an ended job's pay to Year to date and Year-end, not to Projected", () => {
-    expect(payByView(current, 6000, true)).toEqual({
+    expect(payByView(current, MAR_1, 6000, true)).toEqual({
       projected: 52000,
       blended: 58000,
       ytd: 16000,
@@ -14,17 +34,25 @@ describe("payByView", () => {
   });
 
   it("with no check paid yet, reads the ended job's pay alone, or with none $0", () => {
-    const unpaid = { ...current, checksPaid: 0 };
-    expect(payByView(unpaid, 6000, true).ytd).toBe(6000);
-    expect(payByView(unpaid, 0, true)).toEqual({
+    const jan1 = payCalendarDayOf("2026-01-01");
+    expect(payByView(current, jan1, 6000, true).ytd).toBe(6000);
+    expect(payByView(current, jan1, 0, true)).toEqual({
       projected: 52000,
       blended: 52000,
       ytd: 0,
     });
   });
 
+  it("with no current job, reads only the ended job's pay", () => {
+    expect(payByView(null, MAR_1, 6000, true)).toEqual({
+      projected: 0,
+      blended: 6000,
+      ytd: 6000,
+    });
+  });
+
   it("where Year to date shows the planned year, reads the Year-end pay", () => {
-    expect(payByView(current, 0, false).ytd).toBe(52000);
+    expect(payByView(current, MAR_1, 0, false).ytd).toBe(52000);
   });
 });
 

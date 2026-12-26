@@ -18,12 +18,14 @@ type JobPay = {
   job: { id: number };
   salary: number;
   totalComp?: number;
+  limitPay?: number;
   /** The job ended before the date: its plan's money is already in. */
   ended?: true;
 };
 
-/** A job's gross pay for the year: salary + bonus when known, else salary. */
-export const jobPay = (js: JobPay) => js.totalComp ?? js.salary;
+/** A job's compensation for the year (IRC 219(f)(1), 415(c)(3)): its `limitPay` when known, else
+ *  salary + bonus, else salary. */
+export const jobPay = (js: JobPay) => js.limitPay ?? js.totalComp ?? js.salary;
 
 /** A row at `jobId`'s plan fields: its employer (none for a row with no job) with that job's pay,
  *  and `alreadyIn` when the job ended before the date. */

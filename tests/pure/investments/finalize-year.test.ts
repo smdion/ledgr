@@ -9,8 +9,8 @@ import {
   nearestToYearEnd,
   nextYearAccountRow,
   nextYearAnnualRow,
-  yearGrossIncome,
 } from "@/lib/pure/investments/finalize-year";
+import { yearGrossIncome } from "@/lib/pure/household/year-income";
 
 const sums = {
   beginBal: 1000,
@@ -143,17 +143,18 @@ describe("yearGrossIncome", () => {
         rows,
         new Map(),
         new Date(2026, 5, 1),
+        [],
       ),
-    ).toEqual({
+    ).toMatchObject({
       grossIncome: 155000,
       perPerson: [
         {
           person: people[0],
-          income: { salary: 90000, bonus: 5000, recorded: true },
+          income: { salary: 90000, bonus: 5000, otherCash: 0, recorded: true },
         },
         {
           person: people[1],
-          income: { salary: 60000, bonus: 0, recorded: true },
+          income: { salary: 60000, bonus: 0, otherCash: 0, recorded: true },
         },
       ],
     });
@@ -169,6 +170,7 @@ describe("yearGrossIncome", () => {
         new Map(),
         new Map(),
         new Date(2026, 5, 1),
+        [],
       ),
     ).toMatchObject({ perPerson: [{ income: { recorded: false } }] });
   });

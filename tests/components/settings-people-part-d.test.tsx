@@ -1,13 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 
 // Settings → People's Medicare Part D: the column shows each person's
 // enrollment, and the form saves it (on for a new person).
-
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin", name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-}));
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -38,7 +34,7 @@ describe("PeopleSettings Medicare Part D", () => {
   });
 
   it("the column shows each person's enrollment", () => {
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: "admin" });
     // Cells: ID, Name, Date of Birth, Primary, Spouse, Medicare Part D, ...
     const partD = (name: string) =>
       row(name).querySelectorAll("td")[5]?.textContent;
@@ -47,7 +43,7 @@ describe("PeopleSettings Medicare Part D", () => {
   });
 
   it("an edit saves the box: Ben turned on", () => {
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: "admin" });
     fireEvent.click(within(row("Ben")).getByText("Edit"));
     const box = screen.getByRole("switch", { name: "On Medicare Part D" });
     expect(box).toHaveAttribute("aria-checked", "false");
@@ -65,7 +61,7 @@ describe("PeopleSettings Medicare Part D", () => {
   });
 
   it("a new person starts on Part D", () => {
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: "admin" });
     fireEvent.click(screen.getByText("Add"));
     expect(
       screen.getByRole("switch", { name: "On Medicare Part D" }),

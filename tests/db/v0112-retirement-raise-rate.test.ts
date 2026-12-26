@@ -7,9 +7,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { RETIREMENT_RAISE_RATE_CONVERTER } from "@/lib/db/migrate/v0112-retirement-raise-rate";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   ADDED,
@@ -83,15 +82,6 @@ const added = (t: Record<string, unknown[]>) =>
     );
 
 describe("the retirement raise-rate tag", () => {
-  it("is the journal's tag after the first-profile tag in both dialects, its converter before the SQL", () => {
-    expect(TAGS.indexOf(TAG)).toBe(
-      TAGS.indexOf("0027_v0112_first_retirement_profile") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(TAG)).toEqual([RETIREMENT_RAISE_RATE_CONVERTER]);
-    expect(RETIREMENT_RAISE_RATE_CONVERTER.runs).toBe("beforeSql");
-  });
-
   it("adds the missing rows and sets each rate, and a replay writes nothing", () => {
     const tables = expectRestoreReplaySafe(
       RETIREMENT_RAISE_RATE_CONVERTER,

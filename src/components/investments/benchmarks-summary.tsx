@@ -11,7 +11,7 @@ import { FocusLink } from "@/components/ui/focus-link";
 import { StatusIcon } from "@/components/milestones/milestone-row";
 import { useMilestones } from "@/lib/hooks/use-milestones";
 import { trpc } from "@/lib/trpc";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { DEFAULT_BENCHMARK_KEY } from "@/lib/config/benchmarks";
 import { formatPercent } from "@/lib/utils/format";
 
@@ -21,7 +21,7 @@ export function BenchmarksSummary() {
   const { data } = trpc.investments.computeComparison.useQuery({
     fromYear: undefined,
   });
-  const [benchmarkKey] = usePersistedSetting<string>(
+  const [benchmarkKey] = useViewChoice<string>(
     "benchmark_primary",
     DEFAULT_BENCHMARK_KEY,
   );

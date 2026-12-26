@@ -14,7 +14,7 @@ import { useUser, hasPermission } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { BudgetRetirementNote } from "@/components/budget/budget-retirement-note";
-import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
+import { useIntegerViewChoice } from "@/lib/hooks/use-view-choice";
 import { SK_BUDGET_NAME_COL_WIDTH } from "@/lib/constants/settings-keys";
 import { BudgetEmptyState } from "@/components/budget/budget-empty-state";
 import { BudgetProfileList } from "@/components/budget/budget-profile-list";
@@ -52,7 +52,7 @@ export function BudgetContent() {
   const user = useUser();
   const canEdit = hasPermission(user, "budget");
   const [activeColumn, setActiveColumn] = useActiveBudgetColumn();
-  const [nameColWidth, setNameColWidth] = useIntegerSetting(
+  const [nameColWidth, setNameColWidth] = useIntegerViewChoice(
     SK_BUDGET_NAME_COL_WIDTH,
     192,
   );
@@ -89,9 +89,6 @@ export function BudgetContent() {
 
   // ---- Mutations ----
   const { setActiveProfile } = useBudgetProfileMutations();
-  const handleActivateBudgetProfile = (id: number) => {
-    setActiveProfile.mutate({ id });
-  };
   const { addColumn, removeColumn, renameColumn, updateColumnMonths } =
     useBudgetColumnMutations();
   const { syncFromApi, syncToApi } = useBudgetSyncMutations();
@@ -232,7 +229,7 @@ export function BudgetContent() {
   const activeProfile = allProfiles?.find((p) => p.isActive) ?? null;
   const isViewingNonActive =
     displayProfileId != null && displayProfileId !== activeProfileId;
-
+  const pick = canEdit && !isViewingNonActive ? setActiveColumn : undefined;
   const rowHandlers = {
     getDraft,
     setDraft,
@@ -255,12 +252,14 @@ export function BudgetContent() {
         ...(displayProfileId != null ? { profileId: displayProfileId } : {}),
       }),
     onDeleteItem: (id: number) => deleteItem.mutate({ id }),
-    onConvertToGoal: (id: number, name: string) =>
-      convertToGoal.mutate({
-        budgetItemId: id,
-        goalName: name,
-        targetMode: "ongoing",
-      }),
+    onConvertToGoal: hasPermission(user, "savings")
+      ? (id: number, name: string) =>
+          convertToGoal.mutate({
+            budgetItemId: id,
+            goalName: name,
+            targetMode: "ongoing",
+          })
+      : undefined,
     onAddItem: (category: string, subcategory: string, isEssential: boolean) =>
       createItem.mutate({
         category,
@@ -312,7 +311,7 @@ export function BudgetContent() {
               isViewingNonActive,
               onActivate:
                 profile?.id != null
-                  ? () => handleActivateBudgetProfile(profile.id!)
+                  ? () => setActiveProfile.mutate({ id: profile.id! })
                   : undefined,
             }}
             columnDisplay={{
@@ -353,7 +352,7 @@ export function BudgetContent() {
               showModeManager={showModeManager}
               isWeighted={isWeighted}
               allColumnResults={allColumnResults as ColumnResult[] | null}
-              setActiveColumn={setActiveColumn}
+              setActiveColumn={pick}
               payroll={payroll}
               columnMonths={columnMonths}
               sinkingFunds={sinkingFunds}

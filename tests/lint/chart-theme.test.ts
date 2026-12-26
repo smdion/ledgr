@@ -28,20 +28,25 @@ function* sourceFiles(dir: string): Generator<string> {
   }
 }
 
+const isChart = (text: string) => /from "recharts"/.test(text);
+
 const charts = [...sourceFiles(path.join(ROOT, "src"))]
   .map((f) => ({
     file: path.relative(ROOT, f),
     text: fs.readFileSync(f, "utf8"),
   }))
-  .filter(({ text }) => /from "recharts"/.test(text));
+  .filter(({ text }) => isChart(text));
 
 const readsTheme = (text: string) =>
   /from "@\/lib\/utils\/chart-theme"/.test(text);
 
+/** A Recharts chart that doesn't read chartTheme. */
+const unthemedChart = (text: string) => isChart(text) && !readsTheme(text);
+
 describe("charts read chartTheme", () => {
   it("every Recharts chart reads chartTheme, or is on the NOT_YET list", () => {
     const missing = charts
-      .filter((c) => !readsTheme(c.text) && !NOT_YET.has(c.file))
+      .filter((c) => unthemedChart(c.text) && !NOT_YET.has(c.file))
       .map((c) => c.file);
     expect(missing, "read chartTheme(dark) for the chart's colours").toEqual(
       [],
@@ -54,5 +59,18 @@ describe("charts read chartTheme", () => {
       return !chart || readsTheme(chart.text);
     });
     expect(stale).toEqual([]);
+  });
+
+  it("the finder flags a planted chart with no chartTheme", () => {
+    const chart = 'import { LineChart } from "recharts";\n';
+    expect(unthemedChart(chart)).toBe(true);
+    expect(
+      unthemedChart(
+        `${chart}import { chartTheme } from "@/lib/utils/chart-theme";\n`,
+      ),
+    ).toBe(false);
+    expect(unthemedChart('import { Card } from "@/components/ui";\n')).toBe(
+      false,
+    );
   });
 });

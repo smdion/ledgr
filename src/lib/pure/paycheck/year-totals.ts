@@ -47,6 +47,22 @@ export function yearTotals(
   };
 }
 
+/** A regular check's take-home: its gross less each line it shows, every line to the cent,
+ *  so it foots like a pay stub. The per-check figure and each year-schedule row read it. */
+export function checkNet(c: {
+  gross: number;
+  preTax: number;
+  federal: number;
+  ficaSS: number;
+  ficaMedicare: number;
+  postTax: number;
+}): number {
+  const lines = [c.preTax, c.federal, c.ficaSS, c.ficaMedicare, c.postTax];
+  return roundToCents(
+    roundToCents(c.gross) - sumBy(lines, (line) => roundToCents(line)),
+  );
+}
+
 /** A bonus check's take-home: its gross less its withholding, its FICA and what it takes. */
 export function bonusCheckNet(c: {
   gross: number;

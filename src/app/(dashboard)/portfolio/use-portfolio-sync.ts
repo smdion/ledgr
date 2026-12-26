@@ -1,6 +1,7 @@
 import type { usePortfolioSnapshotMutations } from "@/components/portfolio/use-portfolio-snapshot-mutations";
 import { useCallback } from "react";
 import { trpc } from "@/lib/trpc";
+import { useUser, hasPermission } from "@/lib/context/user-context";
 import { errorText } from "@/lib/utils/mutation-error";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { toast } from "@/lib/hooks/use-toast";
@@ -13,7 +14,9 @@ export function usePortfolioSync(
   resyncPush: ReturnType<typeof usePortfolioSnapshotMutations>["resyncPush"],
 ) {
   const { data: syncStatus } = trpc.sync.getSyncStatus.useQuery();
+  // Without a live connection, a balance edit just saves.
   const budgetApiConnected = syncStatus?.credentials === "ok";
+  const canResync = hasPermission(useUser(), "sync");
   const syncServiceLabel = budgetApiServiceLabel(syncStatus?.service ?? "none");
 
   const {
@@ -21,8 +24,6 @@ export function usePortfolioSync(
     markDirty: markDirtyRaw,
     clear: clearSyncPending,
   } = useSnapshotSyncPending();
-  // Only a household with a live budget-API connection has anything to
-  // resync — otherwise the balance edit just saves and we're done.
   const syncPending = budgetApiConnected ? syncPendingRaw : null;
   const markDirty = useCallback(
     (snapshotId: number, snapshotDate: string) => {
@@ -32,8 +33,7 @@ export function usePortfolioSync(
   );
 
   /** Inline balance fix on the latest snapshot: saves and recomputes now; the
-   *  budget-API push waits for the user (snapshot marked "not synced"), and
-   *  one push covers every pending edit. */
+   *  snapshot is marked "not synced", and one push covers every pending edit. */
   const handleBalanceEdit = useCallback(
     async (
       accountId: number,
@@ -95,6 +95,6 @@ export function usePortfolioSync(
     clearSyncPending,
     syncPending,
     handleBalanceEdit,
-    syncPendingSnapshot,
+    syncPendingSnapshot: canResync ? syncPendingSnapshot : undefined, // the note stays without Sync
   };
 }

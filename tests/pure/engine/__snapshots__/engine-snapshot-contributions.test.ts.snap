@@ -1,0 +1,346 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`engine snapshot parity > fixture 36: Year-0 with real YTD contributions (baseYearContributions) 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 30499798.59,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 7544266.28,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 193621.62,
+  },
+  "sustainableWithdrawal": 193621.62,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 244398.45,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 4,
+    "totalEmployee": 32250,
+    "totalEmployer": 3750,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 37: routeFromSpecs with ContributionSpec[] (dominant production path) 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 30456088.29,
+  },
+  "firstOverflowAge": 40,
+  "firstOverflowAmount": 114.14,
+  "firstOverflowYear": 2030,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 7536212.65,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 193621.62,
+  },
+  "sustainableWithdrawal": 193621.62,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 243340.46,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 4,
+    "totalEmployee": 31250,
+    "totalEmployer": 3750,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 38: routeFromSpecs with salary-fraction specs + employer match 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 22275149.5,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 6028881.42,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 193621.62,
+  },
+  "sustainableWithdrawal": 193621.62,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 234700.1,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 2,
+    "totalEmployee": 20583.33,
+    "totalEmployer": 6250,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 39: Individual account tracking through full projection 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 30046955.72,
+  },
+  "firstOverflowAge": 36,
+  "firstOverflowAmount": 3129,
+  "firstOverflowYear": 2026,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 7536212.58,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 193621.62,
+  },
+  "sustainableWithdrawal": 193621.62,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 243340.46,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 5,
+    "totalEmployee": 31250,
+    "totalEmployer": 3750,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 40: Simple mode — collapsed single-balance input (no filing status, no tax features) 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 9373838.05,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 3040490.67,
+    "projectedExpenses": 88989.32,
+    "totalWithdrawal": 114088.87,
+  },
+  "sustainableWithdrawal": 114088.87,
+  "totalYears": 51,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 229196.64,
+    "phase": "accumulation",
+    "projectedSalary": 100000,
+    "slotCount": 5,
+    "totalEmployee": 20833.33,
+    "totalEmployer": 2500,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 44: Brokerage ramp contribution across accumulation years 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 45257427.2,
+  },
+  "firstOverflowAge": 46,
+  "firstOverflowAmount": 368.25,
+  "firstOverflowYear": 2041,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 60,
+    "allAccountsBalance": 8410236.91,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 193621.62,
+  },
+  "sustainableWithdrawal": 193621.62,
+  "totalYears": 61,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 235934.44,
+    "phase": "accumulation",
+    "projectedSalary": 120000,
+    "slotCount": 5,
+    "totalEmployee": 25000,
+    "totalEmployer": 3000,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 45: perPersonSalaryOverrides with asymmetric salary changes 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 27958626.5,
+  },
+  "firstOverflowAge": 40,
+  "firstOverflowAmount": 17283.33,
+  "firstOverflowYear": 2025,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 6852511.34,
+    "projectedExpenses": 133483.98,
+    "totalWithdrawal": 171133.3,
+  },
+  "sustainableWithdrawal": 171133.3,
+  "totalYears": 51,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 268027.16,
+    "phase": "accumulation",
+    "projectedSalary": 250000,
+    "slotCount": 5,
+    "totalEmployee": 52083.33,
+    "totalEmployer": 6250,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 46: the 60-63 catch-up inside a projection, and its end at 64 (key: limits/LIM04-ENG) 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 74,
+      "depletionYear": 2041,
+      "subType": "traditional",
+    },
+    {
+      "category": "401k",
+      "depletionAge": 82,
+      "depletionYear": 2049,
+      "subType": "roth",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 83,
+      "depletionYear": 2050,
+      "subType": "traditional",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 89,
+      "depletionYear": 2056,
+      "subType": "roth",
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 633914.65,
+  },
+  "firstOverflowAge": 59,
+  "firstOverflowAmount": 1184,
+  "firstOverflowYear": 2026,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 67,
+    "allAccountsBalance": 1058516.51,
+    "projectedExpenses": 89918.13,
+    "totalWithdrawal": 68418.46,
+  },
+  "sustainableWithdrawal": 68418.46,
+  "totalYears": 33,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 250746.47,
+    "phase": "accumulation",
+    "projectedSalary": 180000,
+    "slotCount": 5,
+    "totalEmployee": 37500,
+    "totalEmployer": 4500,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 50: HSA with employer match 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 24712715.31,
+  },
+  "firstOverflowAge": 47,
+  "firstOverflowAmount": 348.93,
+  "firstOverflowYear": 2037,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 6478000.95,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 193621.62,
+  },
+  "sustainableWithdrawal": 193621.62,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 236992.44,
+    "phase": "accumulation",
+    "projectedSalary": 120000,
+    "slotCount": 5,
+    "totalEmployee": 25000,
+    "totalEmployer": 4000,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 52: 3+ individual accounts with unequal balances in same category 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 33261237.6,
+  },
+  "firstOverflowAge": 36,
+  "firstOverflowAmount": 3129,
+  "firstOverflowYear": 2026,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 8220783.78,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 193621.62,
+  },
+  "sustainableWithdrawal": 193621.62,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 333270.63,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 5,
+    "totalEmployee": 31250,
+    "totalEmployer": 3750,
+  },
+}
+`;

@@ -1,0 +1,493 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`engine snapshot parity > fixture 7: bracket filling routing mode 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 47722070.28,
+  },
+  "firstOverflowAge": 36,
+  "firstOverflowAmount": 3129,
+  "firstOverflowYear": 2026,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 10717455.69,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 193621.62,
+  },
+  "sustainableWithdrawal": 193621.62,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 661251.25,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 5,
+    "totalEmployee": 31250,
+    "totalEmployer": 3750,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 8: life change overrides — salary and budget mid-projection 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 35669835.21,
+  },
+  "firstOverflowAge": 36,
+  "firstOverflowAmount": 3129,
+  "firstOverflowYear": 2026,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 8250206.75,
+    "projectedExpenses": 139036.62,
+    "totalWithdrawal": 178252.08,
+  },
+  "sustainableWithdrawal": 178252.08,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 243340.46,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 5,
+    "totalEmployee": 31250,
+    "totalEmployer": 3750,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 9: decumulation override with reset:true reverts to defaults 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 30456087.82,
+  },
+  "firstOverflowAge": 36,
+  "firstOverflowAmount": 3129,
+  "firstOverflowYear": 2026,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 7536212.57,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 193621.62,
+  },
+  "sustainableWithdrawal": 193621.62,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 243340.46,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 5,
+    "totalEmployee": 31250,
+    "totalEmployer": 3750,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 10: bracket-filling withdrawal with rothBracketTarget on override 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 47722070.54,
+  },
+  "firstOverflowAge": 36,
+  "firstOverflowAmount": 3129,
+  "firstOverflowYear": 2026,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 10717455.75,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 193621.62,
+  },
+  "sustainableWithdrawal": 193621.62,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 661251.24,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 5,
+    "totalEmployee": 31250,
+    "totalEmployer": 3750,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 11: waterfall withdrawal order — brokerage first 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 47943185.15,
+  },
+  "firstOverflowAge": 36,
+  "firstOverflowAmount": 3129,
+  "firstOverflowYear": 2026,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 10577703.95,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 173692.87,
+  },
+  "sustainableWithdrawal": 173692.87,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 640091.21,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 5,
+    "totalEmployee": 31250,
+    "totalEmployer": 3750,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 12: percentage withdrawal mode 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "ira",
+      "depletionAge": 70,
+      "depletionYear": 2060,
+      "subType": "traditional",
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 31248092.76,
+  },
+  "firstOverflowAge": 36,
+  "firstOverflowAmount": 3129,
+  "firstOverflowYear": 2026,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 7541585.28,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 188600.39,
+  },
+  "sustainableWithdrawal": 188600.39,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 243340.46,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 5,
+    "totalEmployee": 31250,
+    "totalEmployer": 3750,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 42: Multiple saving + withdrawal + life change overrides in same projection 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 74,
+      "depletionYear": 2054,
+      "subType": "traditional",
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 14261772.55,
+  },
+  "firstOverflowAge": 45,
+  "firstOverflowAmount": 6866.67,
+  "firstOverflowYear": 2025,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 60,
+    "allAccountsBalance": 2888365.02,
+    "projectedExpenses": 76805.07,
+    "totalWithdrawal": 98468.03,
+  },
+  "sustainableWithdrawal": 98468.03,
+  "totalYears": 46,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 255683.81,
+    "phase": "accumulation",
+    "projectedSalary": 200000,
+    "slotCount": 5,
+    "totalEmployee": 41666.67,
+    "totalEmployer": 5000,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 47: Waterfall withdrawal with rothBracketTarget overlay 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 79,
+      "depletionYear": 2038,
+      "subType": "traditional",
+    },
+    {
+      "category": "401k",
+      "depletionAge": 81,
+      "depletionYear": 2040,
+      "subType": "roth",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 87,
+      "depletionYear": 2046,
+      "subType": "traditional",
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 1195306.79,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 66,
+    "allAccountsBalance": 861466.91,
+    "projectedExpenses": 58333.33,
+    "totalWithdrawal": 65760.6,
+  },
+  "sustainableWithdrawal": 78912.72,
+  "totalYears": 25,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 861466.91,
+    "phase": "decumulation",
+    "projectedExpenses": 58333.33,
+    "totalWithdrawal": 65760.6,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 48: Override: accountCaps + taxTypeCaps active simultaneously 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 41623754.38,
+  },
+  "firstOverflowAge": 35,
+  "firstOverflowAmount": 6866.67,
+  "firstOverflowYear": 2025,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 9593845.97,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 193621.62,
+  },
+  "sustainableWithdrawal": 193621.62,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 255683.81,
+    "phase": "accumulation",
+    "projectedSalary": 200000,
+    "slotCount": 5,
+    "totalEmployee": 41666.67,
+    "totalEmployer": 5000,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 49: Override: reset: true followed by new override in later year 1`] = `
+{
+  "accountDepletions": [],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 37042039.38,
+  },
+  "firstOverflowAge": 36,
+  "firstOverflowAmount": 3129,
+  "firstOverflowYear": 2026,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 65,
+    "allAccountsBalance": 8749668.75,
+    "projectedExpenses": 151024.87,
+    "totalWithdrawal": 193621.62,
+  },
+  "sustainableWithdrawal": 193621.62,
+  "totalYears": 56,
+  "warningCount": 0,
+  "year0": {
+    "allAccountsBalance": 243340.46,
+    "phase": "accumulation",
+    "projectedSalary": 150000,
+    "slotCount": 5,
+    "totalEmployee": 31250,
+    "totalEmployer": 3750,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 51: Zero-balance account category with active withdrawal routing 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 75,
+      "depletionYear": 2033,
+      "subType": "traditional",
+    },
+    {
+      "category": "401k",
+      "depletionAge": 84,
+      "depletionYear": 2042,
+      "subType": "roth",
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 108763.61,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 67,
+    "allAccountsBalance": 399766.51,
+    "projectedExpenses": 41666.67,
+    "totalWithdrawal": 22149.57,
+  },
+  "sustainableWithdrawal": 26579.48,
+  "totalYears": 24,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 399766.51,
+    "phase": "decumulation",
+    "projectedExpenses": 41666.67,
+    "totalWithdrawal": 22149.57,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 53: Waterfall withdrawal with explicit Roth preference + rothBracketTarget 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "401k",
+      "depletionAge": 72,
+      "depletionYear": 2031,
+      "subType": "roth",
+    },
+    {
+      "category": "401k",
+      "depletionAge": 81,
+      "depletionYear": 2040,
+      "subType": "traditional",
+    },
+    {
+      "category": "ira",
+      "depletionAge": 89,
+      "depletionYear": 2048,
+      "subType": "roth",
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 558286.04,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 66,
+    "allAccountsBalance": 603942.8,
+    "projectedExpenses": 54166.67,
+    "totalWithdrawal": 54166.67,
+  },
+  "sustainableWithdrawal": 65000,
+  "totalYears": 25,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 603942.8,
+    "phase": "decumulation",
+    "projectedExpenses": 54166.67,
+    "totalWithdrawal": 54166.67,
+  },
+}
+`;
+
+exports[`engine snapshot parity > fixture 58: Convergence loop with withdrawalAccountCaps active 1`] = `
+{
+  "accountDepletions": [
+    {
+      "category": "brokerage",
+      "depletionAge": 71,
+      "depletionYear": 2029,
+      "subType": undefined,
+    },
+    {
+      "category": "hsa",
+      "depletionAge": 72,
+      "depletionYear": 2030,
+      "subType": undefined,
+    },
+    {
+      "category": "ira",
+      "depletionAge": 83,
+      "depletionYear": 2041,
+      "subType": "traditional",
+    },
+  ],
+  "finalYear": {
+    "age": 90,
+    "allAccountsBalance": 1474012.66,
+  },
+  "firstOverflowAge": null,
+  "firstOverflowAmount": null,
+  "firstOverflowYear": null,
+  "retirementDepletionAge": null,
+  "retirementDepletionYear": null,
+  "retirementYear": {
+    "age": 67,
+    "allAccountsBalance": 830557.82,
+    "projectedExpenses": 66666.67,
+    "totalWithdrawal": 44975.18,
+  },
+  "sustainableWithdrawal": 53970.22,
+  "totalYears": 24,
+  "warningCount": 1,
+  "year0": {
+    "allAccountsBalance": 830557.82,
+    "phase": "decumulation",
+    "projectedExpenses": 66666.67,
+    "totalWithdrawal": 44975.18,
+  },
+}
+`;

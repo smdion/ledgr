@@ -26,11 +26,7 @@ const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
 });
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-  getClientForService: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 // Biweekly from Fri 2026-01-09: Fri 2026-08-07 is the year's 16th of 26 paydays.
 const ANCHOR = "2026-01-09";

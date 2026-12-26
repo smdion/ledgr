@@ -9,6 +9,7 @@ import {
   getEffectiveOtherAssetsDetailed,
 } from "@/server/services/net-worth/other-assets";
 import { createTestDb, type TestDbContext } from "../../../helpers/db-harness";
+import { withCaller } from "../../../helpers/with-caller";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // getEffectiveOtherAssetsDetailed — carry-forward logic (lines 96-125)
@@ -61,8 +62,7 @@ describe("getEffectiveOtherAssetsDetailed — carry-forward", () => {
   });
 
   it("excludes assets with zero value", async () => {
-    const ctx2 = await createTestDb();
-    try {
+    await withCaller(createTestDb, async (ctx2) => {
       const currentYear = new Date().getFullYear();
 
       ctx2.db
@@ -83,14 +83,11 @@ describe("getEffectiveOtherAssetsDetailed — carry-forward", () => {
       expect(result.items.length).toBe(1);
       expect(result.items[0]!.name).toBe("Valuable Art");
       expect(result.total).toBe(5000);
-    } finally {
-      ctx2.cleanup();
-    }
+    });
   });
 
   it("excludes future-year entries", async () => {
-    const ctx2 = await createTestDb();
-    try {
+    await withCaller(createTestDb, async (ctx2) => {
       const currentYear = new Date().getFullYear();
 
       ctx2.db
@@ -112,14 +109,11 @@ describe("getEffectiveOtherAssetsDetailed — carry-forward", () => {
       expect(result.items.length).toBe(1);
       expect(result.items[0]!.name).toBe("Current Asset");
       expect(result.total).toBe(10000);
-    } finally {
-      ctx2.cleanup();
-    }
+    });
   });
 
   it("returns items with id from DB rows", async () => {
-    const ctx2 = await createTestDb();
-    try {
+    await withCaller(createTestDb, async (ctx2) => {
       const currentYear = new Date().getFullYear();
 
       ctx2.db
@@ -137,14 +131,11 @@ describe("getEffectiveOtherAssetsDetailed — carry-forward", () => {
       expect(result.items.length).toBe(1);
       expect(result.items[0]!.id).not.toBeNull();
       expect(typeof result.items[0]!.id).toBe("number");
-    } finally {
-      ctx2.cleanup();
-    }
+    });
   });
 
   it("falls back to manual scalar when no items exist", async () => {
-    const ctx2 = await createTestDb();
-    try {
+    await withCaller(createTestDb, async (ctx2) => {
       ctx2.db
         .insert(ctx2.schema.appSettings)
         .values({ key: "current_other_assets", value: 25000 })
@@ -162,14 +153,11 @@ describe("getEffectiveOtherAssetsDetailed — carry-forward", () => {
       expect(result.items.length).toBe(1);
       expect(result.items[0]!.name).toBe("Other Assets");
       expect(result.items[0]!.id).toBeNull();
-    } finally {
-      ctx2.cleanup();
-    }
+    });
   });
 
   it("returns empty items and zero total when no items and no manual setting", async () => {
-    const ctx2 = await createTestDb();
-    try {
+    await withCaller(createTestDb, async (ctx2) => {
       const result = await getEffectiveOtherAssetsDetailed(
         ctx2.rawDb,
         [],
@@ -177,9 +165,7 @@ describe("getEffectiveOtherAssetsDetailed — carry-forward", () => {
       );
       expect(result.items).toEqual([]);
       expect(result.total).toBe(0);
-    } finally {
-      ctx2.cleanup();
-    }
+    });
   });
 });
 
@@ -189,8 +175,7 @@ describe("getEffectiveOtherAssetsDetailed — carry-forward", () => {
 
 describe("getEffectiveOtherAssets — returns total only", () => {
   it("returns numeric total from items", async () => {
-    const ctx = await createTestDb();
-    try {
+    await withCaller(createTestDb, async (ctx) => {
       const currentYear = new Date().getFullYear();
       ctx.db
         .insert(ctx.schema.otherAssetItems)
@@ -202,8 +187,6 @@ describe("getEffectiveOtherAssets — returns total only", () => {
 
       const result = await getEffectiveOtherAssets(ctx.rawDb, [], new Date());
       expect(result).toBe(15000);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });

@@ -35,7 +35,7 @@ Medicare?
 After-tax deductions?
 None
 Net pay?
-$5,226.71
+$5,226.72
 Withholding (W-4)
 Filing status
 [Married filing jointly]
@@ -120,7 +120,7 @@ Medicare?
 After-tax deductions?
 None
 Net pay?
-$2,355.14
+$2,355.15
 Withholding (W-4)
 Filing status
 [Married filing jointly]

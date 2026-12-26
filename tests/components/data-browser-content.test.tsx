@@ -1,7 +1,8 @@
 /** The Data Browser asks for a table's columns and rows only once the settings list has loaded,
  *  so a browser-cached table this version doesn't list is never sent to a query that refuses it. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import { SK_DATA_BROWSER_TABLE } from "@/lib/constants/settings-keys";
 import {
   queryOptions,
@@ -13,10 +14,6 @@ import {
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin", name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
 }));
 
 import { DataBrowserContent } from "@/app/(dashboard)/data-browser/data-browser-content";
@@ -39,7 +36,7 @@ describe("Data Browser table queries", () => {
   });
 
   it("don't run on the cached table while the settings list loads", () => {
-    render(<DataBrowserContent />);
+    renderWithApp(<DataBrowserContent />, { role: "admin" });
     for (const path of TABLE_QUERIES)
       expect(enabledOf(path)).not.toContain(true);
   });
@@ -48,7 +45,7 @@ describe("Data Browser table queries", () => {
     setQuery("settings.appSettings.list", [
       { key: SK_DATA_BROWSER_TABLE, value: "people" },
     ]);
-    render(<DataBrowserContent />);
+    renderWithApp(<DataBrowserContent />, { role: "admin" });
     for (const path of TABLE_QUERIES) expect(enabledOf(path)).toContain(true);
   });
 });
@@ -64,7 +61,7 @@ describe("Data Browser load failures", () => {
 
   it("names a failed table list and offers Retry", () => {
     setQueryState("dataBrowser.listTables", { error: new Error("boom") });
-    render(<DataBrowserContent />);
+    renderWithApp(<DataBrowserContent />, { role: "admin" });
     expect(
       screen.getByText("Couldn't load the table list. Try again."),
     ).toBeTruthy();
@@ -77,7 +74,7 @@ describe("Data Browser load failures", () => {
     (path) => {
       setQuery("dataBrowser.getRows", { rows: [], totalCount: 0 });
       setQueryState(path, { error: new Error("boom") });
-      render(<DataBrowserContent />);
+      renderWithApp(<DataBrowserContent />, { role: "admin" });
       expect(
         screen.getByText("Couldn't load this table. Try again."),
       ).toBeTruthy();

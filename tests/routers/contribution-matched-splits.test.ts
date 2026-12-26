@@ -25,6 +25,7 @@ import { contributionProfileNotes } from "@/server/services/contributions/active
 import { contributionRouter } from "@/server/routers/contribution";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
 import { savingsRouter } from "@/server/routers/savings";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -32,10 +33,7 @@ const createTestCaller = createTestCallerFor({
   savings: savingsRouter,
 });
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 const AMOUNT = {
   contributionValue: "5",
@@ -97,8 +95,7 @@ async function twoSplits() {
 
 describe("a profile save that adds a matched split", () => {
   it("is refused when a match is set on a split saved with an amount and no match", async () => {
-    const t = await twoSplits();
-    try {
+    await withCaller(twoSplits, async (t) => {
       const profileId = t.profile({
         [t.pre]: { ...AMOUNT, ...STORED_MATCH },
         [t.roth]: AMOUNT,
@@ -116,14 +113,11 @@ describe("a profile save that adds a matched split", () => {
         accountId: t.roth,
         fields: { contributionValue: "2" },
       });
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 
   it("is refused when an update changes only the match fields", async () => {
-    const t = await twoSplits();
-    try {
+    await withCaller(twoSplits, async (t) => {
       const profileId = t.profile({
         [t.pre]: { ...AMOUNT, ...STORED_MATCH },
         [t.roth]: AMOUNT,
@@ -139,14 +133,11 @@ describe("a profile save that adds a matched split", () => {
           },
         }),
       ).rejects.toThrow(REFUSED);
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 
   it("is refused when a new profile holds two matched splits", async () => {
-    const t = await twoSplits();
-    try {
+    await withCaller(twoSplits, async (t) => {
       await expect(
         t.caller.contributionProfile.create({
           name: "New",
@@ -158,16 +149,13 @@ describe("a profile save that adds a matched split", () => {
           },
         }),
       ).rejects.toThrow(REFUSED);
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 });
 
 describe("two matched splits already stored", () => {
   it("save an amount edit, by either save", async () => {
-    const t = await twoSplits();
-    try {
+    await withCaller(twoSplits, async (t) => {
       const profileId = t.profile({
         [t.pre]: { ...AMOUNT, ...STORED_MATCH },
         [t.roth]: { ...AMOUNT, ...STORED_MATCH },
@@ -186,14 +174,11 @@ describe("two matched splits already stored", () => {
           },
         },
       });
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 
   it("are named in the projection's notes for a switched-to profile, on its page and on the Contributions page", async () => {
-    const t = await twoSplits();
-    try {
+    await withCaller(twoSplits, async (t) => {
       const activeId = t.profile({ [t.pre]: AMOUNT }, "Active");
       const switchId = t.profile({
         [t.pre]: { ...AMOUNT, ...STORED_MATCH },
@@ -217,15 +202,12 @@ describe("two matched splits already stored", () => {
         contributionProfileId: switchId,
       });
       expect(summary.unknownTypeNotes).toEqual([expect.stringMatching(NOTE)]);
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 
   it("keep a job's net pay from being stored while active, named", async () => {
-    const t = await twoSplits();
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
+    await withCaller(twoSplits, async (t) => {
+      vi.spyOn(console, "log").mockImplementation(() => {});
       const profileId = t.profile({
         [t.pre]: { ...AMOUNT, ...STORED_MATCH },
         [t.roth]: AMOUNT,
@@ -264,28 +246,22 @@ describe("two matched splits already stored", () => {
       await expect(
         t.caller.savings.extraPaycheckRouting.save({ jobId: t.jobId, rules }),
       ).rejects.toThrow(/^These splits of one account at the employer/);
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 });
 
 describe("an account save that adds a matched split to a profile", () => {
   it("is refused when it turns on a split's own match, which its entry takes", async () => {
-    const t = await twoSplits();
-    try {
+    await withCaller(twoSplits, async (t) => {
       t.profile({ [t.pre]: { ...AMOUNT, ...STORED_MATCH }, [t.roth]: AMOUNT });
       await expect(t.updateAccount(t.roth, MATCH)).rejects.toThrow(
         REFUSED_IN_SPLITS,
       );
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 
   it("is refused when it moves a matched account into the group", async () => {
-    const t = await twoSplits();
-    try {
+    await withCaller(twoSplits, async (t) => {
       const otherJob = seedJob(t.db, t.personId, { employerName: "Other Co" });
       const moving = seedContributionAccount(t.db, {
         personId: t.personId,
@@ -299,14 +275,11 @@ describe("an account save that adds a matched split to a profile", () => {
       await expect(
         t.updateAccount(moving, { ...MATCH, jobId: t.jobId }),
       ).rejects.toThrow(REFUSED_IN_SPLITS);
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 
   it("is refused when it turns a matched account back on", async () => {
-    const t = await twoSplits();
-    try {
+    await withCaller(twoSplits, async (t) => {
       const off = seedContributionAccount(t.db, {
         personId: t.personId,
         jobId: t.jobId,
@@ -320,14 +293,11 @@ describe("an account save that adds a matched split to a profile", () => {
       await expect(
         t.caller.contribution.accounts.setActive({ id: off, isActive: true }),
       ).rejects.toThrow(REFUSED_IN_SPLITS);
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 
   it("a new matched account joins no profile until its amount is set, which is refused", async () => {
-    const t = await twoSplits();
-    try {
+    await withCaller(twoSplits, async (t) => {
       const profileId = t.profile({ [t.pre]: { ...AMOUNT, ...STORED_MATCH } });
       const created = await t.caller.contribution.accounts.create({
         personId: t.personId,
@@ -344,8 +314,6 @@ describe("an account save that adds a matched split to a profile", () => {
           fields: AMOUNT,
         }),
       ).rejects.toThrow(REFUSED);
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 });

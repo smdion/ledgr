@@ -11,11 +11,8 @@ import {
   type CapPassRow,
 } from "@/lib/pure/contributions/cap-pass";
 import type { ContributionRow } from "@/lib/pure/contributions/contribution-rows";
-import {
-  type CapJob,
-  type JobYearPay,
-  withLeftThisYear,
-} from "@/lib/pure/contributions/cap-request";
+import { withLeftThisYear } from "@/lib/pure/contributions/cap-request";
+import type { CapJob, JobYearPay } from "@/lib/pure/contributions/job-year-pay";
 import {
   type IrsLimitYears,
   yearIrsLimits,

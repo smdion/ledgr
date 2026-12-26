@@ -74,7 +74,7 @@ export type PerContributionData = {
 export type PersonSnapshot = {
   person: { id: number; name: string };
   salary: number | null; // null, as totalCompensation: the person's job has no pay recorded
-  /** This tax year's pay: the job's salary and bonus on its checks this year (payByView's `yearPay`). */
+  /** This tax year's pay: the job's salary, bonus and cash other pay on its checks this year (the cap pass's `totalComp`). */
   totalCompensation: number | null;
   bonusGross: number;
   periodsPerYear: number;

@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import {
   act,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 import { makePersonSettings } from "./fixtures/retirement-settings";
 import {
   holdMutation,
@@ -24,16 +24,14 @@ import {
 // values read-only. Child components stubbed so we don't pull in recharts
 // or hit the engine — same pattern as retirement-content-smoke.test.tsx.
 
-// "picker": a viewer holding only the contributionProfile permission.
-let currentRole: "admin" | "viewer" | "picker" = "admin";
-
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-  hasPermission: (u: { role: string }, permission: string) =>
-    u.role === "admin" ||
-    (u.role === "picker" && permission === "contributionProfile"),
-}));
+const ADMIN: AppUser = { role: "admin" };
+const VIEWER: AppUser = { role: "viewer" };
+// A viewer holding only the contributionProfile permission.
+const PICKER: AppUser = {
+  role: "viewer",
+  permissions: ["contributionProfile"],
+};
+let user = ADMIN;
 
 vi.mock("@/components/retirement/strategy-guide-panel", () => ({
   StrategyGuideButton: () => null,
@@ -114,7 +112,7 @@ describe("RetirementProfileTab smoke", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    currentRole = "admin";
+    user = ADMIN;
     resetTrpcMock();
     setQuery("settings.appSettings.list", []);
     setQuery("contributionProfile.list", []);
@@ -146,7 +144,7 @@ describe("RetirementProfileTab smoke", () => {
   it("renders the relocated Projection Assumptions content", async () => {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab locked={false} />);
+    renderWithApp(<RetirementProfileTab locked={false} />, user);
     expect(screen.getByText("Projection Assumptions")).toBeInTheDocument();
     expect(
       screen.getByText("Retirement budget and strategy"),
@@ -175,7 +173,7 @@ describe("RetirementProfileTab smoke", () => {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
     const view = within(
-      render(<RetirementProfileTab locked={false} />).container,
+      renderWithApp(<RetirementProfileTab locked={false} />, user).container,
     );
     fireEvent.click(view.getByText("$90,000.25/yr"));
     fireEvent.blur(view.getByDisplayValue("90000.25"));
@@ -208,7 +206,7 @@ describe("RetirementProfileTab smoke", () => {
     } as MockOutput<"projection.getProjectionMetadata">);
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab locked={false} />);
+    renderWithApp(<RetirementProfileTab locked={false} />, user);
     fireEvent.change(screen.getByRole("combobox", { name: "Budget profile" }), {
       target: { value: "8" },
     });
@@ -220,7 +218,7 @@ describe("RetirementProfileTab smoke", () => {
   it("a settings save shows at once, and a refused one shows the stored value again", async () => {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    const view = render(<RetirementProfileTab locked={false} />);
+    const view = renderWithApp(<RetirementProfileTab locked={false} />, user);
     const inflation = () =>
       within(screen.getByText("Inflation").parentElement!);
     fireEvent.click(inflation().getByRole("button"));
@@ -251,7 +249,7 @@ describe("RetirementProfileTab smoke", () => {
       } as MockOutput<"projection.getProjectionMetadata">);
       const { RetirementProfileTab } =
         await import("@/components/profiles/retirement/retirement-profile-tab");
-      render(<RetirementProfileTab locked={false} />);
+      renderWithApp(<RetirementProfileTab locked={false} />, user);
       const inflation = within(screen.getByText("Inflation").parentElement!);
       const upsert = "retirement.retirementSettings.upsert";
       fireEvent.click(inflation.getByText(shown));
@@ -283,7 +281,7 @@ describe("RetirementProfileTab smoke", () => {
     } as MockOutput<"projection.getProjectionMetadata">);
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab locked={false} />);
+    renderWithApp(<RetirementProfileTab locked={false} />, user);
     expect(screen.getByText(note)).toBeInTheDocument();
     const inflation = within(screen.getByText("Inflation").parentElement!);
     fireEvent.click(inflation.getByText("25.00%"));
@@ -300,7 +298,7 @@ describe("RetirementProfileTab smoke", () => {
   it("a late refusal of an earlier save doesn't hide a later save", async () => {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    const view = render(<RetirementProfileTab locked={false} />);
+    const view = renderWithApp(<RetirementProfileTab locked={false} />, user);
     const inflation = () =>
       within(screen.getByText("Inflation").parentElement!);
     const upsert = "retirement.retirementSettings.upsert";
@@ -330,7 +328,7 @@ describe("RetirementProfileTab smoke", () => {
     ]);
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab locked={false} />);
+    renderWithApp(<RetirementProfileTab locked={false} />, user);
     const select = screen.getByRole("combobox", { name: /FI target spending/ });
     expect(select).toHaveValue("todays_budget");
     fireEvent.change(select, { target: { value: "retirement_budget" } });
@@ -340,20 +338,20 @@ describe("RetirementProfileTab smoke", () => {
   });
 
   it("admin: strategy select and tax controls are enabled", async () => {
-    currentRole = "admin";
+    user = ADMIN;
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab locked={false} />);
+    renderWithApp(<RetirementProfileTab locked={false} />, user);
     for (const sel of screen.getAllByRole("combobox")) {
       expect(sel).not.toBeDisabled();
     }
   });
 
   it("non-admin: strategy select and tax controls render disabled, values still visible", async () => {
-    currentRole = "viewer";
+    user = VIEWER;
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab locked={false} />);
+    renderWithApp(<RetirementProfileTab locked={false} />, user);
     // Withdrawal Strategy select (retirementSettings.upsert-backed).
     const strategySelect = screen.getByDisplayValue("Fixed");
     expect(strategySelect).toBeDisabled();
@@ -371,10 +369,10 @@ describe("RetirementProfileTab smoke", () => {
   ])(
     "the Salary and Contribution Profile picks follow their own permission (locked %s: enabled %s)",
     async (locked, enabled) => {
-      currentRole = "picker";
+      user = PICKER;
       const { RetirementProfileTab } =
         await import("@/components/profiles/retirement/retirement-profile-tab");
-      render(<RetirementProfileTab locked={locked} />);
+      renderWithApp(<RetirementProfileTab locked={locked} />, user);
       for (const name of ["Salary Profile", "Contribution Profile"]) {
         const pick = screen.getByRole("combobox", { name });
         if (enabled) expect(pick).toBeEnabled();
@@ -387,10 +385,10 @@ describe("RetirementProfileTab smoke", () => {
 
   // Form controls only: a button that opens an edit isn't counted here.
   it("the profile tabs' padlock locks every control on the tab", async () => {
-    currentRole = "admin";
+    user = ADMIN;
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab locked />);
+    renderWithApp(<RetirementProfileTab locked />, user);
     const controls = [
       "combobox",
       "textbox",
@@ -427,15 +425,18 @@ describe("RetirementProfileTab smoke", () => {
     });
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    const { unmount } = render(<RetirementProfileTab locked={false} />);
+    const { unmount } = renderWithApp(
+      <RetirementProfileTab locked={false} />,
+      user,
+    );
     const card = screen.getByRole("region", { name: "Mix" });
     expect(within(card).getByText("Simulation")).toBeInTheDocument();
     const pick = within(card).getByRole("radiogroup", { name: "Glide path" });
     expect(within(pick).getByRole("radio", { name: "Custom" })).toBeEnabled();
     expect(within(card).getByText("Custom glide path")).toBeInTheDocument();
     unmount();
-    currentRole = "viewer";
-    render(<RetirementProfileTab locked={false} />);
+    user = VIEWER;
+    renderWithApp(<RetirementProfileTab locked={false} />, user);
     const viewerPick = screen.getByRole("radiogroup", { name: "Glide path" });
     const custom = within(viewerPick).getByRole("radio", { name: "Custom" });
     expect(custom).toBeDisabled();
@@ -465,7 +466,7 @@ describe("RetirementProfileTab smoke", () => {
     const card = () => within(screen.getByRole("region", { name: "Mix" }));
     // The glide path pick.
     const radios = () => card().getAllByRole("radio");
-    const view = render(<RetirementProfileTab locked />);
+    const view = renderWithApp(<RetirementProfileTab locked />, user);
     for (const radio of radios()) expect(radio).toBeDisabled();
     expect(card().queryByRole("button", { name: /^Edit / })).toBeNull();
     // The note on a stored choice Ledgr can't read stays while locked.
@@ -484,7 +485,7 @@ describe("RetirementProfileTab smoke", () => {
   it("the padlock locks the tab's admin sections too", async () => {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab locked />);
+    renderWithApp(<RetirementProfileTab locked />, user);
     expect(screen.getByDisplayValue("Fixed")).toBeDisabled();
   });
 });
@@ -493,13 +494,13 @@ describe("RetirementProfileTab smoke", () => {
 describe("RetirementProfileTab: clearing a percent field", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    currentRole = "admin";
+    user = ADMIN;
   });
 
   async function clearRaise(label: string) {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab locked={false} />);
+    renderWithApp(<RetirementProfileTab locked={false} />, user);
     const field = within(screen.getByText(label).parentElement!);
     fireEvent.click(field.getByRole("button"));
     const input = field.getByRole("spinbutton");

@@ -15,7 +15,7 @@ import { settle as settleAt } from "./settle";
 import {
   reinvestExcess,
   socialSecurityOwners,
-  takeBackExcess,
+  takeBackCredit,
   type reinvestRmdExcess,
 } from "../balance-deduction";
 import { roundToCents } from "../../../utils/math";
@@ -53,30 +53,24 @@ export function settleYearTax(
   return { priced, parts, settle, conversion, repriced };
 }
 
-/** The year's excess settled once its charges are final: a charge read from the year's own
- *  MAGI is taken from the RMD money reinvested before the conversion, as much as its tax left,
- *  then from Social Security's part, and the rest of that part is reinvested, by its owners. */
+/** The year's excess settled once its charges are final: a charge read from the year's own MAGI
+ *  is taken from the RMD money reinvested before the conversion, part by part, as much as its tax
+ *  sale left (`takeBackCredit`), then from Social Security's part, the rest reinvested. */
 export function reinvestYearSurplus(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   thisYear: Pick<DecumulationYear, "ssIncomeByPerson">,
-  flow: {
-    settle: ReturnType<typeof reinvestRmdExcess>;
-    conversion: { rothConversionTaxCost: number };
-  },
+  flow: { settle: ReturnType<typeof reinvestRmdExcess> },
   { irmaaPayment }: { irmaaPayment: { paidFromExcess: number } },
 ) {
   const settled = flow.settle;
   const parts = [ctx.indAccounts, state.indBalance, ctx.indKey] as const;
   const charge = irmaaPayment.paidFromExcess;
-  // The conversion's tax counts against this year's credit first.
-  const creditLeft =
-    settled.rmdReinvested - flow.conversion.rothConversionTaxCost;
-  const fromRmd = takeBackExcess(
-    Math.min(creditLeft, charge),
-    ...parts,
+  const fromRmd = takeBackCredit(
+    charge,
+    settled.rmdCredit,
+    state.indBalance,
     state.brokBasis,
-    settled.rmdOwners,
   );
   const socialSecurity = reinvestExcess(
     Math.max(0, settled.socialSecurity - (charge - fromRmd)),

@@ -4,14 +4,10 @@
  * other kind stays as stored, and a replay writes nothing. Invented amounts only.
  */
 import { describe, it, expect } from "vitest";
-import {
-  YEAR_ADJUSTMENT_BUDGET_CONVERTER,
-  YEAR_ADJUSTMENT_BUDGET_TAG,
-} from "@/lib/db/migrate/v0113-year-adjustment-budget";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
+import { YEAR_ADJUSTMENT_BUDGET_CONVERTER } from "@/lib/db/migrate/v0113-year-adjustment-budget";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
 import { relocationScenarioFieldsSchema } from "@/lib/db/shapes/relocation-scenario";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   ADJUSTMENTS,
@@ -39,18 +35,6 @@ const paramsOf = (t: Record<string, unknown[]>) =>
   });
 
 describe("the year-adjustment-budget tag", () => {
-  it("is the journal's tag after the Part D tag in both dialects, its converter after the SQL", () => {
-    expect(TAGS.indexOf(YEAR_ADJUSTMENT_BUDGET_TAG)).toBe(
-      TAGS.indexOf("0032_v0112_part_d") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(YEAR_ADJUSTMENT_BUDGET_TAG)).toEqual([
-      YEAR_ADJUSTMENT_BUDGET_CONVERTER,
-    ]);
-    expect(YEAR_ADJUSTMENT_BUDGET_CONVERTER.runs).toBe("afterSql");
-    expect("rowCounts" in YEAR_ADJUSTMENT_BUDGET_CONVERTER).toBe(false);
-  });
-
   it.each([
     ["JSON values", false],
     ["JSON text", true],

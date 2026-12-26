@@ -316,19 +316,16 @@ describe("budget edge cases", () => {
 describe("contribution edge cases", () => {
   it("handles no contribution accounts", () => {
     const result = calculateContributions({
-      annualSalary: 100000,
       contributionAccounts: [],
       limits: {},
       asOfDate: JAN_1,
     });
     expect(result.totalAnnualContributions).toBe(0);
     expect(result.accounts).toHaveLength(0);
-    expect(result.groupRates).toEqual({ total: 0 });
   });
 
-  it("handles zero salary with contributions", () => {
+  it("handles a contribution with no payroll", () => {
     const result = calculateContributions({
-      annualSalary: 0,
       contributionAccounts: [
         {
           name: "IRA",
@@ -349,13 +346,10 @@ describe("contribution edge cases", () => {
       asOfDate: JAN_1,
     });
     expect(result.totalAnnualContributions).toBe(7000);
-    // Rate is infinity-safe via safeDivide
-    expect(result.groupRates["retirement"]).toBe(0);
   });
 
   it("handles single account with employer match", () => {
     const result = calculateContributions({
-      annualSalary: 100000,
       contributionAccounts: [
         {
           name: "401k",
@@ -376,7 +370,7 @@ describe("contribution edge cases", () => {
       asOfDate: JAN_1,
     });
     expect(result.totalAnnualContributions).toBe(15000);
-    expect(result.groupRates["retirement"]).toBeCloseTo(0.15, 2);
+    expect(result.totalEmployeeOnly).toBe(10000);
   });
 });
 
