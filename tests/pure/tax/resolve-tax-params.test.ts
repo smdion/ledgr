@@ -70,37 +70,34 @@ function seedRows(overrides: Partial<TaxParamsRowSets> = {}): TaxParamsRowSets {
 }
 
 // ---------------------------------------------------------------------------
-// 1. All-2026 parity — the resolver must reproduce the previous 4-table logic.
+// 1. The asked year's tables, checked against figures typed from their sources.
 // ---------------------------------------------------------------------------
 
-describe("resolveTaxParams — parity with pre-R43 resolution", () => {
-  it("2026 (nearest) matches the MAX(tax_year) + filter logic", () => {
-    const rows = seedRows();
-    const r = resolveTaxParams(rows, 2026, { onMissing: "nearest" });
+describe("resolveTaxParams — the asked year's tables", () => {
+  it("2026 reads 2026's limits, withholding table and LTCG brackets, typed from the law", () => {
+    const r = resolveTaxParams(seedRows(), 2026, { onMissing: "nearest" });
 
-    // "today's" logic, inline:
-    const latestBracketYear = Math.max(
-      ...rows.withholdingBrackets.map((b) => b.taxYear),
-    );
-    expect(r.resolvedYear).toBe(latestBracketYear);
-
-    const expectMfjFalse = rows.withholdingBrackets.find(
-      (b) => b.taxYear === 2026 && b.filingStatus === "MFJ" && !b.w4Checkbox,
-    )!.brackets;
-    expect(r.withholdingBrackets!.MFJ!.false).toEqual(expectMfjFalse);
-
-    const expectLimits: Record<string, number> = {};
-    for (const l of rows.contributionLimits)
-      if (l.taxYear === 2026) expectLimits[l.limitType] = Number(l.value);
-    expect(r.limits).toEqual(expectLimits);
-
-    const latestLtcgYear = Math.max(...rows.ltcgBrackets.map((b) => b.taxYear));
-    const expectLtcg = Object.fromEntries(
-      rows.ltcgBrackets
-        .filter((b) => b.taxYear === latestLtcgYear)
-        .map((b) => [b.filingStatus, b.brackets]),
-    );
-    expect(r.ltcgByStatus).toEqual(expectLtcg);
+    expect(r.resolvedYear).toBe(2026);
+    // IRS Notice 2025-67: the 402(g) deferral limit, the age-50 catch-up and the IRA limit.
+    expect(r.limits).toMatchObject({
+      "401k_employee_limit": 24_500,
+      "401k_catchup_limit": 8_000,
+      ira_limit: 7_500,
+    });
+    // Pub 15-T (2026) Worksheet 1A, MFJ standard table: no withholding up to the
+    // $32,200 standard deduction less the $12,900 line 1g adjustment ($19,300),
+    // then Rev. Proc. 2025-32's 10% bracket ($24,800 wide, so $2,480 at its top).
+    expect(r.withholdingBrackets!.MFJ!.false!.slice(0, 3)).toEqual([
+      { threshold: 0, baseWithholding: 0, rate: 0 },
+      { threshold: 19_300, baseWithholding: 0, rate: 0.1 },
+      { threshold: 44_100, baseWithholding: 2_480, rate: 0.12 },
+    ]);
+    // Rev. Proc. 2025-32: MFJ pays 0% to $98,900 and 15% to $613,700.
+    expect(r.ltcgByStatus!.MFJ).toEqual([
+      { threshold: 98_900, rate: 0 },
+      { threshold: 613_700, rate: 0.15 },
+      { threshold: null, rate: 0.2 },
+    ]);
   });
 
   it("no requestedYear => newest year, same as MAX(tax_year)", () => {

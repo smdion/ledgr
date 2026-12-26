@@ -45,7 +45,7 @@ import { resolvePhaseExpenses, typedBudgets } from "./budget-expenses";
 import { buildProfileSwitches, loadSwitchProfiles } from "./profile-switches";
 import { ageStepAt, capAgeSteps, profileSwitchFrom } from "./age-steps";
 import { retirementContributions } from "@/lib/pure/contributions/retirement-contributions";
-import { applyProfiles, type RetirementData } from "./load";
+import { applyProfiles, contributionsOn, type RetirementData } from "./load";
 import { earnerPaychecks, payloadPaycheckData } from "./paychecks";
 import { activeProfileRows, perPersonSettingsFor } from "./settings-for";
 import { budgetSummaries } from "./display";
@@ -69,7 +69,7 @@ import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
  */
 export async function buildEnginePayload(
   db: Db,
-  data: RetirementData,
+  loaded: RetirementData,
   opts: {
     asOf: Date;
     accumulationBudgetProfileId?: number;
@@ -81,6 +81,7 @@ export async function buildEnginePayload(
     reads?: Reads;
   } & WhatIfPayloadOptions,
 ) {
+  const data = contributionsOn(loaded, opts.asOf);
   const {
     people,
     retSettings,
@@ -164,7 +165,6 @@ export async function buildEnginePayload(
     currentYear,
   );
 
-  // Per-person retirement settings from the active profile's rows.
   const { perPersonSettings, enginePeople, notes, householdPerson } =
     perPersonSettingsFor(people, profileRows, opts);
   const { budgetProfileSummaries } = await budgetSummaries(

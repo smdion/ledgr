@@ -149,11 +149,7 @@ const mockProjectionData = {
   decumulationBudgetProfileId: null,
   decumulationBudgetColumn: 0,
   budgetProfileSummaries: [],
-  planHealth: {
-    currentAge: 40,
-    accumulationOrder: [],
-    currentStockAllocationPercent: null,
-  },
+  planHealth: { callouts: [] },
   result: { projectionByYear: [] },
 };
 

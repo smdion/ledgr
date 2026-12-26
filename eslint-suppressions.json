@@ -4823,7 +4823,7 @@
   },
   "src/server/services/projection/engine-payload/load.ts": {
     "ratchet/no-abbreviation": {
-      "count": 6
+      "count": 5
     }
   },
   "src/server/services/projection/engine-payload/profile-switches.ts": {
@@ -4871,7 +4871,7 @@
   },
   "src/server/services/projection/projection-metadata.ts": {
     "ratchet/no-abbreviation": {
-      "count": 7
+      "count": 6
     }
   },
   "src/server/services/projection/relocation-analysis.ts": {

@@ -102,7 +102,7 @@ export function buildProfileSwitches<TJob extends CapJob>({
   switchSalaryProfileMap: Awaited<
     ReturnType<typeof loadSwitchProfiles>
   >["switchSalaryProfileMap"];
-  data: Pick<RetirementData, "allContribsRaw">;
+  data: Pick<RetirementData, "contributionAccounts">;
   /** Each person's one followed job (projectionJobs), and every job. */
   activeJobs: TJob[];
   jobs: TJob[];
@@ -249,7 +249,7 @@ export function buildProfileSwitches<TJob extends CapJob>({
     // when this row also sets one.
     const resolved = resolveProfile(
       contribProfile,
-      data.allContribsRaw,
+      data.contributionAccounts.known,
       everyJob,
       switchJobSalaries,
       switchedSalaryProfileActiveMap,

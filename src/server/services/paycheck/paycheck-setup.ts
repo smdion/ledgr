@@ -102,7 +102,7 @@ export async function loadPaycheckData(
     ctx.scope.load(getAllPeople),
     ctx.scope.load(listJobs),
     ctx.db.select().from(schema.paycheckDeductions),
-    ctx.scope.load(loadPageContributionAccounts),
+    loadPageContributionAccounts(ctx.db, ctx.scope),
     ctx.scope.load(loadPaycheckTaxRows),
     ctx.scope.load(listPaycheckEarnings),
   ]);
