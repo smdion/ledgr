@@ -1498,6 +1498,7 @@ a plain `<a>` that needs a full page load takes `buttonClasses(look, size)`.
 
 A Callout's shades are each in the dark remap, so it needs no `dark:` class.
 A figure's name is a text-muted caption and its value `text-xl font-semibold`.
+The Retirement headline's money is `text-lg` below `sm` and `text-xl` from `sm`, so two figures fit a phone's row.
 Money in a figure tile is whole dollars (`FigureTile money`, `TILE_MONEY_DECIMALS`); a table keeps cents.
 A status colour in a figure uses the AA text shades (green-700, amber-800, red-700) with a mark or a word.
 A ring's stroke is the -600 shade. `gainLossTextColor` and `overUnderTextColor` give the -700 shades.
@@ -1505,6 +1506,7 @@ A wide table keeps its own cell density; only its frame and header row follow `T
 A sideways scroller shows the scroll-edge cue (`ui/scroll-edges.tsx`): a fade on the side that has more.
 `TableFrame` and the scrolling `Tabs` strips read it; a strip also scrolls its chosen tab into view.
 A wide table's first column takes `TABLE_FIXED_CELL` below `md`: it stays put, 88px to 36vw wide, with a shadow once scrolled.
+In a Card, `TABLE_FIXED_CARD` adds the card's solid surface, so the scrolled cells pass under it.
 
 **Charts:** every Recharts chart renders in `ChartFrame`
 (`components/charts/chart-frame.tsx`), named as an image and described by an

@@ -8,6 +8,7 @@ import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { ReplacesNote } from "@/components/versions/replaces-note";
 import { DataLossWarning } from "@/components/versions/restore-notices";
 import { Modal, ModalCancel } from "@/components/ui/modal";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type RestoreDialogProps = {
   restoreTarget: { id: number; name: string } | null;
@@ -96,11 +97,9 @@ export function RestoreDialog({
       <DataLossWarning tables={restoreDataLoss} />
 
       <label className="mb-3 flex items-center gap-2">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={restoreCreateBackup}
           onChange={(e) => setRestoreCreateBackup(e.target.checked)}
-          className="border-strong rounded"
         />
         <span className="text-secondary text-sm">
           Create backup of current state before restoring

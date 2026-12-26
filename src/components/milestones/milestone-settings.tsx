@@ -4,6 +4,7 @@
  *  everyone else sees them. Saved to app_settings, validated on write. */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   CHECKPOINT_SOURCES,
   CUSTOM_GOAL_METRICS,
@@ -63,8 +64,7 @@ export function MilestoneChecklistEditor({
       ).map(([key, label]) => (
         <li key={key}>
           <label className="text-secondary flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={checklist[key] === true}
               disabled={!canEdit || save.isPending}
               onChange={() => toggle(key)}
@@ -174,8 +174,7 @@ export function AddCustomGoal({
         />
       </label>
       <label className="text-secondary flex items-center gap-1 pb-1 text-xs">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={todaysDollars}
           onChange={(e) => setTodaysDollars(e.target.checked)}
         />

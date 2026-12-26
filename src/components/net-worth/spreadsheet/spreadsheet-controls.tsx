@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 
 /** Settings bar for the spreadsheet view: year selectors + display toggles. */
 
@@ -73,23 +74,16 @@ export function SpreadsheetControls({
 
         {/* Toggles */}
         <label className="flex cursor-pointer items-center gap-1.5">
-          <input
-            type="checkbox"
-            checked={useMarketValue}
-            onChange={onToggleMarketValue}
-            className="border-default rounded"
-          />
+          <Checkbox checked={useMarketValue} onChange={onToggleMarketValue} />
           <span className="text-muted whitespace-nowrap">
             Include Home Estimated Growth
           </span>
         </label>
 
         <label className="flex cursor-pointer items-center gap-1.5">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={useSalaryAverage}
             onChange={onToggleSalaryAverage}
-            className="border-default rounded"
           />
           <span className="text-muted whitespace-nowrap">
             Average Past 3 Years Salary for Stats
@@ -97,12 +91,7 @@ export function SpreadsheetControls({
         </label>
 
         <label className="flex cursor-pointer items-center gap-1.5">
-          <input
-            type="checkbox"
-            checked={showOutdated}
-            onChange={onToggleShowOutdated}
-            className="border-default rounded"
-          />
+          <Checkbox checked={showOutdated} onChange={onToggleShowOutdated} />
           <span className="text-muted whitespace-nowrap">
             Show Outdated Data
           </span>

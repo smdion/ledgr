@@ -1,5 +1,7 @@
 /** The Brokerage page's year-by-year projection table and its tooltips. */
 import { Tooltip } from "@/components/ui/tooltip";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
+import { TABLE_FIXED_CARD } from "@/components/ui/table-frame";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { type BrokerageGoalYear } from "@/lib/pure/savings/brokerage-goals";
 import type { TooltipData } from "@/components/retirement-projection/types";
@@ -8,8 +10,6 @@ import type { Deflate } from "@/lib/pure/simulation/dollars";
 import { safeDivide } from "@/lib/utils/math";
 import { yearInDollars } from "./brokerage-year-dollars";
 import { YearTableHead } from "./brokerage-year-table-head";
-
-// --- Tooltip builders ---
 
 function contributionTooltip(yearRow: BrokerageGoalYear): TooltipData {
   const items = yearRow.individualAccounts.map((ia) => ({
@@ -147,8 +147,6 @@ function balanceTooltip(
   };
 }
 
-// --- Year-by-Year Table ---
-
 export function YearByYearTable({
   years,
   deflate,
@@ -163,7 +161,7 @@ export function YearByYearTable({
   const shown = years.map((row) => yearInDollars(row, deflate));
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollEdges>
       <table className="w-full text-xs">
         <YearTableHead />
         <tbody>
@@ -178,7 +176,9 @@ export function YearByYearTable({
                   hasWithdrawals ? "bg-amber-50/50" : ""
                 }`}
               >
-                <td className="text-secondary py-1.5 pr-3 font-medium">
+                <td
+                  className={`text-secondary py-1.5 pr-3 font-medium ${TABLE_FIXED_CARD}`}
+                >
                   {yearRow.year}
                   {yearRow.proRateFraction != null && (
                     <span className="text-micro text-faint ml-1">
@@ -280,6 +280,6 @@ export function YearByYearTable({
           })}
         </tbody>
       </table>
-    </div>
+    </ScrollEdges>
   );
 }

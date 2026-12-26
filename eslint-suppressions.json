@@ -684,7 +684,7 @@
       "count": 1
     },
     "ratchet/no-raw-input": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/profiles/contribution/inline-deduction-cells.tsx": {
@@ -704,7 +704,7 @@
   },
   "src/components/profiles/contribution/new-profile-cells.tsx": {
     "ratchet/no-raw-input": {
-      "count": 5
+      "count": 4
     }
   },
   "src/components/profiles/contribution/new-profile-sections.tsx": {
@@ -1026,7 +1026,7 @@
       "count": 3
     },
     "ratchet/no-raw-input": {
-      "count": 4
+      "count": 2
     }
   },
   "src/components/net-worth/assets-liabilities-cards.tsx": {
@@ -1051,11 +1051,6 @@
       "count": 2
     }
   },
-  "src/components/net-worth/spreadsheet/spreadsheet-controls.tsx": {
-    "ratchet/no-raw-input": {
-      "count": 3
-    }
-  },
   "src/components/net-worth/spreadsheet/spreadsheet-view.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -1075,11 +1070,6 @@
   "src/components/onboarding/admin-step.tsx": {
     "ratchet/no-raw-input": {
       "count": 4
-    }
-  },
-  "src/components/onboarding/done-step.tsx": {
-    "ratchet/no-raw-input": {
-      "count": 1
     }
   },
   "src/components/onboarding/income-job-list.tsx": {
@@ -1378,9 +1368,6 @@
   },
   "src/components/plans/compare-plans.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "ratchet/no-raw-input": {
       "count": 1
     }
   },
@@ -2161,9 +2148,6 @@
   "src/components/savings/add-transaction-form.tsx": {
     "ratchet/no-raw-button": {
       "count": 1
-    },
-    "ratchet/no-raw-input": {
-      "count": 1
     }
   },
   "src/components/savings/api-category-link-dialog.tsx": {
@@ -2322,7 +2306,7 @@
       "count": 8
     },
     "ratchet/no-raw-input": {
-      "count": 5
+      "count": 4
     }
   },
   "src/components/savings/month-override-modal.tsx": {
@@ -2388,7 +2372,7 @@
       "count": 1
     },
     "ratchet/no-raw-input": {
-      "count": 10
+      "count": 8
     },
     "ratchet/no-unlabeled-control": {
       "count": 2
@@ -2558,11 +2542,6 @@
       "count": 3
     }
   },
-  "src/components/settings/people.tsx": {
-    "ratchet/no-raw-input": {
-      "count": 1
-    }
-  },
   "src/components/settings/tax-brackets.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
@@ -2610,7 +2589,7 @@
   },
   "src/components/tools/relocation/large-purchase-fields.tsx": {
     "ratchet/no-raw-input": {
-      "count": 9
+      "count": 8
     }
   },
   "src/components/tools/relocation/large-purchases.tsx": {
@@ -2721,7 +2700,7 @@
       "count": 2
     },
     "ratchet/no-raw-input": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/versions/retention-card.tsx": {

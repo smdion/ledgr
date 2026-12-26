@@ -12,7 +12,7 @@
     "src/app/(dashboard)/budget/budget-content.tsx": 408,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 278,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 379,
-    "src/app/(dashboard)/expenses/expenses-content.tsx": 668,
+    "src/app/(dashboard)/expenses/expenses-content.tsx": 666,
     "src/app/(dashboard)/historical/historical-content.tsx": 861,
     "src/app/(dashboard)/house/house-content.tsx": 254,
     "src/app/(dashboard)/networth/networth-content.tsx": 297,
@@ -213,18 +213,19 @@
     "src/components/savings/fund-transaction-list.tsx": 440,
     "src/components/savings/savings-trajectory-table.tsx": 545,
     "src/components/savings/transactions/all-transactions-tab.tsx": 653,
-    "src/components/savings/transactions/editor.tsx": 375,
+    "src/components/savings/transactions/editor.tsx": 374,
     "src/components/savings/transactions/filters.tsx": 207,
     "src/components/savings/transactions/row.tsx": 582,
     "src/components/savings/use-goal-status.ts": 19,
     "src/components/settings/general.tsx": 349,
-    "src/components/settings/integrations-simplefin.tsx": 263,
+    "src/components/settings/integrations-simplefin.tsx": 247,
     "src/components/settings/integrations.tsx": 667,
     "src/components/settings/integrations/budget-section.tsx": 659,
     "src/components/settings/integrations/portfolio-mapping-lists.tsx": 334,
     "src/components/settings/integrations/portfolio-section.tsx": 302,
+    "src/components/settings/simplefin-account-groups.ts": 14,
     "src/components/tools/relocation/large-purchase-fields.tsx": 214,
-    "src/components/tools/relocation/projection-table.tsx": 383,
+    "src/components/tools/relocation/projection-table.tsx": 380,
     "src/lib/budget-api/actual-client.ts": 537,
     "src/lib/budget-api/actual-mappers.ts": 162,
     "src/lib/budget-api/ynab-client.ts": 292,
@@ -798,7 +799,7 @@
     },
     "src/components/savings/fund-transaction-list.tsx": {
       "FundTransactionList": 170,
-      "TransactionRow": 243
+      "TransactionRow": 242
     },
     "src/components/savings/month-override-modal.tsx": {
       "MonthOverrideModal": 329
@@ -841,7 +842,7 @@
       "SecCard": 184
     },
     "src/components/settings/integrations-simplefin.tsx": {
-      "SimplefinCard": 227
+      "SimplefinCard": 225
     },
     "src/components/settings/integrations.tsx": {
       "IntegrationsSettings": 164,

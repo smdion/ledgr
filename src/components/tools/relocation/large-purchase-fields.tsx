@@ -3,6 +3,7 @@
 
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type PurchaseFormState = {
   name: string;
@@ -84,8 +85,7 @@ export function PurchaseBasicsFields({
 
       <div className="flex items-center gap-2">
         <label className="text-muted flex cursor-pointer items-center gap-1 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={purchaseForm.financed}
             onChange={(e) =>
               setPurchaseForm((f) => ({

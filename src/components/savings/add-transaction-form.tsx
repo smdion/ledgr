@@ -2,6 +2,7 @@
 
 import React, { useId } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FormField, FormInput } from "@/components/forms";
 import { PlannedTxForm } from "./types";
 
@@ -63,9 +64,8 @@ export function AddTransactionForm({
             Recurring?
           </label>
           <div className="flex items-center gap-2">
-            <input
+            <Checkbox
               id={`${id}-recurring`}
-              type="checkbox"
               checked={txForm.isRecurring}
               onChange={(e) =>
                 setTxForm({ ...txForm, isRecurring: e.target.checked })

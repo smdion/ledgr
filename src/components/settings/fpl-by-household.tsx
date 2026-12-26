@@ -7,6 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { TextAction } from "@/components/ui/text-action";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
@@ -135,7 +136,7 @@ export function FplByHouseholdSettings({ year }: { year: number }) {
             </TextAction>
           )}
         </div>
-        <div className="overflow-x-auto p-3">
+        <ScrollEdges className="p-3">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-muted text-xs">
@@ -164,7 +165,7 @@ export function FplByHouseholdSettings({ year }: { year: number }) {
               </tr>
             </tbody>
           </table>
-        </div>
+        </ScrollEdges>
       </div>
 
       <div className="mt-4 flex items-center justify-between">
