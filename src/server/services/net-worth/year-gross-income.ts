@@ -1,16 +1,19 @@
 /** A year's gross income, as closing a year estimates it and the live year-end row shows it. */
 import { eq } from "drizzle-orm";
-import { findActiveJob } from "@/lib/pure/household/profiles";
+import { findActiveJob, type JobLike } from "@/lib/pure/household/profiles";
 import * as schema from "@/lib/db/schema";
 import { getAllPeople } from "@/server/data/people";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
-import { yearGrossIncome } from "@/lib/pure/household/year-income";
+import {
+  jobYearIncomeTotal,
+  yearGrossIncome,
+} from "@/lib/pure/household/year-income";
 import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import type { RequestScope } from "@/server/data/request-scope";
 
 /** `year`'s gross income (`yearGrossIncome`): each person's historical_salaries row for the year,
  *  else (the as-of year only) their current job's pay on the active Salary Profile (`salaries`).
- *  People and other-pay rows come through `scope`'s shared reads. `unpaid`: jobs with no pay. */
+ *  `unpaid`: jobs with no pay; `jobPay`: a job's own year (jobYearIncomeTotal). */
 export async function loadYearGross(
   scope: Pick<RequestScope, "db" | "load">,
   salaries: SalaryProfileActiveMap,
@@ -40,5 +43,7 @@ export async function loadYearGross(
   const unpaid = income.perPerson.flatMap(({ person, income: pay }) =>
     pay === null ? [findActiveJob(jobs, person.id, asOf)!] : [],
   );
-  return { ...income, jobs, unpaid };
+  const jobPay = (job: JobLike & { id: number }) =>
+    jobYearIncomeTotal(year, asOf.getFullYear(), job, salaries, earnings);
+  return { ...income, jobs, unpaid, jobPay };
 }

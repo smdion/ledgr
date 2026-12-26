@@ -17,7 +17,6 @@ import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import {
   applySalaryProfileRow,
   mergeSalaryProfileJobFields,
-  thisYearJobPay,
 } from "@/lib/pure/household/compensation";
 import { fetchSalaryProfile } from "@/server/data/salaries";
 import { salaryProfileNotes } from "@/server/services/profiles/salary-profile-notes";
@@ -159,8 +158,6 @@ async function computeYearEndHistory(
   const salaryProfileActiveMap = applySalaryProfileRow(salaryProfile);
   let payNotes: string[] = [];
   const currentYear = asOfDate.getFullYear();
-  const yearPay = (job: { id: number }) =>
-    thisYearJobPay(job, salaryProfileActiveMap, undefined, currentYear);
 
   // Cumulative home improvements by year from the items (the stored column is per-year).
   const { homeImprovementsCumulativeByYear, propTaxByYear } = homeFiguresByYear(
@@ -397,11 +394,7 @@ async function computeYearEndHistory(
       performanceByParentCategory:
         perfByParentCategoryByYear.get(currentYear) ?? {},
       portfolioByTaxLocation: portfolioByTaxLocationFrom(snapshotData.accounts),
-      ytdRatio: paidShareOfYear(
-        paidJobs,
-        (job) => yearPay(job)?.totalComp,
-        payDay,
-      ),
+      ytdRatio: paidShareOfYear(paidJobs, gross.jobPay, payDay),
       paySoFar: householdPaySoFar(gross.perPerson, paidJobs, payDay),
       // Placeholders — computed in final pass
       wealthScoreMarket: 0,

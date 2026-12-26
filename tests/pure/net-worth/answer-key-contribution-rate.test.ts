@@ -10,9 +10,15 @@
 import { describe, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
 import { contributionRate } from "@/lib/pure/net-worth/contribution-rate";
-import { householdPaySoFar } from "@/lib/pure/net-worth/pay-so-far";
+import {
+  householdPaySoFar,
+  paidShareOfYear,
+} from "@/lib/pure/net-worth/pay-so-far";
 import { payCalendarDayOf } from "@/lib/utils/date";
-import { yearGrossIncome } from "@/lib/pure/household/year-income";
+import {
+  jobYearIncomeTotal,
+  yearGrossIncome,
+} from "@/lib/pure/household/year-income";
 import { salaryEntry } from "../../helpers/salary-entry";
 
 /** A year's income with no other pay unless given (cash per check). */
@@ -252,6 +258,63 @@ describe("answer key: contribution rate", () => {
       );
       cents(pay!, 94_500);
     });
+  });
+
+  it("networth/PAY26-M [HH-77] the share of the year so far weighs each job by its salary, bonus and cash other pay: 40.06%", () => {
+    // By Friday May 15, 2026. Job 1: $78,000 biweekly from Friday January
+    // 2 with $500 cash a check, 10 of 26 checks paid; its year is 78,000 +
+    // 26 × 500 = 91,000. Job 2: $91,000 monthly on the 1st, 5 of 12 paid.
+    // (10/26 × 91,000 + 5/12 × 91,000) ÷ 182,000 = 0.400641. Salary and
+    // bonus alone weighed job 1 at 78,000: 0.401874.
+    const jobs = [
+      { id: 1, personId: 1, payPeriod: "biweekly", anchor: "2026-01-02" },
+      { id: 2, personId: 2, payPeriod: "monthly", anchor: "2026-01-01" },
+    ] as const;
+    const counted = jobs.map((j) => ({
+      id: j.id,
+      personId: j.personId,
+      payPeriod: j.payPeriod,
+      anchorPayDate: j.anchor,
+      startDate: "2020-01-01",
+      endDate: null,
+      bonusMonth: null,
+      bonusDayOfMonth: null,
+      isSpeculative: false,
+    }));
+    const salaries = new Map([
+      [
+        1,
+        salaryEntry({
+          salary: 78_000,
+          anchorPayDate: "2026-01-02",
+          otherEarnings: { "1": 500 },
+        }),
+      ],
+      [
+        2,
+        salaryEntry({
+          salary: 91_000,
+          payPeriod: "monthly",
+          anchorPayDate: "2026-01-01",
+        }),
+      ],
+    ]);
+    const rows = [
+      {
+        id: 1,
+        jobId: 1,
+        earningName: "Allowance",
+        isCash: true,
+        federalTaxable: true,
+        ficaTaxable: true,
+      },
+    ];
+    const share = paidShareOfYear(
+      counted,
+      (job) => jobYearIncomeTotal(2026, 2026, job, salaries, rows),
+      payCalendarDayOf("2026-05-15"),
+    );
+    cents(share, (10 / 26 + 5 / 12) / 2, 1e-6);
   });
 
   it("networth/H17:past [HH-77] a finished year, $20,000 in on $125,000 is 16.0%", () => {
