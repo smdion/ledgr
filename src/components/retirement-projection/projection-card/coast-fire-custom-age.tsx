@@ -65,14 +65,14 @@ export function CoastFireCustomAge({
         {coastFireProbeLoading ? "Checking…" : "Check this age"}
       </button>
       {coastFireProbeError && (
-        <span className="text-caption text-red-600">{coastFireProbeError}</span>
+        <span className="text-caption text-red-700">{coastFireProbeError}</span>
       )}
       {!coastFireProbeError &&
         coastFireProbeResult &&
         coastFireProbeResult.probeAge === committedAge && (
           <span
             className={`text-caption font-medium ${
-              coastFireProbeResult.passes ? "text-green-600" : "text-red-600"
+              coastFireProbeResult.passes ? "text-green-700" : "text-red-700"
             }`}
           >
             {coastFireProbeResult.passes ? "✓ Passes" : "✗ Doesn't pass"} (

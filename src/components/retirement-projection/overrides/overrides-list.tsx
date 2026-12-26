@@ -1,4 +1,5 @@
 import { HelpTip } from "@/components/ui/help-tip";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export type OverridesHeaderProps = {
   /** Opens or closes the wizard; absent where this viewer can add no change. */
@@ -15,9 +16,7 @@ export function OverridesHeader({
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Changes by year
-        </h4>
+        <SectionHeading>Changes by year</SectionHeading>
         <HelpTip text="Change contributions, withdrawals, salary, budget, or add lump sums at specific future years. Changes carry forward until the next change." />
         {totalCount > 0 && (
           <span className="text-caption text-faint">{totalCount} active</span>
@@ -78,7 +77,7 @@ export function OverrideList({ allOverrides }: OverrideListProps) {
                 item.color === "emerald"
                   ? "bg-emerald-100 text-emerald-700"
                   : item.color === "amber"
-                    ? "bg-amber-100 text-amber-700"
+                    ? "bg-amber-100 text-amber-800"
                     : item.color === "blue"
                       ? "bg-blue-100 text-blue-700"
                       : "bg-indigo-100 text-indigo-700"
@@ -102,7 +101,7 @@ export function OverrideList({ allOverrides }: OverrideListProps) {
             {item.onDelete && (
               <button
                 type="button"
-                className="text-muted hover:text-red-500"
+                className="text-muted hover:text-red-700"
                 onClick={item.onDelete}
                 aria-label="Delete"
               >

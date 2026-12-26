@@ -4,6 +4,7 @@ import React from "react";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
 import { useToday } from "@/lib/hooks/use-today";
+import { PANEL_BOX } from "@/components/ui/panel-box";
 import { GoalProjection, PlannedTxForm } from "./types";
 import {
   plannedWithdrawals,
@@ -85,7 +86,7 @@ export function UpcomingGoals({
   if (cards.length === 0) return null;
 
   return (
-    <div className="bg-surface-primary rounded-lg border p-3 sm:p-4">
+    <div className={`bg-surface-primary ${PANEL_BOX}`}>
       <h2 className="text-primary mb-3 text-sm font-semibold">
         What You&apos;re Saving For
       </h2>

@@ -13,7 +13,7 @@ export function AssumptionRow({
 }) {
   return (
     <div className="flex justify-between gap-2">
-      <span className={highlight ? "text-amber-600" : "text-muted"}>
+      <span className={highlight ? "text-amber-800" : "text-muted"}>
         {label}
         {tip && <HelpTip text={tip} />}
       </span>

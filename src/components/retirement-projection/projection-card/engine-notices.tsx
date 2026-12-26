@@ -1,6 +1,6 @@
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
+import { Callout } from "@/components/ui/callout";
 import type { ProjectionState } from "../projection-table-types";
-
 export function EngineNotices({
   engineQuery,
 }: {
@@ -9,9 +9,9 @@ export function EngineNotices({
   return (
     <>
       {engineQuery.error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <Callout tone="error">
           Failed to run engine: {engineQuery.error.message}
-        </div>
+        </Callout>
       )}
       {engineQuery.data && "notConfigured" in engineQuery.data && (
         <NotConfiguredNotice reason={engineQuery.data.notConfigured} />

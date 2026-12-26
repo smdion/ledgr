@@ -16,7 +16,7 @@ const READING = "projection.readings.getCoastFire";
 
 beforeEach(() => resetTrpcMock());
 
-// KpiCard always renders a HelpTip for its tooltip prop, which needs a Radix
+// FigureTile renders a HelpTip for its help prop, which needs a Radix
 // TooltipProvider ancestor CoastFireCard doesn't supply on its own. Stub it out.
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
@@ -128,12 +128,12 @@ describe("CoastFireCard", () => {
     render(<CoastFireCard input={baseInput} onRunSimulation={() => {}} />);
     expect(screen.getByText("2035 (Alex 55, Sam 52)")).toBeInTheDocument();
     const found = screen.getByText("92% simulated");
-    expect(found).toHaveClass("text-green-500");
+    expect(found).toHaveClass("text-green-700");
     expect(found.parentElement).toHaveTextContent(
       "Stopping in 2035 (Alex 55, Sam 52): 92% simulated✓",
     );
     const today = screen.getByText("60% simulated");
-    expect(today).toHaveClass("text-red-500");
+    expect(today).toHaveClass("text-red-700");
     expect(today.parentElement).toHaveTextContent(
       "Stopping today: 60% simulated",
     );
@@ -168,7 +168,7 @@ describe("CoastFireCard", () => {
     });
     render(<CoastFireCard input={baseInput} />);
     expect(screen.getByText("2028 (Alex 48, Sam 45)").className).toContain(
-      "text-yellow-500",
+      "text-amber-800",
     );
     expect(
       screen.getByText(/Stopping today: ~\$12,000\S* short before 59½/),
@@ -218,7 +218,7 @@ describe("CoastFireCard", () => {
       simulatedAnswer: when(55),
     });
     render(<CoastFireCard input={baseInput} />);
-    expect(screen.getByText(/95% simulated/)).not.toHaveClass("text-green-500");
+    expect(screen.getByText(/95% simulated/)).not.toHaveClass("text-green-700");
     expect(screen.queryByText(/— needs/)).toBeNull();
     expect(
       screen.getByText("95% simulated").parentElement,

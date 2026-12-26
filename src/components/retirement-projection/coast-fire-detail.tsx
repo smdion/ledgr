@@ -1,4 +1,5 @@
 import type { RouterOutputs } from "@/lib/trpc";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 import { formatRelativeTime, formatSuccessPercent } from "@/lib/utils/format";
 import { COAST_FIRE_RUN_LABELS } from "@/lib/config/display-labels/coast-fire-run";
 
@@ -17,10 +18,10 @@ function RateLine({
   tail: string;
 }) {
   const color = passes
-    ? "text-green-500"
+    ? STATUS_COLORS.green.text
     : rate >= 0.7
-      ? "text-yellow-500"
-      : "text-red-500";
+      ? STATUS_COLORS.amber.text
+      : STATUS_COLORS.red.text;
   return (
     <div>
       <span className="text-faint">{lead}</span>

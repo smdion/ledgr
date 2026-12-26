@@ -55,7 +55,7 @@ export function AssetClassTable({
               return (
                 <tr key={ac.id} className="border-subtle border-b">
                   <td
-                    className={`py-0.5 pr-2 ${isOverridden ? "font-medium text-amber-700" : "text-muted"}`}
+                    className={`py-0.5 pr-2 ${isOverridden ? "font-medium text-amber-800" : "text-muted"}`}
                   >
                     {ac.name}
                   </td>

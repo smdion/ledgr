@@ -1492,13 +1492,14 @@ a plain `<a>` that needs a full page load takes `buttonClasses(look, size)`.
 | `Card`               | Every panel: `p-3 sm:p-4`, its title as today, `SectionHeading` inside    |
 | `ControlZone`        | A "TITLE — why" band of controls, on Retirement only                      |
 | `Callout`            | A note: info, warn, error or success; `WarningBox` is its warn lines      |
-| `FigureTile`         | One figure, its name and a note; boxed, it is `KpiCard`'s frame           |
+| `FigureTile`         | One figure, its name and a note; `boxed` draws its frame                  |
 | `TableFrame`         | A table's one scroller, with `TABLE_HEAD_CELL`, `TABLE_CELL`, `TABLE_ROW` |
 | `Modal`, `confirm()` | A dialog: Cancel is `Button secondary`, the confirm `primary` or `danger` |
 
 A Callout's shades are each in the dark remap, so it needs no `dark:` class.
 A figure's name is a text-muted caption and its value `text-xl font-semibold`.
-The Retirement headline's money is `text-lg` below `sm` and `text-xl` from `sm`, so two figures fit a phone's row.
+A boxed figure's value is `text-lg` below `sm` and `text-xl` from `sm`, so two figures fit a phone's row.
+A panel inside a Card is `PANEL_BOX` (`ui/panel-box.ts`), a light border box with no shadow. Its title is a `SectionHeading`, as is a chart's title.
 Money in a figure tile is whole dollars (`FigureTile money`, `TILE_MONEY_DECIMALS`); a table keeps cents.
 A status colour in a figure uses the AA text shades (green-700, amber-800, red-700) with a mark or a word.
 A ring's stroke is the -600 shade. `gainLossTextColor` and `overUnderTextColor` give the -700 shades.

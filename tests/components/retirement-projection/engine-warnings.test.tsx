@@ -10,7 +10,10 @@ describe("EngineWarnings", () => {
     expect(screen.getByText("Second note").parentElement).toBe(
       first.parentElement,
     );
-    expect(first.parentElement!.className).toContain("bg-amber-50");
+    // The lines sit in the Callout's body; its parent is the tinted box.
+    expect(first.parentElement!.parentElement!.className).toContain(
+      "bg-amber-50",
+    );
   });
 
   it("renders nothing when there are no warnings", () => {
