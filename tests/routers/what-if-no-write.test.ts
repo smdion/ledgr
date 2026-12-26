@@ -18,6 +18,7 @@ import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { budgetRouter } from "@/server/routers/budget";
 import { contributionRouter } from "@/server/routers/contribution";
 import { paycheckRouter } from "@/server/routers/paycheck";
+import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
 import {
   adminSession,
   createTestCallerFor,
@@ -52,7 +53,8 @@ function dump(sqlite: Harness["sqlite"]): Record<string, unknown[]> {
   );
 }
 
-describe("What-If sandbox reads", () => {
+// The dump reads the SQLite catalog (sqlite_master, rowid): SQLite only.
+describe.skipIf(ROUTERS_ON_POSTGRES)("What-If sandbox reads", () => {
   it("leave every table as it was, while each edit moves a figure", async () => {
     const { caller, db, sqlite, cleanup } =
       await createTestCaller(adminSession);
