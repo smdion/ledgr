@@ -33,9 +33,6 @@ type CardProps = {
     }
 );
 
-/** A light border box with no shadow: a panel inside a Card, or a page's own panel. */
-export const PANEL_BOX = "rounded-lg border p-3 sm:p-4";
-
 /** Clicks on these inside a card are theirs, not the card's. */
 const CARD_CONTROLS = [
   "a",

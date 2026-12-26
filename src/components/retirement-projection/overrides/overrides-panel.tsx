@@ -23,7 +23,7 @@ import {
 } from "./override-items";
 import { LumpSumFields, ResetFields } from "./override-field-parts";
 import { OverridesHeader, OverrideList } from "./overrides-list";
-import { PANEL_BOX } from "@/components/ui/card";
+import { PANEL_BOX } from "@/components/ui/panel-box";
 import {
   WizardProgress,
   WizardYearStep,

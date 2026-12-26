@@ -17,7 +17,7 @@ import {
   MONTH_NAMES_SHORT,
 } from "@/lib/utils/format";
 import { useTheme } from "@/lib/hooks/use-theme";
-import { PANEL_BOX } from "@/components/ui/card";
+import { PANEL_BOX } from "@/components/ui/panel-box";
 import { GoalProjection } from "./types";
 import { monthKey } from "@/lib/pure/savings/savings-projection";
 import { FUND_COLORS, CHART_COLORS } from "@/lib/utils/colors";

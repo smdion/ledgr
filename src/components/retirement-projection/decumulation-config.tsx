@@ -4,7 +4,7 @@
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { HelpTip } from "@/components/ui/help-tip";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { PANEL_BOX } from "@/components/ui/card";
+import { PANEL_BOX } from "@/components/ui/panel-box";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { accountTextColor } from "@/lib/utils/colors";
 import { strategyBudgetUse, taxTypeLabel } from "@/lib/config/display-labels";

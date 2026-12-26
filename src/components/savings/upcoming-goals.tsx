@@ -4,7 +4,7 @@ import React from "react";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
 import { useToday } from "@/lib/hooks/use-today";
-import { PANEL_BOX } from "@/components/ui/card";
+import { PANEL_BOX } from "@/components/ui/panel-box";
 import { GoalProjection, PlannedTxForm } from "./types";
 import {
   plannedWithdrawals,

@@ -10,7 +10,7 @@ import { TAX_BY_DECADE_TIP } from "@/lib/config/display-labels/projection-table-
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { FigureTile } from "@/components/ui/figure-tile";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { PANEL_BOX } from "@/components/ui/card";
+import { PANEL_BOX } from "@/components/ui/panel-box";
 import type { ProjectionState } from "../projection-table-types";
 import {
   computeLifetimeTaxSummary,
