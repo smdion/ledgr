@@ -38,6 +38,7 @@ import {
   noGrowthRateToday,
 } from "../helpers/db-harness";
 import { seedFullProjectionData } from "../helpers/projection-seed";
+import { withCaller } from "../helpers/with-caller";
 import { DEFAULT_SIMULATION, type SimulationPresetKey } from "@/lib/constants";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import { projectionRouter } from "@/server/routers/projection";
@@ -289,8 +290,7 @@ describe("projection router — computeProjection cache", () => {
   });
 
   it("a second identical call is served from cache (same result, one cache row)", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       const input = { accumulationOverrides: [], decumulationOverrides: [] };
       const runs = engineRuns();
@@ -305,14 +305,11 @@ describe("projection router — computeProjection cache", () => {
       expect(runs).toHaveBeenCalledTimes(runsAfterFirst);
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a changed input misses the cache and computes fresh (different hash rows)", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
 
       await caller.projection.computeProjection({
@@ -327,14 +324,11 @@ describe("projection router — computeProjection cache", () => {
 
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("the metadata query does not read or write the cache", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
 
       const response = await caller.projection.getProjectionMetadata({});
@@ -342,27 +336,21 @@ describe("projection router — computeProjection cache", () => {
       expect(response.result).toBeNull();
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("the metadata query is computeProjection's response with no result", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       const full = await caller.projection.computeProjection({});
       const meta = await caller.projection.getProjectionMetadata({});
       expect(full.result).not.toBeNull();
       expect(meta).toEqual({ ...full, result: null });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("forceRefresh bypasses an existing cache hit and recomputes", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       const input = { accumulationOverrides: [], decumulationOverrides: [] };
       const runs = engineRuns();
@@ -382,16 +370,13 @@ describe("projection router — computeProjection cache", () => {
       expect(after).toHaveLength(1);
       // The refresh ran the projection again.
       expect(runs).toHaveBeenCalledTimes(runsBefore * 2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("projection router — computeProjection edge cases (continued)", () => {
   it("no return rate at or below the current age: a typed state, not a throw", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       // Only the age-65 breakpoint is left, past the household's age.
       db.delete(schema.returnRateTable)
@@ -406,27 +391,21 @@ describe("projection router — computeProjection edge cases (continued)", () =>
         notConfigured: "no_return_rate",
         notes: [],
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("no return rate: a metadata read still gets settings and budgets", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       noGrowthRateToday(db);
       const meta = await caller.projection.getProjectionMetadata({});
       expect(meta).not.toHaveProperty("notConfigured");
       expect(meta).toHaveProperty("settings");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("no return rate: the strategy comparison says to set one", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       noGrowthRateToday(db);
       expect(await caller.projection.computeStrategyComparison()).toEqual({
@@ -434,14 +413,11 @@ describe("projection router — computeProjection edge cases (continued)", () =>
         activeStrategy: null,
         notConfigured: "no_return_rate",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("client decumulation defaults set the routing mode, not the rate", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
 
       const rows = await projectionRows(caller, {
@@ -458,14 +434,11 @@ describe("projection router — computeProjection edge cases (continued)", () =>
           withdrawalRoutingMode: "waterfall",
         });
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("includes router warnings for zero portfolio", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       // Seed person + retirement settings but no portfolio snapshot
       const personId = db
         .insert(schema.people)
@@ -513,14 +486,11 @@ describe("projection router — computeProjection edge cases (continued)", () =>
       // Should have warnings about zero portfolio and no contribution accounts
       expect(response.result).not.toBeNull();
       expect(response.result!.warnings.length).toBeGreaterThan(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("an accumulation contribution rate caps savings from its year on", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedActiveContributions(db, "20");
 
@@ -542,14 +512,11 @@ describe("projection router — computeProjection edge cases (continued)", () =>
         rows.find((r) => r.year === year)!.allAccountsBalance;
       expect(at(capped, 2029)).toBe(at(base, 2029));
       expect(at(capped, 2030)).toBeLessThan(at(base, 2030));
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("applies decumulation overrides", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
 
       const rows = await projectionRows(caller, {
@@ -569,14 +536,11 @@ describe("projection router — computeProjection edge cases (continued)", () =>
       expect(mode(2059)).not.toBe("waterfall");
       expect(mode(2060)).toBe("waterfall");
       expect(mode(2070)).toBe("waterfall");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("exercises budget expense override paths", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
 
       const base = await balances(caller);
@@ -592,14 +556,11 @@ describe("projection router — computeProjection edge cases (continued)", () =>
       expect(
         response.result!.projectionByYear.map((y) => y.allAccountsBalance),
       ).not.toEqual(base);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("uses snapshotId parameter", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const { perfAcctId, snapId } = seedFullProjectionData(db);
 
       // A newer, richer snapshot becomes the default...
@@ -616,9 +577,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
       const older = await balances(caller, { snapshotId: snapId });
 
       expect(older[0]!).toBeLessThan(latest[0]!);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -628,20 +587,16 @@ describe("projection router — computeProjection edge cases (continued)", () =>
 
 describe("projection router — computeSimulation", () => {
   it("returns null result when no retirement data exists", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
       });
       expect(response.result).toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("Custom's clamp bounds are saved and the simulation reads them", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -660,14 +615,11 @@ describe("projection router — computeSimulation", () => {
         returnClampMin: -0.2,
         returnClampMax: 0.4,
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("runs the Simulation on the profile's own Custom glide path", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -689,17 +641,14 @@ describe("projection router — computeSimulation", () => {
       expect(response.simulationInputs!.preset).toBe("custom");
       expect(response.simulationInputs!.presetLabel).toBe("Custom");
       expect(response.simulationInputs!.taxMode).toBe("simple");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("uncentred, the run's fixed-return line stays on the table and the mix compounds below its mean (SIM baseline, D5)", async () => {
     // The table holds 5% from 65: the run's fixed-return line grows at it, never at the mix.
     // The mix's own compounding (median) rate sits below its arithmetic mean whenever there's
     // volatility (SP-10). Which median is right is v0.11's (answer key K6, decision F2).
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -719,9 +668,7 @@ describe("projection router — computeSimulation", () => {
         expect(y.returnRate, `${y.year}`).toBeCloseTo(0.05, 6);
       const shown = response.simulationInputs!;
       expect(shown.blendedMedianRate).toBeLessThan(shown.blendedReturn);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("the shown return and volatility are what a trial draws at today's age", async () => {
@@ -734,8 +681,7 @@ describe("projection router — computeSimulation", () => {
     // .25714 × −.0021420 = .017299, so 13.153%. Not Σ w·σ at the next
     // waypoint (.4 × 18% + .6 × 6% = 10.8%). Both are above inflation; the screen adds the plan's
     // 3%: 1.08457 × 1.03 − 1 = 11.711%, and 1.03 × 13.153% = 13.548%.
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -750,17 +696,14 @@ describe("projection router — computeSimulation", () => {
       expect(shown.currentAllocation[1]).toBeCloseTo(0.742857, 5);
       expect(shown.blendedReturn).toBeCloseTo(1.084571 * 1.03 - 1, 5);
       expect(shown.blendedVol).toBeCloseTo(0.13153 * 1.03, 4);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("with Settings' switch on, a typical run compounds at the table; off, at the mix", async () => {
     // The table holds 7% at 35 and 5% from 65. Centred, the shown return is the glide path's
     // mix moved so that its compounding rate is the table's 7% at 35. The line runs on the
     // table either way.
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -784,14 +727,11 @@ describe("projection router — computeSimulation", () => {
         shown.blendedReturn,
         3,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("runs MC with advanced tax mode", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -805,14 +745,11 @@ describe("projection router — computeSimulation", () => {
 
       expect(response.result).not.toBeNull();
       expect(response.simulationInputs!.taxMode).toBe("advanced");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("Simple tax mode counts retirement money only: a Portfolio brokerage changes nothing", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const { personId, snapId } = seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -879,14 +816,11 @@ describe("projection router — computeSimulation", () => {
       expect((await run("advanced")).simulationInputs!.startingBalance).toBe(
         before.simulationInputs!.startingBalance,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("runs the system glide path a profile is on, by its stored name", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -900,14 +834,11 @@ describe("projection router — computeSimulation", () => {
       expect(response.result).not.toBeNull();
       expect(response.simulationInputs!.preset).toBe("default");
       expect(response.simulationInputs!.presetLabel).toBe("Balanced");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("applies UI asset class overrides to MC", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -926,14 +857,11 @@ describe("projection router — computeSimulation", () => {
       );
       expect(stockClass?.meanReturn).toBeCloseTo(0.12);
       expect(stockClass?.stdDev).toBeCloseTo(0.2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects invalid asset class override IDs", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedGlidePath(db);
@@ -944,14 +872,11 @@ describe("projection router — computeSimulation", () => {
           assetClassOverrides: [{ id: 9999, meanReturn: 0.12 }],
         }),
       ).rejects.toThrow(/no longer active/);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("uses saved overrides from appSettings", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -988,14 +913,11 @@ describe("projection router — computeSimulation", () => {
       expect(response.simulationInputs!.inflationRisk.stdDev).toBeCloseTo(
         0.015,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("explicit inflationRisk overrides saved inflation overrides", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1020,14 +942,11 @@ describe("projection router — computeSimulation", () => {
       expect(response.simulationInputs!.inflationRisk.stdDev).toBeCloseTo(
         0.008,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("MC with expense overrides (accumulation + decumulation)", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1049,14 +968,11 @@ describe("projection router — computeSimulation", () => {
       expect(response.simulationInputs!.decumulationExpenseOverride).toBe(
         40000,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("MC with accumulation and decumulation overrides", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1083,9 +999,7 @@ describe("projection router — computeSimulation", () => {
       expect(response.result!.percentileBands).not.toEqual(
         base.result!.percentileBands,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -1095,8 +1009,7 @@ describe("projection router — computeSimulation", () => {
 
 describe("projection router — a reading's Simulation peek", () => {
   it("reads the cached run and its run time, never running trials", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1126,14 +1039,11 @@ describe("projection router — a reading's Simulation peek", () => {
         ranAt: full.simulationInputs.computedAt,
         preset: "default",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("reads the run on the profile's glide path, whatever preset is stored; a page can't send one", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1154,14 +1064,11 @@ describe("projection router — a reading's Simulation peek", () => {
           ...({ preset: "custom" } as object),
         }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("peeks at Default when the saved preset is one this version doesn't know", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       db.insert(schema.appSettings)
         .values({
@@ -1173,20 +1080,15 @@ describe("projection router — a reading's Simulation peek", () => {
         numTrials: 100,
       });
       expect(peek.run.status).not.toBe("ran");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects what the full query's input rejects", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await expect(
         caller.projection.readings.getNestEgg({ numTrials: 5 }),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -1198,8 +1100,7 @@ describe("projection router — computeSimulation cache", () => {
   fewTrialsForCacheTests();
 
   it("a second identical unseeded call reuses the same minted seed and result", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1213,14 +1114,11 @@ describe("projection router — computeSimulation cache", () => {
       expect(second.result).toEqual(first.result);
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("an explicit seed is honored on a miss and reproducible on a hit", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1233,14 +1131,11 @@ describe("projection router — computeSimulation cache", () => {
       expect(first.simulationInputs!.seed).toBe(777);
       expect(second.simulationInputs!.seed).toBe(777);
       expect(second.result).toEqual(first.result);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("forceRefresh mints a new seed and writes a fresh row", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1258,14 +1153,11 @@ describe("projection router — computeSimulation cache", () => {
       expect(refreshed.simulationInputs!.seed).not.toBe(
         first.simulationInputs!.seed,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("peekOnly returns a null result and never writes a cache row on a miss", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1280,14 +1172,11 @@ describe("projection router — computeSimulation cache", () => {
       expect(response.simulationInputs!.seed).toBeNull();
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("peekOnly returns the cached result without recomputing on a hit", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1305,9 +1194,7 @@ describe("projection router — computeSimulation cache", () => {
       expect(peeked.simulationInputs!.computedAt).not.toBeNull();
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   /**
@@ -1320,8 +1207,7 @@ describe("projection router — computeSimulation cache", () => {
    * it always reads the real cache, regardless of forceRefresh.
    */
   it("the dashboard's peek finds the Retirement page's default run, with and without saved Changes by year", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1359,14 +1245,11 @@ describe("projection router — computeSimulation cache", () => {
       const withSaved = await caller.projection.computeSimulation(page);
       expect(withSaved.result).not.toEqual(run.result);
       expect((await dashboardPeek()).result).toEqual(withSaved.result);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("peekOnly still returns the cached result even when forceRefresh is also set", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1386,9 +1269,7 @@ describe("projection router — computeSimulation cache", () => {
       // trigger a fresh computation/write.
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -1405,19 +1286,15 @@ describe("projection router — computeStrategyComparison", () => {
     c.strategies.find((st) => st.strategy === "fixed")!;
 
   it("returns empty strategies when no retirement data exists", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const response = await caller.projection.computeStrategyComparison();
       expect(response.strategies).toEqual([]);
       expect(response.activeStrategy).toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns strategy comparison with seeded data (no MC data)", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       clearSimulationPresets(db);
 
@@ -1442,14 +1319,11 @@ describe("projection router — computeStrategyComparison", () => {
         // Without MC data, successRate should be null
         expect(strat.successRate).toBeNull();
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns strategy comparison with MC success rates when asset data exists", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1463,14 +1337,11 @@ describe("projection router — computeStrategyComparison", () => {
         (s: { successRate: number | null }) => s.successRate !== null,
       );
       expect(hasSuccess).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("strategy comparison with expense overrides", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       // year1Withdrawal comes from the deterministic projection: no
       // simulation needs to run.
@@ -1487,14 +1358,11 @@ describe("projection router — computeStrategyComparison", () => {
       expect(fixedOf(response).year1Withdrawal).not.toBe(
         fixedOf(base).year1Withdrawal,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("strategy comparison with snapshot override", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const { perfAcctId, snapId } = seedFullProjectionData(db);
       // endRetirementBalance comes from the deterministic projection: no
       // simulation needs to run.
@@ -1520,14 +1388,11 @@ describe("projection router — computeStrategyComparison", () => {
       // Today's dollars start at the as-of year, the snapshot's, not the clock's.
       assert("planStart" in latest);
       expect(latest.planStart.year).toBe(2025);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a newly saved Changes by year row reaches the comparison (no stale cache hit)", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedActiveContributions(db, "20");
       // endRetirementBalance comes from the deterministic projection: no
@@ -1545,9 +1410,7 @@ describe("projection router — computeStrategyComparison", () => {
         ],
       });
       expect(await fixedEnd()).toBeLessThan(before);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -1559,8 +1422,7 @@ describe("projection router — computeStrategyComparison cache", () => {
   cannedSimulation();
 
   it("a second identical call is served from cache (same result, one cache row)", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1576,14 +1438,11 @@ describe("projection router — computeStrategyComparison cache", () => {
       expect(mcRuns.count).toBe(runsAfterFirst);
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a changed input misses the cache and computes fresh (different hash rows)", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1596,9 +1455,7 @@ describe("projection router — computeStrategyComparison cache", () => {
 
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("in Simple, a change to the Simple input alone misses the cache, and the response names its run", async () => {
@@ -1638,8 +1495,7 @@ describe("projection router — computeStrategyComparison cache", () => {
   });
 
   it("forceRefresh bypasses an existing cache hit and recomputes", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1660,16 +1516,13 @@ describe("projection router — computeStrategyComparison cache", () => {
       expect(after).toHaveLength(1);
       // The refresh ran every strategy's simulation again.
       expect(mcRuns.count - runsBefore).toBe(runsBefore - runsAtStart);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   // The key hashes the resolved decumulation defaults, so a saved routing
   // mode is part of it.
   it("changing withdrawalRoutingMode invalidates the cache", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1683,16 +1536,13 @@ describe("projection router — computeStrategyComparison cache", () => {
 
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   // buildDecumulationDefaults reads the saved RMD, QCD and discretionary
   // order settings, and the key hashes them.
   it("changing discretionaryWithdrawalOrder invalidates the cache", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1706,9 +1556,7 @@ describe("projection router — computeStrategyComparison cache", () => {
 
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   // Persisted `withdrawal_order` — now read via buildDecumulationDefaults
@@ -1716,8 +1564,7 @@ describe("projection router — computeStrategyComparison cache", () => {
   // `decumulationDefaults`, so a change to the household's saved order must
   // invalidate the comparison cache the same way.
   it("changing the persisted withdrawalOrder invalidates the cache", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -1731,9 +1578,7 @@ describe("projection router — computeStrategyComparison cache", () => {
 
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -1743,8 +1588,7 @@ describe("projection router — computeStrategyComparison cache", () => {
 
 describe("projection router — computeProjection edge cases", () => {
   it("handles multiple people in the household", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       // Person 1 (primary)
       const person1Id = db
         .insert(schema.people)
@@ -1815,14 +1659,11 @@ describe("projection router — computeProjection edge cases", () => {
 
       expect(response).toHaveProperty("people");
       expect(response.people!.length).toBeGreaterThanOrEqual(1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("handles roth contribution account", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const { personId } = seedFullProjectionData(db);
 
       // Add a Roth contribution account
@@ -1878,14 +1719,11 @@ describe("projection router — computeProjection edge cases", () => {
 
       expect(response.result).not.toBeNull();
       expect(response.contributionSpecs!.length).toBeGreaterThanOrEqual(1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("names an HSA spec's stored coverage in its tax type", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const { personId } = seedFullProjectionData(db);
       const hsaPerformanceAccountId = seedPerformanceAccount(db, {
         accountLabel: "HSA",
@@ -1932,14 +1770,11 @@ describe("projection router — computeProjection edge cases", () => {
         (s) => s.category !== "hsa",
       );
       expect(others.every((s) => !s.taxTypeText.includes("·"))).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("adds the Family limit to an HSA row the cap sizes at Family though it isn't", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const { personId } = seedFullProjectionData(db);
       const hsaPerformanceAccountId = seedPerformanceAccount(db, {
         accountLabel: "HSA",
@@ -1993,14 +1828,11 @@ describe("projection router — computeProjection edge cases", () => {
         "HSA · Family",
         "HSA · Self Only (Family limit)",
       ]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("exercises the returnRateSummary computation", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
 
       // Add more return rate entries for richer coverage
@@ -2026,9 +1858,7 @@ describe("projection router — computeProjection edge cases", () => {
       expect(summary!.avgAccumulation).toBeLessThan(0.07);
       expect(summary!.avgAccumulation).toBeGreaterThan(0.05);
       expect(summary!.schedule.length).toBeGreaterThan(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -2038,8 +1868,7 @@ describe("projection router — computeProjection edge cases", () => {
 
 describe("projection router — MC edge cases", () => {
   it("every shipped preset can run", async () => {
-    const { rawDb, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ rawDb }) => {
       const { loadGrowthModel } =
         await import("@/server/services/simulation/growth-model");
       for (const key of ["aggressive", "default", "conservative"] as const)
@@ -2048,14 +1877,11 @@ describe("projection router — MC edge cases", () => {
             .notConfigured,
           key,
         ).toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a profile on a system glide path the database lacks never runs another mix under its name", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2074,14 +1900,11 @@ describe("projection router — MC edge cases", () => {
         baseline: null,
         notConfigured: "no_presets",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("MC with no glide path (empty custom glide path) says so instead of running", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2095,14 +1918,11 @@ describe("projection router — MC edge cases", () => {
 
       expect(response.result).toBeNull();
       expect(response).toMatchObject({ notConfigured: "no_glide_path" });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("MC with custom decumulation defaults", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2117,14 +1937,11 @@ describe("projection router — MC edge cases", () => {
       });
 
       expect(response.result).not.toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("MC with snapshotId", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const { perfAcctId, snapId } = seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2152,14 +1969,11 @@ describe("projection router — MC edge cases", () => {
       expect(older.result!.percentileBands).not.toEqual(
         latest.result!.percentileBands,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("UI asset class overrides merge with saved DB overrides", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2191,14 +2005,11 @@ describe("projection router — MC edge cases", () => {
       );
       expect(stockClass?.meanReturn).toBeCloseTo(0.11);
       expect(bondClass?.meanReturn).toBeCloseTo(0.06);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("UI asset class override replaces same-id saved override", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2224,9 +2035,7 @@ describe("projection router — MC edge cases", () => {
         (ac: { id: number }) => ac.id === 1,
       );
       expect(stockClass?.meanReturn).toBeCloseTo(0.15);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -2236,34 +2045,27 @@ describe("projection router — MC edge cases", () => {
 
 describe("projection router — computeStrategyAnalysis", () => {
   it("returns empty recommendations when no retirement data exists", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const response = await caller.projection.computeStrategyAnalysis();
       expect(response.baseline).toBeNull();
       expect(response.recommendations).toEqual([]);
       expect(response.strategyLabel).toBe("");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns empty when no MC data (no asset classes/glide path)", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       // No asset classes or glide path
       clearSimulationPresets(db);
       const response = await caller.projection.computeStrategyAnalysis();
       expect(response.baseline).toBeNull();
       expect(response.recommendations).toEqual([]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("runs analysis with MC data and returns recommendations", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedGlidePath(db);
@@ -2283,14 +2085,11 @@ describe("projection router — computeStrategyAnalysis", () => {
       for (const rec of response.recommendations) {
         expect(rec).toHaveProperty("label");
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("runs analysis for a dynamic strategy with lever params", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedGlidePath(db);
@@ -2307,9 +2106,7 @@ describe("projection router — computeStrategyAnalysis", () => {
       expect(response.strategyLabel).toBe("Guardrails (Guyton-Klinger)");
       // G-K has levers on decreasePercent/increasePercent — analyzer should find applicable levers
       expect(response.diagnosis).toBeTruthy();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   /** The baseline run's engine input and the "retire 2 years later" run's. */
@@ -2337,8 +2134,7 @@ describe("projection router — computeStrategyAnalysis", () => {
   const ageOf = (label: string) => Number(label.replace("Age ", ""));
 
   it("retire later on the growth rule: the rates slide to 5.5% at the later age", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       const { base, later } = await retireLaterRuns(caller, db, {
         emptyTable: true,
@@ -2352,14 +2148,11 @@ describe("projection router — computeStrategyAnalysis", () => {
       for (const { label, rate } of later.returnRates)
         expect(rate).toBe(ruleRateAtAge(rule, 67, ageOf(label)));
       expect(later.stockShareByAge).toEqual(base.stockShareByAge);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("retire later on a published mix: the draws and VPW's stock share take the later plan's mix", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       mcRuns.engineInputs = [];
       mcRuns.glidePaths = [];
@@ -2388,23 +2181,18 @@ describe("projection router — computeStrategyAnalysis", () => {
       expect(stocksAt(i, 65)).toBeCloseTo(0.54, 9);
       expect(base!.stockShareByAge![65]).toBeCloseTo(0.5, 9);
       expect(mcRuns.engineInputs[i]!.stockShareByAge![65]).toBeCloseTo(0.54, 9);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("retire later on a typed table: the same rates", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       const { base, later } = await retireLaterRuns(caller, db, {
         emptyTable: false,
       });
       expect(later.returnRates).toEqual(base.returnRates);
       expect(later.stockShareByAge).toEqual(base.stockShareByAge);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -2414,22 +2202,18 @@ describe("projection router — computeStrategyAnalysis", () => {
 
 describe("projection router — computeStressTest", () => {
   it("returns empty scenarios when no retirement data is seeded", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const response = await caller.projection.computeStressTest();
       expect(response).toEqual({
         plan: null,
         scenarios: [],
         retirementAge: null,
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("no return rate: says so, with no rows", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       noGrowthRateToday(db);
       expect(await caller.projection.computeStressTest()).toEqual({
@@ -2438,9 +2222,7 @@ describe("projection router — computeStressTest", () => {
         retirementAge: null,
         notConfigured: "no_return_rate",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   /** The stress test's plan row, its stress rows and the nest egg reading, on the page's input. */
@@ -2453,8 +2235,7 @@ describe("projection router — computeStressTest", () => {
   }
 
   it("a single person: the plan row is the nest egg reading's, at their retirement age", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       const { stress, weak, strong, atRetirement } =
         await planBesideReading(caller);
@@ -2465,14 +2246,11 @@ describe("projection router — computeStressTest", () => {
       );
       expect(weak!.nestEggToday).toBeLessThan(stress.plan!.nestEggToday!);
       expect(strong!.nestEggToday).toBeGreaterThan(stress.plan!.nestEggToday!);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a couple whose partner retires later: the plan row sits between Weak and Strong, at the reading's age", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       const partner = db
         .insert(schema.people)
@@ -2505,14 +2283,11 @@ describe("projection router — computeStressTest", () => {
       );
       expect(weak!.nestEggToday).toBeLessThan(stress.plan!.nestEggToday!);
       expect(strong!.nestEggToday).toBeGreaterThan(stress.plan!.nestEggToday!);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns the two stress rows with seeded data", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
 
       const response = await caller.projection.computeStressTest();
@@ -2524,14 +2299,11 @@ describe("projection router — computeStressTest", () => {
         expect(scenario).toHaveProperty("label");
         expect(scenario).toHaveProperty("firstYearRate");
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("accepts optional overrides without throwing", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       setRetirementBudget(db, 4000);
 
@@ -2541,9 +2313,7 @@ describe("projection router — computeStressTest", () => {
         },
       });
       expect(Array.isArray(response.scenarios)).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -2553,18 +2323,14 @@ describe("projection router — computeStressTest", () => {
 
 describe("projection router — computeCoastFire", () => {
   it("returns null result when no retirement data is seeded", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const response = await caller.projection.computeCoastFire({});
       expect(response).toEqual({ result: null, notes: [] });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns coast FIRE result object with seeded data", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
 
@@ -2576,14 +2342,11 @@ describe("projection router — computeCoastFire", () => {
       expect(r.coastFireAge).toBeGreaterThanOrEqual(35);
       expect(r.coastFireAge).toBeLessThan(65);
       expect(r.projectedExpensesAtRetirementToday).toBeGreaterThan(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("notes an unreadable saved snapshot pick in the reading, input sent or not", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       const note =
         "The saved Portfolio Snapshot can't be read, so the latest snapshot is used.";
@@ -2596,14 +2359,11 @@ describe("projection router — computeCoastFire", () => {
         const reading = await caller.projection.readings.getCoastFire(input);
         expect(reading.notes).toContain(note);
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("notes an unreadable saved snapshot pick in the plan verdict reading too", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       const note =
         "The saved Portfolio Snapshot can't be read, so the latest snapshot is used.";
@@ -2616,14 +2376,11 @@ describe("projection router — computeCoastFire", () => {
         const reading = await caller.projection.readings.getPlanVerdict(input);
         expect(reading.notes).toContain(note);
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("accepts a client decumulation routing override", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
 
@@ -2631,9 +2388,7 @@ describe("projection router — computeCoastFire", () => {
         decumulationDefaults: { withdrawalRoutingMode: "waterfall" },
       });
       expect(response.result).not.toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -2650,8 +2405,7 @@ describe("projection router — computeCoastFire", () => {
 
 describe("projection router — computeCoastFireSimulation", () => {
   it("says there are no simulation presets instead of unreachable", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       clearSimulationPresets(db);
       const response = await caller.projection.computeCoastFireSimulation({});
@@ -2660,14 +2414,11 @@ describe("projection router — computeCoastFireSimulation", () => {
         computedAt: null,
         notConfigured: "no_presets",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("refuses a glide path whose active classes don't add up to 100%", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2679,14 +2430,11 @@ describe("projection router — computeCoastFireSimulation", () => {
         .run();
       const response = await caller.projection.computeCoastFireSimulation({});
       expect(response).toMatchObject({ notConfigured: "glide_path_mismatch" });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("refuses stored correlations that contradict each other", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2697,14 +2445,11 @@ describe("projection router — computeCoastFireSimulation", () => {
         .run();
       const response = await caller.projection.computeCoastFireSimulation({});
       expect(response).toMatchObject({ notConfigured: "correlations_not_psd" });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("the probe says why too", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       clearSimulationPresets(db);
       const response = await caller.projection.computeCoastFireProbe({
@@ -2714,37 +2459,28 @@ describe("projection router — computeCoastFireSimulation", () => {
         result: null,
         notConfigured: "no_presets",
       });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("says there are no asset classes when the Default preset has none", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       clearSimulationPresets(db);
       seedDefaultMcPreset(db);
       const response = await caller.projection.computeCoastFireSimulation({});
       expect(response).toMatchObject({ notConfigured: "no_asset_classes" });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns a null result when no data is seeded", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const response = await caller.projection.computeCoastFireSimulation({});
       expect(response).toEqual({ result: null, computedAt: null });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns a result with seeded data on Moderate", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2764,14 +2500,11 @@ describe("projection router — computeCoastFireSimulation", () => {
       });
       expect(retired.result?.retired).toBe(true);
       expect(retired.result?.probesRun).toBe(1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("accepts decumulationDefaults override input without a schema-validation error", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2782,9 +2515,7 @@ describe("projection router — computeCoastFireSimulation", () => {
       });
       expect(response.result).not.toBeNull();
       expect(typeof response.result?.successRate).toBe("number");
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -2794,20 +2525,16 @@ describe("projection router — computeCoastFireSimulation", () => {
 
 describe("projection router — computeCoastFireProbe", () => {
   it("returns a null result when no data is seeded", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const response = await caller.projection.computeCoastFireProbe({
         probeAge: 40,
       });
       expect(response).toEqual({ result: null, computedAt: null });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns a CoastFireProbeResult (not a CoastFireSimulationResult) for an in-range age", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2826,14 +2553,11 @@ describe("projection router — computeCoastFireProbe", () => {
       expect(response.result).not.toHaveProperty("coastFireAge");
       expect(response.result).not.toHaveProperty("warning");
       expect(response.result).not.toHaveProperty("stopNowSuccessRate");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects an out-of-range probeAge (>= retirementAge) with BAD_REQUEST", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db); // retirementAge: 65
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2845,9 +2569,7 @@ describe("projection router — computeCoastFireProbe", () => {
       await expect(
         caller.projection.computeCoastFireProbe({ probeAge: 200 }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects an unauthenticated caller", async () => {
@@ -2887,8 +2609,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
 
   // A search keeps its answer and each age it ran whole; a second call adds no row.
   it("a second identical call is served from cache (same result, no new cache row)", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2904,14 +2625,11 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       expect(mcRuns.count).toBe(runsAfterFirst);
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(rowsAfterFirst.length);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("forceRefresh bypasses an existing cache hit and re-searches", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2934,14 +2652,11 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       );
       // The refresh ran the whole search again, age by age.
       expect(mcRuns.count - runsBefore).toBe(runsBefore - runsAtStart);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("peekOnly returns a null result and never runs the search on a miss", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2957,14 +2672,11 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       expect(mcRuns.count).toBe(runsBefore);
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("peekOnly returns the cached result without re-searching on a hit", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
@@ -2982,9 +2694,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       expect(mcRuns.count).toBe(runsAfterReal);
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(rowsAfterReal.length);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -3002,22 +2712,18 @@ describe("projection router — the saved Trials and Tax Mode feed every Simulat
   ];
 
   it("never saved: the page's run, Coast FIRE and an age check all run 500 trials on Advanced", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedSimulation(db);
       const run = await caller.projection.computeSimulation({});
       expect(run.simulationInputs?.taxMode).toBe("advanced");
       await caller.projection.computeCoastFireSimulation({});
       await caller.projection.computeCoastFireProbe({ probeAge: 50 });
       expect(runsFrom(0)).toEqual([500]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("two saves merge, and every Simulation and the reading follow them", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedSimulation(db);
       await caller.projection.updateSimulationRunSettings({ numTrials: 1000 });
       await caller.projection.updateSimulationRunSettings({
@@ -3031,14 +2737,11 @@ describe("projection router — the saved Trials and Tax Mode feed every Simulat
       await caller.projection.computeCoastFireSimulation({});
       await caller.projection.computeCoastFireProbe({ probeAge: 50 });
       expect(runsFrom(0)).toEqual([1000]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("Coast FIRE's search runs again at a new trial count, and reads its cache at the same one", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedSimulation(db);
       await caller.projection.computeCoastFireSimulation({});
       const runsAt500 = mcRuns.count;
@@ -3049,14 +2752,11 @@ describe("projection router — the saved Trials and Tax Mode feed every Simulat
       const again = await caller.projection.computeCoastFireSimulation({});
       expect(again.result).not.toBeNull();
       expect(runsFrom(before)).toEqual([2500]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("Coast FIRE in Simple runs retirement money as one tax-free pot, as the page's run does", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedSimulation(db);
       const filingStatus = () =>
         (mcRuns.engineInputs.at(-1) as Record<string, unknown>).filingStatus;
@@ -3070,14 +2770,11 @@ describe("projection router — the saved Trials and Tax Mode feed every Simulat
       expect(filingStatus()).toBeUndefined();
       await caller.projection.computeSimulation({});
       expect(filingStatus()).toBeUndefined();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("the strategy comparison keeps its 200 trials and follows the saved Tax Mode", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedSimulation(db);
       const comparisonFilings = () =>
         mcRuns.engineInputs
@@ -3098,9 +2795,7 @@ describe("projection router — the saved Trials and Tax Mode feed every Simulat
       expect(runsFrom(0)).toEqual([200]);
       expect(comparisonFilings().length).toBeGreaterThan(0);
       expect(comparisonFilings().every((f) => f === undefined)).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("only someone with the scenario permission saves them, as the Simulation's other settings", async () => {
