@@ -1492,7 +1492,7 @@ a plain `<a>` that needs a full page load takes `buttonClasses(look, size)`.
 | `Card`               | Every panel: `p-3 sm:p-4`, its title as today, `SectionHeading` inside    |
 | `ControlZone`        | A "TITLE — why" band of controls, on Retirement only                      |
 | `Callout`            | A note: info, warn, error or success; `WarningBox` is its warn lines      |
-| `FigureTile`         | One figure, its name and a note; boxed, it is `KpiCard`'s frame           |
+| `FigureTile`         | One figure, its name and a note; `boxed` draws its frame                  |
 | `TableFrame`         | A table's one scroller, with `TABLE_HEAD_CELL`, `TABLE_CELL`, `TABLE_ROW` |
 | `Modal`, `confirm()` | A dialog: Cancel is `Button secondary`, the confirm `primary` or `danger` |
 

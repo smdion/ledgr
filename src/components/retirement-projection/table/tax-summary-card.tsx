@@ -8,7 +8,7 @@ import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { TAX_BY_DECADE_TIP } from "@/lib/config/display-labels/projection-table-help";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
-import { KpiCard } from "../kpi-card";
+import { FigureTile } from "@/components/ui/figure-tile";
 import type { ProjectionState } from "../projection-table-types";
 import {
   computeLifetimeTaxSummary,
@@ -73,49 +73,44 @@ function TaxSummaryCardBody({ summary }: { summary: LifetimeTaxSummary }) {
       {expanded && (
         <div className="space-y-2 px-3 pb-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <KpiCard
-              label="Lifetime Tax Paid"
-              tooltip={[
+            <FigureTile
+              boxed
+              name="Lifetime Tax Paid"
+              help={[
                 "Sum of every retirement year's estimated withdrawal tax, in today's purchasing power — traditional withdrawals taxed at ordinary rates plus brokerage gains at capital-gains rates.",
                 "Accumulation-phase (working years) taxes aren't included — those are paid via paycheck withholding, which this projection doesn't model as a separate year-by-year bill yet.",
               ]}
+              note={
+                <>
+                  Over {yearsCovered} retirement year
+                  {yearsCovered === 1 ? "" : "s"}
+                </>
+              }
             >
-              <div className="text-primary text-xl font-bold tabular-nums">
-                {formatCurrency(totalTaxToday)}
-              </div>
-              <div className="text-caption text-faint mt-1 leading-tight">
-                Over {yearsCovered} retirement year
-                {yearsCovered === 1 ? "" : "s"}
-              </div>
-            </KpiCard>
+              {formatCurrency(totalTaxToday)}
+            </FigureTile>
 
-            <KpiCard
-              label="Effective Tax Rate"
-              tooltip={[
+            <FigureTile
+              boxed
+              name="Effective Tax Rate"
+              help={[
                 "Lifetime tax paid divided by lifetime withdrawals, both in today's dollars — a single weighted-average rate across your entire retirement, not any one year's marginal bracket.",
               ]}
+              note={<>of {formatCurrency(totalWithdrawalToday)} withdrawn</>}
             >
-              <div className="text-primary text-xl font-bold tabular-nums">
-                {formatPercent(weightedRate, 1)}
-              </div>
-              <div className="text-caption text-faint mt-1 leading-tight">
-                of {formatCurrency(totalWithdrawalToday)} withdrawn
-              </div>
-            </KpiCard>
+              {formatPercent(weightedRate, 1)}
+            </FigureTile>
 
-            <KpiCard
-              label="Avg Tax / Year"
-              tooltip={[
+            <FigureTile
+              boxed
+              name="Avg Tax / Year"
+              help={[
                 "Lifetime tax paid divided by the number of retirement years — a simple average, not accounting for RMD-heavy later years typically costing more than early bracket-filled ones.",
               ]}
+              note="in today's dollars"
             >
-              <div className="text-primary text-xl font-bold tabular-nums">
-                {formatCurrency(totalTaxToday / yearsCovered)}
-              </div>
-              <div className="text-caption text-faint mt-1 leading-tight">
-                in today&apos;s dollars
-              </div>
-            </KpiCard>
+              {formatCurrency(totalTaxToday / yearsCovered)}
+            </FigureTile>
           </div>
 
           {decades.length > 1 && (

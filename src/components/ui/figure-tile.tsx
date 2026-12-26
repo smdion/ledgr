@@ -7,7 +7,7 @@ import { HelpTip } from "./help-tip";
 export const FIGURE_TILE_BOX =
   "border-subtle bg-surface-primary/40 flex flex-col rounded-lg border px-3 py-2.5";
 /** A figure's name: an uppercase caption in text-muted. */
-export const FIGURE_TILE_LABEL =
+const FIGURE_TILE_LABEL =
   "text-caption text-muted flex items-center gap-0.5 font-medium tracking-wide uppercase";
 
 /** A value's colour: a text token, or a status shown with a mark or a word. */
