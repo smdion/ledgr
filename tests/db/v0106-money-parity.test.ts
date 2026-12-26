@@ -6,9 +6,6 @@
  */
 import { describe, it, beforeEach, afterEach } from "vitest";
 import Database from "better-sqlite3";
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
 import { RETIREMENT_PEOPLE_CONVERTER } from "@/lib/db/migrate/v0106-retirement-people";
 import { BUDGET_AMOUNTS_CONVERTER } from "@/lib/db/migrate/v0106-budget-amounts";
@@ -24,8 +21,7 @@ import {
   PROFILES as SALARY_PROFILES,
   SPECULATIVE_JOB,
 } from "./net-pay-snapshot-cases";
-
-const REPO = process.cwd();
+import { openMigratorDir, type MigratorDir } from "../helpers/migrator-dir";
 
 type Fixture = Record<string, Record<string, unknown>[]>;
 
@@ -86,30 +82,17 @@ const allRows = (): Fixture => ({
 });
 
 describe("the money tag's shapes at the journal head", () => {
-  let dir: string;
+  let migrator: MigratorDir;
   let db: Database.Database;
-  const env = { ...process.env };
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-money-parity-"));
-    fs.cpSync(
-      path.join(REPO, "drizzle-sqlite"),
-      path.join(dir, "drizzle-sqlite"),
-      { recursive: true },
-    );
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
-    process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
-    process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
-    process.chdir(dir);
+    migrator = openMigratorDir("ledgr-money-parity-", "shipped");
     runSQLite();
     db = new Database(process.env.SQLITE_PATH);
   });
   afterEach(() => {
     db.close();
-    process.chdir(REPO);
-    process.env = { ...env };
-    fs.rmSync(dir, { recursive: true, force: true });
+    migrator.close();
   });
 
   /** Rows into `db` as they are (JSON as text, booleans as 1/0). */
