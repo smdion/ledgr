@@ -1,11 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import {
   holdMutation,
   mutationCalls,
@@ -23,11 +18,6 @@ import { makeSettings } from "./fixtures/retirement-settings";
 
 let currentRole: "admin" | "viewer" = "admin";
 
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-  hasPermission: (u: { role: string }) => u.role === "admin",
-}));
 vi.mock("@/components/retirement/strategy-guide-panel", () => ({
   StrategyGuideButton: () => null,
 }));
@@ -131,13 +121,15 @@ async function renderTab(withdrawalStrategy: string) {
   );
   const { RetirementProfileTab } =
     await import("@/components/profiles/retirement/retirement-profile-tab");
-  return render(<RetirementProfileTab locked={false} />);
+  return renderWithApp(<RetirementProfileTab locked={false} />, {
+    role: currentRole,
+  });
 }
 
 async function renderBand(withdrawalStrategy: string) {
   const { ProfileSettingsBand } =
     await import("@/components/retirement/profile-settings-band");
-  return render(
+  return renderWithApp(
     <ProfileSettingsBand
       settings={makeSettings({ withdrawalStrategy })}
       perPersonSettings={null}
@@ -146,6 +138,7 @@ async function renderBand(withdrawalStrategy: string) {
       onActivate={vi.fn()}
       admin={currentRole === "admin"}
     />,
+    { role: currentRole },
   );
 }
 

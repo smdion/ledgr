@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within } from "@testing-library/react";
+import { renderWithApp } from "../../helpers/render-with-app";
 import {
   evaluateMilestones,
   type MilestoneInput,
@@ -25,11 +26,6 @@ vi.mock("@/components/ui/help-tip", () => ({
 let viewMode: "projected" | "ytd" = "projected";
 vi.mock("@/lib/context/scenario-context", () => ({
   useScenario: () => ({ viewMode, isInScenario: false }),
-}));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "viewer", name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-  hasPermission: () => true,
 }));
 vi.mock("@/lib/hooks/use-persisted-setting", () => ({
   usePersistedSetting: (key: string, defaultValue: unknown) => {
@@ -164,7 +160,7 @@ describe("FinancialCheckupCard smoke", () => {
       results: [],
     };
     contribsAre(baseContribs);
-    render(<FinancialCheckupCard />);
+    renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     expect(screen.getByText("Financial Checkup")).toBeInTheDocument();
   });
 
@@ -177,7 +173,7 @@ describe("FinancialCheckupCard smoke", () => {
       results: [],
     };
     contribsAre(baseContribs);
-    render(<FinancialCheckupCard />);
+    renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     expect(
       screen.getByText("Couldn't load Financial Checkup. Try again."),
     ).toBeInTheDocument();
@@ -186,7 +182,7 @@ describe("FinancialCheckupCard smoke", () => {
   it("shows the emergency fund months from the engine", () => {
     withMilestones(makeInput({ efundMonths: 4.5 }));
     contribsAre(baseContribs);
-    render(<FinancialCheckupCard />);
+    renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     expect(screen.getByText("Emergency Fund")).toBeInTheDocument();
     expect(screen.getByText("4.5 mo covered")).toBeInTheDocument();
   });
@@ -194,7 +190,7 @@ describe("FinancialCheckupCard smoke", () => {
   it("shows the shared disclaimer", () => {
     withMilestones(makeInput({}));
     contribsAre(baseContribs);
-    render(<FinancialCheckupCard />);
+    renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     expect(
       screen.getByText(
         "Estimates from the figures and assumptions you entered. Not financial, tax or legal advice.",
@@ -205,7 +201,7 @@ describe("FinancialCheckupCard smoke", () => {
   it("shows the full match as captured", () => {
     withMilestones(makeInput({ match: { captured: 3000, available: 3000 } }));
     contribsAre(baseContribs);
-    render(<FinancialCheckupCard />);
+    renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     expect(screen.getByText("Employer Match")).toBeInTheDocument();
     expect(screen.getByText("$3,000.00/yr captured")).toBeInTheDocument();
   });
@@ -213,14 +209,14 @@ describe("FinancialCheckupCard smoke", () => {
   it("flags match left on the table", () => {
     withMilestones(makeInput({ match: { captured: 2000, available: 3000 } }));
     contribsAre(baseContribs);
-    render(<FinancialCheckupCard />);
+    renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     expect(screen.getByText("$1,000.00/yr missed")).toBeInTheDocument();
   });
 
   it("judges high-interest debt, not mortgage prepayment", () => {
     withMilestones(makeInput());
     contribsAre(baseContribs);
-    render(<FinancialCheckupCard />);
+    renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     expect(screen.getByText("High-Interest Debt")).toBeInTheDocument();
     expect(
       screen.getByText("No debt besides the mortgage"),
@@ -230,7 +226,7 @@ describe("FinancialCheckupCard smoke", () => {
   it("shows the FI pace from the projection", () => {
     withMilestones(makeInput());
     contribsAre(baseContribs);
-    render(<FinancialCheckupCard />);
+    renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     expect(screen.getByText("FI Progress")).toBeInTheDocument();
     expect(screen.getAllByText(/On pace for \d{4}/)[0]).toBeInTheDocument();
   });
@@ -238,7 +234,7 @@ describe("FinancialCheckupCard smoke", () => {
   it("links to Recommendations with the count and counts what's on track", () => {
     withMilestones(makeInput());
     contribsAre(baseContribs);
-    render(<FinancialCheckupCard />);
+    renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     expect(screen.getByText(/\/\d+ on track/)).toBeInTheDocument();
     const link = screen.getByRole("link", { name: /recommendation/i });
     expect(link).toHaveAttribute("href", "/recommendations");
@@ -266,7 +262,7 @@ describe("FinancialCheckupCard smoke", () => {
         },
       ],
     });
-    render(<FinancialCheckupCard />);
+    renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     fireEvent.click(screen.getByRole("button", { name: /Savings Rate/ }));
     fireEvent.click(screen.getByRole("switch", { name: "Employer match" }));
     const row = screen.getByRole("button", { name: /Savings Rate/ });
@@ -303,7 +299,7 @@ describe("FinancialCheckupCard smoke", () => {
       ],
     });
     viewMode = "ytd";
-    render(<FinancialCheckupCard />);
+    renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     const row = screen.getByRole("button", { name: /Savings Rate/ });
     expect(within(row).getByText("No pay yet")).toBeInTheDocument();
     expect(row.querySelector(".text-red-500")).toBeNull();
@@ -317,7 +313,7 @@ describe("FinancialCheckupCard smoke", () => {
   it("expands the Savings Rate row into what it's made of", () => {
     withMilestones(makeInput());
     contribsAre(baseContribs);
-    render(<FinancialCheckupCard />);
+    renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     // Below the high-income threshold: the match counts by default.
     expect(screen.getByText("22%")).toBeInTheDocument();
     expect(screen.queryByText("Employer match")).toBeNull();

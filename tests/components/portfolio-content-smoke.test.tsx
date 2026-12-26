@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import {
   holdMutation,
   mutationCalls,
@@ -11,11 +12,6 @@ import {
 // mounts and its main structural sections render (NewSnapshotForm,
 // SummaryTable, AccountBalanceOverview, PortfolioQuickLook). Also exercises
 // the delete-snapshot mutation path.
-
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin" }),
-  hasPermission: () => true,
-}));
 
 vi.mock("@/lib/hooks/use-year-end-targeting", () => ({
   useYearEndTargetingInput: () => ({}),
@@ -180,7 +176,7 @@ describe("PortfolioContent smoke", () => {
   it("renders main sections after Quick Look and New Snapshot are opened", async () => {
     const { PortfolioContent } =
       await import("@/app/(dashboard)/portfolio/portfolio-content");
-    render(<PortfolioContent />);
+    renderWithApp(<PortfolioContent />, { role: "admin" });
 
     // Page header
     expect(screen.getByText("Portfolio Snapshots")).toBeInTheDocument();
@@ -211,14 +207,14 @@ describe("PortfolioContent smoke", () => {
     } as never);
     const { PortfolioContent } =
       await import("@/app/(dashboard)/portfolio/portfolio-content");
-    render(<PortfolioContent />);
+    renderWithApp(<PortfolioContent />, { role: "admin" });
     expect(screen.getAllByText("Owner not found")).toHaveLength(1);
   });
 
   it("invokes create mutation when saving a new snapshot", async () => {
     const { PortfolioContent } =
       await import("@/app/(dashboard)/portfolio/portfolio-content");
-    render(<PortfolioContent />);
+    renderWithApp(<PortfolioContent />, { role: "admin" });
 
     // Open the New Snapshot form
     fireEvent.click(screen.getByRole("button", { name: /New Snapshot/i }));

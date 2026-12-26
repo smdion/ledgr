@@ -5,20 +5,10 @@
  * changes; `pick` does the same.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
+import { renderWithApp } from "../helpers/render-with-app";
 
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin", name: "Test", permissions: [] }),
-  isAdmin: () => true,
-  hasPermission: () => true,
-}));
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
@@ -63,7 +53,7 @@ describe("picking the same backup file again", () => {
     vi.stubGlobal("fetch", fetch);
     const { VersionsContent } =
       await import("@/app/(dashboard)/versions/versions-content");
-    const { container } = render(<VersionsContent />);
+    const { container } = renderWithApp(<VersionsContent />, { role: "admin" });
     const input =
       container.querySelector<HTMLInputElement>('input[type="file"]')!;
 
@@ -91,7 +81,10 @@ describe("picking the same backup file again", () => {
     vi.stubGlobal("fetch", fetch);
     const { OnboardingWizard } =
       await import("@/components/onboarding/onboarding-wizard");
-    const { container } = render(<OnboardingWizard onComplete={() => {}} />);
+    const { container } = renderWithApp(
+      <OnboardingWizard onComplete={() => {}} />,
+      { role: "admin" },
+    );
     const input =
       container.querySelector<HTMLInputElement>('input[type="file"]')!;
 

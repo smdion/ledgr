@@ -4,21 +4,11 @@
  * close them only while nothing runs, and a backdrop click never does.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import { RestoreDialog } from "@/components/versions/restore-dialog";
 import { ImportDialog } from "@/components/versions/import-dialog";
 import { expectLabelReachesControl } from "./label-click";
-
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ permissions: ["admin"] }),
-  isAdmin: () => true,
-}));
 
 afterEach(() => {
   cleanup();
@@ -53,7 +43,7 @@ function renderRestore({
     setRestoreTarget: vi.fn(),
     setRestoreConfirmText: vi.fn(),
   };
-  const view = render(
+  const view = renderWithApp(
     <RestoreDialog
       restoreTarget={{ id: 7, name: "Before the move" }}
       restoreDataLoss={[]}
@@ -64,6 +54,7 @@ function renderRestore({
       createMutation={create.mutation as never}
       {...props}
     />,
+    { role: "admin" },
   );
   return { ...props, view, create, restore };
 }
@@ -87,7 +78,7 @@ function renderImport(importLoading: boolean) {
     setImportError: vi.fn(),
     handleImport: vi.fn(async () => {}),
   };
-  render(
+  renderWithApp(
     <ImportDialog
       showImportConfirm
       importFile={new File(["{}"], "backup.json")}
@@ -98,6 +89,7 @@ function renderImport(importLoading: boolean) {
       importLoading={importLoading}
       {...props}
     />,
+    { role: "admin" },
   );
   return props;
 }

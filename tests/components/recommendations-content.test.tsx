@@ -5,14 +5,11 @@
  * are stubbed.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import type { Recommendation } from "@/lib/pure/advice/recommendations";
+import { renderWithApp } from "../helpers/render-with-app";
 
-let role = "viewer";
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role, name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-}));
+let role: "admin" | "viewer" = "viewer";
 
 const rec = (id: string, title: string): Recommendation => ({
   id,
@@ -62,7 +59,7 @@ const dismissals = () =>
 async function renderPage() {
   const { RecommendationsContent } =
     await import("@/app/(dashboard)/recommendations/recommendations-content");
-  return render(<RecommendationsContent />);
+  return renderWithApp(<RecommendationsContent />, { role });
 }
 
 describe("RecommendationsContent", () => {

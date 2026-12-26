@@ -7,23 +7,15 @@
 // trpc-mock, not run.
 import "../routers/setup-mocks";
 import "../baseline/mocks";
-import { beforeEach, describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
-
-const state = vi.hoisted(() => ({
-  user: { name: "Alex", role: "admin", permissions: [] as string[] },
-}));
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
     (await import("./trpc-mock")).trpc,
   ),
-}));
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => state.user,
 }));
 
 const page = seededPage(
@@ -36,10 +28,6 @@ const page = seededPage(
 const card = (title: string | RegExp) =>
   screen.getByRole("heading", { level: 3, name: title }).closest(".rounded-lg")!
     .textContent;
-
-beforeEach(() => {
-  state.user = { name: "Alex", role: "admin", permissions: [] };
-});
 
 describe("Contributions page", () => {
   it("shows the match, each person, the joint accounts and the comparison, in order", async () => {
@@ -117,8 +105,7 @@ describe("Contributions page", () => {
   });
 
   it("shows a prior-year amount without a field to anyone else", async () => {
-    state.user = { name: "Alex", role: "viewer", permissions: [] };
-    await page.mount();
+    await page.mount({ role: "viewer" });
     expect(screen.getByText("Prior year (2025)")).toBeTruthy();
     expect(screen.queryByRole("spinbutton")).toBeNull();
   });

@@ -10,9 +10,9 @@
  * goal; the goal calculator runs for real on it.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp } from "../helpers/render-with-app";
 import { calculateProjection } from "@/lib/pure/engine";
 import { calculateBrokerageGoals } from "@/lib/pure/savings/brokerage-goals";
 import { formatCurrency } from "@/lib/utils/format";
@@ -59,12 +59,11 @@ beforeEach(() => {
 });
 
 const renderPage = () =>
-  render(
-    <UserProvider user={{ name: "Bo", role: "admin", permissions: [] }}>
-      <TooltipProvider>
-        <BrokerageContent />
-      </TooltipProvider>
-    </UserProvider>,
+  renderWithApp(
+    <TooltipProvider>
+      <BrokerageContent />
+    </TooltipProvider>,
+    { name: "Bo", role: "admin" },
   );
 
 /** The Cost Basis card's row for Bo's account. */
@@ -104,14 +103,11 @@ describe("BrokerageContent smoke", () => {
   });
 
   it("a viewer with Brokerage access saves the annual increase through the Brokerage save", () => {
-    render(
-      <UserProvider
-        user={{ name: "Ann", role: "viewer", permissions: ["brokerage"] }}
-      >
-        <TooltipProvider>
-          <BrokerageContent />
-        </TooltipProvider>
-      </UserProvider>,
+    renderWithApp(
+      <TooltipProvider>
+        <BrokerageContent />
+      </TooltipProvider>,
+      { name: "Ann", role: "viewer", permissions: ["brokerage"] },
     );
     const input = screen.getByRole("spinbutton", { name: "Annual increase" });
     fireEvent.change(input, { target: { value: "300" } });

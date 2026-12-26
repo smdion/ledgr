@@ -1,16 +1,13 @@
 /** The "re-added account" merge prompt in SimpleFIN settings. Invented accounts. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 import * as trpcMock from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
-const user = { role: "admin", permissions: [] as string[] };
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => user,
-  isAdmin: (u: typeof user) => u.role === "admin",
-}));
+let user: AppUser = { role: "admin" };
 const confirmWithDiff = vi.fn(
   async (_message: string, _lines: string[], _label?: string) => true,
 );
@@ -26,8 +23,7 @@ const copy = { id: 5040, accountName: "Example 401(k) Plan (1111)" };
 describe("ReaddedMergePrompt", () => {
   beforeEach(() => {
     trpcMock.resetTrpcMock();
-    user.role = "admin";
-    user.permissions = [];
+    user = { role: "admin" };
     confirmWithDiff.mockClear();
     trpcMock.setQuery("simplefin.listReaddedAccounts", [
       {
@@ -46,7 +42,7 @@ describe("ReaddedMergePrompt", () => {
   });
 
   it("offers the merge and sends it only after the confirm, which says it can't be undone", async () => {
-    render(<ReaddedMergePrompt account={copy} />);
+    renderWithApp(<ReaddedMergePrompt account={copy} />, user);
     expect(screen.getByText(/Looks like a re-added account/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Merge" }));
     await waitFor(() =>
@@ -61,23 +57,26 @@ describe("ReaddedMergePrompt", () => {
 
   it("sends nothing when the confirm is cancelled", async () => {
     confirmWithDiff.mockResolvedValueOnce(false);
-    render(<ReaddedMergePrompt account={copy} />);
+    renderWithApp(<ReaddedMergePrompt account={copy} />, user);
     fireEvent.click(screen.getByRole("button", { name: "Merge" }));
     await waitFor(() => expect(confirmWithDiff).toHaveBeenCalled());
     expect(trpcMock.mutationCalls("simplefin.mergeReaddedAccount")).toEqual([]);
   });
 
   it("shows nothing for an account with no candidate", () => {
-    const { container } = render(
+    const { container } = renderWithApp(
       <ReaddedMergePrompt account={{ id: 1, accountName: "Checking" }} />,
+      user,
     );
     expect(container.textContent).toBe("");
   });
 
   it("shows nothing to a viewer, even one with sync (the merge is admin-only)", () => {
-    user.role = "viewer";
-    user.permissions = ["sync"];
-    const { container } = render(<ReaddedMergePrompt account={copy} />);
+    user = { role: "viewer", permissions: ["sync"] };
+    const { container } = renderWithApp(
+      <ReaddedMergePrompt account={copy} />,
+      user,
+    );
     expect(container.textContent).toBe("");
   });
 });

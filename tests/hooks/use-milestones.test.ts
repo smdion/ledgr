@@ -4,7 +4,7 @@
  * a viewer without an input's permission never queries it and judges it null.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { renderHookWithApp } from "../helpers/render-with-app";
 import { useMilestones } from "@/lib/hooks/use-milestones";
 import { MILESTONE_INPUT_PERMISSION } from "@/lib/config/milestone-input-permissions";
 import type { Permission } from "@/lib/config/permissions";
@@ -15,21 +15,10 @@ import {
   setQueryState,
 } from "../components/trpc-mock";
 
-const state = vi.hoisted(() => ({
-  permissions: [] as string[],
-  built: vi.fn(),
-}));
+const state = vi.hoisted(() => ({ built: vi.fn() }));
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../components/trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", async (orig) => ({
-  ...(await orig<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({
-    role: "viewer",
-    name: "Test",
-    permissions: state.permissions,
-  }),
 }));
 vi.mock("@/lib/hooks/use-high-income-line", () => ({
   useHighIncomeLine: () => ({
@@ -78,9 +67,8 @@ beforeEach(() => {
 
 /** The arguments the hook's last render built the milestone input from. */
 function builtFor(permissions: Permission[]) {
-  state.permissions = permissions;
   state.built.mockClear();
-  renderHook(() => useMilestones());
+  renderHookWithApp(() => useMilestones(), { role: "viewer", permissions });
   const args: unknown = state.built.mock.lastCall?.[0];
   expect(args).toBeTypeOf("object");
   return new Map(Object.entries(args ?? {}));

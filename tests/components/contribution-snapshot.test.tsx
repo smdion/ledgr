@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import { ContributionSnapshot } from "@/components/contributions/contribution-snapshot";
 import {
   holdMutation,
@@ -14,14 +15,10 @@ vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: () => null,
 }));
 
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "viewer", name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-  hasPermission: () => true,
-}));
 vi.mock("@/lib/hooks/use-persisted-setting", () => ({
   usePersistedSetting: () => [null, vi.fn()],
 }));
+const VIEWER = { role: "viewer" } as const;
 
 vi.mock("@/lib/context/scenario-context", () => ({
   useScenario: () => ({ viewMode: shownView.mode }),
@@ -130,13 +127,13 @@ describe("ContributionSnapshot", () => {
 
   it("renders nothing while loading", () => {
     setQueryState(SUMMARY, { isLoading: true });
-    const { container } = render(<ContributionSnapshot />);
+    const { container } = renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(container.querySelector(".animate-pulse")).toBeInTheDocument();
   });
 
   it("renders the failure and Retry on query error", () => {
     setQueryState(SUMMARY, { error: new Error("boom") });
-    render(<ContributionSnapshot />);
+    renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(
       screen.getByText("Couldn't load the contribution snapshot. Try again."),
     ).toBeInTheDocument();
@@ -144,13 +141,13 @@ describe("ContributionSnapshot", () => {
 
   it("renders nothing when there is no people data", () => {
     summary({ people: [], jointAccountTypes: [] });
-    const { container } = render(<ContributionSnapshot />);
+    const { container } = renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(container.firstChild).toBeNull();
   });
 
   it("renders the household snapshot heading with seeded data", () => {
     summary(makeData());
-    render(<ContributionSnapshot />);
+    renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(
       screen.getByText("Household Contribution Snapshot"),
     ).toBeInTheDocument();
@@ -158,7 +155,7 @@ describe("ContributionSnapshot", () => {
 
   it("renders per-person account type card with employee contribution", () => {
     summary(makeData());
-    render(<ContributionSnapshot />);
+    renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(screen.getByText("401k")).toBeInTheDocument();
     expect(screen.getAllByText("$5,000.00").length).toBeGreaterThan(0);
   });
@@ -177,7 +174,7 @@ describe("ContributionSnapshot", () => {
         ],
       }),
     );
-    render(<ContributionSnapshot />);
+    renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(screen.getByText("Over limit")).toBeInTheDocument();
     expect(screen.getByText(msg)).toBeInTheDocument();
   });
@@ -203,17 +200,17 @@ describe("ContributionSnapshot", () => {
         limits: { hsa_family_limit: 8750 },
       });
     summary(hsa("family"));
-    const { unmount } = render(<ContributionSnapshot />);
+    const { unmount } = renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(screen.getByText("(Family)")).toBeInTheDocument();
     unmount();
     summary(hsa("self_only"));
-    render(<ContributionSnapshot />);
+    renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(screen.queryByText("(Family)")).not.toBeInTheDocument();
   });
 
   it("renders household totals section", () => {
     summary(makeData());
-    render(<ContributionSnapshot />);
+    renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(screen.getByText("Retirement")).toBeInTheDocument();
     expect(screen.getByText("Brokerage")).toBeInTheDocument();
     expect(screen.getByText("Total Portfolio")).toBeInTheDocument();
@@ -272,7 +269,7 @@ describe("ContributionSnapshot", () => {
         ],
       }),
     );
-    render(<ContributionSnapshot />);
+    renderWithApp(<ContributionSnapshot />, VIEWER);
     const card = screen.getByText("Shared Brokerage").closest(".rounded-xl")!;
     expect(card).toHaveTextContent(shown);
     expect(card.textContent?.includes("/yr")).toBe(shown.endsWith("/yr"));
@@ -328,7 +325,7 @@ describe("ContributionSnapshot", () => {
         ],
       }),
     );
-    render(<ContributionSnapshot />);
+    renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(screen.getByText("brokerage")).toBeInTheDocument();
     expect(screen.getByText(/\(Joint\)/)).toBeInTheDocument();
   });
@@ -357,11 +354,11 @@ describe("ContributionSnapshot", () => {
         ],
       }),
     );
-    const { unmount } = render(<ContributionSnapshot />);
+    const { unmount } = renderWithApp(<ContributionSnapshot />, VIEWER);
     expect(screen.queryByText(/^Pre-Tax:/)).not.toBeInTheDocument();
     unmount();
     shownView.mode = "ytd";
-    render(<ContributionSnapshot />);
+    renderWithApp(<ContributionSnapshot />, VIEWER);
     shownView.mode = "projected";
     expect(screen.getByText(/^Pre-Tax:/)).toHaveTextContent(/\$1,500\.00$/);
     expect(screen.getByText(/^Tax-Free:/)).toHaveTextContent(/\$500\.00$/);
@@ -387,7 +384,7 @@ describe("ContributionSnapshot", () => {
     const [person] = makeData().people;
     const accountTypes = [overLimit("a", 15_000), overLimit("b", 12_000)];
     summary(makeData({ people: [{ ...person, accountTypes }] }));
-    render(<ContributionSnapshot />);
+    renderWithApp(<ContributionSnapshot />, VIEWER);
     const texts = screen.getAllByText(/Over by/).map((p) => p.textContent);
     expect(texts).toHaveLength(2);
     for (const text of texts) expect(text).toContain("Over by $2,500");

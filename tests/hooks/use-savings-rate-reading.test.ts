@@ -3,7 +3,7 @@
  * built from (the contribution summary, the app settings), and not on their first load.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { renderHookWithApp } from "../helpers/render-with-app";
 import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
 import {
   resetTrpcMock,
@@ -17,10 +17,6 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 vi.mock("@/lib/context/scenario-context", () => ({
   useScenario: () => ({ viewMode: "projected" as const }),
-}));
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "viewer", name: "Test", permissions: [] }),
-  isAdmin: () => false,
 }));
 vi.mock("@/lib/hooks/use-contribution-summary-input", () => ({
   useContributionSummaryInput: () => ({}),
@@ -39,7 +35,9 @@ describe("useSavingsRateReading", () => {
   it("doesn't refresh on the first load of its reads", () => {
     setQueryState(SUMMARY, { dataUpdatedAt: 0 });
     setQueryState(SETTINGS, { dataUpdatedAt: 0 });
-    const { rerender } = renderHook(() => useSavingsRateReading());
+    const { rerender } = renderHookWithApp(() => useSavingsRateReading(), {
+      role: "viewer",
+    });
     setQueryState(SUMMARY, { dataUpdatedAt: 100 });
     setQueryState(SETTINGS, { dataUpdatedAt: 100 });
     rerender();
@@ -51,7 +49,9 @@ describe("useSavingsRateReading", () => {
     (path) => {
       setQueryState(SUMMARY, { dataUpdatedAt: 100 });
       setQueryState(SETTINGS, { dataUpdatedAt: 100 });
-      const { rerender } = renderHook(() => useSavingsRateReading());
+      const { rerender } = renderHookWithApp(() => useSavingsRateReading(), {
+        role: "viewer",
+      });
       expect(utilsCalls(READING)).toHaveLength(0);
       setQueryState(path, { dataUpdatedAt: 200 });
       rerender();

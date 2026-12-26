@@ -3,8 +3,9 @@
  * them and the one Ledgr reads, and says nothing while only one is.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { resetTrpcMock } from "./trpc-mock";
+import { renderWithApp } from "../helpers/render-with-app";
 import { budgetProfilesMarkedActiveNote } from "@/lib/config/display-labels";
 import { canTakeStep } from "@/lib/context/user-context";
 
@@ -18,10 +19,6 @@ let currentUser: typeof budgetUser | typeof viewerUser = budgetUser;
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => currentUser,
 }));
 
 import { BudgetProfileSidebar } from "@/components/budget/budget-profile-sidebar";
@@ -50,7 +47,7 @@ const entry = (
   }) as never;
 
 function renderSidebar(profiles: BudgetProfileListEntry[]) {
-  render(
+  renderWithApp(
     <BudgetProfileSidebar
       profiles={profiles}
       displayProfileId={1}
@@ -64,6 +61,7 @@ function renderSidebar(profiles: BudgetProfileListEntry[]) {
       onDeleteProfile={vi.fn()}
       onDuplicateProfile={vi.fn()}
     />,
+    currentUser,
   );
 }
 

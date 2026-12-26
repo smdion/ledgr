@@ -6,7 +6,8 @@
  * like dashboard-living-costs-card.test.tsx.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithApp, type AppUser } from "../../helpers/render-with-app";
 
 let viewMode = "projected";
 vi.mock("@/lib/context/scenario-context", () => ({
@@ -20,13 +21,7 @@ vi.mock("@/lib/hooks/use-persisted-setting", () => ({
 }));
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
-let user = { role: "viewer", name: "T", permissions: [] as string[] };
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => user,
-  isAdmin: (u: { role: string }) => u.role === "admin",
-  hasPermission: (u: { role: string; permissions: string[] }, p: string) =>
-    u.role === "admin" || u.permissions.includes(p),
-}));
+let user: AppUser = { role: "viewer" };
 
 // One person, monthly pay. Salary $60,000; a SET bonus of $6,000 while the
 // formula would give $9,000.
@@ -158,11 +153,11 @@ import { TaxesContent } from "@/app/(dashboard)/taxes/taxes-content";
 describe("HouseholdIncomeCard", () => {
   beforeEach(() => {
     viewMode = "projected";
-    user = { role: "viewer", name: "T", permissions: [] };
+    user = { role: "viewer" };
   });
 
   it("projected: headline is household annual income with the SET bonus, formula shown beside it", () => {
-    render(<HouseholdIncomeCard />);
+    renderWithApp(<HouseholdIncomeCard />, user);
     expect(screen.getByText("$66,000.00")).toBeInTheDocument();
     expect(screen.getByText(/\$6,000\.00 gross/)).toBeInTheDocument();
     expect(screen.getByText(/Formula target \$9,000\.00/)).toBeInTheDocument();
@@ -173,7 +168,7 @@ describe("HouseholdIncomeCard", () => {
   it("projected and year-end taxes are the household tax; notes stay on the Taxes page", () => {
     for (const mode of ["projected", "blended"]) {
       viewMode = mode;
-      const { unmount } = render(<HouseholdIncomeCard />);
+      const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
       expect(screen.getByText("$9,049.00")).toBeInTheDocument();
       expect(
         screen.queryByText("Additional Medicare Tax: example note"),
@@ -183,15 +178,15 @@ describe("HouseholdIncomeCard", () => {
   });
 
   it("without portfolio access: the wage AGI, no Roth verdict", () => {
-    render(<HouseholdIncomeCard />);
+    renderWithApp(<HouseholdIncomeCard />, user);
     expect(screen.getByText("AGI from wages (est.)")).toBeInTheDocument();
     expect(screen.getByText("$63,000.00")).toBeInTheDocument();
     expect(screen.queryByText(/Roth IRA MAGI/)).not.toBeInTheDocument();
   });
 
   it("with portfolio access: one Roth IRA line — MAGI and the advice's step", () => {
-    user = { role: "admin", name: "T", permissions: [] };
-    render(<HouseholdIncomeCard />);
+    user = { role: "admin" };
+    renderWithApp(<HouseholdIncomeCard />, user);
     // 63,000 wage AGI + 4,500 investment income, inside 60k–75k: too close
     // to call, and Pat's pre-tax IRA money rules out the backdoor.
     expect(screen.getByText("$67,500.00")).toBeInTheDocument();
@@ -225,7 +220,7 @@ describe("HouseholdIncomeCard", () => {
         },
       ],
     });
-    render(<HouseholdIncomeCard />);
+    renderWithApp(<HouseholdIncomeCard />, user);
     // 60,000 salary, not 66,000 with the bonus; no bonus row.
     expect(screen.getAllByText("$60,000.00").length).toBeGreaterThan(0);
     expect(screen.queryByText("$66,000.00")).not.toBeInTheDocument();
@@ -253,7 +248,7 @@ describe("HouseholdIncomeCard", () => {
     };
     setQuery("paycheck.computeSummary", { ...summary, people: [changed] });
     viewMode = "blended";
-    const blended = render(<HouseholdIncomeCard />);
+    const blended = renderWithApp(<HouseholdIncomeCard />, user);
     // 60,000 this job's year + its 6,000 bonus, not + 9,000.
     expect(screen.getByText("$66,000.00")).toBeInTheDocument();
     expect(screen.queryByText("$69,000.00")).not.toBeInTheDocument();
@@ -266,7 +261,7 @@ describe("HouseholdIncomeCard", () => {
     blended.unmount();
 
     viewMode = "ytd";
-    render(<HouseholdIncomeCard />);
+    renderWithApp(<HouseholdIncomeCard />, user);
     // Three checks (15,000) + this job's bonus, paid on check 2.
     expect(screen.getByText("$21,000.00")).toBeInTheDocument();
     expect(screen.getByText("(paid)")).toBeInTheDocument();
@@ -276,7 +271,7 @@ describe("HouseholdIncomeCard", () => {
 
   it("YTD taxes are withholding so far, without the annual notes", () => {
     viewMode = "ytd";
-    render(<HouseholdIncomeCard />);
+    renderWithApp(<HouseholdIncomeCard />, user);
     // (600 + 310 + 72.5) × 3 checks
     expect(screen.getByText("$2,947.50")).toBeInTheDocument();
     // Net so far: the schedule's three checks (3,900 each), not 3 × the
@@ -290,11 +285,11 @@ describe("HouseholdIncomeCard", () => {
 
 describe("Taxes page", () => {
   beforeEach(() => {
-    user = { role: "viewer", name: "T", permissions: [] };
+    user = { role: "viewer" };
   });
 
   it("shows the tax line by line, with its notes", () => {
-    render(<TaxesContent />);
+    renderWithApp(<TaxesContent />, user);
     expect(screen.getByText("Federal income tax")).toBeInTheDocument();
     expect(screen.getByText("$9,049.00")).toBeInTheDocument();
     expect(
@@ -306,7 +301,7 @@ describe("Taxes page", () => {
   });
 
   it("names the tax year picked on the Paycheck page, and only then", () => {
-    const { unmount } = render(<TaxesContent />);
+    const { unmount } = renderWithApp(<TaxesContent />, user);
     expect(screen.queryByText(/picked on the/)).not.toBeInTheDocument();
     unmount();
     setQuery("paycheck.computeSummary", {
@@ -314,7 +309,7 @@ describe("Taxes page", () => {
       taxYear: 2027,
       defaultTaxYear: 2026,
     });
-    render(<TaxesContent />);
+    renderWithApp(<TaxesContent />, user);
     expect(
       screen.getByText(
         "Showing 2027's tables, the tax year picked on the Paycheck page. Pick 2026 there to go back.",
@@ -323,15 +318,15 @@ describe("Taxes page", () => {
   });
 
   it("an admin sets this year's filing status; unset says what it follows", () => {
-    user = { role: "admin", name: "T", permissions: [] };
-    render(<TaxesContent />);
+    user = { role: "admin" };
+    renderWithApp(<TaxesContent />, user);
     const select = screen.getByLabelText("Filing status on this year's return");
     expect(select).toHaveDisplayValue("Single (the Retirement Profile's)");
   });
 
   it("with portfolio access: the full Roth IRA check", () => {
-    user = { role: "admin", name: "T", permissions: [] };
-    render(<TaxesContent />);
+    user = { role: "admin" };
+    renderWithApp(<TaxesContent />, user);
     expect(screen.getByText("$67,500.00")).toBeInTheDocument();
     // 7000 × (1 − 7,500/15,000) = 3,500
     expect(screen.getByText(/Pat \$3,500/)).toBeInTheDocument();

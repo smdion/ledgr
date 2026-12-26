@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithApp } from "../../helpers/render-with-app";
 import { expectLabelReachesControl } from "../label-click";
 
 // Smoke tests for src/components/debts/mortgage-settings.tsx — loan
@@ -9,11 +10,6 @@ import { expectLabelReachesControl } from "../label-click";
 // Button is used unmocked (thin styled <button>).
 
 let currentRole: "admin" | "viewer" = "admin";
-
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-}));
 
 vi.mock("@/components/ui/confirm-dialog", () => ({
   confirm: vi.fn(async () => true),
@@ -91,7 +87,7 @@ describe("MortgageSettings smoke", () => {
   });
 
   it("renders loan cards, refinance chain, and extra payments table", () => {
-    render(<MortgageSettings />);
+    renderWithApp(<MortgageSettings />, { role: currentRole });
     expect(screen.getByText("Mortgage Loans")).toBeInTheDocument();
     expect(screen.getByText("Refinance Chain")).toBeInTheDocument();
     expect(screen.getAllByText("Original 30yr").length).toBeGreaterThan(0);
@@ -101,7 +97,7 @@ describe("MortgageSettings smoke", () => {
   });
 
   it("shows refinanced-from note on the loan that has a refinancedFromId", () => {
-    render(<MortgageSettings />);
+    renderWithApp(<MortgageSettings />, { role: currentRole });
     expect(
       screen.getByText(/Refinanced from: Original 30yr/),
     ).toBeInTheDocument();
@@ -109,14 +105,14 @@ describe("MortgageSettings smoke", () => {
 
   it("hides admin edit/delete/add affordances for a viewer", () => {
     currentRole = "viewer";
-    render(<MortgageSettings />);
+    renderWithApp(<MortgageSettings />, { role: currentRole });
     expect(screen.queryByText("+ Add Loan")).toBeNull();
     expect(screen.queryByText("+ Add Extra Payment")).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
   });
 
   it("opens the add-loan form and creates a loan on Save", () => {
-    render(<MortgageSettings />);
+    renderWithApp(<MortgageSettings />, { role: currentRole });
     fireEvent.click(screen.getByRole("button", { name: "+ Add Loan" }));
     expect(screen.getByText("New Loan")).toBeInTheDocument();
 
@@ -135,14 +131,14 @@ describe("MortgageSettings smoke", () => {
   });
 
   it("the add-loan form's labels reach their fields", () => {
-    render(<MortgageSettings />);
+    renderWithApp(<MortgageSettings />, { role: currentRole });
     fireEvent.click(screen.getByRole("button", { name: "+ Add Loan" }));
     for (const name of ["Loan Name", "Term (years)", "Refinanced From"])
       expectLabelReachesControl(name);
   });
 
   it("an edited loan saves the payoff date entered, and an empty one as none", () => {
-    render(<MortgageSettings />);
+    renderWithApp(<MortgageSettings />, { role: currentRole });
     fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
     expectLabelReachesControl("Paid Off Date");
     const field = screen.getByLabelText("Paid Off Date");
@@ -161,7 +157,7 @@ describe("MortgageSettings smoke", () => {
   });
 
   it("deletes a loan after confirming", async () => {
-    render(<MortgageSettings />);
+    renderWithApp(<MortgageSettings />, { role: currentRole });
     const deleteButtons = screen.getAllByRole("button", { name: "Delete" });
     fireEvent.click(deleteButtons[0]!);
     await Promise.resolve();
@@ -171,7 +167,7 @@ describe("MortgageSettings smoke", () => {
 
   it("shows 'No loans configured' when there are no loans", () => {
     mockLoans.length = 0;
-    render(<MortgageSettings />);
+    renderWithApp(<MortgageSettings />, { role: currentRole });
     expect(screen.getByText("No loans configured.")).toBeInTheDocument();
     // Restore for subsequent tests via re-push (splice-based mutation above
     // only affects this test's render since data is read fresh each render;

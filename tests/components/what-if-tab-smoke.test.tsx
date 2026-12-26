@@ -15,7 +15,7 @@
  * for real on mocked tRPC.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within } from "@testing-library/react";
 import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
@@ -91,7 +91,7 @@ vi.mock("@/components/budget", async (importOriginal) => ({
 }));
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp } from "../helpers/render-with-app";
 import { WhatIfTab } from "@/components/profiles/what-if/what-if-tab";
 
 beforeEach(() => {
@@ -127,18 +127,11 @@ beforeEach(() => {
 });
 
 const renderTab = () =>
-  render(
-    <UserProvider
-      user={{ name: "Alex", role: "viewer", permissions: ["budget"] }}
-    >
-      <TooltipProvider>
-        <WhatIfTab
-          canDuplicateProfile
-          canCreatePlan
-          canManagePaycheck={false}
-        />
-      </TooltipProvider>
-    </UserProvider>,
+  renderWithApp(
+    <TooltipProvider>
+      <WhatIfTab canDuplicateProfile canCreatePlan canManagePaycheck={false} />
+    </TooltipProvider>,
+    { name: "Alex", role: "viewer", permissions: ["budget"] },
   );
 
 /** The salary input on a person's row in step 1. */

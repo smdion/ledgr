@@ -5,8 +5,9 @@
  * what refetches after a write.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import type { MutableRefObject } from "react";
+import { renderHookWithApp } from "../helpers/render-with-app";
 import {
   resetTrpcMock,
   mutationCalls,
@@ -20,10 +21,6 @@ const { toastSuccess } = vi.hoisted(() => ({ toastSuccess: vi.fn() }));
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../components/trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
 }));
 vi.mock("@/lib/hooks/use-toast", () => ({
   toast: {
@@ -135,7 +132,7 @@ async function settle() {
 describe("budget mutation hooks — invalidation sets", () => {
   for (const [name, hook, rows] of HOOKS) {
     it(`the ${name} hook returns exactly these mutations`, () => {
-      const { result } = renderHook(hook);
+      const { result } = renderHookWithApp(hook, { role: "admin" });
       expect(Object.keys(result.current).sort()).toEqual(
         rows.map(([key]) => key).sort(),
       );
@@ -143,7 +140,7 @@ describe("budget mutation hooks — invalidation sets", () => {
 
     for (const [key, path, invalidates] of rows) {
       it(`${name}.${key} calls ${path} and invalidates its set`, async () => {
-        const { result } = renderHook(hook);
+        const { result } = renderHookWithApp(hook, { role: "admin" });
         const mutation = (result.current as Record<string, unknown>)[key] as {
           mutate: (input: never) => void;
         };
@@ -163,7 +160,9 @@ describe("budget mutation hooks — invalidation sets", () => {
 describe("budget sync toasts", () => {
   it("a pull names the active budget service", async () => {
     setQuery("sync.getActiveBudgetApi", "ynab");
-    const { result } = renderHook(() => useBudgetSyncMutations());
+    const { result } = renderHookWithApp(() => useBudgetSyncMutations(), {
+      role: "admin",
+    });
     await act(async () => {
       result.current.syncFromApi.mutate({});
       await settle();
@@ -172,7 +171,9 @@ describe("budget sync toasts", () => {
   });
 
   it("a push to Actual says it lands as a goal template", async () => {
-    const { result } = renderHook(() => useBudgetSyncMutations());
+    const { result } = renderHookWithApp(() => useBudgetSyncMutations(), {
+      role: "admin",
+    });
     await act(async () => {
       result.current.syncToApi.mutate({});
       await settle();
