@@ -343,7 +343,6 @@ Their figures are listed here once each moves into the registry.
 | Retirement      |                                         | Lifetime Stability                                                                           | budgetStability              |
 | Retirement      |                                         | Coast FIRE's Simulation target line                                                          | coastFireSimulatedTarget     |
 | Retirement      |                                         | The Coast FIRE Stop saving button                                                            | coastFireScenario            |
-| Retirement      |                                         | Strategy recommendation, assumption flags, glide path and contribution order                 | projectionHealth             |
 | Retirement      |                                         | Strategy comparison                                                                          | strategyComparison           |
 | Dashboard       |                                         | Retirement benchmarks                                                                        | retirementBenchmarks         |
 | Dashboard       |                                         | Retirement bridge                                                                            | retirementBridge             |

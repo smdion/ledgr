@@ -10,6 +10,7 @@ vi.mock("@/components/ui/help-tip", () => ({
 }));
 
 import { PlanHealthCard } from "@/components/retirement/plan-health";
+import { planHealthCallouts } from "@/lib/pure/retirement/plan-health-callouts";
 import { AccountDetailRow } from "@/app/(dashboard)/tax-buckets/tax-buckets-account-row";
 import type { AccountAnalysisEntry } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 
@@ -31,14 +32,19 @@ describe("list keys", () => {
     render(
       <PlanHealthCard
         projectionInput={{ selection: {} }}
-        planHealth={{
+        callouts={planHealthCallouts({
           // HSA after a taxable account and after another tax-advantaged one.
           accumulationOrder: ["401k", "brokerage", "hsa"],
           currentAge: 40,
           currentStockAllocationPercent: null,
           growthAboveShipped: null,
           growingPay: [],
-        }}
+          inflationRate: 0.03,
+          retirementHorizonYears: 30,
+          hasBudgetLink: false,
+          hasSocialSecurity: false,
+          runningStrategy: "guyton_klinger",
+        })}
       />,
     );
     expect(duplicateKeyWarnings(spy)).toEqual([]);

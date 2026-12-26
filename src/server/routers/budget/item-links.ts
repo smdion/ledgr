@@ -9,6 +9,7 @@ import * as schema from "@/lib/db/schema";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { listBudgetProfiles } from "@/server/data/budget-rows";
 import { listTrackedAccounts } from "@/server/data/account-names";
+import { listPersonalContributionAccounts } from "@/server/data/contribution-accounts";
 import { listAppSettings } from "@/server/data/settings";
 import { writtenRow } from "@/server/data/written-row";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
@@ -145,21 +146,15 @@ export const itemLinkProcedures = {
    *  pay funds it (IRA, brokerage); job-linked ones are already on the paycheck. */
   listContributionAccountsForLinking: protectedProcedure.query(
     async ({ ctx }) => {
-      const [contribs, people, perfAccounts] = await Promise.all([
-        ctx.db
-          .select()
-          .from(schema.contributionAccounts)
-          .where(eq(schema.contributionAccounts.isActive, true))
-          .orderBy(asc(schema.contributionAccounts.id)),
+      // Non-payroll = no job link — these come from take-home pay
+      const [filtered, people, perfAccounts] = await Promise.all([
+        listPersonalContributionAccounts(ctx.scope, ctx.scope.asOf),
         ctx.db.select().from(schema.people),
         listTrackedAccounts(ctx.scope),
       ]);
 
       const personMap = new Map(people.map((p) => [p.id, p.name]));
       const perfMap = new Map(perfAccounts.map((p) => [p.id, p]));
-
-      // Non-payroll = no job link — these come from take-home pay
-      const filtered = contribs.filter((c) => c.jobId === null);
 
       return filtered.map((c) => {
         const perf = c.performanceAccountId
