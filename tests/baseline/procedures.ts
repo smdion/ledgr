@@ -312,6 +312,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   },
   { path: "projection.readings.getPerformance" },
   { path: "projection.readings.getPortfolio" },
+  { path: "projection.readings.getTaxBuckets" },
   { path: "projection.readings.getTaxBucketsAtRetirement" },
   { path: "projection.readings.getStressTest" },
   { path: "projection.readings.getProjectionHealth" },

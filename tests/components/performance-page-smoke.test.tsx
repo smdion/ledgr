@@ -91,7 +91,6 @@ describe("Performance page", () => {
       "netWorth.invalidate",
       "performance.computeSummary.invalidate",
       "projection.readings.invalidate",
-      "taxBuckets.computeBreakdown.invalidate",
     ]);
   });
 

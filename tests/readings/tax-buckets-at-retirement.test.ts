@@ -1,6 +1,7 @@
 /**
  * The tax_buckets_at_retirement envelope carries the Tax Buckets "At Retirement" view's figures:
- * the page's own query, grouped (buildBuckets) and put in Today's $ as the page does. With no
+ * the view's projection (computeTaxBucketsAtRetirement), grouped by buildBuckets and put in
+ * Today's $ by viewDeflator. With no
  * transition, or no Projection, it says so with no figures.
  */
 import "../routers/setup-mocks";
@@ -36,7 +37,7 @@ afterAll(() => {
 });
 
 describe("tax_buckets_at_retirement meets the reading contract", () => {
-  it("serves the page's own query, grouped and in Today's $ as the page shows it", async () => {
+  it("serves the view's projection, grouped and in Today's $", async () => {
     const household = HOUSEHOLDS.find((h) => h.key === "el-h1")!;
     const { caller, cleanup } = await createTestCaller();
     try {
@@ -49,7 +50,7 @@ describe("tax_buckets_at_retirement meets the reading contract", () => {
         await caller.projection.readings.getTaxBucketsAtRetirement({
           selection,
         });
-      // The page's path: its query, buildBuckets, and its Today's $ toggle.
+      // The projection query, grouped by buildBuckets and deflated by viewDeflator.
       const page = asReceived(
         await caller.projection.computeTaxBucketsAtRetirement({ selection }),
       );

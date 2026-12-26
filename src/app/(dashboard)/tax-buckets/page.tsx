@@ -1,7 +1,7 @@
 /**
  * Tax Buckets page: current tax-bucket breakdown and early-access analysis.
- * Prefetches taxBuckets.computeBreakdown (no input); the "At Retirement"
- * projection depends on client-resolved profiles, so it isn't prefetched.
+ * Prefetches the "Now" reading (no input); the "At Retirement" reading
+ * depends on client-resolved profiles, so it isn't prefetched.
  */
 import { HydrationBoundary } from "@tanstack/react-query";
 import { prefetchForPage } from "@/server/trpc-server";
@@ -9,7 +9,9 @@ import { TaxBucketsContent } from "./tax-buckets-content";
 
 export default async function TaxBucketsPage() {
   const dehydratedState = await prefetchForPage(async (helpers) => {
-    await helpers.taxBuckets.computeBreakdown.prefetch().catch(() => undefined);
+    await helpers.projection.readings.getTaxBuckets
+      .prefetch()
+      .catch(() => undefined);
   });
 
   return (

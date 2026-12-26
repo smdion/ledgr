@@ -1,11 +1,9 @@
 /**
- * Tax Buckets' "At Retirement" reading: the view's hero figures and each bucket's, grouped as
- * the page groups them (buildBuckets), in today's dollars and in the transition year's own.
+ * Tax Buckets' "At Retirement" reading: the view's hero figures and each bucket's, grouped
+ * (groupedBuckets), in today's dollars and in the transition year's own. The page reads it.
  */
 import {
   AT_RETIREMENT_SAYS as SAYS,
-  BUCKET_KEYS,
-  BUCKET_META,
   type BucketKey,
 } from "@/lib/config/display-labels/tax-buckets";
 import { viewDeflator, type PlanPrices } from "@/lib/pure/simulation/dollars";
@@ -15,19 +13,12 @@ import {
   type PlanPerson,
   type PlanYear,
 } from "@/lib/utils/plan-year";
-import { buildBuckets } from "./accessible-buckets";
+import { groupedBuckets, type BucketAmounts } from "./accessible-buckets";
+import type { AccountAnalysisEntry } from "./tax-bucket-analysis";
 import type { computeTaxBucketProjection } from "./tax-bucket-projection";
 
 type Projection = ReturnType<typeof computeTaxBucketProjection>;
 
-/** One group's balance, the part accessible at retirement, the locked part, and the part with
- *  no single owner among the people that the split leaves out. */
-export type BucketAmounts = {
-  balance: number;
-  accessible: number;
-  locked: number;
-  excluded: number;
-};
 /** One group in today's dollars and in the transition year's own. */
 export type DollaredAmounts = { today: BucketAmounts; nominal: BucketAmounts };
 
@@ -35,27 +26,41 @@ export type TaxBucketsAtRetirementReading = {
   topic: "taxBucketsAtRetirement";
   when: null;
   sentence: string;
-  /** The page's notes: an account with no projected row, a stale Roth basis, and the "now"
-   *  view's notes on rows it leaves out. They can quote an account's name. */
+  /** The page's header line: the sentence, or the view's general line while it has no year. */
+  header: string;
+  /** The view's own notes: an account with no projected row, a stale Roth basis. They can
+   *  quote an account's name. */
   notes: string[];
+  /** The "now" view's notes on rows it leaves out; the chat sends them after `notes`. */
+  nowNotes: string[];
 } & (
   | {
       leads: "none";
-      verdict:
-        | { kind: "notSetUp"; why: ProjectionNotConfigured | null }
-        | { kind: "noTransition" };
+      verdict: { kind: "notSetUp"; why: ProjectionNotConfigured | null };
+    }
+  /** No transition left: the reading has no amounts. */
+  | {
+      leads: "none";
+      verdict: { kind: "noTransition" };
     }
   | {
       leads: "baseline";
       verdict: { kind: "projected" | "startsThisYear" };
       transition: PlanYear;
       household: DollaredAmounts;
-      /** The buckets the page shows (each holding an account), in its order. */
-      buckets: (DollaredAmounts & { key: BucketKey; label: string })[];
+      /** The buckets the page shows (each holding an account), in its order, with each
+       *  account's projected entry in the transition year's own dollars. */
+      buckets: (DollaredAmounts & {
+        key: BucketKey;
+        label: string;
+        entries: AccountAnalysisEntry[];
+      })[];
+      /** What the page's Dollars toggle deflates each account's entry by. */
+      prices: PlanPrices | null;
     }
 );
 
-/** The reading over the page's own "At Retirement" query and the "now" view's notes. */
+/** The reading over the "At Retirement" projection and the "now" view's notes. */
 export function taxBucketsAtRetirementReadingOf(input: {
   projection: Projection | null;
   prices: PlanPrices | null;
@@ -65,23 +70,26 @@ export function taxBucketsAtRetirementReadingOf(input: {
 }): TaxBucketsAtRetirementReading {
   const { projection } = input;
   const base = { topic: "taxBucketsAtRetirement", when: null } as const;
-  const none = `${SAYS.noTransition.message}. ${SAYS.noTransition.hint}`;
+  const none = {
+    sentence: `${SAYS.noTransition.message}. ${SAYS.noTransition.hint}`,
+    header: SAYS.noYear,
+    notes: [],
+    nowNotes: [...input.notes],
+  };
   if (!projection)
     return {
       ...base,
+      ...none,
       leads: "none",
       verdict: { kind: "notSetUp", why: input.notConfigured },
-      sentence: none,
-      notes: [...input.notes],
     };
   const year = projection.transitionYear;
   if (year === null)
     return {
       ...base,
+      ...none,
       leads: "none",
       verdict: { kind: "noTransition" },
-      sentence: none,
-      notes: [...input.notes],
     };
   const starts = projection.retirementStartsThisYear;
   // As the page's Dollars toggle: the last working year's closing balances, deflated; today's
@@ -96,35 +104,21 @@ export function taxBucketsAtRetirementReadingOf(input: {
     },
     nominal: a,
   });
-  const grouped = buildBuckets(projection.entries);
+  const grouped = groupedBuckets(projection.entries);
+  const sentence = starts ? SAYS.startsThisYear(year) : SAYS.projected(year);
   return {
     ...base,
     leads: "baseline",
     verdict: { kind: starts ? "startsThisYear" : "projected" },
-    sentence: starts ? SAYS.startsThisYear(year) : SAYS.projected(year),
+    sentence,
+    header: sentence,
     transition: planYear(year, input.people),
-    household: dollared({
-      balance: grouped.householdTotal,
-      accessible: grouped.householdAccessible,
-      locked: grouped.householdLocked,
-      excluded: grouped.householdExcluded,
-    }),
-    buckets: BUCKET_KEYS.flatMap((key) => {
-      const b = grouped.buckets.get(key);
-      if (!b || b.entries.length === 0) return [];
-      return [
-        {
-          key,
-          label: BUCKET_META[key].label,
-          ...dollared({
-            balance: b.balance,
-            accessible: b.accessibleNow,
-            locked: b.locked,
-            excluded: b.excluded,
-          }),
-        },
-      ];
-    }),
+    household: dollared(grouped.household),
+    buckets: grouped.buckets.map(({ amounts, ...bucket }) => ({
+      ...bucket,
+      ...dollared(amounts),
+    })),
+    prices: input.prices,
     notes: [
       ...(projection.unmatchedAccountNames.length > 0
         ? [SAYS.unmatched(projection.unmatchedAccountNames.join(", "))]
@@ -132,7 +126,7 @@ export function taxBucketsAtRetirementReadingOf(input: {
       ...(projection.staleBasisAccountNames.length > 0
         ? [SAYS.staleBasis(projection.staleBasisAccountNames.join(", "))]
         : []),
-      ...input.notes,
     ],
+    nowNotes: [...input.notes],
   };
 }

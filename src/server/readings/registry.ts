@@ -21,6 +21,7 @@ import { savingsRate } from "./entries/savings-rate";
 import { stressTest } from "./entries/stress-test";
 import { projectionHealth } from "./entries/projection-health";
 import { strategyComparison } from "./entries/strategy-comparison";
+import { taxBuckets } from "./entries/tax-buckets";
 import { taxBucketsAtRetirement } from "./entries/tax-buckets-at-retirement";
 import { withdrawal } from "./entries/withdrawal";
 import { year } from "./entries/year";
@@ -42,6 +43,7 @@ export const READINGS: readonly ReadingEntry[] = [
   assetMix,
   performance,
   portfolio,
+  taxBuckets,
   taxBucketsAtRetirement,
   stressTest,
   projectionHealth,
