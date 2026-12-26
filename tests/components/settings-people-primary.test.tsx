@@ -1,15 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 
 // Settings → People: a stored household with more than one person marked
 // primary gets a note naming the one Ledgr reads (the lowest id).
 
 let currentRole: "admin" | "viewer" = "admin";
-
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
-}));
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -57,7 +53,7 @@ describe("PeopleSettings primary note", () => {
       person(1, "Ann", false),
       person(2, "Ben", true),
     ]);
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: currentRole });
     expect(
       screen.getByText(manyPrimaryPeopleNote("Ben", ["Cal"], asAdmin)),
     ).toBeInTheDocument();
@@ -66,7 +62,7 @@ describe("PeopleSettings primary note", () => {
   it("two marked primary, a viewer: the note without the edit step", () => {
     currentRole = "viewer";
     setPeople([person(1, "Ann", true), person(2, "Ben", true)]);
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: currentRole });
     expect(
       screen.getByText(manyPrimaryPeopleNote("Ann", ["Ben"], asViewer)),
     ).toBeInTheDocument();
@@ -74,13 +70,13 @@ describe("PeopleSettings primary note", () => {
 
   it("one marked primary: no note", () => {
     setPeople([person(1, "Ann", true), person(2, "Ben", false)]);
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: currentRole });
     expect(screen.queryByText(/marked Primary User/)).toBeNull();
   });
 
   it("saving a person marked primary refreshes every page's data, not only the list", () => {
     setPeople([person(1, "Ann", true), person(2, "Ben", false)]);
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: currentRole });
     fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.submit(screen.getByRole("checkbox").closest("form")!);
@@ -98,7 +94,7 @@ describe("PeopleSettings primary note", () => {
 
   it("two marked: the one Ledgr doesn't use opens unchecked, says so, and an edit saves them unmarked", () => {
     setPeople([person(1, "Ann", true), person(2, "Ben", true)]);
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: currentRole });
     fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
     expect(screen.getByRole("checkbox")).not.toBeChecked();
     expect(screen.getByText(unusedPrimaryMarkHint("Ann"))).toBeInTheDocument();
@@ -116,7 +112,7 @@ describe("PeopleSettings primary note", () => {
 
   it("two marked: the one Ledgr uses opens checked, with no hint", () => {
     setPeople([person(1, "Ann", true), person(2, "Ben", true)]);
-    render(<PeopleSettings />);
+    renderWithApp(<PeopleSettings />, { role: currentRole });
     fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
     expect(screen.getByRole("checkbox")).toBeChecked();
     expect(screen.queryByText(unusedPrimaryMarkHint("Ann"))).toBeNull();
