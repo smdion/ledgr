@@ -8,14 +8,10 @@
 import "./setup-mocks";
 import { describe, afterAll } from "vitest";
 import Database from "better-sqlite3";
-import { drizzle } from "drizzle-orm/better-sqlite3";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
-import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import type * as pgSchema from "@/lib/db/schema-pg";
-import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { withAsyncTransactions } from "@/lib/db/sqlite-transactions";
+import { sqliteAppDb } from "../helpers/db-harness";
 import { createCallerFactory } from "@/server/trpc";
 import { appRouter } from "@/server/routers";
 import { freshInstallCases, runMigrator } from "./fresh-install-cases";
@@ -48,10 +44,7 @@ describe("fresh install (SQLite)", () => {
     fs.copyFileSync(migratedTemplate(), dbPath);
     const sqlite = new Database(dbPath);
     open.push(sqlite);
-    const plainDb = drizzle(sqlite, { schema: sqliteSchema });
-    const db = withAsyncTransactions(plainDb, sqlite);
-    // eslint-disable-next-line no-restricted-syntax -- the routers are typed for PostgreSQL; the SQLite db runs them (as in ./setup)
-    const rawDb = db as unknown as NodePgDatabase<typeof pgSchema>;
+    const { rawDb } = sqliteAppDb(sqlite);
     return {
       caller: (session) =>
         callerFactory({ db: rawDb, session, source: { kind: "household" } }),

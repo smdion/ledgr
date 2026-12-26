@@ -11,14 +11,13 @@
 // First: a per-process ENCRYPTION_KEY, before any module that imports
 // src/lib/crypto.ts (sync-connections tests encrypt API credentials).
 import "./test-encryption-key";
-import { withAsyncTransactions } from "@/lib/db/sqlite-transactions";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { eq } from "drizzle-orm";
 import { afterAll, vi } from "vitest";
 import type { Session } from "next-auth";
 import type { CreateRouterOptions } from "@trpc/server/unstable-core-do-not-import";
-import { openTestSqlite } from "../helpers/db-harness";
+import { createTestDb } from "../helpers/db-harness";
 import type { Permission } from "@/lib/config/permissions";
 import { releaseTopLevelTestDb, setTopLevelTestDb } from "./setup-mocks";
 import {
@@ -178,16 +177,7 @@ async function openTestCaller<TCaller>(
   }
   // A fresh in-memory copy of the migrated, seeded template (built once
   // per worker — see openTestSqlite).
-  const sqlite = openTestSqlite();
-
-  const plainDb = drizzle(sqlite, { schema: sqliteSchema });
-
-  // The same transactions a SQLite install runs: real commit and rollback.
-  const db = withAsyncTransactions(plainDb, sqlite);
-
-  // Cast to PG type (same pattern as production schema.ts)
-  // eslint-disable-next-line no-restricted-syntax -- Drizzle ORM requires this cast for SQLite-to-PG type compatibility in test harness
-  const rawDb = db as unknown as DbType;
+  const { db, rawDb, sqlite, cleanup: closeDb } = await createTestDb();
 
   // Create tRPC caller
   const caller = callerFactory({
@@ -203,11 +193,7 @@ async function openTestCaller<TCaller>(
     releaseClock();
     // Audit writes stop with this db; a later caller's db stays current.
     releaseTopLevelTestDb(db);
-    try {
-      sqlite.close();
-    } catch {
-      // Already closed
-    }
+    closeDb();
   };
 
   return { caller, db, rawDb, sqlite, cleanup };
