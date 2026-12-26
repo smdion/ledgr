@@ -8,6 +8,7 @@ import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/utils/format";
 import { AddToggle } from "@/components/ui/add-toggle";
 import { DeleteRowButton } from "@/components/ui/delete-row-button";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useCardEdits } from "./use-card-edits";
 
 /** The card's form, edit row and saves. The page calls it, so they outlast a reload of its
@@ -17,6 +18,8 @@ export function useHomeImprovementEdits(
   invalidateAll: () => void,
 ) {
   const edits = useCardEdits({ year: thisYear, desc: "", cost: "" });
+  // Every save here is admin-only.
+  const canEdit = isAdmin(useUser());
   const add = trpc.assets.addHomeImprovement.useMutation({
     onSuccess: () => {
       invalidateAll();
@@ -33,7 +36,7 @@ export function useHomeImprovementEdits(
       edits.setEditing(null);
     },
   });
-  return { ...edits, add, remove, update };
+  return { ...edits, canEdit, add, remove, update };
 }
 
 type HomeImprovement =
@@ -45,7 +48,7 @@ export function HomeImprovementsCard({
   hiTotal,
   edits,
 }: EditsProps & { homeImprovements: HomeImprovement[]; hiTotal: number }) {
-  const { adding, setAdding } = edits;
+  const { adding, setAdding, canEdit } = edits;
 
   // Group home improvements by year
   const hiByYear = new Map<number, HomeImprovement[]>();
@@ -66,7 +69,9 @@ export function HomeImprovementsCard({
           </span>
         </>
       }
-      headerRight={<AddToggle adding={adding} setAdding={setAdding} />}
+      headerRight={
+        canEdit && <AddToggle adding={adding} setAdding={setAdding} />
+      }
     >
       {adding && <AddHomeImprovementForm edits={edits} />}
 
@@ -144,7 +149,19 @@ function HomeImprovementRow({
   hi,
   edits,
 }: EditsProps & { hi: HomeImprovement }) {
-  const { editing, setEditing, drafts, setDraft, remove, update } = edits;
+  const { editing, setEditing, drafts, setDraft, remove, update, canEdit } =
+    edits;
+  const summary = (
+    <>
+      <div className="min-w-0 flex-1">
+        <span className="text-muted">{hi.description}</span>
+        {hi.note && (
+          <p className="text-caption text-faint truncate">{hi.note}</p>
+        )}
+      </div>
+      <span className="font-medium">{formatCurrency(hi.cost)}</span>
+    </>
+  );
   return editing === hi.id ? (
     <div className="border-subtle flex items-center gap-2 border-b bg-blue-50/30 py-1 pl-3">
       <input
@@ -185,26 +202,28 @@ function HomeImprovementRow({
     </div>
   ) : (
     <div className="group border-subtle flex items-center gap-1 border-b py-1 pl-3">
-      <div
-        className="flex min-w-0 flex-1 cursor-pointer items-center justify-between"
-        {...asButton(() => {
-          setEditing(hi.id);
-          setDraft("desc", hi.description);
-          setDraft("cost", String(hi.cost));
-        })}
-      >
-        <div className="min-w-0 flex-1">
-          <span className="text-muted">{hi.description}</span>
-          {hi.note && (
-            <p className="text-caption text-faint truncate">{hi.note}</p>
-          )}
+      {canEdit ? (
+        <div
+          className="flex min-w-0 flex-1 cursor-pointer items-center justify-between"
+          {...asButton(() => {
+            setEditing(hi.id);
+            setDraft("desc", hi.description);
+            setDraft("cost", String(hi.cost));
+          })}
+        >
+          {summary}
         </div>
-        <span className="font-medium">{formatCurrency(hi.cost)}</span>
-      </div>
-      <DeleteRowButton
-        label={`Delete ${hi.description}`}
-        onDelete={() => remove.mutate({ id: hi.id })}
-      />
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center justify-between">
+          {summary}
+        </div>
+      )}
+      {canEdit && (
+        <DeleteRowButton
+          label={`Delete ${hi.description}`}
+          onDelete={() => remove.mutate({ id: hi.id })}
+        />
+      )}
     </div>
   );
 }

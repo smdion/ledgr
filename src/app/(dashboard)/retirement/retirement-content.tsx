@@ -21,6 +21,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { NoRetirementData } from "@/components/retirement/no-retirement-data";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
@@ -121,8 +122,7 @@ function showsProfileBand(pageTab: FocusStateValue<"retirementTab">) {
 }
 
 export function RetirementContent() {
-  const user = useUser();
-  const admin = isAdmin(user);
+  const admin = isAdmin(useUser());
   const utils = trpc.useUtils();
   // Links to Projection Health or a projection year open their tab.
   const [pageTab, setPageTab] = useFocusedState("retirementTab", "projection");
@@ -174,8 +174,10 @@ export function RetirementContent() {
   // A disabled query reports isLoading false: waiting to run is loading too.
   const isLoading =
     projectionQuery.isLoading || (!queryEnabled && !projectionQuery.data);
-  const [comparisonExpanded, setComparisonExpanded] =
-    usePersistedSetting<boolean>(SK_RETIREMENT_COMPARISON_EXPANDED, false);
+  const [comparisonExpanded, setComparisonExpanded] = useViewChoice<boolean>(
+    SK_RETIREMENT_COMPARISON_EXPANDED,
+    false,
+  );
   const { data: comparisonData, isLoading: comparisonLoading } =
     trpc.projection.computeStrategyComparison.useQuery(baseInput, {
       enabled:
@@ -212,7 +214,6 @@ export function RetirementContent() {
   }
 
   const { settings, people: peopleLookup, perPersonSettings } = data;
-  // Resolve active budget column label for subtitle
   const accProfileSummary = data.budgetProfileSummaries.find(
     (p: { id: number; isActive: boolean }) =>
       data.accumulationBudgetProfileId

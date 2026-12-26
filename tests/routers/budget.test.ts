@@ -4,7 +4,7 @@
  * Covers: computeProfileTotals, createProfile, renameProfile, deleteProfile,
  * setActiveProfile, createItem, deleteItem, updateItemAmount,
  * updateItemEssential, moveItem, addColumn, removeColumn, renameColumn,
- * updateColumnMonths, linkToApi, unlinkFromApi, setSyncDirection,
+ * setActiveColumn, updateColumnMonths, linkToApi, unlinkFromApi, setSyncDirection,
  * computeActiveSummary.
  */
 import "./setup-mocks";
@@ -12,6 +12,8 @@ import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq, asc } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { budgetRouter } from "@/server/routers/budget";
+import { settingsRouter } from "@/server/routers/settings";
+import { getActiveBudgetColumn } from "@/server/data/column-settings";
 import {
   createTestCallerFor,
   seedStandardDataset,
@@ -2257,6 +2259,87 @@ describe("budget router — auth", () => {
       expect(result.profile).toBeNull();
     } finally {
       cleanup();
+    }
+  });
+});
+
+describe("budget.setActiveColumn", () => {
+  const createSettingsCaller = createTestCallerFor({
+    settings: settingsRouter,
+  });
+  type Harness = Awaited<ReturnType<typeof createTestCaller>>;
+
+  /** The active budget, given three columns. */
+  async function seedThreeColumns(db: Harness["db"]) {
+    const id = await seedBudgetProfile(db, "Household");
+    db.update(sqliteSchema.budgetProfiles)
+      .set({ columnLabels: ["Lean", "Usual", "Full"] })
+      .where(eq(sqliteSchema.budgetProfiles.id, id))
+      .run();
+  }
+
+  /** The stored value itself, as the generic write stored it: a number. */
+  const storedValue = (db: Harness["db"]) =>
+    db
+      .select()
+      .from(sqliteSchema.appSettings)
+      .where(eq(sqliteSchema.appSettings.key, "budget_active_column"))
+      .get()?.value;
+
+  it("saves the column for a viewer with only Budget access, and the server reads it", async () => {
+    const ctx = await createTestCaller(
+      createViewerSessionWithPermissions(["budget"]),
+    );
+    try {
+      await seedThreeColumns(ctx.db);
+      expect(await ctx.caller.budget.setActiveColumn({ column: 2 })).toEqual({
+        ok: true,
+      });
+      expect(await getActiveBudgetColumn(ctx.rawDb)).toBe(2);
+      expect(storedValue(ctx.db)).toBe(2);
+      await ctx.caller.budget.setActiveColumn({ column: 0 });
+      expect(await getActiveBudgetColumn(ctx.rawDb)).toBe(0);
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
+  it("refuses a viewer without Budget access, and a negative column", async () => {
+    const other = await createTestCaller(
+      createViewerSessionWithPermissions(["brokerage"]),
+    );
+    const own = await createTestCaller(
+      createViewerSessionWithPermissions(["budget"]),
+    );
+    try {
+      await seedThreeColumns(other.db);
+      await seedThreeColumns(own.db);
+      await expect(
+        other.caller.budget.setActiveColumn({ column: 1 }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(
+        own.caller.budget.setActiveColumn({ column: -1 }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      expect(storedValue(other.db)).toBeUndefined();
+      expect(storedValue(own.db)).toBeUndefined();
+    } finally {
+      other.cleanup();
+      own.cleanup();
+    }
+  });
+
+  it("is the one save: the generic setting write refuses the key, even for an admin", async () => {
+    const ctx = await createSettingsCaller();
+    try {
+      await expect(
+        ctx.caller.settings.appSettings.upsert({
+          key: "budget_active_column",
+          value: 1,
+        }),
+      ).rejects.toThrow(/on Budget/);
+      expect(storedValue(ctx.db)).toBeUndefined();
+    } finally {
+      ctx.cleanup();
     }
   });
 });

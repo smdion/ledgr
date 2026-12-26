@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**443 procedures across 33 routers.**
+**444 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -61,6 +61,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `budget.renameProfile`                      | mutation | `budgetProcedure`    | `budget/profiles.ts`     | Rename a budget profile.                                                                                                                                                                                                                                               |
 | `budget.reorderCategory`                    | mutation | `budgetProcedure`    | `budget/items.ts`        | Swap a category's whole block of items with an adjacent category's block. No-ops at the first/last category boundary.                                                                                                                                                  |
 | `budget.reorderItem`                        | mutation | `budgetProcedure`    | `budget/items.ts`        | Swap an item with its neighbour in the same category; no-op at the category's edge (moving across categories is moveItem's job).                                                                                                                                       |
+| `budget.setActiveColumn`                    | mutation | `budgetProcedure`    | `budget/columns.ts`      | Save the active column: the active profile's column every page shows today's budget at.                                                                                                                                                                                |
 | `budget.setActiveProfile`                   | mutation | `budgetProcedure`    | `budget/profiles.ts`     | Make a profile the only active one, in one transaction: zero active profiles would read as "no profile" to every getActiveBudgetProfile caller.                                                                                                                        |
 | `budget.setMortgageItem`                    | mutation | `budgetProcedure`    | `budget/item-links.ts`   | Mark which line of a budget pays a loan (null clears it). A line pays one loan and a loan has one line per profile: the projection drops it after payoff.                                                                                                              |
 | `budget.setSyncDirection`                   | mutation | `budgetProcedure`    | `budget/api-links.ts`    | Change sync direction on a linked budget item.                                                                                                                                                                                                                         |

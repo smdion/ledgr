@@ -5,8 +5,8 @@ import { MethodologyTableHead } from "./methodology-table";
 import {
   CLASS_FORECAST_SOURCE,
   CLASS_FORECASTS,
-  type ForecastClass,
 } from "@/lib/config/class-forecasts";
+import { PUBLISHED_RANGES } from "@/lib/config/published-ranges";
 import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/simulation-method-figures";
 import {
   SIMULATION_STATISTICS,
@@ -17,6 +17,7 @@ import {
   formatPercent,
   formatPoints,
   formatTrimmedPercent,
+  roundedPercentPoints,
 } from "@/lib/utils/percent";
 import {
   FinancialMathTable,
@@ -25,14 +26,12 @@ import {
   SuccessRateTable,
 } from "./validation-tables";
 
-/** A class, the range published for it (return / volatility) and who published it. */
-const PUBLISHED_RANGES: readonly [ForecastClass, string, string][] = [
-  ["US Equities", "4–12% / 12–20% vol", "Damodaran (1928–2025), Vanguard VCMM"],
-  ["International Equities", "4–9% / 14–22% vol", "MSCI EAFE, Morningstar"],
-  ["US Bonds", "2–6% / 3–8% vol", "Bloomberg US Agg"],
-  ["TIPS", "1–4% / 2–6% vol", "Barclays TIPS Index"],
-  ["Cash", "0.5–4% / 0.5–2% vol", "3-month T-bill"],
-];
+type Span = { min: number; max: number };
+const percentRange = ({ min, max }: Span) =>
+  `${roundedPercentPoints(min, 2)}–${roundedPercentPoints(max, 2)}%`;
+/** A class's published ranges as the table writes them: "4–12% / 12–20% vol". */
+const rangesText = (range: Record<"return" | "volatility", Span>) =>
+  `${percentRange(range.return)} / ${percentRange(range.volatility)} vol`;
 
 const { spread, convergence } = SIMULATION_STATISTICS;
 const sensitivityRates = successRateCases("sensitivityRate");
@@ -182,15 +181,15 @@ export function ValidationContent() {
               ]}
             />
             <tbody className="divide-y">
-              {PUBLISHED_RANGES.map(([name, range, sources]) => (
+              {PUBLISHED_RANGES.map(({ assetClass: name, ...range }) => (
                 <tr key={name}>
                   <td className="py-1.5 pr-3">{name}</td>
-                  <td className="pr-3">{range}</td>
+                  <td className="pr-3">{rangesText(range)}</td>
                   <td className="pr-3">
                     {formatPercent(CLASS_FORECASTS[name].compounded, 1)} /{" "}
                     {formatPercent(CLASS_FORECASTS[name].volatility, 1)} vol
                   </td>
-                  <td>{sources}</td>
+                  <td>{range.sources}</td>
                 </tr>
               ))}
             </tbody>

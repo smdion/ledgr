@@ -58,8 +58,17 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
 }));
 
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
+
 describe("DashboardPage", () => {
   beforeEach(() => {
+    user.current = { name: "Alex", role: "admin", permissions: [] };
     resetTrpcMock();
     setQuery("settings.getOnboardingStatus", { complete: true });
   });
@@ -88,5 +97,27 @@ describe("DashboardPage", () => {
       }));
     render(<DashboardPage />);
     expect(screen.queryByTestId("onboarding-wizard")).toBeNull();
+  });
+
+  it("shows an admin the wizard while setup is incomplete", async () => {
+    setQuery("settings.getOnboardingStatus", { complete: false });
+    const { DashboardContent } =
+      await import("@/app/(dashboard)/dashboard-content");
+    render(<DashboardContent />);
+    expect(screen.getByTestId("onboarding-wizard")).toBeInTheDocument();
+    expect(screen.queryByText(/can finish setting up/)).toBeNull();
+  });
+
+  it("shows a viewer no wizard while setup is incomplete, and says who can finish it", async () => {
+    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    setQuery("settings.getOnboardingStatus", { complete: false });
+    const { DashboardContent } =
+      await import("@/app/(dashboard)/dashboard-content");
+    render(<DashboardContent />);
+    expect(screen.getByTestId("page-header")).toBeInTheDocument();
+    expect(screen.queryByTestId("onboarding-wizard")).toBeNull();
+    expect(
+      screen.getByText("An admin can finish setting up Ledgr."),
+    ).toBeInTheDocument();
   });
 });

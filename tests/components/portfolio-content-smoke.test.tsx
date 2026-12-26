@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent } from "@testing-library/react";
 import { renderWithApp } from "../helpers/render-with-app";
+import type { Permission } from "@/lib/config/permissions";
 import {
   holdMutation,
   mutationCalls,
@@ -151,6 +152,7 @@ vi.mock("@/lib/trpc", async () => ({
 
 describe("PortfolioContent smoke", () => {
   beforeEach(() => {
+    localStorage.clear();
     resetTrpcMock();
     setQuery("netWorth.computeSummary", mockSummary);
     setQuery("netWorth.listSnapshotTotals", mockSnapshotTotals);
@@ -226,4 +228,36 @@ describe("PortfolioContent smoke", () => {
       mutationCalls("netWorth.portfolioSnapshots.create"),
     ).not.toHaveLength(0);
   });
+
+  const syncCases: [Permission[], boolean][] = [
+    [["portfolio"], false],
+    [["portfolio", "sync"], true],
+  ];
+  it.each(syncCases)(
+    "offers a push to the budget app only with Sync (%j)",
+    async (permissions, offered) => {
+      setQuery("sync.getSyncStatus", {
+        service: "actual",
+        credentials: "ok",
+        lastSynced: null,
+      });
+      localStorage.setItem(
+        "pf-snapshot-unsynced",
+        JSON.stringify({
+          snapshotId: 42,
+          snapshotDate: "2026-04-01",
+          count: 1,
+          editedAt: 1,
+        }),
+      );
+      const { PortfolioContent } =
+        await import("@/app/(dashboard)/portfolio/portfolio-content");
+      renderWithApp(<PortfolioContent />, { role: "viewer", permissions });
+      fireEvent.click(screen.getByRole("button", { name: "Snapshot History" }));
+      expect(screen.queryAllByText(/^Sync to /).length > 0).toBe(offered);
+      expect(screen.queryAllByText("Resync").length > 0).toBe(offered);
+      // The note that the edit isn't in the budget app yet stays either way.
+      expect(screen.getByText(/been pushed to/)).toBeInTheDocument();
+    },
+  );
 });

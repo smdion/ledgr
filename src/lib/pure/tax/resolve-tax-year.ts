@@ -156,8 +156,8 @@ function statusWithholding(
 
 /**
  * Each stored tax year before the plan's newest that a year from `asOfYear` on reads, oldest
- * first, resolved as the newest is. A year with a table missing is left out: its years read the
- * kept year before them, else the oldest kept, else the newest (`yearTaxRates`).
+ * first, resolved as the newest is. A year missing a table is kept and reads it from the newest
+ * complete year at or before it, else the oldest (`sectionYears`).
  */
 function earlierTaxYears(
   rows: TaxParamsRowSets,

@@ -7,6 +7,10 @@ import { RETURNS_PICK_LABELS } from "@/lib/config/display-labels/growth-picks";
 // is centred on while it doesn't take that pick (returnsOf); a row of named figures follows.
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
+}));
 
 const inputs = (returns: {
   source: "history" | "forecast";

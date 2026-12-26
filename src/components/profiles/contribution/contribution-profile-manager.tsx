@@ -90,7 +90,6 @@ export function ContributionProfileManager({
       <ProfileManagerTabs
         viewMode={viewMode}
         setViewMode={setViewMode}
-        canEdit={canEdit}
         setAddingAccount={setAddingAccount}
       />
 
