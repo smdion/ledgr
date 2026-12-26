@@ -2,10 +2,8 @@
 
 import { COST_KINDS } from "@/lib/config/performance-help";
 import React from "react";
-import { Lock, LockOpen } from "lucide-react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { PERFORMANCE_TABLE_TIPS } from "@/lib/config/display-labels/performance-tips";
-import { EDIT_LOCK_WORDS } from "@/lib/config/display-labels/edit-lock";
 import { YearRow } from "./year-row";
 import type {
   AnnualRow,
@@ -39,8 +37,6 @@ type PerformanceTableProps = {
   onSaveEdit: () => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
   canEdit?: boolean;
-  locked?: boolean;
-  onToggleLock?: () => void;
   showBasis: boolean;
   showUnrealized: boolean;
   onlyBasis: boolean;
@@ -62,8 +58,6 @@ export function PerformanceTable({
   onKeyDown,
   canEdit,
   onOpenNotes,
-  locked,
-  onToggleLock,
   showBasis,
   showUnrealized,
   onlyBasis,
@@ -139,27 +133,12 @@ export function PerformanceTable({
               </th>
             )}
             <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
-              <span className="inline-flex items-center justify-end gap-1">
-                {!onlyBasis && (
-                  <>
-                    Return
-                    <HelpTip text={PERFORMANCE_TABLE_TIPS.return} />
-                  </>
-                )}
-                {onToggleLock && (
-                  <button
-                    onClick={onToggleLock}
-                    className="text-faint hover:text-primary ml-1 transition-colors"
-                    title={EDIT_LOCK_WORDS.own[locked ? "unlock" : "lock"]}
-                  >
-                    {locked ? (
-                      <Lock className="h-3.5 w-3.5" />
-                    ) : (
-                      <LockOpen className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                )}
-              </span>
+              {!onlyBasis && (
+                <>
+                  Return
+                  <HelpTip text={PERFORMANCE_TABLE_TIPS.return} />
+                </>
+              )}
             </th>
           </tr>
         </thead>
