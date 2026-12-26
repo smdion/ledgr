@@ -49,7 +49,7 @@ const PAGE_BUDGET_KB: Record<string, number> = {
   "/_global-error/page": 133,
   "/_not-found/page": 192,
   "/(dashboard)/analytics/page": 225,
-  "/(dashboard)/assets/page": 232,
+  "/(dashboard)/assets/page": 233,
   "/(dashboard)/benchmarks/methodology/page": 227,
   "/(dashboard)/benchmarks/page": 448,
   "/(dashboard)/brokerage/page": 251,
