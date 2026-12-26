@@ -904,8 +904,8 @@
         "computes": "Unspent RMD money and Social Security past the need reinvested",
         "authority": "Ledgr's own rule (a household setting for RMD money; Social Security's is always reinvested)",
         "status": "Ledgr's own rule",
-        "tests": "11 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "Each owner's share lands in their own Retirement brokerage part: the RMD's by each owner's RMD draw, Social Security's by each person's benefit. With no such part, a joint part takes it, then the other parts by balance. The RMD's part is found against the tax as first priced, before a conversion year's re-price. It is reinvested before the conversion, so it can pay that conversion's tax. An on-top IRMAA charge read from the year's own tax year (plan years 0 and 1) is known only later: it is taken back from that reinvested money first, as much as the conversion's tax left of it (that tax counted against it first), then from Social Security's part"
+        "tests": "12 test cases worked out by hand pass. 1 more is known to fail today.",
+        "gaps": "Each owner's share lands in their own Retirement brokerage part: the RMD's by each owner's RMD draw, Social Security's by each person's benefit. With no such part, a joint part takes it, then the other parts by balance. An ownerless IRA's RMD is the primary person's. The take-back takes each owner's share from their own parts, then a joint part, then the rest by balance. The RMD's part is found against the tax as first priced, before a conversion year's re-price. It is reinvested before the conversion, so it can pay that conversion's tax. An on-top IRMAA charge read from the year's own tax year (plan years 0 and 1) is known only later: it is taken back from that reinvested money first, as much as the conversion's tax left of it (that tax counted against it first), then from Social Security's part. Gap: that tax counts against the credit whoever's part paid it. So when one spouse's part paid it and the credit landed in the other's, the take-back can read the other's credit as used. Household totals are the same; only whose part is wrong"
       },
       {
         "id": "RET-07",
@@ -949,8 +949,8 @@
         "computes": "Conversion tax, with the benefits it makes taxable, and the year's tax re-priced after it",
         "authority": "IRC §§ 408A(d)(3), 1, 86; Pub 915 (2025) Worksheet 1",
         "status": "Verified",
-        "tests": "10 test cases worked out by hand pass.",
-        "gaps": "Disclosed: the draw's Social Security tax is the benefits' tax before the conversion; the tax on the benefits the conversion makes taxable is in the conversion's tax. The conversion's tax is all it adds: its income's tax, the draw's gains re-priced on top of it, NIIT, and the tax on the gains its own Retirement brokerage sale realizes. That sale pays its own tax, so it is the least sale that does: passes from below settle on it. Past 2,000 passes, which only a sold dollar adding more than about 99 cents of tax reaches, a search takes over. Where paying is not monotone in the sale (benefits phasing in at a large tax multiplier, with a high gain share), the search can settle on a larger sale than the least one. Which sale it settles on there also depends on where the passes hand over, and passes that start from a smaller conversion's sale hand over at a higher sale. The tax is then overstated, on the cash-safe side. Elsewhere the 50% effective-rate cap keeps the tax rising slower than the sale, so the search always ends. Saves and reads hold the multiplier to 3 at most (TAX-25). The sale's gains count in provisional income (Pub 915 line 3): the benefits they make taxable are in the conversion's tax and the row's taxable Social Security. They are in the year's recorded income, whole in a part year 0, as the conversion is"
+        "tests": "16 test cases worked out by hand pass.",
+        "gaps": "The tax sale is its owners': each owner pays by their share of the conversion, read from their Retirement Traditional balances before it. Each share sells from the owner's own Retirement brokerage parts, then a joint part, then the other parts by balance. The sale's gain is priced on the parts that sell, as one sale: a part's loss nets against another's gain. So the gain can fall as the sale passes from the owner's part to a part at a loss. Disclosed: the draw's Social Security tax is the benefits' tax before the conversion; the tax on the benefits the conversion makes taxable is in the conversion's tax. The conversion's tax is all it adds: its income's tax, the draw's gains re-priced on top of it, NIIT, and the tax on the gains its own Retirement brokerage sale realizes. That sale pays its own tax, so it is the least sale that does: passes from below settle on it. Past 2,000 passes, which only a sold dollar adding more than about 99 cents of tax reaches, a search takes over. Where paying is not monotone in the sale (benefits phasing in at a large tax multiplier, with a high gain share), the search can settle on a larger sale than the least one. Which sale it settles on there also depends on where the passes hand over, and passes that start from a smaller conversion's sale hand over at a higher sale. The tax is then overstated, on the cash-safe side. Elsewhere the 50% effective-rate cap keeps the tax rising slower than the sale, so the search always ends. Saves and reads hold the multiplier to 3 at most (TAX-25). The sale's gains count in provisional income (Pub 915 line 3): the benefits they make taxable are in the conversion's tax and the row's taxable Social Security. They are in the year's recorded income, whole in a part year 0, as the conversion is"
       },
       {
         "id": "RET-12",
@@ -1345,8 +1345,8 @@
         "computes": "Brokerage cost basis through time",
         "authority": "Ledgr's own rule: average cost (IRC § 1012 sets basis; Treas. Reg. § 1.1012-1(e)(1) allows average basis only for fund and reinvested-dividend shares, and § 1.1012-1(c)(1) charges other unidentified sales to the earliest lot)",
         "status": "Ledgr's own rule",
-        "tests": "5 test cases worked out by hand pass.",
-        "gaps": "Basis starts from one typed number. Basis is cost on every track, so a loss leaves it above the balance and an emptied brokerage keeps none; the per-account rows and the Brokerage page show it as paid and a negative gain. Average cost: a sale's gain is its share of the accounts' whole gain, not a chosen lot's, and a loss is never taken as a loss (listed in the Retirement page's \"doesn't include\"). A retirement year's draw is one sale at the Retirement brokerages' group ratio, so one account's loss nets against another's gain. The draw is spread by balance, so the ledger takes the same basis from each account, within a cent per account: the sale rounds once, the ledger per account. Each basis-tracking type's basis falls by what its accounts sold. With two basis-tracking types, a year's draws from both are one sale at that ratio: its gain is taxed, and each type's slot takes its share by withdrawal. Other steps still reach only the first such type."
+        "tests": "7 test cases worked out by hand pass.",
+        "gaps": "Basis starts from one typed number. Basis is cost on every track, so a loss leaves it above the balance and an emptied brokerage keeps none; the per-account rows and the Brokerage page show it as paid and a negative gain. Average cost: a sale's gain is its share of the accounts' whole gain, not a chosen lot's, and a loss is never taken as a loss (listed in the Retirement page's \"doesn't include\"). A retirement year's draw is one sale at the Retirement brokerages' group ratio, so one account's loss nets against another's gain. The draw is spread by balance, so the ledger takes the same basis from each account, within a cent per account: the sale rounds once, the ledger per account. A Roth conversion's tax sale is priced on the parts that sell (RET-11), each at its own ratio, as one sale. Each basis-tracking type's basis falls by what its accounts sold. With two basis-tracking types, a year's draws from both are one sale at that ratio: its gain is taxed, and each type's slot takes its share by withdrawal. Other steps still reach only the first such type."
       },
       {
         "id": "ENG-21",
@@ -3460,7 +3460,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 602 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 608 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3469,7 +3469,7 @@
       "text": [
         "- 161 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 85 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 480 pass and 10 are known to fail today."
+        "- 85 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 483 pass and 10 are known to fail today."
       ]
     },
     {
