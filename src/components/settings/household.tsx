@@ -7,9 +7,13 @@ import { trpc } from "@/lib/trpc";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { SK_HOUSEHOLD_TIMEZONE } from "@/lib/constants/settings-keys";
 import { Card } from "@/components/ui/card";
+import { isAdmin, useUser } from "@/lib/context/user-context";
+
+const NOT_SET = "Not set (server default, usually UTC)";
 
 export function HouseholdSettings() {
   const router = useRouter();
+  const canEdit = isAdmin(useUser()); // the zone's save is admin-only
   const upsert = trpc.settings.appSettings.upsert.useMutation();
   const [timeZone, setTimeZone] = usePersistedSetting<string | null>(
     SK_HOUSEHOLD_TIMEZONE,
@@ -43,19 +47,25 @@ export function HouseholdSettings() {
               )}
             </div>
           </div>
-          <select
-            className="bg-surface-primary text-secondary rounded border px-2 py-1 text-sm"
-            value={timeZone ?? ""}
-            onChange={(e) => setTimeZone(e.target.value || null)}
-            aria-label="Household time zone"
-          >
-            <option value="">Not set (server default, usually UTC)</option>
-            {zones.map((z) => (
-              <option key={z} value={z}>
-                {z}
-              </option>
-            ))}
-          </select>
+          {canEdit ? (
+            <select
+              className="bg-surface-primary text-secondary rounded border px-2 py-1 text-sm"
+              value={timeZone ?? ""}
+              onChange={(e) => setTimeZone(e.target.value || null)}
+              aria-label="Household time zone"
+            >
+              <option value="">{NOT_SET}</option>
+              {zones.map((z) => (
+                <option key={z} value={z}>
+                  {z}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="text-secondary text-sm">
+              {timeZone ?? NOT_SET}
+            </span>
+          )}
         </div>
       </div>
     </Card>
