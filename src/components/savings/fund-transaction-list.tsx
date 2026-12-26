@@ -12,6 +12,7 @@ import {
   type PlannedTransaction,
 } from "@/lib/pure/savings/savings-projection";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 
 function txToForm(tx: PlannedTransaction): PlannedTxForm {
   return {
@@ -295,9 +296,8 @@ function TransactionRow({
               Recurring?
             </label>
             <div className="flex items-center gap-2">
-              <input
+              <Checkbox
                 id={`${id}-recurring`}
-                type="checkbox"
                 checked={editForm.isRecurring}
                 onChange={(e) =>
                   setEditForm({ ...editForm, isRecurring: e.target.checked })

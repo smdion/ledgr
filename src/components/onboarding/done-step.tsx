@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 /** The first-run wizard's Done step. */
 
 export function DoneStep({
@@ -19,11 +20,10 @@ export function DoneStep({
         Settings page.
       </p>
       <label className="text-secondary flex max-w-md items-start gap-2 text-left text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={taxDataSync}
           onChange={(e) => setTaxDataSync(e.target.checked)}
-          className="mt-1"
+          className="mt-0.5"
         />
         <span>
           Check weekly for new tax figures (IRS limits, brackets) between Ledgr

@@ -213,7 +213,7 @@
     "src/components/savings/fund-transaction-list.tsx": 440,
     "src/components/savings/savings-trajectory-table.tsx": 545,
     "src/components/savings/transactions/all-transactions-tab.tsx": 653,
-    "src/components/savings/transactions/editor.tsx": 375,
+    "src/components/savings/transactions/editor.tsx": 374,
     "src/components/savings/transactions/filters.tsx": 207,
     "src/components/savings/transactions/row.tsx": 582,
     "src/components/savings/use-goal-status.ts": 19,
@@ -799,7 +799,7 @@
     },
     "src/components/savings/fund-transaction-list.tsx": {
       "FundTransactionList": 170,
-      "TransactionRow": 243
+      "TransactionRow": 242
     },
     "src/components/savings/month-override-modal.tsx": {
       "MonthOverrideModal": 329

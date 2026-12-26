@@ -2,6 +2,7 @@ import { isRothIraContribution } from "@/lib/pure/contributions/roth-ira";
 import { RothRouteSelect } from "@/components/contributions/roth-route-select";
 import type { RothIraRoute } from "@/lib/config/enum-values";
 import { Toggle } from "@/components/ui/toggle";
+import { Checkbox } from "@/components/ui/checkbox";
 import { TextAction } from "@/components/ui/text-action";
 import { CONTRIBUTION_METHOD_LABELS } from "@/lib/config/display-labels";
 import type { InlineRowProps } from "./account-row-types";
@@ -14,8 +15,7 @@ export function InlineEnabledCell({
 }: InlineRowProps) {
   return (
     <td className="py-1.5 pl-4 align-top">
-      <input
-        type="checkbox"
+      <Checkbox
         checked={!isDisabled}
         disabled={!ad.liveIsActive}
         onChange={(e) =>
@@ -23,7 +23,7 @@ export function InlineEnabledCell({
             isActive: e.target.checked ? undefined : false,
           })
         }
-        className="border-strong mt-0.5 rounded disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-0.5 disabled:cursor-not-allowed"
         title={
           !ad.liveIsActive
             ? "This account isn't a funding target — this checkbox has no effect until it's restored"
