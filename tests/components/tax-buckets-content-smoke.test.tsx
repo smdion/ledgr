@@ -4,12 +4,11 @@
  * A dated temporary net: the split that replaces the file replaces this
  * test.
  *
- * `taxBuckets.computeBreakdown`'s answer is built the way the router builds
- * it, from the same pure functions (computeTaxBucketBreakdown,
- * computeTaxBucketAnalysis) over an invented snapshot: Ann (50) holds a
- * Traditional 401k and a Roth IRA, Bo a brokerage account. "At Retirement"
- * reads computeTaxBucketProjection over a real engine run of the same
- * household (projection-household.ts), as the server returns it.
+ * The "now" breakdown is built the way the server builds it, from the same
+ * pure functions (computeTaxBucketBreakdown, computeTaxBucketAnalysis) over
+ * an invented snapshot: Ann (50) holds a Traditional 401k and a Roth IRA, Bo
+ * a brokerage account. "At Retirement" reads computeTaxBucketProjection over
+ * a real engine run of the same household (projection-household.ts).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -116,7 +115,6 @@ function breakdownAnswer() {
     currentDate: new Date("2026-06-15"),
   });
   return {
-    portfolioByTaxType: breakdown.portfolioByTaxType,
     accounts,
     unknownTypeNotes: [],
     ownerNotes: [],
@@ -131,7 +129,7 @@ beforeEach(() => {
   resetTrpcMock();
   localStorage.clear();
   setNow(breakdownAnswer());
-  // The server's composition (routers/tax-buckets-at-retirement.test.ts).
+  // The server's composition (readings/tax-buckets-at-retirement.test.ts).
   setAtRetirement(projectedAnswer(), PRICES);
 });
 

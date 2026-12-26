@@ -466,7 +466,6 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "chat.getSettings" },
   { path: "chat.listModels" },
   { path: "demo.listProfiles" },
-  { path: "taxBuckets.computeBreakdown" },
 ];
 
 /** Queries the baseline doesn't call, and why. */
@@ -503,8 +502,6 @@ export const SKIPPED: Record<string, string> = {
     "new after the baseline was recorded (recording it would move every baseline file); routers/simplefin-readded.test.ts covers it",
   "retirement.projectionOverrides.listUnknownTypeNotes":
     "new after the baseline was recorded (recording it would move every baseline file); no household here saves an account type this version doesn't know, and routers/unknown-account-type.test.ts covers it",
-  "projection.computeTaxBucketsAtRetirement":
-    "taxBuckets.computeBreakdown and projection.computeProjection, both pinned, composed on the server; routers/tax-buckets-at-retirement.test.ts pins it equal to that composition for every household",
   "growthModel.get":
     "new after the baseline was recorded (recording it would move every baseline file); routers/growth-model-edit.test.ts covers it",
   "systemGlidePaths.list":

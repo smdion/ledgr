@@ -11,7 +11,7 @@ import {
 import { taxBucketBreakdown } from "@/server/services/tax/tax-bucket-breakdown";
 
 /** The view's two inputs for one profile selection: the "now" breakdown and the fixed-return
- *  run, as the reading and computeTaxBucketsAtRetirement both read them. */
+ *  run. */
 export function atRetirementInputs(
   ctx: Parameters<typeof computeProjection>[0]["ctx"],
   selection: ProfileSelection | undefined,

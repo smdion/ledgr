@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**445 procedures across 33 routers.**
+**443 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -313,7 +313,6 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `projection.computeStrategyAnalysis`             | query    | `protectedProcedure` | `projection/strategy.ts`                     | Analyze the active strategy — run what-if MC scenarios and return ranked recommendations.                                                                                                                                                                                              |
 | `projection.computeStrategyComparison`           | query    | `protectedProcedure` | `projection/strategy.ts`                     | Compare all withdrawal strategies side-by-side. Fetches DB data once, then runs calculateProjection() for each strategy varying only withdrawalStrategy + strategyParams.                                                                                                              |
 | `projection.computeStressTest`                   | query    | `protectedProcedure` | `projection/stress-test.ts`                  | Runs the plan as it is (the plan's own row) and once per stress row, each moving only the growth rates, and returns each run's summary.                                                                                                                                                |
-| `projection.computeTaxBucketsAtRetirement`       | query    | `protectedProcedure` | `projection/tax-buckets-at-retirement.ts`    | Tax Buckets' "At Retirement" entries, and the inflation and plan start Today's $ deflates by.                                                                                                                                                                                          |
 | `projection.computeTaxProjection`                | query    | `protectedProcedure` | `projection/tax-optimization.ts`             | Year-by-year tax projection through decumulation from one deterministic run: income sources, taxes, effective rate, balances, running lifetime tax and flags.                                                                                                                          |
 | `projection.computeWithdrawalBracketOptimizer`   | query    | `protectedProcedure` | `projection/withdrawal-bracket-optimizer.ts` | Finds the `rothBracketTarget` leaving the most after-tax value in today's dollars while still funding spending, against the requested profile's data. See `optimizeRothBracketTarget` for the scoring.                                                                                 |
 | `projection.computeWithdrawalStrategyComparison` | query    | `protectedProcedure` | `projection/tax-optimization.ts`             | Scores the household's projection on after-tax value once per withdrawal strategy; each strategy is one extra `decumulationOverride` from the first decumulation year.                                                                                                                 |
@@ -567,12 +566,11 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `taxBuckets`
 
-| Procedure                         | Kind     | Auth                   | Source           | Description                                                                                                                                                                                        |
-| --------------------------------- | -------- | ---------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `taxBuckets.batchUpdateRothBasis` | mutation | `performanceProcedure` | `tax-buckets.ts` | Update every (account, owner) Roth basis entry in one save; each entry targets its known current year (computeBreakdown's rothBasisMeta).                                                          |
-| `taxBuckets.computeBreakdown`     | query    | `protectedProcedure`   | `tax-buckets.ts` | Real current-state tax-bucket breakdown from the latest snapshot, with Rule of 55 / Roth-basis-driven penalty-free/tax-free flags per account.                                                     |
-| `taxBuckets.updateRothBasis`      | mutation | `performanceProcedure` | `tax-buckets.ts` | Save Roth basis for one (account, owner). Without `year`, targets the pair's current row (as computeBreakdown selects it); an explicit `year` may correct a finalized year (no unfinalize exists). |
-| `taxBuckets.updateSeparationDate` | mutation | `performanceProcedure` | `tax-buckets.ts` | Set the durable Rule of 55 source-of-truth date for a 401k/403b account.                                                                                                                           |
+| Procedure                         | Kind     | Auth                   | Source           | Description                                                                                                                                                                                               |
+| --------------------------------- | -------- | ---------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `taxBuckets.batchUpdateRothBasis` | mutation | `performanceProcedure` | `tax-buckets.ts` | Update every (account, owner) Roth basis entry in one save; each entry targets its known current year (the reading's `rothBasisMeta`).                                                                    |
+| `taxBuckets.updateRothBasis`      | mutation | `performanceProcedure` | `tax-buckets.ts` | Save Roth basis for one (account, owner). Without `year`, targets the pair's current row (as the Tax Buckets reading selects it); an explicit `year` may correct a finalized year (no unfinalize exists). |
+| `taxBuckets.updateSeparationDate` | mutation | `performanceProcedure` | `tax-buckets.ts` | Set the durable Rule of 55 source-of-truth date for a 401k/403b account.                                                                                                                                  |
 
 ## `tiingo`
 

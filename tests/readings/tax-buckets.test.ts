@@ -10,6 +10,7 @@ import type { Envelope } from "@/server/readings/envelope";
 import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import { taxBucketsReadingOf } from "@/lib/pure/accounts/tax-buckets/now-reading";
 import { formatCurrency } from "@/lib/utils/format";
+import { taxBucketBreakdown } from "@/server/services/tax/tax-bucket-breakdown";
 import { NOW_SAYS } from "@/lib/config/display-labels/tax-buckets";
 import { createTestCaller } from "../routers/setup-app";
 import { seedHousehold } from "../baseline/seed";
@@ -35,13 +36,15 @@ afterAll(() => {
 describe("tax_buckets meets the reading contract", () => {
   it("serves the latest snapshot's breakdown, grouped as the page groups it", async () => {
     const household = HOUSEHOLDS.find((h) => h.key === "el-h1")!;
-    const { caller, cleanup } = await createTestCaller();
+    const { caller, rawDb, cleanup } = await createTestCaller();
     try {
       await seedHousehold(caller, household);
       const reading = await caller.projection.readings.getTaxBuckets();
       if (reading.leads !== "recorded") throw new Error(reading.leads);
-      // The breakdown query, grouped by buildBuckets.
-      const now = await caller.taxBuckets.computeBreakdown();
+      // The "now" breakdown, grouped by buildBuckets (as a client reads it: JSON).
+      const now: Awaited<ReturnType<typeof taxBucketBreakdown>> = JSON.parse(
+        JSON.stringify(await taxBucketBreakdown(rawDb, new Date())),
+      );
       const grouped = buildBuckets(now.accounts);
       expect(reading.accounts).toEqual(now.accounts);
       expect(reading.household).toEqual({

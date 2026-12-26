@@ -14,9 +14,11 @@ import {
   seedSnapshot,
 } from "./setup";
 import { taxBucketsRouter } from "@/server/routers/tax-buckets";
+import { readingsRouter } from "@/server/routers/projection/readings";
 import { versionRouter } from "@/server/routers/version";
 
 const createTestCaller = createTestCallerFor({
+  projection: readingsRouter,
   taxBuckets: taxBucketsRouter,
   version: versionRouter,
 });
@@ -57,7 +59,7 @@ describe("a stored Roth basis below zero", () => {
 
       await caller.version.restore({ id: version.id });
 
-      const breakdown = await caller.taxBuckets.computeBreakdown();
+      const breakdown = await caller.projection.readings.getTaxBuckets();
       const entry = breakdown.accounts.find(
         (a) => a.performanceAccountId === acctId,
       )!;
