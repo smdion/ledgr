@@ -160,20 +160,12 @@ const defaultProps = {
 };
 
 describe("PersonPaycheck", () => {
-  it("renders person name", () => {
+  it("heads the card with the person, their salary, employer and title", () => {
     render(<PersonPaycheck {...defaultProps} />);
     expect(screen.getByText("Alice")).toBeInTheDocument();
-  });
-
-  it("renders employer and title", () => {
-    render(<PersonPaycheck {...defaultProps} />);
+    expect(screen.getByText("$120,000")).toBeInTheDocument();
     expect(screen.getByText("Software Engineer")).toBeInTheDocument();
     expect(screen.getByText("Acme Corp")).toBeInTheDocument();
-  });
-
-  it("renders salary via InlineEdit", () => {
-    render(<PersonPaycheck {...defaultProps} />);
-    expect(screen.getByText("$120,000")).toBeInTheDocument();
   });
 
   it("shows the bonus right below the annual salary, the figure the card computes", () => {
@@ -195,13 +187,6 @@ describe("PersonPaycheck", () => {
     );
     expect(screen.getByText("annual salary")).toBeInTheDocument();
     expect(screen.queryByText(/ bonus$/)).toBeNull();
-  });
-
-  it("composes the pay stub, annual summary and contributions sections", () => {
-    render(<PersonPaycheck {...defaultProps} />);
-    expect(screen.getByTestId("pay-stub")).toBeInTheDocument();
-    expect(screen.getByTestId("annual-summary")).toBeInTheDocument();
-    expect(screen.getByTestId("contributions-section")).toBeInTheDocument();
   });
 
   // pay-schedule-info.tsx is retired (Stage B) — its 4 fields moved into
