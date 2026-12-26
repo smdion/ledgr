@@ -32,6 +32,7 @@ export function taxBucketView({
 }: Awaited<ReturnType<typeof loadTaxBuckets>>) {
   return {
     accounts: analysis,
+    hasSnapshot: snapshotData !== null,
     // Left out of both views, each noted as the projection notes it.
     unknownTypeNotes: unknownTypeRows(snapshotData?.accounts ?? [], people).map(
       unknownTypeNote,

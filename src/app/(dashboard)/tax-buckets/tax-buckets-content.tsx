@@ -14,7 +14,7 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import { BulkRothBasisForm } from "./tax-buckets-bulk-basis";
 import { TaxBucketKpis } from "./tax-buckets-kpis";
 import { TaxBucketSummary, TaxBucketsHeader } from "./tax-buckets-sections";
-import { TaxBucketsRetirementNotes } from "./tax-buckets-sections";
+import { TaxBucketsRetirementNotes } from "./tax-buckets-retirement-notes";
 import { atRetirementSentence, viewGroups } from "./tax-buckets-groups";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { useTaxBucketsProjection } from "./use-tax-buckets-projection";
@@ -89,11 +89,7 @@ export function TaxBucketsContent() {
         setView={setView}
         view={view}
       />
-      <TaxBucketsRetirementNotes
-        atRetirement={atRetirement}
-        isLoading={atRetirementQuery.isLoading}
-        view={view}
-      />
+      <TaxBucketsRetirementNotes query={atRetirementQuery} view={view} />
       <StoredDataNotes notes={data.notes.unknownType} />
       <StoredDataNotes notes={data.notes.owner} />
       <StoredDataNotes notes={data.notes.basis} />

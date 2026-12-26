@@ -6,8 +6,8 @@ import type { FocusStateValue } from "@/lib/config/focus-topics";
 import type { RouterOutputs } from "@/lib/trpc";
 import type { BucketGroups } from "./tax-buckets-groups";
 
-/** "Now" with no portfolio snapshot: what is missing, and the page that takes it. */
-function NoSnapshot() {
+/** A view with no portfolio snapshot: what is missing, and the page that takes it. */
+export function NoSnapshot() {
   const link = "Portfolio page";
   const [before, after] = PORTFOLIO_SENTENCES.noSnapshot.split(link);
   return (

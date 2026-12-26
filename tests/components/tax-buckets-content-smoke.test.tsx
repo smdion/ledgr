@@ -26,10 +26,16 @@ import {
   NOW_SAYS,
 } from "@/lib/config/display-labels/tax-buckets";
 import { PORTFOLIO_SENTENCES } from "@/lib/config/display-labels/portfolio-balances";
+import { PROJECTION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import { formatCurrency } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
 import { annAndBo, engineDataFor } from "./projection-household";
-import { resetTrpcMock, setQuery, type MockOutput } from "./trpc-mock";
+import {
+  resetTrpcMock,
+  setQuery,
+  setQueryState,
+  type MockOutput,
+} from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -150,8 +156,9 @@ const setNow = (
 
 /** The "At Retirement" reading over a projection and its prices. */
 const setAtRetirement = (
-  projection: ReturnType<typeof projectedAnswer>,
+  projection: ReturnType<typeof projectedAnswer> | null,
   prices: { annualInflation: number | string; planStart: PlanStart },
+  more: Partial<Parameters<typeof taxBucketsAtRetirementReadingOf>[0]> = {},
 ) =>
   setQuery(
     "projection.readings.getTaxBucketsAtRetirement",
@@ -159,8 +166,10 @@ const setAtRetirement = (
       projection,
       prices: prices as PlanPrices,
       notConfigured: null,
+      hasSnapshot: true,
       people,
       notes: [],
+      ...more,
     }) as MockOutput<"projection.readings.getTaxBucketsAtRetirement">,
   );
 type PlanStart = { year: number; yearShareLeft: number };
@@ -305,6 +314,51 @@ describe("TaxBucketsContent smoke", () => {
     expect(screen.queryByText("Total across these buckets")).toBeNull();
     expect(document.body).not.toHaveTextContent(formatCurrency(0));
     expect(screen.queryByText("Ann 401k")).toBeNull();
+  });
+
+  const openAtRetirement = () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: "At Retirement" }));
+    expect(document.body).not.toHaveTextContent(formatCurrency(0));
+  };
+  const noYear = () =>
+    screen.queryByText(AT_RETIREMENT_SAYS.noTransition.message);
+
+  it("At Retirement shows the load error, not an empty state, when the query fails", () => {
+    setQuery("projection.readings.getTaxBucketsAtRetirement", undefined);
+    setQueryState("projection.readings.getTaxBucketsAtRetirement", {
+      error: new Error("boom"),
+    });
+    openAtRetirement();
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load");
+    expect(noYear()).toBeNull();
+  });
+
+  it("At Retirement gives the reason the projection isn't set up", () => {
+    setAtRetirement(null, PRICES, { notConfigured: "no_return_rate" });
+    openAtRetirement();
+    expect(document.body).toHaveTextContent(
+      PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate,
+    );
+    expect(noYear()).toBeNull();
+  });
+
+  it("At Retirement with nothing set up says there is no retirement data", () => {
+    setAtRetirement(null, PRICES);
+    openAtRetirement();
+    expect(document.body).toHaveTextContent("No retirement data available.");
+    expect(noYear()).toBeNull();
+  });
+
+  it("At Retirement with a plan but no snapshot shows the snapshot line and no card", () => {
+    setNow({ ...breakdownAnswer(), accounts: [] }, false);
+    setAtRetirement({ ...projectedAnswer(), entries: [] }, PRICES, {
+      hasSnapshot: false,
+    });
+    openAtRetirement();
+    expect(document.body).toHaveTextContent(PORTFOLIO_SENTENCES.noSnapshot);
+    expect(screen.queryByText("Total across these buckets")).toBeNull();
+    expect(noYear()).toBeNull();
   });
 
   it("At Retirement says so when retirement starts this year", () => {

@@ -1,20 +1,16 @@
 import type { FocusStateValue } from "@/lib/config/focus-topics";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import * as LABELS from "@/lib/config/display-labels/tax-buckets";
-import type { trpc, RouterOutputs } from "@/lib/trpc";
+import type { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HelpTip } from "@/components/ui/help-tip";
 import { DollarsPills } from "@/components/retirement-projection/projection-card/dollars-pills";
 import { AccountDetailRow } from "./tax-buckets-account-row";
 import type { BucketGroups } from "./tax-buckets-groups";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import type { Dispatch, SetStateAction } from "react";
-const SAYS = LABELS.AT_RETIREMENT_SAYS;
 
 export type TaxBucketSummaryProps = {
   groups: BucketGroups | null;
@@ -119,46 +115,6 @@ export function TaxBucketSummary({
             </Card>
           );
         })}
-    </>
-  );
-}
-
-type AtRetirement =
-  RouterOutputs["projection"]["readings"]["getTaxBucketsAtRetirement"];
-
-export type TaxBucketsRetirementNotesProps = {
-  atRetirement: AtRetirement | undefined;
-  isLoading: boolean;
-  view: FocusStateValue<"taxBucketsView">;
-};
-
-/** The At Retirement view's loading line, its failed state and its notes. */
-export function TaxBucketsRetirementNotes({
-  atRetirement,
-  isLoading,
-  view,
-}: TaxBucketsRetirementNotesProps) {
-  return (
-    <>
-      {view === "atRetirement" && isLoading && <Skeleton className="h-24" />}
-      {view === "atRetirement" &&
-        !isLoading &&
-        atRetirement?.leads !== "baseline" && (
-          <EmptyState
-            message={SAYS.noTransition.message}
-            hint={SAYS.noTransition.hint}
-          />
-        )}
-
-      {view === "atRetirement" &&
-        atRetirement?.leads === "baseline" &&
-        atRetirement.notes.length > 0 && (
-          <Callout tone="warn" className="[&_p+p]:mt-1">
-            {atRetirement.notes.map((note) => (
-              <p key={note}>{note}</p>
-            ))}
-          </Callout>
-        )}
     </>
   );
 }
