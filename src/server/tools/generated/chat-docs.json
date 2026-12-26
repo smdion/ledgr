@@ -13,7 +13,7 @@
         "computes": "This year's household federal tax, Social Security and Medicare",
         "authority": "Form 1040 and instructions (2025)",
         "status": "Verified",
-        "tests": "3 test cases worked out by hand pass.",
+        "tests": "4 test cases worked out by hand pass.",
         "gaps": "No credits. No MFS, disclosed as unsupported. A person with no job who pays into an HSA themselves gets no deduction"
       },
       {
@@ -85,7 +85,7 @@
         "computes": "Additional Medicare owed on combined wages over the filing-status threshold",
         "authority": "IRC § 3101(b)(2); Form 8959 instructions (2025)",
         "status": "Verified",
-        "tests": "8 test cases worked out by hand pass.",
+        "tests": "9 test cases worked out by hand pass.",
         "gaps": "The Projection's gap years (ENG-15) take what each paycheck withholds instead, past $200,000 per employer, with no true-up"
       },
       {
@@ -328,7 +328,7 @@
         "computes": "FICA wages: gross less § 125 deductions and capped HSA payroll money; 401(k) stays in",
         "authority": "IRC § 3121(a), (v)(1)(A); § 125",
         "status": "Verified",
-        "tests": "4 test cases worked out by hand pass.",
+        "tests": "5 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -346,7 +346,7 @@
         "computes": "Federal withholding per check, annualized percentage method",
         "authority": "Pub 15-T (2026, 2027) Worksheet 1A",
         "status": "Verified",
-        "tests": "6 test cases worked out by hand pass.",
+        "tests": "8 test cases worked out by hand pass.",
         "gaps": "No W-4 Step 3, 4(a), 4(b). The tables are the as-of year's unless a year is picked; an as-of year past every stored year reads the newest stored one, not grown. A year whose limits are stored before its Pub 15-T reads the newest complete year's withholding tables at or before it, else the oldest, not grown, with a note (TAX-24)"
       },
       {
@@ -382,7 +382,7 @@
         "computes": "Social Security withheld per check, to the wage base",
         "authority": "IRC §§ 3101(a), 3121(a)(1); SSA wage base notice (2026, 2027)",
         "status": "Verified",
-        "tests": "3 test cases worked out by hand pass.",
+        "tests": "5 test cases worked out by hand pass.",
         "gaps": "Past the wage base, the per-check figure averages the job's checks this year; the year schedule shows each check."
       },
       {
@@ -391,7 +391,7 @@
         "computes": "Medicare withheld per check",
         "authority": "IRC § 3101(b)(1)",
         "status": "Verified",
-        "tests": "1 test case worked out by hand passes.",
+        "tests": "2 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -409,7 +409,7 @@
         "computes": "Take-home per check",
         "authority": "Arithmetic on PAY-01 to PAY-12",
         "status": "Arithmetic",
-        "tests": "4 test cases worked out by hand pass.",
+        "tests": "5 test cases worked out by hand pass. 1 more is known to fail today.",
         "gaps": "none known"
       },
       {
@@ -436,7 +436,7 @@
         "computes": "Bonus Social Security and Medicare (Additional Medicare past the threshold), on the wage-base room regular pay leaves",
         "authority": "IRC § 3121(a)(1), § 3102(f); Pub 15 (2026)",
         "status": "Verified",
-        "tests": "6 test cases worked out by hand pass.",
+        "tests": "7 test cases worked out by hand pass.",
         "gaps": "The bonus panel's estimate differs from its schedule row past the wage base"
       },
       {
@@ -598,7 +598,7 @@
         "computes": "Base IRS limit for an account type and year; for the caps, 415(c), the payroll FICA cap and prior-year room, a limit row the year lacks (the base or the age's catch-up) leaves the limit absent, never $0",
         "authority": "IRC § 402(g); Notice 2024-80 (2025), Notice 2025-67 (2026), Notice 2026-66 (2027)",
         "status": "Verified",
-        "tests": "1 test case worked out by hand passes.",
+        "tests": "2 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -607,7 +607,7 @@
         "computes": "Ledgr's limits",
         "authority": "Notice 2026-66; Rev. Proc. 2026-24 (HSA, 2027); the 2025 and 2026 notices",
         "status": "Verified",
-        "tests": "2 test cases worked out by hand pass.",
+        "tests": "3 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -616,7 +616,7 @@
         "computes": "Catch-up at 50",
         "authority": "IRC § 414(v); Notice 2025-67, Notice 2026-66",
         "status": "Verified",
-        "tests": "5 test cases worked out by hand pass.",
+        "tests": "6 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -625,7 +625,7 @@
         "computes": "Catch-up at 60 to 63, in place of the regular one",
         "authority": "IRC § 414(v)(2)(E)",
         "status": "Verified",
-        "tests": "6 test cases worked out by hand pass.",
+        "tests": "7 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -670,7 +670,7 @@
         "computes": "HSA catch-up at 55, on each spouse's own rows",
         "authority": "IRC § 223(b)(3); Pub 969 (2025)",
         "status": "Verified",
-        "tests": "6 test cases worked out by hand pass.",
+        "tests": "7 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -688,7 +688,7 @@
         "computes": "IRA limit with catch-up, bounded by pay, with the spousal rule",
         "authority": "IRC § 219(b), (c), (f)(1); § 408A(c)(2); Pub 590-A (2025)",
         "status": "Verified",
-        "tests": "18 test cases worked out by hand pass.",
+        "tests": "19 test cases worked out by hand pass.",
         "gaps": "No traditional IRA deduction phase-out. An ended job's IRA money (already in) is held to the pay first, and the rows still being paid take what it leaves"
       },
       {
@@ -697,7 +697,7 @@
         "computes": "Reduced Roth IRA limit in the phase-out",
         "authority": "IRC § 408A(c)(3); Pub 590-A (2025) Worksheet 2-2; Notice 2025-67, Notice 2026-66",
         "status": "Verified",
-        "tests": "29 test cases worked out by hand pass.",
+        "tests": "30 test cases worked out by hand pass.",
         "gaps": "MFS unreachable"
       },
       {
@@ -742,7 +742,7 @@
         "computes": "Mega backdoor Roth room",
         "authority": "IRC § 415(c); plan terms",
         "status": "Verified",
-        "tests": "6 test cases worked out by hand pass.",
+        "tests": "7 test cases worked out by hand pass.",
         "gaps": "After-tax money can't be entered"
       },
       {
@@ -751,7 +751,7 @@
         "computes": "Employer match, on pay up to the 401(a)(17) compensation limit",
         "authority": "Ledgr's own rule; plan terms; IRC § 401(a)(17), Notice 2024-80, Notice 2025-67, Notice 2026-66",
         "status": "Verified",
-        "tests": "3 test cases worked out by hand pass.",
+        "tests": "4 test cases worked out by hand pass.",
         "gaps": "A match cap typed as a whole number reads as a fraction (×100). The match available, and the rate that gets it, stop at the room the person's IRS limit leaves this match group this year, read as a rate of this year's pay (a job started mid-year gets its room over its own checks). With the person's other rows set past the limit, the room can be $0: the match available is then the match. A bonus-check match group whose bonus isn't paid this year reads its room over its salary alone, then counts it on salary and bonus, so the room reads high by up to the bonus's share. No match true-up after deferrals stop at the limit. A year whose limits don't key the compensation limit matches on all of pay. The projection grows this year's match (and each profile switch's) as a share of pay, so a later year's match grows with salary, not with the indexed limit: pay already over the limit sees its capped match grow faster than the limit, and pay that passes the limit only in a later year is matched on all of it. A percent deferral itself is still figured on all of pay, above the limit too (LIM-19)"
       },
       {
@@ -760,7 +760,7 @@
         "computes": "A contribution row in yearly dollars",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "tests": "1 test case worked out by hand passes.",
         "gaps": "none known"
       },
       {
@@ -877,7 +877,7 @@
         "computes": "RMD for each owner from the prior year-end balance",
         "authority": "IRC § 401(a)(9); Treas. Reg. § 1.408-8; Pub 590-B (2025)",
         "status": "Verified",
-        "tests": "11 test cases worked out by hand pass.",
+        "tests": "13 test cases worked out by hand pass.",
         "gaps": "Taken every year from each owner's RMD age, working years included. Each parent's parts pay their share of the owner's RMD, by the prior year-end balance. A Portfolio-parented part's share is taken at the year's start, as income beside the draw. It pays its dollar share of the tax the year's whole taxable RMD adds; the rest goes to a Portfolio brokerage. A QCD meets only the Retirement share. The row's tax leaves out the Portfolio share's tax. Every run with a real account takes each owner's RMD from an RMD age set by their birth year; the spouse link comes from the Social Security entries. A one-person household whose accounts have no owner names its row \"Account owner\": the engine's people carry no name"
       },
       {
@@ -904,8 +904,8 @@
         "computes": "Unspent RMD money and Social Security past the need reinvested",
         "authority": "Ledgr's own rule (a household setting for RMD money; Social Security's is always reinvested)",
         "status": "Ledgr's own rule",
-        "tests": "5 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "The RMD's part is found against the tax as first priced, before a conversion year's re-price. It is reinvested before the conversion, so it can pay that conversion's tax. An on-top IRMAA charge read from the year's own tax year (plan years 0 and 1) is known only later: it is taken back from that reinvested money first, as much as the conversion's tax left of it (that tax counted against it first), then from Social Security's part"
+        "tests": "11 test cases worked out by hand pass. 1 more is known to fail today.",
+        "gaps": "Each owner's share lands in their own Retirement brokerage part: the RMD's by each owner's RMD draw, Social Security's by each person's benefit. With no such part, a joint part takes it, then the other parts by balance. The RMD's part is found against the tax as first priced, before a conversion year's re-price. It is reinvested before the conversion, so it can pay that conversion's tax. An on-top IRMAA charge read from the year's own tax year (plan years 0 and 1) is known only later: it is taken back from that reinvested money first, as much as the conversion's tax left of it (that tax counted against it first), then from Social Security's part"
       },
       {
         "id": "RET-07",
@@ -1471,7 +1471,7 @@
         "computes": "Starting balances and this year's contributions per account",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "tests": "5 test cases worked out by hand pass.",
         "gaps": "A closed account's contributions still count"
       },
       {
@@ -3470,7 +3470,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 593 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 613 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3479,13 +3479,13 @@
       "text": [
         "- 162 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 84 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 469 pass and 10 are known to fail today."
+        "- 86 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 482 pass and 11 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 120 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 118 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

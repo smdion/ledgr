@@ -4157,9 +4157,9 @@ const PINNED_FIGURES = [
 
 /** `<case or field>: … $A → $B …, <cause>` */
 const FIGURE_LINE = /^.+?: .*\S ?→ ?\S.*, \S/;
-/** scripts/baseline-diff.ts's last line. */
-const BASELINE_COUNT =
-  /\b\d+ figure\(s\) moved in \d+ baseline file\(s\) since \S+/;
+/** scripts/baseline-diff.ts's count line: figures, files, the rev. */
+export const BASELINE_COUNT =
+  /\b(\d+) figure\(s\) moved in (\d+) baseline file\(s\) since (\S+)/;
 
 /**
  * Pinned-figure files whose lines change or go: a new pin, file or case

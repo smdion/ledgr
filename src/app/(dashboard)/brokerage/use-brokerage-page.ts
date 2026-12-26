@@ -89,7 +89,7 @@ export function useBrokeragePage() {
   const { data: brokerageData } = trpc.brokerage.computeSummary.useQuery();
   const { data: contributionProfiles } =
     trpc.contributionProfile.list.useQuery();
-  const upsertSetting = trpc.settings.appSettings.upsert.useMutation({
+  const saveRamp = trpc.brokerage.setContributionIncrease.useMutation({
     onSuccess: () => utils.invalidate(),
   });
   const [isGoalsOpen, setIsGoalsOpen] = useState(false);
@@ -110,7 +110,7 @@ export function useBrokeragePage() {
     contributionData,
     brokerageData,
     contributionProfiles,
-    upsertSetting,
+    saveRamp,
     isGoalsOpen,
     setIsGoalsOpen,
     dollarMode,

@@ -109,16 +109,14 @@ export function settleYearDraws(
   const excess = reinvestRmdExcess(
     config.rmdExcessHandling,
     {
-      // The RMD step's rmdAdded and totalWithdrawal.
+      // The RMD step's rmdAdded, totalWithdrawal and each owner's pins.
       ...flow.rmd,
       afterTaxNeed: afterTaxNeed + irmaaOutsideNeed(irmaa, state),
       ssSurplus,
       cost: flow.priced.cost,
     },
-    indAccounts,
-    indBalance,
-    indKey,
-    brokBasis,
+    ctx,
+    state,
   );
 
   floorParts(ctx, state);
