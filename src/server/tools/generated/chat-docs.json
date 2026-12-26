@@ -1261,10 +1261,10 @@
       {
         "id": "ENG-11",
         "section": "Engine",
-        "computes": "Contributions spread to each account",
+        "computes": "Contributions spread to each account. A contribution pays its own account's part of its tax type: its owner's part when the account is held in owner parts. A joint contribution on an account held in owner parts is spread over each owner's part of its tax type by their balances. When those are $0, it goes by each owner's other parts of that account. When those are $0 too, it goes equally. Below $1 in all, the next rule blends in. Each share is placed to the cent, and the parts take exactly the amount. A cent left over or short moves one at a time from the largest share down, the earlier part on a tie",
         "authority": "Ledgr's own rule (accounts held in parts handled per part)",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "tests": "7 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -3479,13 +3479,13 @@
       "text": [
         "- 162 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 97 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 521 pass and 11 are known to fail today."
+        "- 98 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 528 pass and 11 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 107 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 106 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },
