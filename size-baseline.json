@@ -506,7 +506,7 @@
       "RecommendationsContent": 182
     },
     "src/app/(dashboard)/retirement/retirement-content.tsx": {
-      "RetirementContent": 230
+      "RetirementContent": 225
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
       "SavingsContent": 491

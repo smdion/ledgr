@@ -30,6 +30,14 @@ export const STRESS_SCENARIO_DESCRIPTIONS = {
   strong: `Your growth rate ${STRESS_SHIFT_POINTS} points higher at every age. Asks: what if markets do better?`,
 } as const;
 
+/** Each Projection Health callout's heading, by its kind, in the card's order. */
+export const PLAN_HEALTH_HEADINGS = {
+  contributionOrder: "Contribution order",
+  glidePath: "Glide path",
+  assumptions: "Assumptions",
+  startingPoint: "A common starting point",
+} as const;
+
 /** The stress test table's row for the plan as it is. */
 export const STRESS_PLAN_ROW_LABEL = "Your projection";
 

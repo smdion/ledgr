@@ -2778,6 +2778,15 @@
         "status": "Arithmetic",
         "tests": "5 test cases worked out by hand pass.",
         "gaps": "Pay so far counts each person's one counted job, as the year's gross income does: a job that ended earlier this year adds its contributions but not its pay, so the rate reads high. A person with pay and no counted job on a pay schedule leaves the current year with no rate, as do contributions before the first check is paid. Money put in outside pay (an IRA lump sum) counts against pay so far, so early in the year a rate can read over 100%"
+      },
+      {
+        "id": "HH-78",
+        "section": "Household math",
+        "computes": "Projection Health's callouts: the contribution order, glide path, assumption flags and a common starting point, in the card's order",
+        "authority": "Ledgr's own rule: LIM-23, HH-44, SIM-20 and WDR-20, each as its row states",
+        "status": "Ledgr's own rule",
+        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "gaps": "The starting point is left out when the profile already runs that strategy. The glide path needs today's stock share, and the contribution order needs an order"
       }
     ],
     "notModelled": [
@@ -3395,6 +3404,7 @@
         "- Account balances: the latest portfolio snapshot's day and total, and its balances by account type, institution, person, person and tax type, and tax bucket. Also each active account's balance by its name, and a note the page shows about an owner no longer in People.",
         "- Tax buckets at retirement: the retirement transition year with each person's name and age in it, and the total, accessible and locked amounts there, for the household and for each tax bucket, with any part no single person owns. Each is in today's dollars, and also in that year's own when that year is a later one. Also the Tax Buckets page's notes, which can name an account.",
         "- Stress test: for the plan as it runs and for its Weak markets and Strong markets rows: each row's lowest and highest growth rate, its first-year rate, and its nest egg at retirement in today's dollars. Also the notes on the plan's setup, which can name an account type.",
+        "- Projection Health notes: each note the Projection Health card shows, under its heading: the contribution order, the glide path, the growth, inflation and salary growth assumptions, and a common starting point for the withdrawal strategy. A salary growth note names its person.",
         "- How Ledgr works: Ledgr's own documentation only.",
         "- The retirement lookups also send each person’s name and age in the years they name, and can say when the Simulation last ran.",
         "- Any lookup can add what is missing, and Ledgr’s own notes and warnings. A note can quote an amount, a date or a name you typed, such as an account, employer or budget item."
@@ -3453,7 +3463,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 308 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 309 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3467,7 +3477,7 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 161 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 162 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
         "- 86 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 490 pass and 11 are known to fail today."
       ]
@@ -3475,7 +3485,7 @@
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 117 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 118 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },
