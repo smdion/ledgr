@@ -2,7 +2,7 @@
  * scripts/check-calculation-register.ts keeps docs/CALCULATIONS.md the
  * register of every calculation: each calculator, engine and lib/pure
  * export has a row (the ones without one today may only shrink), and the
- * high-risk rows with no independent test may only shrink. Checked on a
+ * high-risk rows with no answer-key case may only shrink. Checked on a
  * small invented register, then on the real one.
  */
 import { describe, it, expect } from "vitest";
@@ -20,11 +20,11 @@ import {
 } from "../../scripts/calculations-tested";
 
 const DOC = [
-  "| Id     | Computes | Function | Authority | Test |",
-  "| ------ | -------- | -------- | --------- | ---- |",
-  "| TAX-01 | Tax | `lib/calculators/tax.ts:taxOf`, `bracketsFor` | IRC § 1 | `calculators/tax.test.ts`: independent |",
-  "| TAX-02 | Credit | `lib/pure/credit.ts:creditOf` | IRC § 24 | `pure/credit.test.ts`: self-derived |",
-  "| HH-01  | Rate | `lib/pure/rate.ts:rateOf` | Arithmetic | `pure/rate.test.ts`: bound |",
+  "| Id     | Computes | Function | Authority | Test | Tested |",
+  "| ------ | -------- | -------- | --------- | ---- | ------ |",
+  "| TAX-01 | Tax | `lib/calculators/tax.ts:taxOf`, `bracketsFor` | IRC § 1 | `calculators/tax.test.ts`: independent | `pure/answer-key-tax.test.ts`: 1 passing |",
+  "| TAX-02 | Credit | `lib/pure/credit.ts:creditOf` | IRC § 24 | `pure/credit.test.ts`: self-derived | None |",
+  "| HH-01  | Rate | `lib/pure/rate.ts:rateOf` | Arithmetic | `pure/rate.test.ts`: bound | None |",
 ].join("\n");
 
 const EXPORTS = [
@@ -97,59 +97,54 @@ describe("registerProblems", () => {
     ]);
   });
 
-  it("fails a new high-risk row with no independent test", () => {
+  it("fails a new high-risk row with no answer-key case", () => {
     const problems = registerProblems(DOC, EXPORTS, {
       ...BASELINE,
       risk: { ...BASELINE.risk, "HH-01": "H" },
     });
     expect(problems).toEqual([
-      expect.stringMatching(/^HH-01: a high-risk row with no independent test/),
+      expect.stringMatching(/^HH-01: a high-risk row with no answer-key case/),
     ]);
   });
 
-  it("fails a listed row that got an independent test (shrink-only)", () => {
-    const doc = DOC.replace(
-      "`pure/credit.test.ts`: self-derived",
-      "`pure/credit.test.ts`: independent (Pub 972)",
+  const creditTested = (cell: string) =>
+    DOC.replace(
+      "`pure/credit.test.ts`: self-derived | None |",
+      `\`pure/credit.test.ts\`: self-derived | ${cell} |`,
     );
-    expect(registerProblems(doc, EXPORTS, BASELINE)).toEqual([
-      expect.stringMatching(/^TAX-02: no longer a high-risk row/),
-    ]);
+
+  it("fails a listed row that got a passing case or a table check (shrink-only)", () => {
+    for (const cell of [
+      "`pure/answer-key-credit.test.ts`: 2 passing",
+      "`tax-data/irs-published.test.ts`: table check",
+    ])
+      expect(registerProblems(creditTested(cell), EXPORTS, BASELINE)).toEqual([
+        expect.stringMatching(/^TAX-02: no longer a high-risk row/),
+      ]);
   });
 
-  it("counts a passing answer-key case as an independent test, not an expected failure", () => {
-    const withTested = (cell: string) =>
-      DOC.replace("| Test |", "| Test | Tested |")
-        .replace("| ---- |", "| ---- | ------ |")
-        .replace(
-          "`pure/credit.test.ts`: self-derived |",
-          `\`pure/credit.test.ts\`: self-derived | ${cell} |`,
-        );
+  it("doesn't count an expected failure", () => {
     expect(
       registerProblems(
-        withTested("`pure/answer-key-credit.test.ts`: 2 passing"),
-        EXPORTS,
-        BASELINE,
-      ),
-    ).toEqual([expect.stringMatching(/^TAX-02: no longer a high-risk row/)]);
-    expect(
-      registerProblems(
-        withTested(
-          "`pure/answer-key-credit.test.ts`: 3 expected failures, table check",
-        ),
+        creditTested("`pure/answer-key-credit.test.ts`: 3 expected failures"),
         EXPORTS,
         BASELINE,
       ),
     ).toEqual([]);
   });
 
-  it("reads 'not independent' as no independent test", () => {
+  it("doesn't count the word independent in the Test column", () => {
     const doc = DOC.replace(
-      "`calculators/tax.test.ts`: independent",
-      "`calculators/tax.test.ts`: self-derived, not independent",
+      "`pure/credit.test.ts`: self-derived",
+      "`pure/credit.test.ts`: independent (Pub 972)",
     );
-    expect(registerProblems(doc, EXPORTS, BASELINE)).toEqual([
-      expect.stringMatching(/^TAX-01: a high-risk row with no independent/),
+    expect(registerProblems(doc, EXPORTS, BASELINE)).toEqual([]);
+    const untagged = DOC.replace(
+      "`pure/answer-key-tax.test.ts`: 1 passing",
+      "None",
+    );
+    expect(registerProblems(untagged, EXPORTS, BASELINE)).toEqual([
+      expect.stringMatching(/^TAX-01: a high-risk row with no answer-key case/),
     ]);
   });
 

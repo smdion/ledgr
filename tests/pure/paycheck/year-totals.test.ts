@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
-import { yearTotals } from "@/lib/pure/paycheck/year-totals";
+import { checkNet, yearTotals } from "@/lib/pure/paycheck/year-totals";
+import { deductionLine } from "@/lib/pure/paycheck/paycheck-lines";
+import { roundToCents } from "@/lib/utils/math";
 import { PERSON_A_PAYCHECK_INPUT } from "../fixtures";
 
 describe("yearTotals", () => {
@@ -41,5 +43,58 @@ describe("yearTotals", () => {
   it("an empty range (none paid yet) is all zeros", () => {
     const t = yearTotals(rows, 1, 0);
     expect(Object.values(t).every((v) => v === 0)).toBe(true);
+  });
+});
+
+describe("checkNet", () => {
+  // 2,000 - 100.00 - 150.00 - 124.00 - 29.00 - 50.00 = 1,547.00. Netting the
+  // unrounded lines (1,546.986) then rounding gives 1,546.99.
+  it("subtracts each line to the cent, as shown", () => {
+    const lines = {
+      gross: 2000,
+      preTax: 100.004,
+      federal: 150.004,
+      ficaSS: 124.002,
+      ficaMedicare: 29.004,
+      postTax: 50.0,
+    };
+    expect(checkNet(lines)).toBe(1547);
+  });
+
+  // A deduction typed past the cent shows to the cent, and take-home foots to it.
+  it("per-check take-home and every schedule row foot to their lines", () => {
+    const pc = calculatePaycheck({
+      ...PERSON_A_PAYCHECK_INPUT,
+      deductions: [
+        ...PERSON_A_PAYCHECK_INPUT.deductions,
+        deductionLine(
+          { deductionName: "Made-up plan", isPretax: true, ficaExempt: true },
+          12.345,
+        ),
+      ],
+    });
+    const foot = (gross: number, lines: number[]) =>
+      roundToCents(gross - lines.reduce((s, l) => s + l, 0));
+    const shown = [...pc.preTaxDeductions, ...pc.postTaxDeductions];
+    expect(shown.every((d) => d.amount === roundToCents(d.amount))).toBe(true);
+    expect(pc.netPay).toBe(
+      foot(pc.gross, [
+        ...shown.map((d) => d.amount),
+        pc.federalWithholding,
+        pc.ficaSS,
+        pc.ficaMedicare,
+      ]),
+    );
+    for (const row of pc.yearSchedule.filter((r) => r.gross > 0)) {
+      expect(row.netPay).toBe(
+        foot(row.gross, [
+          row.preTaxDeductions,
+          row.federalWithholding,
+          row.ficaSS,
+          row.ficaMedicare,
+          row.postTaxDeductions,
+        ]),
+      );
+    }
   });
 });

@@ -2132,11 +2132,11 @@ describe("savings.extraPaycheckRouting", () => {
     // over-withheld and understated net pay) — net pay rose accordingly.
     expect(baseNetPayPerCheck).toBeGreaterThan(3700);
     expect(baseNetPayPerCheck).toBeLessThan(4000);
-    expect(baseNetPayPerCheck).toBe(3876.15);
+    expect(baseNetPayPerCheck).toBe(3876.16);
   });
 
   describe("a month's override, and pausing", () => {
-    // One check is $3,876.15 (pinned above); no pay growth, so every year's is.
+    // One check is $3,876.16 (pinned above); no pay growth, so every year's is.
     // Its own funds: other jobs' checks go to the suite's.
     let goalId: number;
     let otherGoalId: number;
@@ -2178,9 +2178,9 @@ describe("savings.extraPaycheckRouting", () => {
           { goalId: otherGoalId, pct: 75 },
         ],
       });
-      // 25% is 969.0375 and 75% is 2,907.1125, each to the cent.
+      // 25% is 969.04 and 75% is 2,907.12, each to the cent.
       expect(amounts(goalId)).toEqual([[month, 969.04], ...before.slice(1)]);
-      expect(amounts(otherGoalId)).toEqual([[month, 2907.11]]);
+      expect(amounts(otherGoalId)).toEqual([[month, 2907.12]]);
 
       // Saving the same month again replaces its override.
       await caller.savings.extraPaycheckRouting.saveOverride({
@@ -2191,7 +2191,7 @@ describe("savings.extraPaycheckRouting", () => {
       expect(getRouting(jobId)?.overrides).toEqual([
         { month, splits: [{ goalId: otherGoalId, pct: 100 }] },
       ]);
-      expect(amounts(otherGoalId)).toEqual([[month, 3876.15]]);
+      expect(amounts(otherGoalId)).toEqual([[month, 3876.16]]);
 
       await expect(
         caller.savings.extraPaycheckRouting.saveOverride({
@@ -2212,7 +2212,7 @@ describe("savings.extraPaycheckRouting", () => {
 
     it("setEnabled false moves the money to budget income, keeping the rules; true moves it back", async () => {
       const before = amounts(goalId);
-      expect(before[0]![1]).toBe(3876.15);
+      expect(before[0]![1]).toBe(3876.16);
       expect(incomeMonths()).toEqual([]);
       const { rules } = getRouting(jobId)!;
 

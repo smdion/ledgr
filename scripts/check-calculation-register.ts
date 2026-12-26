@@ -11,10 +11,10 @@
  *    shrink. A new export needs a row; a listed export that gets a row or
  *    goes away must leave the list (a stale entry fails too).
  * 4. Every row has a risk (H, M or L) in the baseline. High-risk rows with
- *    no independent test are listed too, and that list may only shrink the
- *    same way. A row is independently tested when its Test column says
- *    "independent" or its generated Tested column counts a passing
- *    answer-key case (an expected failure or a table check doesn't count).
+ *    no answer-key case are listed too, and that list may only shrink the
+ *    same way. A high-risk row needs its generated Tested column to count a
+ *    passing answer-key case or a table check. An expected failure doesn't
+ *    count, and neither does the word "independent" in its Test column.
  *
  * The risk ratings come from the 2026-11-01 calculation-register review
  * (cost of being wrong × households affected × chance of failing
@@ -31,7 +31,7 @@ import { fileURLToPath } from "url";
 import {
   CALCULATIONS_DOC,
   functionRefs,
-  independentlyTested,
+  answerKeyTested,
   missingPaths,
   registerRows,
   type RegisterRow,
@@ -47,7 +47,7 @@ export type Risk = "H" | "M" | "L";
 export interface RegisterBaseline {
   /** Every row's risk, by id. */
   risk: Record<string, Risk>;
-  /** High-risk rows with no independent test. May only shrink. */
+  /** High-risk rows with no answer-key case or table check. May only shrink. */
   highRiskWithoutIndependentTest: string[];
   /** `src/…:symbol` exports with no row. May only shrink. */
   exportsWithoutRow: string[];
@@ -135,7 +135,7 @@ export function measure(
   );
   return {
     highRiskWithoutIndependentTest: rows
-      .filter((r) => risk[r.cells.Id!] === "H" && !independentlyTested(r.cells))
+      .filter((r) => risk[r.cells.Id!] === "H" && !answerKeyTested(r.cells))
       .map((r) => r.cells.Id!)
       .sort(),
     exportsWithoutRow: exports.filter((e) => !named.has(e)).sort(),
@@ -186,8 +186,8 @@ export function registerProblems(
       today.highRiskWithoutIndependentTest,
       {
         added:
-          "a high-risk row with no independent test — add one (an expected value worked without running Ledgr)",
-        stale: `no longer a high-risk row without an independent test — remove it from highRiskWithoutIndependentTest in ${BASELINE_FILE}`,
+          "a high-risk row with no answer-key case — tag a hand-worked test `<area>/<id> [ROW-ID]` (an expected value worked without running Ledgr)",
+        stale: `no longer a high-risk row without an answer-key case — remove it from highRiskWithoutIndependentTest in ${BASELINE_FILE}`,
       },
     ),
     ...shrinkOnly(baseline.exportsWithoutRow, today.exportsWithoutRow, {
@@ -231,7 +231,7 @@ function main() {
       `${d}: ${baseline.exportsWithoutRow.filter((e) => e.startsWith(`${d}/`)).length} of ${exports.filter((e) => e.startsWith(`${d}/`)).length}`,
   );
   console.log(
-    `PASS: calculation register. Exports with no row (may only shrink): ${byDir.join("; ")}. High-risk rows with no independent test: ${baseline.highRiskWithoutIndependentTest.length}.`,
+    `PASS: calculation register. Exports with no row (may only shrink): ${byDir.join("; ")}. High-risk rows with no answer-key case: ${baseline.highRiskWithoutIndependentTest.length}.`,
   );
 }
 
