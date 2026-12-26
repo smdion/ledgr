@@ -1,5 +1,5 @@
 /** Each earner's last paid year, and the growth a pay-following row carries from it. The whole
- *  projection's figures are the engine/F11 cases in answer-key-behaviors.test.ts. */
+ *  projection's figures are the engine/F11 cases in answer-key-portfolio-rows.test.ts. */
 import { describe, expect, it } from "vitest";
 import { rowLimitGrowth } from "@/lib/pure/engine/contribution-projection";
 import {

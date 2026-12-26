@@ -10,6 +10,6 @@
   "ruleExpectedFailures": 10,
   "ownRules": 162,
   "arithmetic": 42,
-  "ownOutputOnly": 104,
+  "ownOutputOnly": 103,
   "notModelled": 22
 }

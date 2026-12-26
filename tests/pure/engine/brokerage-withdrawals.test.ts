@@ -3,7 +3,7 @@
  * working year with its gain's tax, drawn as a brokerage goal is and before
  * the year's goals. Household: tests/pure/fixtures/two-person-household.ts
  * (flat 0% returns, brokerage gains at 15%), working until 2035. The figures
- * worked by hand are engine/BW1 in answer-key-behaviors.test.ts.
+ * worked by hand are engine/BW1 in answer-key-goal-draws.test.ts.
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
