@@ -148,6 +148,12 @@
       "tests": [
         "tests/pure/engine/engine-golden.test.ts",
         "tests/pure/engine/engine-snapshot.test.ts",
+        "tests/pure/engine/engine-snapshot-contributions.test.ts",
+        "tests/pure/engine/engine-snapshot-withdrawals.test.ts",
+        "tests/pure/engine/engine-snapshot-rmds.test.ts",
+        "tests/pure/engine/engine-snapshot-qcd.test.ts",
+        "tests/pure/engine/engine-snapshot-tax.test.ts",
+        "tests/pure/engine/engine-snapshot-guardrails.test.ts",
         "tests/pure/engine/unreached-paths.test.ts"
       ]
     },
@@ -158,8 +164,7 @@
         "tests/pure/simulation/__snapshots__/*"
       ],
       "tests": [
-        "tests/pure/engine/engine-snapshot.test.ts",
-        "tests/pure/engine/engine-snapshot-strategies.test.ts",
+        "tests/pure/engine/engine-snapshot*.test.ts",
         "tests/pure/simulation/monte-carlo-integration.test.ts"
       ]
     },

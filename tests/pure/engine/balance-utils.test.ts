@@ -161,7 +161,7 @@ describe("subtractPenaltyExposed", () => {
     );
     // accountBalancesFromTaxBuckets splits preTax proportionally across
     // every roth_traditional category's limit group — pin "401k" directly
-    // to a known value instead, same pattern withdrawal-routing.test.ts's
+    // to a known value instead, same pattern withdrawal-routing-helpers.ts's
     // lockedBalances() helper uses.
     balances["401k"] = {
       structure: "roth_traditional",

@@ -1,7 +1,7 @@
 /**
  * A built-in glide path through its readers: it follows each profile's own retirement age, for one
  * person, a couple and someone already retired; the household's own version doesn't; and a class it
- * needs turned off says so. ("Retire 2 years later" is in projection-coverage.test.ts.)
+ * needs turned off says so. ("Retire 2 years later" is in projection-coverage-strategies.test.ts.)
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";

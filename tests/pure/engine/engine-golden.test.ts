@@ -1,8 +1,8 @@
 /**
  * Engine golden fixtures (ENG-01): whole projections whose every year is
  * worked by hand, never read from `src/`. They are the reviewed half of the
- * engine's fixtures; `engine-snapshot.test.ts` holds the other half, the
- * regression pins, which record what the code produced when they were
+ * engine's fixtures; `engine-snapshot.test.ts` and its parts hold the other
+ * half, the regression pins, which record what the code produced when they were
  * written and say nothing about whether it was right.
  *
  * A golden fixture's review is tied to its input, not to a date:

@@ -37,7 +37,7 @@ export default defineConfig({
     globals: true,
     // Bumped from 10000: a handful of tests (full-repo static-analysis
     // scans in tests/lint/violations.test.ts, real double-computation
-    // cache tests in tests/routers/projection-coverage.test.ts) are
+    // cache tests in tests/routers/projection-coverage*.test.ts) are
     // comfortably under 10s on typical hardware but marginal under a
     // loaded/shared CI runner or coverage instrumentation — timed out
     // there, not a correctness issue. A genuine hang still fails
