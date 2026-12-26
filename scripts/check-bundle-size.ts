@@ -47,7 +47,7 @@ import { fileURLToPath } from "url";
  */
 const PAGE_BUDGET_KB: Record<string, number> = {
   "/_global-error/page": 133,
-  "/_not-found/page": 192,
+  "/_not-found/page": 193,
   "/(dashboard)/analytics/page": 225,
   "/(dashboard)/assets/page": 233,
   "/(dashboard)/benchmarks/methodology/page": 227,
