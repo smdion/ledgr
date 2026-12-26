@@ -307,7 +307,7 @@
       "count": 3
     }
   },
-  "src/app/(dashboard)/portfolio/snapshot-history.tsx": {
+  "src/app/(dashboard)/portfolio/snapshot-filters.tsx": {
     "ratchet/no-raw-button": {
       "count": 2
     },
