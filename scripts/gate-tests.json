@@ -214,6 +214,8 @@
       ],
       "tests": [
         "tests/scripts/check-ratchets.test.ts",
+        "tests/scripts/check-ratchets-repo.test.ts",
+        "tests/scripts/check-ratchets-moves.test.ts",
         "tests/scripts/check-size-baseline.test.ts",
         "tests/lint/hand-colours.test.ts",
         "tests/lint/procedure-doc-comments.test.ts"
