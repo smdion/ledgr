@@ -69,7 +69,7 @@ export function bonusCheckContribution(
   if (!takesFromBonusCheck(account) || bonusGross <= 0) return 0;
   return account.rateOfGross !== null
     ? roundToCents(account.rateOfGross * bonusGross)
-    : account.perPeriodContribution;
+    : roundToCents(account.perPeriodContribution);
 }
 
 /** The bonus estimate, as if paid after the regular checks: federal per supplementalWithholding,

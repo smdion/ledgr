@@ -346,7 +346,7 @@
     "src/lib/pure/paycheck/per-check.ts": 223,
     "src/lib/pure/paycheck/person-paycheck.ts": 143,
     "src/lib/pure/paycheck/taxable-wages.ts": 23,
-    "src/lib/pure/paycheck/year-schedule.ts": 187,
+    "src/lib/pure/paycheck/year-schedule.ts": 186,
     "src/lib/pure/retirement/parent-category-filter.ts": 165,
     "src/lib/pure/retirement/relocation-earliest-move.ts": 46,
     "src/lib/pure/retirement/relocation.ts": 165,
@@ -940,7 +940,7 @@
       "checkPaystub": 162
     },
     "src/lib/pure/paycheck/per-check.ts": {
-      "calculatePaycheck": 194
+      "calculatePaycheck": 193
     },
     "src/lib/pure/simulation/trial-run.ts": {
       "runTrials": 214
