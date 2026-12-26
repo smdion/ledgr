@@ -1,9 +1,10 @@
 /**
  * Methodology → Validation shows the benchmark cases the tests run: one row
- * per success-rate case, with the bounds its test accepts.
+ * per success-rate case, with the bounds its test accepts, and the
+ * market-history figures outside their published ranges.
  */
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ValidationContent } from "@/components/methodology/validation-content";
 import { successRateCases } from "@/lib/config/validation-benchmarks";
 
@@ -29,5 +30,18 @@ describe("ValidationContent", () => {
     expect(
       screen.getByText("3.25% SWR, 75/25, 40yr, $2,770,000 from age 55"),
     ).toBeInTheDocument();
+  });
+
+  it("names the market-history figures outside their published ranges", () => {
+    render(<ValidationContent />);
+    fireEvent.click(
+      screen.getByRole("button", { name: /Institutional Asset Assumptions/ }),
+    );
+    expect(
+      screen.getByText(
+        "Ledgr's market-history volatility for US Bonds (8.8%), TIPS (8.2%) and Cash (2.5%) is above the published range.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryAllByText(/^Ledgr's market-history/)).toHaveLength(1);
   });
 });
