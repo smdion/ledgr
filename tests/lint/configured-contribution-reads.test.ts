@@ -35,7 +35,10 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
 };
 
 const NUMERIC_READ =
-  /\b(?:Number|parseFloat|toNumber)\(\s*[\w.?!\]]*\.contributionValue\b/g;
+  /\b(?:Number|parseFloat|toNumber)\(\s*[\w.?![\]]*\.contributionValue\b/g;
+
+/** How many numeric reads of the configured value a file's text holds. */
+const numericReads = (text: string) => (text.match(NUMERIC_READ) ?? []).length;
 
 function* walk(dir: string): Generator<string> {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -50,8 +53,7 @@ describe("client contribution money reads computeValue, not the configured value
     const found: Record<string, number> = {};
     for (const dir of CLIENT_DIRS) {
       for (const file of walk(path.join(ROOT, dir))) {
-        const n = (fs.readFileSync(file, "utf8").match(NUMERIC_READ) ?? [])
-          .length;
+        const n = numericReads(fs.readFileSync(file, "utf8"));
         if (n > 0) found[path.relative(ROOT, file)] = n;
       }
     }
@@ -59,5 +61,16 @@ describe("client contribution money reads computeValue, not the configured value
       Object.entries(ALLOWED).map(([f, a]) => [f, a.count]),
     );
     expect(found).toEqual(allowed);
+  });
+
+  it("the finder flags a planted numeric read and passes the allowed forms", () => {
+    expect(numericReads("const a = Number(c.contributionValue);")).toBe(1);
+    expect(
+      numericReads(
+        "parseFloat(rows[0]?.contributionValue) + toNumber(c.contributionValue);",
+      ),
+    ).toBe(2);
+    expect(numericReads("const a = computeValue(c);")).toBe(0);
+    expect(numericReads("<input value={c.contributionValue} />")).toBe(0);
   });
 });

@@ -6,10 +6,10 @@
  * with a numbered bullet in that section.
  *
  * Checked rules:
- *    1. Hardcoded category string equality (e.g., `=== '401k'`)
+ *    1. Hardcoded category string equality (`=== '401k'`, `'401k' ===`, `.includes('hsa')`)
  *    2. Hardcoded category arrays (e.g., `['401k', '403b', 'hsa', 'ira', 'brokerage']`)
  *    3. parentCategory direct string comparison (use isPortfolioParent / isRetirementParent)
- *    4. taxType direct string comparison (use isTaxFree / config helpers)
+ *    4. Tax-key direct string comparison under any name; roth/traditional under `taxType` (use isTaxFree / config helpers)
  *    5. displayName ?? accountLabel inline fallback (use accountDisplayName())
  *    6. Direct .accountLabel read in JSX (.tsx) for display (use accountDisplayName())
  *    7. Hardcoded performance category strings in logic — bracket-index OR equality (use PERF_CATEGORY_* constants)
@@ -108,6 +108,7 @@ import {
   DOLLAR_BASIS_VALUES,
   PAY_PERIOD_VALUES,
   PORTFOLIO_TAX_TYPE_VALUES,
+  TAX_TREATMENT_VALUES,
 } from "@/lib/config/enum-values";
 import { BUDGET_API_SERVICE_VALUES } from "@/lib/config/budget-apps";
 import { getAllStrategyKeys } from "@/lib/config/withdrawal-strategies";
@@ -155,18 +156,12 @@ const CITATION_RULE_FILE_EXEMPT = new Set<string>([
 ]);
 
 // Files that legitimately use hardcoded categories. Each entry must include
-// a reason. Adding to this list requires reviewer signoff.
+// a reason. Adding to this list requires reviewer signoff. An entry whose
+// file is gone, or that no finder flags, fails (staleExemption).
 const EXEMPT: Record<string, string> = {
   // The config FILE itself defines what categories exist.
   "src/lib/config/account-types.ts":
     "Defines ACCOUNT_TYPE_CONFIG and the predicate helpers",
-  "src/lib/config/enum-values.ts": "Exports the enum array for Zod validators",
-  // Database schema files reference column names but the field name happens
-  // to match a category — not a violation, just naming.
-  "src/lib/db/schema-pg.ts": "Schema column definitions, not category logic",
-  "src/lib/db/schema-sqlite.ts": "Auto-generated from schema-pg.ts",
-  // The seed reference file is initialization data.
-  "src/lib/db/seed-defaults.ts": "Seed data initializer",
 };
 
 // The category rules match every key of ACCOUNT_TYPE_CONFIG, read at scan
@@ -213,8 +208,11 @@ function relPath(abs: string): string {
 const SCHEMA_DIRS = ["src/lib/db/pg/", "src/lib/db/sqlite/"];
 const inSchemaDir = (rel: string) => SCHEMA_DIRS.some((d) => rel.startsWith(d));
 
+// `let`: the stale-entry check turns EXEMPT off to see what a listed file hits.
+let exemptInForce = true;
+
 function isExempt(rel: string): boolean {
-  return rel in EXEMPT || inSchemaDir(rel);
+  return (exemptInForce && rel in EXEMPT) || inSchemaDir(rel);
 }
 
 function readFileLines(filePath: string): string[] {
@@ -295,9 +293,14 @@ function findPatternViolations(
   );
 }
 
+// A category literal compared either way round, or looked up with
+// `.includes(…)`: RULES Data-Driven 1 names both forms.
 function findCategoryEqualityViolations(): Violation[] {
+  const cat = `['"](?:${categoryAlternation()})['"]`;
   return findPatternViolations(
-    new RegExp(`(?:!==|===)\\s*['"](?:${categoryAlternation()})['"]`),
+    new RegExp(
+      `(?:!==|===)\\s*${cat}|${cat}\\s*(?:!==|===)|\\.includes\\(\\s*${cat}\\s*\\)`,
+    ),
     "no-category-string-equality",
   );
 }
@@ -488,9 +491,17 @@ function findParentCategoryStringEqualityViolations(): Violation[] {
   );
 }
 
+// RULES Data-Driven 7: a tax key (a portfolio tax type or a tax treatment,
+// read at scan time) compared, switched on or looked up under any name.
+// `roth`/`traditional` count under the name `taxType` only.
 function findTaxTypeStringEqualityViolations(): Violation[] {
+  const key = `["'](?:${[...PORTFOLIO_TAX_TYPE_VALUES, ...TAX_TREATMENT_VALUES].join("|")})["']`;
   return findPatternViolations(
-    /taxType\s*(?:===|!==)\s*["'](?:preTax|taxFree|hsa|afterTax|roth|traditional)["']/,
+    new RegExp(
+      `taxType\\s*(?:===|!==)\\s*["'](?:roth|traditional)["']` +
+        `|(?:===|!==)\\s*${key}|${key}\\s*(?:===|!==)` +
+        `|\\bcase\\s+${key}\\s*:|\\.includes\\(\\s*${key}\\s*\\)`,
+    ),
     "no-tax-type-string-equality",
   );
 }
@@ -815,21 +826,13 @@ function findMissingDemoOnlyGuardViolations(): Violation[] {
 // several lines) matching the three keys within one balanced-ish brace
 // span. Narrower than a full parser, which is fine: false negatives (a
 // literal spread oddly enough to dodge the regex) are acceptable for a
-// lint sweep; false positives are not, hence the curated exempt set below.
+// lint sweep; false positives are not. A file it flags wrongly goes in the
+// exempt set below.
 const FILING_STATUS_OBJECT_LITERAL_PATTERN =
   /\{[^{}]*\bMFJ\s*:\s*[\d[{][^{}]*\bSingle\s*:[^{}]*\bHOH\s*:[^{}]*\}/s;
-const FILING_STATUS_LITERAL_EXEMPT = new Set([
-  // Type/union declarations and Zod enums name the three statuses as
-  // STRING VALUES ("MFJ" | "Single" | ...), not as object keys (MFJ: …) —
-  // the pattern only matches the latter, but these files are exempted
-  // defensively since they're the canonical definition site for the
-  // enum itself, not a figure.
-  "src/lib/config/enum-values.ts",
-  "src/lib/pure/accounts/account-balances.types.ts",
-  // Schema files reference the column's runtime type, not a literal.
-  "src/lib/db/schema-pg.ts",
-  "src/lib/db/schema-sqlite.ts",
-]);
+// Empty today. An entry whose file is gone, or that the finder doesn't flag,
+// fails (staleExemption).
+const FILING_STATUS_LITERAL_EXEMPT = new Set<string>([]);
 function findFilingStatusObjectLiteralViolations(): Violation[] {
   const violations: Violation[] = [];
   for (const file of walkTsFiles(SRC_DIR)) {
@@ -1088,11 +1091,11 @@ describe("RULES.md violations sweep", () => {
     }
   });
 
-  it("no taxType direct string equality (use isTaxFree / config predicates)", () => {
+  it("no tax-key direct string equality (use isTaxFree / config predicates)", () => {
     const violations = findTaxTypeStringEqualityViolations();
     if (violations.length > 0) {
       expect.fail(
-        `Found ${violations.length} taxType-string-equality violations. ` +
+        `Found ${violations.length} tax-key-string-equality violations. ` +
           `Use isTaxFree() and config predicates from account-types.ts.\n` +
           formatViolations("Violations", violations),
       );
@@ -1474,6 +1477,16 @@ const POSITIVE_CONTROLS: [string, () => Violation[], Record<string, string>][] =
       { "src/a.ts": 'if (t === "401k") run();\n' },
     ],
     [
+      "category equality, reversed",
+      findCategoryEqualityViolations,
+      { "src/a.ts": 'if ("hsa" !== t) run();\n' },
+    ],
+    [
+      "category equality, .includes",
+      findCategoryEqualityViolations,
+      { "src/a.ts": 'if (name.includes("ira")) run();\n' },
+    ],
+    [
       "closed-set array",
       findHardcodedClosedSetArrayViolations,
       { "src/a.ts": 'const c = ["401k", "403b", "ira"];\n' },
@@ -1487,6 +1500,26 @@ const POSITIVE_CONTROLS: [string, () => Violation[], Record<string, string>][] =
       "taxType equality",
       findTaxTypeStringEqualityViolations,
       { "src/a.ts": 'if (b.taxType === "roth") run();\n' },
+    ],
+    [
+      "tax key equality, any name",
+      findTaxTypeStringEqualityViolations,
+      { "src/a.ts": 'if (bucket !== "afterTax") run();\n' },
+    ],
+    [
+      "tax key equality, reversed",
+      findTaxTypeStringEqualityViolations,
+      { "src/a.ts": 'if ("pre_tax" === treatment) run();\n' },
+    ],
+    [
+      "tax key equality, case",
+      findTaxTypeStringEqualityViolations,
+      { "src/a.ts": 'switch (k) {\n  case "taxFree":\n    run();\n}\n' },
+    ],
+    [
+      "tax key equality, .includes",
+      findTaxTypeStringEqualityViolations,
+      { "src/a.ts": 'if (keys.includes("tax_free")) run();\n' },
     ],
     [
       "strategy key equality",
@@ -1614,6 +1647,113 @@ const POSITIVE_CONTROLS: [string, () => Violation[], Record<string, string>][] =
     ],
   ];
 
+/** An exempt list, the finders it silences, and a way to run with one of
+ *  its entries off. */
+interface ExemptList {
+  name: string;
+  entries: () => string[];
+  finders: readonly (() => Violation[])[];
+  without: (rel: string, flagged: () => boolean) => boolean;
+}
+
+function setExemptList(
+  name: string,
+  list: Set<string>,
+  finders: readonly (() => Violation[])[],
+): ExemptList {
+  return {
+    name,
+    entries: () => [...list],
+    finders,
+    without: (rel, flagged) => {
+      const had = list.delete(rel);
+      try {
+        return flagged();
+      } finally {
+        if (had) list.add(rel);
+      }
+    },
+  };
+}
+
+const EXEMPT_LIST: ExemptList = {
+  name: "EXEMPT",
+  entries: () => Object.keys(EXEMPT),
+  finders: [...new Set(POSITIVE_CONTROLS.map(([, f]) => f))],
+  without: (_rel, flagged) => {
+    exemptInForce = false;
+    try {
+      return flagged();
+    } finally {
+      exemptInForce = true;
+    }
+  },
+};
+
+/** Each set-held exempt list, with a planted entry: its path, a text its
+ *  finders flag, and a text they pass. */
+const SET_EXEMPT_LISTS: {
+  list: ExemptList;
+  set: Set<string>;
+  rel: string;
+  hit: string;
+  clean: string;
+}[] = [
+  {
+    list: setExemptList("DEMO_GUARD_EXEMPT_ROUTES", DEMO_GUARD_EXEMPT_ROUTES, [
+      findMissingDemoOnlyGuardViolations,
+    ]),
+    set: DEMO_GUARD_EXEMPT_ROUTES,
+    rel: "src/app/api/thing/route.ts",
+    hit: "export async function POST() {}\n",
+    clean: "if (process.env.DEMO_ONLY) refuse();\n",
+  },
+  {
+    list: setExemptList(
+      "FILING_STATUS_LITERAL_EXEMPT",
+      FILING_STATUS_LITERAL_EXEMPT,
+      [findFilingStatusObjectLiteralViolations],
+    ),
+    set: FILING_STATUS_LITERAL_EXEMPT,
+    rel: "src/a.ts",
+    hit: "const T = { MFJ: 1, Single: 2, HOH: 3 };\n",
+    clean: "export const a = 1;\n",
+  },
+  {
+    list: setExemptList("TZ_UNSAFE_DATE_EXEMPT", TZ_UNSAFE_DATE_EXEMPT, [
+      findTzUnsafeDateViolations,
+    ]),
+    set: TZ_UNSAFE_DATE_EXEMPT,
+    rel: "src/a.ts",
+    hit: "const d = new Date().toISOString().slice(0, 10);\n",
+    clean: "export const a = 1;\n",
+  },
+  {
+    list: setExemptList(
+      "CITATION_RULE_FILE_EXEMPT",
+      CITATION_RULE_FILE_EXEMPT,
+      [findReviewCitationViolations, findBroadCitationViolations],
+    ),
+    set: CITATION_RULE_FILE_EXEMPT,
+    rel: "tests/a.test.ts",
+    hit: "// guards the empty case (H10)\nexport {};\n",
+    clean: "export const a = 1;\n",
+  },
+];
+
+const EXEMPT_LISTS = [EXEMPT_LIST, ...SET_EXEMPT_LISTS.map((s) => s.list)];
+
+/** Why an exempt entry is stale: its file is gone, or none of its list's
+ *  finders flags it with the entry off. Null when the entry is still needed. */
+function staleExemption(rel: string, list: ExemptList): string | null {
+  const abs = path.join(REPO_ROOT, rel);
+  if (!fs.existsSync(abs)) return "gone";
+  const files = { [rel]: fs.readFileSync(abs, "utf8") };
+  const flagged = () =>
+    list.finders.some((f) => scanPlanted(f, files).length > 0);
+  return list.without(rel, flagged) ? null : "no finder flags it";
+}
+
 describe("RULES.md violations sweep — positive controls", () => {
   it.each(POSITIVE_CONTROLS)(
     "%s: flags a planted violation",
@@ -1638,6 +1778,65 @@ describe("RULES.md violations sweep — positive controls", () => {
       ).toEqual(["src/a.ts"]);
     },
   );
+
+  it.each(
+    EXEMPT_LISTS.flatMap((list) =>
+      list.entries().map((rel) => [list.name, rel, list] as const),
+    ),
+  )("%s %s exists and a finder still flags it", (_, rel, list) => {
+    expect(staleExemption(rel, list)).toBeNull();
+  });
+
+  it.each(SET_EXEMPT_LISTS.map((row) => [row.list.name, row] as const))(
+    "a stale %s entry fails: a gone file, or one no finder flags",
+    (_, { list, set, rel, hit, clean }) => {
+      set.add(rel);
+      try {
+        const stale = (text: string | null) => {
+          const root = fs.mkdtempSync(path.join(os.tmpdir(), "lint-exempt-"));
+          try {
+            if (text !== null) {
+              const abs = path.join(root, rel);
+              fs.mkdirSync(path.dirname(abs), { recursive: true });
+              fs.writeFileSync(abs, text);
+            }
+            return withRepoRoot(root, () => staleExemption(rel, list));
+          } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+          }
+        };
+        expect(stale(hit)).toBeNull();
+        expect(stale(clean)).toBe("no finder flags it");
+        expect(stale(null)).toBe("gone");
+      } finally {
+        set.delete(rel);
+      }
+    },
+  );
+
+  it("a stale EXEMPT entry fails: a gone file, or one no finder flags", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "lint-exempt-"));
+    try {
+      fs.mkdirSync(path.join(root, "src"));
+      fs.writeFileSync(
+        path.join(root, "src/clean.ts"),
+        "export const a = 1;\n",
+      );
+      fs.writeFileSync(
+        path.join(root, "src/hit.ts"),
+        'if (t === "401k") run();\n',
+      );
+      withRepoRoot(root, () => {
+        expect(staleExemption("src/gone.ts", EXEMPT_LIST)).toBe("gone");
+        expect(staleExemption("src/clean.ts", EXEMPT_LIST)).toBe(
+          "no finder flags it",
+        );
+        expect(staleExemption("src/hit.ts", EXEMPT_LIST)).toBeNull();
+      });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
 
   it("honors the lint-violation-ok escape hatch", () => {
     expect(
