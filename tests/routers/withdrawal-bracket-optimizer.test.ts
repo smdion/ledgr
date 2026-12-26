@@ -1,21 +1,12 @@
 /**
- * Multi-year withdrawal-policy optimizer, Phase 3 —
- * `computeWithdrawalBracketOptimizer` router endpoint.
- *
- * Mirrors `projection-coverage.test.ts`'s `computeCoastFire` tests: null
- * result when unseeded, a real result shape with seeded data, auth
- * gating (mirroring `auth-enforcement.test.ts`'s pattern), and a check
- * that the router's output matches a direct call to the underlying
- * calculator for the same resolved engine input (round-trip through
- * `fetchRetirementData`/`buildEnginePayload` shouldn't change the
- * search's own answer) — plus a real wall-clock timing measurement of
- * the full procedure (data fetch + search), per the design doc's Phase 3
- * note that the ~10-16ms `calculateProjection`-only figure is not the
- * whole picture once `fetchRetirementData`/`buildEnginePayload` are
- * included.
+ * The `computeWithdrawalBracketOptimizer` router endpoint: a null result
+ * when unseeded, a real result shape with seeded data, auth gating, the
+ * router's output against a direct call to the calculator on the same
+ * resolved engine input, and one projection run per candidate rate.
  */
 import "./setup-mocks";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import * as engine from "@/lib/pure/engine";
 import {
   createTestCallerFor,
   adminSession,
@@ -207,25 +198,20 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
     }
   });
 
-  it("full procedure (data fetch + search) completes in well under a second for a realistic household", async () => {
+  it("the full procedure runs the projection once per candidate rate, and no more", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
+    const runs = vi.spyOn(engine, "calculateProjection");
     try {
       seedFullProjectionData(db);
 
-      const start = performance.now();
       const response =
         await caller.projection.computeWithdrawalBracketOptimizer({});
-      const elapsedMs = performance.now() - start;
 
-      expect(response.result).not.toBeNull();
-      // Generous bound (not a tight perf assertion) -- exists so a future
-      // regression that turns this into an accidentally-quadratic or
-      // N+1-query path fails loudly here instead of only showing up as a
-      // slow page in production. The search itself is ~3-5
-      // calculateProjection calls (the household's own bracket count) on
-      // top of one fetchRetirementData/buildEnginePayload round-trip.
-      expect(elapsedMs).toBeLessThan(5000);
+      const candidates = response.result?.candidates.length ?? 0;
+      expect(candidates).toBeGreaterThan(0);
+      expect(runs).toHaveBeenCalledTimes(candidates);
     } finally {
+      runs.mockRestore();
       cleanup();
     }
   });

@@ -82,7 +82,7 @@ const mcRuns = vi.hoisted(() => ({
 // Blocks that never read a rate's value (the Simulation cache, the strategy
 // comparison) run 5 trials (`fewTrialsForCacheTests`); every other case runs 25.
 const mcTrialCap = vi.hoisted(() => ({ value: 25 }));
-// Blocks that only count runs (`cannedSimulation`) get one stored result per
+// Blocks that read no simulated value (`cannedSimulation`) get one stored result per
 // test: the first run's, at one trial. A miss still counts as a run.
 const mcCanned = vi.hoisted(() => ({
   on: false,
@@ -148,8 +148,8 @@ function fewTrialsForCacheTests() {
   });
 }
 
-/** For a describe block that reads only run counts, cache rows and run
- *  inputs: each simulation returns one stored result (see `mcCanned`). */
+/** For a describe block that reads no simulated value: each simulation
+ *  returns one stored result (see `mcCanned`). */
 function cannedSimulation() {
   beforeEach(() => {
     mcCanned.on = true;
@@ -1715,12 +1715,8 @@ describe("projection router — computeStrategyComparison cache", () => {
     }
   });
 
-  // Regression test for a real bug: the cache
-  // key used to hash `activeStrategy, userStrategyParams` instead of the
-  // full resolved `decumulationDefaults`, so it omitted
-  // `settings.withdrawalRoutingMode` (and distributionTaxRates) entirely —
-  // changing a household's Withdrawal Routing setting silently served a
-  // stale comparison computed under the OLD mode until the cache expired.
+  // The key hashes the resolved decumulation defaults, so a saved routing
+  // mode is part of it.
   it("changing withdrawalRoutingMode invalidates the cache", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
@@ -1742,12 +1738,8 @@ describe("projection router — computeStrategyComparison cache", () => {
     }
   });
 
-  // Same class of bug, different field: rmdExcessHandling/qcdMaximize/
-  // rmdSmoothingEnabled/discretionaryWithdrawalOrder were silently dropped
-  // to engine defaults (not read from settings at all, not just excluded
-  // from the cache key) — this proves both halves of the fix: the fields
-  // are now READ (buildDecumulationDefaults) and the cache key now
-  // reflects a change to one of them.
+  // buildDecumulationDefaults reads the saved RMD, QCD and discretionary
+  // order settings, and the key hashes them.
   it("changing discretionaryWithdrawalOrder invalidates the cache", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
