@@ -2,6 +2,7 @@
 import { HelpTip } from "@/components/ui/help-tip";
 import { FigureTile } from "@/components/ui/figure-tile";
 import { Button } from "@/components/ui/button";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
@@ -254,6 +255,8 @@ export function SimulationRunControls({
   clearProjectionCacheMutation,
   setShowAssumptions,
 }: SimulationRunControlsProps) {
+  // Clearing the cache is admin-only.
+  const canClearCache = isAdmin(useUser());
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
@@ -264,14 +267,16 @@ export function SimulationRunControls({
       >
         {isRerunning ? "Running…" : "Re-run"}
       </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={handleClearCache}
-        disabled={clearProjectionCacheMutation.isPending}
-      >
-        {clearProjectionCacheMutation.isPending ? "Clearing…" : "Clear Cache"}
-      </Button>
+      {canClearCache && (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={handleClearCache}
+          disabled={clearProjectionCacheMutation.isPending}
+        >
+          {clearProjectionCacheMutation.isPending ? "Clearing…" : "Clear Cache"}
+        </Button>
+      )}
       <Button
         variant="secondary"
         size="sm"

@@ -14,7 +14,7 @@ export function pushAccumOverrideItems(
     type: string;
     summary: string;
     color: string;
-    onDelete: () => void;
+    onDelete?: () => void;
     onEdit?: () => void;
   }[],
   setSelectedYear: Dispatch<SetStateAction<string>>,
@@ -104,7 +104,7 @@ export function pushDecumOverrideItems(
     type: string;
     summary: string;
     color: string;
-    onDelete: () => void;
+    onDelete?: () => void;
     onEdit?: () => void;
   }[],
   setSelectedYear: Dispatch<SetStateAction<string>>,

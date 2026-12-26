@@ -6,6 +6,7 @@
  * resolveContributionFieldDisplayState.
  */
 import { trpc } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { formatCurrency } from "@/lib/utils/format";
 import { TextAction } from "@/components/ui/text-action";
 import {
@@ -17,6 +18,8 @@ export function ContributionProfileCompare() {
   const { data, isLoading } =
     trpc.contributionProfile.getComparisonData.useQuery();
   const utils = trpc.useUtils();
+  // Restoring a funding target is account setup: admin only.
+  const canRestore = isAdmin(useUser());
   const setAccountActive = trpc.contribution.accounts.setActive.useMutation({
     onSuccess: () => {
       utils.contribution.accounts.invalidate();
@@ -75,19 +78,21 @@ export function ContributionProfileCompare() {
                     >
                       not a funding target
                     </span>
-                    <TextAction
-                      tone="link"
-                      onClick={() =>
-                        setAccountActive.mutate({
-                          id: account.id,
-                          isActive: true,
-                        })
-                      }
-                      disabled={setAccountActive.isPending}
-                      className="ml-1"
-                    >
-                      Restore as funding target
-                    </TextAction>
+                    {canRestore && (
+                      <TextAction
+                        tone="link"
+                        onClick={() =>
+                          setAccountActive.mutate({
+                            id: account.id,
+                            isActive: true,
+                          })
+                        }
+                        disabled={setAccountActive.isPending}
+                        className="ml-1"
+                      >
+                        Restore as funding target
+                      </TextAction>
+                    )}
                   </>
                 )}
               </td>

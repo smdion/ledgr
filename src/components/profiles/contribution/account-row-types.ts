@@ -25,9 +25,10 @@ export type InlineRowProps = {
   setDraft: (key: string, value: string) => void;
   clearDraft: (key: string) => void;
   patchAccount: (accountId: number, changes: Record<string, unknown>) => void;
+  /** Null unless the viewer is an admin: restoring a funding target is account setup. */
   setAccountActive: ReturnType<
     typeof trpc.contribution.accounts.setActive.useMutation
-  >;
+  > | null;
   commitText: (
     draftKey: string,
     stored: string,

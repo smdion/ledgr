@@ -8,10 +8,21 @@
 // trpc-mock, not run.
 import "../routers/setup-mocks";
 import "../baseline/mocks";
-import { describe, it, expect, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { beforeEach, describe, it, expect, vi } from "vitest";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
+
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
+beforeEach(() => {
+  user.current = { name: "Alex", role: "admin", permissions: [] };
+});
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -66,5 +77,20 @@ describe("Net worth page", () => {
     expect(mutationCalls("settings.appSettings.upsert")).toEqual([
       { key: "current_cash", value: 45000 },
     ]);
+  });
+
+  it("shows a viewer cash as text, with no edit button", async () => {
+    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    await page.mount();
+    expect(screen.getAllByText("$40,000.00").length).toBeGreaterThan(0);
+    expect(
+      screen
+        .queryAllByTitle("Click to edit")
+        .filter((el) => el.textContent?.includes("$40,000.00")),
+    ).toEqual([]);
+    const otherDebts = screen
+      .getByText("Other debts, not itemized")
+      .closest("div")!;
+    expect(within(otherDebts).queryByTitle("Click to edit")).toBeNull();
   });
 });

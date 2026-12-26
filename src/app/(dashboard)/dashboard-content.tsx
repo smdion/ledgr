@@ -12,6 +12,10 @@ import { FinancialCheckupCard } from "@/components/dashboard/financial-checkup-c
 import { LivingCostsCard } from "@/components/dashboard/living-costs-card";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 import { trpc } from "@/lib/trpc";
+import { canTakeStep, isAdmin, useUser } from "@/lib/context/user-context";
+import { Callout } from "@/components/ui/callout";
+import { remedyText } from "@/lib/config/display-labels/remedy";
+import { FINISH_SETUP } from "@/lib/config/display-labels/dashboard";
 
 /**
  * Dashboard client content: onboarding wizard, scenario context and each
@@ -20,12 +24,20 @@ import { trpc } from "@/lib/trpc";
 export function DashboardContent() {
   const utils = trpc.useUtils();
   const { data: onboarding } = trpc.settings.getOnboardingStatus.useQuery();
+  // Every setup step saves admin-only, so only an admin sees the wizard.
+  const user = useUser();
+  const setupUnfinished = onboarding !== undefined && !onboarding.complete;
 
   return (
     <div>
-      {onboarding && !onboarding.complete && (
-        <OnboardingWizard onComplete={() => utils.settings.invalidate()} />
-      )}
+      {setupUnfinished &&
+        (isAdmin(user) ? (
+          <OnboardingWizard onComplete={() => utils.settings.invalidate()} />
+        ) : (
+          <Callout tone="info" className="mb-3">
+            {remedyText(FINISH_SETUP, canTakeStep(user))}
+          </Callout>
+        ))}
       <PageHeader title="Dashboard" subtitle="Financial overview" />
 
       {/* Primary metrics row. Each card holds its `held` part's loaded

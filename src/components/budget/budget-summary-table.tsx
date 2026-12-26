@@ -27,7 +27,7 @@ export function BudgetSummaryTable({
   isWeighted: boolean;
   columnMonths: number[] | null;
   activeColumn: number;
-  onSetActiveColumn: (col: number) => void;
+  onSetActiveColumn?: (col: number) => void;
   apiService: string | null | undefined;
   apiLinkedColumnIndex: number | null | undefined;
   openRows: ReadonlySet<BudgetSummaryRowId>;

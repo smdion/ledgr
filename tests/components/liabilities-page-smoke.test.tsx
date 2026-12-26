@@ -8,7 +8,7 @@
 // trpc-mock, not run.
 import "../routers/setup-mocks";
 import "../baseline/mocks";
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
@@ -27,6 +27,17 @@ const page = seededPage(
       .LiabilitiesContent,
 );
 
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
+beforeEach(() => {
+  user.current = { name: "Alex", role: "admin", permissions: [] };
+});
+
 describe("Liabilities page", () => {
   it("shows the totals, the active loan and other debts", async () => {
     await page.mount();
@@ -35,6 +46,21 @@ describe("Liabilities page", () => {
     expect(screen.getAllByText("$456,396.14").length).toBeGreaterThan(0);
     expect(screen.getByText("Other debts")).toBeTruthy();
   });
+
+  it.each([
+    [[], true],
+    [["budget"], false],
+  ])(
+    "shows the payment's budget line, picked only with Budget (%j)",
+    async (permissions, disabled) => {
+      user.current = { name: "Sam", role: "viewer", permissions };
+      await page.mount();
+      const select = screen.getByRole<HTMLSelectElement>("combobox", {
+        name: /This payment in Household budget/,
+      });
+      expect(select.disabled).toBe(disabled);
+    },
+  );
 
   it("adds a what-if scenario", async () => {
     await page.mount();

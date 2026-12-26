@@ -7,7 +7,10 @@ import {
   storedRowId,
 } from "@/lib/utils/stored-integer";
 
-type Write<T> = { writeVia?: (value: T) => Promise<unknown> };
+type Write<T> = {
+  writeVia?: (value: T) => Promise<unknown>;
+  browserOnly?: boolean;
+};
 
 /** An integer setting (a budget column or a width) read however it was
  *  stored (storedInteger): a stored "1" reads as 1; `unset` (null when not

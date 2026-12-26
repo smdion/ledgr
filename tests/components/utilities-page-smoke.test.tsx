@@ -11,6 +11,15 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
+import { EDIT_LOCK_KEYS } from "@/components/ui/edit-lock-toggle";
+
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -26,7 +35,10 @@ const page = seededPage(
 );
 
 // Each card's padlock is remembered in storage; every test starts locked.
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  user.current = { name: "Alex", role: "admin", permissions: [] };
+});
 
 describe("Utilities page", () => {
   it("shows the empty state with no utility", async () => {
@@ -89,5 +101,28 @@ describe("Utilities page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Feb" }));
     expect(screen.getByDisplayValue("61.25")).toBeTruthy();
     expect(screen.getByDisplayValue("48")).toBeTruthy();
+  });
+
+  it("offers a viewer no padlock or add", async () => {
+    const caller = page.household().caller;
+    await caller.utilities.upsertService({
+      kind: "gas",
+      providerName: "Example Gas Co",
+      usageUnit: "ccf",
+    });
+    const [service] = await caller.utilities.listServices();
+    // A padlock this browser left open doesn't unlock the card for a viewer.
+    localStorage.setItem(
+      EDIT_LOCK_KEYS.utilityEditLocked(service!.id),
+      "false",
+    );
+    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    page.fresh();
+    await page.mount();
+    expect(screen.getByText("Gas — Example Gas Co")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Unlock to edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lock editing" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "+ Add" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Feb" })).toBeNull();
   });
 });

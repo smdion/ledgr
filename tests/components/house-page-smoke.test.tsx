@@ -16,8 +16,19 @@ import { formatCurrency } from "@/lib/utils/format";
 import { EDIT_LOCK_KEYS } from "@/components/ui/edit-lock-toggle";
 import { eq } from "drizzle-orm";
 
+const user = vi.hoisted(() => ({
+  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => user.current,
+}));
+
 // The Property Taxes padlock is remembered: each test starts locked.
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  user.current = { name: "Alex", role: "admin", permissions: [] };
+});
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -183,6 +194,35 @@ describe("House page", () => {
     expect(card(/^Mortgage Summary/)).toContain(
       `Calculated: ${formatCurrency(activeLoanResult!.calculatedBalance!)}`,
     );
+  });
+
+  it("offers a viewer no add, padlock or delete", async () => {
+    const { caller, db } = page.household();
+    const schema = await import("@/lib/db/schema-sqlite");
+    await caller.assets.addHomeImprovement({
+      year: 2022,
+      description: "Shed",
+      cost: 1500,
+    });
+    const { id } = db
+      .select()
+      .from(schema.homeImprovementItems)
+      .where(eq(schema.homeImprovementItems.description, "Shed"))
+      .get()!;
+    // A padlock this browser left open doesn't unlock the card for a viewer.
+    localStorage.setItem(EDIT_LOCK_KEYS.propertyTaxesEditLocked, "false");
+    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    page.fresh();
+    await page.mount();
+    expect(screen.getByText("Shed")).toBeTruthy();
+    expect(screen.getByText("Property Taxes")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "+ Add" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Unlock to edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lock editing" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Shed/ })).toBeNull();
+    await caller.assets.deleteHomeImprovement({ id });
+    page.fresh();
   });
 });
 

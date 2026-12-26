@@ -58,7 +58,9 @@ type Props = {
   showModeManager: boolean;
   isWeighted: boolean;
   allColumnResults: ColumnResult[] | null;
-  setActiveColumn: (n: number) => void;
+  /** The active column's pick: given only with Budget access while the active
+   *  profile is shown (a weighted table offers none either). */
+  setActiveColumn?: (n: number) => void;
   payroll: PayrollBreakdown | null;
   columnMonths: number[] | null;
   sinkingFunds: SinkingFundLine[];

@@ -14,6 +14,7 @@ import { UtilitiesQueryBoundary } from "./utilities-query-boundary";
 import { queryPending } from "@/components/ui/query-boundary";
 import dynamic from "next/dynamic";
 import { useToday } from "@/lib/hooks/use-today";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import {
   formatCurrency,
   formatPercent,
@@ -86,7 +87,9 @@ function UtilityCard({
   const [locked, toggleLocked] = useEditLock(
     EDIT_LOCK_KEYS.utilityEditLocked(svc.serviceId),
   );
-  const isUnlocked = !locked;
+  // The reading saves are admin-only.
+  const canEdit = isAdmin(useUser());
+  const isUnlocked = canEdit && !locked;
   const [adding, setAdding] = useState(false);
   const [newYear, setNewYear] = useState(String(useToday().getFullYear()));
   const [newMonth, setNewMonth] = useState("1");
@@ -99,17 +102,13 @@ function UtilityCard({
   const [editUsage, setEditUsage] = useState("");
   const [editNote, setEditNote] = useState("");
 
-  const resetAdd = () => {
-    setAdding(false);
-    setNewCost("");
-    setNewUsage("");
-    setNewNote("");
-  };
-
   const upsertReading = trpc.utilities.upsertReading.useMutation({
     onSuccess: () => {
       invalidate();
-      resetAdd();
+      setAdding(false);
+      setNewCost("");
+      setNewUsage("");
+      setNewNote("");
     },
   });
   const updateReading = trpc.utilities.updateReading.useMutation({
@@ -129,7 +128,9 @@ function UtilityCard({
       title={`${capitalize(svc.kind)} — ${svc.providerName}`}
       headerRight={
         <span className="inline-flex items-center gap-2">
-          <EditLockToggle locked={locked} onToggle={toggleLocked} />
+          {canEdit && (
+            <EditLockToggle locked={locked} onToggle={toggleLocked} />
+          )}
           {isUnlocked && <AddToggle adding={adding} setAdding={setAdding} />}
         </span>
       }
@@ -208,7 +209,6 @@ function UtilityCard({
         </div>
       )}
 
-      {/* Year accordion */}
       <div className="mt-2">
         {yearsDesc.map((year) => {
           const key = `${svc.serviceId}:${year.year}`;

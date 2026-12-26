@@ -142,7 +142,7 @@ export function BudgetSummaryCards({
   isWeighted: boolean;
   columnMonths: number[] | null;
   activeColumn: number;
-  onSetActiveColumn: (col: number) => void;
+  onSetActiveColumn?: (col: number) => void;
   apiService: string | null | undefined;
   apiLinkedColumnIndex: number | null | undefined;
   openRows: ReadonlySet<BudgetSummaryRowId>;
@@ -176,14 +176,17 @@ export function BudgetSummaryCards({
                       ⇄ {apiService.toUpperCase()}
                     </Badge>
                   )}
-                {!isWeighted && !active && column !== null && (
-                  <TextAction
-                    tone="link"
-                    onClick={() => onSetActiveColumn(column)}
-                  >
-                    Set active<span className="sr-only"> {card.title}</span>
-                  </TextAction>
-                )}
+                {onSetActiveColumn &&
+                  !isWeighted &&
+                  !active &&
+                  column !== null && (
+                    <TextAction
+                      tone="link"
+                      onClick={() => onSetActiveColumn(column)}
+                    >
+                      Set active<span className="sr-only"> {card.title}</span>
+                    </TextAction>
+                  )}
               </span>
             }
           >

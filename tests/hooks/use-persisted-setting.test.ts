@@ -325,3 +325,108 @@ describe("usePersistedSetting", () => {
     },
   );
 });
+
+describe("usePersistedSetting with browserOnly", () => {
+  const browserOnly = { browserOnly: true };
+
+  // A change lasts the session, so each test that makes one uses its own key.
+  it("keeps a change in this browser: no save, no toast", () => {
+    list([{ key: "kept_key", value: "db-value" }]);
+    const { result } = renderHook(() =>
+      usePersistedSetting<string>("kept_key", "default-value", browserOnly),
+    );
+    expect(result.current[0]).toBe("db-value");
+
+    act(() => {
+      result.current[1]("new-value");
+    });
+
+    expect(result.current[0]).toBe("new-value");
+    expect(localStorage.getItem("view:kept_key")).toBe(
+      JSON.stringify("new-value"),
+    );
+    expect(localStorage.getItem("setting:kept_key")).toBe(
+      JSON.stringify("db-value"),
+    );
+    expect(mutationCalls(UPSERT)).toHaveLength(0);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("keeps a change for the session when the browser refuses to store it", () => {
+    const refuse = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("quota");
+      });
+    try {
+      const { result } = renderHook(() =>
+        usePersistedSetting<string>("refused_key", "default", browserOnly),
+      );
+      act(() => {
+        result.current[1]("new-value");
+      });
+      expect(result.current[0]).toBe("new-value");
+    } finally {
+      refuse.mockRestore();
+    }
+  });
+
+  it("shows a change on every hook reading the same key at once", () => {
+    list([{ key: "shared_key", value: "db-value" }]);
+    const { result } = renderHook(() => ({
+      picker: usePersistedSetting<string>("shared_key", "default", browserOnly),
+      summary: usePersistedSetting<string>(
+        "shared_key",
+        "default",
+        browserOnly,
+      ),
+    }));
+    act(() => {
+      result.current.picker[1]("new-value");
+    });
+    expect(result.current.summary[0]).toBe("new-value");
+    expect(mutationCalls(UPSERT)).toHaveLength(0);
+  });
+
+  it("reads the browser's choice over the DB value on a new render", () => {
+    list([{ key: "my_key", value: "db-value" }]);
+    localStorage.setItem("view:my_key", JSON.stringify("browser-value"));
+    const { result } = renderHook(() =>
+      usePersistedSetting<string>("my_key", "default-value", browserOnly),
+    );
+    expect(result.current[0]).toBe("browser-value");
+    expect(result.current[2]).toBe(true);
+  });
+
+  it("reads the DB value, else the default, while the browser has no choice", () => {
+    const { result, rerender } = renderHook(() =>
+      usePersistedSetting<string>("my_key", "default-value", browserOnly),
+    );
+    expect(result.current[0]).toBe("default-value");
+    list([{ key: "my_key", value: "db-value" }]);
+    rerender();
+    expect(result.current[0]).toBe("db-value");
+  });
+
+  it("refuses a browser choice its `fits` refuses", () => {
+    localStorage.setItem("view:my_key", JSON.stringify("newer"));
+    list([]);
+    const fits = oneOf(["default", "other"] as const);
+    const { result } = renderHook(() =>
+      usePersistedSetting<"default" | "other">("my_key", "default", {
+        fits,
+        browserOnly: true,
+      }),
+    );
+    expect(result.current[0]).toBe("default");
+  });
+
+  it("ignores a browser choice when not browser-only", () => {
+    list([{ key: "my_key", value: "db-value" }]);
+    localStorage.setItem("view:my_key", JSON.stringify("browser-value"));
+    const { result } = renderHook(() =>
+      usePersistedSetting<string>("my_key", "default-value"),
+    );
+    expect(result.current[0]).toBe("db-value");
+  });
+});

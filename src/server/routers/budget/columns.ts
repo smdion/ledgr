@@ -14,6 +14,8 @@ import {
 import { requireLockedBudgetProfile } from "@/server/services/budget/budget-client";
 import { listProfileBudgetItems } from "@/server/data/budget-rows";
 import { shiftStoredColumnSettings } from "@/server/data/column-settings";
+import { upsertSetting } from "@/server/data/settings";
+import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import type { Db, DbOrTx } from "@/lib/db";
 
 type BudgetProfileRow = typeof schema.budgetProfiles.$inferSelect;
@@ -161,6 +163,17 @@ export const columnProcedures = {
           .update(schema.budgetProfiles)
           .set({ columnLabels: columnLabelsSchema.parse(newLabels) })
           .where(eq(schema.budgetProfiles.id, profile.id));
+      }),
+    ),
+
+  /** Save the active column: the active profile's column every page shows today's budget at. */
+  setActiveColumn: budgetProcedure
+    .input(z.object({ column: zInt4.min(0) }))
+    .mutation(({ ctx, input }) =>
+      // Under the active profile's lock, so a column removal can't shift it mid-save.
+      // A column past the active profile's columns is kept, as every reader clamps it.
+      editLockedProfile(ctx.db, undefined, async (tx) => {
+        await upsertSetting(tx, SK_BUDGET_ACTIVE_COLUMN, input.column);
       }),
     ),
 
