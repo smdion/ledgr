@@ -1,0 +1,249 @@
+{
+  "$comment": "The gate's path → tests map (scripts/gate-tests.ts). The gate passes only .ts and .tsx files to `vitest related`. For each staged file a rule's paths match, the gate also runs that rule's tests. A test entry is a test file, a folder (its test files) or a glob. Every file in scope (tests/lint/gate-tests.test.ts) is matched by a rule or named under unmapped with the reason.",
+  "rules": [
+    {
+      "why": "The chat's docs are built from these files; the writing test counts the docs.",
+      "paths": [
+        "docs/CALCULATIONS.md",
+        "docs/GLOSSARY.md",
+        "src/server/tools/generated/chat-docs.json"
+      ],
+      "tests": [
+        "tests/server/tools/explain-ledgr.test.ts",
+        "tests/server/tools/chat-intro-topics.test.ts",
+        "tests/server/tools/figure-meanings.test.ts",
+        "tests/scripts/gen-chat-docs.test.ts",
+        "tests/scripts/gen-figures-doc.test.ts",
+        "tests/scripts/check-calculation-register.test.ts",
+        "tests/lint/calculations-law-year.test.ts",
+        "tests/lint/writing.test.ts"
+      ]
+    },
+    {
+      "why": "The writing test counts these docs' writing, changelogs and generated docs aside.",
+      "paths": [
+        "docs/*.md",
+        "CLAUDE.md",
+        "CONTRIBUTING.md",
+        "scripts/ratchets/writing.json"
+      ],
+      "tests": ["tests/lint/writing.test.ts"]
+    },
+    {
+      "why": "The engine's architecture note is read by the engine answer keys and the chat docs.",
+      "paths": ["src/lib/pure/engine/ARCHITECTURE.md"],
+      "tests": [
+        "tests/pure/engine/answer-key-engine.test.ts",
+        "tests/pure/engine/answer-key-year-ledgers.test.ts",
+        "tests/scripts/gen-chat-docs.test.ts"
+      ]
+    },
+    {
+      "why": "Tax data feeds the limits, tax and paycheck answer keys.",
+      "paths": ["tax-data/**"],
+      "tests": [
+        "tests/tax-data",
+        "tests/config",
+        "tests/pure/tax/answer-key-*.test.ts",
+        "tests/pure/contributions/answer-key-*.test.ts",
+        "tests/pure/paycheck/answer-key-*.test.ts",
+        "tests/pure/engine/answer-key-ledgers.test.ts",
+        "tests/pure/engine/answer-key-routing.test.ts",
+        "tests/pure/tax/distribution-tax-rates.test.ts",
+        "tests/routers/tax-limits.test.ts",
+        "tests/routers/tax-data-sync.test.ts",
+        "tests/lint/calculations-law-year.test.ts"
+      ]
+    },
+    {
+      "why": "Return rates and simulation presets are seeded and simulated from these files.",
+      "paths": ["reference-data/**"],
+      "tests": [
+        "tests/db/reference-data.test.ts",
+        "tests/db/return-rates-file.test.ts",
+        "tests/db/simulation-presets.test.ts",
+        "tests/db/migrator-bundle.test.ts",
+        "tests/pure/simulation/stress-test.test.ts",
+        "tests/pure/simulation/answer-key-simulation.test.ts"
+      ]
+    },
+    {
+      "why": "Migrations: the database tests, the journal order, the constraints and the frozen backups.",
+      "paths": ["drizzle/**", "drizzle-sqlite/**", "scripts/constraints/*"],
+      "tests": [
+        "tests/db",
+        "tests/scripts/journal-order.test.ts",
+        "tests/scripts/check-constraints.test.ts",
+        "tests/scripts/migration-row-counts.test.ts",
+        "tests/integration/frozen-backups.test.ts"
+      ]
+    },
+    {
+      "why": "The line migrations are bundled with the migrator.",
+      "paths": ["src/lib/db/migrate/v09-line-migrations.json"],
+      "tests": [
+        "tests/db/migrator-bundle.test.ts",
+        "tests/db/squashed-lines.test.ts"
+      ]
+    },
+    {
+      "why": "The figure checks are sent in the chat's docs and eval cases.",
+      "paths": ["src/lib/generated/figure-checks.json"],
+      "tests": [
+        "tests/scripts/gen-chat-docs.test.ts",
+        "tests/server/tools/chat-eval.test.ts"
+      ]
+    },
+    {
+      "why": "Frozen backups and their figures.",
+      "paths": ["tests/fixtures/frozen-backups/*"],
+      "tests": ["tests/integration/frozen-backups.test.ts"]
+    },
+    {
+      "why": "Recorded budget-app answers.",
+      "paths": [
+        "tests/fixtures/actual-recorded/*",
+        "tests/fixtures/ynab-failures/*"
+      ],
+      "tests": ["tests/budget-api/client-conformance.test.ts"]
+    },
+    {
+      "why": "The Actual wrapper's recorded bodies.",
+      "paths": ["tests/fixtures/actual-wrapper/*"],
+      "tests": [
+        "tests/budget-api/actual-schemas.test.ts",
+        "tests/routers/sync-core.test.ts"
+      ]
+    },
+    {
+      "why": "The engine ledgers' inputs.",
+      "paths": ["tests/fixtures/engine-ledgers/*"],
+      "tests": [
+        "tests/pure/engine/answer-key-ledgers.test.ts",
+        "tests/pure/engine/answer-key-routing.test.ts",
+        "tests/pure/engine/answer-key-engine.test.ts"
+      ]
+    },
+    {
+      "why": "Single fixture files, each with its tests.",
+      "paths": [
+        "tests/fixtures/extra-paycheck-materializer-rows.json",
+        "tests/fixtures/known-schema-versions-v0.10.0.json",
+        "tests/fixtures/profile-lifecycle-rows.json",
+        "tests/fixtures/v08-migration-hashes-v0.10.1.json"
+      ],
+      "tests": [
+        "tests/server/services/budget/extra-paycheck-materializer-rows.test.ts",
+        "tests/db/known-schema-versions.test.ts",
+        "tests/routers/profile-lifecycle-rows.test.ts",
+        "tests/db/squashed-lines.test.ts"
+      ]
+    },
+    {
+      "why": "The engine's reviewed pins.",
+      "paths": [
+        "tests/pure/engine/reviewed.json",
+        "tests/pure/engine/__pins__/*"
+      ],
+      "tests": [
+        "tests/pure/engine/engine-golden.test.ts",
+        "tests/pure/engine/engine-snapshot.test.ts",
+        "tests/pure/engine/unreached-paths.test.ts"
+      ]
+    },
+    {
+      "why": "Vitest snapshots, each beside its test.",
+      "paths": [
+        "tests/pure/engine/__snapshots__/*",
+        "tests/pure/simulation/__snapshots__/*"
+      ],
+      "tests": [
+        "tests/pure/engine/engine-snapshot.test.ts",
+        "tests/pure/engine/engine-snapshot-strategies.test.ts",
+        "tests/pure/simulation/monte-carlo-integration.test.ts"
+      ]
+    },
+    {
+      "why": "The docs hook.",
+      "paths": [".claude/hooks/*"],
+      "tests": ["tests/scripts/verify-docs-hook.test.ts"]
+    },
+    {
+      "why": "The accessibility baseline.",
+      "paths": ["tests/accessibility/axe-baseline.json"],
+      "tests": ["tests/accessibility/axe.test.tsx"]
+    },
+    {
+      "why": "The PostgreSQL known failures are read by the router check.",
+      "paths": ["tests/routers/postgres-known-failures.json"],
+      "tests": ["tests/scripts/router-postgres-check.test.ts"]
+    },
+    {
+      "why": "Recorded sync request bodies.",
+      "paths": ["tests/baseline/sync/*.json"],
+      "tests": ["tests/baseline/sync-writes.test.ts"]
+    },
+    {
+      "why": "CI workflows and the shell scripts: the CI parity, list and change checks.",
+      "paths": [".github/workflows/**", "scripts/*.sh"],
+      "tests": [
+        "tests/scripts/ci-parity.test.ts",
+        "tests/scripts/ci-test-files.test.ts",
+        "tests/scripts/ci-gate.test.ts",
+        "tests/scripts/ci-changes.test.ts",
+        "tests/scripts/node-version.test.ts",
+        "tests/scripts/deploy-prune.test.ts",
+        "tests/lint/gate-tests.test.ts"
+      ]
+    },
+    {
+      "why": "The Node pin, the HTTP client's version and the migrator bundle.",
+      "paths": ["package.json", "Dockerfile", ".nvmrc"],
+      "tests": [
+        "tests/scripts/node-version.test.ts",
+        "tests/http/undici-version.test.ts",
+        "tests/db/migrator-bundle.test.ts"
+      ]
+    },
+    {
+      "why": "Ratchet files are read by the ratchet check and their lint tests.",
+      "paths": [
+        "scripts/ratchets/*.json",
+        "scripts/calculation-register-baseline.json",
+        "size-baseline.json"
+      ],
+      "tests": [
+        "tests/scripts/check-ratchets.test.ts",
+        "tests/scripts/check-size-baseline.test.ts",
+        "tests/lint/hand-colours.test.ts",
+        "tests/lint/procedure-doc-comments.test.ts"
+      ]
+    },
+    {
+      "why": "The abbreviation carve-outs.",
+      "paths": ["scripts/abbreviation-carve-outs.json"],
+      "tests": ["tests/lint/abbreviation-carve-outs.test.ts"]
+    },
+    {
+      "why": "The readings gaps list.",
+      "paths": ["readings-gaps.json"],
+      "tests": ["tests/scripts/reading-coverage.test.ts"]
+    },
+    {
+      "why": "This map.",
+      "paths": ["scripts/gate-tests.json"],
+      "tests": ["tests/lint/gate-tests.test.ts"]
+    }
+  ],
+  "unmapped": [
+    {
+      "why": "Recorded baselines are rewritten with LEDGR_BASELINE_WRITE=1; scripts/baseline-diff.ts and scripts/check-rerecord-count.ts compare them.",
+      "paths": [
+        "tests/baseline/__baseline__/**",
+        "tests/baseline/__sync__/**",
+        "tests/baseline/__text__/**",
+        "tests/baseline/__screens__/**"
+      ]
+    }
+  ]
+}
