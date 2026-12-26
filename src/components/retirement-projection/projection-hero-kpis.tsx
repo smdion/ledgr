@@ -4,6 +4,7 @@
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import {
   baselineNestEgg,
+  peakClosing,
   simulatedOrBaseline,
 } from "@/lib/pure/retirement/nest-egg-display";
 import { dominantFailureReason } from "@/lib/pure/retirement/plan-outcome";
@@ -75,10 +76,9 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
       yearRow.year,
       "end",
     );
-  const peakYear = result.projectionByYear.reduce((best, yearRow) =>
-    closing(yearRow) > closing(best) ? yearRow : best,
-  );
-  const peakBalance = closing(peakYear);
+  // The reading's Peak Balance in the main view; a person filter peaks that person's money.
+  const peakBalance =
+    served?.peak ?? peakClosing(result.projectionByYear, closing).balance;
   // The view's run (`viewSimulation`): Coast FIRE's views read only their own. Null while
   // it loads; the `!simulation && simulationLoading` skeleton covers that.
   const simulation = viewSimulation.run;

@@ -15,7 +15,7 @@ import {
   detectRosyAssumptions,
   getStressTestScenarios,
   returnTableRange,
-  shiftGrowthRates,
+  shiftedRange,
   type RosyAssumptionFlag,
 } from "@/lib/pure/simulation/stress-test";
 import type { GrowingPay } from "@/lib/pure/retirement/growing-pay";
@@ -34,6 +34,10 @@ import {
   FIRST_YEAR_RATE_LABEL,
   FIRST_YEAR_RATE_TIP,
 } from "@/lib/config/display-labels/withdrawal";
+import {
+  STRESS_PLAN_ROW_LABEL,
+  STRESS_TEST_NOTE,
+} from "@/lib/config/display-labels/retirement-projection";
 import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
 import type { ProjectionRequest } from "@/lib/pure/household/profile-selection.schema";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
@@ -201,7 +205,7 @@ function StressTestPanel({
           : "—";
 
   return (
-    <div className="mt-4 border-t pt-3">
+    <div className="mt-4 border-t pt-3" data-reading="stressTest">
       <EngineWarnings warnings={notes} />
       <div className="mt-3 overflow-x-auto">
         <table
@@ -235,7 +239,9 @@ function StressTestPanel({
           <tbody>
             {userReturn && (
               <tr className="border-subtle border-b bg-blue-50">
-                <td className="py-2 pr-2 font-semibold">Your projection</td>
+                <td className="py-2 pr-2 font-semibold">
+                  {STRESS_PLAN_ROW_LABEL}
+                </td>
                 <td className="px-2 py-2">{growthRange(userReturn, 0)}</td>
                 <td className="px-2 py-2">
                   {rateOrDash(stressData?.plan?.firstYearRate)}
@@ -270,11 +276,7 @@ function StressTestPanel({
           </tbody>
         </table>
         <p className="text-label text-faint mt-2 italic">
-          Each nest egg is at retirement, in today&apos;s dollars at your
-          plan&apos;s inflation, as the Retirement page shows it. Each stress
-          row moves only your growth rates, by the same points at every age.
-          Inflation, pay and withdrawals stay yours. If your plan only works in
-          the Strong markets row, consider lowering your growth rate.
+          {STRESS_TEST_NOTE.says} {STRESS_TEST_NOTE.hint}
         </p>
       </div>
     </div>
@@ -287,10 +289,9 @@ function growthRange(
   range: NonNullable<ReturnType<typeof returnTableRange>>,
   shift: number,
 ) {
-  const [low, high] = shiftGrowthRates(
-    [{ rate: range.low }, { rate: range.high }],
-    shift,
-  ).map((band) => formatPercent(band.rate, 1));
+  const shifted = shiftedRange(range, shift);
+  const low = formatPercent(shifted.low, 1);
+  const high = formatPercent(shifted.high, 1);
   return low === high ? low : `${low}–${high}`;
 }
 

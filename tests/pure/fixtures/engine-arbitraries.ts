@@ -1,8 +1,9 @@
 /**
  * The engine's property-test households: one fixed engine input and the
  * fast-check arbitraries built on it (a working household, a retired one,
- * one past its RMD age), plus the two reshapes that give a household named
- * accounts with their own specs, and Roth conversions.
+ * one past its RMD age, two owners holding accounts in parts), plus the
+ * reshapes that give a household named accounts with their own specs, owner
+ * parts, Portfolio parts and Roth conversions.
  */
 import fc from "fast-check";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
@@ -243,23 +244,170 @@ export function arbitraryHousehold(): fc.Arbitrary<ProjectionInput> {
       secondPerson: fc.boolean(),
       ageGap: fc.integer({ min: -10, max: 10 }),
     })
-    .map(({ fixture, filingStatus, secondPerson, ageGap }) => {
-      const birthYear = AS_OF.getFullYear() - (fixture.currentAge ?? 35);
-      const two =
-        filingRules(filingStatus).peopleOnReturn === 2 || secondPerson;
-      const people = [
-        ...onePerson(birthYear),
-        ...(two ? onePerson(birthYear + ageGap, 2) : []),
-      ];
-      return makeInput({
-        ...fixture,
+    .map(({ fixture, filingStatus, secondPerson, ageGap }) =>
+      withPeople(
+        fixture,
         filingStatus,
-        people,
-        perPersonBirthYears: people.map((p) => p.birthYear),
-        primaryPersonId: 1,
-        birthYear,
-      });
-    });
+        filingRules(filingStatus).peopleOnReturn === 2 || secondPerson,
+        ageGap,
+      ),
+    );
+}
+
+/** The fixture's input filing as `filingStatus`, with one person, or two
+ *  when `two` (the second `ageGap` years younger by birth year). */
+function withPeople(
+  fixture: Partial<FixtureInput>,
+  filingStatus: (typeof PROJECTION_FILING_STATUSES)[number],
+  two: boolean,
+  ageGap: number,
+): ProjectionInput {
+  const birthYear = AS_OF.getFullYear() - (fixture.currentAge ?? 35);
+  const people = [
+    ...onePerson(birthYear),
+    ...(two ? onePerson(birthYear + ageGap, 2) : []),
+  ];
+  return makeInput({
+    ...fixture,
+    filingStatus,
+    people,
+    perPersonBirthYears: people.map((p) => p.birthYear),
+    primaryPersonId: 1,
+    birthYear,
+  });
+}
+
+/**
+ * Two people filing as any status a projection files as, holding
+ * withAccountsAndSpecs' six Retirement accounts in parts (withOwnedParts):
+ * owner 1 holds `share` of each account, owner 2 the rest.
+ */
+export function arbitraryPartsHousehold(): fc.Arbitrary<ProjectionInput> {
+  return fc
+    .record({
+      fixture: arbitraryFixture(),
+      filingStatus: fc.constantFrom(...PROJECTION_FILING_STATUSES),
+      ageGap: fc.integer({ min: -10, max: 10 }),
+      share: fc.double({ min: 0, max: 1, noNaN: true }),
+    })
+    .map(({ fixture, filingStatus, ageGap, share }) =>
+      withOwnedParts(
+        withAccountsAndSpecs(withPeople(fixture, filingStatus, true, ageGap)),
+        share,
+      ),
+    );
+}
+
+/** Whole cents. */
+const cents = (n: number) => Math.round(n * 100) / 100;
+
+/** Each account part split into an owner 1 part with `share` of its balance
+ *  and basis and an owner 2 part with the rest (cents conserved). Every
+ *  contribution spec is owner 1's, so it pays owner 1's part only. */
+export function withOwnedParts(
+  input: ProjectionInput,
+  share: number,
+): ProjectionInput {
+  const ownerOnes = (n: number) => cents(n * share);
+  const individualAccounts = input.individualAccounts.flatMap((ia) => {
+    const basis = ia.startingBasis;
+    const one = {
+      ...ia,
+      ownerPersonId: 1,
+      startingBalance: ownerOnes(ia.startingBalance),
+      ...(basis == null ? {} : { startingBasis: ownerOnes(basis) }),
+    };
+    const two = {
+      ...ia,
+      ownerPersonId: 2,
+      startingBalance: cents(ia.startingBalance - one.startingBalance),
+      ...(basis == null
+        ? {}
+        : { startingBasis: cents(basis - ownerOnes(basis)) }),
+    };
+    return [one, two];
+  });
+  return {
+    ...input,
+    individualAccounts,
+    contributionSpecs: input.contributionSpecs?.map((spec) => ({
+      ...spec,
+      personId: 1,
+      ownership: "individual" as const,
+    })),
+  };
+}
+
+/** Money held outside retirement (parent category Portfolio). */
+export type PortfolioMoney = {
+  /** Owner 1's Portfolio brokerage, half of it basis. */
+  brokerage: number;
+  /** Owner 2's Portfolio Roth IRA. */
+  roth: number;
+  /** A fixed yearly saving into the Portfolio brokerage; 0 = no spec. */
+  saving: number;
+};
+
+/** The input plus Portfolio-parented parts: owner 1's brokerage, owner 2's
+ *  Roth IRA, and a fixed owner-1 spec into the brokerage when `saving` is
+ *  above 0. No Portfolio Traditional money: its RMDs join the Retirement ones. */
+export function withPortfolioParts(
+  input: ProjectionInput,
+  money: PortfolioMoney,
+): ProjectionInput {
+  const [brokerage, roth] = withAccountIds<IndividualAccountInput>([
+    {
+      name: "Long-term brokerage",
+      category: "brokerage",
+      taxType: "afterTax",
+      startingBalance: money.brokerage,
+      startingBasis: cents(money.brokerage / 2),
+      parentCategory: "Portfolio",
+      ownerPersonId: 1,
+    },
+    {
+      name: "Long-term Roth IRA",
+      category: "ira",
+      taxType: "taxFree",
+      startingBalance: money.roth,
+      parentCategory: "Portfolio",
+      ownerPersonId: 2,
+    },
+  ]);
+  const specs = input.contributionSpecs ?? [];
+  const saving =
+    money.saving > 0
+      ? [
+          {
+            name: brokerage!.name,
+            category: "brokerage" as const,
+            method: "fixed_monthly" as const,
+            value: money.saving / 12,
+            salaryFraction: 1,
+            baseAnnual: money.saving,
+            taxTreatment: "after_tax" as const,
+            allocationPriority: 0,
+            parentCategory: "Portfolio",
+            personId: 1,
+            ownership: "individual" as const,
+            contributionAccountId:
+              Math.max(0, ...specs.map((spec) => spec.contributionAccountId)) +
+              1,
+            account: paysInto(brokerage!),
+          },
+        ]
+      : [];
+  const base = input.baseYearContributions;
+  if (!base) throw new Error("the input has no base-year contributions");
+  return {
+    ...input,
+    individualAccounts: [...input.individualAccounts, brokerage!, roth!],
+    contributionSpecs: [...specs, ...saving],
+    baseYearContributions: {
+      ...base,
+      brokerage: base.brokerage + money.saving,
+    },
+  };
 }
 
 /** Arbitrary for an input where the person is already retired (decumulation-only). */

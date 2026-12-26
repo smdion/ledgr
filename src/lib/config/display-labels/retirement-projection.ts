@@ -30,6 +30,15 @@ export const STRESS_SCENARIO_DESCRIPTIONS = {
   strong: `Your growth rate ${STRESS_SHIFT_POINTS} points higher at every age. Asks: what if markets do better?`,
 } as const;
 
+/** The stress test table's row for the plan as it is. */
+export const STRESS_PLAN_ROW_LABEL = "Your projection";
+
+/** The stress test table's note: what its figures are, then its hint. */
+export const STRESS_TEST_NOTE = {
+  says: "Each nest egg is at retirement, in today's dollars at your plan's inflation, as the Retirement page shows it. Each stress row moves only your growth rates, by the same points at every age. Inflation, pay and withdrawals stay yours.",
+  hint: "If your plan only works in the Strong markets row, consider lowering your growth rate.",
+} as const;
+
 /** The projection-only retirement brokerage the engine declares when the
  *  household has no Retirement brokerage (engine/opening-state.ts). */
 export const PROJECTED_RETIREMENT_BROKERAGE_LABEL =

@@ -16,7 +16,15 @@ import {
   resolveAccountBalance,
 } from "@/server/services/sync/api-balance-resolution";
 import { getActiveBudgetApi, getApiConnection } from "@/lib/budget-api";
-import { zDecimal, zId, zInt4, zYear } from "@/lib/utils/zod-fields";
+import {
+  zCentsNumber,
+  zDecimal,
+  zId,
+  zInt4,
+  zYear,
+} from "@/lib/utils/zod-fields";
+import { SK_BROKERAGE_CONTRIBUTION_INCREASE } from "@/lib/constants/settings-keys";
+import { writeAppSetting } from "@/server/data/settings";
 import { listPerformanceAccounts } from "@/server/data/account-names";
 import { listBrokerageGoals } from "@/server/data/brokerage-goals";
 import {
@@ -231,4 +239,18 @@ export const brokerageRouter = createTRPCRouter({
         })),
     };
   }),
+
+  // ══ SETTINGS ══
+
+  /** Save the fixed dollars Portfolio brokerage saving rises by each year; 0 for none. */
+  setContributionIncrease: brokerageProcedure
+    .input(z.object({ amount: zCentsNumber.min(0) }))
+    .mutation(async ({ ctx, input }) => {
+      await writeAppSetting(
+        ctx.db,
+        SK_BROKERAGE_CONTRIBUTION_INCREASE,
+        String(input.amount),
+      );
+      return { ok: true };
+    }),
 });

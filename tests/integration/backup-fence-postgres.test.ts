@@ -24,6 +24,7 @@ import { versionRestoreSettingsCases } from "./version-restore-settings-cases";
 import { versionRestoreConverterCases } from "./version-restore-converter-cases";
 import { backupJsonValueCases } from "./backup-json-values-cases";
 import { sameVersionRestoreCases } from "./same-version-restore-cases";
+import { fullHouseholdRestoreCases } from "./full-household-restore-cases";
 import {
   closedSetImportCases,
   danglingReferenceCases,
@@ -74,5 +75,6 @@ describe.skipIf(skipWithoutPostgres)(
     versionRestoreConverterCases(fresh);
     backupJsonValueCases(fresh);
     sameVersionRestoreCases(fresh);
+    fullHouseholdRestoreCases(fresh);
   },
 );

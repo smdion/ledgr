@@ -103,6 +103,25 @@ describe("BrokerageContent smoke", () => {
     ).toHaveValue(1500);
   });
 
+  it("a viewer with Brokerage access saves the annual increase through the Brokerage save", () => {
+    render(
+      <UserProvider
+        user={{ name: "Ann", role: "viewer", permissions: ["brokerage"] }}
+      >
+        <TooltipProvider>
+          <BrokerageContent />
+        </TooltipProvider>
+      </UserProvider>,
+    );
+    const input = screen.getByRole("spinbutton", { name: "Annual increase" });
+    fireEvent.change(input, { target: { value: "300" } });
+    fireEvent.blur(input);
+    expect(mutationCalls("brokerage.setContributionIncrease")).toEqual([
+      { amount: 300 },
+    ]);
+    expect(mutationCalls("settings.appSettings.upsert")).toEqual([]);
+  });
+
   it("saving a cost basis sends that account's new figure", () => {
     renderPage();
     const row = costBasisRow();

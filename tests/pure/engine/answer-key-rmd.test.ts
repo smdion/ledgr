@@ -745,7 +745,14 @@ describe("answer key: the RMD excess is what the RMD added (D1)", () => {
       cost: { netCost: 10_000, taxCost: 10_000 },
     });
     cents(excess.rmd, 0.01);
-    reinvestExcess(excess.rmd, [brokerage], indBalance, indKey, new Map());
+    reinvestExcess(
+      excess.rmd,
+      [brokerage],
+      indBalance,
+      indKey,
+      new Map(),
+      new Map([[1, excess.rmd]]),
+    );
     cents(indBalance.get(indKey(brokerage))!, 0.01);
   });
 });

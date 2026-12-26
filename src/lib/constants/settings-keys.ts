@@ -36,6 +36,10 @@ export const SK_RETIREMENT_SNAPSHOT_ID = "retirement_snapshot_id";
 export const SK_IRS_LIMIT_GROWTH_RATE = "irs_limit_growth_rate";
 
 // ── Savings ─────────────────────────────────────────────────────────
+/** The fixed dollars Portfolio brokerage saving rises by each year in projections. Saved on the
+ *  Brokerage page (`brokerage.setContributionIncrease`). */
+export const SK_BROKERAGE_CONTRIBUTION_INCREASE =
+  "brokerage_contribution_increase";
 export const SK_EFUND_BUDGET_COLUMN = "efund_budget_column";
 export const SK_SAVINGS_PROJECTION_YEARS = "savings_projection_years";
 
