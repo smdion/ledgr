@@ -84,10 +84,8 @@ import {
 } from "@/lib/pure/contributions/account-money-shares";
 
 const NO_PAY: ReturnType<typeof personPay> = {
-  dbSalary: 0,
   pay: { salary: 0, bonusGross: 0 },
   salary: 0,
-  totalCompensation: 0,
 };
 
 export const zContributionSummaryInput = z
@@ -257,7 +255,7 @@ export async function computeContributionSummary(
       const payPeriod = currentJob?.payPeriod;
       const activeJob = currentJob && payPeriod ? currentJob : null;
       const payMissing = currentJob && !activeJob;
-      const { dbSalary, pay, salary, totalCompensation } = activeJob
+      const { pay, salary } = activeJob
         ? personPay(
             salaryProfileActiveMap,
             activeJob,
@@ -295,7 +293,6 @@ export async function computeContributionSummary(
         salary,
         periodsPerYear,
         limitsRecord,
-        totalCompensation,
         age,
         priorYearLimitsRecord,
       });
@@ -515,7 +512,7 @@ export async function computeContributionSummary(
         person,
         salary: payMissing ? null : salary,
         totalCompensation: payMissing ? null : yearCompensation,
-        bonusGross: roundToCents(totalCompensation - dbSalary),
+        bonusGross: roundToCents(pay.bonusGross),
         periodsPerYear,
         checksThisYear: checks.total,
         checksLeft: checks.total - checks.paid,

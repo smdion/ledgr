@@ -784,7 +784,7 @@
       {
         "id": "LIM-22",
         "section": "Limits",
-        "computes": "Contribution summary and group rates",
+        "computes": "Contribution summary and totals",
         "authority": "Ledgr's own rule (GLOSSARY)",
         "status": "Ledgr's own rule",
         "tests": "3 test cases worked out by hand pass.",
