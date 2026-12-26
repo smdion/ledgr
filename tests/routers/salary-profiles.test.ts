@@ -36,6 +36,7 @@ import { canDeleteSalaryProfile } from "@/lib/pure/household/profiles";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { settingsRouter } from "@/server/routers/settings";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   paycheck: paycheckRouter,
@@ -83,8 +84,7 @@ function seedSalaryProfile(
 describe("salaryProfile router", () => {
   describe("list", () => {
     it("returns real rows only — no synthetic id-0 entry", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         // The 0008 migration seeds exactly one ordinary baseline row.
         const seeded = await caller.salaryProfile.list();
         expect(seeded).toHaveLength(1);
@@ -95,14 +95,11 @@ describe("salaryProfile router", () => {
         const profiles = await caller.salaryProfile.list();
         expect(profiles.map((p: { id: number }) => p.id)).not.toContain(0);
         expect(profiles).toHaveLength(2);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("counts jobs with an entry, sums only their salaries", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         seedSalaryProfile(db, {
           name: "Mixed",
           salaries: {
@@ -116,16 +113,13 @@ describe("salaryProfile router", () => {
         expect(p).toBeDefined();
         expect(p!.pinnedCount).toBe(2);
         expect(p!.pinnedSalaryTotal).toBe(310000);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
   describe("getById", () => {
     it("reports a job's complete entry as its effective salary", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, {
           employerName: "TestCorp",
@@ -145,14 +139,11 @@ describe("salaryProfile router", () => {
         expect(sd.hasEntry).toBe(true);
         expect(sd.salary).toBe(200000);
         expect(sd.effectiveSalary).toBe(200000);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("never defaults the selected job to the speculative one, even though both have no endDate", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const realJobId = seedJob(db, personId, {
           employerName: "RealCorp",
@@ -184,14 +175,11 @@ describe("salaryProfile router", () => {
             jo.employerName.includes("Speculative"),
           ),
         ).toBe(true);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("reports no pay for a job the profile doesn't mention", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         seedJob(db, personId, { annualSalary: "120000" });
         const profileId = seedSalaryProfile(db, {
@@ -205,9 +193,7 @@ describe("salaryProfile router", () => {
         // `salary` is the blank entry an editor starts from; the job's pay is missing.
         expect(sd.salary).toBe(0);
         expect(sd.effectiveSalary).toBeNull();
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     // The clock is held at 2026-03-07.
@@ -261,8 +247,7 @@ describe("salaryProfile router", () => {
     ])(
       "opens on the job Paycheck shows: $label",
       async ({ jobs, priced, opensOn }) => {
-        const { caller, db, cleanup } = await createTestCaller(adminSession);
-        try {
+        await withCaller(createTestCaller, async ({ caller, db }) => {
           const personId = await seedPerson(db, "Alex");
           const salaries = Object.fromEntries(
             jobs.flatMap((job, i) => {
@@ -281,15 +266,12 @@ describe("salaryProfile router", () => {
           expect(row.employerName).toBe(opensOn);
           expect(paycheck.people[0]!.job!.id).toBe(row.jobId);
           expect(view!.combinedIncome).toBe(paycheck.people[0]!.salary);
-        } finally {
-          cleanup();
-        }
+        });
       },
     );
 
     it("with no current job, opens on a job this profile prices, else the next to start", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const ended = seedJob(db, personId, {
           startDate: "2020-01-01",
@@ -308,28 +290,22 @@ describe("salaryProfile router", () => {
           ended,
         );
         expect(await opensOn("Empty", {})).toBe(next);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("returns null for an unknown id (0 is no id: refused, never a sentinel)", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         expect(await caller.salaryProfile.getById({ id: 9999 })).toBeNull();
         await expect(
           caller.salaryProfile.getById({ id: 0 }),
         ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
   describe("create / update", () => {
     it("creates a profile with explicit complete entries", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const job = String(seedJob(db, await seedPerson(db, "Alex")));
         const profile = await caller.salaryProfile.create({
           name: "Full Entries",
@@ -344,14 +320,11 @@ describe("salaryProfile router", () => {
           { salary: number; bonusPercent: number }
         >;
         expect(s[job]).toEqual(entry({ salary: 150000 }));
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("defaults to empty — never inherits another profile's entries", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const alex = await seedPerson(db, "Alex");
         const sam = await seedPerson(db, "Sam");
         // An existing profile with entries must not leak into the new one.
@@ -364,14 +337,11 @@ describe("salaryProfile router", () => {
         expect(profile.description).toBeNull();
         expect(profile.salaries).toEqual({});
         expect(sam).toBeGreaterThan(0);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("updates entries on an existing profile", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const job = String(seedJob(db, await seedPerson(db, "Alex")));
         const profileId = seedSalaryProfile(db, { name: "EntryUpdate" });
         const updated = await caller.salaryProfile.update({
@@ -381,14 +351,11 @@ describe("salaryProfile router", () => {
         expect((updated.salaries as Record<string, unknown>)[job]).toEqual(
           entry({ salary: 200000 }),
         );
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("the migration-seeded baseline profile is an ordinary, editable row", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const [seeded] = await caller.salaryProfile.list();
         const job = String(seedJob(db, await seedPerson(db, "Alex")));
         const renamed = await caller.salaryProfile.update({
@@ -400,20 +367,15 @@ describe("salaryProfile router", () => {
         expect((renamed.salaries as Record<string, unknown>)[job]).toEqual(
           entry({ salary: 123456 }),
         );
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("throws when updating a profile that does not exist", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         await expect(
           caller.salaryProfile.update({ id: 9999, name: "x" }),
         ).rejects.toThrow("Profile not found");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -423,8 +385,7 @@ describe("salaryProfile router", () => {
   // used to carry them is deleted).
   describe("write-time bracket validation for w4FilingStatus/w4Box2cChecked", () => {
     it("accepts a complete entry whose filing status has a matching bracket row", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "BracketOk");
         const jobId = seedJob(db, personId);
 
@@ -443,14 +404,11 @@ describe("salaryProfile router", () => {
         expect(
           (stored.salaries as Record<string, SalaryEntry>)[String(jobId)],
         ).toMatchObject({ w4FilingStatus: "Single", w4Box2cChecked: false });
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("rejects a filing-status/checkbox combination with no matching bracket row for the current tax year", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "BracketMissing");
         const jobId = seedJob(db, personId);
 
@@ -479,16 +437,13 @@ describe("salaryProfile router", () => {
             },
           }),
         ).rejects.toThrow(/tax bracket/i);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
   describe("delete", () => {
     it("deletes an unreferenced profile when others remain", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         // A migration-seeded profile already exists, so this one is deletable.
         const profileId = seedSalaryProfile(db, { name: "Doomed" });
         expect(await caller.salaryProfile.delete({ id: profileId })).toEqual({
@@ -497,26 +452,20 @@ describe("salaryProfile router", () => {
         expect(
           await caller.salaryProfile.getById({ id: profileId }),
         ).toBeNull();
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("refuses to delete the last remaining profile", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         const [only] = await caller.salaryProfile.list();
         await expect(
           caller.salaryProfile.delete({ id: only!.id }),
         ).rejects.toThrow("only remaining");
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("refuses to delete a profile a Plan uses", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedSalaryProfile(db, { name: "Pinned" });
         db.insert(sqliteSchema.scenarios)
           .values({
@@ -528,14 +477,11 @@ describe("salaryProfile router", () => {
         await expect(
           caller.salaryProfile.delete({ id: profileId }),
         ).rejects.toThrow("used by Plan");
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("refuses an id no integer column holds as a field error, on both databases", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         for (const id of [2_147_483_648, 1.5, 0]) {
           await expect(
             caller.salaryProfile.delete({ id }),
@@ -544,9 +490,7 @@ describe("salaryProfile router", () => {
             caller.salaryProfile.getById({ id }),
           ).rejects.toMatchObject({ code: "BAD_REQUEST" });
         }
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -558,8 +502,7 @@ describe("salaryProfile router", () => {
 
   describe("setActive", () => {
     it("writes the target profile id to app_settings", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedSalaryProfile(db, { name: "To Activate" });
 
         const result = await caller.salaryProfile.setActive({
@@ -572,20 +515,15 @@ describe("salaryProfile router", () => {
           (s: { key: string }) => s.key === "active_salary_profile_id",
         );
         expect(row?.value).toBe(profileId);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("throws for a non-existent profile id", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         await expect(
           caller.salaryProfile.setActive({ id: 999_999 }),
         ).rejects.toThrow("Profile not found");
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("succeeds for a non-admin session holding only the contributionProfile permission", async () => {
@@ -604,8 +542,7 @@ describe("salaryProfile router", () => {
     });
 
     it("id: null clears the active-profile app_settings row instead of silently no-op'ing (advisor-caught 2026-09-01)", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedSalaryProfile(db, { name: "To Clear" });
         await caller.salaryProfile.setActive({ id: profileId });
         let settings = await caller.settings.appSettings.list();
@@ -624,15 +561,12 @@ describe("salaryProfile router", () => {
             (s: { key: string }) => s.key === "active_salary_profile_id",
           ),
         ).toBeUndefined();
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
   it("the routing refresh skips an entry whose job is gone and refreshes the others", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "Alex");
       const jobId = seedJob(db, personId, { annualSalary: "100000" });
       const routing = {
@@ -670,14 +604,11 @@ describe("salaryProfile router", () => {
         stored[String(jobId)]!.extraPaycheckRouting.baseNetPayPerCheck,
       ).not.toBe(1);
       expect(stored[gone]!.extraPaycheckRouting.baseNetPayPerCheck).toBe(1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("the routing refresh dates the renewed net pay with this year, so this year's growth isn't added again", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const thisYear = new Date().getFullYear();
       const jobId = seedJob(db, await seedPerson(db, "Alex"), {
         annualSalary: "100000",
@@ -723,14 +654,11 @@ describe("salaryProfile router", () => {
       expect(routing.baseNetPayPerCheck).not.toBe(1);
       // The renewed amount is this year's pay: this year's 10% is already in it.
       expect(routing).toMatchObject({ baseYear: thisYear });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("the routing refresh rewrites a Budget-mode job's extra income rows with the renewed net pay", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const jobId = seedJob(db, await seedPerson(db, "Alex"), {
         annualSalary: "100000",
       });
@@ -767,15 +695,12 @@ describe("salaryProfile router", () => {
       expect(rows.every((r) => r.jobId === jobId && Number(r.amount) > 1)).toBe(
         true,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   describe("duplicate", () => {
     it("copies entries into a new profile, nulling extraPaycheckRouting", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, {
           employerName: "TestCorp",
@@ -827,9 +752,7 @@ describe("salaryProfile router", () => {
             }
           )?.extraPaycheckRouting,
         ).not.toBeNull();
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("copies an entry it can't read as stored, routing and all", async () => {
@@ -888,24 +811,20 @@ describe("salaryProfile router", () => {
     });
 
     it("throws when the source profile doesn't exist", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         await expect(
           caller.salaryProfile.duplicate({
             sourceProfileId: 999999,
             name: "Clone",
           }),
         ).rejects.toThrow("Source profile not found");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
   describe("patchEntry / removeEntry", () => {
     it("patches a single field without disturbing sibling fields", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { annualSalary: "100000" });
         const profileId = seedSalaryProfile(db, {
@@ -928,16 +847,13 @@ describe("salaryProfile router", () => {
         )[String(jobId)]!;
         expect(saved.salary).toBe(175000);
         expect(saved.bonusPercent).toBe(0.1);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     // Money in stored JSON is whole cents: a set bonus of 1,234.567 saves as 1,234.57, set for
     // the request's household year (TEST_NOW, 2026).
     it("saves a set bonus to the cent, for this year", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { annualSalary: "100000" });
         const profileId = seedSalaryProfile(db, {
@@ -952,14 +868,11 @@ describe("salaryProfile router", () => {
           amount: 1234.57,
           year: 2026,
         });
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("keeps a sent set bonus's year", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { annualSalary: "100000" });
         const profileId = seedSalaryProfile(db, {
@@ -974,14 +887,11 @@ describe("salaryProfile router", () => {
           amount: 2_000,
           year: 2025,
         });
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("reads past an entry's key from a newer Ledgr and keeps it on a patch", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { annualSalary: "100000" });
         // A newer Ledgr's entry: one key this version doesn't know.
@@ -1006,14 +916,11 @@ describe("salaryProfile router", () => {
             String(jobId)
           ],
         ).toMatchObject({ salary: 175000, stockGrants: 3 });
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("leaves out an entry it can't read, names it, and keeps it stored through every write", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const readable = seedJob(db, personId, { employerName: "Readable Co" });
         const unreadable = seedJob(db, personId, { employerName: "Odd Co" });
@@ -1070,14 +977,11 @@ describe("salaryProfile router", () => {
           salary: 70000,
           payPeriod: "biweekly",
         });
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("creates a brand-new entry when patching a job with no existing entry", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { annualSalary: "100000" });
         const profileId = seedSalaryProfile(db, { salaries: {} });
@@ -1093,14 +997,11 @@ describe("salaryProfile router", () => {
         ];
         expect(saved).toBeDefined();
         expect(saved!.salary).toBe(90000);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("rejects a merged entry missing a required field", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { annualSalary: "100000" });
         const profileId = seedSalaryProfile(db, { salaries: {} });
@@ -1115,14 +1016,11 @@ describe("salaryProfile router", () => {
             fields: { salary: 90000 },
           }),
         ).rejects.toThrow("Invalid salary entry after patch");
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("unset clears a nullable field back to null", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { annualSalary: "100000" });
         const profileId = seedSalaryProfile(db, {
@@ -1144,14 +1042,11 @@ describe("salaryProfile router", () => {
           updated.salaries as Record<string, { bonusOverride: number | null }>
         )[String(jobId)]!;
         expect(saved.bonusOverride).toBeNull();
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("throws for a non-existent profile", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { annualSalary: "100000" });
         await expect(
@@ -1161,14 +1056,11 @@ describe("salaryProfile router", () => {
             fields: { salary: 90000 },
           }),
         ).rejects.toThrow("Profile not found");
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("removeEntry deletes the job's entry entirely", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { annualSalary: "100000" });
         const profileId = seedSalaryProfile(db, {
@@ -1183,22 +1075,17 @@ describe("salaryProfile router", () => {
         expect(
           (updated.salaries as Record<string, unknown>)[String(jobId)],
         ).toBeUndefined();
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("removeEntry throws for a non-existent profile", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const jobId = seedJob(db, personId, { annualSalary: "100000" });
         await expect(
           caller.salaryProfile.removeEntry({ id: 999999, jobId }),
         ).rejects.toThrow("Profile not found");
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 });
@@ -1248,8 +1135,7 @@ describe("salary profile merge helpers", () => {
   });
 
   it("treats null/undefined as 'no profile selected', a missing id as not found", async () => {
-    const { rawDb, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ rawDb }) => {
       expect(await fetchSalaryProfile(rawDb, null)).toBeNull();
       expect(await fetchSalaryProfile(rawDb, undefined)).toBeNull();
       // 0 is no longer a sentinel — it's just an id that doesn't exist.
@@ -1259,14 +1145,11 @@ describe("salary profile merge helpers", () => {
         expect(
           applySalaryProfileRow(await fetchSalaryProfile(rawDb, id)).size,
         ).toBe(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("loads a stored profile into a jobId-keyed map", async () => {
-    const { db, rawDb, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ db, rawDb }) => {
       const profileId = seedSalaryProfile(db, {
         name: "Loaded",
         salaries: {
@@ -1280,9 +1163,7 @@ describe("salary profile merge helpers", () => {
       expect(map.get(201)?.salary).toBe(200000);
       expect(map.get(202)?.salary).toBe(90000);
       expect(map.has(203)).toBe(false);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 

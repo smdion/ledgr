@@ -20,16 +20,14 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { eq } from "drizzle-orm";
 import { contributionRouter } from "@/server/routers/contribution";
 import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
 });
+const asViewer = () => createTestCaller(viewerSession);
 
-vi.mock("@/lib/budget-api", () => ({
-  getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
-  cacheGet: vi.fn().mockResolvedValue(null),
-  getClientForService: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 type TestDb = BetterSQLite3Database<typeof schema>;
 
@@ -1236,14 +1234,10 @@ describe("contribution router", () => {
 
   describe("auth", () => {
     it("viewer can read contribution data", async () => {
-      const { caller: viewerCaller, cleanup: vc } =
-        await createTestCaller(viewerSession);
-      try {
+      await withCaller(asViewer, async ({ caller: viewerCaller }) => {
         const result = await viewerCaller.contribution.computeSummary();
         expect(result).toBeDefined();
-      } finally {
-        vc();
-      }
+      });
     });
   });
 
@@ -1373,22 +1367,18 @@ describe("computeSummary — married, a Self Only spouse whose partner is on Fam
   }
 
   it("sizes each HSA card at the Family limit, the spouse's money beside its own", async () => {
-    const t = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (t) => {
       const { cardOf } = await marriedHsa(t, "1985-07-20");
       for (const who of ["alex", "sam"] as const)
         expect(cardOf(who)).toMatchObject({
           limit: 8750,
           siblingAnnualTotal: 1000,
         });
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 
   it("shows the Family limit the cap sizes both spouses at, and the room both leave", async () => {
-    const t = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (t) => {
       const { hsaOf } = await marriedHsa(t, "1985-07-20");
       // 2026's family limit, the one the cap and the projection read; the
       // row's own coverage stays Self Only.
@@ -1401,9 +1391,7 @@ describe("computeSummary — married, a Self Only spouse whose partner is on Fam
         expect(room.fundingMissing).toBe(6750);
         expect(room.fundingPct).toBeCloseTo(2000 / 8750, 10);
       }
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 
   it.each([
@@ -1416,8 +1404,7 @@ describe("computeSummary — married, a Self Only spouse whose partner is on Fam
     "counts the spouse's $soFar so far in Year to date, not their planned year (born $birth)",
     async ({ birth, soFar, pct, missing }) => {
       // Without the portfolio permission, money so far is what Performance holds.
-      const t = await createTestCaller(viewerSession);
-      try {
+      await withCaller(asViewer, async (t) => {
         const plans = { alex: "0", sam: "8750" };
         const { hsaOf } = await marriedHsa(t, birth, plans, soFar);
         const { ytd, projected } = hsaOf("alex").views;
@@ -1427,23 +1414,18 @@ describe("computeSummary — married, a Self Only spouse whose partner is on Fam
         // Sam's planned year, less what the catch-up holds at 57.
         const planned = birth.startsWith("1969") ? 7750 : 8750;
         expect(projected.fundingPct).toBeCloseTo(planned / 8750, 10);
-      } finally {
-        t.cleanup();
-      }
+      });
     },
   );
 
   it("takes nothing off the other's room for money inside a spouse's own catch-up", async () => {
-    const t = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (t) => {
       // Sam is 57: 2026's $1,000 HSA catch-up holds all of Sam's $1,000.
       const { hsaOf } = await marriedHsa(t, "1969-07-20");
       expect(hsaOf("alex").views.projected.fundingMissing).toBe(7750);
       expect(hsaOf("sam").limit).toBe(9750);
       // Sam's room: $9,750 less Sam's $1,000 and Alex's $1,000.
       expect(hsaOf("sam").views.projected.fundingMissing).toBe(7750);
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 });
