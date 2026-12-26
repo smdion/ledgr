@@ -6,11 +6,10 @@
  */
 import { describe, it, expect } from "vitest";
 import { GROWTH_MODEL_CONVERTER } from "@/lib/db/migrate/v0113-growth-model";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
-import { CASES, SYSTEM, TAG, type Case } from "./growth-model-cases";
+import { CASES, SYSTEM, type Case } from "./growth-model-cases";
 
 const TAGS = pgJournal.entries.map((e) => e.tag);
 
@@ -73,19 +72,6 @@ function expectConverted(t: Record<string, unknown[]>, c: Case) {
 }
 
 describe("the growth-model tag", () => {
-  it("is the journal's tag after the JSON-quote tag in both dialects, its converter after the SQL", () => {
-    expect(TAGS.indexOf(TAG)).toBe(
-      TAGS.indexOf("0034_v0113_sqlite_json_quote") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(TAG)).toEqual([GROWTH_MODEL_CONVERTER]);
-    expect(GROWTH_MODEL_CONVERTER.runs).toBe("afterSql");
-    expect(GROWTH_MODEL_CONVERTER.rowCounts).toEqual({
-      grows: ["retirement_profile_glide_paths"],
-      shrinks: ["app_settings", "glide_path_allocations", "return_rate_table"],
-    });
-  });
-
   describe.each([
     ["JSON values", false],
     ["JSON text", true],

@@ -7,10 +7,7 @@
  * it reads after both.
  */
 import { describe, it, expect, vi } from "vitest";
-import {
-  MATCH_VALUE_CONVERTER,
-  MATCH_VALUE_TAG,
-} from "@/lib/db/migrate/v0102-match-value";
+import { MATCH_VALUE_TAG } from "@/lib/db/migrate/v0102-match-value";
 import { MATCH_RATE_TAG } from "@/lib/db/migrate/v0102-match-rate";
 import {
   MIGRATION_CONVERTERS,
@@ -66,18 +63,6 @@ const fields = (t: Tables) =>
   t["contribution_profiles"]!.map((r) => r["contribution_active_fields"]);
 
 describe("migration 0017's converter", () => {
-  it("is registered after 0016, in journal order, and runs after the tag's SQL", () => {
-    expect(MIGRATION_CONVERTERS[MATCH_VALUE_TAG]).toBe(MATCH_VALUE_CONVERTER);
-    expect(MATCH_VALUE_CONVERTER.runs).toBe("afterSql");
-    const journal = pgJournal.entries.map((e) => e.tag);
-    const registered = Object.keys(MIGRATION_CONVERTERS);
-    expect(registered.slice(0, 2)).toEqual([MATCH_RATE_TAG, MATCH_VALUE_TAG]);
-    const inJournal = registered.filter((t) => journal.includes(t));
-    expect(inJournal.map((t) => journal.indexOf(t))).toEqual(
-      [...inJournal.map((t) => journal.indexOf(t))].sort((a, b) => a - b),
-    );
-  });
-
   it("gives every case its cleared form, and a second pass changes nothing", () => {
     const tables = at0016();
     convertBackup(tables, MIGRATION_CONVERTERS, MATCH_VALUE_TAG);

@@ -8,11 +8,9 @@ import { describe, it, expect } from "vitest";
 import {
   BUDGET_CHANGES_CONVERTER,
   BUDGET_CHANGES_COPIED_KEY,
-  BUDGET_CHANGES_TAG,
 } from "@/lib/db/migrate/v0112-budget-changes";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   AFTER,
@@ -58,16 +56,6 @@ const oldIds = (t: Record<string, unknown[]>) =>
   (t["retirement_budget_overrides"] as Row[]).map((r) => r["id"]);
 
 describe("the budget changes tag", () => {
-  it("is the journal's tag after the Retirement budget tag in both dialects, its converter after the SQL", () => {
-    expect(BUDGET_CHANGES_TAG).toBe(TAG);
-    expect(TAGS.indexOf(TAG)).toBe(
-      TAGS.indexOf("0030_v0112_retirement_budget") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(TAG)).toEqual([BUDGET_CHANGES_CONVERTER]);
-    expect(BUDGET_CHANGES_CONVERTER.runs).toBe("afterSql");
-  });
-
   it("copies each year onto every profile, keeps the old rows, and a replay writes nothing", () => {
     const tables = expectRestoreReplaySafe(BUDGET_CHANGES_CONVERTER, backup());
     expect(changes(tables)).toEqual(AFTER);

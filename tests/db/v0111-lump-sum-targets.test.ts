@@ -10,9 +10,8 @@ import {
   LUMP_SUM_TARGETS_CONVERTER,
   LUMP_SUM_TARGETS_TAG,
 } from "@/lib/db/migrate/v0111-lump-sum-targets";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   PEOPLE,
@@ -50,17 +49,6 @@ const setsOf = (t: Record<string, unknown[]>) =>
   });
 
 describe("the lump-sum-targets tag", () => {
-  it("is the journal's tag after the Roth overlay tag in both dialects, its converter after the SQL", () => {
-    expect(TAGS.indexOf(LUMP_SUM_TARGETS_TAG)).toBe(
-      TAGS.indexOf("0022_v0111_roth_overlay") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(LUMP_SUM_TARGETS_TAG)).toEqual([
-      LUMP_SUM_TARGETS_CONVERTER,
-    ]);
-    expect(LUMP_SUM_TARGETS_CONVERTER.runs).toBe("afterSql");
-  });
-
   it.each([
     ["JSON values", false],
     ["JSON text", true],

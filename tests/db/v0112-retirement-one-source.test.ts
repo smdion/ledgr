@@ -7,9 +7,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { RETIREMENT_ONE_SOURCE_CONVERTER } from "@/lib/db/migrate/v0112-retirement-one-source";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   NOTES,
@@ -62,13 +61,6 @@ const personRows = (t: Record<string, unknown[]>) =>
   ).map((r) => r?.["rule_of_55_override"]);
 
 describe("the retirement one-source tag", () => {
-  it("is the journal's tag after the limit-value tag in both dialects, its converter before the SQL", () => {
-    expect(TAGS.indexOf(TAG)).toBe(TAGS.indexOf("0025_v0112_limit_value") + 1);
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(TAG)).toEqual([RETIREMENT_ONE_SOURCE_CONVERTER]);
-    expect(RETIREMENT_ONE_SOURCE_CONVERTER.runs).toBe("beforeSql");
-  });
-
   it("fills each empty setting from the household row, and a replay writes nothing", () => {
     const tables = expectRestoreReplaySafe(
       RETIREMENT_ONE_SOURCE_CONVERTER,

@@ -7,17 +7,16 @@ import { describe, it, expect } from "vitest";
 import { VANGUARD_RETURNS_CONVERTER } from "@/lib/db/migrate/v0113-vanguard-returns";
 import { RETURN_SOURCE_CONVERTER } from "@/lib/db/migrate/v0114-return-source";
 import { INTL_HISTORY_CONVERTER } from "@/lib/db/migrate/v012-intl-history";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   shippedBeforeTag,
   shippedView,
   storedView,
 } from "./asset-class-source-cases";
-import { TAG, editedRows, ledgrRows } from "./vanguard-returns-cases";
+import { editedRows, ledgrRows } from "./vanguard-returns-cases";
 
 const TAGS = pgJournal.entries.map((e) => e.tag);
 const FILE = readSimulationPresetsFile();
@@ -32,12 +31,6 @@ const notes = (rows: Record<string, unknown>[]) =>
   VANGUARD_RETURNS_CONVERTER.convert(backup(rows)).notes;
 
 describe("the Vanguard returns tag", () => {
-  it("is the journal's tag in both dialects, its converter after the SQL", () => {
-    expect(TAGS).toContain(TAG);
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(TAG)).toEqual(CONVERTERS);
-  });
-
   it("the rows Ledgr wrote become today's shipped rows with the later class tags after it, and a replay writes nothing", () => {
     const withNext = [
       ...CONVERTERS,

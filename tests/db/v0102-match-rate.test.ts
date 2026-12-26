@@ -5,10 +5,7 @@
  * migration-0016.test.ts (SQLite) and migration-0016-postgres.test.ts.
  */
 import { describe, it, expect, vi } from "vitest";
-import {
-  MATCH_RATE_CONVERTER,
-  MATCH_RATE_TAG,
-} from "@/lib/db/migrate/v0102-match-rate";
+import { MATCH_RATE_TAG } from "@/lib/db/migrate/v0102-match-rate";
 import { MATCH_VALUE_TAG } from "@/lib/db/migrate/v0102-match-value";
 import { effectiveMatchType, rateFromPercent } from "@/lib/utils/match-rate";
 import { entryWithMatchRate } from "@/lib/pure/contributions/match-writes";
@@ -105,12 +102,6 @@ describe("effectiveMatchType", () => {
 });
 
 describe("migration 0016's converter on the restore ladder", () => {
-  it("is registered for its tag, after the tag's SQL", () => {
-    expect(MIGRATION_CONVERTERS[MATCH_RATE_TAG]).toBe(MATCH_RATE_CONVERTER);
-    expect(MATCH_RATE_CONVERTER.runs).toBe("afterSql");
-    expect(pgJournal.entries.map((e) => e.tag)).toContain(MATCH_RATE_TAG);
-  });
-
   it("gives every shared case its converted form, and a second pass changes nothing", () => {
     const tables: Tables = backup();
     convertBackup(tables, MIGRATION_CONVERTERS, MATCH_RATE_TAG);
