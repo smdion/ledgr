@@ -16,7 +16,6 @@ vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 import {
   createTestCallerFor,
-  adminSession,
   seedPerson,
   seedJob,
   seedContributionProfile,
@@ -28,6 +27,7 @@ import { applyContributionAccountEdit } from "@/server/services/contributions/ac
 import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { savingsRouter } from "@/server/routers/savings";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   paycheck: paycheckRouter,
@@ -65,8 +65,7 @@ describe("paycheck.computeSummary — tax-input active fields", () => {
     // — the Contribution Profile `jobs` bucket that used to carry them is
     // deleted wholesale. Compare the default active Salary Profile against
     // an explicitly-passed alternate one for the same job.
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "TaxInputPerson");
       const jobId = seedJob(db, personId, {
         annualSalary: "150000",
@@ -123,14 +122,11 @@ describe("paycheck.computeSummary — tax-input active fields", () => {
       expect(withProfilePerson.paycheck!.federalWithholding).toBeGreaterThan(
         baseline.paycheck!.federalWithholding,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a different Salary Profile's payPeriod changes the live pay stub's periodsPerYear", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "PayPeriodPerson");
       const jobId = seedJob(db, personId, {
         payPeriod: "biweekly",
@@ -170,14 +166,11 @@ describe("paycheck.computeSummary — tax-input active fields", () => {
       });
       const person = result.people.find((p) => p.person.id === personId)!;
       expect(person.paycheck!.periodsPerYear).toBe(52);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("falls back to the default active Salary Profile when no explicit one is passed", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "NoActiveFieldsPerson");
       seedJob(db, personId, { w4FilingStatus: "HOH" });
 
@@ -202,9 +195,7 @@ describe("paycheck.computeSummary — tax-input active fields", () => {
         baseline.paycheck!.federalWithholding,
         2,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -229,8 +220,7 @@ describe("paycheck.computeSummary — deduction active fields", () => {
   }
 
   it("a profile's amountPerPeriod active field changes computed net pay", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "DeductionPerson");
       const jobId = seedJob(db, personId);
       const deductionId = seedDeduction(db, jobId);
@@ -277,14 +267,11 @@ describe("paycheck.computeSummary — deduction active fields", () => {
       expect(
         baseline.paycheck!.netPay - overridden.paycheck!.netPay,
       ).toBeCloseTo(55, 1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("an explicit zero active-field value zeroes the deduction", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "ZeroDeductionPerson");
       const jobId = seedJob(db, personId);
       const deductionId = seedDeduction(db, jobId);
@@ -305,14 +292,11 @@ describe("paycheck.computeSummary — deduction active fields", () => {
         (d) => d.name === "Dental",
       );
       expect(dentalLine?.amount).toBe(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("the What-If sandbox edit layers on top of a profile's active-field value", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "SandboxDeductionPerson");
       const jobId = seedJob(db, personId);
       const deductionId = seedDeduction(db, jobId);
@@ -336,9 +320,7 @@ describe("paycheck.computeSummary — deduction active fields", () => {
       // Sandbox (200) wins over the profile's active field (75), which in
       // turn already won over the live default (20).
       expect(dentalLine?.amount).toBe(200);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -349,8 +331,7 @@ describe("computeJobNetPayPerCheck / extraPaycheckRouting — Salary Profile res
     // wholesale. seedJob's overrides write straight into the shared
     // default active Salary Profile (see setup.ts), so job B's own entry
     // can differ from job A's without needing a second profile.
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personIdA = await seedPerson(db, "RoutingPersonA");
       const jobIdA = seedJob(db, personIdA, {
         payPeriod: "biweekly",
@@ -394,9 +375,7 @@ describe("computeJobNetPayPerCheck / extraPaycheckRouting — Salary Profile res
       // $500 extra per-check withholding under Job B's profile reduces its
       // net pay by (approximately) $500 relative to the unaffected Job A.
       expect(baseNetA - baseNetB).toBeCloseTo(500, 0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("snapshots the job's Salary Profile payPeriod/anchorPayDate at save time", async () => {
@@ -405,8 +384,7 @@ describe("computeJobNetPayPerCheck / extraPaycheckRouting — Salary Profile res
     // mismatched schedule vs. the job's live column" scenario is no
     // longer representable, since both used to be independently settable
     // and now aren't.
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "SnapshotPerson");
       const jobId = seedJob(db, personId, {
         payPeriod: "weekly",
@@ -427,14 +405,11 @@ describe("computeJobNetPayPerCheck / extraPaycheckRouting — Salary Profile res
       };
       expect(routing?.payPeriod).toBe("weekly");
       expect(routing?.anchorPayDate).toBe("2026-01-09");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("succeeds for the job's ordinary biweekly Salary Profile schedule", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "MatchingSchedulePerson");
       const jobId = seedJob(db, personId, {
         payPeriod: "biweekly",
@@ -453,9 +428,7 @@ describe("computeJobNetPayPerCheck / extraPaycheckRouting — Salary Profile res
       // matching-schedule save (an empty-rules save short-circuits to
       // null before persisting a snapshot).
       expect(getRouting(db, jobId)).toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -466,8 +439,7 @@ describe("applyContributionAccountEdit — periodsPerYear resolves from the glob
     // used to let it is deleted). Two different Contribution Profiles
     // editing the same jobless account must resolve the SAME
     // periodsPerYear, from the one globally-active Salary Profile.
-    const { db, rawDb, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ db, rawDb }) => {
       const personId = await seedPerson(db, "BudgetLinkPerson");
       seedJob(db, personId, { payPeriod: "biweekly" });
 
@@ -538,9 +510,7 @@ describe("applyContributionAccountEdit — periodsPerYear resolves from the glob
       // both profiles.
       expect(valueA).toBeCloseTo((monthlyAmount * 12) / 26, 1);
       expect(valueB).toBeCloseTo((monthlyAmount * 12) / 26, 1);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
