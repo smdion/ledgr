@@ -156,18 +156,12 @@ const CITATION_RULE_FILE_EXEMPT = new Set<string>([
 ]);
 
 // Files that legitimately use hardcoded categories. Each entry must include
-// a reason. Adding to this list requires reviewer signoff.
+// a reason. Adding to this list requires reviewer signoff. An entry whose
+// file is gone, or that no finder flags, fails (staleExemption).
 const EXEMPT: Record<string, string> = {
   // The config FILE itself defines what categories exist.
   "src/lib/config/account-types.ts":
     "Defines ACCOUNT_TYPE_CONFIG and the predicate helpers",
-  "src/lib/config/enum-values.ts": "Exports the enum array for Zod validators",
-  // Database schema files reference column names but the field name happens
-  // to match a category — not a violation, just naming.
-  "src/lib/db/schema-pg.ts": "Schema column definitions, not category logic",
-  "src/lib/db/schema-sqlite.ts": "Auto-generated from schema-pg.ts",
-  // The seed reference file is initialization data.
-  "src/lib/db/seed-defaults.ts": "Seed data initializer",
 };
 
 // The category rules match every key of ACCOUNT_TYPE_CONFIG, read at scan
@@ -214,8 +208,11 @@ function relPath(abs: string): string {
 const SCHEMA_DIRS = ["src/lib/db/pg/", "src/lib/db/sqlite/"];
 const inSchemaDir = (rel: string) => SCHEMA_DIRS.some((d) => rel.startsWith(d));
 
+// `let`: the stale-entry check turns EXEMPT off to see what a listed file hits.
+let exemptInForce = true;
+
 function isExempt(rel: string): boolean {
-  return rel in EXEMPT || inSchemaDir(rel);
+  return (exemptInForce && rel in EXEMPT) || inSchemaDir(rel);
 }
 
 function readFileLines(filePath: string): string[] {
@@ -1658,6 +1655,23 @@ const POSITIVE_CONTROLS: [string, () => Violation[], Record<string, string>][] =
     ],
   ];
 
+/** Why an EXEMPT entry is stale: its file is gone, or no finder flags it
+ *  with EXEMPT off. Null when the entry is still needed. */
+function staleExemption(rel: string): string | null {
+  const abs = path.join(REPO_ROOT, rel);
+  if (!fs.existsSync(abs)) return "gone";
+  const files = { [rel]: fs.readFileSync(abs, "utf8") };
+  const finders = [...new Set(POSITIVE_CONTROLS.map(([, f]) => f))];
+  exemptInForce = false;
+  try {
+    return finders.some((f) => scanPlanted(f, files).length > 0)
+      ? null
+      : "no finder flags it";
+  } finally {
+    exemptInForce = true;
+  }
+}
+
 describe("RULES.md violations sweep — positive controls", () => {
   it.each(POSITIVE_CONTROLS)(
     "%s: flags a planted violation",
@@ -1682,6 +1696,35 @@ describe("RULES.md violations sweep — positive controls", () => {
       ).toEqual(["src/a.ts"]);
     },
   );
+
+  it.each(Object.keys(EXEMPT))(
+    "EXEMPT %s exists and a finder still flags it",
+    (rel) => {
+      expect(staleExemption(rel)).toBeNull();
+    },
+  );
+
+  it("a stale EXEMPT entry fails: a gone file, or one no finder flags", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "lint-exempt-"));
+    try {
+      fs.mkdirSync(path.join(root, "src"));
+      fs.writeFileSync(
+        path.join(root, "src/clean.ts"),
+        "export const a = 1;\n",
+      );
+      fs.writeFileSync(
+        path.join(root, "src/hit.ts"),
+        'if (t === "401k") run();\n',
+      );
+      withRepoRoot(root, () => {
+        expect(staleExemption("src/gone.ts")).toBe("gone");
+        expect(staleExemption("src/clean.ts")).toBe("no finder flags it");
+        expect(staleExemption("src/hit.ts")).toBeNull();
+      });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
 
   it("honors the lint-violation-ok escape hatch", () => {
     expect(
