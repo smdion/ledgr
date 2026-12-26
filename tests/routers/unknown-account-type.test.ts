@@ -68,7 +68,7 @@ vi.mock("@/lib/budget-api", () => ({
   cacheGet: vi.fn().mockResolvedValue(null),
 }));
 // The strategy comparison's Simulations run in this thread, 5 trials each:
-// these tests read its notes, never a rate (projection-coverage's pattern).
+// these tests read its notes, never a rate (as projection-coverage-mocks.ts).
 vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
   const { calculateMonteCarlo } =
     await import("@/lib/pure/simulation/monte-carlo");

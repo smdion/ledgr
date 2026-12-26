@@ -92,7 +92,6 @@ describe("engine snapshot parity", () => {
       ),
     ).toBe(true);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(63829.79);
     expect(metrics.finalYear?.allAccountsBalance).toBe(9866158.19);
     expect(metrics).toMatchSnapshot();
@@ -174,7 +173,6 @@ describe("engine snapshot parity", () => {
       ),
     ).toBe(true);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(85106.39);
     expect(metrics.finalYear?.allAccountsBalance).toBe(0);
     expect(metrics).toMatchSnapshot();
@@ -247,7 +245,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(27265.69);
     expect(metrics.finalYear?.allAccountsBalance).toBe(0);
     expect(metrics).toMatchSnapshot();
@@ -321,7 +318,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(32563.7);
     expect(metrics.finalYear?.allAccountsBalance).toBe(0);
     expect(metrics).toMatchSnapshot();
@@ -400,7 +396,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(21210.53);
     expect(metrics.finalYear?.allAccountsBalance).toBe(6136256.18);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
@@ -480,7 +475,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(18814.1);
     expect(metrics.finalYear?.allAccountsBalance).toBe(2873482.09);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior

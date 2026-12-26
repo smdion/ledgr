@@ -131,13 +131,8 @@ describe("projection router — computeSimulation cache", () => {
   });
 
   /**
-   * Regression test: forceRefresh + peekOnly together used to silently
-   * discard the real cached result. forceRefresh forced the cache read to
-   * null unconditionally, so a peekOnly request that ALSO happened to set
-   * forceRefresh fell into the "no cache, peekOnly" branch and returned an
-   * empty peek — even though a real cached run existed and peekOnly's own
-   * contract is "report what's cached, never compute." peekOnly must win:
-   * it always reads the real cache, regardless of forceRefresh.
+   * peekOnly reports what is cached and never computes. It reads the real
+   * cache even when the request also sets forceRefresh.
    */
   it("the dashboard's peek finds the Retirement page's default run, with and without saved Changes by year", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {

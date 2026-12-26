@@ -53,7 +53,6 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
 
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(39400);
     expect(result.retirementDepletionYear).toBeNull();
     expect(metrics.finalYear?.allAccountsBalance).toBe(1781257.17);
@@ -100,9 +99,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
 
-    // T13: explicit numeric assertions (see fixture 1 comment). This
-    // fixture ran out at 87 until Social Security got its COLA (v0.9.5):
-    // the benefit keeping pace with spending now carries it through.
+    // Social Security's COLA keeps the benefit in pace with spending, so
+    // this fixture's money lasts.
     expect(result.sustainableWithdrawal).toBe(74082.52);
     expect(result.retirementDepletionYear).toBeNull();
     expect(result.retirementDepletionAge).toBeNull();
@@ -171,7 +169,6 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
 
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(26579.48);
     expect(result.retirementDepletionYear).toBeNull();
     expect(metrics.finalYear?.allAccountsBalance).toBe(3570432.44);
@@ -225,7 +222,6 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
 
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(39243.6);
     expect(result.retirementDepletionYear).toBeNull();
     expect(metrics.finalYear?.allAccountsBalance).toBe(2011054.11);
@@ -307,7 +303,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(28000);
     // rmd-enforcement.ts's rounding-
     // residual fallback no longer force-feeds a genuine capacity shortfall
@@ -405,7 +400,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(88593.85);
     expect(metrics.finalYear?.allAccountsBalance).toBe(10099639.44);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
@@ -494,12 +488,9 @@ describe("engine snapshot parity", () => {
       decumulationDefaults: {
         withdrawalRate: 0.04,
         withdrawalRoutingMode: "waterfall",
-        // Traditional-first (not brokerage-first, unlike most other
-        // fixtures in this file) -- deliberately so this household draws
-        // down Traditional from year one, matching the "actively drawing
-        // down Traditional pre-RMD" population the smoothing feature targets, and so the
-        // brokerage balance survives to fund conversion tax costs instead
-        // of being exhausted covering ordinary spending first.
+        // Traditional first, so this household draws Traditional down
+        // before RMDs, as smoothing expects, and brokerage is left to pay
+        // the conversions' tax.
         withdrawalOrder: ["401k", "ira", "brokerage", "hsa"],
         withdrawalSplits: {
           "401k": 0.35,
