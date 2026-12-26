@@ -3,11 +3,6 @@
  *  finalizePerformanceYear writes them in one transaction. */
 import { toNumber } from "@/lib/utils/numbers";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
-import { findActiveJob, type JobLike } from "@/lib/pure/household/profiles";
-import {
-  resolvePersonYearIncome,
-  type SalaryProfileActiveMap,
-} from "@/lib/pure/household/compensation";
 import { rowColumns, type YearRow } from "./year-row-values";
 import {
   getEffectiveCategory,
@@ -104,37 +99,6 @@ export function nextYearAnnualRow(
     isCurrentYear: true,
     isFinalized: false,
   };
-}
-
-/** The household's gross income (salary + bonus) for the year, and each
- *  person's (`resolvePersonYearIncome`; null adds nothing). */
-export function yearGrossIncome<P extends { id: number }>(
-  year: number,
-  currentYear: number,
-  allPeople: readonly P[],
-  allJobs: (JobLike & { id: number })[],
-  salaryRowByPerson: Map<
-    number,
-    NonNullable<Parameters<typeof resolvePersonYearIncome>[2]>
-  >,
-  salaryProfileActiveMap: SalaryProfileActiveMap,
-  asOf: Date,
-) {
-  const perPerson = allPeople.map((person) => ({
-    person,
-    income: resolvePersonYearIncome(
-      year,
-      currentYear,
-      salaryRowByPerson.get(person.id),
-      findActiveJob(allJobs, person.id, asOf)?.id ?? null,
-      salaryProfileActiveMap,
-    ),
-  }));
-  const grossIncome = perPerson.reduce(
-    (sum, { income }) => (income ? sum + (income.salary + income.bonus) : sum),
-    0,
-  );
-  return { grossIncome, perPerson };
 }
 
 /** Of the two snapshots bracketing Dec 31, the one nearest it, or none. */

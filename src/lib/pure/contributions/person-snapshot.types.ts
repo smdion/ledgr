@@ -6,8 +6,8 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 import type { isOnPersonCards } from "./row-pay";
 
 /** contributionAccountsFor's input, by name: several of its figures share a
- *  type (salary and total compensation; this year's and last year's IRS
- *  limits), so a positional swap would compile and move a figure. */
+ *  type (this year's and last year's IRS limits; age and periods per year),
+ *  so a positional swap would compile and move a figure. */
 export type PersonContributionAccountsInput<R extends ContributionAccountRow> =
   {
     effectiveContributions: R[];
@@ -33,8 +33,6 @@ export type PersonContributionAccountsInput<R extends ContributionAccountRow> =
     periodsPerYear: number;
     /** This year's IRS limits. */
     limitsRecord: Record<string, number>;
-    /** Salary plus this year's bonus. */
-    totalCompensation: number;
     /** Age at Dec 31 of the tax year (`ageInYearOf`): catch-up limits. */
     age: number;
     /** Last year's IRS limits (prior-year contributions). */

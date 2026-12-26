@@ -283,6 +283,7 @@ describe("capForRequest — a What-If salary is the current job's only", () => {
       filingStatus: "Single",
       taxYear: 2030,
       asOf: new Date(2030, 2, 1),
+      earnings: [],
     },
     [jobAt(1), jobAt(2)],
     new Map([
@@ -336,6 +337,7 @@ describe("capForRequest — this tax year's checks", () => {
         filingStatus: "Single",
         taxYear: 2030,
         asOf,
+        earnings: [],
       },
       jobs,
       new Map(jobs.map((j) => [j.id, salaryEntry(120000)])),

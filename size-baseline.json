@@ -271,7 +271,7 @@
     "src/lib/pure/contributions/irs-limits.ts": 193,
     "src/lib/pure/contributions/joint-accounts.ts": 97,
     "src/lib/pure/contributions/paycheck-accounts.ts": 142,
-    "src/lib/pure/contributions/person-snapshot.ts": 202,
+    "src/lib/pure/contributions/person-snapshot.ts": 198,
     "src/lib/pure/contributions/profile-contrib-data.ts": 303,
     "src/lib/pure/contributions/profile-fields.ts": 45,
     "src/lib/pure/contributions/roth-ira.ts": 168,
@@ -300,7 +300,7 @@
     "src/lib/pure/engine/projection-year-handlers/portfolio-contributions.ts": 58,
     "src/lib/pure/engine/projection-year-handlers/rate-ceiling.ts": 60,
     "src/lib/pure/engine/projection-year-handlers/rmd-step.ts": 96,
-    "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 229,
+    "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 221,
     "src/lib/pure/engine/projection-year-handlers/year-cliffs.ts": 40,
     "src/lib/pure/engine/projection-year-handlers/year-deduction.ts": 47,
     "src/lib/pure/engine/projection-year-handlers/year-draws.ts": 125,
@@ -326,10 +326,10 @@
     "src/lib/pure/engine/withdrawal-routing/waterfall.ts": 148,
     "src/lib/pure/engine/withdrawal-solver.ts": 117,
     "src/lib/pure/engine/withdrawal-trial.ts": 210,
-    "src/lib/pure/household/compensation.ts": 310,
+    "src/lib/pure/household/compensation.ts": 283,
     "src/lib/pure/household/retirement-profile.ts": 64,
     "src/lib/pure/investments/account-fees.ts": 31,
-    "src/lib/pure/investments/finalize-year.ts": 154,
+    "src/lib/pure/investments/finalize-year.ts": 118,
     "src/lib/pure/investments/holding-periods.ts": 408,
     "src/lib/pure/investments/performance-account-rows.ts": 198,
     "src/lib/pure/investments/performance-annual-rows.ts": 317,
@@ -408,7 +408,7 @@
     "src/server/services/contributions/live-data.ts": 71,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 282,
-    "src/server/services/contributions/summary.ts": 575,
+    "src/server/services/contributions/summary.ts": 571,
     "src/server/services/debts/other-liabilities.ts": 52,
     "src/server/services/demo/demo-seed.ts": 413,
     "src/server/services/investments/current-balances.ts": 455,
@@ -416,7 +416,7 @@
     "src/server/services/net-worth/other-assets.ts": 88,
     "src/server/services/net-worth/snapshot-write.ts": 262,
     "src/server/services/net-worth/year-assets.ts": 203,
-    "src/server/services/net-worth/year-end-history.ts": 445,
+    "src/server/services/net-worth/year-end-history.ts": 438,
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 216,
     "src/server/services/paycheck/summary.ts": 304,
@@ -958,8 +958,8 @@
       "computeBudgetActiveSummary": 214
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 472,
-      "computeContributionSummary.results.map()": 281
+      "computeContributionSummary": 470,
+      "computeContributionSummary.results.map()": 279
     },
     "src/server/services/demo/demo-seed.ts": {
       "seedProfile": 396
@@ -974,7 +974,7 @@
       "createPortfolioSnapshot": 240
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 344
+      "computeYearEndHistory": 337
     },
     "src/server/services/paycheck/job-net-pay.ts": {
       "computeJobNetPayPerCheck": 153

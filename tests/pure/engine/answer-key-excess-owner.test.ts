@@ -180,4 +180,21 @@ describe("answer key: reinvested RMD money goes to its owner's brokerage part", 
     cents(balanceOf(row, "Ann brokerage"), 130_000);
     cents(balanceOf(row, "Bo brokerage"), 0);
   });
+
+  // An IRA with no owner is the primary person's (Ann, person 1, 78 in
+  // 2026): 2,200,000 ÷ 22.0 = 100,000, tax 20,000, so 80,000 is reinvested.
+  // Ann's own $0 part takes it all, before the joint part and Bo's.
+  it("excess/O7 [RET-06] an ownerless IRA's RMD excess lands in the primary person's own part", () => {
+    const row = year2026({ ann: 1948, bo: 1952 }, [
+      acct("IRA", "ira", 2_200_000, undefined),
+      brokerage("Ann brokerage", 0, 1),
+      brokerage("Joint brokerage", 50_000, undefined),
+      brokerage("Bo brokerage", 50_000, 2),
+    ]);
+    cents(row.rmdAmount, 100_000);
+    cents(row.reinvested.rmd, 80_000);
+    cents(balanceOf(row, "Ann brokerage"), 80_000);
+    cents(balanceOf(row, "Joint brokerage"), 50_000);
+    cents(balanceOf(row, "Bo brokerage"), 50_000);
+  });
 });

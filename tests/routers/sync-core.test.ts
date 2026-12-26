@@ -33,7 +33,12 @@ import {
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { YnabClient } from "@/lib/budget-api/ynab-client";
-import { ynabCategory, ynabTransaction } from "../fixtures/ynab-spec";
+import {
+  ynabAccount,
+  ynabCategory,
+  ynabMonth,
+  ynabTransaction,
+} from "../fixtures/ynab-spec";
 import { syncRouter } from "@/server/routers/sync";
 import { comparisonPeriods } from "@/lib/pure/budget/comparison-periods";
 import {
@@ -511,6 +516,200 @@ describe("sync core — syncAll", () => {
           `Actual sent something Ledgr doesn't understand (${field}). Nothing was changed.`,
         );
         expect(tables.map((t) => db.select().from(t).all())).toEqual(before);
+        expect(mockCacheSet).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  /** The real YNAB client over stand-in answers built from the YNAB spec,
+   *  one of them broken (RULES § Product standards: a bad shape fails
+   *  before anything is written). */
+  describe("a YNAB answer Ledgr can't read", () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- reshaping spec-built JSON
+    type Body = any;
+    afterEach(() => vi.unstubAllGlobals());
+
+    /** One good answer per path the sync reads; the house account maps to a loan. */
+    const goodBodies = (): Record<string, Body> => ({
+      accounts: {
+        data: {
+          server_knowledge: 1,
+          accounts: [
+            ynabAccount({
+              id: "ynab-house",
+              name: "House",
+              type: "otherAsset",
+              on_budget: false,
+              balance: 515_000_000,
+              cleared_balance: 515_000_000,
+            }),
+          ],
+        },
+      },
+      categories: {
+        data: {
+          server_knowledge: 1,
+          category_groups: [
+            {
+              id: "g1",
+              name: "Everyday",
+              hidden: false,
+              deleted: false,
+              categories: [ynabCategory({ id: "cat-1", name: "Groceries" })],
+            },
+          ],
+        },
+      },
+      month: { data: { month: ynabMonth() } },
+      transactions: { data: { server_knowledge: 1, transactions: [] } },
+    });
+    const route = (url: string) =>
+      url.includes("/transactions")
+        ? "transactions"
+        : url.includes("/months/")
+          ? "month"
+          : url.includes("/categories")
+            ? "categories"
+            : "accounts";
+
+    async function syncOver(bodies: Record<string, Body>) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          const body = bodies[route(url)];
+          return {
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify(body),
+            json: async () => body,
+          };
+        }),
+      );
+      const loanId = db
+        .insert(schema.mortgageLoans)
+        .values({
+          name: "YNAB-mapped home",
+          isActive: true,
+          principalAndInterest: "1500",
+          interestRate: "6.5",
+          termYears: 30,
+          originalLoanAmount: "300000",
+          firstPaymentDate: "2024-01-01",
+          propertyValuePurchase: "400000",
+        })
+        .returning({ id: schema.mortgageLoans.id })
+        .get().id;
+      mockGetClientForService.mockResolvedValue(
+        new YnabClient("token", "budget-id"),
+      );
+      mockGetApiConnection.mockResolvedValue({
+        accountMappings: [
+          {
+            localId: `mortgage:${loanId}:propertyValue`,
+            localName: "Home — Property Value",
+            remoteAccountId: "ynab-house",
+            syncDirection: "pull",
+            loanId,
+            loanMapType: "propertyValue",
+          },
+        ],
+      });
+      const tables = [
+        schema.otherAssetItems,
+        schema.mortgageLoans,
+        schema.debts,
+        schema.savingsMonthly,
+        schema.portfolioAccounts,
+        schema.apiConnections,
+      ];
+      const before = tables.map((t) => db.select().from(t).all());
+      const error = await caller.sync.syncAll({ service: "ynab" }).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      const loan = db
+        .select()
+        .from(schema.mortgageLoans)
+        .all()
+        .find((l) => l.id === loanId);
+      const after = tables.map((t) => db.select().from(t).all());
+      return { error, loan, before, after };
+    }
+
+    it("the good answers write the mapped value: the control for the cases below", async () => {
+      const { error, loan } = await syncOver(goodBodies());
+      expect(error).toBeNull();
+      expect(loan?.propertyValueEstimated).toBe("515000");
+      expect(mockCacheSet).toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        "a renamed account balance",
+        "accounts",
+        (b: Body) => {
+          const [a] = b.data.accounts;
+          a.current_balance = a.balance;
+          delete a.balance;
+          return b;
+        },
+        "data.accounts.0.balance",
+      ],
+      [
+        "a category list that isn't one",
+        "categories",
+        (b: Body) => ({ data: { ...b.data, category_groups: {} } }),
+        "data.category_groups",
+      ],
+      [
+        "a month with no to_be_budgeted",
+        "month",
+        (b: Body) => {
+          delete b.data.month.to_be_budgeted;
+          return b;
+        },
+        "data.month.to_be_budgeted",
+      ],
+      [
+        "a transaction amount in dollars",
+        "transactions",
+        (b: Body) => ({
+          data: {
+            ...b.data,
+            transactions: [ynabTransaction({ amount: -25.5 })],
+          },
+        }),
+        "data.transactions.0.amount",
+      ],
+    ])(
+      "%s fails the sync, names the field, and changes nothing",
+      async (_name, broken, breakIt, field) => {
+        const bodies = goodBodies();
+        bodies[broken] = breakIt(bodies[broken]);
+        const { error, loan, before, after } = await syncOver(bodies);
+        expect(error).toBeInstanceOf(TRPCError);
+        const { data } = appRouter._def._config.errorFormatter({
+          shape: {
+            message: "",
+            code: -32603,
+            data: { code: "INTERNAL_SERVER_ERROR", httpStatus: 500 },
+          },
+          error: error as TRPCError,
+          type: "mutation",
+          path: "sync.syncAll",
+          input: undefined,
+          ctx: undefined,
+        }) as { data: { externalError: unknown; userMessage: string } };
+        expect(data.externalError).toEqual({
+          service: "YNAB",
+          code: "bad-response",
+          field,
+        });
+        expect(data.userMessage).toBe(
+          `YNAB sent something Ledgr doesn't understand (${field}). Nothing was changed.`,
+        );
+        expect(loan?.propertyValueEstimated ?? null).toBeNull();
+        expect(after).toEqual(before);
         expect(mockCacheSet).not.toHaveBeenCalled();
       },
     );

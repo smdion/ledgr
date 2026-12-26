@@ -7,6 +7,10 @@ import {
   periodsBeforeStart,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
+import {
+  type PersonYearIncome,
+  yearIncomeTotal,
+} from "@/lib/pure/household/year-income";
 import type { PayCalendarDay } from "@/lib/utils/date";
 import { safeDivide } from "@/lib/utils/math";
 
@@ -18,24 +22,25 @@ type CountedJob = Omit<PayJob, "payPeriod"> & {
 };
 
 /**
- * Each person's pay for the year (the year's gross income counts the same salary and bonus)
- * through `day`, on their counted job's calendar (`jobPaySoFar`). Null when a person with pay
- * has no counted job with a pay schedule to time it.
+ * Each person's pay for the year (the year's gross income counts the same salary, bonus and
+ * other pay) through `day`, on their counted job's calendar (`jobPaySoFar`). Null when a person
+ * with pay has no counted job with a pay schedule to time it.
  */
 export function householdPaySoFar(
   perPerson: readonly {
     person: { id: number };
-    income: { salary: number; bonus: number } | null;
+    income: PersonYearIncome | null;
   }[],
   jobs: readonly CountedJob[],
   day: PayCalendarDay,
 ): number | null {
   let total = 0;
   for (const { person, income } of perPerson) {
-    if (!income || income.salary + income.bonus === 0) continue;
+    if (!income || yearIncomeTotal(income) === 0) continue;
     const job = jobs.find((j) => j.personId === person.id);
     if (!job?.payPeriod) return null;
-    total += jobPaySoFar({ ...job, payPeriod: job.payPeriod }, income, day);
+    const terms = { ...income, bonusGross: income.bonus };
+    total += jobPaySoFar({ ...job, payPeriod: job.payPeriod }, terms, day);
   }
   return total;
 }
