@@ -2,6 +2,8 @@
 
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
+import { TABLE_FIXED_CARD } from "@/components/ui/table-frame";
 import { NET_WORTH_TIPS } from "@/lib/config/display-labels/net-worth";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { gainLossTextColor } from "@/lib/utils/colors";
@@ -27,11 +29,13 @@ export function YoYTable({
       }
       className="mb-8"
     >
-      <div className="overflow-x-auto">
+      <ScrollEdges>
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b">
-              <th className="text-muted py-2 pr-4 text-left font-medium">
+              <th
+                className={`text-muted py-2 pr-4 text-left font-medium ${TABLE_FIXED_CARD}`}
+              >
                 Year
               </th>
               <th className="text-muted px-3 py-2 text-right font-medium">
@@ -65,7 +69,7 @@ export function YoYTable({
               const percentChange = h.changePercent;
               return (
                 <tr key={h.year} className="border-subtle border-b">
-                  <td className="py-2 pr-4 font-medium">
+                  <td className={`py-2 pr-4 font-medium ${TABLE_FIXED_CARD}`}>
                     {h.year}
                     {h.isCurrent && (
                       <span className="ml-1 text-xs text-blue-600">*</span>
@@ -115,7 +119,7 @@ export function YoYTable({
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollEdges>
     </Card>
   );
 }

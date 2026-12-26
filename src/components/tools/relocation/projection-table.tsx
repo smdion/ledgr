@@ -5,6 +5,8 @@
 
 import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
+import { TABLE_FIXED_CARD } from "@/components/ui/table-frame";
 import { Toggle } from "@/components/ui/toggle";
 import { formatCurrency } from "@/lib/utils/format";
 import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases";
@@ -17,6 +19,9 @@ import type {
   RelocationEngineResult,
   YearAdjustmentRow,
 } from "./types";
+
+/** The Year column: it stays put on a phone. */
+const YEAR_COLUMN = `py-1 pr-3 text-left ${TABLE_FIXED_CARD}`;
 
 type PersonLookup = { name: string; birthYear: number };
 
@@ -83,7 +88,7 @@ export function RelocationProjectionTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <ScrollEdges>
         <ComparisonTable
           rows={engineResult?.projectionRows ?? []}
           showAllYears={showRelocAllYears}
@@ -97,16 +102,12 @@ export function RelocationProjectionTable({
           dollarMode={dollarMode}
           moveYear={moveYear}
         />
-      </div>
+      </ScrollEdges>
 
       <Legend isBlended={moveYear !== null} />
     </div>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Comparison table
-// ---------------------------------------------------------------------------
 
 function ComparisonTable({
   rows,
@@ -143,7 +144,7 @@ function ComparisonTable({
       <table className="w-full text-xs">
         <thead>
           <tr className="text-muted border-b">
-            <th className="py-1 pr-3 text-left">Year</th>
+            <th className={YEAR_COLUMN}>Year</th>
             <th className="py-1 pr-3 text-left">
               Age{peopleLookup && peopleLookup.length > 1 ? " (avg)" : ""}
             </th>
@@ -198,7 +199,7 @@ function ComparisonTable({
     <table className="w-full text-xs">
       <thead>
         <tr className="text-muted border-b">
-          <th className="py-1 pr-3 text-left">Year</th>
+          <th className={YEAR_COLUMN}>Year</th>
           <th className="py-1 pr-3 text-left">
             Age{peopleLookup && peopleLookup.length > 1 ? " (avg)" : ""}
           </th>
@@ -250,7 +251,7 @@ function ComparisonTable({
                   : ""
               }`}
             >
-              <td className="py-1 pr-3">{row.year}</td>
+              <td className={YEAR_COLUMN}>{row.year}</td>
               <td className="py-1 pr-3" title={ageTooltip(row.year)}>
                 {displayAge(row.year) ?? row.age}
                 {row.year === currentFiYear && (
@@ -309,10 +310,6 @@ function ComparisonTable({
     </table>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Legend
-// ---------------------------------------------------------------------------
 
 function Legend({ isBlended }: { isBlended: boolean }) {
   return (
