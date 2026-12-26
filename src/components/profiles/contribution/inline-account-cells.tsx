@@ -12,6 +12,11 @@ export function InlineEnabledCell({
   ad,
   patchAccount,
 }: InlineRowProps) {
+  const label = !ad.liveIsActive
+    ? "This account isn't a funding target — this checkbox has no effect until it's restored"
+    : isDisabled
+      ? "Disabled in this profile"
+      : "Enabled in this profile";
   return (
     <td className="py-1.5 pl-4 align-top">
       <input
@@ -24,20 +29,8 @@ export function InlineEnabledCell({
           })
         }
         className="border-strong mt-0.5 rounded disabled:cursor-not-allowed disabled:opacity-40"
-        title={
-          !ad.liveIsActive
-            ? "This account isn't a funding target — this checkbox has no effect until it's restored"
-            : isDisabled
-              ? "Disabled in this profile"
-              : "Enabled in this profile"
-        }
-        aria-label={
-          !ad.liveIsActive
-            ? "This account isn't a funding target — this checkbox has no effect until it's restored"
-            : isDisabled
-              ? "Disabled in this profile"
-              : "Enabled in this profile"
-        }
+        title={label}
+        aria-label={label}
       />
     </td>
   );
@@ -67,15 +60,17 @@ export function InlineNameCell({
           >
             Not a funding target
           </span>
-          <TextAction
-            tone="link"
-            onClick={() =>
-              setAccountActive.mutate({ id: ad.id, isActive: true })
-            }
-            disabled={setAccountActive.isPending}
-          >
-            Restore as funding target
-          </TextAction>
+          {setAccountActive && (
+            <TextAction
+              tone="link"
+              onClick={() =>
+                setAccountActive.mutate({ id: ad.id, isActive: true })
+              }
+              disabled={setAccountActive.isPending}
+            >
+              Restore as funding target
+            </TextAction>
+          )}
         </div>
       )}
       {!isDisabled && (

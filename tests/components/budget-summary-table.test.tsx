@@ -39,6 +39,8 @@ function mount(
     columnMonths?: number[] | null;
     sinking?: number;
     leanSpending?: number;
+    /** A viewer without Budget access: no column pick. */
+    noPick?: boolean;
   } = {},
 ) {
   render(
@@ -46,7 +48,7 @@ function mount(
       <BudgetSummary
         cols={["Standard", "Lean"]}
         activeColumn={0}
-        onSetActiveColumn={onSetActiveColumn}
+        onSetActiveColumn={options.noPick ? undefined : onSetActiveColumn}
         allColumnResults={[
           {
             totalMonthly: 5200,
@@ -261,6 +263,15 @@ describe("BudgetSummary", () => {
     ]);
     expect(screen.getByText("3 months")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Set active/ })).toBeNull();
+  });
+
+  it("offers no column pick without Budget access, and still marks the active one", () => {
+    mount(vi.fn(), { noPick: true });
+    expect(screen.queryByTitle("Set Lean as the active column")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Set active/ })).toBeNull();
+    expect(
+      screen.getByTitle("Standard is the active budget column"),
+    ).toBeTruthy();
   });
 
   it("makes a mode active from its header", () => {

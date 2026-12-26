@@ -2,6 +2,7 @@
  *  and the app_settings table (persistence). Every persisted setting's key goes here. */
 
 // ── Budget ──────────────────────────────────────────────────────────
+/** The active budget column, saved on Budget (`budget.setActiveColumn`). */
 export const SK_BUDGET_ACTIVE_COLUMN = "budget_active_column";
 export const SK_BUDGET_NAME_COL_WIDTH = "budget_name_col_width";
 

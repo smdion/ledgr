@@ -152,7 +152,7 @@ export function BudgetDetailPanel({
         <BudgetSummary
           cols={cols}
           activeColumn={activeColumn}
-          onSetActiveColumn={setActiveColumn}
+          onSetActiveColumn={canEdit ? setActiveColumn : undefined}
           allColumnResults={allColumnResults}
           payrollBreakdowns={payrollBreakdowns}
           columnMonths={columnMonths}

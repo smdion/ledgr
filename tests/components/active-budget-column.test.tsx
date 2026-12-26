@@ -18,9 +18,12 @@ import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+const viewer = vi.hoisted(() => ({
+  user: { name: "Alex", role: "admin", permissions: [] as string[] },
+}));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
+  useUser: () => viewer.user,
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -38,7 +41,7 @@ vi.mock("@/app/(dashboard)/budget/budget-detail-panel", () => ({
 import { BudgetContent } from "@/app/(dashboard)/budget/budget-content";
 import { ProfilesContent } from "@/app/(dashboard)/profiles/profiles-content";
 
-const UPSERT = "settings.appSettings.upsert";
+const SAVE = "budget.setActiveColumn";
 
 /** The one budget, its columns spending `totals` a month, with `active` the saved column. */
 function seedBudget(totals: number[], active: number) {
@@ -68,11 +71,12 @@ function seedBudget(totals: number[], active: number) {
 beforeEach(() => {
   localStorage.clear();
   resetTrpcMock();
+  viewer.user = { name: "Alex", role: "admin", permissions: [] };
 });
 
 describe("picking a budget column", () => {
   const pick = async () => {
-    holdMutation(UPSERT);
+    holdMutation(SAVE);
     seedBudget([4000, 5500], 0);
     render(
       <TooltipProvider>
@@ -82,17 +86,21 @@ describe("picking a budget column", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Usual" }));
     });
-    expect(mutationCalls(UPSERT)).toEqual([
-      { key: SK_BUDGET_ACTIVE_COLUMN, value: 1 },
-    ]);
+    expect(mutationCalls(SAVE)).toEqual([{ column: 1 }]);
+    expect(mutationCalls("settings.appSettings.upsert")).toEqual([]);
   };
   const refreshes = () => utilsCalls("projection.invalidate").length;
+
+  it("a viewer with Budget access saves it through the Budget save", async () => {
+    viewer.user = { name: "Alex", role: "viewer", permissions: ["budget"] };
+    await pick();
+  });
 
   it("refreshes every read of the column once it is saved, not before", async () => {
     await pick();
     expect(refreshes()).toBe(0);
     await act(async () => {
-      settleMutation(UPSERT);
+      settleMutation(SAVE);
     });
     expect(
       [
@@ -109,7 +117,7 @@ describe("picking a budget column", () => {
   it("refreshes nothing when the save fails", async () => {
     await pick();
     await act(async () => {
-      settleMutation(UPSERT, { error: new Error("refused") });
+      settleMutation(SAVE, { error: new Error("refused") });
     });
     expect(refreshes()).toBe(0);
   });

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useDraftCommit } from "@/lib/hooks/use-draft-commit";
 import type { ActiveFieldsRoot, DeductionRow } from "./account-row-types";
 import type { ProfileDetail } from "./account-row-types";
@@ -27,8 +28,7 @@ export function useInlineEditorState(profileId: number, onSaved: () => void) {
       utils.contributionProfile.invalidate();
     },
   });
-  /** Builds the full deduction record from the current row plus the changed field,
-   *  the same pattern as paycheck-content.tsx's onUpdateDeduction. */
+  /** The full deduction record: the current row plus the changed fields. */
   const patchDeductionRecord = (
     d: DeductionRow,
     changes: Partial<
@@ -86,7 +86,7 @@ export function useInlineEditorState(profileId: number, onSaved: () => void) {
     addingDeduction,
     setAddingDeduction,
     createDeduction,
-    setAccountActive,
+    setAccountActive: isAdmin(useUser()) ? setAccountActive : null,
     patchDeductionRecord,
     limitWarning,
     updateMutation,

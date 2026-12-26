@@ -23,18 +23,10 @@ const IMPORT_LEVELS = 3;
 
 /** Real mismatches; a fix drops its line. */
 const MISMATCH_KNOWN: Record<string, string> = {
-  "src/components/budget/use-budget-column-mutations.ts settings.appSettings.upsert":
-    "the active column saves admin-only; the header click checks nothing",
-  "src/components/profiles/contribution/account-row-types.ts contribution.accounts.setActive":
-    "admin save under contributionProfile",
-  "src/components/profiles/contribution/use-inline-editor.ts contribution.accounts.setActive":
-    "admin save under contributionProfile",
   "src/components/budget/use-budget-item-mutations.ts savings.convertBudgetItemToGoal":
     "savings save under budget",
   "src/components/debts/retirement-payoff-note.tsx budget.setMortgageItem":
     "permission save; the screen checks nothing",
-  "src/components/contributions/institution-picker.tsx performance.performanceAccounts.create":
-    "performance save; shown on Profiles' Add Account under contributionProfile",
   "src/components/layout/data-freshness.tsx sync.syncAll":
     "permission save; the screen checks nothing, auto-sync included",
   "src/components/layout/data-freshness.tsx simplefin.syncNow":

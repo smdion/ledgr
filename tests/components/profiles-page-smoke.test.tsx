@@ -1,6 +1,7 @@
 /**
  * Smoke test for the Profiles page: its tabs, the one padlock and who may use it, the Savings
- * tab's live pool, and one mutation (Make active on the Savings tab). Mounts page.tsx itself.
+ * tab's live pool, who sees account setup, and one mutation (Make active on the Savings tab).
+ * Mounts page.tsx itself.
  */
 // The page mounted on a seeded baseline household, its queries answered by
 // the router (tests/baseline/screen-mount.tsx); mutations are recorded by
@@ -138,5 +139,49 @@ describe("Profiles page", () => {
     expect(mutationCalls("budget.setActiveProfile")).toEqual([
       { id: created.id },
     ]);
+  });
+
+  it("shows account setup on Contributions to an admin only", async () => {
+    const { caller } = page.household();
+    const [account] = await caller.contribution.accounts.list();
+    await caller.contribution.accounts.setActive({
+      id: account!.id,
+      isActive: false,
+    });
+    const restores = () =>
+      screen.queryAllByRole("button", { name: "Restore as funding target" })
+        .length;
+    /** The unlocked Contributions tab: [Restore on the editor, on Compare]. */
+    const restoresShown = async (permissions?: Permission[]) => {
+      page.fresh();
+      localStorage.setItem("ledgr:budget:locked", "false");
+      await open("contributions", permissions);
+      const onEditor = restores();
+      fireEvent.click(screen.getByRole("tab", { name: "Compare" }));
+      return [onEditor, restores()];
+    };
+    try {
+      expect(await restoresShown(["contributionProfile"])).toEqual([0, 0]);
+      expect(
+        screen.queryByRole("button", { name: "+ Add Account" }),
+      ).toBeNull();
+      cleanup();
+      const [onEditor, onCompare] = await restoresShown();
+      expect(onEditor).toBeGreaterThan(0);
+      expect(onCompare).toBeGreaterThan(0);
+      fireEvent.click(screen.getByRole("button", { name: "+ Add Account" }));
+      const panel = screen.getByRole("dialog", {
+        name: "Add Contribution Account",
+      });
+      expect(
+        within(panel).getByText("+ New", { selector: "button" }),
+      ).toBeInTheDocument();
+    } finally {
+      await caller.contribution.accounts.setActive({
+        id: account!.id,
+        isActive: true,
+      });
+      page.fresh();
+    }
   });
 });
