@@ -4,7 +4,7 @@ import { createTestCallerFor } from "../../../../routers/setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 
-// The test reads the database handles only, so it needs no routers.
+// Its tests read the database handles only, so they need no routers.
 export const createTestCaller = createTestCallerFor({});
 
 export async function getSchema() {
