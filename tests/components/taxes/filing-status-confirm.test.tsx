@@ -1,14 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { renderWithApp } from "../../helpers/render-with-app";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
 }));
 let admin = true;
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: admin ? "admin" : "viewer" }),
-  isAdmin: () => admin,
-}));
 let summary: { filingStatus: string | null; filingStatusSource: string | null };
 vi.mock("@/lib/hooks/use-household-income-summary", () => ({
   useHouseholdIncomeSummary: () => ({ data: summary }),
@@ -17,6 +14,9 @@ import { resetTrpcMock, mutationCalls } from "../trpc-mock";
 import { FilingStatusConfirm } from "@/components/taxes/filing-status-confirm";
 
 const UPSERT = "settings.appSettings.upsert";
+
+const renderConfirm = () =>
+  renderWithApp(<FilingStatusConfirm />, { role: admin ? "admin" : "viewer" });
 
 beforeEach(() => {
   resetTrpcMock();
@@ -28,7 +28,7 @@ describe("FilingStatusConfirm", () => {
     // The wizard stored MFJ on every job by default; one click would
     // confirm that W-4 as the household's status (decision B1).
     summary = { filingStatus: "MFJ", filingStatusSource: "upgradeW4" };
-    render(<FilingStatusConfirm />);
+    renderConfirm();
     expect(
       screen.getByText(
         /Choose your filing status: this year's taxes use Married filing jointly, taken from the W-4 at the upgrade, which sets withholding/,
@@ -52,7 +52,7 @@ describe("FilingStatusConfirm", () => {
       filingStatus: "Single",
       filingStatusSource: "retirementProfile",
     };
-    render(<FilingStatusConfirm />);
+    renderConfirm();
     expect(
       screen.getByText(
         /Confirm your filing status: this year's taxes use Single, taken from the Retirement Profile/,
@@ -68,7 +68,7 @@ describe("FilingStatusConfirm", () => {
 
   it("with no status known, says the projection uses Single and offers the picker, no Confirm", () => {
     summary = { filingStatus: null, filingStatusSource: null };
-    render(<FilingStatusConfirm />);
+    renderConfirm();
     expect(
       screen.getByText(
         /none is saved, so the projection figures taxes as Single/,
@@ -80,14 +80,14 @@ describe("FilingStatusConfirm", () => {
 
   it("is gone once the household setting holds the status", () => {
     summary = { filingStatus: "MFJ", filingStatusSource: "household" };
-    const { container } = render(<FilingStatusConfirm />);
+    const { container } = renderConfirm();
     expect(container).toBeEmptyDOMElement();
   });
 
   it("isn't shown to someone who can't save settings", () => {
     admin = false;
     summary = { filingStatus: "MFJ", filingStatusSource: "upgradeW4" };
-    const { container } = render(<FilingStatusConfirm />);
+    const { container } = renderConfirm();
     expect(container).toBeEmptyDOMElement();
   });
 });

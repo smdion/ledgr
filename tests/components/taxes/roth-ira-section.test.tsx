@@ -1,17 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import type { RothIraView } from "@/lib/pure/contributions/roth-ira";
 import type { PaycheckSummaryQuery } from "@/lib/hooks/use-household-income-summary";
 import { buildRothIraView } from "@/lib/pure/contributions/roth-ira";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { renderWithApp } from "../../helpers/render-with-app";
 
 const state: { view: RothIraView | null } = { view: null };
 
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin" }),
-  hasPermission: () => true,
-  isAdmin: () => true,
-}));
 vi.mock("@/lib/hooks/use-roth-ira", () => ({
   useRothIra: () => ({
     isLoading: false,
@@ -34,10 +30,11 @@ const summary = {
 } as unknown as PaycheckSummaryQuery;
 
 const renderSection = () =>
-  render(
+  renderWithApp(
     <TooltipProvider>
       <RothIraSection summary={summary} />
     </TooltipProvider>,
+    { role: "admin" },
   );
 
 // Fictional phase-out range; income far below it, so the verdict is "direct".
@@ -78,9 +75,10 @@ describe("RothIraSection summary", () => {
 
   it("renders nothing until the summary has a household tax", () => {
     state.view = viewFor("direct", 0);
-    const { container } = render(
+    const { container } = renderWithApp(
       // eslint-disable-next-line no-restricted-syntax -- a query that hasn't answered yet: no data
       <RothIraSection summary={{} as unknown as PaycheckSummaryQuery} />,
+      { role: "admin" },
     );
     expect(container).toBeEmptyDOMElement();
   });
