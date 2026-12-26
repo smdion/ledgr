@@ -3,19 +3,16 @@
  * action: no Settings section creates a budget profile.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
 import type { Permission } from "@/lib/config/permissions";
+import { renderWithApp } from "../helpers/render-with-app";
 
 let permissions: Permission[] = ["budget"];
 let search = new URLSearchParams();
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ name: "Alex", role: "viewer", permissions }),
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -57,7 +54,7 @@ beforeEach(() => {
 
 describe("Budget page with no budget profile", () => {
   it("creates one from the page", async () => {
-    render(<BudgetContent />);
+    renderWithApp(<BudgetContent />, { role: "viewer", permissions });
     expect(screen.queryByText(/in Settings/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "+ New" }));
     await waitFor(() =>
@@ -67,7 +64,7 @@ describe("Budget page with no budget profile", () => {
 
   it("offers no create action without the budget permission", () => {
     permissions = [];
-    render(<BudgetContent />);
+    renderWithApp(<BudgetContent />, { role: "viewer", permissions });
     expect(screen.getByText(/No budget profile yet/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "+ New" })).toBeNull();
   });
@@ -76,7 +73,7 @@ describe("Budget page with no budget profile", () => {
 describe("Profiles page with no active budget profile", () => {
   const show = (tab: string) => {
     search = new URLSearchParams({ tab });
-    render(<ProfilesContent />);
+    renderWithApp(<ProfilesContent />, { role: "viewer", permissions });
   };
   const emptyNote = () => screen.queryByText(/No budget profile yet/);
 

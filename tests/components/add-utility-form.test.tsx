@@ -1,17 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
 import { mutationCalls, resetTrpcMock, utilsCalls } from "./trpc-mock";
+import { renderWithApp } from "../helpers/render-with-app";
 
 // Utilities ▸ add a utility (src/components/upkeep/add-utility-form.tsx):
 // a household starting from nothing can add a service; each kind once;
 // admins only (upsertService is an admin procedure).
 
-let currentRole: "admin" | "viewer" = "admin";
-
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
-}));
+const ADMIN = { role: "admin" } as const;
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -21,12 +17,11 @@ import { AddUtilityForm } from "@/components/upkeep/add-utility-form";
 
 describe("AddUtilityForm", () => {
   beforeEach(() => {
-    currentRole = "admin";
     resetTrpcMock();
   });
 
   it("adds the first utility with its usual unit", () => {
-    render(<AddUtilityForm existingKinds={[]} />);
+    renderWithApp(<AddUtilityForm existingKinds={[]} />, ADMIN);
     fireEvent.click(screen.getByRole("button", { name: "+ Add a utility" }));
     fireEvent.change(screen.getByPlaceholderText("Who bills you"), {
       target: { value: "Example Gas Co" },
@@ -43,7 +38,7 @@ describe("AddUtilityForm", () => {
   });
 
   it("offers only the kinds not added yet", () => {
-    render(<AddUtilityForm existingKinds={["gas", "water"]} />);
+    renderWithApp(<AddUtilityForm existingKinds={["gas", "water"]} />, ADMIN);
     fireEvent.click(screen.getByRole("button", { name: "+ Add a utility" }));
     const options = screen
       .getAllByRole("option")
@@ -54,12 +49,14 @@ describe("AddUtilityForm", () => {
   });
 
   it("hides when every kind is added, and for viewers", () => {
-    const { container, rerender } = render(
+    const allAdded = renderWithApp(
       <AddUtilityForm existingKinds={["gas", "water", "electric"]} />,
+      ADMIN,
     );
-    expect(container).toBeEmptyDOMElement();
-    currentRole = "viewer";
-    rerender(<AddUtilityForm existingKinds={[]} />);
-    expect(container).toBeEmptyDOMElement();
+    expect(allAdded.container).toBeEmptyDOMElement();
+    const viewer = renderWithApp(<AddUtilityForm existingKinds={[]} />, {
+      role: "viewer",
+    });
+    expect(viewer.container).toBeEmptyDOMElement();
   });
 });

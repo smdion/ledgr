@@ -3,7 +3,8 @@
  * Profiles page reads a budget with fewer columns at its last one.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import {
   holdMutation,
   mutationCalls,
@@ -17,10 +18,6 @@ import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
-}));
-vi.mock("@/lib/context/user-context", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -74,10 +71,11 @@ describe("picking a budget column", () => {
   const pick = async () => {
     holdMutation(UPSERT);
     seedBudget([4000, 5500], 0);
-    render(
+    renderWithApp(
       <TooltipProvider>
         <BudgetContent />
       </TooltipProvider>,
+      { role: "admin" },
     );
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Usual" }));
@@ -121,10 +119,11 @@ describe("the Savings tab's live pool", () => {
     ["its last column when the active one is past it", 4, 2],
   ])("reads %s", (_label, active, level) => {
     seedBudget([4000, 5500], active);
-    render(
+    renderWithApp(
       <TooltipProvider>
         <ProfilesContent />
       </TooltipProvider>,
+      { role: "admin" },
     );
     const pool = screen.getByText(new RegExp(`Live pool \\(Level ${level}\\)`));
     expect(pool.textContent).toContain("5,500");
