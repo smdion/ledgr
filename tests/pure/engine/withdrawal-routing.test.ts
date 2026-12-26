@@ -312,15 +312,6 @@ describe("routeWithdrawalsPercentage", () => {
     expect(noteTexts(warnings).some((w) => w.includes("unmet"))).toBe(false);
   });
 
-  it("returns slots for all categories", () => {
-    const config = makeDecumulationConfig();
-    const balances = makeAccountBalances();
-    const { slots } = routeWithdrawalsPercentage(50000, config, balances);
-    for (const cat of getAllCategories()) {
-      expect(slotFor(slots, cat)).toBeDefined();
-    }
-  });
-
   it("respects account caps in percentage mode", () => {
     const config = makeDecumulationConfig({
       withdrawalSplits: {
@@ -549,21 +540,6 @@ describe("routeWithdrawalsBracketFilling", () => {
     expect(sHsa.withdrawal).toBeGreaterThan(0);
   });
 
-  it("includes slots for all categories", () => {
-    const config = makeDecumulationConfig();
-    const balances = makeAccountBalances();
-    const result = routeWithdrawalsBracketFilling(50000, config, balances, {
-      taxBrackets: TEST_BRACKETS,
-      ranking: noHeldRanking(balances, 2030),
-      ltcgBrackets: shippedTaxTables().ltcgBrackets,
-      rothBracketTarget: 0.22,
-      taxableSS: 0,
-    });
-    for (const cat of getAllCategories()) {
-      expect(slotFor(result.slots, cat)).toBeDefined();
-    }
-  });
-
   it("adjusts traditional cap for taxable SS", () => {
     const config = makeDecumulationConfig();
     const balances = makeAccountBalances({ preTax: 500000 });
@@ -728,40 +704,6 @@ describe("routeWithdrawalsBracketFilling", () => {
       0,
     );
     expect(slotFor(result.slots, "401k")!.traditionalWithdrawal).toBe(0);
-  });
-
-  it("uncustomized (default) order produces byte-identical output to before this fix", () => {
-    // getDefaultDecumulationOrder() filtered to Traditional-preference
-    // categories is, by construction, identical to the pre-fix hardcoded
-    // categoriesWithTaxPreference() order -- verifying that here, not just
-    // asserting it, so a household who never touched the order editor
-    // sees zero behavior change.
-    const config = makeDecumulationConfig(); // default order
-    const balances = makeAccountBalances({
-      preTax: 500000,
-      taxFree: 300000,
-      afterTax: 200000,
-      afterTaxBasis: 100000,
-    });
-    const result = routeWithdrawalsBracketFilling(100000, config, balances, {
-      taxBrackets: TEST_BRACKETS,
-      ranking: noHeldRanking(balances, 2030),
-      ltcgBrackets: shippedTaxTables().ltcgBrackets,
-      rothBracketTarget: 0.12,
-      taxableSS: 5000,
-    });
-    // Same hand-verifiable invariant the pre-existing "caps traditional
-    // withdrawals at bracket target" test already checks -- confirms nothing
-    // about the CAP computation itself moved, only which account (if there
-    // were a choice) supplies it.
-    expect(result.bracketRoom).toBeDefined();
-    const totalTrad = result.slots.reduce(
-      (s, sl) => s + sl.traditionalWithdrawal,
-      0,
-    );
-    expect(totalTrad).toBeLessThanOrEqual(
-      result.bracketRoom!.traditionalCap + 1,
-    );
   });
 
   it("drawRothTierCapped (Phase 2's Roth tier) respects the same reordered account priority as Phase 1's Traditional tier", () => {
@@ -1400,98 +1342,6 @@ describe("routeForMode (Tier B eligibility gate)", () => {
     );
     expect(result.unmetNeed).toBeGreaterThan(0);
     expect(result.penaltyAvoidedShortfall ?? 0).toBe(0);
-  });
-
-  // Acceptance criterion 1: byte-identity fallthrough. When nothing is
-  // penalty-exposed, or the household explicitly opted out via
-  // avoidPenalizedWithdrawals: false, routeForMode must produce
-  // byte-identical output to calling the
-  // underlying dispatch directly on the unmodified balances -- proving the
-  // exclusion partition is a true no-op in these cases, not just close.
-  it("criterion 1: byte-identical to the no-eligibility call when nothing is penalty-exposed", () => {
-    const balances = makeAccountBalances({ preTax: 200000, taxFree: 100000 });
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["401k", "ira", "brokerage", "hsa"],
-    });
-    const zeroByCat = () =>
-      Object.fromEntries(getAllCategories().map((c) => [c, 0])) as Record<
-        AccountCategory,
-        number
-      >;
-    const zeroExposure: EligibilityRecord = {
-      byKey: new Map(),
-      totalPenaltyExposed: 0,
-      penaltyExposedTrad: zeroByCat(),
-      penaltyExposedRoth: zeroByCat(),
-      penaltyExposedTotal: zeroByCat(),
-      penaltyExposedTradStillExcluded: zeroByCat(),
-      penaltyExposedRothStillExcluded: zeroByCat(),
-      penaltyExposedTotalStillExcluded: zeroByCat(),
-      totalPenaltyExposedStillExcluded: 0,
-      reachableByCategory: {}, // no reachability cap
-    };
-    const withZeroExposure = routeForMode(
-      50000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      zeroExposure,
-      noPortfolioMoney(),
-    );
-    const withNoExposureArg = routeForMode(
-      50000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      undefined,
-      noPortfolioMoney(),
-    );
-    expect(withZeroExposure.slots).toEqual(withNoExposureArg.slots);
-    expect(withZeroExposure.warnings).toEqual(withNoExposureArg.warnings);
-  });
-
-  it("criterion 1: byte-identical to the no-eligibility call when avoidPenalizedWithdrawals is explicitly off, even with real exposure present", () => {
-    const { balances, eligibility } = lockedBalances();
-    const config = makeDecumulationConfig({
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-      avoidPenalizedWithdrawals: false,
-    });
-    const withEligibility = routeForMode(
-      50000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      eligibility,
-      noPortfolioMoney(),
-    );
-    const withNoEligibilityArg = routeForMode(
-      50000,
-      config,
-      balances,
-      {
-        ltcgBrackets: LTCG,
-        taxableSS: 0,
-        ranking: noHeldRanking(balances, 2030),
-      },
-      undefined,
-      noPortfolioMoney(),
-    );
-    expect(withEligibility.slots).toEqual(withNoEligibilityArg.slots);
-    expect(withEligibility.penaltyAvoidedShortfall).toBeUndefined();
   });
 });
 

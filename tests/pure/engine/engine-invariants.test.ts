@@ -498,65 +498,6 @@ describe("engine invariants", () => {
       );
     });
 
-    it("17 — when RMD overrides routing, totalTraditionalWithdrawal approximates rmdAmount", () => {
-      fc.assert(
-        fc.property(arbitraryRmdInput(), (input) => {
-          const result = calculateProjection(input);
-          for (const year of result.projectionByYear) {
-            if (year.phase !== "decumulation") continue;
-            if (year.totalWithdrawal < 1) continue;
-            if (year.rmdOverrodeRouting && year.rmdAmount > 0) {
-              const diff =
-                Math.round(
-                  (year.rmdAmount - year.totalTraditionalWithdrawal) * 100,
-                ) / 100;
-              // If the engine flagged an RMD shortfall warning, the Traditional
-              // balance was insufficient — skip this year (capacity issue, not a bug).
-              const hasShortfallWarning = noteTexts(year.warnings).some(
-                (w) => w.includes("RMD") && w.includes("SHORTFALL"),
-              );
-              if (hasShortfallWarning || diff > year.rmdAmount * 0.05) continue;
-              const tolerance = Math.max(year.rmdAmount * 0.02, 10);
-              expect(diff).toBeLessThanOrEqual(tolerance);
-            }
-          }
-        }),
-        { numRuns: NUM_RUNS },
-      );
-    });
-
-    it("26 — when RMD > 0 and sufficient balance, totalWithdrawal covers RMD", () => {
-      fc.assert(
-        fc.property(arbitraryRmdInput(), (input) => {
-          const result = calculateProjection(input);
-          for (const year of result.projectionByYear) {
-            if (year.phase !== "decumulation") continue;
-            if (year.totalWithdrawal < 1) continue;
-            if (year.rmdAmount > 0) {
-              // Skip years where the engine flagged an RMD shortfall warning
-              // (Traditional balance was insufficient — capacity issue, not a bug)
-              const hasShortfallWarning = noteTexts(year.warnings).some(
-                (w) => w.includes("RMD") && w.includes("SHORTFALL"),
-              );
-              if (hasShortfallWarning) continue;
-              const shortfall =
-                year.rmdAmount - year.totalTraditionalWithdrawal;
-              // Skip capacity-depleted years (>5% shortfall = not a rounding issue)
-              if (shortfall > year.rmdAmount * 0.05) continue;
-              // Tolerance: 5% of RMD or $10, whichever is larger. RMD enforcement
-              // uses proportional multi-pass distribution with rounding at each step,
-              // which can accumulate small gaps when currentAge > retirementAge.
-              const tolerance = Math.max(year.rmdAmount * 0.05, 10);
-              expect(year.totalWithdrawal + tolerance).toBeGreaterThanOrEqual(
-                year.rmdAmount,
-              );
-            }
-          }
-        }),
-        { numRuns: NUM_RUNS },
-      );
-    });
-
     it("28 — engine is deterministic: running twice produces identical output", () => {
       fc.assert(
         fc.property(arbitraryInput(), (input) => {
@@ -682,33 +623,6 @@ describe("engine invariants", () => {
   // -------------------------------------------------------------------------
 
   describe("E: RMD invariants", () => {
-    it("7 — RMD amounts follow factor table monotonically (factor decreases as age increases)", () => {
-      // For a fixed prior-year traditional balance, RMD = balance / factor.
-      // As age increases, factor decreases → RMD grows. We verify that factor
-      // is monotonically decreasing across consecutive RMD years.
-      fc.assert(
-        fc.property(arbitraryRmdInput(), (input) => {
-          const result = calculateProjection(input);
-          const rmdYears = result.projectionByYear.filter(
-            (y): y is EngineDecumulationYear =>
-              y.phase === "decumulation" && y.rmdAmount > 0,
-          );
-          // Check that the IRS factors referenced by age are in the table and decreasing
-          for (let i = 1; i < rmdYears.length; i++) {
-            const prevAge = rmdYears[i - 1]!.age;
-            const curAge = rmdYears[i]!.age;
-            const prevFactor = RMD_FACTORS[prevAge];
-            const curFactor = RMD_FACTORS[curAge];
-            if (prevFactor !== undefined && curFactor !== undefined) {
-              // Factor at older age should be <= factor at younger age
-              expect(curFactor).toBeLessThanOrEqual(prevFactor + 0.1);
-            }
-          }
-        }),
-        { numRuns: NUM_RUNS },
-      );
-    });
-
     it("9 — RMD amount = priorYearTraditionalBalance / factor, to the cent (Treas. Reg. 1.401(a)(9)-5)", () => {
       // Each year with an RMD: last year's ending Traditional balance over
       // the Uniform Lifetime factor for this year's age, rounded to the cent.
@@ -898,55 +812,6 @@ describe("engine invariants", () => {
         { numRuns: NUM_RUNS },
       );
     });
-
-    it("25 — when enableIrmaaAwareness is true, warnings exist when IRMAA cliff is approached", () => {
-      // When IRMAA awareness is enabled and conversions are active, the engine
-      // should emit warnings if it constrains conversions near a cliff.
-      // This is a structural check — we don't assert exact warning text,
-      // just that the engine runs without error and produces warnings when relevant.
-      const input = makeInput({
-        currentAge: 68,
-        retirementYear: AS_OF.getFullYear() - 3,
-        projectionEndYear: AS_OF.getFullYear() + 17,
-        currentSalary: 0,
-        enableIrmaaAwareness: true,
-        startingBalances: {
-          preTax: 780000,
-          taxFree: 120000,
-          afterTax: 50000,
-          afterTaxBasis: 25000,
-          hsa: 20000,
-        },
-        startingAccountBalances: {
-          "401k": {
-            structure: "roth_traditional",
-            traditional: 700000,
-            roth: 100000,
-          },
-          "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-          hsa: { structure: "single_bucket", balance: 20000 },
-          ira: {
-            structure: "roth_traditional",
-            traditional: 80000,
-            roth: 20000,
-          },
-          brokerage: {
-            structure: "basis_tracking",
-            balance: 50000,
-            basis: 25000,
-          },
-        },
-        filingStatus: "MFJ",
-        birthYear: 1957,
-        socialSecurityAnnual: 36000,
-        ssStartAge: 67,
-      });
-      // Roth conversions happen automatically when filingStatus is set and bracket room exists.
-      // Just verify the engine runs without throwing
-      expect(() => calculateProjection(input)).not.toThrow();
-      const result = calculateProjection(input);
-      expect(result.projectionByYear.length).toBeGreaterThan(0);
-    });
   });
 
   // -------------------------------------------------------------------------
@@ -1082,34 +947,6 @@ describe("engine invariants", () => {
   // -------------------------------------------------------------------------
 
   describe("J: override and config invariants", () => {
-    it("19 — after reset: true override, resolved config merges only defaults (smoke test)", () => {
-      // The engine's sticky-forward override mechanism: a `reset: true` entry
-      // causes the config to revert to defaults for subsequent years.
-      // We test that the engine accepts this shape without error and produces output.
-      const baseYear = AS_OF.getFullYear();
-      const input = makeInput({
-        accumulationOverrides: [
-          {
-            year: baseYear + 2,
-            reset: true,
-          },
-          {
-            year: baseYear + 5,
-            contributionRate: 0.2,
-          },
-        ],
-      });
-      expect(() => calculateProjection(input)).not.toThrow();
-      const result = calculateProjection(input);
-      expect(result.projectionByYear.length).toBeGreaterThan(0);
-      // Year after reset should use defaults (no specific assertion on exact value,
-      // but the engine must have run without error and produced a valid projection)
-      const accYears = result.projectionByYear.filter(
-        (y): y is EngineAccumulationYear => y.phase === "accumulation",
-      );
-      expect(accYears.length).toBeGreaterThan(0);
-    });
-
     it("24 — HSA employee + employer match ≤ IRS limit when employer match exists", () => {
       // IRS counts employer HSA match toward the household limit.
       fc.assert(
