@@ -13,6 +13,7 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
+import { SKIPPED_AMOUNT_REASONS } from "@/lib/config/display-labels/budget-saves";
 import * as schema from "@/lib/db/schema-sqlite";
 import { budgetRouter } from "@/server/routers/budget";
 
@@ -70,12 +71,12 @@ describe("a per-paycheck contribution edited from the budget", () => {
       contributionAccountId: accountId,
     });
     const selection = { contribution };
-    await t.caller.budget.updateItemAmount({
-      id,
-      colIndex: 0,
-      amount: MONTHLY,
-      selection,
-    });
+    const refused = await t.caller.budget
+      .updateItemAmount({ id, colIndex: 0, amount: MONTHLY, selection })
+      .then(
+        () => undefined,
+        (error: Error) => error.message,
+      );
     const row = t.db
       .select()
       .from(schema.contributionProfiles)
@@ -86,6 +87,7 @@ describe("a per-paycheck contribution edited from the budget", () => {
     };
     const page = await t.caller.budget.computeActiveSummary({ selection });
     return {
+      refused,
       saved: Number(contributionAccounts[String(accountId)]!.contributionValue),
       shown: page.rawItems!.find((i) => i.id === id)!.contribAmount,
     };
@@ -114,13 +116,19 @@ describe("a per-paycheck contribution edited from the budget", () => {
     expect(shown).toBeCloseTo(MONTHLY, 1);
   });
 
-  it("keeps its amount when the only job has ended", async () => {
+  const REFUSED = {
+    refused: SKIPPED_AMOUNT_REASONS["no-pay-schedule"],
+    saved: STORED,
+    shown: 0,
+  };
+
+  it("keeps its amount, and says why, when the only job has ended", async () => {
     seedJob(t.db, personId, ENDED);
-    expect(await edit()).toEqual({ saved: STORED, shown: 0 });
+    expect(await edit()).toEqual(REFUSED);
   });
 
-  it("keeps its amount when the only job hasn't started", async () => {
+  it("keeps its amount, and says why, when the only job hasn't started", async () => {
     seedJob(t.db, personId, NEXT);
-    expect(await edit()).toEqual({ saved: STORED, shown: 0 });
+    expect(await edit()).toEqual(REFUSED);
   });
 });

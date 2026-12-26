@@ -39,8 +39,8 @@ export function useBudgetItemMutations({ selectedColumnRef }: Options) {
               (item: (typeof previous.rawItems)[number]) => {
                 if (item.id !== variables.id) return item;
                 // Linked items show contribAmounts[col] or contribAmount, so
-                // patch those; skip when contribStatus isn't "ok", since the
-                // server no-ops then and the refetch would revert the edit.
+                // patch those; skip when contribStatus isn't "ok": the edit can be
+                // refused or still count as $0, so the refetch shows the result.
                 if (item.contributionAccountId) {
                   const status = item.contribStatus?.[variables.colIndex];
                   if (status && status !== "ok") return item;
