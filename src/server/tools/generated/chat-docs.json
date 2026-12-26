@@ -904,8 +904,8 @@
         "computes": "Unspent RMD money and Social Security past the need reinvested",
         "authority": "Ledgr's own rule (a household setting for RMD money; Social Security's is always reinvested)",
         "status": "Ledgr's own rule",
-        "tests": "12 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "Each owner's share lands in their own Retirement brokerage part: the RMD's by each owner's RMD draw, Social Security's by each person's benefit. With no such part, a joint part takes it, then the other parts by balance. An ownerless IRA's RMD is the primary person's. The take-back takes each owner's share from their own parts, then a joint part, then the rest by balance. The RMD's part is found against the tax as first priced, before a conversion year's re-price. It is reinvested before the conversion, so it can pay that conversion's tax. An on-top IRMAA charge read from the year's own tax year (plan years 0 and 1) is known only later: it is taken back from that reinvested money first, as much as the conversion's tax left of it (that tax counted against it first), then from Social Security's part. Gap: that tax counts against the credit whoever's part paid it. So when one spouse's part paid it and the credit landed in the other's, the take-back can read the other's credit as used. Household totals are the same; only whose part is wrong"
+        "tests": "17 test cases worked out by hand pass. 1 more is known to fail today.",
+        "gaps": "Each owner's share lands in their own Retirement brokerage part: the RMD's by each owner's RMD draw, Social Security's by each person's benefit. With no such part, a joint part takes it, then the other parts by balance. An ownerless IRA's RMD is the primary person's. The RMD's part is found against the tax as first priced, before a conversion year's re-price. It is reinvested before the conversion, so it can pay that conversion's tax. An on-top IRMAA charge read from the year's own tax year (plan years 0 and 1) is known only later. It is taken back from that reinvested money first, then from Social Security's part. Each part counts on its own: what is left of its RMD money is what it took less what the conversion's tax sale took from it, never below $0. Money in a joint part is joint, so either spouse's tax uses it. The take-back is the smaller of the total left and the charge, from each part by what is left in it"
       },
       {
         "id": "RET-07",
@@ -3479,7 +3479,7 @@
       "text": [
         "- 162 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 97 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 526 pass and 11 are known to fail today."
+        "- 97 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 531 pass and 11 are known to fail today."
       ]
     },
     {
