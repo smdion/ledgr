@@ -2,36 +2,21 @@
 
 import { ProseSection } from "@/components/ui/prose-section";
 import { MethodologyTableHead } from "./methodology-table";
-import {
-  CLASS_FORECAST_SOURCE,
-  CLASS_FORECASTS,
-} from "@/lib/config/class-forecasts";
-import { PUBLISHED_RANGES } from "@/lib/config/published-ranges";
+import { AssetRangesTable } from "./asset-ranges-table";
+import { CLASS_FORECAST_SOURCE } from "@/lib/config/class-forecasts";
 import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/simulation-method-figures";
 import {
   SIMULATION_STATISTICS,
   successRateCases,
 } from "@/lib/config/validation-benchmarks";
 import { formatNumber } from "@/lib/utils/format";
-import {
-  formatPercent,
-  formatPoints,
-  formatTrimmedPercent,
-  roundedPercentPoints,
-} from "@/lib/utils/percent";
+import { formatPoints, formatTrimmedPercent } from "@/lib/utils/percent";
 import {
   FinancialMathTable,
   rangeText,
   sensitivityText,
   SuccessRateTable,
 } from "./validation-tables";
-
-type Span = { min: number; max: number };
-const percentRange = ({ min, max }: Span) =>
-  `${roundedPercentPoints(min, 2)}–${roundedPercentPoints(max, 2)}%`;
-/** A class's published ranges as the table writes them: "4–12% / 12–20% vol". */
-const rangesText = (range: Record<"return" | "volatility", Span>) =>
-  `${percentRange(range.return)} / ${percentRange(range.volatility)} vol`;
 
 const { spread, convergence } = SIMULATION_STATISTICS;
 const sensitivityRates = successRateCases("sensitivityRate");
@@ -170,31 +155,7 @@ export function ValidationContent() {
           Vanguard&apos;s 30-year forecasts, {CLASS_FORECAST_SOURCE.date},
           compounded, inflation included. Each is in the published range:
         </p>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs">
-            <MethodologyTableHead
-              headers={[
-                "Asset Class",
-                "Published Range",
-                "Vanguard's value",
-                "Range Sources",
-              ]}
-            />
-            <tbody className="divide-y">
-              {PUBLISHED_RANGES.map(({ assetClass: name, ...range }) => (
-                <tr key={name}>
-                  <td className="py-1.5 pr-3">{name}</td>
-                  <td className="pr-3">{rangesText(range)}</td>
-                  <td className="pr-3">
-                    {formatPercent(CLASS_FORECASTS[name].compounded, 1)} /{" "}
-                    {formatPercent(CLASS_FORECASTS[name].volatility, 1)} vol
-                  </td>
-                  <td>{range.sources}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AssetRangesTable />
         <p className="mt-2">
           The correlation matrix passes <strong>Cholesky decomposition</strong>{" "}
           (positive semi-definite). US and international equities move mostly

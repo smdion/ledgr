@@ -9,6 +9,7 @@ import {
   type AccountCategory,
   getAccountTypeConfig,
   isKnownCategory,
+  isRothType,
   isTaxFreeBucket,
 } from "./account-types";
 
@@ -66,7 +67,7 @@ export function taxTypeOnSide(
 ): PortfolioTaxType {
   const { balanceStructure } = getAccountTypeConfig(category);
   if (balanceStructure === "roth_traditional")
-    return ROTH_SPLIT_PARTS[side === "roth" ? "roth" : "traditional"];
+    return ROTH_SPLIT_PARTS[isRothType(side ?? null) ? "roth" : "traditional"];
   return balanceStructure === "single_bucket" ? "hsa" : "afterTax";
 }
 

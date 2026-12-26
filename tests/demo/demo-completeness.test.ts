@@ -82,8 +82,8 @@ const PAGE_READS: [string, (c: Caller) => Promise<unknown>][] = [
   ["savings: savings.computeSummary", (c) => c.savings.computeSummary()],
   ["settings: settings.getDataFreshness", (c) => c.settings.getDataFreshness()],
   [
-    "tax-buckets: taxBuckets.computeBreakdown",
-    (c) => c.taxBuckets.computeBreakdown(),
+    "tax-buckets: projection.readings.getTaxBuckets",
+    (c) => c.projection.readings.getTaxBuckets(),
   ],
   [
     "tax-optimization: projection.computeTaxProjection",

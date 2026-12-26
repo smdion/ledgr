@@ -2,7 +2,6 @@
 import type { DecumulationSlot } from "../types/routing";
 import type { ResolvedDecumulationConfig } from "../types/decumulation";
 import type { AccountBalances } from "../../accounts/account-balances.types";
-import type { AccountCategory } from "../../../config/account-types";
 import { roundToCents } from "../../../utils/math";
 import { placeWhole } from "../../accounts/place-whole";
 import { splitShares } from "./split-shares";
@@ -10,6 +9,8 @@ import type { RouteResult } from "./types";
 import {
   getAllCategories,
   getAccountTypeConfig,
+  isTraditionalType,
+  type AccountCategory,
 } from "../../../config/account-types";
 import {
   getTraditionalBalance,
@@ -111,14 +112,12 @@ export function routeWithdrawalsPercentage(
 
       if (getAccountTypeConfig(category).balanceStructure === "single_bucket") {
         tradWithdrawal = withdrawal;
-      } else if (!getAccountTypeConfig(category).supportsRothSplit) {
-        // Non-split accounts (e.g. brokerage): neither roth nor traditional
-      } else {
+      } else if (getAccountTypeConfig(category).supportsRothSplit) {
         const balance = balances[category];
         const tradBalance = getTraditionalBalance(balance);
         const rothBalance = getRothBalance(balance);
         const taxPref = config.withdrawalTaxPreference[category];
-        if (taxPref === "traditional" || taxPref === null) {
+        if (taxPref === null || isTraditionalType(taxPref)) {
           tradWithdrawal = roundToCents(Math.min(withdrawal, tradBalance));
           rothWithdrawal = roundToCents(
             Math.min(withdrawal - tradWithdrawal, rothBalance),

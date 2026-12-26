@@ -1,7 +1,8 @@
 /**
  * The tax_buckets_at_retirement envelope carries the Tax Buckets "At Retirement" view's figures:
- * the page's own query, grouped (buildBuckets) and put in Today's $ as the page does. With no
- * transition, or no Projection, it says so with no figures.
+ * the "now" breakdown carried over computeProjection's run (taxBucketsAtRetirement), grouped by
+ * buildBuckets and put in Today's $ by viewDeflator. With no transition, or no Projection, it
+ * says so with no figures.
  */
 import "../routers/setup-mocks";
 import "../baseline/mocks";
@@ -12,6 +13,8 @@ import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets
 import { taxBucketsAtRetirementReadingOf } from "@/lib/pure/accounts/tax-buckets/at-retirement-reading";
 import { viewDeflator } from "@/lib/pure/simulation/dollars";
 import { formatCurrency } from "@/lib/utils/format";
+import { taxBucketBreakdown } from "@/server/services/tax/tax-bucket-breakdown";
+import { taxBucketsAtRetirement } from "@/server/services/tax/tax-buckets-at-retirement";
 import { createTestCaller } from "../routers/setup-app";
 import { seedHousehold } from "../baseline/seed";
 import { HOUSEHOLDS } from "../baseline/households";
@@ -36,9 +39,9 @@ afterAll(() => {
 });
 
 describe("tax_buckets_at_retirement meets the reading contract", () => {
-  it("serves the page's own query, grouped and in Today's $ as the page shows it", async () => {
+  it("serves the view's projection, grouped and in Today's $", async () => {
     const household = HOUSEHOLDS.find((h) => h.key === "el-h1")!;
-    const { caller, cleanup } = await createTestCaller();
+    const { caller, rawDb, cleanup } = await createTestCaller();
     try {
       const ids = await seedHousehold(caller, household);
       const selection = {
@@ -49,14 +52,21 @@ describe("tax_buckets_at_retirement meets the reading contract", () => {
         await caller.projection.readings.getTaxBucketsAtRetirement({
           selection,
         });
-      // The page's path: its query, buildBuckets, and its Today's $ toggle.
-      const page = asReceived(
-        await caller.projection.computeTaxBucketsAtRetirement({ selection }),
+      // The "now" breakdown over the projection query's run, grouped by buildBuckets
+      // and deflated by viewDeflator.
+      const now = asReceived(await taxBucketBreakdown(rawDb, new Date()));
+      const run = asReceived(
+        await caller.projection.computeProjection({ selection }),
       );
-      const year = page.projection!.transitionYear!;
-      expect(page.projection!.retirementStartsThisYear).toBe(false);
-      const grouped = buildBuckets(page.projection!.entries);
-      const deflate = viewDeflator("real", page.prices);
+      const projection = asReceived(taxBucketsAtRetirement(now, run))!;
+      if (!("settings" in run)) throw new Error("no projection run");
+      const year = projection.transitionYear!;
+      expect(projection.retirementStartsThisYear).toBe(false);
+      const grouped = buildBuckets(projection.entries);
+      const deflate = viewDeflator("real", {
+        annualInflation: run.settings.annualInflation,
+        planStart: run.settings.planStart,
+      });
       const shown = (v: number) => deflate(v, year, "end");
       if (reading.leads !== "baseline") throw new Error(reading.leads);
       expect(reading.verdict.kind).toBe("projected");

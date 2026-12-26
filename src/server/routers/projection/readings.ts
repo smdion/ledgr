@@ -26,6 +26,7 @@ import { paycheckReading } from "@/server/services/readings/paycheck";
 import { PERF_CATEGORY_DISPLAY_ORDER } from "@/lib/config/display-labels";
 import { performanceReading } from "@/server/services/readings/performance";
 import { portfolioReading } from "@/server/services/readings/portfolio";
+import { taxBucketsReading } from "@/server/services/readings/tax-buckets";
 import { taxBucketsAtRetirementReading } from "@/server/services/readings/tax-buckets-at-retirement";
 import { stressTestReading } from "@/server/services/readings/stress-test";
 import { projectionHealthReading } from "@/server/services/readings/projection-health";
@@ -147,7 +148,11 @@ export const readingsRouter = createTRPCRouter({
     /** The latest portfolio snapshot's balances, grouped as the Portfolio page's Account
      *  Balances card groups them (portfolioBreakdowns). */
     getPortfolio: protectedProcedure.query(({ ctx }) => portfolioReading(ctx)),
-    /** Tax Buckets' "At Retirement" totals and buckets, from the page's own query; with no
+    /** Tax Buckets' "Now" totals and buckets, from the latest snapshot. */
+    getTaxBuckets: protectedProcedure.query(({ ctx }) =>
+      taxBucketsReading(ctx),
+    ),
+    /** Tax Buckets' "At Retirement" totals and buckets, as the page shows them; with no
      *  selection, the active profiles'. */
     getTaxBucketsAtRetirement: protectedProcedure
       .input(

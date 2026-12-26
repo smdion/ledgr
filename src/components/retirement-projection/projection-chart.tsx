@@ -22,7 +22,7 @@ import {
   Tooltip as RechartsTooltip,
   ReferenceLine,
 } from "recharts";
-import { getAccountSegments } from "@/lib/config/account-types";
+import { getAccountSegments, isRothType } from "@/lib/config/account-types";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
 import { CHART_FONT } from "@/components/charts/chart-defaults";
 import { ChartFrame } from "@/components/charts/chart-frame";
@@ -127,7 +127,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
   const ACCOUNT_SEGMENTS = getAccountSegments()
     .map((seg) => ({
       key: seg.key,
-      hex: categoryChartHex(seg.category, seg.subKey === "roth"),
+      hex: categoryChartHex(seg.category, isRothType(seg.subKey)),
       label: columnLabel[seg.key] ?? seg.label,
       get: (yearRow: EngineYearProjection) =>
         getSegmentBalance(yearRow.balanceByAccount, seg),

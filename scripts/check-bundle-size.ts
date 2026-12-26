@@ -47,14 +47,14 @@ import { fileURLToPath } from "url";
  */
 const PAGE_BUDGET_KB: Record<string, number> = {
   "/_global-error/page": 133,
-  "/_not-found/page": 193,
+  "/_not-found/page": 192,
   "/(dashboard)/analytics/page": 225,
-  "/(dashboard)/assets/page": 233,
+  "/(dashboard)/assets/page": 232,
   "/(dashboard)/benchmarks/methodology/page": 227,
   "/(dashboard)/benchmarks/page": 448,
   "/(dashboard)/brokerage/page": 251,
   "/(dashboard)/budget/page": 277,
-  "/(dashboard)/contributions/page": 298,
+  "/(dashboard)/contributions/page": 297,
   "/(dashboard)/data-browser/page": 228,
   "/(dashboard)/expenses/page": 383,
   "/(dashboard)/help/page": 230,

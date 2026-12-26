@@ -1,1 +1,1 @@
-{"household":{"nominal":{"accessible":0,"balance":0,"excluded":0,"locked":0},"today":{"accessible":0,"balance":0,"excluded":0,"locked":0}},"transition":{"ages":[{"age":64},{"age":63}],"year":2043}}
+{"household":{"nominal":{"accessible":0,"balance":0,"excluded":0,"locked":0},"today":{"accessible":0,"balance":0,"excluded":0,"locked":0}},"prices":{"annualInflation":0.03,"planStart":{"year":2026,"yearShareLeft":0.833333}},"transition":{"ages":[{"age":64},{"age":63}],"year":2043}}

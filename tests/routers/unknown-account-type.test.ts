@@ -273,10 +273,11 @@ describe("a snapshot row of an account type this version doesn't know", () => {
   });
 
   it("Tax Buckets leaves it out and names it", async () => {
-    const response = await ctx.caller.taxBuckets.computeBreakdown();
-    expect(response.portfolioByTaxType.preTax).toBe(100000);
-    expect(response.accounts.map((a) => a.balance)).toEqual([100000]);
-    expect(response.unknownTypeNotes).toEqual([ROW_NOTE]);
+    const response = await ctx.caller.projection.readings.getTaxBuckets();
+    expect(response.accounts.map((a) => [a.taxType, a.balance])).toEqual([
+      ["preTax", 100000],
+    ]);
+    expect(response.notes.unknownType).toEqual([ROW_NOTE]);
   });
 });
 
