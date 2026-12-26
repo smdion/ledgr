@@ -18,6 +18,7 @@ import {
 } from "./setup";
 import { eq } from "drizzle-orm";
 import { accountDisplayName } from "@/lib/utils/account-name";
+import { withCaller } from "../helpers/with-caller";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -1314,8 +1315,7 @@ describe("performance.performanceAccounts", () => {
     });
 
     it("names an account by the owners of its parts, not its stored joint owner", async () => {
-      const own = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async (own) => {
         const alex = await seedPerson(own.db, "Alex");
         const sam = await seedPerson(own.db, "Sam");
         const ira = seedPerformanceAccount(own.db, {
@@ -1331,9 +1331,7 @@ describe("performance.performanceAccounts", () => {
         const [row] = await own.caller.performance.performanceAccounts.list();
         expect(row!.partsOwner).toBe("Alex & Sam");
         expect(accountDisplayName(row!)).toBe("Alex & Sam IRA (Acme Invest)");
-      } finally {
-        own.cleanup();
-      }
+      });
     });
   });
 
@@ -1585,8 +1583,7 @@ describe("performance.performanceAccounts additional coverage", () => {
 
 describe("performance.performanceAccounts.create additional", () => {
   it("creates account with subType and displayName", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const personId = await seedPerson(ctx.db, "Frank", "1991-01-01");
       const result = await ctx.caller.performance.performanceAccounts.create({
         institution: "Fidelity",
@@ -1603,9 +1600,7 @@ describe("performance.performanceAccounts.create additional", () => {
       expect(result).toBeDefined();
       expect(result!.subType).toBe("Roth");
       expect(result!.label).toBe("Roth 401k");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -1615,8 +1610,7 @@ describe("performance.performanceAccounts.create additional", () => {
 
 describe("performanceAccounts.update", () => {
   it("a card save that leaves cost basis out keeps it", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const account = await ctx.caller.performance.performanceAccounts.create({
         institution: "Vanguard",
         accountType: "brokerage",
@@ -1636,14 +1630,11 @@ describe("performanceAccounts.update", () => {
         displayOrder: 0,
       });
       expect(Number(result?.costBasis)).toBe(5600);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("an explicit cost basis is still saved", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const id = seedPerformanceAccount(ctx.db, { institution: "Vanguard" });
       const result = await ctx.caller.performance.performanceAccounts.update({
         id,
@@ -1656,14 +1647,11 @@ describe("performanceAccounts.update", () => {
         costBasis: "1200",
       });
       expect(Number(result?.costBasis)).toBe(1200);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("updates the master record and cascades accountLabel/parentCategory", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const id = seedPerformanceAccount(ctx.db, { institution: "Fidelity" });
       const result = await ctx.caller.performance.performanceAccounts.update({
         id,
@@ -1676,9 +1664,7 @@ describe("performanceAccounts.update", () => {
       });
       expect(result?.institution).toBe("Vanguard");
       expect(result?.accountLabel).toContain("Vanguard");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 

@@ -15,6 +15,7 @@ import {
 import * as schema from "@/lib/db/schema-sqlite";
 import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
 import { contributionRouter } from "@/server/routers/contribution";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -81,8 +82,7 @@ async function summaryOf(
 
 describe("a joint HSA row's limit", () => {
   it("reads the shared family limit the cap holds it to, whatever its own coverage", async () => {
-    const t = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (t) => {
       // Married, Alex on Family: the household shares one family limit.
       const result = await summaryOf(t, "MFJ", ({ alex }) => [
         { personId: alex, coverage: "family" },
@@ -95,9 +95,7 @@ describe("a joint HSA row's limit", () => {
       expect(joint.limitCoverage).toBe("family");
       // The row's own stored coverage is still shown as stored.
       expect(joint.hsaCoverageType).toBe("self_only");
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 
   it.each([
@@ -124,8 +122,7 @@ describe("a joint HSA row's limit", () => {
   ])(
     "is the household's, as the cap holds it: $who",
     async ({ coverage, born, limit }) => {
-      const t = await createTestCaller();
-      try {
+      await withCaller(createTestCaller, async (t) => {
         const result = await summaryOf(
           t,
           "MFJ",
@@ -138,15 +135,12 @@ describe("a joint HSA row's limit", () => {
           (a) => a.categoryKey === "hsa",
         )!;
         expect(joint.limit).toBe(limit);
-      } finally {
-        t.cleanup();
-      }
+      });
     },
   );
 
   it("keeps the row's own coverage when no one shares a family limit", async () => {
-    const t = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (t) => {
       // Two single filers share nothing: each has their own $8,750 on Family.
       const result = await summaryOf(t, "Single", () => [
         { personId: null, coverage: "family", ownership: "joint" },
@@ -156,9 +150,7 @@ describe("a joint HSA row's limit", () => {
       )!;
       expect(joint.limit).toBe(17_500);
       expect(joint.limitCoverage).toBe("family");
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 });
 
@@ -173,8 +165,7 @@ describe("the prior year's HSA room before its April 15 deadline", () => {
 
   /** Each spouse's 2025 HSA room, married: Alex Self Only with $1,000, Sam `sam` with $2,000. */
   async function priorYearRoom(sam: Hsa["coverage"], samBirthDate?: string) {
-    const t = await createTestCaller();
-    try {
+    return withCaller(createTestCaller, async (t) => {
       const result = await summaryOf(
         t,
         "MFJ",
@@ -187,9 +178,7 @@ describe("the prior year's HSA room before its April 15 deadline", () => {
       return result.people.map(
         (p) => p.accountTypes.find((a) => a.categoryKey === "hsa")!.priorYear!,
       );
-    } finally {
-      t.cleanup();
-    }
+    });
   }
 
   it("counts both spouses' money against a family limit they share", async () => {
@@ -224,8 +213,7 @@ describe("a shared family HSA room when a spouse's job ends mid-year", () => {
   });
 
   it("counts the other spouse's money this tax year, not a whole year's", async () => {
-    const t = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (t) => {
       // Sam's monthly job ends Jun 30: 6 of 12 checks, so $500 of Sam's $1,000 a year.
       const result = await summaryOf(
         t,
@@ -244,8 +232,6 @@ describe("a shared family HSA room when a spouse's job ends mid-year", () => {
       // 2026's family limit less Alex's $1,000 and Sam's $500.
       expect(alex!.views.projected.fundingMissing).toBe(7250);
       expect(sam!.views.projected.fundingMissing).toBe(7250);
-    } finally {
-      t.cleanup();
-    }
+    });
   });
 });

@@ -9,6 +9,7 @@ import { describe, it, expect, vi } from "vitest";
 import * as engine from "@/lib/pure/engine";
 import { createTestCallerFor, adminSession } from "./setup";
 import { noGrowthRateToday } from "../helpers/db-harness";
+import { withCaller } from "../helpers/with-caller";
 import {
   seedFullProjectionData,
   type ProjectionHousehold,
@@ -37,32 +38,25 @@ const MARRIED_NO_RAISE_STORED: ProjectionHousehold = {
 
 describe("projection router — computeWithdrawalBracketOptimizer", () => {
   it("no return rate: says to set one, instead of the engine throwing", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
       noGrowthRateToday(db);
       expect(
         await caller.projection.computeWithdrawalBracketOptimizer({}),
       ).toEqual({ result: null, notConfigured: "no_return_rate", notes: [] });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns null result when no retirement data is seeded", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const response =
         await caller.projection.computeWithdrawalBracketOptimizer({});
       expect(response).toEqual({ result: null, notes: [] });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns a BracketOptimizerResult shape with seeded data", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
 
       const response =
@@ -77,14 +71,11 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
         expect(c).toHaveProperty("shortfallScore");
         expect(c).toHaveProperty("depleted");
       }
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("returns exactly what a direct call to optimizeRothBracketTarget produces for the same resolved engine input", async () => {
-    const { caller, db, rawDb, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db, rawDb }) => {
       seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
 
       const response =
@@ -114,14 +105,11 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
       const direct = optimizeRothBracketTarget(engineInput);
 
       expect(response.result).toEqual(direct);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("accepts a client decumulation routing override", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db, MARRIED_NO_RAISE_STORED);
 
       const response =
@@ -129,9 +117,7 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
           decumulationDefaults: { withdrawalRoutingMode: "waterfall" },
         });
       expect(response.result).not.toBeNull();
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects unauthenticated access", async () => {
