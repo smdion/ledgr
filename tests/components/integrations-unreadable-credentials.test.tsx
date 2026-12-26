@@ -1,9 +1,9 @@
 /** Settings cards whose saved credentials Ledgr can't read say so, worded
  *  for whoever reads the card; cards with none saved, or readable ones, don't. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import * as trpcMock from "./trpc-mock";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp } from "../helpers/render-with-app";
 import { unreadableCredentialsNote } from "@/lib/config/display-labels";
 import { TiingoCard } from "@/components/settings/integrations-tiingo";
 import { SecCard } from "@/components/settings/integrations-sec";
@@ -22,11 +22,7 @@ const CARDS = [
 ] as const;
 
 function renderAs(role: "admin" | "viewer", Card: React.ComponentType) {
-  render(
-    <UserProvider user={{ name: "Alex", role, permissions: [] }}>
-      <Card />
-    </UserProvider>,
-  );
+  renderWithApp(<Card />, { name: "Alex", role });
 }
 
 beforeEach(() => trpcMock.resetTrpcMock());
