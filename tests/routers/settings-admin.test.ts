@@ -550,13 +550,6 @@ describe("settings.rbacGroups.get", () => {
 
   afterAll(() => cleanup());
 
-  it("returns a result with adminGroup, isAdminCustom and permissions", async () => {
-    const result = await caller.settings.rbacGroups.get();
-    expect(result).toHaveProperty("adminGroup");
-    expect(result).toHaveProperty("isAdminCustom");
-    expect(result).toHaveProperty("permissions");
-  });
-
   it("defaults adminGroup to 'ledgr-admin' when no override is set", async () => {
     const result = await caller.settings.rbacGroups.get();
     expect(result.adminGroup).toBe("ledgr-admin");
@@ -567,15 +560,6 @@ describe("settings.rbacGroups.get", () => {
     const result = await caller.settings.rbacGroups.get();
     expect(Array.isArray(result.permissions)).toBe(true);
     expect(result.permissions.length).toBeGreaterThan(0);
-  });
-
-  it("each permission entry has permission, group, and isCustom fields", async () => {
-    const result = await caller.settings.rbacGroups.get();
-    for (const perm of result.permissions) {
-      expect(perm).toHaveProperty("permission");
-      expect(perm).toHaveProperty("group");
-      expect(perm).toHaveProperty("isCustom");
-    }
   });
 
   it("shows the default group sign-in grants each permission by", async () => {
@@ -850,7 +834,6 @@ describe("settings.rbacGroups.save", () => {
 
 describe("settings.appSettings non-admin filtering", () => {
   it("non-admin users do not see RBAC settings", async () => {
-    // Use a shared DB: seed data, then create both admin and viewer callers on same DB
     const ctx = await createTestCaller(adminSession);
     try {
       seedAppSetting(ctx.db, "rbac_admin_group", "custom-admin");
@@ -873,6 +856,21 @@ describe("settings.appSettings non-admin filtering", () => {
       ).toBeDefined();
     } finally {
       ctx.cleanup();
+    }
+
+    // A viewer, over the same settings, gets no rbac_* keys.
+    const viewer = await createTestCaller(viewerSession);
+    try {
+      seedAppSetting(viewer.db, "rbac_admin_group", "custom-admin");
+      seedAppSetting(viewer.db, "rbac_group_scenario", "custom-scenario");
+      seedAppSetting(viewer.db, "normal_setting", "visible");
+      const keys = (await viewer.caller.settings.appSettings.list()).map(
+        (r: { key: string }) => r.key,
+      );
+      expect(keys).toContain("normal_setting");
+      expect(keys.filter((k) => k.startsWith("rbac_"))).toEqual([]);
+    } finally {
+      viewer.cleanup();
     }
   });
 

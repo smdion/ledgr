@@ -1,7 +1,7 @@
 /**
  * Historical router integration tests.
  *
- * Tests computeSummary shape, upsertNote create/update/delete cycle,
+ * Tests computeSummary on an empty database, upsertNote create/update/delete cycle,
  * the update procedure for net_worth_annual rows, salary history
  * with jobs/changes, home improvement items, and other assets —
  * using an isolated SQLite database per test suite.
@@ -72,18 +72,6 @@ describe("historical router", () => {
   // ── COMPUTE SUMMARY (empty DB) ──
 
   describe("computeSummary (empty DB)", () => {
-    it("returns the expected top-level shape", async () => {
-      const summary = await caller.historical.computeSummary();
-      expect(summary).toHaveProperty("history");
-      expect(summary).toHaveProperty("personIdByName");
-      expect(summary).toHaveProperty("notes");
-    });
-
-    it("history is an array (may contain seed data)", async () => {
-      const summary = await caller.historical.computeSummary();
-      expect(Array.isArray(summary.history)).toBe(true);
-    });
-
     it("personIdByName is empty when no people exist", async () => {
       const summary = await caller.historical.computeSummary();
       expect(Object.keys(summary.personIdByName)).toHaveLength(0);
@@ -298,13 +286,13 @@ describe("historical router — update", () => {
     expect(result).toEqual({ ok: true });
   });
 
-  it("computeSummary reflects the updated grossIncome in history", async () => {
-    const summary = await caller.historical.computeSummary();
-    const row2023 = summary.history.find((h) => h.year === 2023);
-    // If the row exists in history, check the updated value
-    if (row2023) {
-      expect(row2023).toBeDefined();
-    }
+  it("the update stores the new grossIncome", () => {
+    const row = db
+      .select()
+      .from(schema.netWorthAnnual)
+      .all()
+      .find((r) => r.yearEndDate === "2023-12-31");
+    expect(Number(row!.grossIncome)).toBe(120000);
   });
 
   it("updates multiple fields at once", async () => {

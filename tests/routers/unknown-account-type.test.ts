@@ -388,13 +388,17 @@ describe("a contribution account of an account type this version doesn't know", 
       .from(schema.contributionProfiles)
       .where(eq(schema.contributionProfiles.id, contributionProfileId))
       .all();
+    expect(row!.name).toBe("Renamed");
     expect(
       (
         row!.contributionActiveFields as {
           contributionAccounts: Record<string, unknown>;
         }
       ).contributionAccounts[String(unknownId)],
-    ).toBeDefined();
+    ).toEqual({
+      contributionValue: "0.10",
+      contributionMethod: "percent_of_salary",
+    });
   });
 });
 

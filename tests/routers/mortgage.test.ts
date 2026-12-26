@@ -32,13 +32,6 @@ describe("mortgage router", () => {
       expect(result.whatIfScenarios).toEqual([]);
       expect(result.result).toBeDefined();
     });
-
-    it("result has expected structure", async () => {
-      const result = await caller.mortgage.computeActiveSummary();
-      expect(result).toHaveProperty("loans");
-      expect(result).toHaveProperty("result");
-      expect(result).toHaveProperty("whatIfScenarios");
-    });
   });
 
   describe("an inactive loan with no payoff date and no refinance", () => {

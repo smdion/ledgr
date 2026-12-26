@@ -398,12 +398,15 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
         overrides: { broken: true } as never,
         createdBy: "test",
       });
-      await expect(
-        caller.retirement.projectionOverrides.save({
-          overrideType: "brokerage",
-          overrides: [],
-        }),
-      ).resolves.toBeDefined();
+      await caller.retirement.projectionOverrides.save({
+        overrideType: "brokerage",
+        overrides: [],
+      });
+      const [row] = await db
+        .select()
+        .from(sqliteSchema.projectionOverrides)
+        .where(eq(sqliteSchema.projectionOverrides.overrideType, "brokerage"));
+      expect(row!.overrides).toEqual([]);
     }));
 });
 

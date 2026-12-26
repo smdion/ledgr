@@ -1450,18 +1450,6 @@ describe("budget router", () => {
       expect(result.columnLabels.length).toBeGreaterThanOrEqual(1);
     });
 
-    it("returns rawItems with expected fields", async () => {
-      const result = await caller.budget.computeActiveSummary();
-      expect(Array.isArray(result.rawItems)).toBe(true);
-      expect(result.rawItems!.length).toBeGreaterThan(0);
-      for (const item of result.rawItems!) {
-        expect(typeof item.id).toBe("number");
-        expect(typeof item.category).toBe("string");
-        expect(typeof item.subcategory).toBe("string");
-        expect(Array.isArray(item.amounts)).toBe(true);
-      }
-    });
-
     it("includes seeded Essentials items", async () => {
       const result = await caller.budget.computeActiveSummary();
       const essentials = result.rawItems!.filter(
@@ -1479,11 +1467,6 @@ describe("budget router", () => {
       const result = await caller.budget.computeActiveSummary();
       expect(Array.isArray(result.allColumnResults)).toBe(true);
       expect(result.allColumnResults!.length).toBe(result.columnLabels.length);
-    });
-
-    it("returns weightedAnnualTotal as a number", async () => {
-      const result = await caller.budget.computeActiveSummary();
-      expect(typeof result.weightedAnnualTotal).toBe("number");
     });
 
     it("accepts optional selectedColumn parameter without error", async () => {
