@@ -46,10 +46,10 @@ export function householdPaySoFar(
 }
 
 /** The share of the year's checks paid by `day`, weighted across jobs by each one's year of
- *  pay (`payOf`: salary, bonus and cash other pay). */
-export function paidShareOfYear<J extends CountedJob>(
-  jobs: readonly J[],
-  payOf: (job: J) => number | undefined,
+ *  pay (`payOf`). */
+export function paidShareOfYear(
+  jobs: readonly CountedJob[],
+  payOf: (job: CountedJob) => number | undefined,
   day: PayCalendarDay,
 ): number {
   let totalSalary = 0;

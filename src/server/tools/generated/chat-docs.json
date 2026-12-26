@@ -2776,8 +2776,8 @@
         "computes": "Contribution rates on Net Worth's yearly comparison: a year's contributions ÷ its gross income over the same period, the current year's so far ÷ its pay so far (each person's salary × their counted job's checks paid ÷ its divisor, its cash other pay on those checks, and a bonus once its check is paid), in both views",
         "authority": "Arithmetic",
         "status": "Arithmetic",
-        "tests": "8 test cases worked out by hand pass.",
-        "gaps": "Pay so far counts each person's one counted job, as the year's gross income does: a job that ended earlier this year adds its contributions but not its pay, so the rate reads high. A person with pay and no counted job on a pay schedule leaves the current year with no rate, as do contributions before the first check is paid. Money put in outside pay (an IRA lump sum) counts against pay so far, so early in the year a rate can read over 100%. Pay so far counts the job's cash other pay on the checks paid, as the year's gross income counts it. A typed income row adds no other pay. In a 27- or 53-payday year, pay so far on December 31 counts every payday, as the year's gross income does for a job held all year. Two cases still differ on December 31. A typed income row keeps its typed salary in gross income, but pay so far prices that salary on every payday. On the default divisor it then reads one check more. A job that starts or ends in the year counts a whole year of paydays' salary in gross income, but only its own checks in pay so far, so gross income reads more. The comparison's share of the year so far weighs each job by its own year of pay: its salary on the year's paydays, its bonus and its cash other pay. A typed income row doesn't change a job's weight. Each job's share counts its checks out of the pay schedule's periods, so in a 27- or 53-payday year it reads over 1 on December 31."
+        "tests": "7 test cases worked out by hand pass.",
+        "gaps": "Pay so far counts each person's one counted job, as the year's gross income does: a job that ended earlier this year adds its contributions but not its pay, so the rate reads high. A person with pay and no counted job on a pay schedule leaves the current year with no rate, as do contributions before the first check is paid. Money put in outside pay (an IRA lump sum) counts against pay so far, so early in the year a rate can read over 100%. Pay so far counts the job's cash other pay on the checks paid, as the year's gross income counts it. A typed income row adds no other pay. In a 27- or 53-payday year, pay so far on December 31 counts every payday, as the year's gross income does for a job held all year. Two cases still differ on December 31. A typed income row keeps its typed salary in gross income, but pay so far prices that salary on every payday. On the default divisor it then reads one check more. A job that starts or ends in the year counts a whole year of paydays' salary in gross income, but only its own checks in pay so far, so gross income reads more. The comparison's share of the year so far weighs each job by its salary and bonus only, not its cash other pay. In a 27- or 53-payday year the share reads over 1 on December 31: it divides by the schedule's periods."
       }
     ],
     "notModelled": [
@@ -3466,7 +3466,7 @@
       "text": [
         "- 161 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 86 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 482 pass and 10 are known to fail today."
+        "- 86 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 481 pass and 10 are known to fail today."
       ]
     },
     {

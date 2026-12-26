@@ -94,27 +94,6 @@ export function resolvePersonYearIncome(
   return { ...income, salaryPaid, earnings, recorded: true };
 }
 
-/** A job's own pay for the year on the active Salary Profile, typed income rows aside: its
- *  salary paid, bonus and cash other pay (yearIncomeTotal); 0 for a year not current.
- *  Undefined: no pay recorded. */
-export function jobYearIncomeTotal(
-  year: number,
-  currentYear: number,
-  job: JobLike & { id: number },
-  salaryProfileActiveMap: SalaryProfileActiveMap,
-  earningRows: EarningRows,
-): number | undefined {
-  const income = resolvePersonYearIncome(
-    year,
-    currentYear,
-    undefined,
-    job,
-    salaryProfileActiveMap,
-    earningRows,
-  );
-  return income ? yearIncomeTotal(income) : undefined;
-}
-
 /** The household's gross income for the year (yearIncomeTotal), and each person's
  *  (`resolvePersonYearIncome`; null adds nothing). */
 export function yearGrossIncome<P extends { id: number }>(
