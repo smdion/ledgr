@@ -11,11 +11,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Database from "better-sqlite3";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
-import { linkMigratorData } from "./migrator-data";
+import { openMigratorDir, type MigratorDir } from "../helpers/migrator-dir";
 
-const REPO = process.cwd();
 const TAG = "0099_test_recreate_people";
 /** The shipped journal's length: an install at the latest tag. */
 const SHIPPED = (
@@ -29,19 +27,14 @@ const SHIPPED = (
 
 describe("SQLite table recreates in the real migrator", () => {
   let dir: string;
-  const env = { ...process.env };
+  let migrator: MigratorDir;
   const folder = () => path.join(dir, "drizzle-sqlite");
   const journalPath = () => path.join(folder(), "meta", "_journal.json");
   const open = () => new Database(process.env.SQLITE_PATH!);
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-sqlite-fk-"));
-    fs.cpSync(path.join(REPO, "drizzle-sqlite"), folder(), { recursive: true });
-    linkMigratorData(REPO, dir);
-    process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
-    process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
-    delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;
-    process.chdir(dir);
+    migrator = openMigratorDir("ledgr-sqlite-fk-", "empty");
+    dir = migrator.dir;
     runSQLite();
     const db = open();
     db.exec(`
@@ -51,11 +44,7 @@ describe("SQLite table recreates in the real migrator", () => {
     `);
     db.close();
   });
-  afterEach(() => {
-    process.chdir(REPO);
-    process.env = { ...env };
-    fs.rmSync(dir, { recursive: true, force: true });
-  });
+  afterEach(() => migrator.close());
 
   /** Add `sql` as the next journal entry, `TAG` (its snapshot the last
    *  one's). */

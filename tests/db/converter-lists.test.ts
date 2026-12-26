@@ -10,7 +10,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Database from "better-sqlite3";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { tmpdir } from "node:os";
 import type { DataConverter } from "@/lib/db/migrate/migration-converters";
 import { MATCH_RATE_CONVERTER } from "@/lib/db/migrate/v0102-match-rate";
 import { MATCH_VALUE_CONVERTER } from "@/lib/db/migrate/v0102-match-value";
@@ -23,7 +22,7 @@ import {
 } from "./converter-replay";
 import { appends, counts, over, purges, renames } from "./converter-list-cases";
 import { addInventedDrop, INVENTED_TAG } from "./invented-tag";
-import { linkMigratorData } from "./migrator-data";
+import { openMigratorDir, type MigratorDir } from "../helpers/migrator-dir";
 
 const hook = vi.hoisted(() => ({
   converters: {} as Record<string, DataConverter | DataConverter[]>,
@@ -344,32 +343,21 @@ describe("the replay-twice helper", () => {
 
 describe("a converter list in the real SQLite migrator", () => {
   let dir: string;
-  const env = { ...process.env };
-  const REPO = process.cwd();
+  let migrator: MigratorDir;
   const journalPath = () =>
     path.join(dir, "drizzle-sqlite", "meta", "_journal.json");
   const open = () => new Database(process.env.SQLITE_PATH!);
 
   beforeEach(() => {
     for (const k of Object.keys(hook.converters)) delete hook.converters[k];
-    dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-converter-lists-"));
-    fs.cpSync(
-      path.join(REPO, "drizzle-sqlite"),
-      path.join(dir, "drizzle-sqlite"),
-      { recursive: true },
+    migrator = openMigratorDir(
+      "ledgr-converter-lists-",
+      "empty",
+      addInventedDrop,
     );
-    addInventedDrop(path.join(dir, "drizzle-sqlite"));
-    linkMigratorData(REPO, dir);
-    process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
-    process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
-    delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;
-    process.chdir(dir);
+    dir = migrator.dir;
   });
-  afterEach(() => {
-    process.chdir(REPO);
-    process.env = { ...env };
-    fs.rmSync(dir, { recursive: true, force: true });
-  });
+  afterEach(() => migrator.close());
 
   /** An install at the shipped journal (the invented tag pending), with
    *  invented settings. */
