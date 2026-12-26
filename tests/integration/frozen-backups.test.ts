@@ -226,6 +226,11 @@ describe("frozen backups from released versions", () => {
       ...KNOWN_SCHEMA_VERSIONS,
       ...sqliteJournal.entries.map((e) => e.tag),
     ]);
+    // A release adds its file: the newest is the newest dated CHANGELOG release.
+    const released = fs
+      .readFileSync("CHANGELOG.md", "utf8")
+      .match(/^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$/m);
+    expect(RELEASES.at(-1)).toBe(`v${released![1]}`);
     for (const release of RELEASES) {
       const { schemaVersion, sourceDialect } = frozen(release);
       expect([release, sourceDialect]).toEqual([release, "sqlite"]);

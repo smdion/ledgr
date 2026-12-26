@@ -15,6 +15,7 @@ export const CHAT_TOPICS = [
       "coast_fire",
       "tax_buckets_at_retirement",
       "stress_test",
+      "projection_health",
     ],
   },
   { words: "what-ifs of your plan", tools: ["what_if"] },

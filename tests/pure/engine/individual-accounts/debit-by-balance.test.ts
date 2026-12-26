@@ -161,6 +161,7 @@ describe("debitByBalance", () => {
             roth.map((ia) => [indKey(ia), initRothBasisState(null, 2026)]),
           ),
           year: 2026,
+          payers: new Map(),
         },
         new Map<AccountCategory, number>([["ira", amount]]),
       );
