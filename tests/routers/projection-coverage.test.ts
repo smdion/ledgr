@@ -15,6 +15,7 @@ import {
   assert,
   beforeEach,
   afterEach,
+  type MockInstance,
 } from "vitest";
 import {
   createTestCallerFor,
@@ -44,6 +45,7 @@ import { retirementRouter } from "@/server/routers/retirement";
 import { ruleRateAtAge } from "@/lib/pure/simulation/growth-rule";
 import { interpolateAllocations } from "@/lib/pure/simulation/random";
 import * as simpleTaxModule from "@/lib/pure/tax/simple-tax-mode";
+import * as engine from "@/lib/pure/engine";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 
 const createTestCaller = createTestCallerFor({
@@ -77,9 +79,15 @@ const mcRuns = vi.hoisted(() => ({
     allocations: Record<number, number>;
   }[][],
 }));
-// Blocks that never read a rate's value (the cache blocks, the strategy
+// Blocks that never read a rate's value (the Simulation cache, the strategy
 // comparison) run 5 trials (`fewTrialsForCacheTests`); every other case runs 25.
 const mcTrialCap = vi.hoisted(() => ({ value: 25 }));
+// Blocks that only count runs (`cannedSimulation`) get one stored result per
+// test: the first run's, at one trial. A miss still counts as a run.
+const mcCanned = vi.hoisted(() => ({
+  on: false,
+  result: null as unknown,
+}));
 vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
   const { calculateMonteCarlo } =
     await import("@/lib/pure/simulation/monte-carlo");
@@ -91,6 +99,10 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
       mcRuns.trialCounts.push(input.numTrials);
       mcRuns.engineInputs.push(input.engineInput);
       mcRuns.glidePaths.push(input.glidePath);
+      if (mcCanned.on) {
+        mcCanned.result ??= calculateMonteCarlo({ ...input, numTrials: 1 });
+        return mcCanned.result as ReturnType<typeof calculateMonteCarlo>;
+      }
       return calculateMonteCarlo({
         ...input,
         numTrials: Math.min(input.numTrials, mcTrialCap.value),
@@ -133,6 +145,19 @@ function fewTrialsForCacheTests() {
   });
   afterEach(() => {
     mcTrialCap.value = 25;
+  });
+}
+
+/** For a describe block that reads only run counts, cache rows and run
+ *  inputs: each simulation returns one stored result (see `mcCanned`). */
+function cannedSimulation() {
+  beforeEach(() => {
+    mcCanned.on = true;
+    mcCanned.result = null;
+  });
+  afterEach(() => {
+    mcCanned.on = false;
+    mcCanned.result = null;
   });
 }
 
@@ -306,16 +331,28 @@ function decumulationConfig(
 // ---------------------------------------------------------------------------
 
 describe("projection router — computeProjection cache", () => {
+  let spy: MockInstance<typeof engine.calculateProjection> | null = null;
+  const engineRuns = () => (spy = vi.spyOn(engine, "calculateProjection"));
+  afterEach(() => {
+    spy?.mockRestore();
+    spy = null;
+  });
+
   it("a second identical call is served from cache (same result, one cache row)", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
       const input = { accumulationOverrides: [], decumulationOverrides: [] };
+      const runs = engineRuns();
 
       const first = await caller.projection.computeProjection(input);
+      const runsAfterFirst = runs.mock.calls.length;
       const second = await caller.projection.computeProjection(input);
 
       expect(second.result).toEqual(first.result);
+      // The hit ran no projection at all.
+      expect(runsAfterFirst).toBeGreaterThan(0);
+      expect(runs).toHaveBeenCalledTimes(runsAfterFirst);
       const rows = db.select().from(schema.projectionCache).all();
       expect(rows).toHaveLength(1);
     } finally {
@@ -378,11 +415,13 @@ describe("projection router — computeProjection cache", () => {
     try {
       seedFullProjectionData(db);
       const input = { accumulationOverrides: [], decumulationOverrides: [] };
+      const runs = engineRuns();
 
       await caller.projection.computeProjection(input);
       const before = db.select().from(schema.projectionCache).all();
       expect(before).toHaveLength(1);
-      const computedAtBefore = before[0]!.computedAt;
+      const runsBefore = runs.mock.calls.length;
+      expect(runsBefore).toBeGreaterThan(0);
 
       await caller.projection.computeProjection({
         ...input,
@@ -391,9 +430,8 @@ describe("projection router — computeProjection cache", () => {
 
       const after = db.select().from(schema.projectionCache).all();
       expect(after).toHaveLength(1);
-      expect(after[0]!.computedAt.getTime()).toBeGreaterThanOrEqual(
-        computedAtBefore.getTime(),
-      );
+      // The refresh ran the projection again.
+      expect(runs).toHaveBeenCalledTimes(runsBefore * 2);
     } finally {
       cleanup();
     }
@@ -1568,7 +1606,7 @@ describe("projection router — computeStrategyComparison", () => {
 // ---------------------------------------------------------------------------
 
 describe("projection router — computeStrategyComparison cache", () => {
-  fewTrialsForCacheTests();
+  cannedSimulation();
 
   it("a second identical call is served from cache (same result, one cache row)", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
@@ -1593,11 +1631,6 @@ describe("projection router — computeStrategyComparison cache", () => {
     }
   });
 
-  // computeStrategyComparison runs a full MC per withdrawal strategy (6+
-  // strategies); this test runs it TWICE for real (cache miss both times
-  // by design). Comfortably under the default 10s locally, but marginal
-  // in CI's coverage-instrumented run (V8 coverage collection adds real
-  // per-call overhead) — timed out there, not a correctness issue.
   it("a changed input misses the cache and computes fresh (different hash rows)", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
@@ -1616,7 +1649,7 @@ describe("projection router — computeStrategyComparison cache", () => {
     } finally {
       cleanup();
     }
-  }, 30000);
+  });
 
   it("in Simple, a change to the Simple input alone misses the cache, and the response names its run", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
@@ -1652,7 +1685,7 @@ describe("projection router — computeStrategyComparison cache", () => {
       spy.mockRestore();
       cleanup();
     }
-  }, 30000);
+  });
 
   it("forceRefresh bypasses an existing cache hit and recomputes", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
@@ -1662,11 +1695,12 @@ describe("projection router — computeStrategyComparison cache", () => {
       seedCorrelations(db);
       seedGlidePath(db);
 
+      const runsAtStart = mcRuns.count;
       await caller.projection.computeStrategyComparison();
       const before = db.select().from(schema.projectionCache).all();
       expect(before).toHaveLength(1);
-      const computedAtBefore = before[0]!.computedAt;
       const runsBefore = mcRuns.count;
+      expect(runsBefore).toBeGreaterThan(runsAtStart);
 
       await caller.projection.computeStrategyComparison({
         forceRefresh: true,
@@ -1674,15 +1708,12 @@ describe("projection router — computeStrategyComparison cache", () => {
 
       const after = db.select().from(schema.projectionCache).all();
       expect(after).toHaveLength(1);
-      expect(after[0]!.computedAt.getTime()).toBeGreaterThanOrEqual(
-        computedAtBefore.getTime(),
-      );
-      // It actually recomputed (the timestamp alone can't prove that).
-      expect(mcRuns.count).toBeGreaterThan(runsBefore);
+      // The refresh ran every strategy's simulation again.
+      expect(mcRuns.count - runsBefore).toBe(runsBefore - runsAtStart);
     } finally {
       cleanup();
     }
-  }, 30000);
+  });
 
   // Regression test for a real bug: the cache
   // key used to hash `activeStrategy, userStrategyParams` instead of the
@@ -1690,7 +1721,7 @@ describe("projection router — computeStrategyComparison cache", () => {
   // `settings.withdrawalRoutingMode` (and distributionTaxRates) entirely —
   // changing a household's Withdrawal Routing setting silently served a
   // stale comparison computed under the OLD mode until the cache expired.
-  it("changing withdrawalRoutingMode invalidates the cache (was a live bug)", async () => {
+  it("changing withdrawalRoutingMode invalidates the cache", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
@@ -1709,7 +1740,7 @@ describe("projection router — computeStrategyComparison cache", () => {
     } finally {
       cleanup();
     }
-  }, 30000);
+  });
 
   // Same class of bug, different field: rmdExcessHandling/qcdMaximize/
   // rmdSmoothingEnabled/discretionaryWithdrawalOrder were silently dropped
@@ -1736,7 +1767,7 @@ describe("projection router — computeStrategyComparison cache", () => {
     } finally {
       cleanup();
     }
-  }, 30000);
+  });
 
   // Persisted `withdrawal_order` — now read via buildDecumulationDefaults
   // (no client override sent by this procedure) and folded into the hashed
@@ -1761,7 +1792,7 @@ describe("projection router — computeStrategyComparison cache", () => {
     } finally {
       cleanup();
     }
-  }, 30000);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -2910,7 +2941,7 @@ function seedDefaultMcPreset(db: BetterSQLite3Database<typeof sqliteSchema>) {
 }
 
 describe("projection router — computeCoastFireSimulation cache", () => {
-  fewTrialsForCacheTests();
+  cannedSimulation();
 
   // A search keeps its answer and each age it ran whole; a second call adds no row.
   it("a second identical call is served from cache (same result, no new cache row)", async () => {
@@ -2944,28 +2975,27 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       seedCorrelations(db);
       seedGlidePath(db);
 
+      const runsAtStart = mcRuns.count;
       await caller.projection.computeCoastFireSimulation({});
       const before = db.select().from(schema.projectionCache).all();
       expect(before.length).toBeGreaterThan(0);
       const runsBefore = mcRuns.count;
+      expect(runsBefore).toBeGreaterThan(runsAtStart);
 
       await caller.projection.computeCoastFireSimulation({
         forceRefresh: true,
       });
 
       const after = db.select().from(schema.projectionCache).all();
-      expect(after).toHaveLength(before.length);
-      for (const row of after) {
-        const old = before.find((b) => b.inputHash === row.inputHash);
-        expect(row.computedAt.getTime()).toBeGreaterThanOrEqual(
-          old!.computedAt.getTime(),
-        );
-      }
-      expect(mcRuns.count).toBeGreaterThan(runsBefore);
+      expect(after.map((row) => row.inputHash).sort()).toEqual(
+        before.map((row) => row.inputHash).sort(),
+      );
+      // The refresh ran the whole search again, age by age.
+      expect(mcRuns.count - runsBefore).toBe(runsBefore - runsAtStart);
     } finally {
       cleanup();
     }
-  }, 30000);
+  });
 
   it("peekOnly returns a null result and never runs the search on a miss", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
@@ -3017,6 +3047,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
 });
 
 describe("projection router — the saved Trials and Tax Mode feed every Simulation", () => {
+  cannedSimulation();
   function seedSimulation(db: BetterSQLite3Database<typeof sqliteSchema>) {
     seedFullProjectionData(db);
     seedAssetClasses(db);
