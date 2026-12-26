@@ -146,7 +146,6 @@ function roundDeep(obj: unknown, decimals = 2): any {
   return obj;
 }
 
-/** Extract key metrics from engine result for snapshot comparison. */
 /** A monthly figure grown at `rate` from the year after `from` to the
  *  retirement year, stated in today's dollars: the Retirement budget a
  *  fixture with a budget change for `from` gives. */
@@ -161,6 +160,7 @@ export function carriedBudget(
   return nominal / Math.pow(1 + rate, retirementYear - AS_OF.getFullYear());
 }
 
+/** Extract key metrics from engine result for snapshot comparison. */
 export function extractMetrics(result: ReturnType<typeof calculateProjection>) {
   const years = result.projectionByYear;
   const firstYear = years[0];

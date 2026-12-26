@@ -23,7 +23,7 @@ import {
 // routeForMode (penalty-allowance override as true last resort)
 // ---------------------------------------------------------------------------
 
-describe("routeForMode (R44 — true last-resort for R41-allowed penalty exposure)", () => {
+describe("routeForMode (allowed penalty exposure as true last resort)", () => {
   it("never touches the allowed account when the household is genuinely solvent without it", () => {
     const balances: AccountBalances = {
       "401k": { structure: "roth_traditional", traditional: 100000, roth: 0 },

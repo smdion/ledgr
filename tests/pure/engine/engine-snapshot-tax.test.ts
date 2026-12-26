@@ -52,7 +52,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(101536.63);
     expect(metrics.finalYear?.allAccountsBalance).toBe(2186630.81);
     expect(metrics).toMatchSnapshot();
@@ -94,7 +93,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(79778.79);
     expect(metrics.finalYear?.allAccountsBalance).toBe(+0);
     expect(metrics).toMatchSnapshot();
@@ -109,7 +107,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(174797.29);
     expect(metrics.finalYear?.allAccountsBalance).toBe(25787834.75);
     expect(metrics).toMatchSnapshot();
@@ -126,7 +123,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(161351.35);
     expect(metrics.finalYear?.allAccountsBalance).toBe(33454034.69);
     expect(metrics).toMatchSnapshot();
@@ -190,7 +186,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(10000);
     expect(metrics.finalYear?.allAccountsBalance).toBe(1774210.95);
     expect(metrics).toMatchSnapshot();
@@ -257,7 +252,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(75559.91);
     expect(metrics.finalYear?.allAccountsBalance).toBe(756499.21);
     expect(metrics).toMatchSnapshot();
@@ -305,7 +299,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(114879.39);
     expect(metrics.finalYear?.allAccountsBalance).toBe(4053910.41);
     expect(metrics).toMatchSnapshot();
@@ -355,7 +348,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(87552.1);
     expect(metrics.finalYear?.allAccountsBalance).toBe(1398597.36);
     expect(metrics).toMatchSnapshot();
@@ -405,7 +397,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(94284.02);
     expect(result.retirementDepletionYear).toBe(2051);
     expect(result.retirementDepletionAge).toBe(76);
@@ -453,7 +444,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(72526.17);
     expect(result.retirementDepletionYear).toBe(2050);
     expect(result.retirementDepletionAge).toBe(85);
@@ -532,7 +522,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(60000);
     // v0.11.1 CV1, as fixture 31.
     expect(metrics.finalYear?.allAccountsBalance).toBe(2264293.35);
@@ -612,7 +601,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(46102.03);
     // Same rmd-enforcement.ts residual fix
     // as fixture 31.
@@ -699,7 +687,6 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(46102.03);
     // Same rmd-enforcement.ts residual fix
     // as fixture 31.

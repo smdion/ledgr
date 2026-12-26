@@ -98,13 +98,6 @@ describe("projection router — computeCoastFire", () => {
 // ---------------------------------------------------------------------------
 // computeCoastFireSimulation
 // ---------------------------------------------------------------------------
-// computeCoastFireSimulation fetches `mc_preset_glide_paths` via raw SQL
-// (coast-fire.ts). This call site was missed by the original F5 fix
-// (commit 53c9fa5) because it uses a generic type parameter —
-// `ctx.db.execute<{...}>(...)` — which the grep used to find F5's other
-// call sites (`\.execute\(`) doesn't match (the `(` comes after the `<...>`
-// closes). Found via this test file during T14 work and fixed in a
-// follow-up commit by switching to compat.ts's queryRaw(), same as F5.
 
 describe("projection router — computeCoastFireSimulation", () => {
   it("says there are no simulation presets instead of unreachable", async () => {

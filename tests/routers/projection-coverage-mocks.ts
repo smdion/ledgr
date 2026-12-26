@@ -6,6 +6,7 @@
  * are in place before any router module loads (as `./setup-mocks` is).
  */
 import { vi, beforeEach, afterEach } from "vitest";
+import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 
 vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
@@ -35,11 +36,13 @@ const mcRuns = vi.hoisted(() => ({
 const mcTrialCap = vi.hoisted(() => ({ value: 25 }));
 // Blocks that read no simulated value (`cannedSimulation`) get one stored result per
 // test: the first run's, at one trial. A miss still counts as a run.
-const mcCanned = vi.hoisted(() => ({
-  on: false,
-  // eslint-disable-next-line no-restricted-syntax -- the stored result's type is the mocked run's, set on first use
-  result: null as unknown,
-}));
+const mcCanned = vi.hoisted(() => {
+  const canned: { on: boolean; result: MonteCarloResult | null } = {
+    on: false,
+    result: null,
+  };
+  return canned;
+});
 vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
   const { calculateMonteCarlo } =
     await import("@/lib/pure/simulation/monte-carlo");
@@ -53,7 +56,7 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
       mcRuns.glidePaths.push(input.glidePath);
       if (mcCanned.on) {
         mcCanned.result ??= calculateMonteCarlo({ ...input, numTrials: 1 });
-        return mcCanned.result as ReturnType<typeof calculateMonteCarlo>;
+        return mcCanned.result;
       }
       return calculateMonteCarlo({
         ...input,
