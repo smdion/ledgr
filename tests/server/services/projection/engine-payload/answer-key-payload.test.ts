@@ -54,6 +54,7 @@ import {
 } from "../../../../routers/setup";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import type { Db } from "@/lib/db";
+import { withCaller } from "../../../../helpers/with-caller";
 
 // The test reads the database handles only, so it needs no routers.
 const createTestCaller = createTestCallerFor({});
@@ -378,8 +379,7 @@ describe("answer key: over-limit money overflows (verdict E8, decision C4)", () 
   // amount follows its own limit's stored path, 24,500 → 25,500, so the
   // 36,000 is 36,000 × 25,500 ÷ 24,500 = 37,469.39: 11,969.39 overflows.
   async function e8Year(year: number) {
-    const { db, appDb, cleanup } = await freshDb();
-    try {
+    return withCaller(freshDb, async ({ db, appDb }) => {
       const id = person(db, "Alex", "1979-06-15", true);
       const jobId = seedJob(db, id, {
         annualSalary: "130000",
@@ -414,9 +414,7 @@ describe("answer key: over-limit money overflows (verdict E8, decision C4)", () 
         toThe401k: the401k?.employeeContrib ?? 0,
         overflow: y.overflowToBrokerage,
       };
-    } finally {
-      cleanup();
-    }
+    });
   }
   describe("engine/E8", () => {
     it("engine/E8 [ENG-12]: year 0 overflows 36,000 − 24,500 = 11,500", async () => {
@@ -440,8 +438,7 @@ describe("answer key: Retirement money when one person funds the other's Portfol
   // 784,726.80) belong to a generated household that isn't committed.
   describe("engine/S1", () => {
     it("engine/S1 [ENG-22] the Retirement balance is the Retirement accounts' sum, and the Portfolio account takes the 2,428", async () => {
-      const { db, appDb, cleanup } = await freshDb();
-      try {
+      await withCaller(freshDb, async ({ db, appDb }) => {
         const a = person(db, "Alex", "1975-06-15", true);
         const b = person(db, "Sam", "1977-06-15", false);
         seedJob(db, a, { annualSalary: "100000", startDate: "2010-01-01" });
@@ -496,9 +493,7 @@ describe("answer key: Retirement money when one person funds the other's Portfol
           { worstGap: 0, toPortfolio: 2_428 },
           1,
         );
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 });
@@ -513,13 +508,10 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // the work months' pay is pinned: how the split year's row reports its
   // retired half is the engine's (answer-key-behaviors' engine/D3-* cases).
   it("engine/D3 [ENG-05] a job ending 2027-06-30 pays 2027's six work months: 60,000", async () => {
-    const { db, appDb, cleanup } = await freshDb();
-    try {
+    await withCaller(freshDb, async ({ db, appDb }) => {
       const { workPay, workMonths } = await midYearRetirementPay(db, appDb);
       cents({ workPay, workMonths }, { workPay: 60_000, workMonths: 6 });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   // The same job paid every other Thursday from 2027-01-14, with a 401(k)
@@ -527,15 +519,12 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // June 30, 12 of the schedule's 26 checks, so 2027's 401(k) entry is
   // 12/26 of its year, 13,000 × 12/26 = 6,000 in year-0 money.
   it("payload/D3-work-checks [ENG-05] biweekly checks to 2027-06-30: 12 of 26, 6,000 of the 401(k)", async () => {
-    const { db, appDb, cleanup } = await freshDb();
-    try {
+    await withCaller(freshDb, async ({ db, appDb }) => {
       const { share, left } = await midYearRetirementPay(db, appDb, {
         biweekly401k: 13_000,
       });
       cents({ share, left }, { share: 12 / 26, left: 6_000 });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   // The payload and the engine read the as-of year from the same day: a
@@ -557,15 +546,12 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
     "payload/D3-year-key [ENG-05] %s, a snapshot dated %s: %i work months, 2027's work pay %i",
     async (tz, snapshotDate, months, pay) => {
       process.env.TZ = tz;
-      const { db, appDb, cleanup } = await freshDb();
-      try {
+      await withCaller(freshDb, async ({ db, appDb }) => {
         const { workMonths, workPay } = await midYearRetirementPay(db, appDb, {
           snapshotDate,
         });
         cents({ workMonths, workPay }, { workMonths: months, workPay: pay });
-      } finally {
-        cleanup();
-      }
+      });
     },
   );
 });
@@ -698,9 +684,8 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     otherPay: Parameters<typeof withOtherPay>[2] = [],
     payroll: { preTax401k: number; noWithholdingTable?: boolean } | null = null,
   ) {
-    const { db, appDb, cleanup } = await freshDb();
-    let contributionProfileId: number | undefined;
-    try {
+    return withCaller(freshDb, async ({ db, appDb }) => {
+      let contributionProfileId: number | undefined;
       const id = person(db, "Alex", "1958-08-15", true);
       db.insert(sqliteSchema.portfolioSnapshots)
         .values({ snapshotDate: "2026-04-01" })
@@ -770,9 +755,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
       const input = payload.baseEngineInput;
       const notes = input.inputWarnings ?? [];
       return { id, sent: input.firstYearWagesBefore, notes };
-    } finally {
-      cleanup();
-    }
+    });
   }
 
   it("payload/Y0W-ended-job [ENG-05] a job ended February 28 at 120,000: its 4 checks, 18,461.54 before the plan", async () => {
@@ -881,8 +864,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
 
   // A job held now with no Salary Profile entry: its pay counts as $0 with a note that names it.
   it("payload/no-salary-now [ENG-05] a job held now with no Salary Profile entry: the job named", async () => {
-    const { db, appDb, cleanup } = await freshDb();
-    try {
+    await withCaller(freshDb, async ({ db, appDb }) => {
       const id = person(db, "Alex", "1980-08-15", true);
       holding(db, {
         ownerPersonId: id,
@@ -907,9 +889,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
       expect(notes.filter((n) => n.includes("NowCo"))).toEqual([
         "The job at NowCo has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary in Profiles → Salary.",
       ]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   /** The engine input for Alex holding a job now (biweekly, 26 checks a year) with `otherPay`. */
@@ -917,8 +897,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     annualSalary: string,
     otherPay: Parameters<typeof withOtherPay>[2],
   ) {
-    const { db, appDb, cleanup } = await freshDb();
-    try {
+    return withCaller(freshDb, async ({ db, appDb }) => {
       const id = person(db, "Alex", "1980-08-15", true);
       holding(db, {
         ownerPersonId: id,
@@ -936,9 +915,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
       }))!;
       const input = payload.baseEngineInput;
       return { id, input, notes: input.inputWarnings ?? [] };
-    } finally {
-      cleanup();
-    }
+    });
   }
 
   // 200 shift pay (cash) and 50 group life (imputed), both federally taxable, on each of 26
@@ -990,8 +967,7 @@ describe("answer key: the plan's as-of date is the snapshot's calendar day", () 
     "payload/F3-new-year-snapshot [ENG-05] a snapshot dated Jan 1 makes year 0 2026 (%s)",
     async (tz) => {
       process.env.TZ = tz;
-      const { db, appDb, cleanup } = await freshDb();
-      try {
+      await withCaller(freshDb, async ({ db, appDb }) => {
         const id = person(db, "Alex", "1980-08-15", true);
         holding(db, {
           ownerPersonId: id,
@@ -1029,9 +1005,7 @@ describe("answer key: the plan's as-of date is the snapshot's calendar day", () 
           },
           { asOfYear: 2026, asOfMonth: 1, asOfDay: 1, left: 5_500 },
         );
-      } finally {
-        cleanup();
-      }
+      });
     },
   );
 });
@@ -1046,8 +1020,7 @@ describe("answer key: LM3Y, year 0 by the job's checks, through the payload", ()
   /** The payload's year-0 401(k) spec and its year-0 employee money. */
   async function yearZeroOf(snapshotDate: string | null) {
     vi.setSystemTime(new Date(2026, 2, 7, 12));
-    const { db, appDb, cleanup } = await freshDb();
-    try {
+    return withCaller(freshDb, async ({ db, appDb }) => {
       const id = person(db, "Alex", "1980-08-15", true);
       if (snapshotDate) {
         db.insert(sqliteSchema.portfolioSnapshots)
@@ -1092,9 +1065,7 @@ describe("answer key: LM3Y, year 0 by the job's checks, through the payload", ()
         left: spec?.partYear?.[2026]?.left ?? Number.NaN,
         employee: "totalEmployee" in y ? y.totalEmployee : Number.NaN,
       };
-    } finally {
-      cleanup();
-    }
+    });
   }
 
   it("payload/LM3Y-snapshot-as-of [ENG-05] a snapshot dated Mar 1 with the clock at Mar 7: 4 checks paid, 22/26", async () => {
@@ -1129,8 +1100,7 @@ describe("answer key: LM3Y, a job ending in year 0 puts in its checks left", () 
   // job's end (Apr–Jun, 3 work months).
   async function yearZeroOf(dateOfBirth: string) {
     vi.setSystemTime(new Date(2026, 3, 8, 12));
-    const { db, appDb, cleanup } = await freshDb();
-    try {
+    return withCaller(freshDb, async ({ db, appDb }) => {
       const id = person(db, "Alex", dateOfBirth, true);
       const jobId = seedJob(db, id, {
         annualSalary: "120000",
@@ -1183,9 +1153,7 @@ describe("answer key: LM3Y, a job ending in year 0 puts in its checks left", () 
         decumulationOverrides: [],
       }).projectionByYear.find((r) => r.year === 2026)!;
       return y;
-    } finally {
-      cleanup();
-    }
+    });
   }
 
   it("payload/LM3Y-job-ends-working [ENG-05] a working year 0: 401(k) 3,000, match 1,500, brokerage 1,200", async () => {

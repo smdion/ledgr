@@ -6,6 +6,7 @@ import {
 } from "@/server/services/net-worth/year-end-history";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { createTestDb, type TestDbContext } from "../../../helpers/db-harness";
+import { withCaller } from "../../../helpers/with-caller";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import { seedJob, seedPerson, seedSnapshot } from "../../../routers/setup";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
@@ -37,16 +38,13 @@ describe("buildYearEndHistory", () => {
   });
 
   it("has a live current-year row once a snapshot exists", async () => {
-    const other = await createTestDb();
-    try {
+    await withCaller(createTestDb, async (other) => {
       seedSnapshot(other.db, "2026-02-01");
       const rows = await buildYearEndHistory(other.rawDb, AS_OF);
       const currentRow = rows.find((r) => r.year === AS_OF.getFullYear());
       expect(currentRow?.isCurrent).toBe(true);
       expect(currentRow?.snapshotDate).toBe("2026-02-01");
-    } finally {
-      other.cleanup();
-    }
+    });
   });
 
   it("caches the history until the shared builds are cleared", async () => {
@@ -88,8 +86,7 @@ describe("buildYearEndHistory", () => {
   });
 
   it("never shares an entry between database handles (demo vs real)", async () => {
-    const other = await createTestDb();
-    try {
+    await withCaller(createTestDb, async (other) => {
       other.db
         .insert(other.schema.netWorthAnnual)
         .values({
@@ -108,16 +105,13 @@ describe("buildYearEndHistory", () => {
       // Same arguments on a different handle → its own build, not the other's.
       const fromCtx = await buildYearEndHistory(ctx.rawDb, AS_OF);
       expect(fromCtx.some((r) => r.year === 2019)).toBe(false);
-    } finally {
-      other.cleanup();
-    }
+    });
   });
 
   // This year's live row counts gross income as finalizing records it (`yearGrossIncome`): each
   // person's historical_salaries row for the year first, else their current job's pay.
   it("the live row's gross income reads this year's recorded salary first, as finalizing does", async () => {
-    const other = await createTestDb();
-    try {
+    await withCaller(createTestDb, async (other) => {
       seedSnapshot(other.db, "2026-02-01");
       const alex = await seedPerson(other.db, "Alex");
       seedJob(other.db, alex, { annualSalary: "120000" });
@@ -131,16 +125,13 @@ describe("buildYearEndHistory", () => {
       const live = rows.find((r) => r.year === 2026);
       // Alex's recorded 90,000 + 5,000 and Sam's job's 50,000: 145,000 (not 120,000 + 50,000).
       expect(live?.grossIncome).toBe(145_000);
-    } finally {
-      other.cleanup();
-    }
+    });
   });
 
   // One current job per person, as finalizing and Paycheck count it (`findActiveJob`): the one
   // started first. A second current job is left out (CALCULATIONS PAY-27, HH-21).
   it("the live row counts one current job per person, the one started first", async () => {
-    const other = await createTestDb();
-    try {
+    await withCaller(createTestDb, async (other) => {
       seedSnapshot(other.db, "2026-02-01");
       const sam = await seedPerson(other.db, "Sam");
       seedJob(other.db, sam, { annualSalary: "50000" });
@@ -150,16 +141,13 @@ describe("buildYearEndHistory", () => {
       });
       const rows = await buildYearEndHistory(other.rawDb, AS_OF);
       expect(rows.find((r) => r.year === 2026)?.grossIncome).toBe(50_000);
-    } finally {
-      other.cleanup();
-    }
+    });
   });
 
   // The YTD ratio weights the same jobs gross counts: a second current job is left out.
   it("the live row's YTD ratio weights one current job per person, as gross counts", async () => {
     const ytdRatioOf = async (secondJob: boolean) => {
-      const other = await createTestDb();
-      try {
+      return withCaller(createTestDb, async (other) => {
         seedSnapshot(other.db, "2026-02-01");
         const sam = await seedPerson(other.db, "Sam");
         seedJob(other.db, sam, { annualSalary: "50000", payPeriod: "monthly" });
@@ -170,9 +158,7 @@ describe("buildYearEndHistory", () => {
           });
         const rows = await buildYearEndHistory(other.rawDb, AS_OF);
         return rows.find((r) => r.year === 2026)!.ytdRatio;
-      } finally {
-        other.cleanup();
-      }
+      });
     };
     const firstJobOnly = await ytdRatioOf(false);
     expect(firstJobOnly).toBeGreaterThan(0);
@@ -184,8 +170,7 @@ describe("buildYearEndHistory", () => {
   // job has no schedule: left out of the ratio, never weighted by a guessed period count.
   it("the live row's YTD ratio leaves out a job whose pay period it can't read", async () => {
     const ytdRatioOf = async (oddJob: boolean) => {
-      const other = await createTestDb();
-      try {
+      return withCaller(createTestDb, async (other) => {
         seedSnapshot(other.db, "2026-02-01");
         const sam = await seedPerson(other.db, "Sam");
         seedJob(other.db, sam, { annualSalary: "50000", payPeriod: "monthly" });
@@ -199,9 +184,7 @@ describe("buildYearEndHistory", () => {
         }
         const rows = await buildYearEndHistory(other.rawDb, AS_OF);
         return rows.find((r) => r.year === 2026)!.ytdRatio;
-      } finally {
-        other.cleanup();
-      }
+      });
     };
     const knownOnly = await ytdRatioOf(false);
     clearSharedBuilds();

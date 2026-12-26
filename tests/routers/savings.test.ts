@@ -817,8 +817,7 @@ describe("savings.convertGoalToBudgetItem", () => {
   afterAll(() => cleanup());
 
   it("the budget item keeps the goal's monthly funding", async () => {
-    const own = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (own) => {
       const profileId = await seedBudgetProfile(own.db, "Funded Budget", true);
       const goalId = seedSavingsGoal(own.db, { name: "Funded Goal" });
       seedSavingsGoalAllocation(own.db, goalId, profileId, {
@@ -830,9 +829,7 @@ describe("savings.convertGoalToBudgetItem", () => {
         subcategory: "Funded Goal",
       });
       expect(new Set(item!.amounts)).toEqual(new Set([125]));
-    } finally {
-      own.cleanup();
-    }
+    });
   });
 
   it("converts a savings goal to a budget item using the active budget profile, copying the link", async () => {
