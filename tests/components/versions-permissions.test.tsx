@@ -7,8 +7,8 @@
  * (adminProcedure). Someone without `version` still sees what they may read.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { UserProvider } from "@/lib/context/user-context";
+import { screen } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import type { Permission } from "@/lib/config/permissions";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
 
@@ -56,12 +56,7 @@ beforeEach(() => {
   });
 });
 
-const renderAs = (user: Person) =>
-  render(
-    <UserProvider user={user}>
-      <VersionsContent />
-    </UserProvider>,
-  );
+const renderAs = (user: Person) => renderWithApp(<VersionsContent />, user);
 
 const button = (name: string) => screen.queryByRole("button", { name });
 const VERSION_ACTIONS = [

@@ -6,17 +6,11 @@
  * Invented profiles on each tab: "Today" (active) and "Later".
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import type { ComponentProps, ReactElement } from "react";
 import type { Permission } from "@/lib/config/permissions";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { UserProvider } from "@/lib/context/user-context";
+import { renderWithApp } from "../helpers/render-with-app";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
@@ -87,11 +81,10 @@ beforeEach(() => {
 });
 
 const renderTab = (tab: ReactElement) =>
-  render(
-    <UserProvider user={{ name: "Alex", role: "admin", permissions: [] }}>
-      <TooltipProvider>{tab}</TooltipProvider>
-    </UserProvider>,
-  );
+  renderWithApp(<TooltipProvider>{tab}</TooltipProvider>, {
+    name: "Alex",
+    role: "admin",
+  });
 
 const TABS: [string, ReactElement][] = [
   ["Salary", <SalaryProfileManager key="s" canEdit locked={false} />],
@@ -237,11 +230,11 @@ describe.each(TABS)("%s create panel", (_name, tab) => {
 
 describe("Savings, by permission", () => {
   const renderAs = (permissions: Permission[], tab: ReactElement) =>
-    render(
-      <UserProvider user={{ name: "Sam", role: "viewer", permissions }}>
-        <TooltipProvider>{tab}</TooltipProvider>
-      </UserProvider>,
-    );
+    renderWithApp(<TooltipProvider>{tab}</TooltipProvider>, {
+      name: "Sam",
+      role: "viewer",
+      permissions,
+    });
 
   it('"+ New" creates a Budget Profile and opens it', async () => {
     vi.mocked(promptText).mockResolvedValueOnce("Lean");
