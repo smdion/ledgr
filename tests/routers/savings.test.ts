@@ -241,15 +241,22 @@ describe("savings.plannedTransactions", () => {
         description: "To be deleted",
         isRecurring: false,
       });
-      await expect(
-        caller.savings.plannedTransactions.delete({ id: tx!.id }),
-      ).resolves.toBeDefined();
+      await caller.savings.plannedTransactions.delete({ id: tx!.id });
+      const ids = db
+        .select({ id: sqliteTables.savingsPlannedTransactions.id })
+        .from(sqliteTables.savingsPlannedTransactions)
+        .all()
+        .map((r) => r.id);
+      expect(ids).not.toContain(tx!.id);
     });
 
-    it("does not throw when deleting a non-existent id", async () => {
-      await expect(
-        caller.savings.plannedTransactions.delete({ id: 999999 }),
-      ).resolves.toBeDefined();
+    it("deleting an id that doesn't exist removes nothing", async () => {
+      const count = () =>
+        db.select().from(sqliteTables.savingsPlannedTransactions).all().length;
+      const before = count();
+      expect(before).toBeGreaterThan(0);
+      await caller.savings.plannedTransactions.delete({ id: 999999 });
+      expect(count()).toBe(before);
     });
   });
 });
@@ -1301,17 +1308,30 @@ describe("savings.transfers", () => {
         description: "To be deleted pair",
         isRecurring: false,
       });
+      const legs = () =>
+        db
+          .select()
+          .from(sqliteTables.savingsPlannedTransactions)
+          .all()
+          .filter((r) => r.transferPairId === pairId);
+      expect(legs()).toHaveLength(2);
       const result = await caller.savings.transfers.delete({
         transferPairId: pairId,
       });
       expect(result).toEqual({ ok: true });
+      expect(legs()).toHaveLength(0);
     });
 
-    it("returns ok:true when the pairId does not exist", async () => {
+    it("returns ok:true when the pairId does not exist, and removes nothing", async () => {
+      const count = () =>
+        db.select().from(sqliteTables.savingsPlannedTransactions).all().length;
+      const before = count();
+      expect(before).toBeGreaterThan(0);
       const result = await caller.savings.transfers.delete({
         transferPairId: "xfer_nonexistent_abc",
       });
       expect(result).toEqual({ ok: true });
+      expect(count()).toBe(before);
     });
   });
 });
@@ -1337,35 +1357,21 @@ describe("savings.computeSummary", () => {
 
   afterAll(() => cleanup());
 
-  it("returns without error with minimal seeded data", async () => {
-    await expect(caller.savings.computeSummary()).resolves.toBeDefined();
-  });
-
-  it("returns all expected top-level keys", async () => {
-    const result = await caller.savings.computeSummary();
-    expect(result).toHaveProperty("savings");
-    expect(result).toHaveProperty("efund");
-    expect(result).toHaveProperty("goals");
-    expect(result).toHaveProperty("budgetTierLabels");
-    expect(result).toHaveProperty("efundTierIndex");
-    expect(result).toHaveProperty("plannedTransactions");
-    expect(result).toHaveProperty("allocationOverrides");
-  });
-
   it("goals is a non-empty array after seeding", async () => {
     const result = await caller.savings.computeSummary();
     expect(Array.isArray(result.goals)).toBe(true);
     expect(result.goals.length).toBeGreaterThan(0);
   });
 
-  it("plannedTransactions is an array", async () => {
-    const result = await caller.savings.computeSummary();
-    expect(Array.isArray(result.plannedTransactions)).toBe(true);
-  });
-
-  it("allocationOverrides is an array", async () => {
-    const result = await caller.savings.computeSummary();
-    expect(Array.isArray(result.allocationOverrides)).toBe(true);
+  it("an empty install has no goals and no emergency fund", async () => {
+    const freshCtx = await createTestCaller();
+    try {
+      const result = await freshCtx.caller.savings.computeSummary();
+      expect(result.goals).toHaveLength(0);
+      expect(result.efund).toBeNull();
+    } finally {
+      freshCtx.cleanup();
+    }
   });
 
   it("efund is null when no goal with isEmergencyFund=true exists", async () => {
@@ -1558,49 +1564,52 @@ describe("savings.computeSummary — currentMonthBudgeted", () => {
     };
   }
 
-  it("returns the month-scoped budgeted amount for an API-linked goal when the cache entry exists", async () => {
-    const ctx = await createTestCaller();
-    try {
-      const { profileId } = seedStandardDataset(ctx.db);
-      const goalId = seedSavingsGoal(ctx.db, {
-        name: "Linked Goal",
-        isApiSyncEnabled: true,
-        apiCategoryId: "cat-linked",
-        isEmergencyFund: false,
-      });
-      seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
-        monthlyContribution: "100",
-      });
-      await ctx.caller.savings.linkGoalToApi({
-        goalId,
-        service: "actual",
-        apiCategoryId: "cat-linked",
-        apiCategoryName: "Linked Goal",
-      });
+  it.each(["ynab", "actual"] as const)(
+    "returns the month-scoped budgeted amount for an API-linked goal when the cache entry exists (%s)",
+    async (service) => {
+      const ctx = await createTestCaller();
+      try {
+        const { profileId } = seedStandardDataset(ctx.db);
+        const goalId = seedSavingsGoal(ctx.db, {
+          name: "Linked Goal",
+          isApiSyncEnabled: true,
+          apiCategoryId: "cat-linked",
+          isEmergencyFund: false,
+        });
+        seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+          monthlyContribution: "100",
+        });
+        await ctx.caller.savings.linkGoalToApi({
+          goalId,
+          service,
+          apiCategoryId: "cat-linked",
+          apiCategoryName: "Linked Goal",
+        });
 
-      vi.mocked(getActiveBudgetApi).mockResolvedValueOnce("actual");
-      vi.mocked(cacheGet).mockImplementation((_db, _service, key: string) => {
-        if (key.startsWith("months/")) {
-          return Promise.resolve({
-            data: monthDetailFixture("cat-linked", 500, 100),
-            serverKnowledge: null,
-            fetchedAt: new Date(),
-          });
-        }
-        return Promise.resolve(null);
-      });
+        vi.mocked(getActiveBudgetApi).mockResolvedValueOnce(service);
+        vi.mocked(cacheGet).mockImplementation((_db, _service, key: string) => {
+          if (key.startsWith("months/")) {
+            return Promise.resolve({
+              data: monthDetailFixture("cat-linked", 500, 100),
+              serverKnowledge: null,
+              fetchedAt: new Date(),
+            });
+          }
+          return Promise.resolve(null);
+        });
 
-      const result = await ctx.caller.savings.computeSummary();
-      const goal = result.goals.find((g) => g.id === goalId);
-      expect(goal).toBeDefined();
-      expect(goal!.currentMonthBudgeted).toBe(100);
-      // Balance also comes from the same month-scoped entry.
-      const calcGoal = result.savings.goals.find((g) => g.goalId === goalId);
-      expect(calcGoal!.current).toBe(500);
-    } finally {
-      ctx.cleanup();
-    }
-  });
+        const result = await ctx.caller.savings.computeSummary();
+        const goal = result.goals.find((g) => g.id === goalId);
+        expect(goal).toBeDefined();
+        expect(goal!.currentMonthBudgeted).toBe(100);
+        // Balance also comes from the same month-scoped entry.
+        const calcGoal = result.savings.goals.find((g) => g.goalId === goalId);
+        expect(calcGoal!.current).toBe(500);
+      } finally {
+        ctx.cleanup();
+      }
+    },
+  );
 
   it("degrades to null (not a stale fallback) when the month-scoped cache entry is missing", async () => {
     const ctx = await createTestCaller();

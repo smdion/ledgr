@@ -1,13 +1,10 @@
 /**
  * Additional savings router coverage tests.
  *
- * Targets uncovered lines in src/server/routers/savings/ and
- * src/server/services/savings/summary.ts:
- *   - computeSummary (its raw balance query, budget API integration)
+ * Targets uncovered lines in src/server/routers/savings/:
  *   - listApiBalances (with/without budget API)
  *   - pushContributionsToApi (with/without client)
  *   - listEfundReimbursements (note parsing, skipped lines)
- *   - transfers.create / transfers.delete
  *   - allocationOverrides.upsertMonth / upsertMonthRange / batchUpsert
  */
 import "./setup-mocks";
@@ -89,138 +86,6 @@ function linkGoal(
     .values({ savingsGoalId, service, role, categoryId, categoryName })
     .run();
 }
-
-// ══════════════════════════════════════════════════════════════════════════════
-// computeSummary
-// ══════════════════════════════════════════════════════════════════════════════
-
-describe("savings.computeSummary", () => {
-  let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
-  let db: BetterSQLite3Database<typeof sqliteSchema>;
-  let cleanup: () => void;
-
-  beforeAll(async () => {
-    const ctx = await createTestCaller();
-    caller = ctx.caller;
-    db = ctx.db;
-    cleanup = ctx.cleanup;
-    seedStandardDataset(db);
-  });
-
-  afterAll(() => cleanup());
-
-  it("returns summary with goals, efund, and budget tier labels", async () => {
-    const result = await caller.savings.computeSummary();
-    expect(result).toHaveProperty("savings");
-    expect(result).toHaveProperty("goals");
-    expect(result).toHaveProperty("budgetTierLabels");
-    expect(result).toHaveProperty("plannedTransactions");
-    expect(result).toHaveProperty("allocationOverrides");
-    expect(Array.isArray(result.goals)).toBe(true);
-  });
-
-  it("returns summary with budgetTierOverride", async () => {
-    const result = await caller.savings.computeSummary({
-      budgetTierOverride: 0,
-    });
-    expect(result.efundTierIndex).toBe(0);
-  });
-
-  it("returns summary with no active goals", async () => {
-    const freshCtx = await createTestCaller();
-    try {
-      const result = await freshCtx.caller.savings.computeSummary();
-      expect(result.goals).toHaveLength(0);
-      expect(result.efund).toBeNull();
-    } finally {
-      freshCtx.cleanup();
-    }
-  });
-
-  it("returns summary with an efund goal using budget tiers", async () => {
-    const freshCtx = await createTestCaller();
-    try {
-      const profileId = await seedBudgetProfile(
-        freshCtx.db,
-        "EFund Budget",
-        true,
-      );
-      seedBudgetItem(freshCtx.db, profileId, {
-        category: "Essentials",
-        subcategory: "Rent",
-        amounts: [2000],
-        isEssential: true,
-      });
-      seedSavingsGoal(freshCtx.db, {
-        name: "Emergency Fund",
-        targetAmount: "20000",
-        isEmergencyFund: true,
-        targetMonths: 6,
-        isActive: true,
-        priority: 1,
-      });
-      seedAppSetting(freshCtx.db, "efund_budget_column", "0");
-
-      const result = await freshCtx.caller.savings.computeSummary();
-      expect(result.efund).not.toBeNull();
-      expect(result.goals.length).toBeGreaterThanOrEqual(1);
-    } finally {
-      freshCtx.cleanup();
-    }
-  });
-
-  it("handles API-linked goals when budget API is active", async () => {
-    const freshCtx = await createTestCaller();
-    try {
-      const _goalId = seedSavingsGoal(freshCtx.db, {
-        name: "API Goal",
-        targetAmount: "5000",
-        isActive: true,
-        priority: 1,
-      });
-      linkGoal(freshCtx.db, _goalId, "ynab", "cat-123");
-
-      mockGetActiveBudgetApi.mockResolvedValueOnce("ynab");
-      // BudgetMonthDetail shape (months/${currentMonthKey} cache entry) —
-      // NOT the generic "categories" cache's nested-groups shape. Both
-      // balance AND currentMonthBudgeted for an API-linked goal are
-      // sourced from this same entry (computeSavingsSummary).
-      mockCacheGet.mockResolvedValueOnce({
-        data: {
-          month: "2026-09-01",
-          income: 0,
-          budgeted: 0,
-          activity: 0,
-          toBeBudgeted: 0,
-          categories: [
-            {
-              id: "cat-123",
-              name: "API Category",
-              groupId: "g1",
-              groupName: "Savings",
-              hidden: false,
-              balance: 3000,
-              budgeted: 200,
-              activity: -100,
-            },
-          ],
-        },
-      });
-
-      const result = await freshCtx.caller.savings.computeSummary();
-      expect(result.goals.length).toBeGreaterThanOrEqual(1);
-      const goal = result.goals.find((g) => g.apiCategoryId === "cat-123");
-      expect(goal).toBeDefined();
-      expect(goal!.currentMonthBudgeted).toBe(200);
-      const calcGoal = result.savings.goals.find((g) => g.goalId === goal!.id);
-      expect(calcGoal!.current).toBe(3000);
-    } finally {
-      freshCtx.cleanup();
-      mockGetActiveBudgetApi.mockResolvedValue("none");
-      mockCacheGet.mockResolvedValue(null);
-    }
-  });
-});
 
 // ══════════════════════════════════════════════════════════════════════════════
 // listApiBalances
@@ -1369,89 +1234,6 @@ describe("savings.listEfundReimbursements", () => {
       mockGetActiveBudgetApi.mockResolvedValue("none");
       mockCacheGet.mockResolvedValue(null);
     }
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════════════════
-// transfers
-// ══════════════════════════════════════════════════════════════════════════════
-
-describe("savings.transfers", () => {
-  let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
-  let db: BetterSQLite3Database<typeof sqliteSchema>;
-  let cleanup: () => void;
-  let goalId1: number;
-  let goalId2: number;
-
-  beforeAll(async () => {
-    const ctx = await createTestCaller();
-    caller = ctx.caller;
-    db = ctx.db;
-    cleanup = ctx.cleanup;
-    goalId1 = seedSavingsGoal(db, {
-      name: "Fund A",
-      targetAmount: "10000",
-    });
-    goalId2 = seedSavingsGoal(db, {
-      name: "Fund B",
-      targetAmount: "5000",
-    });
-  });
-
-  afterAll(() => cleanup());
-
-  it("creates a transfer pair between two goals", async () => {
-    const result = await caller.savings.transfers.create({
-      fromGoalId: goalId1,
-      toGoalId: goalId2,
-      transactionDate: "2026-05-01",
-      amount: 1000,
-      description: "Transfer to Fund B",
-    });
-    expect(result.pairId).toBeDefined();
-    expect(result.withdrawal).toBeDefined();
-    expect(result.deposit).toBeDefined();
-    expect(result.withdrawal!.goalId).toBe(goalId1);
-    expect(result.deposit!.goalId).toBe(goalId2);
-    expect(Number(result.withdrawal!.amount)).toBe(-1000);
-    expect(Number(result.deposit!.amount)).toBe(1000);
-    expect(result.withdrawal!.transferPairId).toBe(result.pairId);
-    expect(result.deposit!.transferPairId).toBe(result.pairId);
-  });
-
-  it("creates a recurring transfer", async () => {
-    const result = await caller.savings.transfers.create({
-      fromGoalId: goalId1,
-      toGoalId: goalId2,
-      transactionDate: "2026-06-01",
-      amount: 500,
-      description: "Monthly transfer",
-      isRecurring: true,
-      recurrenceMonths: 1,
-    });
-    expect(result.withdrawal!.isRecurring).toBe(true);
-    expect(result.deposit!.recurrenceMonths).toBe(1);
-  });
-
-  it("deletes a transfer pair", async () => {
-    const created = await caller.savings.transfers.create({
-      fromGoalId: goalId1,
-      toGoalId: goalId2,
-      transactionDate: "2026-07-01",
-      amount: 250,
-      description: "To delete",
-    });
-    const result = await caller.savings.transfers.delete({
-      transferPairId: created.pairId,
-    });
-    expect(result).toEqual({ ok: true });
-  });
-
-  it("delete is idempotent for non-existent pair", async () => {
-    const result = await caller.savings.transfers.delete({
-      transferPairId: "xfer_nonexistent",
-    });
-    expect(result).toEqual({ ok: true });
   });
 });
 
