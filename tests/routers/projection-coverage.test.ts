@@ -19,7 +19,6 @@ import {
 } from "vitest";
 import {
   createTestCallerFor,
-  seedStandardDataset,
   seedPerformanceAccount,
   seedSnapshot,
   seedContributionProfile,
@@ -38,6 +37,7 @@ import {
   clearSimulationPresets,
   noGrowthRateToday,
 } from "../helpers/db-harness";
+import { seedFullProjectionData } from "../helpers/projection-seed";
 import { DEFAULT_SIMULATION, type SimulationPresetKey } from "@/lib/constants";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import { projectionRouter } from "@/server/routers/projection";
@@ -239,56 +239,6 @@ function seedCustomGlidePath(db: BetterSQLite3Database<typeof sqliteSchema>) {
   db.insert(schema.retirementProfileGlidePaths)
     .values(SEEDED_MIX.map((row) => ({ profileId, ...row })))
     .run();
-}
-
-/** Seed a full projection-ready dataset with retirement settings + return rates. */
-function seedFullProjectionData(
-  db: BetterSQLite3Database<typeof sqliteSchema>,
-) {
-  const { personId, jobId, perfAcctId, snapId } = seedStandardDataset(db);
-
-  // Retirement settings (required by buildEnginePayload)
-  db.insert(schema.retirementSettings)
-    .values({
-      personId,
-      returnAfterRetirement: "0.05",
-      annualInflation: "0.03",
-      spendingRaise: "0.025",
-      taxMultiplier: "1.0",
-      grossUpForTaxes: true,
-      withdrawalStrategy: "fixed",
-      gkSkipInflationAfterLoss: true,
-      enableRothConversions: false,
-      enableIrmaaAwareness: false,
-      enableAcaAwareness: false,
-      householdSize: 2,
-      filingStatus: "MFJ",
-    })
-    .run();
-  seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
-
-  // Return rate table
-  db.insert(schema.returnRateTable)
-    .values({ age: 35, rateOfReturn: "0.07" })
-    .run();
-  db.insert(schema.returnRateTable)
-    .values({ age: 65, rateOfReturn: "0.05" })
-    .run();
-
-  // Contribution account linked to the person
-  db.insert(schema.contributionAccounts)
-    .values({
-      accountType: "401k",
-      taxTreatment: "pre_tax",
-      employerMatchType: "none",
-      isActive: true,
-      personId,
-      performanceAccountId: perfAcctId,
-      parentCategory: "Retirement",
-    })
-    .run();
-
-  return { personId, jobId, perfAcctId, snapId };
 }
 
 type Caller = Awaited<ReturnType<typeof createTestCaller>>["caller"];

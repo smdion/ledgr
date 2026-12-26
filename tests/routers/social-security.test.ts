@@ -28,13 +28,16 @@ import {
   createTestCallerFor,
   adminSession,
   seedStandardDataset,
-  seedFirstProfileWithRaise,
   seedPerson,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { noGrowthRateToday } from "../helpers/db-harness";
+import {
+  seedFullProjectionData,
+  type ProjectionHousehold,
+} from "../helpers/projection-seed";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { sweepClaimingAges } from "@/lib/pure/retirement/social-security";
@@ -51,61 +54,12 @@ const createTestCaller = createTestCallerFor({
   projection: projectionRouter,
 });
 
-/** Same shape as withdrawal-bracket-optimizer.test.ts's
- *  seedFullProjectionData — duplicated locally rather than imported (not
- *  exported), matching this directory's convention for single-endpoint
- *  test files. */
-function seedFullProjectionData(
-  db: BetterSQLite3Database<typeof sqliteSchema>,
-) {
-  const { personId, perfAcctId } = seedStandardDataset(db);
-
-  db.insert(schema.retirementSettings)
-    .values({
-      personId,
-      returnAfterRetirement: "0.05",
-      annualInflation: "0.03",
-      spendingRaise: "0.025",
-      taxMultiplier: "1.0",
-      grossUpForTaxes: true,
-      withdrawalStrategy: "fixed",
-      gkSkipInflationAfterLoss: true,
-      enableRothConversions: false,
-      enableIrmaaAwareness: false,
-      enableAcaAwareness: false,
-      householdSize: 1,
-      filingStatus: "Single",
-    })
-    .run();
-  // No raise rate stored: the person's per-person row carries only their own values.
-  seedFirstProfileWithRaise(db, null, {
-    retirementAge: 65,
-    endAge: 90,
-    socialSecurityMonthly: "2500",
-    ssStartAge: 67,
-  });
-
-  db.insert(schema.returnRateTable)
-    .values({ age: 35, rateOfReturn: "0.07" })
-    .run();
-  db.insert(schema.returnRateTable)
-    .values({ age: 65, rateOfReturn: "0.05" })
-    .run();
-
-  db.insert(schema.contributionAccounts)
-    .values({
-      accountType: "401k",
-      taxTreatment: "pre_tax",
-      employerMatchType: "none",
-      isActive: true,
-      personId,
-      performanceAccountId: perfAcctId,
-      parentCategory: "Retirement",
-    })
-    .run();
-
-  return { personId };
-}
+/** A single person's household with no raise rate stored. */
+const SINGLE_NO_RAISE_STORED: ProjectionHousehold = {
+  filingStatus: "Single",
+  householdSize: 1,
+  salaryAnnualIncrease: null,
+};
 
 /**
  * Two-person MFJ household. `workerId` (born 1990, from
@@ -329,7 +283,7 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
   it("returns a ClaimingAgeSweepResult shape with seeded data", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
-      const { personId } = seedFullProjectionData(db);
+      const { personId } = seedFullProjectionData(db, SINGLE_NO_RAISE_STORED);
 
       const response =
         await caller.projection.computeSocialSecurityClaimingSweep({
@@ -354,7 +308,7 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
   it("honors a caller-supplied subset of ages", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
-      const { personId } = seedFullProjectionData(db);
+      const { personId } = seedFullProjectionData(db, SINGLE_NO_RAISE_STORED);
 
       const response =
         await caller.projection.computeSocialSecurityClaimingSweep({
@@ -373,7 +327,7 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
   it("returns exactly what a direct call to sweepClaimingAges produces for the same resolved engine input", async () => {
     const { caller, db, rawDb, cleanup } = await createTestCaller(adminSession);
     try {
-      const { personId } = seedFullProjectionData(db);
+      const { personId } = seedFullProjectionData(db, SINGLE_NO_RAISE_STORED);
 
       const response =
         await caller.projection.computeSocialSecurityClaimingSweep({
@@ -427,7 +381,7 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
   it("rejects a personId that doesn't belong to this household", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
-      seedFullProjectionData(db);
+      seedFullProjectionData(db, SINGLE_NO_RAISE_STORED);
 
       await expect(
         caller.projection.computeSocialSecurityClaimingSweep({
@@ -443,7 +397,7 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
   it("rejects a non-positive PIA at the input boundary", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
-      const { personId } = seedFullProjectionData(db);
+      const { personId } = seedFullProjectionData(db, SINGLE_NO_RAISE_STORED);
 
       await expect(
         caller.projection.computeSocialSecurityClaimingSweep({
@@ -459,7 +413,7 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
   it("rejects an out-of-range claiming age at the input boundary", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
-      const { personId } = seedFullProjectionData(db);
+      const { personId } = seedFullProjectionData(db, SINGLE_NO_RAISE_STORED);
 
       await expect(
         caller.projection.computeSocialSecurityClaimingSweep({
