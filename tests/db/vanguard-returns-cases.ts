@@ -1,7 +1,5 @@
 /** Rows for the Vanguard returns tag: the six classes as tag 0042 leaves them, as literals, and
  *  invented rows a household could hold. */
-export const TAG = "0048_v0113_vanguard_returns";
-
 const UNSOURCED = "Ledgr estimate, unsourced";
 
 type ClassRow = {

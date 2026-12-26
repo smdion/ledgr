@@ -3,8 +3,6 @@
  * stocks (`aggressive`) rows as Ledgr shipped them before the tag, and households' own edits of
  * them. Shares are written here by hand, not read from the converter.
  */
-export { MORE_STOCKS_MIX_TAG as TAG } from "@/lib/db/migrate/v0113-more-stocks-mix";
-
 type Row = Record<string, unknown>;
 
 /** The shipped classes, International Bonds among them with no share in any built-in mix. */

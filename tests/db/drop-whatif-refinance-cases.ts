@@ -3,8 +3,6 @@
  * at the tag before it holding one saved what-if with a refinance rate and term, and what the tag
  * leaves.
  */
-export const TAG = "0044_v0113_drop_whatif_refinance";
-
 /** The table whose columns the tag drops. */
 export const TABLE = "mortgage_what_if_scenarios";
 
