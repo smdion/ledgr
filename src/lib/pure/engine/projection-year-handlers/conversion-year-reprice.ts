@@ -8,8 +8,13 @@ import {
 import { estimateEffectiveTaxRate } from "../tax-estimation";
 import { unroundedTaxAbove } from "../draw-cost";
 import type { ConversionTaxOnTop, ConversionTaxTerms } from "../conversion-tax";
+import type { OwnerWeights } from "../individual-accounts/owner-parts";
 import { yearMagi } from "@/lib/pure/tax/year-income";
-import { retirementBrokerageBasisRatio } from "../brokerage-basis";
+import { overflowTargetCategory } from "../../../config/account-types";
+import {
+  taxSaleGains,
+  traditionalByOwner,
+} from "../individual-accounts/conversion";
 import type {
   DecumulationYear,
   ProjectionContext,
@@ -140,25 +145,25 @@ const noConversion = (flow: PricedTerms): Converted => ({
   saleGains: 0,
 });
 
-/** A conversion's whole tax: its ordinary tax plus what it adds to the year's gains tax and NIIT,
- *  its own tax sale's gains (Retirement brokerage, average cost) included. That sale pays tax
- *  too: passes start at the ordinary tax or a smaller conversion's settled sale (`yearSaleSettler`). */
+/** A conversion's whole tax, its tax sale's gains (its `payers`' parts first, average cost) and
+ *  what it adds to the gains tax and NIIT included. That sale pays tax too: passes start at the
+ *  ordinary tax or a smaller conversion's settled sale (`yearSaleSettler`). */
 export function conversionTaxOnTop(
   ctx: ProjectionContext,
   state: Pick<ProjectionLoopState, "indBalance" | "brokBasis">,
   thisYear: DecumulationYear,
   flow: PricedTerms,
-): ConversionTaxTerms {
+): ConversionTaxTerms & { payers: OwnerWeights } {
   const drawOnly = priceConversionYear(ctx, thisYear, flow, noConversion(flow));
-  const ratio = retirementBrokerageBasisRatio(
-    ctx.indAccounts,
-    ctx.indKey,
-    state.indBalance,
-    state.brokBasis,
-  );
-  // The ratio of the parts that pay the tax (`payConversionTaxFromParts`); with none, nothing sells.
-  const gainShare = Math.max(0, 1 - (ratio ?? 1));
-  const saleGainsOf = (sold: number) => roundToCents(sold * gainShare);
+  const parts = {
+    accounts: ctx.indAccounts,
+    balances: state.indBalance,
+    keyOf: ctx.indKey,
+    basis: state.brokBasis,
+  };
+  // The sale from the parts that pay the tax, as they stand before the conversion moves them.
+  const payers = traditionalByOwner(parts, ctx.primaryPersonId);
+  const saleGainsOf = taxSaleGains(parts, overflowTargetCategory(), payers);
   // Exact (unrounded), and rising with the conversion: its ordinary tax, gains tax, NIIT and sale
   // all do, so `conversionTaxPaid` bisects for the largest conversion the cash covers.
   const settle = yearSaleSettler();
@@ -179,7 +184,7 @@ export function conversionTaxOnTop(
     // The sale is whole cents, so passes compare cents; the tax is the settled sale's.
     return settle(conversion, withSale(0).exactOrdinaryTax, exactAt);
   };
-  return { tax, saleGainsOf };
+  return { tax, saleGainsOf, payers };
 }
 
 /** The year's tax with `conversion`: the gains (the draw's and its tax sale's) re-priced on the

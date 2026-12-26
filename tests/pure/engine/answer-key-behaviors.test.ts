@@ -122,7 +122,7 @@ describe("answer key: year 0 of a retired household (decision D2)", () => {
   // As of Dec 20 (past mid-December) year 0 has no months left: it spends
   // nothing, and the sustainable withdrawal, a rate a year, is the first
   // year that draws, 2027's: 40,000 ÷ 0.8 = 50,000 (not 0 ÷ 0).
-  it("engine/D2-retired-december [ENG-05] as of Dec 20 year 0 spends nothing; the sustainable withdrawal is 2027's 50,000", () => {
+  it("engine/D2-retired-december [ENG-26] as of Dec 20 year 0 spends nothing; the sustainable withdrawal is 2027's 50,000", () => {
     const result = calculateProjection(
       household(IRA(), {
         decumulationAnnualExpenses: 40_000,
@@ -142,7 +142,7 @@ describe("answer key: year 0 of a retired household (decision D2)", () => {
   // The same household: Coast FIRE's first-year check reads the first year
   // that spends, 2027, whose stated need is 40,000 (no inflation), never
   // year 0's empty 0 against 0. 2027 spends its 40,000: the check passes.
-  it("retirement/D2-coast-fire-december [ENG-05] as of Dec 20 the first-year need is 2027's 40,000, met by 2027's spending", () => {
+  it("retirement/D2-coast-fire-december [ENG-23] as of Dec 20 the first-year need is 2027's 40,000, met by 2027's spending", () => {
     const result = calculateProjection(
       household(IRA(), {
         decumulationAnnualExpenses: 40_000,

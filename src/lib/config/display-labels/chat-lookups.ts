@@ -113,6 +113,12 @@ export const CHAT_LOOKUPS_SEND = [
       "for the plan as it runs and for its Weak markets and Strong markets rows: each row's lowest and highest growth rate, its first-year rate, and its nest egg at retirement in today's dollars. Also the notes on the plan's setup, which can name an account type.",
   },
   {
+    lookup: "Projection Health notes",
+    tools: ["projection_health"],
+    sends:
+      "each note the Projection Health card shows, under its heading: the contribution order, the glide path, the growth, inflation and salary growth assumptions, and a common starting point for the withdrawal strategy. A salary growth note names its person.",
+  },
+  {
     lookup: "How Ledgr works",
     tools: ["explain_ledgr"],
     sends: "Ledgr's own documentation only.",
