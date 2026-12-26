@@ -1090,10 +1090,10 @@
       {
         "id": "RET-27",
         "section": "Retirement rules",
-        "computes": "Tax buckets today: pre-tax, Roth, after-tax, HSA",
+        "computes": "Tax buckets today: pre-tax, Roth, after-tax, HSA. A row with no parent counts as Retirement money. A brokerage row's known basis is its active account's entered cost basis, shared by amount over the account's rows",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "tests": "3 test cases worked out by hand pass.",
         "gaps": "A row whose tax type doesn't fit its account type counts as its account type's, so after-tax money inside a Roth-capable account (a 401(k)'s after-tax subaccount) counts as Traditional: its tax is overstated and its basis dropped; a row of an account type this version doesn't know is left out of the projection and Tax Buckets, with a note naming it and its amount, while Net Worth counts it under its stored tax type"
       },
       {
@@ -2242,10 +2242,10 @@
       {
         "id": "HH-17",
         "section": "Household math",
-        "computes": "Current balance, the move into the close, and its missing reports",
+        "computes": "Current balance, the move into the close, and its missing reports. A current balance starts from the snapshot, or from a feed that reports a strictly later close. Money no snapshot holds takes its feed's figure, whatever its day. The start day is the snapshot figure's day, or for a feed's figure each fund's report day. The balance then moves to the target close by each fund's total-return prices. A fund moves by its shares × its close on the start day × (adjusted close at the target ÷ adjusted close on the start day − 1). Cash never moves. The move into a close starts from the prior trading day; a fund with no price for either day leaves it unknown",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "tests": "4 test cases worked out by hand pass.",
         "gaps": "A no-holdings account errlisted, or whose reports turned undated, shows a $0 change"
       },
       {
@@ -3479,13 +3479,13 @@
       "text": [
         "- 162 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 95 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 514 pass and 11 are known to fail today."
+        "- 97 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 521 pass and 11 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 109 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 107 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },
