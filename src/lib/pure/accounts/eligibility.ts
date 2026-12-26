@@ -288,6 +288,7 @@ export function computeNonRetirementExclusion(
   const total = zeroByCategory();
   const trad = zeroByCategory();
   const roth = zeroByCategory();
+  const bySide = { traditional: trad, roth, balance: null };
   let grandTotal = 0;
 
   for (const ia of indAccounts) {
@@ -296,9 +297,8 @@ export function computeNonRetirementExclusion(
     if (balance <= 0) continue;
     total[ia.category] += balance;
     grandTotal += balance;
-    const side = categorySide(ia.category, ia.taxType);
-    if (side === "roth") roth[ia.category] += balance;
-    else if (side === "traditional") trad[ia.category] += balance;
+    const sideTotal = bySide[categorySide(ia.category, ia.taxType)];
+    if (sideTotal) sideTotal[ia.category] += balance;
   }
 
   const roundCategoryMap = (m: Record<AccountCategory, number>) => {

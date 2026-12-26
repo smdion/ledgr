@@ -1,4 +1,8 @@
-import { buildCategoryRecord, zeroBalance } from "../../config/account-types";
+import {
+  buildCategoryRecord,
+  isRothType,
+  zeroBalance,
+} from "../../config/account-types";
 import { emptyTaxBucketMap } from "../../config/tax-treatment-buckets";
 import { roundToCents } from "../../utils/math";
 import { categorySide } from "./category-side";
@@ -28,7 +32,7 @@ export function openingTotals(parts: readonly OpeningMoney[]): {
     const balance = accountBalance[category];
     balances[taxType] += money;
     if (balance.structure !== "roth_traditional") balance.balance += money;
-    else if (categorySide(category, taxType) === "roth") balance.roth += money;
+    else if (isRothType(categorySide(category, taxType))) balance.roth += money;
     else balance.traditional += money;
     if (balance.structure !== "basis_tracking" || ia.startingBasis == null)
       continue;

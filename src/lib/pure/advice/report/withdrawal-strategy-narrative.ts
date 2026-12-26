@@ -5,6 +5,7 @@ import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import type { WithdrawalSourceKind } from "@/lib/pure/engine";
 import { formatCurrency } from "@/lib/utils/format";
+import { isRothType } from "@/lib/config/account-types";
 import type { ReportWithdrawalStrategySection } from "./types";
 import {
   describeBracketTargetChoice,
@@ -27,7 +28,7 @@ function describeTierRate(
   untaxed: boolean,
 ): string {
   if (roundedCents(costRate) === 0) {
-    if (source === "roth") {
+    if (isRothType(source)) {
       return untaxed
         ? "cheapest available — tax-free: already-taxed Roth contributions, and growth too once the owner is 59½ and the Roth is 5 years old"
         : "cheapest available — Roth growth taxed at your current 0% rate";
@@ -41,7 +42,7 @@ function describeTierRate(
     return "cheapest available";
   }
   const cost = `about ${centsPerDollar(costRate)} of tax per dollar drawn`;
-  if (source === "roth") {
+  if (isRothType(source)) {
     return `${cost}: Roth growth is taxed as income, not your tax-free contributions`;
   }
   // lint-violation-ok: see the "roth"/"brokerage" note above — same

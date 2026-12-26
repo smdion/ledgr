@@ -3173,7 +3173,7 @@
   },
   "src/lib/pure/advice/report/bracket-target-narrative.ts": {
     "ratchet/no-lint-violation-ok": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/advice/report/lifetime-tax-summary.ts": {
