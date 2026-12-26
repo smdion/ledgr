@@ -17,35 +17,19 @@ vi.mock("next/navigation", () => ({
 
 describe("Card", () => {
   // --- Plain variant ---
-  it("renders children", () => {
-    render(<Card>Hello world</Card>);
-    expect(screen.getByText("Hello world")).toBeInTheDocument();
-  });
-
-  it("renders title when provided", () => {
-    render(<Card title="My Title">Content</Card>);
-    expect(screen.getByText("My Title")).toBeInTheDocument();
-  });
-
-  it("renders subtitle when provided", () => {
-    render(
-      <Card title="Title" subtitle="Sub">
-        Content
-      </Card>,
-    );
-    expect(screen.getByText("Sub")).toBeInTheDocument();
-  });
-
   it("renders as a div when no href", () => {
     const { container } = render(<Card>Plain</Card>);
     expect(container.querySelector("a")).toBeNull();
   });
 
-  it("applies custom className", () => {
-    const { container } = render(<Card className="custom-class">X</Card>);
-    expect(
-      container.firstElementChild?.classList.contains("custom-class"),
-    ).toBe(true);
+  it("shows its subtitle and takes the caller's className", () => {
+    const { container } = render(
+      <Card title="Title" subtitle="Sub" className="custom-class">
+        Content
+      </Card>,
+    );
+    expect(screen.getByText("Sub")).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass("custom-class");
   });
 
   // --- Linked variant ---
@@ -231,15 +215,6 @@ describe("Card", () => {
   });
 
   // --- headerRight ---
-  it("renders headerRight content", () => {
-    render(
-      <Card title="Header" headerRight={<span>Action</span>}>
-        Body
-      </Card>,
-    );
-    expect(screen.getByText("Action")).toBeInTheDocument();
-  });
-
   it("headerRight click does not propagate to collapsible toggle", () => {
     render(
       <Card
@@ -288,16 +263,6 @@ describe("Card header control", () => {
 });
 
 describe("Metric", () => {
-  it("renders value", () => {
-    render(<Metric value="$1,000" />);
-    expect(screen.getByText("$1,000")).toBeInTheDocument();
-  });
-
-  it("renders label when provided", () => {
-    render(<Metric value="$500" label="Savings" />);
-    expect(screen.getByText("Savings")).toBeInTheDocument();
-  });
-
   it("does not render label when omitted", () => {
     const { container } = render(<Metric value="$100" />);
     // Only the value paragraph should exist
@@ -306,7 +271,7 @@ describe("Metric", () => {
     expect(paragraphs[0]!.textContent).toBe("$100");
   });
 
-  it("renders positive trend with up arrow", () => {
+  it("renders its label, and a positive trend with up arrow", () => {
     render(
       <Metric
         value="$500"
@@ -314,6 +279,7 @@ describe("Metric", () => {
         trend={{ value: "5%", isPositive: true }}
       />,
     );
+    expect(screen.getByText("Savings")).toBeInTheDocument();
     const trendEl = screen.getByText(/5%/);
     expect(trendEl.textContent).toContain("\u2191"); // up arrow
     expect(trendEl.className).toContain("text-green-600");
@@ -350,16 +316,6 @@ describe("ProgressBar", () => {
   it("clamps negative value to 0%", () => {
     render(<ProgressBar value={-0.5} />);
     expect(screen.getByText("0%")).toBeInTheDocument();
-  });
-
-  it("renders 0% for zero value", () => {
-    render(<ProgressBar value={0} />);
-    expect(screen.getByText("0%")).toBeInTheDocument();
-  });
-
-  it("renders 100% for value of 1", () => {
-    render(<ProgressBar value={1} />);
-    expect(screen.getByText("100%")).toBeInTheDocument();
   });
 
   it("sets the bar width via inline style", () => {

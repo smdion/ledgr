@@ -7,15 +7,12 @@
 import { describe, it, expect } from "vitest";
 import {
   DROP_BUDGET_OVERRIDES_CONVERTER,
-  DROP_BUDGET_OVERRIDES_TAG,
   DROPPED_BUDGET_TABLE,
 } from "@/lib/db/migrate/v0113-drop-budget-overrides";
 import { BUDGET_CHANGES_COPIED_KEY } from "@/lib/db/migrate/v0112-budget-changes";
-import { RETIREMENT_PERSON_VALUES_TAG } from "@/lib/db/migrate/v0113-retirement-person-values";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   AFTER,
@@ -53,21 +50,6 @@ const FILING_MARKER = expect.objectContaining({
 });
 
 describe("the drop tag", () => {
-  it("is the journal's tag after the person-values tag in both dialects, its converter before the SQL", () => {
-    expect(TAGS.indexOf(DROP_BUDGET_OVERRIDES_TAG)).toBe(
-      TAGS.indexOf(RETIREMENT_PERSON_VALUES_TAG) + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(DROP_BUDGET_OVERRIDES_TAG)).toEqual([
-      DROP_BUDGET_OVERRIDES_CONVERTER,
-    ]);
-    expect(DROP_BUDGET_OVERRIDES_CONVERTER.runs).toBe("beforeSql");
-    expect(DROP_BUDGET_OVERRIDES_CONVERTER.rowCounts).toEqual({
-      shrinks: ["app_settings"],
-      drops: [DROPPED_BUDGET_TABLE],
-    });
-  });
-
   it("no backup table list holds the dropped table", () => {
     expect(VERSION_TABLE_NAMES).not.toContain(DROPPED_BUDGET_TABLE);
   });

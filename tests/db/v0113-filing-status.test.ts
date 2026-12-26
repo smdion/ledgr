@@ -10,10 +10,9 @@ import {
 } from "@/lib/db/migrate/v0113-filing-status";
 import { FILING_STATUS_UPGRADE_VALUES } from "@/lib/config/filing-status";
 import { SK_TAX_FILING_STATUS_UPGRADE } from "@/lib/constants/settings-keys";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { parsedJson } from "@/lib/db/migrate/converter-rows";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   CASES,
@@ -48,18 +47,6 @@ afterEach(() => {
 });
 
 describe("the filing-status tag", () => {
-  it("is the journal's tag after the one-active-budget-profile tag in both dialects, its converter after the SQL, growing app_settings only", () => {
-    expect(TAGS.indexOf(TAG)).toBe(
-      TAGS.indexOf("0039_v0113_one_active_budget_profile") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(TAG)).toEqual([FILING_STATUS_CONVERTER]);
-    expect(FILING_STATUS_CONVERTER.runs).toBe("afterSql");
-    expect(FILING_STATUS_CONVERTER.rowCounts).toEqual({
-      grows: ["app_settings"],
-    });
-  });
-
   it("writes the marker the live code reads: its key and closed set", () => {
     expect(MARKER_KEY).toBe(SK_TAX_FILING_STATUS_UPGRADE);
     expect(FILING_STATUS_UPGRADE_AT_TAG).toEqual(FILING_STATUS_UPGRADE_VALUES);

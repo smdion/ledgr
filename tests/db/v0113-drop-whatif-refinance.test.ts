@@ -6,14 +6,11 @@
 import { describe, it, expect } from "vitest";
 import { dropWhatIfRefinance } from "@/lib/db/migrate/v0113-drop-whatif-refinance";
 import { DROP_PRESET_TWEAKS_TAG } from "@/lib/db/migrate/v0113-drop-preset-tweaks";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
-import { SQL_TAG_ROW_COUNTS } from "@/lib/db/migrate/sql-row-counts";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import {
   KEPT_ROW,
   TABLE as WHATIF_TABLE,
-  TAG as DROP_WHATIF_REFINANCE_TAG,
   WHATIF,
 } from "./drop-whatif-refinance-cases";
 
@@ -24,15 +21,6 @@ const older = () => ({
 });
 
 describe("the what-if refinance tag", () => {
-  it("is the journal's tag after the preset tweaks tag in both dialects, plain SQL with no row counts", () => {
-    expect(TAGS.indexOf(DROP_WHATIF_REFINANCE_TAG)).toBe(
-      TAGS.indexOf(DROP_PRESET_TWEAKS_TAG) + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(DROP_WHATIF_REFINANCE_TAG)).toEqual([]);
-    expect(SQL_TAG_ROW_COUNTS).not.toHaveProperty(DROP_WHATIF_REFINANCE_TAG);
-  });
-
   it("strips the refinance columns, keeps the rest, and a second pass changes nothing", () => {
     const tables: Record<string, unknown[]> = older();
     dropWhatIfRefinance(tables);

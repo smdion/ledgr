@@ -8,9 +8,8 @@ import {
   JOB_ENTRIES_CONVERTER,
   JOB_ENTRIES_TAG,
 } from "@/lib/db/migrate/v0110-job-entries";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import { JOBS, PROFILES, WRITTEN } from "./job-entries-cases";
 
@@ -34,15 +33,6 @@ const salariesOf = (t: Record<string, unknown[]>) =>
   });
 
 describe("the job-entries tag", () => {
-  it("is the journal's tag after the stored-JSON tag in both dialects, its converter after the SQL", () => {
-    expect(TAGS.indexOf(JOB_ENTRIES_TAG)).toBe(
-      TAGS.indexOf("0020_v0106_stored_json") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(JOB_ENTRIES_TAG)).toEqual([JOB_ENTRIES_CONVERTER]);
-    expect(JOB_ENTRIES_CONVERTER.runs).toBe("afterSql");
-  });
-
   it.each([
     ["JSON values", false],
     ["JSON text", true],

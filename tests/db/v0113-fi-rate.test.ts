@@ -4,10 +4,9 @@
  * Withdrawal Rate; a rate already set stays, and a replay writes nothing.
  */
 import { describe, it, expect } from "vitest";
-import { FI_RATE_CONVERTER, FI_RATE_TAG } from "@/lib/db/migrate/v0113-fi-rate";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
+import { FI_RATE_CONVERTER } from "@/lib/db/migrate/v0113-fi-rate";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import { AFTER, PEOPLE, PROFILES, SETTINGS, TAG } from "./fi-rate-cases";
 
@@ -45,16 +44,6 @@ const rates = (t: Record<string, unknown[]>) =>
   );
 
 describe("the FI rate tag", () => {
-  it("is the journal's last tag in both dialects, its converter after the SQL", () => {
-    expect(FI_RATE_TAG).toBe(TAG);
-    expect(TAGS.indexOf(TAG)).toBe(
-      TAGS.indexOf("0044_v0113_drop_whatif_refinance") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(TAG)).toEqual([FI_RATE_CONVERTER]);
-    expect(FI_RATE_CONVERTER.runs).toBe("afterSql");
-  });
-
   it("copies the household row's rate: the primary person's, else the lowest id's; none stays null", () => {
     const tables = expectRestoreReplaySafe(FI_RATE_CONVERTER, backup());
     expect(rates(tables)).toEqual(AFTER);

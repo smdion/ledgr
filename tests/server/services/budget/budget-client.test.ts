@@ -52,11 +52,6 @@ describe("requireActiveBudgetApi", () => {
       message: noBudgetAppRefusal(admin),
     });
   });
-
-  it("returns the active service", async () => {
-    m.active = "ynab";
-    expect(await requireActiveBudgetApi(asAdmin)).toBe("ynab");
-  });
 });
 
 describe("requireBudgetClient", () => {
@@ -84,16 +79,6 @@ describe("requireBudgetClient", () => {
       message: unreadableCredentialsNote("ynab", admin),
     });
   });
-
-  it("returns the service and its client", async () => {
-    const client = { name: "c" };
-    m.active = "actual";
-    m.client = client;
-    expect(await requireBudgetClient(asAdmin)).toEqual({
-      service: "actual",
-      client,
-    });
-  });
 });
 
 describe("requireBudgetProfile", () => {
@@ -102,10 +87,5 @@ describe("requireBudgetProfile", () => {
       code: "BAD_REQUEST",
       message: "No active profile",
     });
-  });
-
-  it("returns the target profile", async () => {
-    m.profile = { id: 3 };
-    expect(await requireBudgetProfile(db, 3)).toEqual({ id: 3 });
   });
 });

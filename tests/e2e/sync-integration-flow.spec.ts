@@ -6,8 +6,8 @@ import { signInAsBootAdmin } from "./boot-admin";
  *
  * Covers the user-facing YNAB connection setup flow in Settings →
  * Integrations, with the YNAB HTTP call stubbed at the tRPC edge so
- * the test is deterministic and never hits api.ynab.com. The existing
- * sync-flow.spec.ts covers page-load smoke; this spec drives the
+ * the test is deterministic and never hits api.ynab.com. routes.spec.ts
+ * loads every page; this spec drives the
  * interactive flow: enter token → fetch budgets → verify the dropdown
  * populates from the mocked response.
  *
@@ -33,9 +33,7 @@ import { signInAsBootAdmin } from "./boot-admin";
 // The coverage gap this skip opens is backfilled by
 // tests/components/integrations.test.tsx, which renders the real
 // IntegrationsSettings component with an admin user context and verifies
-// both service cards appear + the admin-gated form shows. Combined with
-// the pre-existing tests/e2e/sync-flow.spec.ts (page-load smoke), the
-// integrations contract is fully covered across the test matrix.
+// both service cards appear + the admin-gated form shows.
 const isDemoOnly = process.env.DEMO_ONLY === "true";
 
 test.describe("Sync integration journey (M18)", () => {

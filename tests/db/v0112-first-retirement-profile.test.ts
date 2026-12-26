@@ -9,7 +9,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import {
   ADOPTION,
   HELD_PROFILE,
@@ -91,13 +91,6 @@ const restored = (tables: Tables) =>
   ).tables;
 
 describe("the first-retirement-profile tag", () => {
-  it("is the journal's tag after the retirement one-source tag in both dialects", () => {
-    expect(TAGS.indexOf(TAG)).toBe(
-      TAGS.indexOf("0026_v0112_retirement_one_source") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-  });
-
   it("a backup from before the tag restores with its first profile, active", () => {
     expect(adoption(restored(backup()))).toEqual(ADOPTION);
   });

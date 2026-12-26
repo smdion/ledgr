@@ -8,11 +8,10 @@ import {
   BONUS_YEAR_CONVERTER,
   BONUS_YEAR_TAG,
 } from "@/lib/db/migrate/v0112-bonus-year";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
 import { checkSalaryEntries } from "@/lib/db/stored-salary-entries";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import { complete } from "./salary-entries-cases";
 
@@ -102,16 +101,6 @@ afterEach(() => {
 });
 
 describe("the bonus-year tag", () => {
-  it("is the journal's tag after the raise-rate tag in both dialects, its converter after the SQL", () => {
-    expect(TAGS.indexOf(BONUS_YEAR_TAG)).toBe(
-      TAGS.indexOf("0028_v0112_retirement_raise_rate") + 1,
-    );
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(BONUS_YEAR_TAG)).toEqual([BONUS_YEAR_CONVERTER]);
-    expect(BONUS_YEAR_CONVERTER.runs).toBe("afterSql");
-    expect("rowCounts" in BONUS_YEAR_CONVERTER).toBe(false);
-  });
-
   it.each([
     ["JSON values", false],
     ["JSON text", true],

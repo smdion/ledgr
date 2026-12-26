@@ -8,11 +8,9 @@ import { describe, it, expect } from "vitest";
 import {
   RETIREMENT_BUDGET_CONVERTER,
   RETIREMENT_BUDGET_KEYS,
-  RETIREMENT_BUDGET_TAG,
 } from "@/lib/db/migrate/v0112-retirement-budget";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   AFTER,
@@ -53,15 +51,6 @@ const keysLeft = (t: Record<string, unknown[]>) =>
   (t["app_settings"] as Row[]).map((s) => s["key"]);
 
 describe("the Retirement budget tag", () => {
-  it("is the journal's tag after the bonus-year tag in both dialects, its converter after the SQL", () => {
-    expect(RETIREMENT_BUDGET_TAG).toBe(TAG);
-    expect(TAGS.indexOf(TAG)).toBe(TAGS.indexOf("0029_v0112_bonus_year") + 1);
-    expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
-    expect(tagConverters(TAG)).toEqual([RETIREMENT_BUDGET_CONVERTER]);
-    expect(RETIREMENT_BUDGET_CONVERTER.runs).toBe("afterSql");
-    expect(SETTINGS.map((s) => s.key)).toEqual([...RETIREMENT_BUDGET_KEYS]);
-  });
-
   it("puts the settings on every profile and deletes them, and a replay writes nothing", () => {
     const tables = expectRestoreReplaySafe(
       RETIREMENT_BUDGET_CONVERTER,

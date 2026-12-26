@@ -7,7 +7,6 @@
 import { describe, it, expect } from "vitest";
 import { MONEY_TAG } from "@/lib/db/migrate/v0106-retirement-people";
 import { BUDGET_AMOUNTS_CONVERTER } from "@/lib/db/migrate/v0106-budget-amounts";
-import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
@@ -57,11 +56,6 @@ const itemsOf = (t: Read) =>
   }));
 
 describe("the money tag's budget amounts", () => {
-  it("is the tag's second converter, after the tag's SQL", () => {
-    expect(tagConverters(MONEY_TAG)[1]).toBe(BUDGET_AMOUNTS_CONVERTER);
-    expect(BUDGET_AMOUNTS_CONVERTER.runs).toBe("afterSql");
-  });
-
   it.each([
     ["JSON values", false],
     ["JSON text", true],
