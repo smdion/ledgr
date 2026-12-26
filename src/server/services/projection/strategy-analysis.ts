@@ -8,8 +8,8 @@ import {
 import {
   planEndAge as planEndAgeOf,
   planWithdrawalsStartAge as withdrawalsStartAgeOf,
-  planStartOf,
 } from "@/lib/pure/household/household-timeline";
+import { strategyComparisonPlan } from "./strategy-comparison-plan";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
@@ -25,7 +25,6 @@ import {
   buildDecumulationDefaults,
   prepareProjectionRun,
   resolveProjectionOverrides,
-  setupNotes,
 } from "@/server/services/projection/projection-run";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import {
@@ -37,9 +36,7 @@ import {
   buildStrategyParams,
   resolveSsStartAgeBaseline,
 } from "@/lib/pure/retirement/projection-settings";
-import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import {
-  hashEngineInput,
   readProjectionCache,
   writeProjectionCache,
 } from "@/server/services/projection/projection-cache";
@@ -59,57 +56,28 @@ export async function computeStrategyComparison(
   ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
   input: (StrategyScope & { forceRefresh?: boolean }) | undefined,
 ) {
-  // The household's saved "Changes by year" apply to every strategy
-  // (D6) — a comparison without them describes a different plan.
-  const settingNotes: string[] = [];
-  const saved = await resolveProjectionOverrides(ctx, {}, settingNotes);
-  const { data, payload } = await prepareProjectionRun(ctx, {
-    selection: input?.selection,
-    snapshotId: input?.snapshotId,
-  });
-  if (!payload) return { strategies: [], activeStrategy: null };
-  const run = { data, simpleTaxMode: payload.simpleTaxMode };
-  if (payload.notConfigured)
-    return {
-      strategies: [],
-      activeStrategy: null,
-      notConfigured: payload.notConfigured,
-    };
-  const { growthModel } = payload;
-  const simulation = simulationInputsOf(growthModel);
-  const { mcGlidePath, preset, notConfigured } = simulation;
-  const { settings, distributionTaxRates, baseEngineInput } = payload;
-  const mcBaseEngineInput = await simulationEngineInput(
-    ctx.db,
+  const plan = await strategyComparisonPlan(ctx, input);
+  if (!plan.ready)
+    return plan.notConfigured
+      ? {
+          strategies: [],
+          activeStrategy: null,
+          notConfigured: plan.notConfigured,
+        }
+      : { strategies: [], activeStrategy: null };
+  const {
+    inputHash,
+    uncached,
+    activeStrategy,
+    userStrategyParams,
+    baseDecumulationDefaults,
     baseEngineInput,
-    mcGlidePath,
-  );
-  // No runnable Simulation: strategies show without Success or Stability.
-  const hasMcData = notConfigured === null;
-
-  const userStrategyParams = buildStrategyParams(settings);
-  const activeStrategy = readStoredStrategy(settings.withdrawalStrategy);
-
-  // Each candidate overrides only withdrawalStrategy/strategyParams, so the household's saved
-  // RMD/QCD/routing/order/splits settings apply to all of them.
-  const baseDecumulationDefaults = buildDecumulationDefaults(
-    { ...settings, fiRate: payload.fiRate },
-    { withdrawalTaxPreference: {} },
-    distributionTaxRates,
-    settingNotes,
-  );
-  const compared = comparisonRunOn(run, {
-    ...mcBaseEngineInput,
-    decumulationDefaults: baseDecumulationDefaults,
-    ...saved,
-  });
-  // Outside the cache: its key can't see a dropped name or the pick run, and a row can predate planStart.
-  const uncached = {
-    presetLabel: preset.label,
-    presetKey: preset.key,
-    notes: setupNotes([baseEngineInput], settingNotes),
-    planStart: planStartOf(baseEngineInput.asOfDate),
-  };
+    simulationBaseInput,
+    saved,
+    hasSimulation,
+    run,
+    growthModel,
+  } = plan;
 
   // Every strategy's run draws on `COMPARISON_SEED` (common random numbers), so no seed is stored.
   type StrategyComparisonResult = {
@@ -118,24 +86,8 @@ export async function computeStrategyComparison(
     strategies: Awaited<ReturnType<typeof buildStrategyResults>>;
     activeStrategy: WithdrawalStrategyType;
     retirementAge: number;
-    run: typeof compared.run;
+    run: typeof plan.compared.run;
   };
-  // The hash holds each setting a run reads, its input in the saved Tax Mode included.
-  const inputHash = hashEngineInput("strategyComparison", {
-    baseEngineInput,
-    mcBaseEngineInput,
-    simulationInput: compared.engineInput,
-    savedOverrides: saved,
-    decumulationDefaults: baseDecumulationDefaults,
-    hasMcData,
-    mcAssetClasses: simulation.mcAssetClasses,
-    mcCorrelations: simulation.mcCorrelations,
-    mcGlidePath,
-    inflationRisk: simulation.effectiveInflationRisk,
-    returnClampMin: preset.returnClampMin,
-    returnClampMax: preset.returnClampMax,
-    centreRates: simulation.centreRatesFor(mcBaseEngineInput),
-  });
   const cached = input?.forceRefresh
     ? null
     : await readProjectionCache<StrategyComparisonResult>(ctx.db, inputHash);
@@ -177,10 +129,10 @@ export async function computeStrategyComparison(
         // The comparison's own Simulation (comparisonTrials) for success rate + spending stability
         let successRate: number | null = null;
         let budgetStabilityRate: number | null = null;
-        if (hasMcData) {
+        if (hasSimulation) {
           const mcResult = await compareSimulation(
             run,
-            { ...mcBaseEngineInput, decumulationDefaults, ...saved },
+            { ...simulationBaseInput, decumulationDefaults, ...saved },
             growthModel,
             ctx.signal,
           );
@@ -240,9 +192,9 @@ export async function computeStrategyComparison(
   const result: StrategyComparisonResult = {
     strategies: await buildStrategyResults(),
     activeStrategy,
-    notConfigured,
-    retirementAge: payload.planWithdrawalsStartAge,
-    run: compared.run,
+    notConfigured: plan.notConfigured,
+    retirementAge: plan.retirementAge,
+    run: plan.compared.run,
   };
   await writeProjectionCache(ctx.db, inputHash, result, null);
   return { ...result, ...uncached };
