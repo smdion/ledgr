@@ -6,6 +6,7 @@ import {
   isRothType,
   isTaxFree,
   isTaxFreeBucket,
+  isTraditionalType,
 } from "@/lib/config/account-types";
 import {
   getTraditionalBalance,
@@ -32,9 +33,6 @@ export function itemTaxType(
 }
 
 type ColumnTreatment = "traditional" | "roth" | null; // a Roth-split column's side
-const isRothColumn = (t: ColumnTreatment) => t === "roth";
-
-const isTraditionalColumn = (t: ColumnTreatment) => t === "traditional";
 
 /** Derive category + tax treatment from a column key like '401k_trad', 'hsa', 'brokerage'. */
 export function colKeyParts(key: string): {
@@ -46,7 +44,7 @@ export function colKeyParts(key: string): {
   const treatment =
     parsed.subKey === "trad"
       ? ("traditional" as const)
-      : parsed.subKey === "roth"
+      : isRothType(parsed.subKey)
         ? ("roth" as const)
         : null;
   return { category: parsed.category, treatment };
@@ -60,8 +58,8 @@ export function colBalance(
   const { category, treatment } = colKeyParts(key);
   const balance = ba[category as AccountCategory];
   if (!balance) return 0;
-  if (isRothColumn(treatment)) return getRothBalance(balance);
-  if (isTraditionalColumn(treatment)) return getTraditionalBalance(balance);
+  if (isRothType(treatment)) return getRothBalance(balance);
+  if (isTraditionalType(treatment)) return getTraditionalBalance(balance);
   return getTotalBalance(balance);
 }
 

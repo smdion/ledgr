@@ -7,6 +7,7 @@ import type {
 } from "@/lib/config/projection-notes";
 import {
   getDisplayConfig,
+  isRothType,
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { formatPercent } from "@/lib/utils/percent";
@@ -57,10 +58,9 @@ function projectionReasonText(reason: ProjectionReason): string {
     case "account-order-missing":
       return "No account order configured — contributions cannot be routed. Configure account priority in contribution settings.";
     case "contribution-tax-type-cap": {
-      const [capped, other] =
-        reason.capped === "roth"
-          ? ["Roth", "Traditional"]
-          : ["Traditional", "Roth"];
+      const [capped, other] = isRothType(reason.capped)
+        ? ["Roth", "Traditional"]
+        : ["Traditional", "Roth"];
       return `${capped} cap (${dollars(reason.cap)}) hit — ${dollars(reason.shifted)} shifted to ${other} in ${reason.category}`;
     }
     case "contribution-capped":

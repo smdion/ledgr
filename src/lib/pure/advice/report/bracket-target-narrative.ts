@@ -7,6 +7,7 @@ import type {
 } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import { VALUE_TIE_TOLERANCE } from "@/lib/pure/retirement/after-tax-value";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
+import { isRothType } from "@/lib/config/account-types";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 
@@ -192,9 +193,8 @@ export function describeDiscretionaryCapacityMath(
   }
 
   // Numbers only, no cause: a per-category cap can cut a draw short of capacity.
-  // lint-violation-ok: `source` is a `WithdrawalSourceKind`, not an AccountCategory.
   const rothZeroUsedRaw = tierBreakdown
-    .filter((t) => t.source === "roth" && t.costRate === 0)
+    .filter((t) => isRothType(t.source) && t.costRate === 0)
     .reduce((s, t) => s + t.amount, 0);
   // Capped at rothBasisCapacity: a $0-cost Roth entry may be growth in the 0% bracket,
   // so "used" must not exceed the basis.

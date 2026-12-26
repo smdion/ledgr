@@ -11,6 +11,7 @@ import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
 import {
   getAccountTypeConfig,
   ACCOUNT_TYPE_CONFIG,
+  isRothType,
   isTaxFreeBucket,
   nonMedicalPenaltyRate,
   tradPreferenceEngineCategories,
@@ -132,9 +133,8 @@ function buildRoutingReasonClause(
   );
   // "Why isn't brokerage draining before Roth" (shared with the advisor report): household-wide,
   // on roth/brokerage rows only, once per year (`includeCapacityNote` marks the first such row).
-  // lint-violation-ok: sourceKind is WithdrawalSourceKind, not an AccountCategory.
   const capacityClause =
-    includeCapacityNote && (sourceKind === "roth" || sourceKind === "brokerage")
+    includeCapacityNote && (isRothType(sourceKind) || catCfg.isOverflowTarget)
       ? describeDiscretionaryCapacityMath(
           yearRow.rothBasisCapacity != null &&
             yearRow.brokerageZeroLtcgCapacity != null
