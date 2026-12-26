@@ -17,6 +17,7 @@ import {
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { syncRouter } from "@/server/routers/sync";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   sync: syncRouter,
@@ -384,8 +385,7 @@ describe("sync-names coverage", () => {
 
   describe("syncAllNames pull with cached categories", () => {
     it("renames drifted budget items and moves category groups from cache", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = await seedBudgetProfile(db);
 
         // Item with name drift AND category group drift
@@ -434,14 +434,11 @@ describe("sync-names coverage", () => {
         expect(result.budgetRenamed).toBe(1); // only cat-aaa has name drift
         expect(result.categoriesMoved).toBe(2); // both items have group drift
         expect(result.savingsRenamed).toBe(1); // savings goal name drifted
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("does NOT move categories when includeCategories is false", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = await seedBudgetProfile(db);
 
         const item = seedBudgetItem(db, profileId, {
@@ -468,9 +465,7 @@ describe("sync-names coverage", () => {
         expect(result.ok).toBe(true);
         expect(result.budgetRenamed).toBe(1);
         expect(result.categoriesMoved).toBe(0);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -478,8 +473,7 @@ describe("sync-names coverage", () => {
 
   describe("syncAllNames keepLedgr with drifted items", () => {
     it("updates apiCategoryName to match subcategory for budget items", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = await seedBudgetProfile(db);
 
         // Budget item where subcategory differs from the linked category name
@@ -497,14 +491,11 @@ describe("sync-names coverage", () => {
         expect(result.ok).toBe(true);
         expect(result.budgetRenamed).toBe(1);
         expect(result.categoriesMoved).toBe(0); // keepLedgr never moves categories
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("updates apiCategoryName to match goal name for savings goals", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = await seedBudgetProfile(db);
 
         // No budget drift
@@ -526,9 +517,7 @@ describe("sync-names coverage", () => {
         expect(result.ok).toBe(true);
         expect(result.budgetRenamed).toBe(0);
         expect(result.savingsRenamed).toBe(1);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -536,8 +525,7 @@ describe("sync-names coverage", () => {
 
   describe("syncAllNames pull with savings goal drift", () => {
     it("renames savings goals to match cached API name", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const goal = seedSavingsGoal(db, { name: "Old Savings Name" });
         await linkSavingsGoal(
           db,
@@ -564,14 +552,11 @@ describe("sync-names coverage", () => {
 
         expect(result.ok).toBe(true);
         expect(result.savingsRenamed).toBe(1);
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("skips savings goals with no drift", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const goal = seedSavingsGoal(db, { name: "Matching Name" });
         await linkSavingsGoal(db, goal, "ynab", "cat-goal-2", "Matching Name");
 
@@ -583,9 +568,7 @@ describe("sync-names coverage", () => {
 
         expect(result.ok).toBe(true);
         expect(result.savingsRenamed).toBe(0);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -596,8 +579,7 @@ describe("sync-names coverage", () => {
       mockGetActiveBudgetApi.mockClear();
       mockCacheGet.mockClear();
 
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = await seedBudgetProfile(db);
 
         const item = seedBudgetItem(db, profileId, {
@@ -626,14 +608,11 @@ describe("sync-names coverage", () => {
         // service is now a required input — getActiveBudgetApi is never
         // consulted for syncAllNames at all (see sync/names.ts).
         expect(mockGetActiveBudgetApi).not.toHaveBeenCalled();
-      } finally {
-        cleanup();
-      }
+      });
     });
 
     it("rejects a call with no service — required input, no silent fallback to active", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         await seedBudgetProfile(db);
         await expect(
           // @ts-expect-error intentionally omitted — service is required
@@ -641,9 +620,7 @@ describe("sync-names coverage", () => {
             direction: "pull",
           }),
         ).rejects.toThrow();
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -651,8 +628,7 @@ describe("sync-names coverage", () => {
 
   describe("syncAllNames cache miss fallback", () => {
     it("falls back to stored apiCategoryName when cache has no entry for apiCategoryId", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = await seedBudgetProfile(db);
 
         // Item is linked but cache won't have an entry for it — falls back
@@ -689,9 +665,7 @@ describe("sync-names coverage", () => {
         expect(result.budgetRenamed).toBe(1);
         // No category move because cache has no entry for "cat-missing"
         expect(result.categoriesMoved).toBe(0);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -699,8 +673,7 @@ describe("sync-names coverage", () => {
 
   describe("syncAllNames null apiCategoryName", () => {
     it("skips items where currentApiName is null (no cache + null stored name)", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = await seedBudgetProfile(db);
 
         // Item is linked (so it passes the "has a link" filter) but with a
@@ -718,9 +691,7 @@ describe("sync-names coverage", () => {
 
         expect(result.ok).toBe(true);
         expect(result.budgetRenamed).toBe(0);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -728,8 +699,7 @@ describe("sync-names coverage", () => {
 
   describe("syncAllNames savings goal null apiCategoryName", () => {
     it("skips goals where currentGoalApiName is null", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const goal = seedSavingsGoal(db, { name: "Some Goal" });
         await linkSavingsGoal(db, goal, "ynab", "cat-nullgoal", null);
 
@@ -740,9 +710,7 @@ describe("sync-names coverage", () => {
 
         expect(result.ok).toBe(true);
         expect(result.savingsRenamed).toBe(0);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -750,8 +718,7 @@ describe("sync-names coverage", () => {
 
   describe("syncAllNames pull with active service but null cache", () => {
     it("falls back to stored names when cacheGet returns null", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = await seedBudgetProfile(db);
 
         const item = seedBudgetItem(db, profileId, {
@@ -772,9 +739,7 @@ describe("sync-names coverage", () => {
         // Falls back to stored apiCategoryName "Stored Name" != "Local"
         expect(result.budgetRenamed).toBe(1);
         expect(result.categoriesMoved).toBe(0);
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -782,8 +747,7 @@ describe("sync-names coverage", () => {
 
   describe("renameBudgetItemToApi edge cases", () => {
     it("throws for non-existent budget item ID", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         await expect(
           caller.sync.renameBudgetItemToApi({
             budgetItemId: 99999,
@@ -792,9 +756,7 @@ describe("sync-names coverage", () => {
         ).rejects.toThrow(
           "This budget item isn't linked to any YNAB category.",
         );
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 
@@ -802,8 +764,7 @@ describe("sync-names coverage", () => {
 
   describe("renameSavingsGoalToApi edge cases", () => {
     it("throws for non-existent goal ID", async () => {
-      const { caller, cleanup } = await createTestCaller(adminSession);
-      try {
+      await withCaller(createTestCaller, async ({ caller }) => {
         await expect(
           caller.sync.renameSavingsGoalToApi({
             goalId: 99999,
@@ -812,9 +773,7 @@ describe("sync-names coverage", () => {
         ).rejects.toThrow(
           "This savings goal isn't linked to any YNAB category.",
         );
-      } finally {
-        cleanup();
-      }
+      });
     });
   });
 

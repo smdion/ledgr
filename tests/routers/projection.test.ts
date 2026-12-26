@@ -22,6 +22,7 @@ import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
+import { withCaller } from "../helpers/with-caller";
 import {
   loadHouseholdAssumptions,
   withAssetClassChanges,
@@ -40,8 +41,7 @@ vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 describe("projection router — updateClampBounds", () => {
   it("updates clamp bounds for the custom preset row and returns success", async () => {
-    const { caller: c, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller: c, db }) => {
       // Seed a custom mc_preset row so the update has a target
       db.insert(schema.simulationPresets)
         .values({
@@ -58,14 +58,11 @@ describe("projection router — updateClampBounds", () => {
         returnClampMax: 0.8,
       });
       expect(result.updated).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("rejects preset values other than 'custom'", async () => {
-    const { caller: c, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller: c }) => {
       await expect(
         c.projection.updateClampBounds({
           // @ts-expect-error — testing invalid input
@@ -74,9 +71,7 @@ describe("projection router — updateClampBounds", () => {
           returnClampMax: 1.0,
         }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -86,22 +81,18 @@ describe("projection router — updateClampBounds", () => {
 
 describe("projection router — updateAssetClassOverrides", () => {
   it("persists overrides to appSettings and returns count", async () => {
-    const { caller: c, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller: c }) => {
       const result = await c.projection.updateAssetClassOverrides([
         { id: 1, meanReturn: 0.08, stdDev: 0.16 },
         { id: 2, meanReturn: 0.04, stdDev: 0.05 },
       ]);
       expect(result.updated).toBe(true);
       expect(result.count).toBe(2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("null clears every change; an empty list changes nothing", async () => {
-    const { caller: c, rawDb, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller: c, rawDb }) => {
       await c.projection.updateAssetClassOverrides([
         { id: 1, meanReturn: 0.08 },
       ]);
@@ -111,14 +102,11 @@ describe("projection router — updateAssetClassOverrides", () => {
       );
       const saved = await loadHouseholdAssumptions(rawDb);
       expect(saved.savedAssetOverrides).toEqual([]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("two tabs' saves both stay, and a class keeps the figure not sent", async () => {
-    const { caller: c, rawDb, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller: c, rawDb }) => {
       await c.projection.updateAssetClassOverrides([
         { id: 1, meanReturn: 0.07, stdDev: 0.15 },
       ]);
@@ -135,9 +123,7 @@ describe("projection router — updateAssetClassOverrides", () => {
         { id: 1, compoundedReturn: 0.06, stdDev: 0.15 },
         { id: 2, stdDev: 0.2 },
       ]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a new volatility keeps the saved average return", () => {
@@ -150,17 +136,14 @@ describe("projection router — updateAssetClassOverrides", () => {
   });
 
   it("allows partial overrides (only meanReturn or only stdDev)", async () => {
-    const { caller: c, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller: c }) => {
       const result = await c.projection.updateAssetClassOverrides([
         { id: 3, meanReturn: 0.06 },
         { id: 4, stdDev: 0.12 },
       ]);
       expect(result.updated).toBe(true);
       expect(result.count).toBe(2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -170,66 +153,51 @@ describe("projection router — updateAssetClassOverrides", () => {
 
 describe("projection router — updateInflationOverrides", () => {
   it("persists inflation overrides to appSettings", async () => {
-    const { caller: c, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller: c }) => {
       const result = await c.projection.updateInflationOverrides({
         stdDev: 0.012,
       });
       expect(result.updated).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("upserts — second call replaces first without error", async () => {
-    const { caller: c, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller: c }) => {
       await c.projection.updateInflationOverrides({ stdDev: 0.01 });
       const result = await c.projection.updateInflationOverrides({
         stdDev: 0.015,
       });
       expect(result.updated).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("clears overrides when called with no fields", async () => {
-    const { caller: c, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller: c }) => {
       await c.projection.updateInflationOverrides({ stdDev: 0.01 });
       // Empty object → isEmpty = true → deletes the row
       const result = await c.projection.updateInflationOverrides({});
       expect(result.updated).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a mean is no longer an input — trials center on the plan's own rates", async () => {
-    const { caller: c, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller: c }) => {
       await expect(
         c.projection.updateInflationOverrides({
           // @ts-expect-error — the mean was removed in v0.9.5
           meanRate: 0.025,
         }),
       ).resolves.toEqual({ updated: true });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("accepts stdDev-only override", async () => {
-    const { caller: c, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller: c }) => {
       const result = await c.projection.updateInflationOverrides({
         stdDev: 0.01,
       });
       expect(result.updated).toBe(true);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -328,18 +296,14 @@ describe("projection router — computeProjection", () => {
   });
 
   it("returns null result when no retirement settings exist (empty DB)", async () => {
-    const { caller: emptyCtx, cleanup: emptyCleanup } =
-      await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller: emptyCtx }) => {
       const response = await emptyCtx.projection.computeProjection({
         accumulationOverrides: [],
         decumulationOverrides: [],
       });
       // No person → buildEnginePayload returns null → result is null
       expect(response.result).toBeNull();
-    } finally {
-      emptyCleanup();
-    }
+    });
   });
 
   it("runs the engine on the seeded household", async () => {

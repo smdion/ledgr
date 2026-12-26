@@ -26,10 +26,12 @@ import { createCallerFactory } from "@/server/trpc";
 import { appRouter } from "@/server/routers";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { versionRouter } from "@/server/routers/version";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   version: versionRouter,
 });
+const asViewer = () => createTestCaller(viewerSession);
 
 /**
  * Seed a state_versions row directly (not via version-logic which uses transactions).
@@ -456,8 +458,7 @@ describe("version router — upgrade banner with data", () => {
   });
 
   it("returns null for malformed banner data (missing path)", async () => {
-    const ctx2 = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx2) => {
       ctx2.db
         .insert(sqliteSchema.appSettings)
         .values({
@@ -467,25 +468,19 @@ describe("version router — upgrade banner with data", () => {
         .run();
       const result = await ctx2.caller.version.getUpgradeBanner();
       expect(result).toBeNull();
-    } finally {
-      ctx2.cleanup();
-    }
+    });
   });
 
   it("returns null for malformed banner data (not an object)", async () => {
-    const ctx2 = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx2) => {
       seedAppSetting(ctx2.db, "pre_upgrade_backup", "just a string");
       const result = await ctx2.caller.version.getUpgradeBanner();
       expect(result).toBeNull();
-    } finally {
-      ctx2.cleanup();
-    }
+    });
   });
 
   it("returns null when banner setting has numeric value", async () => {
-    const ctx2 = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx2) => {
       ctx2.db
         .insert(sqliteSchema.appSettings)
         .values({
@@ -495,9 +490,7 @@ describe("version router — upgrade banner with data", () => {
         .run();
       const result = await ctx2.caller.version.getUpgradeBanner();
       expect(result).toBeNull();
-    } finally {
-      ctx2.cleanup();
-    }
+    });
   });
 });
 
@@ -566,8 +559,7 @@ describe("version router — retention cleanup", () => {
 
 describe("version router — schedule edge cases", () => {
   it("setSchedule to monthly without cron keeps existing cron", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const result = await ctx.caller.version.setSchedule({
         schedule: "monthly",
       });
@@ -577,14 +569,11 @@ describe("version router — schedule edge cases", () => {
       expect(sched.schedule).toBe("monthly");
       // Default cron is returned when no custom cron was set
       expect(sched.cronExpression).toBe("0 2 * * *");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("refuses a cron line it can't read, and keeps the saved one", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       await ctx.caller.version.setSchedule({
         schedule: "custom",
         cronExpression: "0 3 * * 1",
@@ -600,9 +589,7 @@ describe("version router — schedule edge cases", () => {
       expect(sched.notes).toEqual([
         expect.stringMatching(/^Ledgr checks once an hour/),
       ]);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("reads a stored line it can't read as Daily, with a note, and says when no CRON_SECRET makes versions", async () => {
@@ -627,16 +614,13 @@ describe("version router — schedule edge cases", () => {
   });
 
   it("rejects invalid schedule enum", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       await expect(
         (ctx.caller.version.setSchedule as (...args: unknown[]) => unknown)({
           schedule: "invalid_value",
         }),
       ).rejects.toThrow();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -646,57 +630,42 @@ describe("version router — schedule edge cases", () => {
 
 describe("version router — auth", () => {
   it("viewer can read list", async () => {
-    const ctx = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (ctx) => {
       const result = await ctx.caller.version.list();
       expect(Array.isArray(result)).toBe(true);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("a viewer can't read a version's contents (getById, getPreview)", async () => {
-    const ctx = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (ctx) => {
       await expect(ctx.caller.version.getById({ id: 1 })).rejects.toThrow(
         /FORBIDDEN|permission/i,
       );
       await expect(
         ctx.caller.version.getPreview({ versionId: 1, tableName: "people" }),
       ).rejects.toThrow(/FORBIDDEN|permission/i);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("viewer can read getRetention", async () => {
-    const ctx = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (ctx) => {
       const result = await ctx.caller.version.getRetention();
       expect(result.retentionCount).toBe(30);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("viewer can read getSchedule", async () => {
-    const ctx = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (ctx) => {
       const result = await ctx.caller.version.getSchedule();
       expect(result.schedule).toBe("daily");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("viewer can read getUpgradeBanner", async () => {
-    const ctx = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (ctx) => {
       const result = await ctx.caller.version.getUpgradeBanner();
       expect(result).toBeNull();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -704,8 +673,7 @@ describe("version router — auth", () => {
 
 describe("resetAllData", () => {
   it("truncates user data but preserves local_admins, app_settings, and state_versions", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       ctx.db
         .insert(sqliteSchema.people)
         .values({ name: "Test Person", dateOfBirth: "1990-01-01" })
@@ -752,14 +720,11 @@ describe("resetAllData", () => {
         .find((s) => s.key === "onboarding_completed");
       // The local admin survives, so the first-admin gate stays closed.
       expect(onboardingSetting?.value).toBe(true);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("clears the settings that point at the wiped data, keeps the rest", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       seedAppSetting(ctx.db, "active_retirement_profile_id", "7");
       seedAppSetting(ctx.db, "milestone_first_reached", "{}");
       seedAppSetting(ctx.db, "household_timezone", "America/Chicago");
@@ -772,14 +737,11 @@ describe("resetAllData", () => {
       expect(keys).not.toContain("active_retirement_profile_id");
       expect(keys).not.toContain("milestone_first_reached");
       expect(keys).toContain("household_timezone");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("puts the shipped presets back and drops the saved asset-class changes that pointed at the old classes", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const [cls] = ctx.db.select().from(sqliteSchema.assetClassParams).all();
       seedAppSetting(ctx.db, "mc_asset_class_overrides", [
         { id: cls!.id, meanReturn: 0.2 },
@@ -801,31 +763,23 @@ describe("resetAllData", () => {
         .all()
         .map((p) => p.label);
       expect(labels.sort()).toEqual(["Aggressive", "Conservative", "Default"]);
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("rejects a non-admin caller", async () => {
-    const ctx = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (ctx) => {
       await expect(
         ctx.caller.version.resetAllData({ confirmation: "delete" }),
       ).rejects.toThrow();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("rejects the wrong confirmation string", async () => {
-    const ctx = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       await expect(
         ctx.caller.version.resetAllData({ confirmation: "yes" as "delete" }),
       ).rejects.toThrow();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -883,13 +837,10 @@ describe("version router — restore data-loss warning", () => {
   });
 
   it("is restricted to callers who can restore", async () => {
-    const viewer = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (viewer) => {
       await expect(
         viewer.caller.version.listRestoreDataLoss({ id: oldVersionId }),
       ).rejects.toThrow();
-    } finally {
-      viewer.cleanup();
-    }
+    });
   });
 });
