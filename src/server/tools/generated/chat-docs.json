@@ -406,10 +406,10 @@
       {
         "id": "PAY-13",
         "section": "Paycheck",
-        "computes": "Take-home per check",
-        "authority": "Arithmetic on PAY-01 to PAY-12",
+        "computes": "Take-home per check: gross less each line shown, every line to the cent; each year-schedule row reads the same function",
+        "authority": "Arithmetic on PAY-01 to PAY-12, footed like a pay stub",
         "status": "Arithmetic",
-        "tests": "5 test cases worked out by hand pass. 1 more is known to fail today.",
+        "tests": "6 test cases worked out by hand pass.",
         "gaps": "none known"
       },
       {
@@ -3479,7 +3479,7 @@
       "text": [
         "- 162 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 99 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 543 pass and 11 are known to fail today."
+        "- 99 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 544 pass and 10 are known to fail today."
       ]
     },
     {
