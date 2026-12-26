@@ -453,7 +453,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     ]);
   });
 
-  it("draws brokerage instead of Roth once real ordinary income is high enough that Roth's REAL bracket rate exceeds LTCG (advisor review, 2026-08-29)", () => {
+  it("draws brokerage instead of Roth once real ordinary income is high enough that Roth's REAL bracket rate exceeds LTCG", () => {
     // Roth growth is priced at the ordinary rate of the household's income,
     // not `rothBracketTarget`. Here that is TEST_BRACKETS' 35% bracket,
     // dearer than 20% LTCG, so brokerage is drawn.
@@ -480,7 +480,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     expect(rothSlot?.rothWithdrawal ?? 0).toBe(0);
   });
 
-  it("without filingStatus, degenerates to the pre-v0.7.9 fixed Roth-then-brokerage order (no regression for callers that don't pass it)", () => {
+  it("without filingStatus, keeps the fixed Roth-then-brokerage order", () => {
     const config = makeDecumulationConfig();
     const balances = makeAccountBalances({
       preTax: 10000,

@@ -138,7 +138,7 @@ describe("buildEnginePayload — single-person household", () => {
   });
 });
 
-describe("buildEnginePayload — two-person household (H10/T24 wiring)", () => {
+describe("buildEnginePayload — two-person household wiring", () => {
   let db: BetterSQLite3Database<typeof sqliteSchema>;
   let appDb: Db;
   let cleanup: () => void;

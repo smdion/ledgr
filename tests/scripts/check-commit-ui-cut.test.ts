@@ -14,7 +14,7 @@ import {
 } from "../../scripts/check-commit";
 import { initGitRepo } from "../helpers/git-repo";
 
-describe("notAMove: a UI cut (owner v0.10.4 Q3)", () => {
+describe("notAMove: a UI cut", () => {
   let dir: string;
   let cases = 0;
   const git = (...args: string[]) =>
@@ -245,7 +245,7 @@ describe("notAMove: a UI cut (owner v0.10.4 Q3)", () => {
       ).toMatch(REFUSED);
     });
 
-    it("passes a moved comment reworded within three lines, and fails one past them (Q3)", () => {
+    it("passes a moved comment reworded within three lines, and fails one past them", () => {
       const said = (comment: string[]) => [...comment, ...tipBody];
       const from = {
         [ROW]: row({ tip: iife(said(["// Who is in the row."])) }),

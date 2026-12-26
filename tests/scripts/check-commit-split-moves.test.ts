@@ -176,7 +176,7 @@ describe("notAMove: a split moves code between files", () => {
     expect(notAMove(numstat, split(oldSide, newSide))).toBeUndefined();
   });
 
-  describe("a moved statement that gains export and is re-wrapped (owner v0.10.3 Q23)", () => {
+  describe("a moved statement that gains export and is re-wrapped", () => {
     // 80 characters as it was; 87 once exported, so prettier wraps it.
     const journey = [
       "function journey(input: MilestoneInput, now: MilestoneYear): MilestoneResult[] {",

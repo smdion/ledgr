@@ -116,7 +116,7 @@ describe("routeForMode (Tier B eligibility gate)", () => {
     expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(20000);
   });
 
-  it("v0.7.8 penalty-hard-exclusion: leaves the need unfunded (penaltyAvoidedShortfall) instead of falling through to the locked 401k — hard exclusion, not the old soft model", () => {
+  it("penalty hard exclusion: leaves the need unfunded (penaltyAvoidedShortfall) instead of falling through to the locked 401k", () => {
     // This reverses Group 0 § Q0's soft-lock fallback (explicit user
     // direction: "do not take money if it includes a penalty"). It
     // replaces the old "falls through to the locked 401k... soft model"
@@ -148,7 +148,7 @@ describe("routeForMode (Tier B eligibility gate)", () => {
     expect(result.penaltyAvoidedShortfall).toBeCloseTo(30000, -1);
   });
 
-  it("avoidPenalizedWithdrawals: false routes against full balances, ignoring the exposure partition entirely (pre-v0.7.8-penalty-pass routing)", () => {
+  it("avoidPenalizedWithdrawals: false routes against full balances, ignoring the exposure partition entirely", () => {
     // avoidPenalizedWithdrawals is the only lever deciding whether
     // penalty-exposed money is reachable at all under the hard-exclusion
     // rule. (The `preferPenaltyFreeSources` flag once proposed alongside
@@ -340,7 +340,7 @@ describe("routeForMode (Tier B eligibility gate)", () => {
 // routeForMode — nonRetirement exclusion
 // ---------------------------------------------------------------------------
 
-describe("routeForMode (nonRetirement exclusion, R49)", () => {
+describe("routeForMode (nonRetirement exclusion)", () => {
   function zeroByCat() {
     return Object.fromEntries(getAllCategories().map((c) => [c, 0])) as Record<
       AccountCategory,
