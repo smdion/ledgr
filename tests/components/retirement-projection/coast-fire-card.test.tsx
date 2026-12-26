@@ -16,7 +16,7 @@ const READING = "projection.readings.getCoastFire";
 
 beforeEach(() => resetTrpcMock());
 
-// KpiCard always renders a HelpTip for its tooltip prop, which needs a Radix
+// FigureTile renders a HelpTip for its help prop, which needs a Radix
 // TooltipProvider ancestor CoastFireCard doesn't supply on its own. Stub it out.
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
@@ -168,7 +168,7 @@ describe("CoastFireCard", () => {
     });
     render(<CoastFireCard input={baseInput} />);
     expect(screen.getByText("2028 (Alex 48, Sam 45)").className).toContain(
-      "text-yellow-500",
+      "text-amber-800",
     );
     expect(
       screen.getByText(/Stopping today: ~\$12,000\S* short before 59½/),

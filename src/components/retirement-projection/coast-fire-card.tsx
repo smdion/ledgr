@@ -1,6 +1,7 @@
 "use client";
 
 /** Coast FIRE hero KPI card: words the shared reading, which a finished run refreshes. */
+import type { ReactNode } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
@@ -12,9 +13,9 @@ import {
   COAST_FIRE_UNREACHABLE_WHY,
 } from "@/lib/config/display-labels/coast-fire-run";
 import { useSimulationRunSettings } from "@/lib/hooks/use-simulation-run-settings";
+import { FigureTile, type FigureTone } from "@/components/ui/figure-tile";
 import { CoastFireRunLine } from "./coast-fire-run-line";
 import { SimulatedDetail } from "./coast-fire-detail";
-import { KpiCard } from "./kpi-card";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 
 type CoastFireReading = RouterOutputs["projection"]["readings"]["getCoastFire"];
@@ -39,12 +40,14 @@ export function CoastFireCard({
   const ran = simulated && !("absent" in simulated) ? simulated : null;
   const stopTodayGap = reading?.stopTodayGap;
   const { numTrials } = useSimulationRunSettings();
+  const shown = reading ? headline(reading) : NO_ANSWER;
 
   return (
-    <KpiCard
-      label="Coast FIRE"
+    <FigureTile
+      boxed
+      name="Coast FIRE"
       reading="coastFire"
-      tooltip={[
+      help={[
         "The earliest age at which you can stop contributing and still fund every retirement year of the projection.",
         "One year for the whole household: everyone stops contributing that year. Per-person stop years aren't modelled yet.",
         "Success criterion: every retirement year is funded from retirement money (it doesn't run out or fall short) AND the first year's spending covers your Retirement budget.",
@@ -55,88 +58,80 @@ export function CoastFireCard({
             ]
           : []),
       ]}
+      tone={shown.tone}
+      note={shown.note}
+      footer={
+        <>
+          {coastFireSimulationLoading && !ran && (
+            <div className="text-caption text-muted animate-pulse">
+              Running simulations...
+            </div>
+          )}
+          {simulated &&
+          "absent" in simulated &&
+          simulated.absent === "notConfigured" ? (
+            <div className="text-caption text-muted leading-tight">
+              Simulated: {SIMULATION_NOT_CONFIGURED_MESSAGE[simulated.why]}
+            </div>
+          ) : (
+            !ran &&
+            !coastFireSimulationLoading &&
+            onRunSimulation && <CoastFireRunLine onRun={onRunSimulation} />
+          )}
+          {ran && reading && (
+            <SimulatedDetail simulated={ran} answer={reading.simulatedAnswer} />
+          )}
+        </>
+      }
     >
-      {reading ? (
-        <Headline reading={reading} />
-      ) : (
-        <div className="text-faint text-xl font-bold tabular-nums">—</div>
-      )}
-      <div className="mt-auto pt-2">
-        {coastFireSimulationLoading && !ran && (
-          <div className="text-caption text-muted animate-pulse">
-            Running simulations...
-          </div>
-        )}
-        {simulated &&
-        "absent" in simulated &&
-        simulated.absent === "notConfigured" ? (
-          <div className="text-caption text-faint leading-tight">
-            Simulated: {SIMULATION_NOT_CONFIGURED_MESSAGE[simulated.why]}
-          </div>
-        ) : (
-          !ran &&
-          !coastFireSimulationLoading &&
-          onRunSimulation && <CoastFireRunLine onRun={onRunSimulation} />
-        )}
-        {ran && reading && (
-          <SimulatedDetail simulated={ran} answer={reading.simulatedAnswer} />
-        )}
-      </div>
-    </KpiCard>
+      {shown.value}
+    </FigureTile>
   );
 }
 
-/** The headline worded: one big line, then the first-year lines or a short reason. Before the
+type Headline = { value: ReactNode; tone: FigureTone; note?: ReactNode };
+const NO_ANSWER: Headline = { value: "—", tone: "faint" };
+
+/** The headline worded: one big value, then the first-year lines or a short reason. Before the
  *  run, the fixed-return plan's answer is marked as its own, in a neutral color. */
-function Headline({ reading }: { reading: CoastFireReading }) {
-  const { verdict: headline, when } = reading;
+function headline(reading: CoastFireReading): Headline {
+  const { verdict, when } = reading;
   const whenLabel = when && when !== "today" ? when.label : "—";
-  switch (headline.kind) {
+  switch (verdict.kind) {
     case "none":
-      return <div className="text-faint text-xl font-bold tabular-nums">—</div>;
+      return NO_ANSWER;
     case "notReachable":
-      return (
-        <NotReachable
-          why={headline.why && COAST_FIRE_UNREACHABLE_WHY[headline.why]}
-        />
-      );
+      return {
+        value: COAST_FIRE_NOT_REACHABLE,
+        tone: "red",
+        note: verdict.why && COAST_FIRE_UNREACHABLE_WHY[verdict.why],
+      };
     case "baseline":
-      return (
-        <>
-          <div className="text-secondary text-xl font-bold tabular-nums">
-            {coastFireBaselineOnly(when, headline.answer)}
-          </div>
-          <FirstYearLines sustainable={headline.sustainable} />
-        </>
-      );
+      return {
+        value: coastFireBaselineOnly(when, verdict.answer),
+        tone: "secondary",
+        note: <FirstYearLines sustainable={verdict.sustainable} />,
+      };
     case "already":
     case "retiredPlanHolds":
     case "age":
-      return (
-        <>
-          <div
-            className={`text-xl font-bold tabular-nums ${headline.kind === "age" ? "text-primary" : "text-green-500"}`}
-          >
-            {headline.kind === "age"
-              ? whenLabel
-              : COAST_FIRE_RUN_LABELS.passing[headline.kind]}
-          </div>
-          <FirstYearLines sustainable={headline.sustainable} />
-        </>
-      );
+      return {
+        value:
+          verdict.kind === "age"
+            ? whenLabel
+            : COAST_FIRE_RUN_LABELS.passing[verdict.kind],
+        tone: verdict.kind === "age" ? "primary" : "green",
+        note: <FirstYearLines sustainable={verdict.sustainable} />,
+      };
     case "stopTodayFails":
-      return (
-        <>
-          <div className="text-xl font-bold text-yellow-500 tabular-nums">
-            {whenLabel}
-          </div>
-          <div className="text-caption text-faint mt-1 leading-tight">
-            {headline.shortfallToday === null
-              ? COAST_FIRE_RUN_LABELS.stopTodayOnVariance
-              : `Stopping today: ~${formatCurrency(headline.shortfallToday)} short before 59½ (locked, not broke)`}
-          </div>
-        </>
-      );
+      return {
+        value: whenLabel,
+        tone: "amber",
+        note:
+          verdict.shortfallToday === null
+            ? COAST_FIRE_RUN_LABELS.stopTodayOnVariance
+            : `Stopping today: ~${formatCurrency(verdict.shortfallToday)} short before 59½ (locked, not broke)`,
+      };
   }
 }
 
@@ -149,26 +144,12 @@ function FirstYearLines({
   if (!sustainable) return null;
   return (
     <>
-      <div className="text-caption text-faint mt-1 leading-tight">
+      <div>
         {COAST_FIRE_RUN_LABELS.firstYear.draw(sustainable.withdrawalToday)}
       </div>
-      <div className="text-caption text-faint leading-tight">
+      <div>
         {COAST_FIRE_RUN_LABELS.firstYear.spending(sustainable.expensesToday)}
       </div>
-    </>
-  );
-}
-
-/** "Not reachable", with why under it when there is a why. */
-function NotReachable({ why }: { why: string | null }) {
-  return (
-    <>
-      <div className="text-xl font-bold text-red-500 tabular-nums">
-        {COAST_FIRE_NOT_REACHABLE}
-      </div>
-      {why && (
-        <div className="text-caption text-faint mt-1 leading-tight">{why}</div>
-      )}
     </>
   );
 }
