@@ -44,7 +44,6 @@ const WithdrawalComparisonCard = dynamic(
 );
 import { CardBoundary } from "@/components/dashboard/utils";
 import { PlanHealthCard } from "@/components/retirement/plan-health";
-import { runningStrategyKey } from "@/lib/config/stored-withdrawal-strategy";
 import { PlanExclusions } from "@/components/retirement/plan-exclusions";
 import { ProfileGrowthChips } from "@/components/growth/profile-growth-chips";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
@@ -279,13 +278,8 @@ export function RetirementContent() {
       {pageTab === "planHealth" ? (
         /* Projection Health tab: callouts on the plan's state and assumptions. */
         <PlanHealthCard
-          runningStrategy={runningStrategyKey(settings.withdrawalStrategy)}
-          planHealth={data.planHealth}
+          callouts={data.planHealth.callouts}
           returnRates={data.returnRateSummary.schedule}
-          inflationRate={parseFloat(settings.annualInflation)}
-          retirementHorizonYears={settings.endAge - settings.retirementAge}
-          hasBudgetLink={!!data.accumulationBudgetProfileId}
-          hasSocialSecurity={Number(settings.socialSecurityMonthly) > 0}
           projectionInput={debouncedEngineInput}
         />
       ) : pageTab === "comparison" ? (

@@ -1,29 +1,20 @@
 "use client";
 
 /**
- * PlanHealthCard: 0-N callouts from the plan-health helpers (account order, strategy, glide path)
- * and the rosy-assumption detector. A callout renders only when its inputs are present; the
- * stress test always shows, and runs on the page's profiles and snapshot.
+ * PlanHealthCard: the server's Projection Health callouts (contribution order, glide path,
+ * assumptions, a common starting point), then the stress test, which always shows and runs on
+ * the page's profiles and snapshot.
  */
 
 import { Card } from "@/components/ui/card";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { trpc } from "@/lib/trpc";
-import { validateContributionOrder } from "@/lib/pure/contributions/contribution-order";
-import { checkGlidePath } from "@/lib/pure/simulation/glide-path";
 import {
-  detectRosyAssumptions,
   getStressTestScenarios,
   returnTableRange,
   shiftedRange,
-  type RosyAssumptionFlag,
 } from "@/lib/pure/simulation/stress-test";
-import type { GrowingPay } from "@/lib/pure/retirement/growing-pay";
-import type { GrowthAboveShipped } from "@/lib/pure/simulation/return-rate-breakpoints";
-import {
-  recommendWithdrawalStrategy,
-  type WithdrawalStrategyRecommendation,
-} from "@/lib/pure/retirement/withdrawal-strategy-recommendation";
+import type { PlanHealthCallout } from "@/lib/pure/retirement/plan-health-callouts";
 import {
   formatPercent,
   formatCurrency,
@@ -35,34 +26,18 @@ import {
   FIRST_YEAR_RATE_TIP,
 } from "@/lib/config/display-labels/withdrawal";
 import {
+  PLAN_HEALTH_HEADINGS,
   STRESS_PLAN_ROW_LABEL,
   STRESS_TEST_NOTE,
 } from "@/lib/config/display-labels/retirement-projection";
 import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
 import type { ProjectionRequest } from "@/lib/pure/household/profile-selection.schema";
-import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 
 interface PlanHealthCardProps {
-  /** The server's plan-health facts: the accumulation order, today's age and stock share (the
-   *  glide-path check), the fixed growth rate's first age above the shipped rate, and each raise
-   *  on pay the projection grows. */
-  planHealth?: {
-    accumulationOrder: readonly string[];
-    currentAge: number;
-    currentStockAllocationPercent: number | null;
-    growthAboveShipped: GrowthAboveShipped | null;
-    growingPay: readonly GrowingPay[];
-  };
+  /** The projection response's callouts, in the card's order. */
+  callouts?: readonly PlanHealthCallout[];
   /** The growth rates the projection runs, by age (the stress rows' range). */
   returnRates?: readonly { age: number; rate: number }[];
-  inflationRate?: number;
-  /** Retirement horizon for strategy recommendation. */
-  retirementHorizonYears?: number;
-  hasBudgetLink?: boolean;
-  /** True when the household has a non-zero Social Security benefit configured. */
-  hasSocialSecurity?: boolean;
-  /** The strategy the active profile runs; a starting point naming it is left out. */
-  runningStrategy?: WithdrawalStrategyType;
   /** The profiles and snapshot the page shows; the stress test runs on them. */
   projectionInput: ProjectionRequest;
 }
@@ -89,76 +64,20 @@ function CalloutLine({
 }
 
 export function PlanHealthCard(props: PlanHealthCardProps) {
-  const callouts: React.ReactNode[] = [];
-  const health = props.planHealth;
-
-  // Contribution order
-  if (health && health.accumulationOrder.length > 0) {
-    const orderWarnings = validateContributionOrder(health.accumulationOrder);
-    for (const w of orderWarnings) {
-      callouts.push(
-        <CalloutLine
-          key={`m1-${w.position}-${w.severity}`}
-          severity={w.severity}
-        >
-          <strong>Contribution order:</strong> {w.message}
-        </CalloutLine>,
-      );
-    }
-  }
-
-  // Glide path
-  if (health && health.currentStockAllocationPercent !== null) {
-    const glide = checkGlidePath(
-      health.currentAge,
-      health.currentStockAllocationPercent,
-    );
-    if (glide) {
-      callouts.push(
-        <CalloutLine key="m6-glide" severity={glide.severity}>
-          <strong>Glide path:</strong> {glide.message}
-        </CalloutLine>,
-      );
-    }
-  }
-
-  // Rosy assumptions (a nudge — full stress-test view is the side panel)
-  const rosy: RosyAssumptionFlag[] = detectRosyAssumptions(
-    health?.growthAboveShipped ?? null,
-    props.inflationRate ?? null,
-    health?.growingPay ?? [],
-  );
-  for (const f of rosy) {
-    callouts.push(
-      <CalloutLine key={`m2-${f.field}`} severity="warn">
-        <strong>Assumptions:</strong> {f.message}
-      </CalloutLine>,
-    );
-  }
-
-  // A common starting point for the withdrawal strategy, unless it already runs
-  const strategyRec: WithdrawalStrategyRecommendation | null =
-    typeof props.retirementHorizonYears === "number"
-      ? recommendWithdrawalStrategy({
-          retirementHorizonYears: props.retirementHorizonYears,
-          hasBudgetLink: props.hasBudgetLink ?? false,
-          hasSocialSecurity: props.hasSocialSecurity ?? false,
-          mostlyTaxAdvantaged: false,
-        })
-      : null;
-  if (strategyRec && strategyRec.strategy !== props.runningStrategy) {
-    callouts.push(
-      <CalloutLine key="m4-strategy" severity="info">
-        <strong>A common starting point:</strong> {strategyRec.label}.{" "}
-        {maskAmountsInText(strategyRec.rationale)}
-      </CalloutLine>,
-    );
-  }
-
+  const callouts = props.callouts ?? [];
   // The stress test always shows, callouts or not.
   return (
     <Card title="Projection Health">
-      {callouts.length > 0 && <div className="space-y-2">{callouts}</div>}
+      {callouts.length > 0 && (
+        <div className="space-y-2" data-reading="projectionHealth">
+          {callouts.map((c) => (
+            <CalloutLine key={c.key} severity={c.severity}>
+              <strong>{PLAN_HEALTH_HEADINGS[c.kind]}:</strong>{" "}
+              {maskAmountsInText(c.message)}
+            </CalloutLine>
+          ))}
+        </div>
+      )}
       <StressTestPanel
         input={props.projectionInput}
         userReturn={props.returnRates && returnTableRange(props.returnRates)}
