@@ -229,7 +229,7 @@ export function BudgetContent() {
   const activeProfile = allProfiles?.find((p) => p.isActive) ?? null;
   const isViewingNonActive =
     displayProfileId != null && displayProfileId !== activeProfileId;
-
+  const pick = canEdit && !isViewingNonActive ? setActiveColumn : undefined;
   const rowHandlers = {
     getDraft,
     setDraft,
@@ -352,7 +352,7 @@ export function BudgetContent() {
               showModeManager={showModeManager}
               isWeighted={isWeighted}
               allColumnResults={allColumnResults as ColumnResult[] | null}
-              setActiveColumn={setActiveColumn}
+              setActiveColumn={pick}
               payrollBreakdowns={payrollBreakdowns}
               columnMonths={columnMonths}
               sinkingFunds={sinkingFunds}

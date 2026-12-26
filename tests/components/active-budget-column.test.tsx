@@ -33,8 +33,15 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/hooks/use-toast", () => ({ toast: { error: vi.fn() } }));
 // The budget's table, stood in by the one control under test.
 vi.mock("@/app/(dashboard)/budget/budget-detail-panel", () => ({
-  BudgetDetailPanel: (p: { setActiveColumn: (column: number) => void }) => (
-    <button onClick={() => p.setActiveColumn(1)}>Usual</button>
+  BudgetDetailPanel: (p: { setActiveColumn?: (column: number) => void }) =>
+    p.setActiveColumn && (
+      <button onClick={() => p.setActiveColumn?.(1)}>Usual</button>
+    ),
+}));
+// The profile list, stood in by a switch to the second profile.
+vi.mock("@/components/budget/budget-profile-list", () => ({
+  BudgetProfileList: (p: { onSelectProfile: (id: number) => void }) => (
+    <button onClick={() => p.onSelectProfile(2)}>View Other</button>
   ),
 }));
 
@@ -112,6 +119,38 @@ describe("picking a budget column", () => {
         "settings.appSettings.list.invalidate",
       ].map((path) => utilsCalls(path).length),
     ).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+
+  it("is offered only while viewing the active profile", async () => {
+    seedBudget([4000, 5500], 0);
+    setQuery("budget.listProfileChoices", [
+      {
+        id: 1,
+        name: "Plan",
+        isActive: true,
+        columnLabels: ["A", "B"],
+        columnMonths: null,
+      },
+      {
+        id: 2,
+        name: "Other",
+        isActive: false,
+        columnLabels: ["A", "B"],
+        columnMonths: null,
+      },
+    ]);
+    render(
+      <TooltipProvider>
+        <BudgetContent />
+      </TooltipProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Usual" })).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "View Other" }));
+    });
+
+    expect(screen.queryByRole("button", { name: "Usual" })).toBeNull();
   });
 
   it("refreshes nothing when the save fails", async () => {
