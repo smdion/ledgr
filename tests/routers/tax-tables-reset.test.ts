@@ -7,7 +7,8 @@
  */
 import "./setup-mocks";
 import { describe, expect, it, vi } from "vitest";
-import { adminSession, createTestCallerFor } from "./setup";
+import { createTestCallerFor } from "./setup";
+import { withCaller } from "../helpers/with-caller";
 import { settingsRouter } from "@/server/routers/settings";
 
 const createTestCaller = createTestCallerFor({
@@ -24,18 +25,9 @@ type FplAmounts = Parameters<
   Caller["settings"]["fplByHousehold"]["update"]
 >[0]["amounts"];
 
-async function withCaller(run: (caller: Caller) => Promise<void>) {
-  const { caller, cleanup } = await createTestCaller(adminSession);
-  try {
-    await run(caller);
-  } finally {
-    cleanup();
-  }
-}
-
 describe("Reset to default puts each table's shipped figures back", () => {
   it("settings.taxBrackets", () =>
-    withCaller(async (caller) => {
+    withCaller(createTestCaller, async ({ caller }) => {
       const find = async () =>
         (await caller.settings.taxBrackets.list()).find(
           (r) =>
@@ -59,7 +51,7 @@ describe("Reset to default puts each table's shipped figures back", () => {
     }));
 
   it("settings.ltcgBrackets", () =>
-    withCaller(async (caller) => {
+    withCaller(createTestCaller, async ({ caller }) => {
       const find = async () =>
         (await caller.settings.ltcgBrackets.list()).find(
           (r) => r.taxYear === 2026 && r.filingStatus === "Single",
@@ -81,7 +73,7 @@ describe("Reset to default puts each table's shipped figures back", () => {
     }));
 
   it("settings.irmaaBrackets", () =>
-    withCaller(async (caller) => {
+    withCaller(createTestCaller, async ({ caller }) => {
       const find = async () =>
         (await caller.settings.irmaaBrackets.list()).find(
           (r) => r.taxYear === 2026 && r.filingStatus === "Single",
@@ -103,7 +95,7 @@ describe("Reset to default puts each table's shipped figures back", () => {
     }));
 
   it("settings.fplByHousehold", () =>
-    withCaller(async (caller) => {
+    withCaller(createTestCaller, async ({ caller }) => {
       const find = async () =>
         (await caller.settings.fplByHousehold.list()).find(
           (r) => r.taxYear === 2026,
