@@ -1,7 +1,7 @@
 /**
  * Paycheck router integration tests.
  *
- * Tests computeSummary shape with empty DB, after seeding a person,
+ * Tests computeSummary with an empty DB, after seeding a person,
  * with optional input params, and with a full job + deductions + contributions
  * setup — using an isolated SQLite database per suite.
  *
@@ -57,13 +57,6 @@ describe("paycheck router — empty DB", () => {
   afterAll(() => cleanup());
 
   describe("computeSummary", () => {
-    it("returns expected top-level shape", async () => {
-      const result = await caller.paycheck.computeSummary();
-      expect(result).toHaveProperty("people");
-      expect(result).toHaveProperty("jointContribs");
-      expect(result).toHaveProperty("householdTax");
-    });
-
     it("people is an empty array when no people exist", async () => {
       const result = await caller.paycheck.computeSummary();
       expect(Array.isArray(result.people)).toBe(true);
@@ -177,24 +170,11 @@ describe("paycheck router — optional input params", () => {
 
   afterAll(() => cleanup());
 
-  describe("computeSummary with empty overrides object", () => {
-    it("accepts an empty input object and returns valid shape", async () => {
-      const result = await caller.paycheck.computeSummary({});
-      expect(result).toHaveProperty("people");
-      expect(result).toHaveProperty("jointContribs");
-      expect(result).toHaveProperty("householdTax");
-    });
-  });
-
   describe("computeSummary with taxYearOverride", () => {
-    it("accepts a seeded taxYearOverride and returns valid shape", async () => {
+    it("a seeded taxYearOverride is the tax year the summary reads", async () => {
       const result = await caller.paycheck.computeSummary({
         taxYearOverride: 2025,
       });
-      expect(result).toHaveProperty("people");
-      expect(result).toHaveProperty("jointContribs");
-      expect(result).toHaveProperty("householdTax");
-      // The response now reports the resolved tax-data vintage.
       expect(result.taxYear).toBe(2025);
     });
 

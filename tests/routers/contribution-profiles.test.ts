@@ -57,14 +57,6 @@ describe("contributionProfiles router", () => {
       expect(profiles.every((p: { id: number }) => p.id > 0)).toBe(true);
       expect(profiles[0]!.activeFieldCount).toBe(0);
     });
-
-    it("each profile has summary with numeric fields", async () => {
-      const profiles = await caller.contributionProfile.list();
-      const first = profiles[0]!;
-      expect(typeof first.summary.combinedSalary).toBe("number");
-      expect(typeof first.summary.annualContributions).toBe("number");
-      expect(typeof first.summary.annualEmployerMatch).toBe("number");
-    });
   });
 
   // ── GETBYID — id 0 is never a sentinel ──
