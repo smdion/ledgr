@@ -44,7 +44,7 @@ export function colKeyParts(key: string): {
   const treatment =
     parsed.subKey === "trad"
       ? ("traditional" as const)
-      : parsed.subKey === "roth"
+      : isRothType(parsed.subKey)
         ? ("roth" as const)
         : null;
   return { category: parsed.category, treatment };
