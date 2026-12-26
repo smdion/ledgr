@@ -826,21 +826,13 @@ function findMissingDemoOnlyGuardViolations(): Violation[] {
 // several lines) matching the three keys within one balanced-ish brace
 // span. Narrower than a full parser, which is fine: false negatives (a
 // literal spread oddly enough to dodge the regex) are acceptable for a
-// lint sweep; false positives are not, hence the curated exempt set below.
+// lint sweep; false positives are not. A file it flags wrongly goes in the
+// exempt set below.
 const FILING_STATUS_OBJECT_LITERAL_PATTERN =
   /\{[^{}]*\bMFJ\s*:\s*[\d[{][^{}]*\bSingle\s*:[^{}]*\bHOH\s*:[^{}]*\}/s;
-const FILING_STATUS_LITERAL_EXEMPT = new Set([
-  // Type/union declarations and Zod enums name the three statuses as
-  // STRING VALUES ("MFJ" | "Single" | ...), not as object keys (MFJ: …) —
-  // the pattern only matches the latter, but these files are exempted
-  // defensively since they're the canonical definition site for the
-  // enum itself, not a figure.
-  "src/lib/config/enum-values.ts",
-  "src/lib/pure/accounts/account-balances.types.ts",
-  // Schema files reference the column's runtime type, not a literal.
-  "src/lib/db/schema-pg.ts",
-  "src/lib/db/schema-sqlite.ts",
-]);
+// Empty today. An entry whose file is gone, or that the finder doesn't flag,
+// fails (staleExemption).
+const FILING_STATUS_LITERAL_EXEMPT = new Set<string>([]);
 function findFilingStatusObjectLiteralViolations(): Violation[] {
   const violations: Violation[] = [];
   for (const file of walkTsFiles(SRC_DIR)) {
@@ -1655,21 +1647,111 @@ const POSITIVE_CONTROLS: [string, () => Violation[], Record<string, string>][] =
     ],
   ];
 
-/** Why an EXEMPT entry is stale: its file is gone, or no finder flags it
- *  with EXEMPT off. Null when the entry is still needed. */
-function staleExemption(rel: string): string | null {
+/** An exempt list, the finders it silences, and a way to run with one of
+ *  its entries off. */
+interface ExemptList {
+  name: string;
+  entries: () => string[];
+  finders: readonly (() => Violation[])[];
+  without: (rel: string, flagged: () => boolean) => boolean;
+}
+
+function setExemptList(
+  name: string,
+  list: Set<string>,
+  finders: readonly (() => Violation[])[],
+): ExemptList {
+  return {
+    name,
+    entries: () => [...list],
+    finders,
+    without: (rel, flagged) => {
+      const had = list.delete(rel);
+      try {
+        return flagged();
+      } finally {
+        if (had) list.add(rel);
+      }
+    },
+  };
+}
+
+const EXEMPT_LIST: ExemptList = {
+  name: "EXEMPT",
+  entries: () => Object.keys(EXEMPT),
+  finders: [...new Set(POSITIVE_CONTROLS.map(([, f]) => f))],
+  without: (_rel, flagged) => {
+    exemptInForce = false;
+    try {
+      return flagged();
+    } finally {
+      exemptInForce = true;
+    }
+  },
+};
+
+/** Each set-held exempt list, with a planted entry: its path, a text its
+ *  finders flag, and a text they pass. */
+const SET_EXEMPT_LISTS: {
+  list: ExemptList;
+  set: Set<string>;
+  rel: string;
+  hit: string;
+  clean: string;
+}[] = [
+  {
+    list: setExemptList("DEMO_GUARD_EXEMPT_ROUTES", DEMO_GUARD_EXEMPT_ROUTES, [
+      findMissingDemoOnlyGuardViolations,
+    ]),
+    set: DEMO_GUARD_EXEMPT_ROUTES,
+    rel: "src/app/api/thing/route.ts",
+    hit: "export async function POST() {}\n",
+    clean: "if (process.env.DEMO_ONLY) refuse();\n",
+  },
+  {
+    list: setExemptList(
+      "FILING_STATUS_LITERAL_EXEMPT",
+      FILING_STATUS_LITERAL_EXEMPT,
+      [findFilingStatusObjectLiteralViolations],
+    ),
+    set: FILING_STATUS_LITERAL_EXEMPT,
+    rel: "src/a.ts",
+    hit: "const T = { MFJ: 1, Single: 2, HOH: 3 };\n",
+    clean: "export const a = 1;\n",
+  },
+  {
+    list: setExemptList("TZ_UNSAFE_DATE_EXEMPT", TZ_UNSAFE_DATE_EXEMPT, [
+      findTzUnsafeDateViolations,
+    ]),
+    set: TZ_UNSAFE_DATE_EXEMPT,
+    rel: "src/a.ts",
+    hit: "const d = new Date().toISOString().slice(0, 10);\n",
+    clean: "export const a = 1;\n",
+  },
+  {
+    list: setExemptList(
+      "CITATION_RULE_FILE_EXEMPT",
+      CITATION_RULE_FILE_EXEMPT,
+      [findReviewCitationViolations, findBroadCitationViolations],
+    ),
+    set: CITATION_RULE_FILE_EXEMPT,
+    rel: "tests/a.test.ts",
+    hit: "// guards the empty case (H10)\nexport {};\n",
+    clean: "export const a = 1;\n",
+  },
+];
+
+const EXEMPT_LISTS = [EXEMPT_LIST, ...SET_EXEMPT_LISTS.map((s) => s.list)];
+
+/** Why an exempt entry is stale: its file is gone, or none of its list's
+ *  finders flags it with the entry off. Null when the entry is still needed. */
+function staleExemption(rel: string, list: ExemptList): string | null {
   const abs = path.join(REPO_ROOT, rel);
   if (!fs.existsSync(abs)) return "gone";
   const files = { [rel]: fs.readFileSync(abs, "utf8") };
-  const finders = [...new Set(POSITIVE_CONTROLS.map(([, f]) => f))];
-  exemptInForce = false;
-  try {
-    return finders.some((f) => scanPlanted(f, files).length > 0)
-      ? null
-      : "no finder flags it";
-  } finally {
-    exemptInForce = true;
-  }
+  const flagged = () =>
+    list.finders.some((f) => scanPlanted(f, files).length > 0);
+  return list.without(rel, flagged) ? null : "no finder flags it";
 }
 
 describe("RULES.md violations sweep — positive controls", () => {
@@ -1697,10 +1779,38 @@ describe("RULES.md violations sweep — positive controls", () => {
     },
   );
 
-  it.each(Object.keys(EXEMPT))(
-    "EXEMPT %s exists and a finder still flags it",
-    (rel) => {
-      expect(staleExemption(rel)).toBeNull();
+  it.each(
+    EXEMPT_LISTS.flatMap((list) =>
+      list.entries().map((rel) => [list.name, rel, list] as const),
+    ),
+  )("%s %s exists and a finder still flags it", (_, rel, list) => {
+    expect(staleExemption(rel, list)).toBeNull();
+  });
+
+  it.each(SET_EXEMPT_LISTS.map((row) => [row.list.name, row] as const))(
+    "a stale %s entry fails: a gone file, or one no finder flags",
+    (_, { list, set, rel, hit, clean }) => {
+      set.add(rel);
+      try {
+        const stale = (text: string | null) => {
+          const root = fs.mkdtempSync(path.join(os.tmpdir(), "lint-exempt-"));
+          try {
+            if (text !== null) {
+              const abs = path.join(root, rel);
+              fs.mkdirSync(path.dirname(abs), { recursive: true });
+              fs.writeFileSync(abs, text);
+            }
+            return withRepoRoot(root, () => staleExemption(rel, list));
+          } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+          }
+        };
+        expect(stale(hit)).toBeNull();
+        expect(stale(clean)).toBe("no finder flags it");
+        expect(stale(null)).toBe("gone");
+      } finally {
+        set.delete(rel);
+      }
     },
   );
 
@@ -1717,9 +1827,11 @@ describe("RULES.md violations sweep — positive controls", () => {
         'if (t === "401k") run();\n',
       );
       withRepoRoot(root, () => {
-        expect(staleExemption("src/gone.ts")).toBe("gone");
-        expect(staleExemption("src/clean.ts")).toBe("no finder flags it");
-        expect(staleExemption("src/hit.ts")).toBeNull();
+        expect(staleExemption("src/gone.ts", EXEMPT_LIST)).toBe("gone");
+        expect(staleExemption("src/clean.ts", EXEMPT_LIST)).toBe(
+          "no finder flags it",
+        );
+        expect(staleExemption("src/hit.ts", EXEMPT_LIST)).toBeNull();
       });
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
