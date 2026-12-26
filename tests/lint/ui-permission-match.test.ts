@@ -7,9 +7,9 @@
  * REVIEWED_MATCHES when the check is made another way (each with its
  * reason), MISMATCH_KNOWN when it is a real mismatch the owner fixes later.
  *
- * Limits: a gate checked above only shows that some importer checks it, not
- * that the check guards this control. A save called through an alias of a
- * trpc router (`savingsGoals.setEmergencyFund.useMutation`) isn't read.
+ * A save called through a destructured router (`const { savingsGoals } =
+ * trpc.savings;`) is read too. Limit: a gate checked above only shows that
+ * some importer checks it, not that the check guards this control.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -152,6 +152,20 @@ function gateOf(procType: string): string | null | undefined {
 }
 
 const MUTATION = /\btrpc((?:\.\w+)+)\.useMutation\b/g;
+/** `const { a, b } = trpc.<path>;`: names that stand for `trpc.<path>.<name>`. */
+const ALIAS = /\bconst\s*\{([\w\s,]+)\}\s*=\s*trpc((?:\.\w+)*)\s*;/g;
+
+/** The procedure paths a file's text saves through, its aliases read. */
+function savesIn(text: string): string[] {
+  const saves = [...text.matchAll(MUTATION)].map((m) => m[1]!.slice(1));
+  for (const [, names, base] of text.matchAll(ALIAS))
+    for (const name of names!.split(",").map((n) => n.trim()))
+      for (const [, rest] of text.matchAll(
+        new RegExp(`(?<![.\\w])${name}((?:\\.\\w+)+)\\.useMutation\\b`, "g"),
+      ))
+        saves.push(`${base!.slice(1)}${base ? "." : ""}${name}${rest}`);
+  return saves;
+}
 
 /** The gates a file's text checks. */
 function gatesIn(text: string): Set<string> {
@@ -221,7 +235,7 @@ function unmatchedPairs(
   const out = new Set<string>();
   const importers = importersOf(texts);
   for (const [file, text] of texts) {
-    const saves = [...text.matchAll(MUTATION)].map((m) => m[1]!.slice(1));
+    const saves = savesIn(text);
     if (saves.length === 0) continue;
     const own = gatesIn(text);
     let above: Set<string> | undefined;
@@ -318,5 +332,22 @@ describe("each screen checks the gate of the save it calls", () => {
     });
     expect(parent.has(`${planted} assets.updateAsset`)).toBe(false);
     expect(parent.has(`${planted} budget.createItem`)).toBe(false);
+  });
+
+  it("reads a save called through a destructured router", () => {
+    const planted = "src/components/planted/planted-alias.tsx";
+    const save =
+      "const { savingsGoals } = trpc.savings;\nconst m = savingsGoals.setEmergencyFund.useMutation();";
+    const unmatched = (text: string) =>
+      unmatchedPairs(new Map([...texts, [planted, text]]), gates);
+
+    expect(
+      unmatched(save).has(`${planted} savings.savingsGoals.setEmergencyFund`),
+    ).toBe(true);
+    expect(
+      unmatched(`${save}\nhasPermission(user, "savings");`).has(
+        `${planted} savings.savingsGoals.setEmergencyFund`,
+      ),
+    ).toBe(false);
   });
 });
