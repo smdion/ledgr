@@ -22,6 +22,7 @@ import type {
 import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
 import { YEAR_COMPARE_MEANINGS as M } from "@/server/readings/meanings/year-compare";
 import type { Meaning } from "@/server/tools/figures";
+import { zYear } from "@/lib/utils/zod-fields";
 
 const recorded = (meaning: Meaning): FigureSpec => ({
   meaning,
@@ -117,10 +118,7 @@ export const yearCompare = defineReading({
       "It doesn't give every year's net worth, or its parts: net_worth_history does. It doesn't give spending: spending_by_category does.",
     input: z.strictObject({
       years: z
-        .strictObject({
-          yearA: z.int().min(1900).max(2100),
-          yearB: z.int().min(1900).max(2100),
-        })
+        .strictObject({ yearA: zYear, yearB: zYear })
         .optional()
         .describe("The two years, in either order. They must differ."),
     }),
