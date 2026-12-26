@@ -13,14 +13,9 @@ import {
   DEFAULT_LIVING_COST_MAPPING,
 } from "@/lib/config/living-costs";
 import { formatPercent } from "@/lib/utils/format";
-import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
+import { useRetirementAutoRun } from "@/lib/hooks/use-retirement-auto-run";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
-import {
-  SK_RETIREMENT_SIMULATION_AUTOLOAD,
-  SK_RETIREMENT_MC_AUTOLOAD,
-  SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD,
-  SK_SETTINGS_GENERAL_SECTION,
-} from "@/lib/constants/settings-keys";
+import { SK_SETTINGS_GENERAL_SECTION } from "@/lib/constants/settings-keys";
 import { Button, IconButton } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
@@ -75,32 +70,19 @@ export function GeneralSettings() {
 }
 
 export function RetirementSettings() {
-  const [engineAutoload, setEngineAutoload] = usePersistedToggle(
-    SK_RETIREMENT_SIMULATION_AUTOLOAD,
-    true,
-  );
-  const [simulationAutoload, setSimulationAutoload] = usePersistedToggle(
-    SK_RETIREMENT_MC_AUTOLOAD,
-    true,
-  );
-  const [coastFireSimulationAutoload, setCoastFireSimulationAutoload] =
-    usePersistedToggle(SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD, false); // as use-projection-queries.ts
+  const autoRun = useRetirementAutoRun();
   const labels = RETIREMENT_AUTO_RUN_LABELS;
   const { numTrials } = useSimulationRunSettings();
   const rows = [
-    [labels.projection, engineAutoload, setEngineAutoload],
-    [labels.simulation(numTrials), simulationAutoload, setSimulationAutoload],
-    [
-      labels.coastFireSimulation,
-      coastFireSimulationAutoload,
-      setCoastFireSimulationAutoload,
-    ],
+    [labels.projection, autoRun.projection],
+    [labels.simulation(numTrials), autoRun.simulation],
+    [labels.coastFireSimulation, autoRun.coastFireSimulation],
   ] as const;
 
   return (
     <Card title="Retirement" titleAs="h2" subtitle={labels.heading}>
       <div className="divide-subtle divide-y">
-        {rows.map(([{ name, help }, isChecked, onChange]) => (
+        {rows.map(([{ name, help }, [isChecked, onChange]]) => (
           <div key={name} className="flex items-center justify-between py-3">
             <div>
               <div className="text-primary text-sm font-medium">{name}</div>
