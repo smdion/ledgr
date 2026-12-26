@@ -17,12 +17,8 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
-import {
-  createTestCallerFor,
-  adminSession,
-  seedPerson,
-  seedJob,
-} from "./setup";
+import { createTestCallerFor, seedPerson, seedJob } from "./setup";
+import { withCaller } from "../helpers/with-caller";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
 import { contributionRouter } from "@/server/routers/contribution";
@@ -40,8 +36,7 @@ const PINNED_BONUS_MULTIPLIER = 2;
 
 describe("paycheck/contribution computeSummary honor a different Salary Profile's bonus terms", () => {
   it("paycheck.computeSummary uses the explicit profile's bonus, not the default profile's", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "BonusPinned");
       const jobId = seedJob(db, personId, {
         annualSalary: String(LIVE_SALARY),
@@ -92,14 +87,11 @@ describe("paycheck/contribution computeSummary honor a different Salary Profile'
         liveBonus,
         2,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("contribution.computeSummary uses the explicit profile's bonus, not the default profile's", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "BonusPinned");
       const jobId = seedJob(db, personId, {
         annualSalary: String(LIVE_SALARY),
@@ -145,9 +137,7 @@ describe("paycheck/contribution computeSummary honor a different Salary Profile'
 
       expect(person.bonusGross).toBeCloseTo(pinnedBonus, 2);
       expect(person.bonusGross).not.toBeCloseTo(liveBonus, 2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
@@ -156,8 +146,7 @@ describe("sandboxSalaryEntries is the highest precedence tier", () => {
   const SANDBOX_SALARY = 200000;
 
   it("paycheck.computeSummary: sandbox salary beats the Salary Profile's entry", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "Sandboxed");
       const jobId = seedJob(db, personId, {
         annualSalary: String(LIVE_SALARY),
@@ -204,14 +193,11 @@ describe("sandboxSalaryEntries is the highest precedence tier", () => {
       expect(
         withSandbox.people.find((p) => p.person.id === personId)!.salary,
       ).toBeCloseTo(SANDBOX_SALARY, 2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("contribution.computeSummary: sandbox bonus terms beat the Salary Profile's entry", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "Sandboxed");
       const jobId = seedJob(db, personId, {
         annualSalary: String(LIVE_SALARY),
@@ -257,8 +243,6 @@ describe("sandboxSalaryEntries is the highest precedence tier", () => {
       const expectedBonus = LIVE_SALARY * sandboxBonusPercent * 1.0;
 
       expect(person.bonusGross).toBeCloseTo(expectedBonus, 2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

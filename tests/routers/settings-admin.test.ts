@@ -39,10 +39,12 @@ import { settingValue } from "@/server/routers/settings/_shared";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
 import { settingsRouter } from "@/server/routers/settings";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   settings: settingsRouter,
 });
+const asViewer = () => createTestCaller(viewerSession);
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
@@ -515,13 +517,10 @@ describe("settings.getDataFreshness", () => {
 
   it("performanceDate is null when no performance_last_updated setting exists", async () => {
     // Fresh DB context — no setting seeded
-    const fresh = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (fresh) => {
       const result = await fresh.caller.settings.getDataFreshness();
       expect(result.performanceDate).toBeNull();
-    } finally {
-      fresh.cleanup();
-    }
+    });
   });
 
   it("basisDate reflects the basis_last_updated app setting", async () => {
@@ -638,8 +637,7 @@ describe("settings.updateDataFreshness", () => {
   });
 
   it("refuses a balanceDate that isn't a date, collides, or changes year", async () => {
-    const fresh = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (fresh) => {
       seedSnapshot(fresh.db, "2025-03-01", []);
       seedSnapshot(fresh.db, "2025-06-01", []);
       const set = (balanceDate: string) =>
@@ -650,14 +648,11 @@ describe("settings.updateDataFreshness", () => {
       await set("2025-06-20");
       const freshness = await fresh.caller.settings.getDataFreshness();
       expect(freshness.balanceDate).toBe("2025-06-20");
-    } finally {
-      fresh.cleanup();
-    }
+    });
   });
 
   it("is a no-op for balanceDate when no snapshot exists", async () => {
-    const fresh = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (fresh) => {
       const result = await fresh.caller.settings.updateDataFreshness({
         balanceDate: "2025-08-01",
       });
@@ -665,9 +660,7 @@ describe("settings.updateDataFreshness", () => {
 
       const freshness = await fresh.caller.settings.getDataFreshness();
       expect(freshness.balanceDate).toBeNull();
-    } finally {
-      fresh.cleanup();
-    }
+    });
   });
 
   it("updates both balanceDate and performanceDate", async () => {
@@ -817,14 +810,11 @@ describe("settings.rbacGroups.save", () => {
     }));
 
   it("refuses someone who isn't an admin", async () => {
-    const ctx = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (ctx) => {
       await expect(
         ctx.caller.settings.rbacGroups.save({ adminGroup: "x", groups: {} }),
       ).rejects.toThrow();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -834,8 +824,7 @@ describe("settings.rbacGroups.save", () => {
 
 describe("settings.appSettings non-admin filtering", () => {
   it("non-admin users do not see RBAC settings", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       seedAppSetting(ctx.db, "rbac_admin_group", "custom-admin");
       seedAppSetting(ctx.db, "rbac_group_scenario", "custom-scenario");
       await ctx.caller.settings.appSettings.upsert({
@@ -854,13 +843,10 @@ describe("settings.appSettings non-admin filtering", () => {
       expect(
         adminRows.find((r: { key: string }) => r.key === "normal_setting"),
       ).toBeDefined();
-    } finally {
-      ctx.cleanup();
-    }
+    });
 
     // A viewer, over the same settings, gets no rbac_* keys.
-    const viewer = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (viewer) => {
       seedAppSetting(viewer.db, "rbac_admin_group", "custom-admin");
       seedAppSetting(viewer.db, "rbac_group_scenario", "custom-scenario");
       seedAppSetting(viewer.db, "normal_setting", "visible");
@@ -869,36 +855,27 @@ describe("settings.appSettings non-admin filtering", () => {
       );
       expect(keys).toContain("normal_setting");
       expect(keys.filter((k) => k.startsWith("rbac_"))).toEqual([]);
-    } finally {
-      viewer.cleanup();
-    }
+    });
   });
 
   it("viewer session cannot list API connections", async () => {
-    const ctx = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (ctx) => {
       await expect(ctx.caller.settings.apiConnections.list()).rejects.toThrow();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("viewer session can still list settings (non-RBAC ones)", async () => {
-    const ctx = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (ctx) => {
       seedAppSetting(ctx.db, "visible_setting", "yes");
       const rows = await ctx.caller.settings.appSettings.list();
       expect(
         rows.find((r: { key: string }) => r.key === "visible_setting"),
       ).toBeDefined();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("viewer session filters out RBAC settings", async () => {
-    const ctx = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (ctx) => {
       seedAppSetting(ctx.db, "rbac_admin_group", "admin-group");
       seedAppSetting(ctx.db, "rbac_group_budget", "budget-group");
       seedAppSetting(ctx.db, "normal_key", "normal_value");
@@ -912,9 +889,7 @@ describe("settings.appSettings non-admin filtering", () => {
       expect(
         rows.find((r: { key: string }) => r.key === "normal_key"),
       ).toBeDefined();
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -928,8 +903,7 @@ describe("settings.appSettings non-admin filtering", () => {
 
 describe("settings.appSettings.list viewer filtering", () => {
   it("admin sees RBAC settings", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       seedAppSetting(ctx.db, "rbac_admin_group", "my-admin-group");
       seedAppSetting(ctx.db, "rbac_group_scenario", "scenario-editors");
       seedAppSetting(ctx.db, "normal_setting", "visible");
@@ -939,14 +913,11 @@ describe("settings.appSettings.list viewer filtering", () => {
       expect(keys).toContain("rbac_admin_group");
       expect(keys).toContain("rbac_group_scenario");
       expect(keys).toContain("normal_setting");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 
   it("viewer does not see RBAC settings", async () => {
-    const ctx = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async (ctx) => {
       seedAppSetting(ctx.db, "rbac_admin_group", "my-admin-group");
       seedAppSetting(ctx.db, "rbac_group_scenario", "scenario-editors");
       seedAppSetting(ctx.db, "normal_setting", "visible");
@@ -956,9 +927,7 @@ describe("settings.appSettings.list viewer filtering", () => {
       expect(keys).not.toContain("rbac_admin_group");
       expect(keys).not.toContain("rbac_group_scenario");
       expect(keys).toContain("normal_setting");
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -968,13 +937,10 @@ describe("settings.appSettings.list viewer filtering", () => {
 
 describe("settings.updateDataFreshness additional", () => {
   it("returns ok:true with no input fields", async () => {
-    const ctx = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async (ctx) => {
       const result = await ctx.caller.settings.updateDataFreshness({});
       expect(result).toEqual({ ok: true });
-    } finally {
-      ctx.cleanup();
-    }
+    });
   });
 });
 
@@ -986,8 +952,7 @@ describe("settings.appSettings.setDismissal", () => {
   const dismissed = { until: null, urgency: "now" as const, on: "2026-01-02" };
 
   it("two changes at once both stick; restore removes one", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await Promise.all([
         caller.settings.appSettings.setDismissal({ id: "a", value: dismissed }),
         caller.settings.appSettings.setDismissal({ id: "b", value: dismissed }),
@@ -999,14 +964,11 @@ describe("settings.appSettings.setDismissal", () => {
       expect(Object.keys(await read()).sort()).toEqual(["a", "b"]);
       await caller.settings.appSettings.setDismissal({ id: "a", value: null });
       expect(Object.keys(await read())).toEqual(["b"]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("an expired snooze is dropped when the next change is saved", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       await caller.settings.appSettings.setDismissal({
         id: "old",
         value: { until: "2000-01-01", urgency: "soon" },
@@ -1016,20 +978,15 @@ describe("settings.appSettings.setDismissal", () => {
         value: dismissed,
       });
       expect(Object.keys(out)).toEqual(["new"]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("viewers can't change dismissals", async () => {
-    const { caller, cleanup } = await createTestCaller(viewerSession);
-    try {
+    await withCaller(asViewer, async ({ caller }) => {
       await expect(
         caller.settings.appSettings.setDismissal({ id: "a", value: dismissed }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 

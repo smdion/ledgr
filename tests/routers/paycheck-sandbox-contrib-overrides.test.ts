@@ -12,11 +12,11 @@ vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 
 import {
   createTestCallerFor,
-  adminSession,
   seedPerson,
   seedJob,
   seedContributionProfile,
 } from "./setup";
+import { withCaller } from "../helpers/with-caller";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { contributionRouter } from "@/server/routers/contribution";
 import { paycheckRouter } from "@/server/routers/paycheck";
@@ -73,8 +73,7 @@ async function seedContribAccount(
 
 describe("sandboxContribActiveFields", () => {
   it("contribution.computeSummary uses the edited contribution value", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "Edited");
       seedJob(db, personId, { annualSalary: String(SALARY) });
       const contrib = await seedContribAccount(db, personId, {
@@ -99,14 +98,11 @@ describe("sandboxContribActiveFields", () => {
         .find((p) => p.person.id === personId)!
         .perContribData.find((c) => c.contribId === contrib.id)!;
       expect(editedPerContrib.annualAmount).toBeCloseTo(500, 2);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("paycheck.computeSummary reflects the edited contribution in pre-tax deductions", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "Edited");
       const jobId = seedJob(db, personId, { annualSalary: String(SALARY) });
       const contrib = await seedContribAccount(db, personId, {
@@ -140,16 +136,13 @@ describe("sandboxContribActiveFields", () => {
       );
 
       expect(editedPreTax).toBeGreaterThan(baselinePreTax);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("sandboxContribAdditions", () => {
   it("adds a hypothetical contribution account for the matching person only", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personA = await seedPerson(db, "A");
       const personB = await seedPerson(db, "B");
       seedJob(db, personA, { annualSalary: String(SALARY) });
@@ -173,9 +166,7 @@ describe("sandboxContribAdditions", () => {
         a.perContribData.some((c) => c.contribId < 0 && c.annualAmount > 0),
       ).toBe(true);
       expect(b.perContribData.some((c) => c.contribId < 0)).toBe(false);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a hypothetical addition defaults to personal (jobId: null), so it does NOT touch paycheck-level net pay", async () => {
@@ -185,8 +176,7 @@ describe("sandboxContribAdditions", () => {
     // contributions are payroll-deducted and move net pay; this addition
     // should show up in contribution.computeSummary's totals (see the test
     // above) without silently changing the pay stub too.
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "Added");
       seedJob(db, personId, { annualSalary: String(SALARY) });
 
@@ -211,8 +201,6 @@ describe("sandboxContribAdditions", () => {
         basePerson.paycheck!.netPay,
         2,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 });

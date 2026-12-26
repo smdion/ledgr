@@ -26,6 +26,7 @@ import {
 } from "./setup";
 import { salaryEntry } from "../helpers/salary-entry";
 import { noGrowthRateToday } from "../helpers/db-harness";
+import { withCaller } from "../helpers/with-caller";
 import { present } from "../fixtures/answer-key";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -286,15 +287,12 @@ describe("projection.computeRelocationAnalysis", () => {
 
   describe("auth", () => {
     it("viewer can call computeRelocationAnalysis", async () => {
-      const { caller: viewerCaller, cleanup: viewerCleanup } =
-        await createTestCaller(viewerSession);
-      try {
+      const asViewer = () => createTestCaller(viewerSession);
+      await withCaller(asViewer, async ({ caller: viewerCaller }) => {
         const result =
           await viewerCaller.projection.computeRelocationAnalysis(minimalInput);
         expect(result).toBeDefined();
-      } finally {
-        viewerCleanup();
-      }
+      });
     });
   });
 });
@@ -1654,8 +1652,7 @@ describe("projection.computeRelocationAnalysis -- all optional inputs combined",
 
 describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution", () => {
   it("a Contribution Profile can no longer change payPeriod — both arms annualize against the same Salary Profile schedule", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "SchedulePerson", "1990-01-01");
       await markPrimary(db, personId);
       await seedRetirementSettings(db, personId);
@@ -1760,14 +1757,11 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       // Profile is picked.
       expect(current.annualContributions).toBeCloseTo(2600, 0);
       expect(relocation.annualContributions).toBeCloseTo(2600, 0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("degrades gracefully (excludes the one contribution, never throws) when a jobless fixed_per_period account can't resolve a pay period", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "StrandedAcctPerson", "1990-01-01");
       await markPrimary(db, personId);
       await seedRetirementSettings(db, personId);
@@ -1874,14 +1868,11 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       // The healthy account's contribution still counts — only the
       // stranded one is excluded, not the whole arm.
       expect(current.annualContributions).toBeGreaterThan(0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("counts what the bonus check takes for an account set to fromBonus (the contribution summary's rule)", async () => {
-    const { caller, db, cleanup } = await createTestCaller();
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "BonusArm", "1990-01-01");
       await markPrimary(db, personId);
       await seedRetirementSettings(db, personId);
@@ -1952,9 +1943,7 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       expect(
         result.scenarios.relocation.contributions.annualContributions,
       ).toBeCloseTo(10_000, 0);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 

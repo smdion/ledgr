@@ -23,12 +23,8 @@ import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
 
 // ---------------------------------------------------------------------------
-// irmaa_brackets is now wired into the engine payload.
-// The table + its Settings editor were previously live but no engine path
-// read them; distributionTaxRates had no irmaaBrackets field, and
-// decumulation-year.ts passed literal `undefined` to growIrmaaBrackets.
-// These lock in that (a) the seeded rows now reach the payload, and
-// (b) an admin edit to a row moves the resolved value.
+// The irmaa_brackets rows reach the engine payload: the seeded rows are in
+// it, and an admin edit to a row moves the resolved value.
 // ---------------------------------------------------------------------------
 describe("buildEnginePayload — irmaa_brackets wiring (R43)", () => {
   let db: BetterSQLite3Database<typeof sqliteSchema>;

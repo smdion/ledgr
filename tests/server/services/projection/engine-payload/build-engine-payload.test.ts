@@ -1,16 +1,7 @@
 /**
- * T15 — build-engine-payload.ts had zero test coverage. This is the module
- * that turns raw DB rows into the engine's ProjectionInput; every retirement/
- * projection router endpoint depends on it. Covers the core wiring for
- * single- and two-person households: currentAge/retirementAge resolution,
- * startingBalances aggregation from the latest snapshot, contributionSpecs
- * construction (incl. per-person personId — see T24/H10), and
- * the IRS-limit caps' people.
- *
- * Not exhaustive of all 1197 lines (contribution-profile batching, bracket
- * rate estimation, and profile-switch salary logic — called out in the
- * review as the riskiest untested branches — still have no dedicated
- * coverage here; this locks in the base wiring only).
+ * buildEnginePayload turns stored rows into the engine's ProjectionInput.
+ * These cases cover its household wiring: ages, starting balances, each
+ * person's contribution specs and IRS-limit inputs, job dates and notes.
  */
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";

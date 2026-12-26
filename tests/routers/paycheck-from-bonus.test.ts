@@ -24,6 +24,7 @@ import { contributionRouter } from "@/server/routers/contribution";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -83,8 +84,7 @@ async function seedHousehold() {
 
 describe("contributions taken from bonus checks (fromBonus)", () => {
   it("the bonus check takes an account only under a profile that elects it", async () => {
-    const h = await seedHousehold();
-    try {
+    await withCaller(seedHousehold, async (h) => {
       const run = async (contributionProfileId: number) =>
         (
           await h.caller.paycheck.computeSummary({ contributionProfileId })
@@ -108,14 +108,11 @@ describe("contributions taken from bonus checks (fromBonus)", () => {
       expect(off.paycheck!.bonusEstimate.bonusNet).toBeGreaterThan(
         on.paycheck!.bonusEstimate.bonusNet,
       );
-    } finally {
-      h.cleanup();
-    }
+    });
   });
 
   it("the contribution summary's yearly amount follows the same election", async () => {
-    const h = await seedHousehold();
-    try {
+    await withCaller(seedHousehold, async (h) => {
       const annual = async (contributionProfileId: number) => {
         const r = await h.caller.contribution.computeSummary({
           contributionProfileId,
@@ -127,14 +124,11 @@ describe("contributions taken from bonus checks (fromBonus)", () => {
       const off = await annual(h.withoutBonus);
       expect(on.bonusContrib).toBeCloseTo(BONUS * 0.08, 2);
       expect(off.bonusContrib).toBe(0);
-    } finally {
-      h.cleanup();
-    }
+    });
   });
 
   it("setAccountActiveFields saves the election and removes it when turned off", async () => {
-    const h = await seedHousehold();
-    try {
+    await withCaller(seedHousehold, async (h) => {
       await h.caller.contributionProfile.setAccountActiveFields({
         profileId: h.withoutBonus,
         accountId: h.accountId,
@@ -155,16 +149,13 @@ describe("contributions taken from bonus checks (fromBonus)", () => {
         unset: ["fromBonus"],
       });
       expect((await read())?.fromBonus).toBeUndefined();
-    } finally {
-      h.cleanup();
-    }
+    });
   });
 });
 
 describe("where the bonus goes (Salary Profile entry)", () => {
   it("is the job's entry's bonusDestination, the budget when absent", async () => {
-    const h = await seedHousehold();
-    try {
+    await withCaller(seedHousehold, async (h) => {
       const destination = async () =>
         (await h.caller.paycheck.computeSummary({})).people.find(
           (p) => p.person.id === h.personId,
@@ -185,8 +176,6 @@ describe("where the bonus goes (Salary Profile entry)", () => {
         fields: { bonusDestination: "spending" },
       });
       expect(await destination()).toBe("spending");
-    } finally {
-      h.cleanup();
-    }
+    });
   });
 });

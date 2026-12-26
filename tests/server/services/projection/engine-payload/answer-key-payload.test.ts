@@ -506,7 +506,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // the retirement year, so 2027 runs January–June as work months (pay
   // 120,000 × 6/12 = 60,000) and July–December as retired months. Only
   // the work months' pay is pinned: how the split year's row reports its
-  // retired half is the engine's (answer-key-behaviors' engine/D3-* cases).
+  // retired half is the engine's (answer-key-split-year's engine/D3-* cases).
   it("engine/D3 [ENG-05] a job ending 2027-06-30 pays 2027's six work months: 60,000", async () => {
     await withCaller(freshDb, async ({ db, appDb }) => {
       const { workPay, workMonths } = await midYearRetirementPay(db, appDb);

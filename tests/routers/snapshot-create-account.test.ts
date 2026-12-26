@@ -5,12 +5,12 @@ import { describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
-  adminSession,
   createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
 import { netWorthRouter } from "@/server/routers/net-worth";
+import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
   netWorth: netWorthRouter,
@@ -25,8 +25,7 @@ const row = {
 
 describe("portfolioSnapshots.createAccount", () => {
   it("refuses an older snapshot", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const older = seedSnapshot(db, "2025-03-01", []);
       seedSnapshot(db, "2025-06-01", []);
       await expect(
@@ -35,14 +34,11 @@ describe("portfolioSnapshots.createAccount", () => {
           snapshotId: older,
         }),
       ).rejects.toThrow(/most recent snapshot/);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("an unlinked row sent with no parent category takes its type's", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const snap = seedSnapshot(db, "2025-06-01", []);
       const brokerage = await caller.netWorth.portfolioSnapshots.createAccount({
         ...row,
@@ -56,14 +52,11 @@ describe("portfolioSnapshots.createAccount", () => {
         snapshotId: snap,
       });
       expect(ira.parentCategory).toBe("Retirement");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a linked row takes the master's category and Performance follows", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const perfId = seedPerformanceAccount(db, {
         parentCategory: "Portfolio",
       });
@@ -98,16 +91,13 @@ describe("portfolioSnapshots.createAccount", () => {
         .where(eq(schema.accountPerformance.performanceAccountId, perfId))
         .all();
       expect(Number(perf!.endingBalance)).toBe(5000);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("a Dec 31 snapshot saved after a January one", () => {
   it("takes its own year's closed parts and tax types, not January's", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const performanceAccountId = seedPerformanceAccount(db, {});
       const part = { performanceAccountId, amount: "100" };
       const typed = { ...row, performanceAccountId, ownerPersonId: null };
@@ -145,14 +135,11 @@ describe("a Dec 31 snapshot saved after a January one", () => {
         ["afterTax", true],
         ["taxFree", true],
       ]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("follows January for a part December doesn't hold, its mark and its stored tax type", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const performanceAccountId = seedPerformanceAccount(db, {});
       const part = { performanceAccountId, amount: "100" };
       const typed = { ...row, performanceAccountId, ownerPersonId: null };
@@ -184,14 +171,11 @@ describe("a Dec 31 snapshot saved after a January one", () => {
         ["preTax", true],
         ["afterTax", false],
       ]);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("with none from its own year or before, follows the latest", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const performanceAccountId = seedPerformanceAccount(db, {});
       seedSnapshot(db, "2026-01-03", [{ performanceAccountId, amount: "100" }]);
       db.update(schema.portfolioAccounts).set({ isActive: false }).run();
@@ -205,16 +189,13 @@ describe("a Dec 31 snapshot saved after a January one", () => {
         .where(eq(schema.portfolioAccounts.snapshotId, saved.id))
         .all();
       expect(stored!.isActive).toBe(false);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
 
 describe("a tax type the row's account type doesn't hold", () => {
   it("createAccount refuses it, naming the tax types the account takes", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const snap = seedSnapshot(db, "2025-06-01", []);
       await expect(
         caller.netWorth.portfolioSnapshots.createAccount({
@@ -233,14 +214,11 @@ describe("a tax type the row's account type doesn't hold", () => {
           snapshotId: snap,
         }),
       ).resolves.toMatchObject({ taxType: "hsa" });
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a sub-type row is judged by its account's primary row", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const perfId = seedPerformanceAccount(db, {});
       const snap = seedSnapshot(db, "2025-06-01", [
         {
@@ -260,14 +238,11 @@ describe("a tax type the row's account type doesn't hold", () => {
       ).rejects.toThrow(
         /HSA balances can't be saved as Traditional\. Choose HSA\./,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("updateAccount refuses changing a row to it, and the row keeps its own", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const perfId = seedPerformanceAccount(db, {});
       seedSnapshot(db, "2025-06-01", [
         { performanceAccountId: perfId, amount: "100" },
@@ -285,14 +260,11 @@ describe("a tax type the row's account type doesn't hold", () => {
       });
       const [after] = db.select().from(schema.portfolioAccounts).all();
       expect(after!.taxType).toBe("taxFree");
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("updateAccount saves a legacy row that already holds it when the edit re-sends it unchanged", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const perfId = seedPerformanceAccount(db, {});
       seedSnapshot(db, "2025-06-01", [
         { performanceAccountId: perfId, amount: "100", taxType: "afterTax" },
@@ -314,9 +286,7 @@ describe("a tax type the row's account type doesn't hold", () => {
           taxType: "hsa",
         }),
       ).rejects.toThrow(/can't be saved as HSA/);
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   const mistypedBrokerage = {
@@ -328,8 +298,7 @@ describe("a tax type the row's account type doesn't hold", () => {
   };
 
   it("a new snapshot refuses a row entered with it", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller }) => {
       const create = caller.netWorth.portfolioSnapshots.create({
         snapshotDate: "2025-07-01",
         accounts: [
@@ -340,14 +309,11 @@ describe("a tax type the row's account type doesn't hold", () => {
       await expect(create).rejects.toThrow(
         /^Brokerage balances can't be saved as Traditional\. Choose After-tax\.$/,
       );
-    } finally {
-      cleanup();
-    }
+    });
   });
 
   it("a new snapshot keeps a row carried over unchanged from the latest one", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const previous = seedSnapshot(db, "2025-06-01", []);
       db.insert(schema.portfolioAccounts)
         .values({ ...mistypedBrokerage, snapshotId: previous })
@@ -373,8 +339,6 @@ describe("a tax type the row's account type doesn't hold", () => {
         institution: "Fidelity",
       });
       expect(Number(saved[0]!.amount)).toBe(5000);
-    } finally {
-      cleanup();
-    }
+    });
   });
 });
