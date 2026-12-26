@@ -2058,8 +2058,7 @@ describe("one config entry adds an account type", () => {
   });
 
   // The scan below parses all of src/ (seconds, more under coverage). It
-  // runs here, once, so no case pays for it: an `it.fails` case that timed
-  // out on the parse would pass.
+  // runs here, once, under its own timeout rather than the case's.
   beforeAll(() => {
     moduleLoadLists();
   }, 60_000);
@@ -2067,14 +2066,6 @@ describe("one config entry adds an account type", () => {
   it("no other category list or schema is built when its module loads", () => {
     expect(moduleLoadLists()).toEqual([...BUILT_AT_LOAD].sort());
   });
-
-  for (const site of BUILT_AT_LOAD)
-    it.fails(
-      `${site} reads the config when used (v0.11 One config entry: lists and schemas built at load)`,
-      () => {
-        expect(moduleLoadLists()).not.toContain(site);
-      },
-    );
 });
 
 /** Category lists and schemas still built when their module loads, so a
