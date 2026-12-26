@@ -128,12 +128,12 @@ describe("CoastFireCard", () => {
     render(<CoastFireCard input={baseInput} onRunSimulation={() => {}} />);
     expect(screen.getByText("2035 (Alex 55, Sam 52)")).toBeInTheDocument();
     const found = screen.getByText("92% simulated");
-    expect(found).toHaveClass("text-green-500");
+    expect(found).toHaveClass("text-green-700");
     expect(found.parentElement).toHaveTextContent(
       "Stopping in 2035 (Alex 55, Sam 52): 92% simulated✓",
     );
     const today = screen.getByText("60% simulated");
-    expect(today).toHaveClass("text-red-500");
+    expect(today).toHaveClass("text-red-700");
     expect(today.parentElement).toHaveTextContent(
       "Stopping today: 60% simulated",
     );
@@ -218,7 +218,7 @@ describe("CoastFireCard", () => {
       simulatedAnswer: when(55),
     });
     render(<CoastFireCard input={baseInput} />);
-    expect(screen.getByText(/95% simulated/)).not.toHaveClass("text-green-500");
+    expect(screen.getByText(/95% simulated/)).not.toHaveClass("text-green-700");
     expect(screen.queryByText(/— needs/)).toBeNull();
     expect(
       screen.getByText("95% simulated").parentElement,

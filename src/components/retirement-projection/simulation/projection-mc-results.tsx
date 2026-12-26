@@ -41,7 +41,7 @@ export function McResultsSection({ state }: { state: ProjectionState }) {
         <div style={{ height: HELD_HEIGHT_PX.retirementSimulationBar }} />
       )}
       {mcQuery.error && (
-        <div className="py-4 text-sm text-red-500">
+        <div className="py-4 text-sm text-red-700">
           Simulation failed: {mcQuery.error.message}
         </div>
       )}

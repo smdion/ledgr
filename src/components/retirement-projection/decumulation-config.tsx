@@ -310,7 +310,7 @@ export function DecumulationConfig({
                   </span>
                 </div>
                 {discretionaryWithdrawalOrder === "brokerage_first" && (
-                  <p className="text-caption mt-1 text-amber-700">
+                  <p className="text-caption mt-1 text-amber-800">
                     {BROKERAGE_FIRST_MAGI_NOTE}
                   </p>
                 )}

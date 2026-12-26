@@ -1,6 +1,7 @@
 /** A table row's "N warnings" badge, with its notices in a tooltip. */
 import { Tooltip } from "@/components/ui/tooltip";
 import { maskAmountsInText } from "@/lib/utils/format";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 import type { ProjectionState } from "../projection-table-types";
 
 export function YearNoticesBadge({
@@ -22,7 +23,7 @@ export function YearNoticesBadge({
       })}
       side="left"
     >
-      <span className="ml-1 text-amber-500">
+      <span className={`ml-1 ${STATUS_COLORS.amber.text}`}>
         {notices.length} warning
         {notices.length > 1 ? "s" : ""}
       </span>

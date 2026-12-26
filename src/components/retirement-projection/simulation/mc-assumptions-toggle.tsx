@@ -20,7 +20,7 @@ export function AssumptionsToggle({
       <span className="font-medium">
         Simulation Assumptions
         {activeOverrides.length > 0 && (
-          <span className="ml-1 text-amber-600">
+          <span className="ml-1 text-amber-800">
             ({activeOverrides.length} set by you)
           </span>
         )}

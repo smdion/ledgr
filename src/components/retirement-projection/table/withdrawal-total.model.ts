@@ -3,6 +3,7 @@
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import { HOUSEHOLD_DRAW_NOTE } from "@/lib/config/display-labels/retirement-projection";
 import { formatCurrency } from "@/lib/utils/format";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipData } from "../types";
 import { isDepleted } from "../projection-display";
@@ -73,11 +74,15 @@ export function totalWithdrawalColor(
   drawn: number,
   yearRow: EngineDecumulationYear,
 ): string {
-  if (totalLumpSum > 0 && totalLumpSum > drawn) return "text-green-600";
+  if (totalLumpSum > 0 && totalLumpSum > drawn) return STATUS_COLORS.green.text;
   if (drawn > 0) {
-    return householdShort(yearRow) ? "text-amber-500" : "text-red-600";
+    return householdShort(yearRow)
+      ? STATUS_COLORS.amber.text
+      : STATUS_COLORS.red.text;
   }
-  return depletedWithNeed(yearRow) ? "text-red-400 italic" : "text-muted";
+  return depletedWithNeed(yearRow)
+    ? `${STATUS_COLORS.red.text} italic`
+    : "text-muted";
 }
 
 /** The withdrawal total tooltip's "Withdrawn" line and household note: under

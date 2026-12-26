@@ -167,7 +167,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-start justify-between gap-2">
         <SectionHeading as="h5">
-          <span className="text-micro mr-1.5 rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-600 normal-case">
+          <span className="text-micro mr-1.5 rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-700 normal-case">
             %
           </span>
           Yearly Stability · vs Budget
@@ -254,7 +254,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
                       className={
                         ratio >= STABILITY_FLOOR_POINTS
                           ? "font-medium text-blue-400"
-                          : "font-medium text-red-500"
+                          : "font-medium text-red-700"
                       }
                     >
                       {formatPercent(ratio / 100, 1)}
@@ -290,7 +290,7 @@ export function SpendingStabilityChart({ state }: { state: ProjectionState }) {
                   {d.mc_breach !== undefined && d.mc_breach > 0 && (
                     <div className="flex justify-between gap-4">
                       <span className="text-muted">Breached floor:</span>
-                      <span className="font-medium text-orange-500">
+                      <span className="font-medium text-orange-700">
                         {formatPercent(d.mc_breach / 100, 1)} of sims
                       </span>
                     </div>
