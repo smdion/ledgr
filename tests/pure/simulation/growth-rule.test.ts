@@ -14,7 +14,7 @@ const atAge = (retirementAge: number, age: number) =>
   );
 
 describe("the rule's line", () => {
-  it("retiring at 65: 0.1 point a year, the Wealth Multiplier as published", () => {
+  it("sim/MG1 [SIM-34] retiring at 65: 0.1 point a year, the Wealth Multiplier as published", () => {
     const line = ruleLine(RULE, 65);
     expect(line).toHaveLength(46);
     expect(line[0]).toEqual({ age: 0, rate: 0.1 });

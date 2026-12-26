@@ -119,7 +119,7 @@ jobs:
 
       # Every calculator, engine and lib/pure export has a row in
       # docs/CALCULATIONS.md; the exports without one and the high-risk
-      # rows with no independent test may only shrink
+      # rows with no answer-key case may only shrink
       # (scripts/calculation-register-baseline.json).
       - name: Calculation register check
         run: pnpm check:calculation-register

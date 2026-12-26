@@ -1840,7 +1840,7 @@
         "computes": "Inflation shocks per trial; each year's shock moves the Spending raise by the same amount, so the gap to inflation holds",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "tests": "1 test case worked out by hand passes.",
         "gaps": "Known Gap: shocks are independent year to year"
       },
       {
@@ -1921,7 +1921,7 @@
         "computes": "A Retirement Profile's growth model turned into the Simulation's inputs: its glide path's mix, with the household-wide class figures, correlations, inflation spread and clamp",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "tests": "1 test case worked out by hand passes.",
         "gaps": "With the household's centring setting on (SIM-28), the table sets the centre of a typical run. The class means shape only the swing (each class's log-volatility depends on its mean), alongside the volatilities, correlations and the mix. The Simulation describes every glide path, Custom included, the same way: as a mix of asset classes by age"
       },
       {
@@ -2020,7 +2020,7 @@
         "computes": "A Simulation year's return: the mix's draw above inflation combined with the year's inflation, (1 + R)(1 + i) − 1, where i is the plan's rate or, with inflation risk on, the trial's drawn rate. Centred on the household's return table, the gross return is also scaled by k = (1 + the table's rate at the age) / ((1 + the mix's median compounding rate) (1 + the plan's rate)), so a typical run compounds at the table's rate",
         "authority": "Arithmetic (log-normal identity: scaling the blended 1 + R by k scales its mean and deviation by k, so its relative volatility and median compounding shape hold; with weights summing to 100% it adds ln k to every class's log-mean and leaves log-volatility and correlations)",
         "status": "Arithmetic",
-        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "tests": "1 test case worked out by hand passes.",
         "gaps": "on, centred on the growth rate table. A profile on the Money Guy pick is always centred, on the Money Guy rule's line to its plan's retirement age, whatever the setting or a typed table says. Its swings come from Balanced's mix. A typed table with no rate at today's age still stops its Simulation, because the run also draws the fixed-return line. Centred on the unclamped mix, so a tight clamp lifts a typical run above the table (SIM-08). A table rate of -100% or below holds k at 0, so every year lands on the clamp floor (-50% by default), not at the table's rate. With inflation risk on, a year's return moves with that trial's inflation, so a hot year also earns more: inflation risk costs less than when returns ignored it"
       },
       {
@@ -2047,7 +2047,7 @@
         "computes": "The growth rates the Fixed-return plan runs at: the growth rate table's rows (or the Money Guy rule's line while it is empty), never the glide path; and whether the mix can be used",
         "authority": "Ledgr's own rule. The Fixed-return plan always grows at the table. The Simulation always draws from the mix, uncentred unless the household's setting centres it. Asset-class figures, correlations, the inflation spread and the clamp are one household-wide set, so no glide path changes them.",
         "status": "Ledgr's own rule",
-        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "tests": "1 test case worked out by hand passes.",
         "gaps": "None known"
       },
       {
@@ -2083,7 +2083,7 @@
         "computes": "Ledgr's default growth rule (the Money Guy rule): the fixed rate a profile grows at while the household's return table is empty, 10% a year to age 20, sliding evenly to 5.5% at the plan's retirement age, and 5.5% after",
         "authority": "Money Guy, Wealth Multiplier, with the end age moved to the plan's retirement age (owner, 12-16)",
         "status": "Ledgr's own rule",
-        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "tests": "1 test case worked out by hand passes.",
         "gaps": "The retirement age is the plan's: the primary person's age in the year the last earner retires, not each person's own setting. A plan retiring at or before 20 reads 10% below its retirement age and 5.5% from it. Each rate is rounded to the table's 6 decimals. The Strategy analysis's \"retire later\" lever draws the line at its later age: the lever's success rate and its fixed-return line both read that line. A typed table and growth from the glide path keep their rates"
       },
       {
@@ -3469,7 +3469,7 @@
       "text": [
         "- 161 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 86 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 490 pass and 11 are known to fail today."
+        "- 91 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 495 pass and 11 are known to fail today."
       ]
     },
     {
