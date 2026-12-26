@@ -1639,10 +1639,10 @@
       {
         "id": "WDR-08",
         "section": "Strategies",
-        "computes": "Guardrails (Guyton-Klinger)",
+        "computes": "Guardrails (Guyton-Klinger). A year with a typed budget starts from the typed figure. After a loss year, the withdrawal rule skips no raise in it",
         "authority": "Guyton & Klinger, JFP Mar 2006",
         "status": "Verified",
-        "tests": "12 test cases worked out by hand pass.",
+        "tests": "14 test cases worked out by hand pass.",
         "gaps": "The Guyton-Klinger portfolio management rule (which asset class a draw sells) isn't modelled"
       },
       {
@@ -3470,7 +3470,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 613 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 615 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },

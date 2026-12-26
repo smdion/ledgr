@@ -94,6 +94,10 @@ import type {
 } from "@/lib/pure/engine/types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { acct, household } from "../fixtures/two-person-household";
+import {
+  engineHousehold,
+  type KeyHousehold,
+} from "../../fixtures/answer-key-household";
 
 // ---------------------------------------------------------------------------
 // Rule level: one call of the dispatcher
@@ -621,6 +625,90 @@ describe("answer key: Guardrails", () => {
       },
     );
     cents(named("w", w), { w1: 50_000, w2: 45_000, w3: 40_500, w4: 37_543.5 });
+  });
+
+  it("strategies/GK-TYPED [WDR-08] a typed year after a loss is spent as typed: 49,440, where the budget's freezes at 50,000", () => {
+    // Born 1956, retired 2026, 50,000 of 1,000,000: IWR 5%. 2026 returns
+    // −10%: (1,000,000 − 50,000) × 0.9 = 855,000. From the budget, 2027's
+    // 51,500 ÷ 855,000 = 6.02% > 5% after a loss → freeze 50,000; 5.85% is
+    // inside 4%-6% → 50,000. Typed at 4,000 a month: 48,000 in today's
+    // dollars is 49,440 in 2027's (CALCULATIONS ENG-09). A typed year takes
+    // no freeze (CALCULATIONS WDR-08): 5.78%, inside → 49,440.
+    const run = (budgetOverrides: ProjectionInput["budgetOverrides"]) =>
+      engineAmounts(
+        retiree({
+          birthYear: 1956,
+          startYear: 2026,
+          endYear: 2056,
+          accounts: [roth(1_000_000)],
+          spend: 50_000,
+          inflation: 0.03,
+          returns: { 70: -0.1, 71: 0 },
+          strategy: "guyton_klinger",
+          overrides: { budgetOverrides },
+        }),
+      ).get(2027) ?? NaN;
+    cents(
+      { budget: run([]), typed: run([{ year: 2027, value: 4_000 }]) },
+      { budget: 50_000, typed: 49_440 },
+      ENGINE,
+    );
+  });
+
+  it("strategies/GK-RMD [WDR-08] an RMD above the spending leaves the rate on the spending: 10,000 in 2027", () => {
+    // Single, born 1954 (72 in 2026, first RMD at 73 in 2027, P590), a
+    // 400,000 Traditional IRA, 0% return and inflation, spending 10,000.
+    // 2026 has no RMD: it draws 10,000, so IWR 10,000 ÷ 400,000 = 2.5%, and
+    // retirement money ends at 390,000. 2027's RMD is 390,000 ÷ 26.5 =
+    // 14,716.98 (P590 73 → 26.5), untaxed under the 2026 deduction of
+    // 16,100 + 2,050 at 65 = 18,150. Its 4,716.98 past the spending goes to
+    // a Retirement brokerage (DESIGN § Account Categories). The rate is the
+    // spending's (DESIGN § The Projection Engine): 10,000 ÷ 390,000 =
+    // 2.56%, inside 2%-3% → 10,000. Read as the RMD, 3.77% would pass 3%
+    // and cut.
+    const h: KeyHousehold = {
+      status: "Single",
+      people: [{ birthYear: 1954 }],
+      traditionalIra: 400_000,
+      spending: 10_000,
+      endYear: 2045,
+    };
+    const base = engineHousehold(h);
+    const result = calculateProjection({
+      ...base,
+      decumulationDefaults: {
+        ...base.decumulationDefaults,
+        withdrawalStrategy: "guyton_klinger",
+        strategyParams: {},
+      },
+    });
+    const year = (y: number) => {
+      const row = result.projectionByYear.find((r) => r.year === y);
+      if (row?.phase !== "decumulation") throw new Error(`${y} isn't retired`);
+      return row;
+    };
+    const [y2026, y2027] = [year(2026), year(2027)];
+    cents(
+      {
+        spend2026: y2026.projectedExpenses,
+        rmd2026: y2026.rmdAmount,
+        retirement2026: y2026.retirementBalance,
+        rmd2027: y2027.rmdAmount,
+        tax2027: y2027.taxCost,
+        reinvested2027: y2027.rmdExcessAmount,
+        spend2027: y2027.projectedExpenses,
+      },
+      {
+        spend2026: 10_000,
+        rmd2026: 0,
+        retirement2026: 390_000,
+        rmd2027: 14_716.98,
+        tax2027: 0,
+        reinvested2027: 4_716.98,
+        spend2027: 10_000,
+      },
+      ENGINE,
+    );
   });
 });
 
