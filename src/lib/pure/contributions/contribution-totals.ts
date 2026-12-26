@@ -1,23 +1,15 @@
-/**
- * Contribution summary and savings rates per user-defined `group` (data-driven, no fixed
- * list): rate = (employee contributions + employer match in the group) ÷ annual salary.
- */
+/** Each account's year of contributions and employer match, and the totals with and without match. */
 import type {
   ContributionInput,
   ContributionResult,
 } from "./contribution.types";
-import { roundToCents, safeDivide, sumBy } from "../../utils/math";
+import { roundToCents, sumBy } from "../../utils/math";
 
 export function calculateContributions(
   input: ContributionInput,
 ): ContributionResult {
   const warnings: string[] = [];
-  const { annualSalary, contributionAccounts } = input;
-  // Savings rate denominator: total comp (includes bonus) — falls back to annualSalary
-  const rateDenominator = input.totalCompensation ?? annualSalary;
-
-  // Map each account to its summary: annual contribution and employer match
-  const accounts = contributionAccounts.map((ca) => ({
+  const accounts = input.contributionAccounts.map((ca) => ({
     name: ca.name,
     group: ca.group,
     annualContribution: roundToCents(ca.annualContribution),
@@ -28,50 +20,11 @@ export function calculateContributions(
   const totalAnnualContributions = roundToCents(
     sumBy(accounts, (a) => a.annualContribution + a.employerMatch),
   );
-
-  // Dynamically aggregate by group — no hardcoded group names
-  // Two views: with match (full picture) and without match (employee-only effort)
-  const groupMap = new Map<string, number>();
-  const groupMapExMatch = new Map<string, number>();
-  for (const a of accounts) {
-    groupMap.set(
-      a.group,
-      (groupMap.get(a.group) ?? 0) + a.annualContribution + a.employerMatch,
-    );
-    groupMapExMatch.set(
-      a.group,
-      (groupMapExMatch.get(a.group) ?? 0) + a.annualContribution,
-    );
-  }
-
-  // Convert group totals to rates (as fraction of total compensation)
-  const groupRates: Record<string, number> = {};
-  const groupRatesExMatch: Record<string, number> = {};
-  groupMap.forEach((total, group) => {
-    groupRates[group] = Number(safeDivide(total, rateDenominator));
-  });
-  groupMapExMatch.forEach((total, group) => {
-    groupRatesExMatch[group] = Number(safeDivide(total, rateDenominator));
-  });
-
-  // "total" is the combined savings rate across ALL groups
-  const allTotal = Array.from(groupMap.values()).reduce((s, v) => s + v, 0);
-  const allTotalExMatch = Array.from(groupMapExMatch.values()).reduce(
-    (s, v) => s + v,
-    0,
-  );
-  groupRates["total"] = Number(safeDivide(allTotal, rateDenominator));
-  groupRatesExMatch["total"] = Number(
-    safeDivide(allTotalExMatch, rateDenominator),
-  );
-
   const totalEmployeeOnly = roundToCents(
     sumBy(accounts, (a) => a.annualContribution),
   );
 
   return {
-    groupRates,
-    groupRatesExMatch,
     totalAnnualContributions,
     totalEmployeeOnly,
     accounts,

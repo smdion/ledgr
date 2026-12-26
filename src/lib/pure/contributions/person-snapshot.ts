@@ -52,8 +52,7 @@ export function personPay(
   );
   const bonusTerms = applyActiveBonusTerms(personEntry, comp.terms);
   const pay = contributionPay(dbSalary, bonusTerms, comp.bonusOverride);
-  const totalCompensation = dbSalary + pay.bonusGross;
-  return { dbSalary, pay, salary: pay.salary, totalCompensation };
+  return { pay, salary: pay.salary };
 }
 
 export function contributionAccountsFor<R extends ContributionAccountRow>({
@@ -66,7 +65,6 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
   salary,
   periodsPerYear,
   limitsRecord,
-  totalCompensation,
   age,
   priorYearLimitsRecord,
 }: PersonContributionAccountsInput<R>) {
@@ -93,8 +91,6 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
   );
   const rawContribs = [...jobContributions, ...personalContributions];
   const input: ContributionInput = {
-    annualSalary: salary,
-    totalCompensation,
     // The year's money: regular checks plus what the bonus check takes.
     contributionAccounts: accounts.map((a) => ({
       ...a,

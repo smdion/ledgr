@@ -7,7 +7,14 @@ import {
   capPassWithYearMoney,
 } from "./cap-pass";
 import type { JobRef } from "./contribution-rows";
-import type { CapJobPay, CapPassPerson } from "./this-year-amounts";
+import type { CapPassPerson } from "./this-year-amounts";
+import {
+  type CapJob,
+  type CapRequest,
+  type JobYearPay,
+  payOnYearChecks,
+  yearRatePay,
+} from "./job-year-pay";
 import { WHOLE_YEAR } from "./already-in";
 import {
   type AccountCategory,
@@ -19,7 +26,6 @@ import { safeDivide } from "@/lib/utils/math";
 import {
   type JobLike,
   filterActiveJobs,
-  hasJobEnded,
   whatIfForJob,
 } from "@/lib/pure/household/profiles";
 import {
@@ -29,14 +35,10 @@ import {
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
 import {
-  type JobForPaycheckInput,
-  jobScheduleDates,
-} from "@/lib/pure/paycheck/paycheck-input";
-import {
   jobCheckShare,
   jobChecksLeft,
 } from "@/lib/pure/paycheck/job-last-check";
-import { bonusCheckNumber } from "@/lib/pure/paycheck/bonus-check";
+import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 import {
   type PayCalendarDay,
   payCalendarDay,
@@ -47,17 +49,6 @@ import { rowPaySchedule } from "./row-pay";
 import { fractionFromPercent } from "./contribution-amount";
 import { toNumber } from "@/lib/utils/numbers";
 import type { SplitYear } from "@/lib/pure/household/work-months";
-
-/** A job as the request's cap pass reads it: its dates, pay schedule and bonus date. */
-export type CapJob = JobRef &
-  JobLike &
-  Pick<
-    JobForPaycheckInput,
-    "payPeriod" | "anchorPayDate" | "bonusMonth" | "bonusDayOfMonth"
-  >;
-
-/** A job's pay over a year: salary, its bonus and the two together. */
-export type JobYearPay = CapJobPay & { bonusGross: number; totalComp: number };
 
 const dayOf = (date: string | Date) =>
   typeof date === "string" ? date.slice(0, 10) : calendarDateOf(date);
@@ -105,8 +96,8 @@ function coveredMonths(
 }
 
 /** The pass's this-year input (415(c), 219: this year's pay, Reg. 1.415(c)-2(e)): every job held in
- *  the tax year, current ones first, with the share of a year's checks it pays, its bonus only on
- *  one of its checks and whether it ended before `asOf`; and each person's HSA months. */
+ *  the tax year, current ones first, with its pay on its checks this year (payOnYearChecks); and
+ *  each person's HSA months. */
 function thisYearInput(
   rows: readonly CapPassRow[],
   household: CapRequestHousehold,
@@ -129,27 +120,7 @@ function thisYearInput(
     const pay: JobYearPay = activeJobs.includes(job)
       ? payOf(job)
       : { ...payOf(job), ownRowsOnly: true };
-    if (!job.payPeriod) return pay;
-    const input = {
-      asOfDate: asOf,
-      payPeriod: job.payPeriod,
-      bonusMonth: job.bonusMonth ?? null,
-      bonusDayOfMonth: job.bonusDayOfMonth ?? null,
-      ...jobScheduleDates(job),
-    };
-    const { share } = jobCheckShare(job, job.payPeriod, asOf);
-    const check = bonusCheckNumber(input, pay.bonusGross);
-    const bonusGross = check !== null ? pay.bonusGross : 0;
-    return {
-      ...pay,
-      bonusGross,
-      share,
-      totalComp:
-        pay.totalComp -
-        pay.salary * (1 - share) -
-        (pay.bonusGross - bonusGross),
-      ...(hasJobEnded(job, asOf) ? { ended: true as const } : {}),
-    };
+    return payOnYearChecks(job, pay, asOf);
   });
   const people = household.people.map((p): CapPassPerson => {
     const months = coveredMonths(rows, ordered, p.id, taxYear);
@@ -158,9 +129,10 @@ function thisYearInput(
   return { activeJobs: ordered, jobSalaries, people };
 }
 
-/** The request's jobs held on its date in its tax year (else on Dec 31) and each job's pay. */
+/** The request's jobs held on its date in its tax year (else on Dec 31) and each job's pay
+ *  on a year of its checks (`yearRatePay`). */
 function requestJobs(
-  household: CapRequestHousehold,
+  household: CapRequest,
   jobs: readonly CapJob[],
   salaryProfileActiveMap: SalaryProfileActiveMap,
   salaryActiveMap: SalaryActiveMap,
@@ -174,10 +146,12 @@ function requestJobs(
   );
   const payOf = (job: CapJob): JobYearPay => {
     const whatIf = whatIfForJob(job, jobs, asOf, salaryActiveMap);
-    const { salary, bonusGross, totalComp } =
+    const pay =
       thisYearJobPay(job, salaryProfileActiveMap, whatIf, household.taxYear) ??
       NO_YEAR_PAY;
-    return { job, salary, bonusGross, totalComp };
+    const entry = salaryProfileActiveMap.get(job.id);
+    const earnings = jobEarningLines(household.earnings, job.id, entry);
+    return yearRatePay(job, pay, earnings);
   };
   return { asOf, activeJobs, payOf };
 }
@@ -186,7 +160,7 @@ function requestJobs(
  *  checks pays): every job each person holds counts (IRC 219(f)(1)); a What-If salary is the current job's only. */
 export function capAtYearRate<R extends CapPassRow>(
   rows: readonly R[],
-  household: CapRequestHousehold,
+  household: CapRequest,
   jobs: readonly CapJob[],
   salaryProfileActiveMap: SalaryProfileActiveMap,
   salaryActiveMap: SalaryActiveMap,
@@ -213,7 +187,7 @@ export function capForRequest<R extends CapPassRow>(
 }
 
 /** capForRequest, with each row's money this tax year after the cut (rowYearMoney, when asked)
- *  each job's pay on its checks this year (`share`; `totalComp` less a bonus it doesn't pay), and
+ *  each job's pay on its checks this year (payOnYearChecks), and
  *  the people with the months their HSA covers. */
 export function capForRequestWithYearMoney<R extends CapPassRow>(
   ...request: Parameters<typeof capAtYearRate<R>>

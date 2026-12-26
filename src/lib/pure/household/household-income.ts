@@ -15,7 +15,7 @@ import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import { bonusCheckNet, yearTotals } from "@/lib/pure/paycheck/year-totals";
 import { isPreTax } from "@/lib/pure/paycheck/taxable-wages";
 import { checkShare } from "@/lib/pure/paycheck/year-paydays";
-import { yearOtherPay } from "@/lib/pure/paycheck/paycheck-lines";
+import { payOnChecks } from "@/lib/pure/paycheck/ended-job-pay";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { isHsaTreatment } from "@/lib/config/account-types";
 import type { BonusDestination } from "@/lib/config/enum-values";
@@ -65,10 +65,15 @@ export function computeAnnualEarnings(args: {
   const { salaryDivisor, paycheck } = args;
   const checks = args.checks ?? paycheck.periodsPerYear;
   const share = checkShare(checks, salaryDivisor);
-  const salary = args.salary * share;
   const bonusPaid = args.bonusPaid ?? true;
   const bonusEstimate = paycheck.bonusEstimate;
-  const bonus = bonusPaid ? bonusEstimate.bonusGross : 0;
+  const terms = {
+    salary: args.salary,
+    bonusGross: bonusEstimate.bonusGross,
+    earnings: paycheck.earnings,
+  };
+  const pay = payOnChecks(terms, checks, salaryDivisor, bonusPaid);
+  const { salary, bonus, otherCashPay, imputedIncome } = pay;
 
   // What the job's checks past an account's covered ones didn't take (an IRS-limited row's money).
   const yearCut = (pick: (cut: ContributionCut) => number) =>
@@ -97,10 +102,6 @@ export function computeAnnualEarnings(args: {
       (d) => d.amount,
     ) * checks;
 
-  const { otherCashPay, imputedIncome, otherFederalTaxable } = yearOtherPay(
-    paycheck.earnings,
-    checks,
-  );
   const preTaxFederal = preTaxContributions + preTaxDeductions;
   const year = yearTotals(
     paycheck.yearSchedule,
@@ -111,12 +112,10 @@ export function computeAnnualEarnings(args: {
   return {
     salary,
     bonus,
-    gross: roundToCents(salary + bonus + otherCashPay),
+    gross: roundToCents(pay.gross),
     otherCashPay: roundToCents(otherCashPay),
     imputedIncome: roundToCents(imputedIncome),
-    federalWages: roundToCents(
-      salary + bonus + otherFederalTaxable - preTaxFederal,
-    ),
+    federalWages: roundToCents(pay.limitPay - preTaxFederal),
     preTaxFederal: roundToCents(preTaxFederal),
     // The checks' own FICA wages (salary, other pay, less exempt money)
     // plus the bonus check's — built from explicit parts, never from salary.

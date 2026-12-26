@@ -1,7 +1,12 @@
 /** The pay a savings rate divides by, in each view. */
-import { roundToCents, safeDivide, sumBy } from "@/lib/utils/math";
+import { roundToCents, sumBy } from "@/lib/utils/math";
+import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ShownCard } from "./account-money-shares";
-import type { JobYearPay } from "./cap-request";
+import {
+  type JobYearPay,
+  type ScheduledJob,
+  paySoFarOnYearChecks,
+} from "./job-year-pay";
 import type { ViewMode } from "./view-mode";
 
 type EndedJobPay = Pick<JobYearPay, "job" | "ended" | "totalComp">;
@@ -25,17 +30,21 @@ export function endedPayByCard(
   };
 }
 
-/** Projected: the current job's pay on its checks this year (`yearPay`). Year-end: that and the
- *  ended jobs' pay. Year to date: the pay so far, $0 before the first check; the Year-end pay
- *  where the view shows the planned year instead of money so far (`showsMoneySoFar` false). */
+/** Projected: the current job's year (its `totalComp`; none: $0). Year-end: that and ended jobs'
+ *  pay. Year to date: its pay so far (paySoFarOnYearChecks) and ended jobs'; the Year-end pay
+ *  where the view shows the planned year, not money so far (`showsMoneySoFar` false). */
 export function payByView(
-  current: { yearPay: number; checksPaid: number; checks: number },
+  current: { job: ScheduledJob; pay: JobYearPay } | null,
+  day: PayCalendarDay,
   endedPay: number,
   showsMoneySoFar: boolean,
 ): Record<ViewMode, number> {
-  const { yearPay, checksPaid, checks } = current;
+  const yearPay = roundToCents(current ? current.pay.totalComp : 0);
+  const paidSoFar = current
+    ? paySoFarOnYearChecks(current.job, current.pay, day)
+    : 0;
   const yearEnd = yearPay + endedPay;
-  const soFar = yearPay * safeDivide(checksPaid, checks, 0) + endedPay;
+  const soFar = paidSoFar + endedPay;
   return {
     projected: yearPay,
     blended: yearEnd,

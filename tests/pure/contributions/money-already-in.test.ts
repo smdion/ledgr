@@ -3,11 +3,8 @@
  * (the cap pass's room for a row) and in the projection's first year. Invented households only.
  */
 import { describe, expect, it } from "vitest";
-import {
-  capForRequest,
-  type CapJob,
-  type JobYearPay,
-} from "@/lib/pure/contributions/cap-request";
+import { capForRequest } from "@/lib/pure/contributions/cap-request";
+import type { CapJob, JobYearPay } from "@/lib/pure/contributions/job-year-pay";
 import type { CapPassRow } from "@/lib/pure/contributions/cap-pass";
 import { autoMaxView } from "@/lib/pure/contributions/auto-max";
 import { capContributions } from "@/lib/pure/contributions/cap-contributions";
@@ -119,6 +116,7 @@ function suggestion(h: Household, rowId: number) {
       filingStatus: h.filingStatus,
       taxYear: YEAR,
       asOf: h.asOf,
+      earnings: [],
     },
     h.jobs,
     new Map(

@@ -151,13 +151,11 @@ describe("cross-calculator consistency", () => {
   const personBResult = calculatePaycheck(PERSON_B_PAYCHECK_INPUT);
 
   const personAContrib = calculateContributions({
-    annualSalary: PERSON_A_PAYCHECK_INPUT.annualSalary,
     contributionAccounts: PERSON_A_CONTRIBUTIONS,
     limits: {},
     asOfDate: AS_OF_DATE,
   });
   const personBContrib = calculateContributions({
-    annualSalary: PERSON_B_PAYCHECK_INPUT.annualSalary,
     contributionAccounts: PERSON_B_CONTRIBUTIONS,
     limits: {},
     asOfDate: AS_OF_DATE,
@@ -178,15 +176,6 @@ describe("cross-calculator consistency", () => {
     expect(personBContrib.totalEmployeeOnly).toBeLessThan(
       PERSON_B_PAYCHECK_INPUT.annualSalary,
     );
-  });
-
-  it("contribution savings rate is between 0 and 1", () => {
-    const rateA = personAContrib.groupRates["total"]!;
-    const rateB = personBContrib.groupRates["total"]!;
-    expect(rateA).toBeGreaterThan(0);
-    expect(rateA).toBeLessThan(1);
-    expect(rateB).toBeGreaterThan(0);
-    expect(rateB).toBeLessThan(1);
   });
 
   it("net pay + deductions + taxes + contributions ≈ gross", () => {

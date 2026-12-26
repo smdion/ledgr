@@ -2,6 +2,9 @@
 // breakdown's line names, their tips and each view's suffix.
 import { taxTypeLabel } from "./tax-treatments";
 
+/** The pay the savings rate divides by, in a sentence's words. */
+export const SAVINGS_RATE_PAY = "salary, bonus and cash other pay";
+
 /** The savings rate breakdown's line names, by tax treatment. */
 export const SAVINGS_LINE_LABELS = {
   preTax: taxTypeLabel("preTax"),
