@@ -2551,8 +2551,8 @@
         "computes": "What a fund holds",
         "authority": "SEC Form N-PORT (not fetched)",
         "status": "Unverified",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "tests": "18 test cases worked out by hand pass.",
+        "gaps": "A fund that holds other funds reads their own SEC reports, four levels down, or deeper where a held fund was already read whole. When a report can't be read, a fuller mix up to six months older is kept. A held fund counts as unknown when its report is missing, over six months apart, or gives no matching identifier. Inflation-protected bonds count as bonds of their country, because the SEC report doesn't tag them. A derivative counts at its gain only, so a commodity fund can read mostly as cash."
       },
       {
         "id": "HH-52",
@@ -3472,7 +3472,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 623 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 641 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3487,7 +3487,7 @@
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 102 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 101 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

@@ -257,9 +257,9 @@ export const securityFacts = pgTable(
 );
 
 /**
- * Normalised composition of any fund's N-PORT filing, by accession — so a
- * look-through into the same underlying fund isn't downloaded twice.
- * Re-fetchable: not versioned or backed up.
+ * Normalised composition of any fund's N-PORT filing, by accession, so it isn't
+ * downloaded twice. A reading that a depth or loop stop or a failed request cut
+ * short is not kept. Re-fetchable: not versioned or backed up.
  */
 export const secFilingCache = pgTable(
   "sec_filing_cache",

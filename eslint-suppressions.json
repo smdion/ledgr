@@ -4606,12 +4606,14 @@
       "count": 1
     }
   },
+  "src/server/services/investments/sec-composer.ts": {
+    "ratchet/no-unregistered-fallback": {
+      "count": 2
+    }
+  },
   "src/server/services/investments/sec-facts.ts": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
     }
   },
   "src/server/services/net-worth/snapshot-derivatives.ts": {
