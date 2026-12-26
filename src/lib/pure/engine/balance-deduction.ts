@@ -23,7 +23,11 @@ import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { inflowShares } from "./individual-accounts/part-weights";
 import { placeWhole } from "@/lib/pure/accounts/place-whole";
 import { followInflows, type BrokerageBasis } from "./brokerage-basis";
-import { debitByBalance } from "./individual-accounts/debit-by-balance";
+import {
+  debitByOwner,
+  ownerGroups,
+  type OwnerWeights,
+} from "./individual-accounts/owner-parts";
 import { surplusCreditFor } from "./draw-cost";
 import { rmdOwnerOf } from "./rmd-enforcement";
 
@@ -55,10 +59,6 @@ export function yearExcess(drawn: YearDrawn) {
   };
 }
 
-/** Whose money a year's excess is: person id → weight (each owner's RMD
- *  drawn, or each person's Social Security). Empty: no owner is known. */
-export type ExcessOwners = ReadonlyMap<number, number>;
-
 /** The parts the excess lands in, and the person an ownerless RMD is owed by. */
 type ExcessParts = Pick<
   ProjectionContext,
@@ -81,7 +81,7 @@ const byPerson = (amounts: { personId: number; amount: number }[]) =>
 function rmdOwners(
   parts: ExcessParts,
   pins: ReadonlyMap<string, number> | undefined,
-): ExcessOwners {
+): OwnerWeights {
   return byPerson(
     parts.indAccounts.flatMap((ia) => {
       const amount = pins?.get(parts.indKey(ia));
@@ -96,7 +96,7 @@ function rmdOwners(
 export function socialSecurityOwners(
   ssIncomeByPerson: { personId: number; amount: number }[] | undefined,
   primaryPersonId: number | null,
-): ExcessOwners {
+): OwnerWeights {
   if (ssIncomeByPerson) return byPerson(ssIncomeByPerson);
   return new Map(primaryPersonId == null ? [] : [[primaryPersonId, 1]]);
 }
@@ -134,7 +134,7 @@ export function reinvestExcess(
   partBalance: Map<string, number>,
   partKey: IndKeyFn,
   partBasis: BrokerageBasis,
-  owners: ExcessOwners,
+  owners: OwnerWeights,
 ): number {
   const excess = roundToCents(amount);
   if (excess <= 0) return 0;
@@ -144,40 +144,6 @@ export function reinvestExcess(
       creditExcess(group.amount, group.parts, partBalance, partKey);
     return excess;
   });
-}
-
-type ExcessGroup = { parts: IndividualAccountInput[]; amount: number };
-
-/** Where each owner's share of `amount` lands in `target`: their own parts,
- *  else the joint parts, else all of `target`; shares landing together are
- *  one group. With no owner, all of `target` takes it. */
-function ownerGroups(
-  target: IndividualAccountInput[],
-  owners: ExcessOwners,
-  amount: number,
-): ExcessGroup[] {
-  const people = [...owners].filter(([, weight]) => weight > 0);
-  if (people.length === 0) return [{ parts: target, amount }];
-  const total = sumBy(people, ([, weight]) => weight);
-  const shares = placeWhole(
-    amount,
-    people.map(([, weight]) => (amount * weight) / total),
-  );
-  const landing = (personId: number) => {
-    const own = target.filter((ia) => ia.ownerPersonId === personId);
-    if (own.length > 0) return { key: `own ${personId}`, parts: own };
-    const joint = target.filter((ia) => ia.ownerPersonId === undefined);
-    if (joint.length > 0) return { key: "joint", parts: joint };
-    return { key: "all", parts: target };
-  };
-  const groups = new Map<string, ExcessGroup>();
-  people.forEach(([personId], i) => {
-    const { key, parts } = landing(personId);
-    const group = groups.get(key);
-    if (group) group.amount = roundToCents(group.amount + shares[i]!);
-    else groups.set(key, { parts, amount: shares[i]! });
-  });
-  return [...groups.values()];
 }
 
 /** `excess`, its money credited (not its basis) to `target`'s parts in
@@ -228,16 +194,16 @@ function excessTargets(partAccounts: IndividualAccountInput[]) {
   return target;
 }
 
-/** Up to `amount` of the year's credited excess taken back out of the parts it landed in
- *  (the credit's `owners`), each group by balance, any rest from every target part; at most
- *  what they hold. The caller asks only for this year's credit, not yet grown: basis falls 1:1. */
+/** Up to `amount` of the year's credited excess taken back from the credit's `owners`' parts
+ *  (`debitByOwner`), at most what the target parts hold. The caller asks only for this year's
+ *  credit, not yet grown: basis falls 1:1. */
 export function takeBackExcess(
   amount: number,
   partAccounts: IndividualAccountInput[],
   partBalance: Map<string, number>,
   partKey: IndKeyFn,
   partBasis: BrokerageBasis,
-  owners: ExcessOwners,
+  owners: OwnerWeights,
 ): number {
   if (amount <= 0) return 0;
   const target = excessTargets(partAccounts);
@@ -246,15 +212,7 @@ export function takeBackExcess(
   const taken = roundToCents(Math.min(amount, held));
   if (taken <= 0) return 0;
   const ledger = { balances: partBalance, keyOf: partKey };
-  const holds = (parts: IndividualAccountInput[]) =>
-    sumBy(parts, (ia) => Math.max(0, partBalance.get(partKey(ia)) ?? 0));
-  let rest = taken;
-  for (const group of ownerGroups(target, owners, taken)) {
-    const take = roundToCents(Math.min(group.amount, holds(group.parts)));
-    debitByBalance(ledger, group.parts, take);
-    rest = roundToCents(rest - take);
-  }
-  debitByBalance(ledger, target, rest);
+  debitByOwner(ledger, target, owners, taken);
   // 1:1 misses the exact basis by far less than the parts' basis ratio would.
   target.forEach((ia, i) => {
     const k = partKey(ia);

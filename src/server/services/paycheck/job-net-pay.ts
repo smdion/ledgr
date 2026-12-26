@@ -3,10 +3,11 @@ import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { loadPaycheckTaxRows } from "@/server/data/tax-tables";
-import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
+import { listActiveContributionAccounts } from "@/server/data/contribution-accounts";
+import { contributionsByType } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import { jobContributionsByType } from "@/server/services/contributions/unknown-type-notes";
 import { jobReadNotes } from "@/server/services/contributions/active-field-notes";
-import { eq, and, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
@@ -42,6 +43,7 @@ import {
   jobEarningLines,
 } from "@/lib/pure/paycheck/paycheck-lines";
 import type { DbOrTx } from "@/lib/db";
+import { readsOf } from "@/server/data/request-scope";
 
 export type JobNetPay = {
   netPayPerCheck: number;
@@ -74,46 +76,26 @@ export async function computeJobNetPayPerCheck(
       message: "Job not found",
     });
 
-  const [
-    taxRows,
-    rawJobDeductions,
-    rawJobContribs,
-    rawPersonalContribs,
-    [jobPerson],
-    allJobs,
-    householdAccounts,
-  ] = await Promise.all([
-    loadPaycheckTaxRows(db),
-    db
-      .select()
-      .from(schema.paycheckDeductions)
-      .where(eq(schema.paycheckDeductions.jobId, jobId)),
-    db
-      .select()
-      .from(schema.contributionAccounts)
-      .where(
-        and(
-          eq(schema.contributionAccounts.jobId, jobId),
-          eq(schema.contributionAccounts.isActive, true),
-        ),
-      ),
-    db
-      .select()
-      .from(schema.contributionAccounts)
-      .where(
-        and(
-          isNull(schema.contributionAccounts.jobId),
-          eq(schema.contributionAccounts.personId, job.personId),
-          eq(schema.contributionAccounts.isActive, true),
-        ),
-      ),
-    db
-      .select({ dateOfBirth: schema.people.dateOfBirth })
-      .from(schema.people)
-      .where(eq(schema.people.id, job.personId)),
-    listJobs(db),
-    getActiveContributionAccountsByType(db),
-  ]);
+  const reads = readsOf(db);
+  const [taxRows, rawJobDeductions, { counting }, [jobPerson], allJobs] =
+    await Promise.all([
+      loadPaycheckTaxRows(db),
+      db
+        .select()
+        .from(schema.paycheckDeductions)
+        .where(eq(schema.paycheckDeductions.jobId, jobId)),
+      listActiveContributionAccounts(reads, asOfDate),
+      db
+        .select({ dateOfBirth: schema.people.dateOfBirth })
+        .from(schema.people)
+        .where(eq(schema.people.id, job.personId)),
+      reads.load(listJobs),
+    ]);
+  const rawJobContribs = counting.filter((c) => c.jobId === jobId);
+  const rawPersonalContribs = counting.filter(
+    (c) => c.jobId === null && c.personId === job.personId,
+  );
+  const householdAccounts = contributionsByType(counting);
 
   // The Paycheck page's default year: the as-of year's tables.
   const resolvedTax = resolvePaycheckTaxParams(taxRows, asOfDate.getFullYear());
@@ -145,7 +127,10 @@ export async function computeJobNetPayPerCheck(
     rawJobDeductions,
     contribActiveFieldsRoot.deductions,
   );
-  const read = await jobReadNotes(db, contribProfile, rawJobDeductions);
+  const read = await jobReadNotes(db, contribProfile, rawJobDeductions, {
+    reads,
+    asOf: asOfDate,
+  });
 
   // Job tax-inputs (filing status, withholding, schedule) come from the job's entry in the
   // globally-ACTIVE Salary Profile: the same "recorded fact" resolution as salary itself.

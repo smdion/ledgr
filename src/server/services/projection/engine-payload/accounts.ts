@@ -150,7 +150,7 @@ export function startingAccounts(
     );
   const personNameById = new Map(people.map((p) => [p.id, p.name]));
   const performanceAccountsById = new Map(perfAccounts.map((p) => [p.id, p]));
-  for (const account of data.unknownTypeContributions)
+  for (const account of data.contributionAccounts.unknown)
     inputWarnings.push(
       unknownTypeContributionNote(
         contributionAccountName(

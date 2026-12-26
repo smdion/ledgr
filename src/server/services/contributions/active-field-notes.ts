@@ -5,7 +5,7 @@ import type { DbOrTx } from "@/lib/db";
 import { CONTRIBUTION_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { listTrackedAccounts } from "@/server/data/account-names";
-import { readsOf } from "@/server/data/request-scope";
+import { readsOf, type Reads } from "@/server/data/request-scope";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import {
   readContributionActiveFields,
@@ -173,19 +173,23 @@ export async function jobReadNotes(
   db: DbOrTx,
   profile: ContributionProfileRow | null | undefined,
   deductions: readonly { id: number; deductionName: string }[],
+  day: { reads: Reads; asOf: Date },
 ): Promise<string[]> {
   if (!profile) return [];
   const { unreadable, contributionAccounts } = readContributionActiveFields(
     profile.contributionActiveFields,
     profile.id,
   );
-  const accounts = await getActiveContributionAccountsByType(db);
+  const accounts = await getActiveContributionAccountsByType(
+    day.reads,
+    day.asOf,
+  );
   const rows = applyContribActiveFields(accounts.known, contributionAccounts);
   if (!holdsUnreadable(unreadable) && matchedSiblings(rows).length === 0)
     return [];
   const [jobs, performanceAccounts, people] = await Promise.all([
-    listJobs(db),
-    listTrackedAccounts(readsOf(db)),
+    day.reads.load(listJobs),
+    listTrackedAccounts(day.reads),
     getAllPeople(db),
   ]);
   const names: Names = {
@@ -259,7 +263,7 @@ export function contributionProfileNotes(
 ): string[] {
   const names: Names = {
     contributionAccounts: accountNamesOf({
-      accounts: data.allContribsRaw,
+      accounts: data.contributionAccounts.known,
       jobs: data.allJobs,
       performanceAccounts: data.perfAccounts,
       people: data.people,
@@ -267,11 +271,11 @@ export function contributionProfileNotes(
     deductions: new Map(),
   };
   const notes = new Set<string>();
+  const rows = data.contributionAccounts.known;
   for (const profile of [
     data.contributionProfileRow,
     ...switchProfiles.values(),
   ])
-    for (const note of profileNotes(profile, data.allContribsRaw, names))
-      notes.add(note);
+    for (const note of profileNotes(profile, rows, names)) notes.add(note);
   return [...negativeMatchNotes(data, switchProfiles.values()), ...notes];
 }

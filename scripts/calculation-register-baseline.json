@@ -312,24 +312,14 @@
   },
   "highRiskWithoutIndependentTest": [
     "ENG-11",
-    "ENG-23",
-    "ENG-26",
-    "ENG-27",
     "HH-17",
-    "HH-20",
-    "HH-21",
-    "HH-27",
-    "HH-28",
-    "HH-46",
-    "LIM-21",
     "LIM-26",
     "PAY-26",
     "PAY-27",
     "PAY-28",
     "RET-27",
     "SIM-22",
-    "TAX-24",
-    "WDR-19"
+    "TAX-24"
   ],
   "exportsWithoutRow": [
     "src/lib/pure/accounts/balance-dates.ts:summarizeBalanceDates",
