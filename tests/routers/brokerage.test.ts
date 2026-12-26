@@ -69,7 +69,8 @@ describe("brokerage router", () => {
         targetYear: new Date().getFullYear() + 1,
         priority: 2,
       });
-      expect(goal).toBeDefined();
+      const stored = await caller.brokerage.listGoals();
+      expect(stored.map((g: { id: number }) => g.id)).toContain(goal!.id);
     });
 
     describe("takes the household's year or later as the target", () => {
@@ -153,19 +154,11 @@ describe("brokerage router", () => {
   // ── COMPUTE SUMMARY ──
 
   describe("computeSummary", () => {
-    it("returns goals and apiBalances", async () => {
+    it("lists a goal with its stored target in dollars", async () => {
       const summary = await caller.brokerage.computeSummary();
-      expect(summary).toHaveProperty("goals");
-      expect(summary).toHaveProperty("apiBalances");
-      expect(Array.isArray(summary.goals)).toBe(true);
-      expect(Array.isArray(summary.apiBalances)).toBe(true);
-    });
-
-    it("goals have numeric targetAmount", async () => {
-      const summary = await caller.brokerage.computeSummary();
-      for (const g of summary.goals) {
-        expect(typeof g.targetAmount).toBe("number");
-      }
+      expect(
+        summary.goals.map((g) => ({ name: g.name, target: g.targetAmount })),
+      ).toContainEqual({ name: "Used Car", target: 15000 });
     });
 
     it("apiBalances is empty when no budget API is configured", async () => {

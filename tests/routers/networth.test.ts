@@ -135,19 +135,6 @@ describe("netWorth router", () => {
   afterAll(() => cleanup());
 
   describe("computeSummary", () => {
-    it("does not throw with minimal DB", async () => {
-      await expect(caller.netWorth.computeSummary()).resolves.toBeDefined();
-    });
-
-    // The figures' presence is in the router baseline (17 households);
-    // these three parts aren't.
-    it("returns the house flag, people and other-asset items", async () => {
-      const result = await caller.netWorth.computeSummary();
-      expect(result).toHaveProperty("hasHouse");
-      expect(result).toHaveProperty("people");
-      expect(result).toHaveProperty("otherAssetItems");
-    });
-
     it("with no mortgage, other liabilities or home, those figures are 0", async () => {
       const result = await caller.netWorth.computeSummary();
       // With seeded snapshots, portfolioTotal should be > 0
@@ -170,20 +157,9 @@ describe("netWorth router", () => {
       expect(result.people[0]).toHaveProperty("name");
     });
 
-    it("portfolioAccounts is an array", async () => {
-      const result = await caller.netWorth.computeSummary();
-      expect(Array.isArray(result.portfolioAccounts)).toBe(true);
-    });
-
-    it("otherAssetItems is an array", async () => {
-      const result = await caller.netWorth.computeSummary();
-      expect(Array.isArray(result.otherAssetItems)).toBe(true);
-    });
-
     it("snapshotDate reflects the latest snapshot", async () => {
       const result = await caller.netWorth.computeSummary();
-      // Data was seeded with snapshots, so snapshotDate should be a string
-      expect(typeof result.snapshotDate).toBe("string");
+      expect(result.snapshotDate).toBe("2025-01-15");
     });
 
     it("dates fiTarget by the current year-end row's year", async () => {
@@ -436,15 +412,6 @@ describe("netWorth.portfolioSnapshots.getLatest", () => {
     });
     expect(closed!.accounts.map((a) => Number(a.amount))).toEqual([75000]);
   });
-
-  it("returned snapshot has expected shape", async () => {
-    const result = await caller.netWorth.portfolioSnapshots.getLatest();
-    expect(result).not.toBeNull();
-    expect(result).toHaveProperty("snapshot");
-    expect(result).toHaveProperty("accounts");
-    expect(result!.snapshot).toHaveProperty("id");
-    expect(result!.snapshot).toHaveProperty("snapshotDate");
-  });
 });
 
 describe("netWorth.portfolioSnapshots createAccount/updateAccount/delete", () => {
@@ -526,14 +493,20 @@ describe("netWorth.portfolioSnapshots createAccount/updateAccount/delete", () =>
   });
 
   it("updateAccount with no changes is a no-op", async () => {
+    const accountNow = async () =>
+      (await caller.netWorth.portfolioSnapshots.getLatest())!.accounts.find(
+        (a: { id: number }) => a.id === createdAcctId,
+      );
+    const before = await accountNow();
+    expect(before).toMatchObject({
+      institution: "Schwab",
+      ownerPersonId: personId,
+      isActive: false,
+    });
     await caller.netWorth.portfolioSnapshots.updateAccount({
       id: createdAcctId,
     });
-    const latest = await caller.netWorth.portfolioSnapshots.getLatest();
-    const found = latest!.accounts.find(
-      (a: { id: number }) => a.id === createdAcctId,
-    );
-    expect(found).toBeDefined();
+    expect(await accountNow()).toEqual(before);
   });
 
   it("creates account with performanceAccountId link", async () => {
@@ -723,12 +696,23 @@ describe("netWorth.portfolioSnapshots.delete", () => {
     }
   });
 
-  it("is idempotent for non-existent snapshot", async () => {
+  it("deleting a snapshot that doesn't exist keeps the others", async () => {
     const ctx = await createTestCaller(adminSession);
     try {
-      await expect(
-        ctx.caller.netWorth.portfolioSnapshots.delete({ id: 99999 }),
-      ).resolves.toBeDefined();
+      const perfAcctId = seedPerformanceAccount(ctx.db, {
+        institution: "Fidelity",
+        accountType: "401k",
+      });
+      const snapId = seedSnapshot(ctx.db, "2026-06-01", [
+        {
+          performanceAccountId: perfAcctId,
+          amount: "50000",
+          taxType: "preTax",
+        },
+      ]);
+      await ctx.caller.netWorth.portfolioSnapshots.delete({ id: 99999 });
+      const latest = await ctx.caller.netWorth.portfolioSnapshots.getLatest();
+      expect(latest!.snapshot.id).toBe(snapId);
     } finally {
       ctx.cleanup();
     }
