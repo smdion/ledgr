@@ -1471,8 +1471,8 @@
         "computes": "Starting balances and this year's contributions per account",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "5 test cases worked out by hand pass.",
-        "gaps": "A closed account's contributions still count"
+        "tests": "13 test cases worked out by hand pass.",
+        "gaps": "Ledgr stores no date an account was closed. A current job's contributions into a closed account stop from today, and so does the money already paid in this year. So Contributions no longer counts that money against the year's limit. Paycheck prices that job's year without it too, so the year's federal wages read too high."
       },
       {
         "id": "ENG-35",
@@ -3469,7 +3469,7 @@
       "text": [
         "- 161 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 86 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 482 pass and 11 are known to fail today."
+        "- 86 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 490 pass and 11 are known to fail today."
       ]
     },
     {

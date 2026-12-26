@@ -50,7 +50,8 @@ export function negativeMatchNotes(
       profile.contributionActiveFields,
       profile.id,
     ).contributionAccounts;
-    for (const row of applyContribActiveFields(data.allContribsRaw, entries)) {
+    const rows = data.contributionAccounts.known;
+    for (const row of applyContribActiveFields(rows, entries)) {
       if (!hasNegativeMatch(row)) continue;
       const account = contributionAccountName(
         row,
