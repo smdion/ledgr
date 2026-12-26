@@ -75,9 +75,22 @@ describe("the savings rate switches", () => {
     expect(options.result.current.excludeMatch).toBe(true);
     expect(JSON.parse(localStorage.getItem(BROWSER_KEY) ?? "null")).toEqual({
       match: "exclude",
-      portfolio: null,
     });
     expect(mutationCalls(UPSERT)).toHaveLength(0);
+  });
+
+  it("keep both of two toggles made before a re-render", () => {
+    user.current = { name: "Sam", role: "viewer", permissions: [] };
+    const { result } = renderHook(() => useSavingsRateChoices());
+    const { toggleMatch, togglePortfolio } = result.current;
+
+    act(() => {
+      toggleMatch(true);
+      togglePortfolio(true);
+    });
+
+    expect(result.current.match).toBe("include");
+    expect(result.current.includePortfolio).toBe(false);
   });
 
   it("save an admin's toggle for the household, not in the browser", () => {

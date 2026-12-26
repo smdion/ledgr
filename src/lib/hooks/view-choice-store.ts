@@ -40,27 +40,32 @@ function readStored<T>(storageKey: string, fits: StoredFits<T>): T | undefined {
 /** The storage key of a view choice on `key`. */
 export const viewChoiceKey = (key: string) => `view:${key}`;
 
+function current<T>(storageKey: string, fits: StoredFits<T>): T | undefined {
+  const mine = made.get(storageKey);
+  return made.has(storageKey) && fits(mine)
+    ? mine
+    : readStored(storageKey, fits);
+}
+
 /** This browser's choice under `storageKey` when `enabled` (undefined when
- *  none, and before mount), and its setter. `remember: false` changes this
- *  session only, for a choice saved elsewhere. */
+ *  none, and before mount), and its setter, which builds the next choice from
+ *  the current one. `remember: false` changes this session only. */
 export function useBrowserChoice<T>(
   storageKey: string,
   fits: StoredFits<T>,
   enabled: boolean,
-): [T | undefined, (value: T, remember?: boolean) => void] {
+): [
+  T | undefined,
+  (change: (now: T | undefined) => T, remember?: boolean) => void,
+] {
   const value = useSyncExternalStore(
     subscribe,
-    () => {
-      if (!enabled) return undefined;
-      const mine = made.get(storageKey);
-      return made.has(storageKey) && fits(mine)
-        ? mine
-        : readStored(storageKey, fits);
-    },
+    () => (enabled ? current(storageKey, fits) : undefined),
     () => undefined,
   );
   const set = useCallback(
-    (next: T, remember = true) => {
+    (change: (now: T | undefined) => T, remember = true) => {
+      const next = change(current(storageKey, fits));
       made.set(storageKey, next);
       if (remember) {
         try {
@@ -71,7 +76,7 @@ export function useBrowserChoice<T>(
       }
       listeners.forEach((listener) => listener());
     },
-    [storageKey],
+    [storageKey, fits],
   );
   return [value, set];
 }

@@ -90,7 +90,7 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
 
   const setValue = useCallback(
     (newValue: T) => {
-      if (browserOnly) return setBrowserValue(newValue);
+      if (browserOnly) return setBrowserValue(() => newValue);
       pendingWrite.current = true;
       setWriting(true);
       const myGeneration = ++writeGeneration.current;

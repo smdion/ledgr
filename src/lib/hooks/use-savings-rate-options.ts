@@ -61,17 +61,17 @@ export function useSavingsRateChoices() {
   const toggleMatch = useCallback(
     (excludedNow: boolean) => {
       const next: MatchChoice = excludedNow ? "include" : "exclude";
-      setChoices({ ...choices, match: next }, !canSave);
+      setChoices((now) => ({ ...now, match: next }), !canSave);
       if (canSave) setSavedMatch(next);
     },
-    [canSave, choices, setChoices, setSavedMatch],
+    [canSave, setChoices, setSavedMatch],
   );
   const togglePortfolio = useCallback(
     (includedNow: boolean) => {
-      setChoices({ ...choices, portfolio: !includedNow }, !canSave);
+      setChoices((now) => ({ ...now, portfolio: !includedNow }), !canSave);
       if (canSave) setSavedPortfolio(!includedNow);
     },
-    [canSave, choices, setChoices, setSavedPortfolio],
+    [canSave, setChoices, setSavedPortfolio],
   );
   return {
     match: choices.match ?? undefined,
