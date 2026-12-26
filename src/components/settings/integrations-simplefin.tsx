@@ -7,6 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { errorText } from "@/lib/utils/mutation-error";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { SIMPLEFIN_REMOVE_CONFIRM } from "@/lib/config/display-labels/integrations";
 import { formatCurrency } from "@/lib/utils/format";
@@ -193,12 +194,10 @@ export function SimplefinCard() {
               uses their combined balance.
             </p>
             {suggestionCount > 0 && (
-              <div className="flex flex-wrap items-center gap-2 rounded bg-blue-50 p-2 text-xs text-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
-                <span>
-                  {suggestionCount} account{suggestionCount === 1 ? "" : "s"}{" "}
-                  can be linked (or linked more precisely) by institution,
-                  account type and balance — check each suggestion below, or
-                </span>
+              <Callout tone="info">
+                {suggestionCount} account{suggestionCount === 1 ? "" : "s"} can
+                be linked (or linked more precisely) by institution, account
+                type and balance — check each suggestion below, or{" "}
                 <Button
                   size="xs"
                   variant="primary"
@@ -207,7 +206,7 @@ export function SimplefinCard() {
                 >
                   Link all suggestions
                 </Button>
-              </div>
+              </Callout>
             )}
             {groupAccountsByOrg(accounts).map(([orgName, orgAccounts]) => (
               <div key={orgName}>
