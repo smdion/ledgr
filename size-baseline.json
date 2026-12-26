@@ -183,7 +183,7 @@
     "src/components/retirement-projection/table/account-notes.ts": 200,
     "src/components/retirement-projection/table/bucket-slots.ts": 79,
     "src/components/retirement-projection/table/lump-sums.ts": 32,
-    "src/components/retirement-projection/table/projection-columns.ts": 112,
+    "src/components/retirement-projection/table/projection-columns.ts": 110,
     "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 181,
     "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 206,
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": 686,
@@ -321,7 +321,7 @@
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 443,
     "src/lib/pure/engine/withdrawal-routing/caps.ts": 48,
     "src/lib/pure/engine/withdrawal-routing/index.ts": 266,
-    "src/lib/pure/engine/withdrawal-routing/percentage.ts": 199,
+    "src/lib/pure/engine/withdrawal-routing/percentage.ts": 198,
     "src/lib/pure/engine/withdrawal-routing/roth-bracket-overlay.ts": 55,
     "src/lib/pure/engine/withdrawal-routing/types.ts": 72,
     "src/lib/pure/engine/withdrawal-routing/waterfall.ts": 148,
@@ -932,7 +932,7 @@
       "routeWithdrawalsBracketFilling": 402
     },
     "src/lib/pure/engine/withdrawal-routing/percentage.ts": {
-      "routeWithdrawalsPercentage": 177
+      "routeWithdrawalsPercentage": 175
     },
     "src/lib/pure/investments/performance-annual-rows.ts": {
       "performanceAnnualRows": 269

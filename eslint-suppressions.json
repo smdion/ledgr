@@ -1596,9 +1596,6 @@
     },
     "ratchet/no-config-reach-through": {
       "count": 1
-    },
-    "ratchet/no-lint-violation-ok": {
-      "count": 1
     }
   },
   "src/components/retirement-projection/table/bucket-slots.ts": {
@@ -3176,7 +3173,7 @@
   },
   "src/lib/pure/advice/report/bracket-target-narrative.ts": {
     "ratchet/no-lint-violation-ok": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/advice/report/lifetime-tax-summary.ts": {

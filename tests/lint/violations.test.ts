@@ -6,10 +6,10 @@
  * with a numbered bullet in that section.
  *
  * Checked rules:
- *    1. Hardcoded category string equality (`=== '401k'`, `'401k' ===`, `.includes('hsa')`)
+ *    1. Hardcoded category string equality (`=== '401k'`, `'401k' ===`, `.includes('hsa')`, `case 'hsa':`)
  *    2. Hardcoded category arrays (e.g., `['401k', '403b', 'hsa', 'ira', 'brokerage']`)
  *    3. parentCategory direct string comparison (use isPortfolioParent / isRetirementParent)
- *    4. Tax-key direct string comparison under any name; roth/traditional under `taxType` (use isTaxFree / config helpers)
+ *    4. Tax-key direct string comparison under any name, roth/traditional included (use isTaxFree / config helpers)
  *    5. displayName ?? accountLabel inline fallback (use accountDisplayName())
  *    6. Direct .accountLabel read in JSX (.tsx) for display (use accountDisplayName())
  *    7. Hardcoded performance category strings in logic — bracket-index OR equality (use PERF_CATEGORY_* constants)
@@ -89,6 +89,8 @@ import {
   getDefaultDecumulationOrder,
   isOverflowTarget,
 } from "@/lib/config/account-types";
+import { ROTH_SPLIT_PARTS } from "@/lib/config/tax-treatment-buckets";
+import { CUSTOM_GOAL_METRICS } from "@/lib/config/milestones";
 import { calculateProjection } from "@/lib/pure/engine";
 import { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
 import { computeTaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
@@ -293,16 +295,44 @@ function findPatternViolations(
   );
 }
 
-// A category literal compared either way round, or looked up with
-// `.includes(…)`: RULES Data-Driven 1 names both forms.
+// A category literal compared either way round, looked up with
+// `.includes(…)` or switched on (`case "hsa":`): RULES Data-Driven 1.
+// A switch on a custom-goal metric is not a category switch.
 function findCategoryEqualityViolations(): Violation[] {
   const cat = `['"](?:${categoryAlternation()})['"]`;
+  const caseForm = new RegExp(`\\bcase\\s+${cat}\\s*:`);
   return findPatternViolations(
     new RegExp(
-      `(?:!==|===)\\s*${cat}|${cat}\\s*(?:!==|===)|\\.includes\\(\\s*${cat}\\s*\\)`,
+      `(?:!==|===)\\s*${cat}|${cat}\\s*(?:!==|===)|\\.includes\\(\\s*${cat}\\s*\\)` +
+        `|${caseForm.source}`,
     ),
     "no-category-string-equality",
+  ).filter((v) => !(caseForm.test(v.snippet) && inCustomGoalMetricSwitch(v)));
+}
+
+/** Whether a violation's `case` sits in a switch that also has a case for a
+ *  custom-goal metric no category shares (both sets read at scan time). */
+function inCustomGoalMetricSwitch(v: Violation): boolean {
+  const metricOnly = Object.keys(CUSTOM_GOAL_METRICS).filter(
+    (m) => !(m in ACCOUNT_TYPE_CONFIG),
   );
+  const lines = readFileLines(path.join(REPO_ROOT, v.file));
+  const indent = (i: number) => {
+    const l = lines[i] ?? "";
+    return l.length - l.trimStart().length;
+  };
+  const opensItsSwitch = (i: number) =>
+    /\bswitch\s*\(/.test(lines[i] ?? "") && indent(i) < indent(v.line - 1);
+  let start = v.line - 1;
+  while (start >= 0 && !opensItsSwitch(start)) start--;
+  if (start < 0) return false;
+  for (let i = start + 1; i < lines.length; i++) {
+    const t = (lines[i] ?? "").trim();
+    if (indent(i) === indent(start) && t.startsWith("}")) break;
+    const label = /^case\s+["']([^"']+)["']\s*:/.exec(t)?.[1];
+    if (label !== undefined && metricOnly.includes(label)) return true;
+  }
+  return false;
 }
 
 // Every closed set the config derives its lists from. A hand-written array
@@ -491,15 +521,19 @@ function findParentCategoryStringEqualityViolations(): Violation[] {
   );
 }
 
-// RULES Data-Driven 7: a tax key (a portfolio tax type or a tax treatment,
-// read at scan time) compared, switched on or looked up under any name.
-// `roth`/`traditional` count under the name `taxType` only.
+// RULES Data-Driven 7: a tax key (a portfolio tax type, a tax treatment,
+// read at scan time, or a Roth/Traditional side) compared, switched on or
+// looked up under any name. isRothType / isTraditionalType read a side.
 function findTaxTypeStringEqualityViolations(): Violation[] {
-  const key = `["'](?:${[...PORTFOLIO_TAX_TYPE_VALUES, ...TAX_TREATMENT_VALUES].join("|")})["']`;
+  const keys = [
+    ...PORTFOLIO_TAX_TYPE_VALUES,
+    ...TAX_TREATMENT_VALUES,
+    ...Object.keys(ROTH_SPLIT_PARTS),
+  ];
+  const key = `["'](?:${keys.join("|")})["']`;
   return findPatternViolations(
     new RegExp(
-      `taxType\\s*(?:===|!==)\\s*["'](?:roth|traditional)["']` +
-        `|(?:===|!==)\\s*${key}|${key}\\s*(?:===|!==)` +
+      `(?:===|!==)\\s*${key}|${key}\\s*(?:===|!==)` +
         `|\\bcase\\s+${key}\\s*:|\\.includes\\(\\s*${key}\\s*\\)`,
     ),
     "no-tax-type-string-equality",
@@ -1487,6 +1521,11 @@ const POSITIVE_CONTROLS: [string, () => Violation[], Record<string, string>][] =
       { "src/a.ts": 'if (name.includes("ira")) run();\n' },
     ],
     [
+      "category equality, case",
+      findCategoryEqualityViolations,
+      { "src/a.ts": 'switch (t) {\n  case "hsa":\n    run();\n}\n' },
+    ],
+    [
       "closed-set array",
       findHardcodedClosedSetArrayViolations,
       { "src/a.ts": 'const c = ["401k", "403b", "ira"];\n' },
@@ -1520,6 +1559,11 @@ const POSITIVE_CONTROLS: [string, () => Violation[], Record<string, string>][] =
       "tax key equality, .includes",
       findTaxTypeStringEqualityViolations,
       { "src/a.ts": 'if (keys.includes("tax_free")) run();\n' },
+    ],
+    [
+      "tax key equality, a side under any name",
+      findTaxTypeStringEqualityViolations,
+      { "src/a.ts": 'if (side === "traditional") run();\n' },
     ],
     [
       "strategy key equality",
@@ -1764,6 +1808,19 @@ describe("RULES.md violations sweep — positive controls", () => {
       expect(scanPlanted(finder, files)).toEqual(planted);
     },
   );
+
+  it("category equality, case: skips a switch on a custom-goal metric only", () => {
+    const metricSwitch = (cat: string) =>
+      `switch (metric) {\n  case "netWorth":\n    return 1;\n  case "${cat}":\n    return 2;\n}\n`;
+    const categorySwitch =
+      'switch (t) {\n  case "netWorth":\n    switch (u) {\n      case "hsa":\n        run();\n    }\n}\n';
+    expect(
+      scanPlanted(findCategoryEqualityViolations, {
+        "src/a.ts": metricSwitch("brokerage"),
+        "src/b.ts": categorySwitch,
+      }),
+    ).toEqual(["src/b.ts"]);
+  });
 
   it.each(CLOSED_SETS.map((set) => [set.name, set] as const))(
     "closed-set array: flags a wrapped hand list of %s, not its own file",

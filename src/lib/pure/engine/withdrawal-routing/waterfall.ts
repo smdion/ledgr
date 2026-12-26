@@ -6,6 +6,7 @@ import { roundToCents } from "../../../utils/math";
 import {
   getAccountTypeConfig,
   isOverflowTarget,
+  isTraditionalType,
 } from "../../../config/account-types";
 import {
   getTraditionalBalance,
@@ -64,7 +65,6 @@ export function routeWithdrawalsWaterfall(
       withdrawal = roundToCents(Math.min(maxFromAccount, available));
       // Brokerage is neither roth nor traditional — tracked separately
     } else {
-      // Roth/Traditional split accounts (401k, 403b, IRA)
       const balance = balances[category];
       const tradBalance = getTraditionalBalance(balance);
       const rothBalance = getRothBalance(balance);
@@ -72,7 +72,7 @@ export function routeWithdrawalsWaterfall(
       const available = tradBalance + rothBalance;
       const canDraw = roundToCents(Math.min(maxFromAccount, available));
 
-      if (taxPref === "traditional" || taxPref === null) {
+      if (taxPref === null || isTraditionalType(taxPref)) {
         // Draw traditional first, then roth
         tradWithdrawal = roundToCents(Math.min(canDraw, tradBalance));
         rothWithdrawal = roundToCents(
