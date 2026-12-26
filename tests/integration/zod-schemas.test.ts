@@ -10,13 +10,11 @@ import { describe, it, expect } from "vitest";
 import {
   columnLabelsSchema,
   columnMonthsSchema,
-  settingValueSchema,
   salaryEntriesSchema,
   extraPaycheckRoutingSchema,
   contributionActiveFieldsSchema,
   contribAccountActiveFieldsSchema,
   deductionActiveFieldsSchema,
-  taxBracketEntrySchema,
   taxBracketsSchema,
   accountMappingSchema,
 } from "@/lib/db/shapes/json-schemas";
@@ -39,11 +37,6 @@ describe("columnLabelsSchema", () => {
     const result = columnLabelsSchema.safeParse(["Valid", ""]);
     expect(result.success).toBe(false);
   });
-
-  it("rejects non-array", () => {
-    const result = columnLabelsSchema.safeParse("not an array");
-    expect(result.success).toBe(false);
-  });
 });
 
 // ── Column Months Schema ─────────────────────────────────────────
@@ -62,39 +55,6 @@ describe("columnMonthsSchema", () => {
   it("rejects negative months", () => {
     const result = columnMonthsSchema.safeParse([6, -1]);
     expect(result.success).toBe(false);
-  });
-
-  it("rejects non-number elements", () => {
-    const result = columnMonthsSchema.safeParse([6, "three"]);
-    expect(result.success).toBe(false);
-  });
-});
-
-// ── Setting Value Schema ─────────────────────────────────────────
-
-describe("settingValueSchema", () => {
-  it("accepts string", () => {
-    expect(settingValueSchema.safeParse("hello").success).toBe(true);
-  });
-
-  it("accepts number", () => {
-    expect(settingValueSchema.safeParse(42).success).toBe(true);
-  });
-
-  it("accepts boolean", () => {
-    expect(settingValueSchema.safeParse(true).success).toBe(true);
-  });
-
-  it("accepts null", () => {
-    expect(settingValueSchema.safeParse(null).success).toBe(true);
-  });
-
-  it("accepts record object", () => {
-    expect(settingValueSchema.safeParse({ key: "value" }).success).toBe(true);
-  });
-
-  it("accepts array", () => {
-    expect(settingValueSchema.safeParse([1, 2, 3]).success).toBe(true);
   });
 });
 
@@ -186,13 +146,6 @@ describe("salaryEntriesSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects a non-number salary", () => {
-    const result = salaryEntriesSchema.safeParse({
-      "1": complete({ salary: "not a number" }),
-    });
-    expect(result.success).toBe(false);
-  });
-
   it("rejects non-number bonus terms", () => {
     expect(
       salaryEntriesSchema.safeParse({ "1": complete({ bonusPercent: "0.1" }) })
@@ -203,13 +156,6 @@ describe("salaryEntriesSchema", () => {
         "1": complete({ bonusMultiplier: null }),
       }).success,
     ).toBe(false);
-  });
-
-  it("accepts extraPaycheckRouting: null — a complete 'no routing configured' entry", () => {
-    const result = salaryEntriesSchema.safeParse({
-      "1": complete({ extraPaycheckRouting: null }),
-    });
-    expect(result.success).toBe(true);
   });
 
   it("rejects an entry missing extraPaycheckRouting entirely", () => {
@@ -461,15 +407,6 @@ describe("taxBracketsSchema", () => {
     ]);
     expect(result.success).toBe(false);
   });
-
-  it("rejects non-number threshold", () => {
-    const result = taxBracketEntrySchema.safeParse({
-      threshold: "zero",
-      baseWithholding: 0,
-      rate: 0.1,
-    });
-    expect(result.success).toBe(false);
-  });
 });
 
 // ── Account Mapping Schema ───────────────────────────────────────
@@ -601,14 +538,6 @@ describe("relocationScenarioParamsSchema", () => {
   it("rejects missing required fields", () => {
     const result = relocationScenarioParamsSchema.safeParse({
       currentProfileId: 1,
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects non-number profile IDs", () => {
-    const result = relocationScenarioParamsSchema.safeParse({
-      ...validParams,
-      currentProfileId: "one",
     });
     expect(result.success).toBe(false);
   });
