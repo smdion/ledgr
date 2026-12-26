@@ -2,12 +2,13 @@
 
 /**
  * What-If sandbox (salary → take-home → budget → leftover → savings) built from the real
- * components; every figure comes from budget.computeActiveSummary. Only Duplicate Profile and
- * Save as Plan write (`amountsOnly`, `sandbox`+`onLocalChange`); pickers and drafts stay local.
+ * components; every figure comes from budget.computeActiveSummary. Only Make real, Duplicate
+ * Profile and Save as Plan write (`amountsOnly`, `sandbox`+`onLocalChange`); the rest is local.
  */
 
 import { useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
 import { toast } from "@/lib/hooks/use-toast";
 import { accountDisplayName } from "@/lib/utils/format";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
@@ -40,7 +41,6 @@ import { WhatIfMakeRealPanel } from "./what-if-make-real-panel";
 export function WhatIfTab({
   canDuplicateProfile,
   canCreatePlan,
-  canManagePaycheck,
 }: {
   /** `hasPermission(user, "budget")` — same gate as budget.createProfile. */
   canDuplicateProfile: boolean;
@@ -48,10 +48,8 @@ export function WhatIfTab({
    *  Budget page's own gate; settings.scenarios.create is scenarioProcedure,
    *  so a budget-only user must not see a button that would 403. */
   canCreatePlan: boolean;
-  /** `isAdmin(user)`: the deduction/contribution-account creates are
-   *  adminProcedure. Governs "Make this real" on hand-added rows. */
-  canManagePaycheck: boolean;
 }) {
+  const user = useUser();
   const utils = trpc.useUtils();
 
   // ── Profile lists + defaults (the active profiles) ──
@@ -276,9 +274,8 @@ export function WhatIfTab({
     onError: (err) => toast.error(err.message || "Failed to create Plan"),
   });
 
-  // ── "Make this real" — graduate a sandbox addition into a genuine row.
-  // Minimal fields; the rest takes the mutations' defaults and is finished on
-  // the Contribution Profiles / Paycheck settings pages.
+  // ── "Make this real" — graduate a sandbox addition into a genuine row. Fields
+  // not given take the saves' defaults, edited later on Profiles and Paycheck.
   const [deductionMakeRealPendingId, setDeductionMakeRealPendingId] = useState<
     number | null
   >(null);
@@ -473,15 +470,18 @@ export function WhatIfTab({
           the Contribution Profile now (paycheck_deductions carries no
           amount of its own, see DESIGN.md's Salary Profile layer section) ── */}
       <WhatIfContributionsStep
-        canManagePaycheck={canManagePaycheck}
         contributionMakeRealPendingId={contributionMakeRealPendingId}
         contributionProfileName={contributionProfileName}
         contribTotals={contributionTotals}
         deductionMakeRealPendingId={deductionMakeRealPendingId}
-        handleMakeDeductionReal={handleMakeDeductionReal}
+        handleMakeDeductionReal={
+          hasPermission(user, "contributionProfile")
+            ? handleMakeDeductionReal
+            : undefined
+        }
         paycheckLoading={isLoading}
         sandbox={sandbox}
-        setMakeRealAddition={setMakeRealAddition}
+        setMakeRealAddition={isAdmin(user) ? setMakeRealAddition : undefined}
         views={views}
       />
 

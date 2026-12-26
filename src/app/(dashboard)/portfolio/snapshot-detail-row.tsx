@@ -3,6 +3,7 @@ import type { usePortfolioSnapshotMutations } from "@/components/portfolio/use-p
 import { formatCurrency } from "@/lib/utils/format";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { EditLockToggle } from "@/components/ui/edit-lock-toggle";
+import { SyncPendingCallout } from "./sync-pending-callout";
 import { groupByPerformanceAccount, subRowLabel } from "./snapshot-rows";
 import type { RouterOutputs } from "@/lib/trpc";
 
@@ -65,28 +66,18 @@ export function SnapshotDetailRow({
                     </span>
                   </div>
                   {syncPending?.snapshotId === snap.id && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2">
-                      <span className="text-xs font-medium text-amber-900">
-                        {syncPending.count} balance change
-                        {syncPending.count === 1 ? "" : "s"} not pushed to{" "}
-                        {syncServiceLabel} yet.
-                      </span>
-                      {syncPendingSnapshot && (
-                        <button
-                          type="button"
-                          disabled={resyncPush.isPending}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void syncPendingSnapshot(snap.id);
-                          }}
-                          className="shrink-0 rounded bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
-                        >
-                          {resyncPush.isPending
-                            ? "Syncing…"
-                            : `Sync to ${syncServiceLabel}`}
-                        </button>
-                      )}
-                    </div>
+                    <SyncPendingCallout
+                      isPending={resyncPush.isPending}
+                      onSync={
+                        syncPendingSnapshot &&
+                        (() => void syncPendingSnapshot(snap.id))
+                      }
+                      service={syncServiceLabel}
+                    >
+                      {syncPending.count} balance change
+                      {syncPending.count === 1 ? "" : "s"} not pushed to{" "}
+                      {syncServiceLabel} yet.
+                    </SyncPendingCallout>
                   )}
                 </div>
               )}

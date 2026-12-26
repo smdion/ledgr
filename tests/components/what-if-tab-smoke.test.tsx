@@ -27,6 +27,7 @@ import {
   mutationCalledPaths,
   mutationCalls,
   resetTrpcMock,
+  setMutationResult,
   setQuery,
 } from "./trpc-mock";
 
@@ -96,7 +97,7 @@ vi.mock("@/components/budget", async (importOriginal) => ({
 }));
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { renderWithApp } from "../helpers/render-with-app";
+import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 import { WhatIfTab } from "@/components/profiles/what-if/what-if-tab";
 
 beforeEach(() => {
@@ -131,12 +132,14 @@ beforeEach(() => {
   });
 });
 
-const renderTab = () =>
+const renderTab = (
+  user: AppUser = { role: "viewer", permissions: ["budget"] },
+) =>
   renderWithApp(
     <TooltipProvider>
-      <WhatIfTab canDuplicateProfile canCreatePlan canManagePaycheck={false} />
+      <WhatIfTab canDuplicateProfile canCreatePlan />
     </TooltipProvider>,
-    { name: "Alex", role: "viewer", permissions: ["budget"] },
+    user,
   );
 
 /** The salary input on a person's row in step 1. */
@@ -200,6 +203,65 @@ describe("WhatIfTab smoke", () => {
         retirementProfileId: 9,
       },
     ]);
+  });
+
+  describe("Make real shows to the access that can save the row", () => {
+    /** Priya's added row under `add`, by its first control's name. */
+    const addRow = (add: string, control: string) => {
+      fireEvent.click(screen.getAllByRole("button", { name: add })[0]!);
+      return within(screen.getByLabelText(control).closest("tr")!);
+    };
+    const addDeduction = () => addRow("+ Add deduction", "New deduction name");
+    const addAccount = () =>
+      addRow("+ Add account", "New contribution account type");
+
+    it("a viewer: on neither row", () => {
+      renderTab({ role: "viewer" });
+      expect(addDeduction().queryByText("Make real")).toBeNull();
+      expect(addAccount().queryByText("Make real")).toBeNull();
+    });
+
+    it.each<[string, AppUser]>([
+      [
+        "Contribution Profile access",
+        { role: "viewer", permissions: ["contributionProfile"] },
+      ],
+      ["an admin", { role: "admin" }],
+    ])("%s: a deduction and its amount are saved", (_who, user) => {
+      setMutationResult("paycheck.deductions.create", {
+        id: 31,
+        deductionName: "New deduction",
+      });
+      renderTab(user);
+      const row = addDeduction();
+      fireEvent.change(row.getByRole("spinbutton"), {
+        target: { value: "25" },
+      });
+      fireEvent.click(row.getByText("Make real"));
+      expect(mutationCalls("paycheck.deductions.create")).toMatchObject([
+        { jobId: 10, deductionName: "New deduction" },
+      ]);
+      expect(
+        mutationCalls("contributionProfile.setDeductionActiveFields"),
+      ).toEqual([
+        { profileId: 4, deductionId: 31, fields: { amountPerPeriod: "25.00" } },
+      ]);
+      expect(mutationCalledPaths()).toEqual([
+        "contributionProfile.setDeductionActiveFields",
+        "paycheck.deductions.create",
+      ]);
+    });
+
+    it("a contribution account: an admin only", () => {
+      const { unmount } = renderTab({
+        role: "viewer",
+        permissions: ["contributionProfile"],
+      });
+      expect(addAccount().queryByText("Make real")).toBeNull();
+      unmount();
+      renderTab({ role: "admin" });
+      expect(addAccount().getByText("Make real")).toBeInTheDocument();
+    });
   });
 
   /** One draft of each kind: Priya's salary, the groceries amount and a

@@ -12,7 +12,7 @@ import { PROFILE_TABS, type ProfileTabKey } from "@/lib/config/profile-tabs";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission, isAdmin } from "@/lib/context/user-context";
+import { useUser, hasPermission } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
@@ -127,9 +127,6 @@ export function ProfilesContent() {
             // Creating a Plan is settings.scenarios.create — scenarioProcedure,
             // a different permission from the Budget page's own gate.
             canCreatePlan={hasPermission(user, "scenario")}
-            // paycheck.deductions.create / contribution.accounts.create are
-            // adminProcedure — a stricter gate than either permission above.
-            canManagePaycheck={isAdmin(user)}
           />
         </CardBoundary>
       )}

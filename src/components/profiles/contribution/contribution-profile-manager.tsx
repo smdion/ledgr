@@ -4,6 +4,7 @@ import { confirmWithDiff } from "@/components/ui/confirm-dialog";
 import { diffContributionProfileSwap } from "@/lib/pure/contributions/contrib-profile-diff";
 import { ContributionProfileCompare } from "@/components/profiles/contribution/contribution-profile-compare";
 import { queryPending } from "@/components/ui/query-boundary";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { ProfileTabLayout, ProfileTabPending } from "../profile-tab-layout";
 import {
   AddContributionAccountPanel,
@@ -19,10 +20,10 @@ export function ContributionProfileManager({
   locked,
 }: {
   canEdit: boolean;
-  /** Owned by profiles-content.tsx's single tab-bar padlock — see its
-   *  useEditLock(EDIT_LOCK_KEYS.profileEditLocked) call. */
+  /** The tab bar's one padlock (profiles-content.tsx's useEditLock). */
   locked: boolean;
 }) {
+  const canAddAccount = isAdmin(useUser());
   const {
     planNamesUsing,
     activeContributionId,
@@ -61,8 +62,7 @@ export function ContributionProfileManager({
     : profiles.find((p) => p.id === effectiveSelectedId);
   const canDeleteAny = profiles.length > 1;
 
-  // Warn before a swap silently drops an account's active value —
-  // compare against the active profile.
+  // Warn before a swap silently drops an account's active value.
   const handleActivate = async (id: number) => {
     const outgoing = compareData?.profiles.find(
       (p) => p.id === effectiveSelectedId,
@@ -90,7 +90,7 @@ export function ContributionProfileManager({
       <ProfileManagerTabs
         viewMode={viewMode}
         setViewMode={setViewMode}
-        setAddingAccount={setAddingAccount}
+        onAddAccount={canAddAccount ? () => setAddingAccount(true) : undefined}
       />
 
       <AddContributionAccountPanel
