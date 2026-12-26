@@ -9,7 +9,7 @@
  *    1. Hardcoded category string equality (`=== '401k'`, `'401k' ===`, `.includes('hsa')`)
  *    2. Hardcoded category arrays (e.g., `['401k', '403b', 'hsa', 'ira', 'brokerage']`)
  *    3. parentCategory direct string comparison (use isPortfolioParent / isRetirementParent)
- *    4. taxType direct string comparison (use isTaxFree / config helpers)
+ *    4. Tax-key direct string comparison under any name; roth/traditional under `taxType` (use isTaxFree / config helpers)
  *    5. displayName ?? accountLabel inline fallback (use accountDisplayName())
  *    6. Direct .accountLabel read in JSX (.tsx) for display (use accountDisplayName())
  *    7. Hardcoded performance category strings in logic — bracket-index OR equality (use PERF_CATEGORY_* constants)
@@ -108,6 +108,7 @@ import {
   DOLLAR_BASIS_VALUES,
   PAY_PERIOD_VALUES,
   PORTFOLIO_TAX_TYPE_VALUES,
+  TAX_TREATMENT_VALUES,
 } from "@/lib/config/enum-values";
 import { BUDGET_API_SERVICE_VALUES } from "@/lib/config/budget-apps";
 import { getAllStrategyKeys } from "@/lib/config/withdrawal-strategies";
@@ -493,9 +494,17 @@ function findParentCategoryStringEqualityViolations(): Violation[] {
   );
 }
 
+// RULES Data-Driven 7: a tax key (a portfolio tax type or a tax treatment,
+// read at scan time) compared, switched on or looked up under any name.
+// `roth`/`traditional` count under the name `taxType` only.
 function findTaxTypeStringEqualityViolations(): Violation[] {
+  const key = `["'](?:${[...PORTFOLIO_TAX_TYPE_VALUES, ...TAX_TREATMENT_VALUES].join("|")})["']`;
   return findPatternViolations(
-    /taxType\s*(?:===|!==)\s*["'](?:preTax|taxFree|hsa|afterTax|roth|traditional)["']/,
+    new RegExp(
+      `taxType\\s*(?:===|!==)\\s*["'](?:roth|traditional)["']` +
+        `|(?:===|!==)\\s*${key}|${key}\\s*(?:===|!==)` +
+        `|\\bcase\\s+${key}\\s*:|\\.includes\\(\\s*${key}\\s*\\)`,
+    ),
     "no-tax-type-string-equality",
   );
 }
@@ -1093,11 +1102,11 @@ describe("RULES.md violations sweep", () => {
     }
   });
 
-  it("no taxType direct string equality (use isTaxFree / config predicates)", () => {
+  it("no tax-key direct string equality (use isTaxFree / config predicates)", () => {
     const violations = findTaxTypeStringEqualityViolations();
     if (violations.length > 0) {
       expect.fail(
-        `Found ${violations.length} taxType-string-equality violations. ` +
+        `Found ${violations.length} tax-key-string-equality violations. ` +
           `Use isTaxFree() and config predicates from account-types.ts.\n` +
           formatViolations("Violations", violations),
       );
@@ -1502,6 +1511,26 @@ const POSITIVE_CONTROLS: [string, () => Violation[], Record<string, string>][] =
       "taxType equality",
       findTaxTypeStringEqualityViolations,
       { "src/a.ts": 'if (b.taxType === "roth") run();\n' },
+    ],
+    [
+      "tax key equality, any name",
+      findTaxTypeStringEqualityViolations,
+      { "src/a.ts": 'if (bucket !== "afterTax") run();\n' },
+    ],
+    [
+      "tax key equality, reversed",
+      findTaxTypeStringEqualityViolations,
+      { "src/a.ts": 'if ("pre_tax" === treatment) run();\n' },
+    ],
+    [
+      "tax key equality, case",
+      findTaxTypeStringEqualityViolations,
+      { "src/a.ts": 'switch (k) {\n  case "taxFree":\n    run();\n}\n' },
+    ],
+    [
+      "tax key equality, .includes",
+      findTaxTypeStringEqualityViolations,
+      { "src/a.ts": 'if (keys.includes("tax_free")) run();\n' },
     ],
     [
       "strategy key equality",
