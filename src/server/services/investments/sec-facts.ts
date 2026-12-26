@@ -25,7 +25,14 @@ import {
 import { userMessageFor } from "@/lib/budget-api/errors";
 import type { Db } from "@/lib/db";
 import { writeStamp } from "@/lib/utils/clock";
-import { Composer, latest, toRow } from "./sec-composer";
+import {
+  Composer,
+  dropOutdatedReads,
+  latest,
+  readerOutdated,
+  toRow,
+  worthStoring,
+} from "./sec-composer";
 
 const CHECK_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
 const LAST_RUN_KEY = "sec_facts_last_run";
@@ -72,10 +79,12 @@ export async function getSecFactsStatus(db: Db): Promise<{
   return { lastRun: get(LAST_RUN_KEY), lastError: get(LAST_ERROR_KEY) };
 }
 
-/** Whether the weekly refresh is due (persisted, so it survives restarts). */
+/** Whether the weekly refresh is due (persisted, so it survives restarts), or
+ *  what is stored was read by an earlier version of the reader. */
 export async function secFactsRefreshDue(db: Db, now: Date) {
   const { lastRun } = await getSecFactsStatus(db);
-  return !lastRun || now.getTime() - Date.parse(lastRun) >= CHECK_EVERY_MS;
+  if (!lastRun || (await readerOutdated(db))) return true;
+  return now.getTime() - Date.parse(lastRun) >= CHECK_EVERY_MS;
 }
 
 export async function syncSecurityFacts(
@@ -92,6 +101,11 @@ export async function syncSecurityFacts(
   };
   const contact = await getSecContact(db);
   if (!contact) return summary;
+  if (await readerOutdated(db)) {
+    // Every fund is due again, so the weekly run is too.
+    await setSetting(db, LAST_RUN_KEY, null);
+    await dropOutdatedReads(db);
+  }
   const s = schema.securities;
   const due = await db
     .select()
@@ -282,14 +296,8 @@ async function refreshOne(
   let written = 0;
   if (usable) {
     const f = schema.securityFacts;
-    const known = new Set(
-      (
-        await db
-          .select({ accession: f.accession })
-          .from(f)
-          .where(eq(f.securityId, sec.id))
-      ).map((r) => r.accession),
-    );
+    const stored = await db.select().from(f).where(eq(f.securityId, sec.id));
+    const known = new Set(stored.map((r) => r.accession));
     // 2. Composition from the latest N-PORT.
     const nport = latest(
       await listFilings(contact, sec.factsSeriesId!, "NPORT-P"),
@@ -311,21 +319,20 @@ async function refreshOne(
         });
         written++;
       }
-    } else if (!known.has(nport.accession)) {
-      const { composition, periodDate } = await composer.compose(
-        sec.factsSeriesId!,
-        nport,
-        0,
-      );
-      await upsertFact(db, {
-        securityId: sec.id,
-        source: "sec_nport",
-        asOf: periodDate,
-        secSeriesId: sec.factsSeriesId!,
-        accession: nport.accession,
-        ...toRow(composition),
-      });
-      written++;
+    } else {
+      // From the cache, unless a stop or a failed request cut the last reading short.
+      const read = await composer.compose(sec.factsSeriesId!, nport);
+      if (worthStoring(read, nport.accession, stored)) {
+        await upsertFact(db, {
+          securityId: sec.id,
+          source: "sec_nport",
+          asOf: read.periodDate,
+          secSeriesId: sec.factsSeriesId!,
+          accession: nport.accession,
+          ...toRow(read.composition),
+        });
+        written++;
+      }
     }
     // 3. Expense ratio from the latest shareholder report.
     if (sec.factsClassId) {
@@ -381,17 +388,8 @@ async function previewStandIn(
   let mix: StandInPreview["mix"] = null;
   let asOf: string | null = null;
   const nport = latest(await listFilings(contact, seriesId, "NPORT-P"));
-  if (nport && previous?.nportAccession === nport.accession) {
-    // Same holdings report as last time: nothing new to read.
-    coverage = previous.coverage;
-    mix = previous.mix;
-    asOf = previous.asOf;
-  } else if (nport) {
-    const { composition, periodDate } = await composer.compose(
-      seriesId,
-      nport,
-      0,
-    );
+  if (nport) {
+    const { composition, periodDate } = await composer.compose(seriesId, nport);
     const { coverage: c, ...buckets } = composition;
     coverage = c;
     mix = buckets;

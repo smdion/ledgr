@@ -72,27 +72,36 @@ function tokens(name: string): Set<string> {
   );
 }
 
-/**
- * The registered series best matching `name`: every number in it must match and at
- * least `minScore` of the words overlap. A suggestion the household confirms.
- */
-export function suggestStandIn(
+type NearSeries = { seriesId: string; name: string; score: number };
+
+/** Names sharing a smaller part of their words aren't near. */
+const MIN_WORD_OVERLAP = 0.6;
+
+/** Registered series named like `name`, closest first: every number in it must match. */
+export function nearestSeries(
   name: string,
   index: RegistryIndex,
-  minScore = 0.6,
-): { seriesId: string; name: string; score: number } | null {
+): NearSeries[] {
   const want = tokens(name);
-  if (want.size === 0) return null;
+  if (want.size === 0) return [];
   const numbers = [...want].filter((t) => /^\d+$/.test(t));
-  let best: { seriesId: string; name: string; score: number } | null = null;
+  const near: NearSeries[] = [];
   for (const [seriesId, s] of index.series) {
     const have = tokens(s.name);
     if (numbers.some((n) => !have.has(n))) continue;
     let common = 0;
     for (const t of want) if (have.has(t)) common++;
     const score = common / Math.max(want.size, have.size);
-    if (score >= minScore && (!best || score > best.score))
-      best = { seriesId, name: s.name, score };
+    if (score >= MIN_WORD_OVERLAP) near.push({ seriesId, name: s.name, score });
   }
-  return best;
+  // A stable sort: of equal scores, the registry's first stays first.
+  return near.sort((a, b) => b.score - a.score);
+}
+
+/** The registered series closest to `name`: a suggestion the household confirms. */
+export function suggestStandIn(
+  name: string,
+  index: RegistryIndex,
+): NearSeries | null {
+  return nearestSeries(name, index)[0] ?? null;
 }

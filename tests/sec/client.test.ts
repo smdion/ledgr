@@ -5,6 +5,7 @@ import {
   fetchExpenseRatios,
   fetchFundTickers,
   fetchNport,
+  fetchNportHeader,
   fetchRegistry,
   listFilings,
 } from "@/lib/sec/client";
@@ -193,6 +194,32 @@ describe("N-PORT", () => {
     expect(mockFetch.mock.calls[0]![0]).toBe(
       "https://www.sec.gov/Archives/edgar/data/1000001/000100000126000003/primary_doc.xml",
     );
+  });
+
+  it("reads whose filing it is and stops there, holdings undownloaded", async () => {
+    const xml = nportXml();
+    const end = xml.indexOf("<invstOrSecs>");
+    let stopped = false;
+    const body = new ReadableStream<Uint8Array>(
+      {
+        start: (c) => c.enqueue(new TextEncoder().encode(xml.slice(0, end))),
+        pull: () => new Promise<void>(() => {}), // the rest never arrives
+        cancel: () => void (stopped = true),
+      },
+      { highWaterMark: 0 },
+    );
+    mockFetch.mockResolvedValueOnce(new Response(body));
+    expect(await fetchNportHeader("me@example.com", FILING)).toEqual({
+      seriesLei: "LEI0000000000000BOND",
+      registrantLei: "LEI000000000000TRUST",
+      periodDate: "2026-06-30",
+    });
+    expect(stopped).toBe(true);
+  });
+
+  it("fails a filing with no general section to read", async () => {
+    respond("<edgarSubmission><formData></formData></edgarSubmission>");
+    await badResponse(fetchNportHeader("me@example.com", FILING));
   });
 
   it("reads a filing with no holdings (in liquidation, or all cash)", async () => {

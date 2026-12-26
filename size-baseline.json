@@ -413,7 +413,7 @@
     "src/server/services/debts/other-liabilities.ts": 52,
     "src/server/services/demo/demo-seed.ts": 413,
     "src/server/services/investments/current-balances.ts": 455,
-    "src/server/services/investments/sec-facts.ts": 445,
+    "src/server/services/investments/sec-facts.ts": 443,
     "src/server/services/net-worth/other-assets.ts": 88,
     "src/server/services/net-worth/snapshot-write.ts": 262,
     "src/server/services/net-worth/year-assets.ts": 203,
@@ -969,7 +969,7 @@
       "computeCurrentBalances": 364
     },
     "src/server/services/investments/sec-facts.ts": {
-      "refreshOne": 203
+      "refreshOne": 196
     },
     "src/server/services/net-worth/snapshot-write.ts": {
       "createPortfolioSnapshot": 240
