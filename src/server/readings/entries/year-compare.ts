@@ -115,7 +115,7 @@ export const yearCompare = defineReading({
     answers:
       "Call this to compare two years the user names, or for the Compare Years page: each year's net worth, and the change from the earlier to the later. With no years given it compares the latest closed year with the closed one before it. The year in progress is marked so far.",
     notFor:
-      "It doesn't give every year's net worth, or its parts: net_worth_history does. It doesn't give spending: spending_by_category does.",
+      "It doesn't give every year's net worth, or its parts: net_worth_history does. It doesn't give spending: compare_spending_years does.",
     input: z.strictObject({
       years: z
         .strictObject({ yearA: zYear, yearB: zYear })

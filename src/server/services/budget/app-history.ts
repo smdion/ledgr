@@ -1,6 +1,6 @@
 /**
  * What the budget app holds beyond the synced cache, read for one request and never stored: the
- * merchant search's older transactions.
+ * merchant search's and Compare Years' older transactions.
  */
 import { getClientForService, type BudgetApiService } from "@/lib/budget-api";
 import {

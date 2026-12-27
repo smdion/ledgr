@@ -41,6 +41,12 @@ export const CHAT_LOOKUPS_SEND = [
       "each of the two years' net worth and the change between them. A note the page shows about a loan it leaves out can name that loan.",
   },
   {
+    lookup: "Two years' spending compared",
+    tools: ["compare_spending_years"],
+    sends:
+      "each budget category's name, what it spent in each of the two years and the change, and the totals. Also the budget app's name, the months compared, the day of the last sync and, when a year is partly covered, the day the app's transactions start.",
+  },
+  {
     lookup: "Pay and tax",
     tools: ["paycheck"],
     sends:

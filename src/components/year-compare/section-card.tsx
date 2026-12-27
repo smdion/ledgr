@@ -1,16 +1,10 @@
 /** One section of Compare Years: a card with a row per figure, both years and the change. */
+import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { ScrollEdges } from "@/components/ui/scroll-edges";
-import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { TABLE_FIXED_CARD } from "@/components/ui/table-frame";
-import {
-  compareYearLabel,
-  YEAR_COMPARE_WORDS,
-} from "@/lib/config/display-labels/year-compare";
-import type {
-  ComparePair,
-  CompareSection,
-} from "@/lib/pure/net-worth/year-compare";
+import { YEAR_COMPARE_WORDS } from "@/lib/config/display-labels/year-compare";
+import type { CompareRow } from "@/lib/pure/net-worth/year-compare";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 
 const HEAD = "text-muted px-3 py-2 text-right font-medium";
@@ -24,15 +18,25 @@ const amount = (value: number | null) =>
   value === null ? YEAR_COMPARE_WORDS.notRecorded : formatCurrency(value);
 
 export function SectionCard({
-  section,
-  pair,
+  title,
+  reading,
+  head = "Figure",
+  columns,
+  rows,
+  children,
 }: {
-  section: CompareSection;
-  pair: ComparePair;
+  title: string;
+  /** The reading's key, where the section is a reading of its own. */
+  reading?: string;
+  head?: string;
+  columns: { earlier: string; later: string };
+  rows: CompareRow[];
+  /** Notes above the table. */
+  children?: ReactNode;
 }) {
   return (
-    <Card title={section.title} titleAs="h2" className="mb-6">
-      <StoredDataNotes notes={section.notes} />
+    <Card title={title} titleAs="h2" className="mb-6" reading={reading}>
+      {children}
       <ScrollEdges>
         <table className="w-full text-sm">
           <thead>
@@ -40,16 +44,16 @@ export function SectionCard({
               <th
                 className={`text-muted py-2 pr-4 text-left font-medium ${TABLE_FIXED_CARD}`}
               >
-                Figure
+                {head}
               </th>
-              <th className={HEAD}>{compareYearLabel(pair.earlier)}</th>
-              <th className={HEAD}>{compareYearLabel(pair.later)}</th>
+              <th className={HEAD}>{columns.earlier}</th>
+              <th className={HEAD}>{columns.later}</th>
               <th className={HEAD}>Change</th>
               <th className={HEAD}>Change %</th>
             </tr>
           </thead>
           <tbody>
-            {section.rows.map((row) => (
+            {rows.map((row) => (
               <tr key={row.name} className="border-subtle border-b">
                 <th
                   scope="row"

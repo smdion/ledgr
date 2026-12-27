@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**444 procedures across 33 routers.**
+**445 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -341,6 +341,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `projection.readings.getWithdrawal`              | query    | `protectedProcedure` | `projection/readings.ts`                     | The withdrawal reading for the saved plan: year 1's withdrawal and the cached Simulation's median of it; never starts a run.                                                                                                                                                           |
 | `projection.readings.getYear`                    | query    | `protectedProcedure` | `projection/readings.ts`                     | One year as the Retirement page's chart reads it, in today's and nominal dollars; never starts a run. With no plan, the server builds the saved plan's.                                                                                                                                |
 | `projection.readings.getYearCompare`             | query    | `protectedProcedure` | `projection/readings.ts`                     | Two of Historical's years side by side, as Compare Years shows and prints them. With no input, the latest closed year against the closed one before it.                                                                                                                                |
+| `projection.readings.getYearCompareSpending`     | query    | `protectedProcedure` | `projection/readings.ts`                     | Compare Years' spending; a year not synced is read from the budget app, never stored.                                                                                                                                                                                                  |
 | `projection.relocationScenarios.delete`          | mutation | `adminProcedure`     | `projection/relocation.ts`                   |                                                                                                                                                                                                                                                                                        |
 | `projection.relocationScenarios.list`            | query    | `protectedProcedure` | `projection/relocation.ts`                   | Saved comparisons, newest first; params null for one it can't read.                                                                                                                                                                                                                    |
 | `projection.relocationScenarios.save`            | mutation | `adminProcedure`     | `projection/relocation.ts`                   | Save a Relocation comparison: a new one, or the one `id` names; returns the row.                                                                                                                                                                                                       |

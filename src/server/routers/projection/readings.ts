@@ -41,6 +41,7 @@ import {
 import { withdrawalReading } from "@/server/services/readings/withdrawal";
 import { yearReading } from "@/server/services/readings/year";
 import { yearCompareReading } from "@/server/services/readings/year-compare";
+import { yearCompareSpendingReading } from "@/server/services/readings/year-compare/spending";
 import { whatIfReading } from "@/server/services/readings/what-if";
 import { zWhatIf } from "@/lib/pure/retirement/what-if.schema";
 import { coastFireInputSchema } from "./coast-fire";
@@ -52,6 +53,13 @@ const planInputSchema = simulationInputSchema.omit({
   forceRefresh: true,
   runId: true,
 });
+
+/** The two years a comparison reads, in either order. */
+const zTwoYears = z
+  .object({ yearA: zYear, yearB: zYear })
+  .refine(({ yearA, yearB }) => yearA !== yearB, {
+    message: "Pick two different years.",
+  });
 
 export const readingsRouter = createTRPCRouter({
   readings: createTRPCRouter({
@@ -133,15 +141,12 @@ export const readingsRouter = createTRPCRouter({
     /** Two of Historical's years side by side, as Compare Years shows and prints them. With no
      *  input, the latest closed year against the closed one before it. */
     getYearCompare: protectedProcedure
-      .input(
-        z
-          .object({ yearA: zYear, yearB: zYear })
-          .refine(({ yearA, yearB }) => yearA !== yearB, {
-            message: "Pick two different years.",
-          })
-          .optional(),
-      )
+      .input(zTwoYears.optional())
       .query(({ ctx, input }) => yearCompareReading(ctx, input)),
+    /** Compare Years' spending; a year not synced is read from the budget app, never stored. */
+    getYearCompareSpending: protectedProcedure
+      .input(zTwoYears)
+      .query(({ ctx, input }) => yearCompareSpendingReading(ctx, input)),
     /** Today's budget: the active Budget profile at the Budget page's saved column. */
     getBudget: protectedProcedure.query(({ ctx }) => budgetReading(ctx)),
     /** The saved plan beside a what-if of one lever, both at fixed returns; saves nothing and

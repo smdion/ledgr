@@ -483,6 +483,8 @@ export const SKIPPED: Record<string, string> = {
     "needs an active budget connection, which no household here has; routers/merchant-spending.test.ts covers it for both services",
   "projection.readings.getExpensesComparison":
     "needs an active budget connection, which no household here has; routers/sync-core.test.ts and readings/expenses-comparison.test.ts cover it for both services",
+  "projection.readings.getYearCompareSpending":
+    "needs an active budget connection, which no household here has; routers/year-compare-spending.test.ts covers it for both services",
   "projection.getProjectionMetadata":
     "computeProjection's response with result null, from the same function (projection-coverage pins the two equal)",
   "projection.getSimulationProgress":

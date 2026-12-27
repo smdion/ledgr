@@ -14,7 +14,14 @@ import {
   yearsToCompare,
   type CompareYear,
 } from "@/lib/pure/net-worth/year-compare";
-import { resetTrpcMock, setQuery } from "./trpc-mock";
+import { noYearSpending } from "@/lib/pure/budget/year-spend";
+import { setPrivacyMode } from "@/lib/utils/privacy-mode";
+import {
+  queryCalls,
+  resetTrpcMock,
+  setQuery,
+  setQueryState,
+} from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -60,8 +67,10 @@ function serve(recorded: CompareYear[]) {
   );
 }
 
-const cells = () =>
-  within(screen.getByRole("table"))
+const SPENDING = "projection.readings.getYearCompareSpending";
+
+const cells = (table = screen.getByRole("table")) =>
+  within(table)
     .getAllByRole("row")
     .map((row) =>
       [...row.querySelectorAll("th, td")].map((cell) => cell.textContent),
@@ -69,6 +78,7 @@ const cells = () =>
 
 beforeEach(resetTrpcMock);
 afterEach(() => {
+  setPrivacyMode(false);
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -145,5 +155,73 @@ describe("Compare Years", () => {
     const controls = button.closest(".print\\:hidden");
     expect(controls?.contains(screen.getByLabelText("Year"))).toBe(true);
     expect(controls?.contains(screen.getByRole("table"))).toBe(false);
+  });
+});
+
+describe("Compare Years' spending", () => {
+  const spendingTable = () => screen.getAllByRole("table")[1];
+  const printButton = () =>
+    screen.getByRole<HTMLButtonElement>("button", { name: "Print" });
+  const serveSpending = () =>
+    setQuery(SPENDING, {
+      status: "compared",
+      service: "ynab",
+      sentence: "Spending in YNAB.",
+      notes: ["What counts."],
+      spending: {
+        columns: { earlier: "2024 (no data)", later: "2025" },
+        total: compareMoney("total", "Total", { earlier: null, later: 0 }),
+        categories: [
+          compareMoney("c1", "Dining", { earlier: null, later: 1234.5 }),
+        ],
+      },
+    });
+
+  it("shows each category and the total, a missing year never as $0", () => {
+    serve(YEARS);
+    serveSpending();
+    render(<CompareContent />);
+    expect(queryCalls(SPENDING)).toContainEqual({ yearA: 2024, yearB: 2025 });
+    expect(cells(spendingTable())).toEqual([
+      ["Category", "2024 (no data)", "2025", "Change", "Change %"],
+      ["Dining", "Not recorded", "$1,234.50", "\u2014", "\u2014"],
+      ["Total", "Not recorded", "$0.00", "\u2014", "\u2014"],
+    ]);
+    expect(screen.getByText("What counts.")).toBeTruthy();
+  });
+
+  it("shows Net Worth while the budget app is still answering, and waits to print", () => {
+    serve(YEARS);
+    setQueryState(SPENDING, { isLoading: true });
+    render(<CompareContent />);
+    expect(cells()[1]?.[0]).toBe("Net worth");
+    expect(printButton().disabled).toBe(true);
+  });
+
+  it("keeps Net Worth and printing when the spending fails", () => {
+    serve(YEARS);
+    setQueryState(SPENDING, { isError: true, error: new Error("down") });
+    render(<CompareContent />);
+    expect(cells()[1]?.[0]).toBe("Net worth");
+    expect(
+      screen.getByText(/Couldn't load the two years' spending/),
+    ).toBeTruthy();
+    expect(printButton().disabled).toBe(false);
+  });
+
+  it("says so with no budget app connected", () => {
+    serve(YEARS);
+    setQuery(SPENDING, noYearSpending(null));
+    render(<CompareContent />);
+    expect(screen.getByText(/No budget app .* is connected/)).toBeTruthy();
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+  });
+
+  it("masks its amounts in privacy mode", () => {
+    setPrivacyMode(true);
+    serve(YEARS);
+    serveSpending();
+    render(<CompareContent />);
+    expect(spendingTable()?.textContent).not.toMatch(/\d,\d{3}|\$0/);
   });
 });

@@ -2350,11 +2350,11 @@
       {
         "id": "HH-29",
         "section": "Household math",
-        "computes": "Budget against actual spending; spending per category id in two periods (a split by its parts); spending at one merchant per calendar year, counted the same way (the synced years, older years fetched for the search and not kept)",
+        "computes": "Budget against actual spending; spending per category id in two periods (a split by its parts); spending at one merchant per calendar year, counted the same way (the synced years, older years fetched for the search and not kept); spending per category in two calendar years, over the same whole months of both (Compare Years, older years fetched the same way)",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The Year-over-Year Comparison's period runs to the end of this month, but the synced days stop at the sync day. So before the month ends, it compares fewer days with the whole same months a year before. The reading's sentence names the sync day. Synced days that miss the start of either period send no figures. A budget app whose history starts after the year before's period still reads $0 for that year. A category refunded more than it spent reads below zero"
+        "gaps": "The Year-over-Year Comparison's period runs to the end of this month, but the synced days stop at the sync day. So before the month ends, it compares fewer days with the whole same months a year before. The reading's sentence names the sync day. Synced days that miss the start of either period send no figures. A budget app whose history starts after the year before's period still reads $0 for that year. Compare Years counts whole months the same way, but through the month of the last sync, not today's. So the two pages differ for the year before when a sync is a month old. It also leaves out an entry dated after the sync, which Actual can hold and the Expenses comparison counts. A history that starts after January cuts both its years to the first whole month. A category refunded more than it spent reads below zero"
       },
       {
         "id": "HH-30",
@@ -3392,6 +3392,7 @@
         "- Plan settings: retirement years, salary raises, inflation, the spending raise, growth rates, the withdrawal strategy, filing status, the first year's Retirement budget and the years retirement money and each account type run out. Also the Simulation's glide path, asset classes by name and share, return, spread, inflation and spending cuts, and what the budget buys in the plan's last year.",
         "- Net worth: every year's net worth, its change and taxes paid, and the day of the latest snapshot. For the year asked about: total assets and liabilities, all accounts together, cash, home, mortgage, other assets and debts, and gross income.",
         "- Two years compared: each of the two years' net worth and the change between them. A note the page shows about a loan it leaves out can name that loan.",
+        "- Two years' spending compared: each budget category's name, what it spent in each of the two years and the change, and the totals. Also the budget app's name, the months compared, the day of the last sync and, when a year is partly covered, the day the app's transactions start.",
         "- Pay and tax: each person's name, salary, pay schedule, next payday, job start dates and employer names. A check's pay, taxes, take-home and each deduction by name. The year's pay and bonus, and the household's filing status, wages, taxable income, taxes and tax rates.",
         "- Contributions: for each person and the joint accounts, each account's name and the money going in: through payroll, outside it, from a bonus and from the employer.",
         "- Savings rate: the household's gross pay, the amount saved and the rate, with and without the employer match, and the shares going to Retirement and Portfolio accounts. Also the savings rate settings and the Financial Checkup's light.",

@@ -45,6 +45,7 @@ const TOOL_NAMES = [
   "emergency_fund",
   "net_worth_history",
   "compare_years",
+  "compare_spending_years",
   "budget",
   "merchant_spending",
   "spending_by_category",
@@ -111,13 +112,15 @@ function readingCaller(
   return caller as unknown as Parameters<typeof coastFire.run>[0];
 }
 
-/** The input each tool needs: a year for year_detail, a merchant for merchant_spending. */
+/** The input each tool needs: its year or years, or a merchant for merchant_spending. */
 const inputFor = (name: string) =>
   name === "year_detail"
     ? { year: ASKED_YEAR }
     : name === "merchant_spending"
       ? { merchant: "corner cafe" }
-      : {};
+      : name === "compare_spending_years"
+        ? { yearA: ASKED_YEAR - 5, yearB: ASKED_YEAR - 4 }
+        : {};
 
 /** Every tool's answer, by tool name, after one model turn calls them all. */
 async function callAll(ctx: Context) {

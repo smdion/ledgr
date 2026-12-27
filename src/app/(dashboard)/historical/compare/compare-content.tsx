@@ -3,19 +3,23 @@
 /** Two of Historical's years side by side, one card per section. The same page prints. */
 import { useState } from "react";
 import Link from "next/link";
+import { skipToken } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { SkeletonChart } from "@/components/ui/skeleton";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { SectionCard } from "@/components/year-compare/section-card";
+import { SpendingCard } from "@/components/year-compare/spending-card";
 import {
   YearPickers,
   type PickedYears,
 } from "@/components/year-compare/year-pickers";
 import {
   comparePairLabel,
+  compareYearLabel,
   YEAR_COMPARE_WORDS,
 } from "@/lib/config/display-labels/year-compare";
 import { trpc } from "@/lib/trpc";
@@ -26,6 +30,10 @@ export function CompareContent() {
   const reading = trpc.projection.readings.getYearCompare.useQuery(picked, {
     placeholderData: (prev) => prev,
   });
+  const shown = reading.data?.pair;
+  const spending = trpc.projection.readings.getYearCompareSpending.useQuery(
+    shown ? { yearA: shown.earlier.year, yearB: shown.later.year } : skipToken,
+  );
   if (queryPending(reading) || !reading.data)
     return (
       <QueryBoundary
@@ -78,7 +86,7 @@ export function CompareContent() {
           <Button
             variant="secondary"
             size="sm"
-            disabled={reading.isPlaceholderData}
+            disabled={reading.isPlaceholderData || spending.isLoading}
             onClick={() => window.print()}
           >
             Print
@@ -90,7 +98,17 @@ export function CompareContent() {
           {YEAR_COMPARE_WORDS.oneYear}
         </p>
       )}
-      <SectionCard section={sections.netWorth} pair={pair} />
+      <SectionCard
+        title={sections.netWorth.title}
+        columns={{
+          earlier: compareYearLabel(earlier),
+          later: compareYearLabel(later),
+        }}
+        rows={sections.netWorth.rows}
+      >
+        <StoredDataNotes notes={sections.netWorth.notes} />
+      </SectionCard>
+      <SpendingCard query={spending} />
       <Disclaimer className="hidden print:block" />
     </div>
   );
