@@ -22,6 +22,8 @@ import { AFTER, SETTINGS, TAG, storedBefore } from "./sqlite-json-quote-cases";
 import { SETTLED_MARKER } from "./filing-status-cases";
 
 const BEFORE_TAG = "0032_v0112_part_d";
+/** Tables with a JSON column that a later tag adds: no row of them predates the tag. */
+const ADDED_AFTER_TAG = ["year_close_records"];
 
 /** Each table's JSON columns, by id, as `AFTER` lists them. */
 function jsonColumnsOf(tables: Record<string, readonly unknown[] | undefined>) {
@@ -50,6 +52,10 @@ describe("the JSON-quote tag", () => {
         ([table, columns]) => [table, columns.map((c) => c.name).sort()],
       ),
     );
+    for (const table of ADDED_AFTER_TAG) {
+      expect(live).toHaveProperty(table);
+      delete live[table];
+    }
     const frozen = Object.fromEntries(
       Object.entries(JSON_COLUMNS_AT_TAG).map(([table, columns]) => [
         table,

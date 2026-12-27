@@ -986,8 +986,8 @@
       "computePaycheckSummary.results.map()": 199
     },
     "src/server/services/performance/finalize-year.ts": {
-      "finalizePerformanceYear": 234,
-      "finalizePerformanceYear.transaction()": 223
+      "finalizePerformanceYear": 230,
+      "finalizePerformanceYear.transaction()": 218
     },
     "src/server/services/projection/coast-fire.ts": {
       "computeCoastFireSimulation": 152
