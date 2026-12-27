@@ -26,19 +26,15 @@ export function columnYear({
   const parts = partsShown(yearRow, personFilter).filter(keep);
   const sum = (pick: (part: ShownPart) => number) =>
     parts.reduce((total, part) => total + pick(part), 0);
-  const moneyIn = sum(partMoneyIn);
-  return {
-    moneyIn,
-    ...computeColumnChange({
-      deflate,
-      balance,
-      year: yearRow.year,
-      prev,
-      splitContribution: moneyIn,
-      splitGrowth: sum((part) => part.growth),
-      splitWithdrawal: sum((part) => part.withdrawal),
-    }),
-  };
+  return computeColumnChange({
+    deflate,
+    balance,
+    year: yearRow.year,
+    prev,
+    splitContribution: sum(partMoneyIn),
+    splitGrowth: sum((part) => part.growth),
+    splitWithdrawal: sum((part) => part.withdrawal),
+  });
 }
 
 /** A balance column's year: its change, the money in, growth and money out

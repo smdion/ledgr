@@ -5,7 +5,7 @@ import {
   resolveCompensation,
   thisYearBonusGross,
 } from "@/lib/pure/household/compensation";
-import { findActiveJob, projectionJobs } from "@/lib/pure/household/profiles";
+import { projectionJobs } from "@/lib/pure/household/profiles";
 import { getAllPeople } from "@/server/data/people";
 import { fetchSalaryProfile } from "@/server/data/salaries";
 import { unreadableSalaryNotes } from "@/lib/db/stored-salary-entries";
@@ -101,13 +101,11 @@ export async function loadSalaryProfileDetail(
       .filter((j) => j.personId === person.id)
       .sort((a, b) => b.startDate.localeCompare(a.startDate) || b.id - a.id);
     const jobOptions = personJobs.map(jobDetail);
-    // The current job, as Paycheck reads it; with none, a job this profile prices, else
-    // the next to start. A speculative job is never the default.
-    const { asOf } = ctx.scope;
+    // The current job, else the next to start, as Paycheck reads them; with neither, the ended
+    // job started last that this profile prices. A speculative job is never the default.
     const target =
-      findActiveJob(personJobs, person.id, asOf) ??
-      personJobs.find((j) => !j.isSpeculative && salaries[String(j.id)]) ??
-      projectionJobs(personJobs, asOf)[0];
+      projectionJobs(personJobs, ctx.scope.asOf)[0] ??
+      personJobs.find((j) => !j.isSpeculative && salaries[String(j.id)]);
     const selected = jobOptions.find((jo) => jo.id === target?.id) ?? null;
     return {
       personId: person.id,

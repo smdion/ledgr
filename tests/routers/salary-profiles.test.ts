@@ -267,26 +267,65 @@ describe("salaryProfile router", () => {
       },
     );
 
-    it("with no current job, opens on a job this profile prices, else the next to start", async () => {
+    it("with no current job, opens on the next to start that Paycheck names, whatever the profile prices", async () => {
       await withCaller(createTestCaller, async ({ caller, db }) => {
         const personId = await seedPerson(db, "Alex");
         const ended = seedJob(db, personId, {
           startDate: "2020-01-01",
           endDate: "2025-12-31",
         });
-        const next = seedJob(db, personId, { startDate: "2026-10-01" });
+        const later = seedJob(db, personId, {
+          employerName: "Later Co",
+          startDate: "2027-02-01",
+        });
+        const next = seedJob(db, personId, {
+          employerName: "Next Co",
+          startDate: "2026-10-01",
+        });
+        const priced = (pay: Record<number, number>) =>
+          Object.fromEntries(
+            Object.entries(pay).map(([id, salary]) => [id, entry({ salary })]),
+          );
         const opensOn = async (
           name: string,
           salaries: Record<string, SalaryEntry>,
         ) => {
           const id = seedSalaryProfile(db, { name, salaries });
           const view = await caller.salaryProfile.getById({ id });
-          return view!.salaryDetails[0]!.jobId;
+          const { jobId, employerName } = view!.salaryDetails[0]!;
+          return { jobId, employerName, total: view!.combinedIncome };
         };
-        expect(await opensOn("Priced", { [String(ended)]: entry() })).toBe(
-          ended,
-        );
-        expect(await opensOn("Empty", {})).toBe(next);
+        const all = priced({
+          [ended]: 50_000,
+          [later]: 90_000,
+          [next]: 70_000,
+        });
+        const row = await opensOn("All priced", all);
+        expect(row).toMatchObject({ jobId: next, total: 70_000 });
+        const paycheck = await caller.paycheck.computeSummary();
+        expect(paycheck.people[0]).toMatchObject({
+          upcomingJob: { employerName: row.employerName },
+        });
+        // No pay for the next job: missing, never another job's.
+        expect(
+          await opensOn("Others priced", priced({ [later]: 90_000 })),
+        ).toMatchObject({ jobId: next, total: null });
+      });
+    });
+
+    it("with no current or coming job, opens on the ended job this profile prices", async () => {
+      await withCaller(createTestCaller, async ({ caller, db }) => {
+        const personId = await seedPerson(db, "Alex");
+        const ended = seedJob(db, personId, {
+          startDate: "2020-01-01",
+          endDate: "2025-12-31",
+        });
+        const id = seedSalaryProfile(db, {
+          name: "Priced",
+          salaries: { [String(ended)]: entry() },
+        });
+        const view = await caller.salaryProfile.getById({ id });
+        expect(view!.salaryDetails[0]!.jobId).toBe(ended);
       });
     });
 

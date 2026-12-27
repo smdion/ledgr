@@ -96,8 +96,8 @@ type BlendedProjectionRow = {
 export type RelocationEngineResult = {
   currentBalanceAtRetirement: number;
   relocationBalanceAtRetirement: number;
-  /** Both arms through relocationFiTargets, so the two can be compared;
-   *  null when Social Security covers that arm's spending. */
+  /** Both arms through relocationFiTargets, so the two can be compared; null when Social Security
+   *  covers that arm's spending. The relocation's leaves out a purchase `move` skips. */
   relocationFiTarget: number | null;
   currentFiTarget: number | null;
   isViableNow: boolean;
@@ -121,6 +121,8 @@ export type RelocationEngineResult = {
   relocationFiYear: number | null;
   /** The move path's purchases' net cash out over the working years (negative: a net gain). */
   purchaseHit: number;
+  /** The purchases `move` makes: their loan payments and upkeep a month, today's dollars. */
+  purchaseMonthlyCost: number;
   /** With `annualInflation`, what the table's Today's $ deflates by and from. */
   planStart: PlanStart;
   annualInflation: number;

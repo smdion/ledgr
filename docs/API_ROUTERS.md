@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**445 procedures across 33 routers.**
+**446 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -203,12 +203,13 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `jobs`
 
-| Procedure     | Kind     | Auth                 | Source    | Description                                                                                                                                   |
-| ------------- | -------- | -------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `jobs.create` | mutation | `adminProcedure`     | `jobs.ts` | Add a job, then rewrite the extra-paycheck rows in Savings and the budget; returns the job.                                                   |
-| `jobs.delete` | mutation | `adminProcedure`     | `jobs.ts` | Refused for the speculative job; deletes it with its Salary Profile entries, then rewrites the extra-paycheck rows in Savings and the budget. |
-| `jobs.list`   | query    | `protectedProcedure` | `jobs.ts` | Every job, speculative pegs included, by person then start date.                                                                              |
-| `jobs.update` | mutation | `adminProcedure`     | `jobs.ts` | Save a job, then rewrite the extra-paycheck rows in Savings and the budget; returns the job.                                                  |
+| Procedure                      | Kind     | Auth                 | Source    | Description                                                                                                                                   |
+| ------------------------------ | -------- | -------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jobs.create`                  | mutation | `adminProcedure`     | `jobs.ts` | Add a job, then rewrite the extra-paycheck rows in Savings and the budget; returns the job.                                                   |
+| `jobs.delete`                  | mutation | `adminProcedure`     | `jobs.ts` | Refused for the speculative job; deletes it with its Salary Profile entries, then rewrites the extra-paycheck rows in Savings and the budget. |
+| `jobs.list`                    | query    | `protectedProcedure` | `jobs.ts` | Every job, speculative pegs included, by person then start date.                                                                              |
+| `jobs.setAfterTaxContribution` | mutation | `adminProcedure`     | `jobs.ts` | Save the after-tax money put into a job's plan this tax year; null clears it (not entered).                                                   |
+| `jobs.update`                  | mutation | `adminProcedure`     | `jobs.ts` | Save a job, then rewrite the extra-paycheck rows in Savings and the budget; returns the job.                                                  |
 
 ## `milestones`
 
@@ -240,7 +241,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 | Procedure                                   | Kind     | Auth                 | Source                             | Description                                                                                                                                                                                                      |
 | ------------------------------------------- | -------- | -------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `netWorth.computeComparison`                | query    | `protectedProcedure` | `net-worth/comparison.ts`          | Compare net worth at two dates. Investments come from the nearest snapshot. Every other balance is today's, or the last year-end's for a past date.                                                              |
+| `netWorth.computeComparison`                | query    | `protectedProcedure` | `net-worth/comparison.ts`          | Compare net worth at two dates. Investments come from the nearest snapshot. Other balances: today's, the snapshot day's from the budget app, or the last year-end's.                                             |
 | `netWorth.computeDetailedHistory`           | query    | `protectedProcedure` | `net-worth/history.ts`             | Extended history with per-category performance breakdowns and tax location data. Used by the spreadsheet view; heavier than listHistory (which feeds charts).                                                    |
 | `netWorth.computeSummary`                   | query    | `protectedProcedure` | `net-worth/summary.ts`             | Today's net worth and its parts (portfolio, cash, home, mortgage, other assets and liabilities), each with its source.                                                                                           |
 | `netWorth.listHistory`                      | query    | `protectedProcedure` | `net-worth/history.ts`             | Net worth at each year end for the charts, at market and at cost basis (the home at its purchase price plus improvements).                                                                                       |

@@ -49,6 +49,7 @@ const inputs = (over: Partial<Inputs> = {}): Inputs => ({
   homeImprovementItems: [],
   yearEnds: [],
   todayBalances: { cash: 30_000, otherAssets: 9_000, otherLiabilities: 4_000 },
+  linked: null,
   useMarketValue: true,
   asOf: new Date(2026, 2, 7),
   today: "2026-03-07",

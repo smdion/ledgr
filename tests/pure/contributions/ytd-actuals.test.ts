@@ -47,6 +47,7 @@ function contrib(
     personId: 1,
     ownership: "individual" as const,
     performanceAccountId: 10,
+    accountType: "401k",
     contributionMethod: "percent_of_salary" as const,
     contributionValue: "6",
     ...overrides,

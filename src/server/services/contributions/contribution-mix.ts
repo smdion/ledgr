@@ -8,6 +8,7 @@ import {
   heldInYear,
   partYearJob,
 } from "@/lib/pure/contributions/cap-request";
+import { everyCheckOf } from "@/lib/pure/contributions/extra-check-room";
 import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
 import {
   listActiveContributionAccounts,
@@ -20,18 +21,24 @@ import type {
   AccountContributionMix,
   ContributionMix,
 } from "@/lib/pure/investments/flow-suggestions";
+import type { YearPart } from "@/lib/pure/investments/planned-since";
 import {
   filterActiveJobs,
   hasJobEnded,
   type JobLike,
+  startedFirst,
 } from "@/lib/pure/household/profiles";
-import { type PayCalendarDay, payCalendarDay } from "@/lib/utils/date";
+import { addDays, type PayCalendarDay, payCalendarDay } from "@/lib/utils/date";
 import {
   contribRemainingFraction,
   contribStepFraction,
   monthsDoneYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { jobChecksLeft, rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
+import {
+  jobChecksLeft,
+  rowYearFromStart,
+  rowYearLeft,
+} from "@/lib/pure/paycheck/job-last-check";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import {
   NO_YEAR_PAY,
@@ -99,6 +106,87 @@ function firstPayDay(
     job.payPeriod !== undefined &&
     jobChecksLeft(job, job.payPeriod, asOf).paid === 0;
   return unpaid ? null : [job, ...tookOver].map((j) => j.startDate).sort()[0]!;
+}
+
+/** Whether a job's paycheck pays a row: a monthly or yearly row with no job of its own isn't. */
+const paidByJob = (c: MixRow) =>
+  c.jobId !== null ||
+  (c.contributionMethod !== "fixed_monthly" &&
+    c.contributionMethod !== "fixed_annual");
+
+/** The first day `job` pays a row: its own first day, or for a person's own row the day after the
+ *  last day of a job that started before it and overlapped it (rowPaySchedule reads one job). */
+function paysFrom(
+  c: MixRow,
+  job: JobLike & { id: number },
+  allJobs: readonly (JobLike & { id: number })[],
+  asOf: PayCalendarDay,
+): string {
+  if (c.jobId !== null) return job.startDate;
+  const handovers = allJobs
+    .filter(
+      (j) =>
+        j.personId === job.personId &&
+        !j.isSpeculative &&
+        hasJobEnded(j, asOf) &&
+        startedFirst(j, job) < 0,
+    )
+    .map((j) => addDays(j.endDate!, 1));
+  return [job.startDate, ...handovers].sort().at(-1)!;
+}
+
+/** Of a row's yearly amount, the share to come after `asOf`, as Contributions' Year-end estimate has
+ *  it (partYearJob, everyCheckOf), and one paycheck's (`step`). `onJob`: that share, and all of it from
+ *  the job's first day (`planned`), on the checks of the job that pays it: $0 once that has ended. */
+function yearShares(
+  c: MixRow,
+  jobs: readonly CapJob[],
+  allJobs: readonly (JobLike & { id: number })[],
+  asOf: PayCalendarDay,
+  row: { payPeriods: number; regularShare: number },
+  latestContributionDay: string | undefined,
+): { remaining: number; step: number; onJob: YearPart } {
+  const { payPeriods, regularShare } = row;
+  const { job } = rowPaySchedule(c, jobs);
+  const engineJob = partYearJob(c, jobs, asOf.getFullYear());
+  const payingJob = paidByJob(c) ? job : engineJob;
+  const payer = paidByJob(c)
+    ? (job ?? allJobs.find((j) => j.id === c.jobId))
+    : undefined;
+  const startsOn = payer ? paysFrom(c, payer, allJobs, asOf) : null;
+  const left = (schedule: typeof engineJob) => ({
+    ...rowYearLeft(schedule, asOf, payPeriods, everyCheckOf(c, schedule, asOf)),
+    monthsElapsed: monthsDoneYtd(asOf, latestContributionDay),
+  });
+  const engineLeft = left(engineJob);
+  const whole = rowYearFromStart(
+    payingJob,
+    asOf,
+    payPeriods,
+    startsOn,
+    everyCheckOf(c, payingJob, asOf),
+  );
+  // The bonus check's part is still to come until its payday (unknown date: like the paychecks).
+  const bonusDate = job ? jobBonusPayday(job, asOf) : null;
+  const share = (
+    year: ReturnType<typeof left>,
+    after: PayCalendarDay | null,
+  ) => {
+    const regular = contribRemainingFraction(c.contributionMethod, year);
+    const bonusToCome = after === null || (bonusDate && bonusDate > after);
+    const bonus = bonusDate === null ? regular : bonusToCome ? 1 : 0;
+    return regularShare * regular + (1 - regularShare) * bonus;
+  };
+  const ended = payer !== undefined && hasJobEnded(payer, asOf);
+  return {
+    remaining: share(engineLeft, asOf),
+    step: contribStepFraction(c.contributionMethod, engineLeft.periods),
+    onJob: {
+      startsOn,
+      remaining: ended ? 0 : share(left(payingJob), asOf),
+      planned: ended ? 0 : share(whole, whole.eve),
+    },
+  };
 }
 
 /** The active profiles' capped rows that pay into a tracked account on `asOf`, with the jobs, pay
@@ -176,36 +264,25 @@ export async function loadContributionMix(
     const regularShare = annual > 0 ? regular / annual : 1;
     const matchPay =
       salary + (bonusGroups.has(matchGroupKey(c)) ? pay.bonusGross : 0);
-    // Where the year stands on this contribution's schedule, as the engine and
-    // the Contributions page's Year-end estimate count it (partYearJob).
     const payPeriods = periodsPerYear || DEFAULT_PAY_PERIODS_PER_YEAR;
-    const elapsed = {
-      ...rowYearLeft(partYearJob(c, jobs, year), asOf, payPeriods),
-      monthsElapsed: monthsDoneYtd(
-        asOf,
-        contributedThrough?.get(c.performanceAccountId!),
-      ),
-    };
-    // The bonus check's part is still to come until its payday (unknown date:
-    // like the paychecks).
-    const bonusDate = job ? jobBonusPayday(job, asOf) : null;
     return {
       c,
       job,
       matchPay,
       annual,
-      // A monthly or yearly row with no job of its own isn't paid from a paycheck.
       from:
-        job &&
-        (c.jobId !== null ||
-          (c.contributionMethod !== "fixed_monthly" &&
-            c.contributionMethod !== "fixed_annual"))
+        job && paidByJob(c)
           ? firstPayDay(c, job, allJobs, allRows, asOf, fillYear)
           : undefined,
       regularShare,
-      bonusLeft: bonusDate === null ? null : bonusDate > asOf ? 1 : 0,
-      remaining: contribRemainingFraction(c.contributionMethod, elapsed),
-      step: contribStepFraction(c.contributionMethod, payPeriods),
+      ...yearShares(
+        c,
+        jobs,
+        allJobs,
+        asOf,
+        { payPeriods, regularShare },
+        contributedThrough?.get(c.performanceAccountId!),
+      ),
     };
   });
 
@@ -238,11 +315,14 @@ export async function loadContributionMix(
   };
   const out = new Map<number, AccountContributionMix>();
   for (const r of resolved) {
-    const { c, job, annual, regularShare, bonusLeft, remaining, step } = r;
-    const account = out.get(c.performanceAccountId!) ?? {
+    const { c, job, annual, regularShare, step } = r;
+    const account: AccountContributionMix = out.get(
+      c.performanceAccountId!,
+    ) ?? {
       ...empty(),
       byPerson: new Map(),
       remainingThisYear: 0,
+      yearParts: [],
       perContribution: 0,
       paidThisYear: false,
     };
@@ -250,12 +330,13 @@ export async function loadContributionMix(
     const payer = allJobs.find((j) => j.id === c.jobId);
     account.paidThisYear ||= !payer || heldInYear(payer, asOf.getFullYear());
     const withMatch = annual + (match.get(c.id)?.matchAnnual ?? 0);
-    // A paycheck's worth is the regular paychecks' part; the bonus check's
-    // part is still to come only until its date.
-    account.remainingThisYear +=
-      withMatch *
-      (regularShare * remaining +
-        (1 - regularShare) * (bonusLeft ?? remaining));
+    account.yearParts.push({
+      startsOn: r.onJob.startsOn,
+      remaining: withMatch * r.onJob.remaining,
+      planned: withMatch * r.onJob.planned,
+    });
+    account.remainingThisYear += withMatch * r.remaining;
+    // A paycheck's worth is the regular paychecks' part.
     account.perContribution += withMatch * regularShare * step;
     // Whose paycheck it is: the contribution's person, else its job's.
     const person = c.personId ?? job?.personId ?? null;

@@ -115,6 +115,36 @@ export function isPullMapping<M extends MappingFields>(m: M): boolean {
   return m.syncDirection === "pull" || m.syncDirection === "both";
 }
 
+/** The budget accounts counted as Cash or as Credit Card. One also pulled into a debt or a loan's
+ *  balance counts there, not here (mappings saved before one pull per account was enforced). */
+export function accountsCountedAs<M extends MappingFields>(
+  mappings: readonly M[],
+  localId: "cash" | "creditCard",
+): string[] {
+  const pulled = mappings.filter(isPullMapping);
+  const pulledElsewhere = new Set(
+    pulled
+      .filter(
+        (m) =>
+          m.debtId != null ||
+          (m.loanId != null && m.loanMapType === "loanBalance"),
+      )
+      .map((m) => m.remoteAccountId),
+  );
+  return pulled
+    .filter(
+      (m) => m.localId === localId && !pulledElsewhere.has(m.remoteAccountId),
+    )
+    .map((m) => m.remoteAccountId);
+}
+
+const CASH_TYPES = new Set(["checking", "savings", "cash"]);
+
+/** Does the account count as cash when none is linked to Cash? A closed one matches too, so a
+ *  caller that means today's cash drops it. */
+export const isCashAccount = (a: { onBudget: boolean; type: string }) =>
+  a.onBudget && CASH_TYPES.has(a.type);
+
 /**
  * Budget accounts whose pulled balance would land in more than one place —
  * two pulled mappings on one remote account count it twice (say, as a

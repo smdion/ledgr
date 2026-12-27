@@ -14,7 +14,7 @@ import {
   ownTotalLabel,
   proRateShown,
 } from "./contribution-total.model";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatCurrency, returnText } from "@/lib/utils/format";
 import { itemTaxType, percentOf } from "./projection-columns";
 import { gapUnmetNeedMaterial } from "@/lib/pure/engine";
 import { rowsShown, shownTotal } from "./parts-shown.model";
@@ -160,7 +160,7 @@ export function accountBalanceTooltip(
   return renderTooltip({
     kind: "money",
     header: `${col.label}: ${pct}% of portfolio`,
-    meta: `${yearRow.year} · BoY: ${formatCurrency(colBoyBalance)} → EoY: ${formatCurrency(colDeflatedBalance)} · ${formatPercent(yearRow.returnRate, 1)} return${yearRow.proRateFraction != null && yearRow.proRateFraction > 0 ? ` (${formatPercent(yearRow.annualizedReturnRate, 1)} annual)` : ""}`,
+    meta: `${yearRow.year} · BoY: ${formatCurrency(colBoyBalance)} → EoY: ${formatCurrency(colDeflatedBalance)} · ${returnText(yearRow)}`,
     items: splitItems,
     yearChange: {
       total: colDeflatedBalance,

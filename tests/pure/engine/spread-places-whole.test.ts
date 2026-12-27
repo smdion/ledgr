@@ -24,6 +24,7 @@ import {
   makeContributionSpec,
   makeIndividualAccount,
   paysInto,
+  retiredYearSetup,
   retirementOverflow,
   uncappedAmounts,
 } from "../fixtures/engine-fixtures";
@@ -570,7 +571,7 @@ describe("a spread places its whole amount", () => {
       context as unknown as Parameters<Step>[0],
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       state as unknown as Parameters<Step>[1],
-      { yearIndex: 1, spendingShare: 0 },
+      { yearIndex: 1, setup: retiredYearSetup(2027, 0) },
     );
     const placed = parts.map((p) => byKind.ramp.get(indKey(p)));
     expect(placed).toEqual(THIRDS);

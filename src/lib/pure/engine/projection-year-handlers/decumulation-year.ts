@@ -124,7 +124,7 @@ export function runDecumulationYear(
   const settle = reinvestYearSurplus(ctx, state, thisYear, flow, shortfall);
   const contributions = decumulationPortfolioContributions(ctx, state, {
     yearIndex,
-    spendingShare: setup.spendingShare,
+    setup,
     workPart: worked.workPart,
   });
   const yearFlow = { ...flow, contributions, saving: worked.saving };

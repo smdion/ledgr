@@ -1,5 +1,7 @@
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import {
+  COMPARISON_BASIS_NOTES,
+  COMPARISON_DAYS_DIFFER_NOTE,
   comparisonBalancesNote,
   NOT_RECORDED_LABEL,
   taxTypeLabel,
@@ -52,8 +54,25 @@ export function ComparePoint({ point }: { point: Comparison["from"] }) {
         </p>
       )}
       <p className="text-caption text-faint">
-        {comparisonBalancesNote(point.balancesFrom)}
+        {comparisonBalancesNote(point.balancesFrom, (day) =>
+          formatDate(day, "medium"),
+        )}
       </p>
+    </div>
+  );
+}
+
+/** Where the compared figures come from; `daysDiffer` when a date's balances
+ *  and investments aren't from one day. */
+export function CompareNotes({ daysDiffer }: { daysDiffer: boolean }) {
+  return (
+    <div className="text-caption text-faint border-subtle space-y-0.5 border-t pt-2">
+      {daysDiffer && (
+        <p className="text-muted">{COMPARISON_DAYS_DIFFER_NOTE}</p>
+      )}
+      {COMPARISON_BASIS_NOTES.map((note) => (
+        <p key={note}>{note}</p>
+      ))}
     </div>
   );
 }

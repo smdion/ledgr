@@ -39,8 +39,8 @@ export type PaceAccountInput = {
   /** Part of `pending` is a paycheck estimate (no feed, or balance-only). */
   pendingEstimated: boolean;
   /**
-   * The plan between the account's latest posted data and today — taken to
-   * be on its way (a feed posts a paycheck's deposit after payday).
+   * The plan between the day the account's money is known through (a feed's latest transaction,
+   * or the last Performance update) and today, taken to be on its way.
    */
   unposted: number;
   /** The latest contribution vs today's setup; null when the feed sends no transactions. */

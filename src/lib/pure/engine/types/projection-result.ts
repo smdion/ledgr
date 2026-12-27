@@ -16,7 +16,6 @@ import type {
   BrokerageGoalDraw,
   BudgetYearOverride,
   OneTimeExpense,
-  PlannedBrokerageDraw,
   PlannedBrokerageWithdrawal,
   RetirementYearOverride,
   LumpSum,
@@ -176,8 +175,8 @@ export type ProjectionInput = {
   /** Annual increase to brokerage contributions ($X/year). Year N gets +ramp×N added. */
   brokerageContributionRamp?: number;
 
-  // --- Brokerage goals (pre-retirement withdrawals) ---
-  /** Brokerage goals with planned withdrawal years — processed during accumulation. */
+  // --- Brokerage goals and planned withdrawals ---
+  /** Brokerage goals, each drawn in its target year, working or retired. */
   brokerageGoals?: {
     id: number;
     name: string;
@@ -308,8 +307,6 @@ export type EngineAccumulationYear = YearRowBase & {
   totalTaxAdvSpace: number;
   /** Brokerage goal withdrawals processed this year (during accumulation). */
   brokerageGoalWithdrawals: BrokerageGoalDraw[];
-  /** This year's planned brokerage withdrawals (absent with none). */
-  brokerageWithdrawals?: PlannedBrokerageDraw[];
   /** Set when a paycheck is gone and pay didn't cover the budget: what came
    *  out of the accounts (gap-year-draw.ts). */
   gapDraw?: GapYearDraw;
@@ -330,7 +327,7 @@ export type EngineAccumulationYear = YearRowBase & {
   balanceByAccount: AccountBalances;
   /** The return rate applied this year (effective, after pro-rating for year 0). */
   returnRate: number;
-  /** The annualized return rate (compound-derived from partial-year return for year 0, otherwise same as returnRate). */
+  /** The year's return as a rate a year, whatever part of year 0 is left (`returnRate` grows that part). */
   annualizedReturnRate: number;
   /** Per-year warnings (cap hits, overflow, redistribution). */
   warnings: ProjectionNote[];
@@ -452,9 +449,9 @@ export type EngineDecumulationYear = YearRowBase & {
   balanceByTaxType: TaxBuckets;
   /** Balance breakdown by account category (401k/IRA split tracked separately). */
   balanceByAccount: AccountBalances;
-  /** The return rate applied this year. */
+  /** What the year grew by: a part year's share of its return. */
   returnRate: number;
-  /** The annualized return rate (same as returnRate in decumulation — no pro-rating). */
+  /** The year's return as a rate a year, whatever part of year 0 is left. */
   annualizedReturnRate: number;
   // --- RMD fields ---
   /** Required Minimum Distribution amount for this year (0 if not applicable). */
@@ -553,7 +550,7 @@ export type ProjectionResult = RunAccountFacts & {
     depletionYear: number;
     depletionAge: number;
   }[];
-  undrawnBrokerageWithdrawals?: PlannedBrokerageWithdrawal[]; // no working year
+  undrawnBrokerageWithdrawals?: PlannedBrokerageWithdrawal[]; // no projected year
   unchargedOneTimeExpenses?: UnchargedOneTimeExpense[];
   warnings: ProjectionNote[];
 };

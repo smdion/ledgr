@@ -283,7 +283,10 @@ function iraHousehold(birthDate: string) {
   });
   return async () => {
     const ira = await summaryFor(t, profileId, personId, "ira");
-    return { limit: ira.limit, priorYearLimit: ira.priorYear?.limit ?? NaN };
+    return {
+      limit: ira.limit ?? NaN,
+      priorYearLimit: ira.priorYear?.limit ?? NaN,
+    };
   };
 }
 

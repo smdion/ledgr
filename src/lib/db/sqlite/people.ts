@@ -10,6 +10,7 @@ import {
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
+import { decimalText } from "../sqlite-decimal";
 
 // ────────────────────────────────────────────────────────────────────────────
 // 1. People & Jobs
@@ -57,6 +58,10 @@ export const jobs = sqliteTable(
     isSpeculative: integer("is_speculative", { mode: "boolean" })
       .notNull()
       .default(false),
+    /** After-tax money put into this employer's plan in one tax year (IRC 415(c)(2)(B)'s, beyond the
+     *  deferrals), and that year. Null: not entered. Another year's amount reads as not entered. */
+    afterTaxContributionAmount: decimalText("after_tax_contribution_amount"),
+    afterTaxContributionYear: integer("after_tax_contribution_year"),
   },
   (table) => [
     index("jobs_person_id_idx").on(table.personId),

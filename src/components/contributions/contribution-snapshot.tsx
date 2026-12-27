@@ -19,8 +19,8 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { CapNote } from "./cap-note";
-import { showsMatch, shownPeople } from "./shown-people";
-import { FundingBar } from "../paycheck/funding-bar";
+import { savedIn, showsMatch, shownPeople } from "./shown-people";
+import { LimitBar } from "./limit-bar";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import {
   categoriesWithIrsLimit,
@@ -45,8 +45,7 @@ export function ContributionSnapshot() {
     useContributionSummaryInput(),
   );
   const { data } = summary;
-  const [contributionPeriod, setContributionPeriod] =
-    useState<ContributionPeriod>("annual");
+  const [period, setPeriod] = useState<ContributionPeriod>("annual");
   const { reading } = useSavingsRateReading();
 
   if (queryPending([summary, reading]) || !reading.data)
@@ -65,6 +64,7 @@ export function ContributionSnapshot() {
   const { people: activePeople, avgPeriodsPerYear } = shownPeople(
     people,
     viewMode,
+    period,
   );
   if (activePeople.length === 0 && jointAccountTypes.length === 0) return null;
 
@@ -77,13 +77,10 @@ export function ContributionSnapshot() {
     if (!allTypes.some((a) => a.groupKey === at.groupKey)) allTypes.push(at);
   }
 
-  const householdMult = getContributionMultiplier(
-    contributionPeriod,
-    avgPeriodsPerYear,
-  );
+  const householdMult = getContributionMultiplier(period, avgPeriodsPerYear);
 
   // Household totals: the savings rate reading's, with and without the match.
-  const { withMatch, withoutMatch, switches } = reading.data;
+  const { withMatch, withoutMatch, switches } = savedIn(reading.data, period);
   const { excludeMatch, includePortfolio } = switches;
   const groupTotal = (sv: HouseholdSavings, g: SavingsGroup) =>
     sv.groups.find((x) => x.group === g)?.total ?? 0;
@@ -113,7 +110,7 @@ export function ContributionSnapshot() {
     },
   ];
 
-  const periodSuffix = getPeriodSuffix(contributionPeriod);
+  const periodSuffix = getPeriodSuffix(period);
 
   return (
     <div className="mt-10 border-t-2 pt-8">
@@ -124,10 +121,7 @@ export function ContributionSnapshot() {
             Household Contribution Snapshot
           </h2>
         </div>
-        <ContributionPeriodToggle
-          value={contributionPeriod}
-          onChange={setContributionPeriod}
-        />
+        <ContributionPeriodToggle value={period} onChange={setPeriod} />
       </div>
 
       {/* Color legend */}
@@ -213,7 +207,7 @@ export function ContributionSnapshot() {
                 activePeople.map((p) => {
                   const at = p.accountTypes.find((a) => a.groupKey === type);
                   const mult = getContributionMultiplier(
-                    contributionPeriod,
+                    period,
                     p.checksThisYear,
                   );
                   if (!at) {
@@ -251,13 +245,6 @@ export function ContributionSnapshot() {
 
                   const own = at.views[viewMode].employeeContrib;
                   const { preTax, taxFree } = at.taxSides[viewMode];
-                  // Compute match percentage of the limit for the funding bar
-                  const matchPercentOfLimit =
-                    hasLimit &&
-                    at.limit > 0 &&
-                    at.views[viewMode].employerMatch > 0
-                      ? at.views[viewMode].employerMatch / at.limit
-                      : undefined;
 
                   return (
                     <div key={p.person.id} className="mb-3 last:mb-0">
@@ -304,43 +291,24 @@ export function ContributionSnapshot() {
                       {/* Funding bar -- always shows annual funding % regardless of period toggle */}
                       {hasLimit && (
                         <div className="mt-1.5">
-                          <FundingBar
-                            pct={at.views[viewMode].fundingPct}
-                            matchPercent={matchPercentOfLimit}
+                          <LimitBar
+                            limit={at.limit}
+                            view={at.views[viewMode]}
+                            mult={mult}
                             matchCountsTowardLimit={matchCountsTowardLimit}
                             accountType={categoryKey}
-                          />
-                          <div className="mt-0.5 flex justify-between text-xs">
-                            <span
-                              className={
-                                at.views[viewMode].fundingPct >
-                                OVER_LIMIT_THRESHOLD
-                                  ? "font-medium text-red-600"
-                                  : at.views[viewMode].fundingPct >= 1
-                                    ? "font-medium text-green-600"
-                                    : "text-muted"
-                              }
-                            >
-                              {formatPercent(at.views[viewMode].fundingPct)} of{" "}
-                              {formatCurrency(at.limit)}
-                              {at.overBy > 0 && (
+                            className="text-xs"
+                            overBadge={
+                              at.overBy > 0 && (
                                 <Badge color="red" size="sm" className="ml-1">
                                   Over limit
                                 </Badge>
-                              )}
-                            </span>
-                            {at.views[viewMode].fundingMissing > 0 && (
-                              <span className="text-red-500">
-                                -
-                                {formatCurrency(
-                                  at.views[viewMode].fundingMissing * mult,
-                                )}
-                              </span>
-                            )}
-                          </div>
+                              )
+                            }
+                          />
                           {/* What to fix: contribution over the limit (figures
-                              show the capped amount), or a missing owner or
-                              HSA coverage type. */}
+                              show the capped amount), or a missing owner, HSA
+                              coverage type or limit. */}
                           {at.capMessages.map((m) => (
                             <CapNote
                               key={m}
@@ -357,19 +325,20 @@ export function ContributionSnapshot() {
                                 : " does not count toward IRS limit"}
                             </p>
                           )}
-                          {at.views[viewMode].fundingPct >
-                            OVER_LIMIT_THRESHOLD && (
-                            <p className="text-caption mt-0.5 text-red-600">
-                              Over by{" "}
-                              {formatCurrency(
-                                (at.views[viewMode].fundingPct - 1) *
-                                  at.limit *
-                                  mult,
-                              )}
-                              {periodSuffix} — reduce to avoid excess
-                              contribution
-                            </p>
-                          )}
+                          {at.limit !== null &&
+                            at.views[viewMode].fundingPct >
+                              OVER_LIMIT_THRESHOLD && (
+                              <p className="text-caption mt-0.5 text-red-600">
+                                Over by{" "}
+                                {formatCurrency(
+                                  (at.views[viewMode].fundingPct - 1) *
+                                    at.limit *
+                                    mult,
+                                )}
+                                {periodSuffix} — reduce to avoid excess
+                                contribution
+                              </p>
+                            )}
                           {at.views[viewMode].fundingPct <=
                             OVER_LIMIT_THRESHOLD &&
                             at.views[viewMode].pctOfSalaryToMax !== null &&

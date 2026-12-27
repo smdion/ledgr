@@ -11,7 +11,9 @@ const t = (
   categoryKey: string,
   overBy: number,
   capMessages: string[],
-) => ({ accountType, categoryKey, overBy, capMessages });
+  isLimitMissing = false,
+) => ({ accountType, categoryKey, overBy, capMessages, isLimitMissing });
+const missing = "The year's tax data lacks this IRS limit.";
 
 describe("recommendationsFromCaps", () => {
   it("an over-limit contribution is a snooze-only now item on the paycheck", () => {
@@ -57,6 +59,42 @@ describe("recommendationsFromCaps", () => {
     expect(recs[0]!.title).toBe(
       "Avery: 401(k) + 403(b) contributions over the IRS limit",
     );
+  });
+
+  it("a limit the tax data lacks comes soon and opens the limits, never sized conservatively", () => {
+    const recs = recommendationsFromCaps(
+      [
+        {
+          personId: 7,
+          personName: "Avery",
+          accountTypes: [t("401(k)", "401k", 0, [missing], true)],
+        },
+      ],
+      2030,
+    );
+    expect(recs).toHaveLength(1);
+    expect(recs[0]).toMatchObject({
+      id: "irsCap:7:401k:2030",
+      urgency: "soon",
+      title: "Avery: the 2030 tax data lacks an IRS limit for 401(k)",
+      action: `Avery's 401(k): ${missing}`,
+      context: "Until then Ledgr doesn't hold the contribution to that limit.",
+      focus: { topic: "settings", tab: "taxdata", section: "limits" },
+    });
+  });
+
+  it("an IRA over its pay keeps its now item while its limit is missing", () => {
+    const [r] = recommendationsFromCaps(
+      [
+        {
+          personId: 7,
+          personName: "Avery",
+          accountTypes: [t("IRA", "ira", 500, [over, missing], true)],
+        },
+      ],
+      2030,
+    );
+    expect(r).toMatchObject({ id: "irsCap:7:ira:2030", urgency: "now" });
   });
 
   it("a missing owner comes soon and can be dismissed; joint accounts have no person", () => {

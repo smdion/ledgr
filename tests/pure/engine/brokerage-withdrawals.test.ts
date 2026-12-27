@@ -1,9 +1,9 @@
 /**
- * A planned brokerage withdrawal leaves the Portfolio brokerages in its
- * working year with its gain's tax, drawn as a brokerage goal is and before
- * the year's goals. Household: tests/pure/fixtures/two-person-household.ts
+ * A planned brokerage withdrawal leaves the Portfolio brokerages in its year,
+ * working or retired, with its gain's tax, drawn as a brokerage goal is and
+ * before the year's goals. Household: tests/pure/fixtures/two-person-household.ts
  * (flat 0% returns, brokerage gains at 15%), working until 2035. The figures
- * worked by hand are engine/BW1 in answer-key-goal-draws.test.ts.
+ * worked by hand are engine/BW1 to BW5 in answer-key-goal-draws.test.ts.
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -146,7 +146,7 @@ describe("planned brokerage withdrawals", () => {
     expect(draw(1).amount).toBe(100_000);
   });
 
-  it("lists one dated in a retirement year, which isn't drawn", () => {
+  it("draws one dated in a retirement year, and lists one past the plan's end", () => {
     const input = household(
       [
         acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"),
@@ -157,18 +157,24 @@ describe("planned brokerage withdrawals", () => {
         projectionEndYear: 2040,
         brokerageWithdrawals: [
           { id: "w1", year: 2038, amount: 10_000, label: "Boat" },
+          { id: "w2", year: 2041, amount: 5_000 },
         ],
       },
     );
     const result = calculateProjection(input);
     expect(result.undrawnBrokerageWithdrawals).toEqual([
-      { id: "w1", year: 2038, amount: 10_000, label: "Boat" },
+      { id: "w2", year: 2041, amount: 5_000 },
     ]);
-    expect(
-      result.projectionByYear.some(
-        (y) => y.phase === "accumulation" && y.brokerageWithdrawals,
-      ),
-    ).toBe(false);
+    const drawn = result.projectionByYear.filter((y) => y.brokerageWithdrawals);
+    expect(drawn.map((y) => [y.year, y.phase])).toEqual([
+      [2038, "decumulation"],
+    ]);
+    expect(drawn[0]!.brokerageWithdrawals![0]).toMatchObject({
+      id: "w1",
+      label: "Boat",
+      amount: 10_000,
+      requested: 10_000,
+    });
   });
 
   it("adds nothing to a year without one", () => {
@@ -179,7 +185,7 @@ describe("planned brokerage withdrawals", () => {
     expect("brokerageWithdrawals" in y).toBe(false);
   });
 
-  it("lists none when every withdrawal falls in a working year", () => {
+  it("lists none when every withdrawal falls in a projected year", () => {
     const result = calculateProjection(
       household(
         [

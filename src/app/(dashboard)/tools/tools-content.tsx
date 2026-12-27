@@ -317,6 +317,9 @@ export function ToolsContent() {
       : null;
   const relocFi =
     relocFiState && !("notConfigured" in relocFiState) ? relocFiState : null;
+  // The last answer stays held while the next loads; the cards and the table don't show it.
+  const engineResult =
+    relocFiQuery.isPending || relocFiQuery.isFetching ? undefined : relocFi;
 
   return (
     <div>
@@ -437,17 +440,13 @@ export function ToolsContent() {
 
             <RelocationMetricsAndBanner
               result={relocQuery.data.result}
-              engineResult={
-                relocFiQuery.isPending || relocFiQuery.isFetching
-                  ? undefined
-                  : (relocFi ?? null)
-              }
+              engineResult={engineResult}
               moveYear={relocMoveYear}
             />
 
             <RelocationLargePurchases
               result={relocQuery.data.result}
-              purchaseHit={relocFi?.purchaseHit ?? null}
+              engineResult={engineResult}
               relocLargePurchases={relocLargePurchases}
               setRelocLargePurchases={setRelocLargePurchases}
               purchaseForm={purchaseForm}
@@ -472,11 +471,7 @@ export function ToolsContent() {
               peopleLookup={peopleLookup}
               displayAge={displayAge}
               ageTooltip={ageTooltip}
-              engineResult={
-                relocFiQuery.isPending || relocFiQuery.isFetching
-                  ? undefined
-                  : (relocFi ?? null)
-              }
+              engineResult={engineResult}
               moveYear={relocMoveYear}
             />
           </div>

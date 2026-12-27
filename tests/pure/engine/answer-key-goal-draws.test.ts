@@ -1,8 +1,9 @@
 /**
  * Answer key, brokerage draws for goals and planned withdrawals: a goal draw's
- * tax, a planned withdrawal, a working year's sale, and a savings goal in a
- * retirement year. The household is in `answer-key-behaviors.test.ts`'s
- * docblock. The D12.8 case reads year 1 (2027), clear of year 0's share.
+ * tax, a planned withdrawal, a working year's sale, and a savings goal and a
+ * planned withdrawal in a retirement year. The household is in
+ * `answer-key-behaviors.test.ts`'s docblock. The D12.8 case reads year 1 (2027),
+ * clear of year 0's share.
  */
 import { describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
@@ -11,6 +12,7 @@ import { acct, household } from "../fixtures/two-person-household";
 import {
   IRA,
   retiredRow,
+  taxRates,
   WORKING,
   workingRow,
   years,
@@ -165,6 +167,39 @@ describe("answer key: a working year's sale taxed at that year's rate (IRC § 1(
       { roof: 750, deck: 940 },
     );
   });
+
+  // The plan's first year, worked: both are 65+, wages 148,000, a basic deduction of 38,000, and a
+  // senior deduction S = 12,000 − 12% × (MAGI − 150,000) on the year's own MAGI, 148,000 + the gain
+  // G (IRC 151(d)(5)(C)): S = 12,240 − 0.12G. The gain past 98,900 of taxable income pays 15%:
+  // 0.15 × (148,000 + G − 38,000 − S − 98,900) = 0.168G − 171. The sale 2G nets 10,000: 1.832G =
+  // 9,829, G = 5,365.17, tax 730.35 (the whole 12,000 would make it 664.86; none, 810.81).
+  it("engine/SR-working-sale [TAX-22] a working first year's sale reads the senior deduction on its own MAGI: tax 730.35", () => {
+    const y = workingRow(
+      years(
+        {
+          ...WORKING,
+          currentSalary: 148_000,
+          brokerageGoals: [{ ...car, targetYear: 2026 }],
+        },
+        accounts(),
+        taxRates({
+          standardDeduction: 38_000,
+          additionalStdDeduction65PerSenior: 0,
+          obbbaSeniorDeductionPerPerson: 6_000,
+          obbbaSeniorPhaseoutStart: 150_000,
+          obbbaSeniorPhaseoutRate: 0.06,
+          obbbaSeniorSunsetYear: 2028,
+        }),
+      ),
+      2026,
+    );
+    const drawn = y.brokerageGoalWithdrawals[0]!;
+    cents(
+      { amount: drawn.amount, taxCost: drawn.taxCost },
+      { amount: 10_730.35, taxCost: 730.35 },
+      0.02,
+    );
+  });
 });
 
 describe("answer key: a savings goal in a retirement year (owner, Q-V0114-LATE)", () => {
@@ -303,6 +338,83 @@ describe("answer key: a savings goal in a retirement year (owner, Q-V0114-LATE)"
       brokerage: 10_000,
       retirement: 0,
     });
+  });
+
+  // The couple of GL4 plans a 10,000 withdrawal in 2027. It sells 10,000 and no more: 5,000 of
+  // gain at the year's 15% is 750 of tax, reported and never taken. Ann's brokerage falls by
+  // 10,000 and no Retirement money moves.
+  const roof = { id: "roof", year: 2027, amount: 10_000 };
+  const withRoof = (held: number, year = 2027) => {
+    const parts = () => [ira(), brokerage(held)];
+    const brokerageWithdrawals = [{ ...roof, year }];
+    const y = retiredRow(run({ brokerageWithdrawals }, parts()), year);
+    const without = retiredRow(run({}, parts()), year);
+    const { amount, requested, taxCost } = y.brokerageWithdrawals![0]!;
+    return {
+      amount,
+      requested,
+      taxCost,
+      brokerage:
+        without.balanceByTaxType.afterTax - y.balanceByTaxType.afterTax,
+      retirement: without.retirementBalance - y.retirementBalance,
+    };
+  };
+  it("engine/BW2 [ENG-14] a planned withdrawal in a retirement year leaves the brokerage, its gain taxed at 15%", () => {
+    cents(withRoof(100_000), {
+      amount: 10_000,
+      requested: 10_000,
+      taxCost: 750,
+      brokerage: 10_000,
+      retirement: 0,
+    });
+  });
+
+  // Year 0 spends 10 months, but the withdrawal is drawn whole. Its ordinary income is 104,166.66
+  // (GL6), above the 98,900 ceiling, so its 5,000 of gain pays 750 too.
+  it("engine/BW5 [ENG-14] a planned withdrawal in a retired household's year 0 is drawn whole", () => {
+    cents(withRoof(100_000, 2026), {
+      amount: 10_000,
+      requested: 10_000,
+      taxCost: 750,
+      brokerage: 10_000,
+      retirement: 0,
+    });
+  });
+
+  // A brokerage of 6,000 (basis 3,000) gives all 6,000 of the 10,000: gain 3,000, tax 450.
+  it("engine/BW3 [ENG-14] too little Portfolio money: a retirement year's planned withdrawal takes 6,000 of 10,000", () => {
+    cents(withRoof(6_000), {
+      amount: 6_000,
+      requested: 10_000,
+      taxCost: 450,
+      brokerage: 6_000,
+      retirement: 0,
+    });
+  });
+
+  // Both in 2027, from 15,000 (basis 7,500): the planned 10,000 goes first and leaves 5,000 for
+  // the boat, half of it gain: tax 375. No Retirement money moves.
+  it("engine/BW4 [ENG-14] a retirement year draws its planned withdrawal before its goal", () => {
+    const both = drawn(
+      { brokerageWithdrawals: [roof] },
+      () => [ira(), brokerage(15_000)],
+      2027,
+    );
+    const goal = retiredRow(both.ys, 2027).brokerageGoalWithdrawals![0]!;
+    cents(
+      {
+        goal: goal.amount,
+        goalTax: goal.taxCost,
+        retirement: both.figures.retirement,
+      },
+      { goal: 5_000, goalTax: 375, retirement: 0 },
+    );
+    // The page reads the goal's balance after the planned withdrawal: 5,000.
+    const [status] = calculateBrokerageGoals({
+      goals: [boat(2027)],
+      engineYears: both.ys,
+    }).goals;
+    cents(status!.projectedBalance, 5_000);
   });
 
   // No brokerage: the goal draws nothing and warns; no balance moves.

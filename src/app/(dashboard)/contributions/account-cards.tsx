@@ -8,6 +8,7 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { showsMatch } from "@/components/contributions/shown-people";
+import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/irs-limit-notes";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 import type {
   AccountTypeSnapshot,
@@ -16,6 +17,8 @@ import type {
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { categoryChartHex } from "@/lib/utils/colors";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import type { AfterTaxPlan } from "@/lib/pure/contributions/after-tax-room";
+import { AfterTaxRows } from "./after-tax-row";
 import {
   PriorYearRow,
   priorYearFieldName,
@@ -72,6 +75,17 @@ function AccountsCard({
         </tfoot>
       </table>
     </Card>
+  );
+}
+
+/** In place of a limit bar: the limit is missing from the tax data (null), or none is drawn. */
+function NoLimitBar({ limit }: { limit: number | null }) {
+  return (
+    <span
+      className={`text-xs ${limit === null ? "text-amber-600" : "text-muted"}`}
+    >
+      {limit === null ? LIMIT_MISSING_LABEL : "No limit"}
+    </span>
   );
 }
 
@@ -138,10 +152,10 @@ function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
         )}
       </AccountCells>
       <td className="text-muted py-2 text-right">
-        {a.limit > 0 ? formatCurrency(a.limit) : "—"}
+        {a.limit ? formatCurrency(a.limit) : "—"}
       </td>
       <td className="py-2 pl-4">
-        {a.limit > 0 ? (
+        {a.limit ? (
           <div className="flex items-center gap-2">
             <div className="bg-surface-elevated h-2 flex-1 overflow-hidden rounded-full">
               <div
@@ -154,7 +168,7 @@ function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
             </span>
           </div>
         ) : (
-          <span className="text-muted text-xs">No limit</span>
+          <NoLimitBar limit={a.limit} />
         )}
       </td>
     </tr>
@@ -166,8 +180,11 @@ export function PersonAccountsCard({
   title,
   savingsRate,
   priorYear,
+  afterTaxPlans,
   ...shown
 }: Omit<View, "checks"> & {
+  /** Every person's; the card shows its own. */
+  afterTaxPlans: readonly AfterTaxPlan[];
   person: Pick<
     PersonSnapshot,
     "person" | "accountTypes" | "checksThisYear" | "totals"
@@ -202,6 +219,10 @@ export function PersonAccountsCard({
           />
         </React.Fragment>
       ))}
+      <AfterTaxRows
+        plans={afterTaxPlans.filter((p) => p.personId === person.person.id)}
+        canEdit={priorYear.canEditPriorYear}
+      />
     </AccountsCard>
   );
 }
@@ -228,7 +249,7 @@ export function JointAccountsCard({
           <AccountCells a={a} view={view} />
           <td className="text-muted py-2 text-right">—</td>
           <td className="py-2 pl-4">
-            <span className="text-muted text-xs">No limit</span>
+            <NoLimitBar limit={a.limit} />
           </td>
         </tr>
       ))}

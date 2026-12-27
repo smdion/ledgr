@@ -215,24 +215,23 @@ export function ContributionsSection({
                       ).map((type) => (
                         <AccountBadge key={type} type={type} />
                       ))}
-                      {sharedLimitAmount !== undefined &&
-                        sharedLimitAmount > 0 && (
-                          <span className="text-caption text-muted">
-                            Shared limit: {formatCurrency(sharedLimitAmount)}/yr
-                            {(contribs.length > 1 ||
-                              othersOnLimit(contribs) > 0) && (
-                              <span
-                                className={
-                                  sharedLimitUsed > sharedLimitAmount
-                                    ? "ml-1 font-medium text-red-600"
-                                    : "text-faint ml-1"
-                                }
-                              >
-                                ({formatCurrency(sharedLimitUsed)} used)
-                              </span>
-                            )}
-                          </span>
-                        )}
+                      {sharedLimitAmount != null && sharedLimitAmount > 0 && (
+                        <span className="text-caption text-muted">
+                          Shared limit: {formatCurrency(sharedLimitAmount)}/yr
+                          {(contribs.length > 1 ||
+                            othersOnLimit(contribs) > 0) && (
+                            <span
+                              className={
+                                sharedLimitUsed > sharedLimitAmount
+                                  ? "ml-1 font-medium text-red-600"
+                                  : "text-faint ml-1"
+                              }
+                            >
+                              ({formatCurrency(sharedLimitUsed)} used)
+                            </span>
+                          )}
+                        </span>
+                      )}
                     </>
                   ) : (
                     <AccountBadge type={groupKey} />

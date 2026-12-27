@@ -9,7 +9,7 @@ import { buildStrategyEventStyle } from "../strategy-event-style";
 import { lumpSumsForBucket } from "./lump-sums";
 import { itemTaxType } from "./projection-columns";
 import { bucketSlotMap } from "./bucket-slots";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatCurrency, returnText } from "@/lib/utils/format";
 import { isAfterTaxType, isPreTaxType } from "@/lib/config/account-types";
 import { ownerAccountLabel } from "./account-notes";
 import { taxTypeLabel } from "@/lib/config/display-labels";
@@ -209,7 +209,7 @@ export function taxTypeBalanceTooltip(
   return renderTooltip({
     kind: "money",
     header: `${taxTypeLabel(bucket)}: ${pct}% of portfolio`,
-    meta: `${yearRow.year} · ${formatPercent(yearRow.returnRate, 1)} return`,
+    meta: `${yearRow.year} · ${returnText(yearRow)}`,
     items: withdrawalLineItems.length > 0 ? withdrawalLineItems : undefined,
     growth:
       Math.abs(bucketGrowth) > 1

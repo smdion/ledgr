@@ -20,7 +20,7 @@ import {
   monthsDoneYtd,
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { jobChecksLeft, rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
+import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { accountDisplayName, shortAccountLabels } from "@/lib/utils/format";
 import { applySandboxSalaryEntries } from "@/lib/pure/household/compensation";
@@ -54,6 +54,7 @@ import {
 } from "@/lib/utils/date";
 import { ageInYearOf } from "@/lib/pure/household/age";
 import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
+import { afterTaxPlans } from "@/lib/pure/contributions/after-tax-room";
 import { endedPayByCard, payByView } from "@/lib/pure/contributions/view-pay";
 import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
@@ -65,7 +66,7 @@ import {
 } from "@/server/services/contributions/unknown-type-notes";
 import {
   capForRequestWithYearMoney,
-  partYearJob,
+  yearLeft,
 } from "@/lib/pure/contributions/cap-request";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import {
@@ -75,6 +76,7 @@ import {
   newGroupEntry,
   taxSideOf,
 } from "@/lib/pure/contributions/contribution-group";
+import { addExtraPayday } from "@/lib/pure/contributions/extra-payday-money";
 import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
 import { addEndedJobLines } from "@/lib/pure/contributions/ended-job-lines";
 import {
@@ -349,21 +351,18 @@ export async function computeContributionSummary(
         const withBonus = yearEmp + bonusEmp;
         let yearEnd = { contributions: withBonus, employerMatch: yearMatch };
         // Blended = actual YTD + stale-gap fill + the rest on the row's job, as the engine picks it.
+        const left = {
+          ...yearLeft(rawContribution, activeJobs, asOfDate, periodsPerYear),
+          monthsElapsed: monthsDoneYtd(
+            asOfDate,
+            rawContribution.performanceAccountId != null
+              ? contributedThrough.get(rawContribution.performanceAccountId)
+              : null,
+          ),
+        };
         const remaining = contribRemainingFraction(
           rawContribution.contributionMethod,
-          {
-            ...rowYearLeft(
-              partYearJob(rawContribution, activeJobs, currentYear),
-              asOfDate,
-              periodsPerYear,
-            ),
-            monthsElapsed: monthsDoneYtd(
-              asOfDate,
-              rawContribution.performanceAccountId != null
-                ? contributedThrough.get(rawContribution.performanceAccountId)
-                : null,
-            ),
-          },
+          left,
         );
         if (contributionActual) {
           // Stale gap since the performance date: payroll-cadence methods only (monthly, annual: own schedule).
@@ -395,7 +394,7 @@ export async function computeContributionSummary(
           if (stalePeriods > 0) entry.ytdDataStale = true;
           const regularMatch =
             account.employerMatch - account.employerMatchOnBonus;
-          const toCome = stalePeriods / periodsPerYear + remaining;
+          const toCome = stalePeriods / left.periods + remaining;
           const actualsThrough =
             rawContribution.performanceAccountId != null &&
             liveThroughToday.has(rawContribution.performanceAccountId)
@@ -417,6 +416,7 @@ export async function computeContributionSummary(
           };
         }
         addRowMoney(entry, rawContribution, contributionActual, yearEnd);
+        addExtraPayday(entry, money, yearEnd);
         const pyAmount =
           rawContribution.priorYearContribYear === priorYear
             ? toNumber(rawContribution.priorYearContribAmount)
@@ -464,39 +464,26 @@ export async function computeContributionSummary(
       );
 
       // Totals group by the stored parentCategory, not config, so a sub-type (ESPP) keeps its own.
-      const {
-        retirementWithoutMatch,
-        retirementWithMatch,
-        portfolioWithoutMatch,
-        portfolioWithMatch,
-        ytdActualRetirement,
-        ytdActualPortfolio,
-        ytdActualRetirementMatch,
-        ytdActualPortfolioMatch,
-        blendedRetWithoutMatch,
-        blendedRetWithMatch,
-        blendedPortWithoutMatch,
-        blendedPortWithMatch,
-      } = contributionTotals(accountTypes, categoryMap);
+      const group = contributionTotals(accountTypes, categoryMap);
 
       const totalsViews = computeViewAwareTotals({
         projected: {
-          retirementWithoutMatch,
-          retirementWithMatch,
-          portfolioWithoutMatch,
-          portfolioWithMatch,
+          retirementWithoutMatch: group.retirementWithoutMatch,
+          retirementWithMatch: group.retirementWithMatch,
+          portfolioWithoutMatch: group.portfolioWithoutMatch,
+          portfolioWithMatch: group.portfolioWithMatch,
         },
         blended: {
-          retirementWithoutMatch: blendedRetWithoutMatch,
-          retirementWithMatch: blendedRetWithMatch,
-          portfolioWithoutMatch: blendedPortWithoutMatch,
-          portfolioWithMatch: blendedPortWithMatch,
+          retirementWithoutMatch: group.blendedRetWithoutMatch,
+          retirementWithMatch: group.blendedRetWithMatch,
+          portfolioWithoutMatch: group.blendedPortWithoutMatch,
+          portfolioWithMatch: group.blendedPortWithMatch,
         },
         ytdActuals: startsAt && {
-          retirement: ytdActualRetirement,
-          portfolio: ytdActualPortfolio,
-          retirementMatch: ytdActualRetirementMatch,
-          portfolioMatch: ytdActualPortfolioMatch,
+          retirement: group.ytdActualRetirement,
+          portfolio: group.ytdActualPortfolio,
+          retirementMatch: group.ytdActualRetirementMatch,
+          portfolioMatch: group.ytdActualPortfolioMatch,
         },
         pay: payByView(
           activeJob && payPeriod && yearPay
@@ -520,10 +507,10 @@ export async function computeContributionSummary(
         perContribData,
         totals: {
           views: totalsViews,
-          ytdActualRetirement,
-          ytdActualPortfolio,
-          ytdActualRetirementMatch,
-          ytdActualPortfolioMatch,
+          ytdActualRetirement: group.ytdActualRetirement,
+          ytdActualPortfolio: group.ytdActualPortfolio,
+          ytdActualRetirementMatch: group.ytdActualRetirementMatch,
+          ytdActualPortfolioMatch: group.ytdActualPortfolioMatch,
         },
         result: activeJob ? result : null,
       };
@@ -556,6 +543,14 @@ export async function computeContributionSummary(
   return {
     people: results,
     limits: limitsRecord,
+    /** Each workplace plan's after-tax money this year, and the room left for it. */
+    afterTaxPlans: afterTaxPlans(
+      pass,
+      yearMoney,
+      activeJobs,
+      limitsRecord,
+      currentYear,
+    ),
     /** The cap pass's filing status and return spouses: whether an HSA limit is shared. */
     filingStatus: capHousehold.filingStatus,
     spouses: returnSpouses(capHousehold.filingStatus, capHousehold.people),

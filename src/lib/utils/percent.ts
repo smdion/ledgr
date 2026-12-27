@@ -5,6 +5,18 @@ export function formatPercent(value: number, decimals = 0): string {
   return `${(value * 100).toFixed(decimals)}%`;
 }
 
+/** A projected year's return as its tooltips say it: what the year grows by and, when that is a
+ *  part year's share, the yearly rate too. */
+export function returnText(year: {
+  returnRate: number;
+  annualizedReturnRate: number;
+}): string {
+  const text = `${formatPercent(year.returnRate, 1)} return`;
+  return year.returnRate === year.annualizedReturnRate
+    ? text
+    : `${text} (${formatPercent(year.annualizedReturnRate, 1)} annual)`;
+}
+
 /** A share as a percent with at most two decimals and no trailing zeros (0.0325 → "3.25%",
  *  0.04 → "4%"): a typed rate or a case's rate, shown as written. */
 export function formatTrimmedPercent(value: number): string {

@@ -72,7 +72,7 @@ describe("plannedEventFlows", () => {
 });
 
 describe("plannedWithdrawalNotes", () => {
-  it("names a withdrawal drawn in part and one in a retirement year", () => {
+  it("names each withdrawal drawn in part, working or retired, and one past the plan's end", () => {
     const brokerage = {
       ...acct("Ann brokerage", "brokerage", 100_000, 1, "afterTax"),
       parentCategory: "Portfolio",
@@ -86,12 +86,14 @@ describe("plannedWithdrawalNotes", () => {
         brokerageWithdrawals: [
           { id: "a", year: 2027, amount: 150_000, label: "House" },
           { id: "b", year: 2038, amount: 10_000 },
+          { id: "c", year: 2041, amount: 5_000 },
         ],
       }),
     );
     expect(plannedWithdrawalNotes(result)).toEqual([
       'Planned withdrawal "House" in 2027: $100,000.00 of $150,000.00 drawn, all the Portfolio brokerages hold.',
-      "A planned withdrawal of $10,000.00 in 2038 isn't drawn: only a projected year before retirement draws one.",
+      "A planned withdrawal in 2038: $0.00 of $10,000.00 drawn, all the Portfolio brokerages hold.",
+      "A planned withdrawal of $5,000.00 in 2041 isn't drawn: the projection doesn't cover that year.",
     ]);
   });
 

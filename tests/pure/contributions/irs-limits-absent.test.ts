@@ -93,6 +93,31 @@ describe("a missing catch-up is an absent limit, not a $0 catch-up", () => {
     expect(out.cappedAnnual).toBe(25000);
     expect(out.reason).toBe("no-limit-data");
   });
+
+  it("a joint row asks for the limit before its owner", () => {
+    const r: CapRow = {
+      id: 3,
+      personId: null,
+      accountType: "ira",
+      hsaCoverageType: null,
+      employeeAnnual: 9000,
+      employerAnnual: 0,
+      reducesCompensation: false,
+    };
+    const capWith = (limits: Record<string, number>) =>
+      capContributionsByLimitGroup([r], {
+        taxYear: TAX_YEAR,
+        filingStatus: "Single",
+        limits,
+        people: [{ id: 1, birthYear: TAX_YEAR - 55, wages: 100000 }],
+      }).byRow.get(3)!;
+    expect(capWith(noCatchup)).toMatchObject({
+      cappedAnnual: 9000,
+      limit: null,
+      reason: "no-limit-data",
+    });
+    expect(capWith(full).reason).toBe("no-owner");
+  });
 });
 
 describe("a prior year's missing limit is absent, not $0 room", () => {

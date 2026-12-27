@@ -42,7 +42,6 @@ export function runWorkingYearFlows(
     firstYearFraction,
   } = ctx;
   const {
-    activeEmployerMatchByParentCat: activeEmployerMatchByParentCategory,
     indBalance: individualBalance,
     indBasis: individualBasis,
     brokBasis: brokerageBasis,
@@ -75,7 +74,7 @@ export function runWorkingYearFlows(
     sized.useRealContributions,
     overflow,
     rampAmount,
-    activeEmployerMatchByParentCategory,
+    sized.matchByParent,
     individualBasis,
   );
   settle(ctx, state, "accumulation.contributions");
@@ -112,15 +111,8 @@ export function runWorkingYearFlows(
       },
       income ?? workingYearIncome(0),
     );
-  const planned = (ctx.input.brokerageWithdrawals ?? []).filter(
-    (w) => w.year === year,
-  );
-  const sold = brokerageGoalDraws(
-    ctx,
-    state,
-    { year, planned, pricedOn },
-    routeWarnings,
-  );
+  const priced = { year, pricedOn };
+  const sold = brokerageGoalDraws(ctx, state, priced, routeWarnings);
   const { goalWithdrawals, brokerageWithdrawals } = sold;
   const recorded = sold.income ?? income;
   if (recorded && (income || recorded.realizedGains > 0))

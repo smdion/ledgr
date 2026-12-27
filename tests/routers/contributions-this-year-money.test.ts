@@ -14,6 +14,8 @@ import {
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { contributionRouter } from "@/server/routers/contribution";
+import { savedIn, shownPeople } from "@/components/contributions/shown-people";
+import { savingsRateReadingOf } from "@/lib/pure/contributions/savings-rate-reading";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -382,5 +384,149 @@ describe("the Contributions page's Projected view: this tax year's money", () =>
       },
     ]);
     expect(p.jointAccountTypes[0]!.employeeContrib).toBeCloseTo(2_400, 2);
+  });
+});
+
+describe("the Per paycheck view in a year of 27 paydays (January 1 to December 31)", () => {
+  /** 10% of a $3,000 check to a payroll brokerage, matched 15%. */
+  const brokerage: RowSpec = {
+    row: {
+      accountType: "brokerage",
+      parentCategory: "Portfolio",
+      taxTreatment: "after_tax",
+      employerMatchType: "percent_of_contribution",
+      employerMatchRate: "0.15",
+      employerMaxMatchPct: "0.10",
+    },
+    fields: {
+      contributionMethod: "percent_of_salary",
+      contributionValue: "10",
+    },
+  };
+  const k401: RowSpec = { fields: brokerage.fields };
+  const biweekly = {
+    annualSalary: "78000",
+    payPeriod: "biweekly" as const,
+    anchorPayDate: "2026-01-01",
+  };
+
+  /** Each figure per paycheck, as the page's cards and household totals divide it. */
+  async function perPaycheck(
+    job: Parameters<typeof seedJob>[2],
+    rows: readonly RowSpec[],
+    viewMode: "projected" | "blended" | "ytd" = "projected",
+  ) {
+    const p = await summaryFor({ ...biweekly, ...job }, rows);
+    const shown = shownPeople([p], viewMode, "paycheck");
+    const reading = savingsRateReadingOf(
+      { people: [p], jointAccountTypes: [], unknownTypeNotes: [] },
+      {
+        match: "include",
+        includePortfolio: true,
+        highIncomeLine: 500_000,
+        bars: null,
+      },
+      { viewMode },
+    );
+    const { withMatch, withoutMatch } = savedIn(reading, "paycheck");
+    const [own] = shown.people;
+    const cardOf = (key: string) => {
+      const card = own!.accountTypes.find((a) => a.categoryKey === key);
+      return card?.views[viewMode];
+    };
+    const totals = own!.totals.views[viewMode];
+    const each = (annual: number | undefined) =>
+      Math.round(((annual ?? 0) / own!.checksThisYear) * 100) / 100;
+    return {
+      k401: each(cardOf("401k")?.employeeContrib),
+      brokerage: each(cardOf("brokerage")?.employeeContrib),
+      match: each(cardOf("brokerage")?.employerMatch),
+      total: each(totals.totalWithoutMatch),
+      totalWithMatch: each(totals.totalWithMatch),
+      household: each(withoutMatch.counted.total),
+      householdWithMatch: each(withMatch.counted.total),
+    };
+  }
+
+  // $300 from each check to each account, and 15% of the brokerage's: $45.
+  const both = {
+    k401: 300,
+    brokerage: 300,
+    match: 45,
+    total: 600,
+    totalWithMatch: 645,
+    household: 600,
+    householdWithMatch: 645,
+  };
+  const alone = {
+    ...both,
+    k401: 0,
+    total: 300,
+    totalWithMatch: 345,
+    household: 300,
+    householdWithMatch: 345,
+  };
+
+  it("one check's money on each row and in the totals, with a limit or without", async () => {
+    expect(await perPaycheck({}, [k401, brokerage])).toEqual(both);
+  });
+
+  it("a Year-end estimate on plan reads the same", async () => {
+    // Five checks are in by March 7.
+    const rows = [
+      { ...k401, actual: "1500" },
+      { ...brokerage, actual: "1500" },
+    ];
+    const yearEnd = await perPaycheck({}, rows, "blended");
+    expect(yearEnd.brokerage).toBe(300);
+    expect(yearEnd.total).toBe(600);
+    expect(yearEnd.household).toBe(600);
+    // Money so far is divided as it is: 1,500 ÷ 26.
+    const soFar = await perPaycheck({}, rows, "ytd");
+    expect(soFar.brokerage).toBe(57.69);
+  });
+
+  it("a job started February 1", async () => {
+    expect(await perPaycheck({ startDate: "2026-02-01" }, [brokerage])).toEqual(
+      alone,
+    );
+  });
+
+  it("a salary over the year's 27 paydays", async () => {
+    const paydays = {
+      annualSalary: "81000",
+      salaryDivisor: "paydays" as const,
+    };
+    expect(await perPaycheck(paydays, [brokerage])).toEqual(alone);
+  });
+
+  it("a flat employer amount is no part of the extra payday", async () => {
+    const flat = {
+      ...brokerage,
+      row: {
+        ...brokerage.row,
+        employerMatchType: "fixed_annual" as const,
+        employerMatchRate: null,
+        employerMatchValue: "2600",
+      },
+    };
+    const each = await perPaycheck({}, [flat]);
+    expect([each.brokerage, each.match]).toEqual([300, 100]);
+  });
+
+  it("a monthly row alone, its match held at 3% of pay: one check's $90", async () => {
+    const monthly = {
+      row: {
+        ...brokerage.row,
+        employerMatchRate: "1",
+        employerMaxMatchPct: "0.03",
+      },
+      fields: {
+        contributionMethod: "fixed_monthly" as const,
+        contributionValue: "500",
+      },
+    };
+    const each = await perPaycheck({}, [monthly]);
+    expect([each.brokerage, each.match]).toEqual([230.77, 90]);
   });
 });

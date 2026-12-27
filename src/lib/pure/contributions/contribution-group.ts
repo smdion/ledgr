@@ -18,7 +18,7 @@ import {
   computeViewAwareAccountMetrics,
   type AccountViewMetrics,
 } from "./view-metrics";
-import type { ViewMode } from "./view-mode";
+import type { ExtraPayday, ViewMode } from "./view-mode";
 import { addMoney, type AccountMoney } from "./account-money-shares";
 import { noTaxSideMoney, type TaxSideMoney } from "./tax-side-money";
 
@@ -80,6 +80,8 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   fullMatchShareOfPay: number | null;
   /** Only on an ended job's line (addEndedJobLines). */
   endedJob?: true;
+  /** The part of its planned year and of its year-end an extra payday adds (addExtraPayday). */
+  extraPayday?: ExtraPayday;
 };
 
 /** The side of the cards' four-way tax split a row's money lands on: after-tax and HSA money is
@@ -212,7 +214,7 @@ export function othersOnLimit(
  *  of others that counts toward the limit, this tax year's and so far; only a type's room reads it. */
 export function groupViews(
   sums: ViewSums,
-  limit: number,
+  limit: number | null,
   salary: number,
   matchCountsTowardLimit: boolean,
   others = { thisYear: 0, soFar: 0 },

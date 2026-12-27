@@ -155,6 +155,71 @@ describe("wealth journey", () => {
     expect(byId(results, "custom:g2").expectedYear).toBe(2027);
   });
 
+  it("an amount this December's balance meets is on pace for this year", () => {
+    // $985,000 today; December 31 2026 holds $1,040,000. $1,000,000 today is $1,014,889 on that
+    // day (1.03^0.5), so FI, both goals and the $1M milestone are all met this year.
+    const input = makeInput({ fiTarget: 1_000_000 });
+    input.years[2] = { ...input.years[2]!, liquid: 985_000, fiProgress: 0.985 };
+    const [year] = makeProjection(2026, 0, 0);
+    const december = (liquid: number) => {
+      input.projection = {
+        years: [
+          { ...year!, liquid },
+          { ...year!, year: 2027, age: 36, liquid: 1_200_000 },
+        ],
+        prices: PRICES,
+      };
+      const goal = {
+        id: "g1",
+        label: "A million",
+        metric: "liquid" as const,
+        target: 1_000_000,
+        todaysDollars: true,
+        setYear: 2026,
+      };
+      input.customGoals = [goal, { ...goal, id: "g2", todaysDollars: false }];
+      const results = evaluateMilestones(input);
+      return ["fi", "custom:g1", "custom:g2", "liquidMillionaire"].map(
+        (id) => byId(results, id).expectedYear,
+      );
+    };
+    expect(december(1_040_000)).toEqual([2026, 2026, 2026, 2026]);
+    // $1,010,000 is a million, but not one at December's prices.
+    expect(december(1_010_000)).toEqual([2027, 2027, 2026, 2026]);
+    expect(december(990_000)).toEqual([2027, 2027, 2027, 2027]);
+  });
+
+  it("an amount met only this December is on track, not behind", () => {
+    const input = makeInput({ fiTarget: 1_000_000 });
+    input.years[2] = { ...input.years[2]!, liquid: 985_000, fiProgress: 0.985 };
+    const [year] = makeProjection(2026, 0, 0);
+    input.projection = {
+      years: [
+        { ...year!, liquid: 1_040_000 },
+        { ...year!, year: 2027, liquid: 900_000 },
+      ],
+      prices: PRICES,
+    };
+    const results = evaluateMilestones(input);
+    expect(byId(results, "fi")).toMatchObject({
+      status: "onTrack",
+      alert: false,
+      short: "On pace for 2026",
+    });
+    expect(byId(results, "liquidMillionaire").status).toBe("onTrack");
+  });
+
+  it("'money works harder' judges this year on its own pace, never the projection's", () => {
+    // 8% of $300,000 is under $150,000 of pay; the projection's own 2026 row would beat its pay.
+    const input = makeInput();
+    const years = input.projection!.years.map((y) => ({ ...y, liquid: 0 }));
+    years[0] = { ...years[0]!, liquid: 2_000_000 };
+    input.projection = { years, prices: PRICES };
+    expect(
+      byId(evaluateMilestones(input), "moneyWorksHarder").expectedYear,
+    ).toBeNull();
+  });
+
   it("journey milestones are unknown, not on track, without a projection", () => {
     const results = run({ projection: null });
     expect(byId(results, "liquidMillionaire").status).toBe("unknown");

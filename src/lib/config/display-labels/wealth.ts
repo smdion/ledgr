@@ -52,21 +52,42 @@ export const NOT_RECORDED_LABEL = "Not recorded";
 /** Net Worth Comparison: where a date's balances beside its investments come
  *  from; null when no year-end is recorded by then. */
 export function comparisonBalancesNote(
-  source: { from: "today" } | { from: "yearEnd"; year: number } | null,
+  source:
+    | { from: "today" }
+    | { from: "yearEnd"; year: number }
+    | {
+        from: "budgetApp";
+        day: string;
+        year: number;
+        yearEndParts: (keyof typeof YEAR_END_PART_LABELS)[];
+      }
+    | null,
+  formatDay: (day: string) => string,
 ): string {
   if (source === null) return "Other balances: no year-end recorded by then";
-  return source.from === "today"
-    ? "Other balances: today"
-    : `Other balances: end of ${source.year}`;
+  if (source.from === "today") return "Other balances: today";
+  if (source.from === "yearEnd") return `Other balances: end of ${source.year}`;
+  const onDay = `Other balances: ${formatDay(source.day)}`;
+  if (source.yearEndParts.length === 0) return onDay;
+  const parts = source.yearEndParts.map((part) => YEAR_END_PART_LABELS[part]);
+  return `${onDay}. ${parts.join(" and ")}: end of ${source.year}`;
 }
+const YEAR_END_PART_LABELS = {
+  homeValue: "Home value",
+  otherAssets: "Other assets",
+} as const;
 
 /** Net Worth Comparison's help text, and the notes under its figures. */
 export const COMPARISON_HELP =
-  "Compare your net worth between two dates. Investments come from the nearest snapshot. For a past date, every other balance is the last year-end's.";
+  "Compare your net worth between two dates. Investments come from the nearest snapshot. The text under each figure says which day its other balances are from.";
 export const COMPARISON_BASIS_NOTES = [
   "Investments come from the snapshot nearest each date.",
-  "For a past date, home value, cash, mortgage, and other assets and liabilities are as of the last year-end on or before it.",
+  "For a past date, balances linked to your budget app are from that snapshot's day. An unlinked home or other asset keeps its last year-end value.",
+  "If its history doesn't cover your cash and every debt that day, all balances are the last year-end's.",
 ];
+/** When some of a date's balances are from another day than its snapshot. */
+export const COMPARISON_DAYS_DIFFER_NOTE =
+  "Investments and other balances are from different days. Money moved between them can count twice, or not at all.";
 
 // ---------------------------------------------------------------------------
 // Milestone statuses (Milestones page)

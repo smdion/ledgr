@@ -65,6 +65,7 @@
     "PAY-31": "M",
     "PAY-32": "L",
     "PAY-33": "H",
+    "PAY-34": "M",
     "LIM-01": "H",
     "LIM-02": "H",
     "LIM-03": "H",
@@ -310,7 +311,8 @@
     "HH-76": "M",
     "HH-77": "L",
     "HH-78": "L",
-    "HH-79": "L"
+    "HH-79": "L",
+    "HH-80": "M"
   },
   "highRiskWithoutIndependentTest": ["SIM-22"],
   "exportsWithoutRow": [
@@ -584,8 +586,6 @@
     "src/lib/pure/retirement/coast-fire.ts:buildCoastFireProfileSwitches",
     "src/lib/pure/retirement/nest-egg-display.ts:baselineNestEgg",
     "src/lib/pure/retirement/plan-outcome.ts:dominantFailureReason",
-    "src/lib/pure/retirement/plan-pace.ts:planExpectedNow",
-    "src/lib/pure/retirement/plan-pace.ts:yearFraction",
     "src/lib/pure/retirement/relocation.ts:precomputePurchases",
     "src/lib/pure/retirement/relocation.ts:purchaseMonthlyForYear",
     "src/lib/pure/retirement/relocation.ts:steadyStateMonthly",

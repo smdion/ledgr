@@ -28,7 +28,6 @@ export type SavingsResult = {
     target: number;
     monthlyAllocation: number;
     progress: number;
-    monthsToTarget: number | null;
   }[];
   warnings: string[];
 };

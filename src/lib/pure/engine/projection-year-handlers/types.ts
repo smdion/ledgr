@@ -114,6 +114,8 @@ export type ProjectionLoopState = {
   /** Each recorded year's whole tax year, by year (`recordTaxYear`): the next year's senior
    *  deduction and IRMAA's lookback (`irmaa-lookback.ts`) read it. */
   taxYears: Map<number, YearIncome>;
+  /** The senior deduction of the first year that records one, on its own MAGI (`runOpeningYears`). */
+  openingSeniorDeduction: number;
   /** The no-owner Traditional account warning is said once a projection. */
   rmdNoOwnerWarned: boolean;
 
