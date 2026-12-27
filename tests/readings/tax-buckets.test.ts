@@ -100,7 +100,7 @@ describe("tax_buckets meets the reading contract", () => {
         "none",
         "noSnapshot",
       ]);
-      // The page still shows its header line over $0 cards.
+      // The page shows its header line with or without a snapshot.
       expect(reading.sentence).toBe(NOW_SAYS);
       const envelope = (await shapedBy(tool, reading)) as Envelope;
       expect(envelope.pageSays?.text).toBe(reading.sentence);

@@ -1,0 +1,50 @@
+/**
+ * The year comparison reading: two of Historical's years side by side, one section per file in
+ * this folder. Compare Years shows and prints it.
+ */
+import type { Db } from "@/lib/db";
+import {
+  yearsToCompare,
+  type CompareYear,
+} from "@/lib/pure/net-worth/year-compare";
+import type { RequestScope } from "@/server/data/request-scope";
+import { loadYearAssets } from "@/server/services/net-worth/year-assets";
+import { withYearJustEnded } from "@/server/services/net-worth/year-just-ended";
+import { netWorthSection } from "./net-worth";
+
+type Ctx = { db: Db; scope: RequestScope };
+
+/** The comparison of the years picked, or of the default two. `pair` and `sections` are null
+ *  when no year is recorded. */
+export async function yearCompareReading(
+  ctx: Ctx,
+  picked?: { yearA: number; yearB: number },
+) {
+  const loaded = await loadYearAssets(ctx.db, ctx.scope.asOf, undefined);
+  const rows = (await withYearJustEnded(ctx.db, ctx.scope.asOf, loaded)).map(
+    ({ row }) => row,
+  );
+  const recorded = rows
+    .map((row): CompareYear => {
+      const ended = "notClosed" in row ? "notClosed" : "closed";
+      return { year: row.year, state: row.isCurrent ? "soFar" : ended };
+    })
+    .sort((a, b) => b.year - a.year);
+  const pair = yearsToCompare(recorded, picked);
+  const rowOf = ({ year }: CompareYear) =>
+    rows.find((r) => r.year === year) ?? null;
+  const years = pair && {
+    earlier: rowOf(pair.earlier),
+    later: rowOf(pair.later),
+  };
+  return {
+    /** Every year that can be picked, newest first. */
+    recorded,
+    pair,
+    sections: years && {
+      netWorth: netWorthSection(years, loaded.warnings),
+    },
+    /** The household's day the figures were read. */
+    today: ctx.scope.today,
+  };
+}

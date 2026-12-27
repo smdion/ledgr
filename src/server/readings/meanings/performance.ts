@@ -59,7 +59,7 @@ export const PERFORMANCE_MEANINGS = {
   returnByDate: {
     label: "Return by date",
     means: `The year's return counting each amount from the day it arrived or left, under "Timing matters". Only where it differs from Return by a point or more and linked accounts' transactions give the dates. ${OF_ROW}`,
-    calculation: "HH-79",
+    calculation: "HH-80",
   },
   portfolioValue: {
     label: "Portfolio Value",

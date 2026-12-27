@@ -1,6 +1,6 @@
 /**
  * The Performance summary's timing lines, from linked accounts' posted
- * transactions (docs/CALCULATIONS.md HH-79). Invented household and figures;
+ * transactions (docs/CALCULATIONS.md HH-80). Invented household and figures;
  * each expected figure is worked by hand beside it. The rules themselves:
  * tests/pure/investments/answer-key-return-timing.test.ts.
  */

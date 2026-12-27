@@ -12,7 +12,11 @@ import type {
   FigureId,
   FigureSpec,
 } from "@/server/readings/envelope";
-import { projectionMissing } from "@/server/readings/envelopes/missing";
+import { PORTFOLIO_SENTENCES } from "@/lib/config/display-labels/portfolio-balances";
+import {
+  projectionMissing,
+  snapshotMissing,
+} from "@/server/readings/envelopes/missing";
 import { ledgr } from "@/server/readings/ledgr-text";
 import { TAX_BUCKETS_AT_RETIREMENT_MEANINGS as M } from "@/server/readings/meanings/tax-buckets-at-retirement";
 
@@ -109,7 +113,11 @@ function atRetirementParts(
       pageSays,
       answers: [],
       missing:
-        r.verdict.kind === "notSetUp" ? [projectionMissing(r.verdict.why)] : [],
+        r.verdict.kind === "notSetUp"
+          ? [projectionMissing(r.verdict.why)]
+          : r.verdict.kind === "noSnapshot"
+            ? [snapshotMissing(PORTFOLIO_SENTENCES.noSnapshot)]
+            : [],
       notes,
       leavesOut,
     };

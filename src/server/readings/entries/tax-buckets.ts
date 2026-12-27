@@ -1,7 +1,7 @@
 /** The Tax Buckets "Now" reading: the latest snapshot's Retirement money, accessible now and
  *  locked, in total and per tax bucket. */
 import { z } from "zod/v4";
-import { NOW_NO_SNAPSHOT } from "@/lib/config/display-labels/tax-buckets";
+import { PORTFOLIO_SENTENCES } from "@/lib/config/display-labels/portfolio-balances";
 import type { BucketAmounts } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import type { TaxBucketsReading } from "@/lib/pure/accounts/tax-buckets/now-reading";
 import { defineReading } from "@/server/readings/define";
@@ -73,7 +73,10 @@ function nowParts(r: TaxBucketsReading, f: F): EnvelopeParts {
       r.leads === "recorded"
         ? [{ basis: "recorded", leads: true, figures: figuresOf(r, f) }]
         : [],
-    missing: r.leads === "none" ? [snapshotMissing(NOW_NO_SNAPSHOT)] : [],
+    missing:
+      r.leads === "none"
+        ? [snapshotMissing(PORTFOLIO_SENTENCES.noSnapshot)]
+        : [],
     // The envelope sends each note as untrusted: a note can quote an account name.
     notes: [...r.notes.unknownType, ...r.notes.owner, ...r.notes.basis],
     leavesOut: [

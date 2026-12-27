@@ -35,6 +35,12 @@ export const CHAT_LOOKUPS_SEND = [
       "every year's net worth, its change and taxes paid, and the day of the latest snapshot. For the year asked about: total assets and liabilities, all accounts together, cash, home, mortgage, other assets and debts, and gross income.",
   },
   {
+    lookup: "Two years compared",
+    tools: ["compare_years"],
+    sends:
+      "each of the two years' net worth and the change between them. A note the page shows about a loan it leaves out can name that loan.",
+  },
+  {
     lookup: "Pay and tax",
     tools: ["paycheck"],
     sends:

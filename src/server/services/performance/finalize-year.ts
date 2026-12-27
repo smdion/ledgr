@@ -33,6 +33,10 @@ import {
 } from "@/lib/pure/investments/annual-rollups";
 import { finalizeRothBasisForYear } from "@/server/services/accounts/roth-basis";
 import { loadYearCloseFigures } from "@/server/services/performance/year-close-figures";
+import {
+  loadYearCloseRecord,
+  saveYearCloseRecord,
+} from "@/server/services/performance/year-close-record";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { lockPerformanceYear } from "@/server/services/performance/performance-rollups";
 import { finalizePortfolio } from "@/server/services/performance/finalize-portfolio";
@@ -59,6 +63,7 @@ export async function finalizePerformanceYear(
   // Net Worth's live FI basis, read outside the transaction: its reads run in parallel.
   const settings = await listAppSettings(ctx.db);
   const fi = fiRecordOf(await loadFiBasis(ctx.db, ctx.scope.asOf, settings));
+  const record = await loadYearCloseRecord(ctx, year);
 
   return await ctx.db.transaction(async (tx) => {
     // Guard: reject if year is already finalized, under both years' locks.
@@ -183,7 +188,6 @@ export async function finalizePerformanceYear(
         existingAnnualNext.map((r) => r.category),
       );
 
-      // Categories derived from accountType (consistent with getSummary grouping)
       const nextYearCategories = Array.from(
         new Set(
           activeAccounts.map((a) => getEffectiveCategory(a, finalizeLookups)),
@@ -210,17 +214,13 @@ export async function finalizePerformanceYear(
 
     // 7. Create or update net_worth_annual row for the finalized year
     // Portfolio data comes from finalized account_performance; non-portfolio from app state
-
     const portfolioTotal = computePortfolioTotal(finalizedAccounts);
 
-    const [homeImpItems, propTaxRows] = [
-      // One query at a time on the transaction's connection.
-      await getHomeImprovements(tx),
-      await tx
-        .select()
-        .from(schema.propertyTaxes)
-        .where(eq(schema.propertyTaxes.year, year)),
-    ] as const;
+    const homeImpItems = await getHomeImprovements(tx);
+    const propTaxRows = await tx
+      .select()
+      .from(schema.propertyTaxes)
+      .where(eq(schema.propertyTaxes.year, year));
 
     const yearEndDate = `${year}-12-31`;
     const now = await loadYearCloseFigures(tx, ctx.scope.asOf, year);
@@ -271,7 +271,6 @@ export async function finalizePerformanceYear(
         .set({ ...nwValues, ...fi, portfolioByTaxLocation })
         .where(eq(schema.netWorthAnnual.id, existingRow.id));
     } else {
-      // Create new row — manual fields start as null/zero
       await tx.insert(schema.netWorthAnnual).values({
         ...nwValues,
         ...fi,
@@ -280,6 +279,7 @@ export async function finalizePerformanceYear(
       });
     }
 
+    await saveYearCloseRecord(tx, year, ctx.scope.today, record);
     await stampPerformanceUpdated(tx);
     return { ok: true, finalizedYear: year, createdYear: nextYear };
   }); // end transaction

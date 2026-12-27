@@ -309,7 +309,8 @@
     "HH-76": "M",
     "HH-77": "L",
     "HH-78": "L",
-    "HH-79": "M"
+    "HH-79": "L",
+    "HH-80": "M"
   },
   "highRiskWithoutIndependentTest": ["PAY-27", "PAY-28", "SIM-22"],
   "exportsWithoutRow": [

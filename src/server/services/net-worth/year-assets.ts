@@ -1,5 +1,5 @@
-/** The asset side of each year-end row, shared by the Assets and Historical summaries: home
- *  improvements and other assets by year, and the year notes. */
+/** The asset side of each year-end row, shared by the Assets and Historical summaries and the
+ *  year comparison: home improvements and other assets by year, and the year notes. */
 import { asc } from "drizzle-orm";
 import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";

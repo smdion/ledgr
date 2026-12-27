@@ -1,6 +1,6 @@
 /**
  * Answer key: a year's return by date, and when the page says so
- * (docs/CALCULATIONS.md HH-79).
+ * (docs/CALCULATIONS.md HH-80).
  *
  * Every figure is worked by hand, never read from `src/`:
  * - By date is Modified Dietz: gain ÷ (start + each flow × the share of the
@@ -86,7 +86,7 @@ const byDateOf = (t: ReturnType<typeof returnTiming>) =>
   t?.kind === "matters" ? t.byDate : null;
 
 describe("the return by date", () => {
-  it("household/RT1 [HH-79] late money: $100,000 start, $100,000 on Oct 1, $10,000 gain: 6.7% is 8.0%", () => {
+  it("household/RT1 [HH-80] late money: $100,000 start, $100,000 on Oct 1, $10,000 gain: 6.7% is 8.0%", () => {
     // 91 days of 365 are left after Oct 1 (30 + 30 + 31).
     // 10,000 / (100,000 + 100,000 × 91/365) = 10,000 / 124,931.51 = 8.004%.
     const r = row(100_000, 100_000, 10_000);
@@ -96,13 +96,13 @@ describe("the return by date", () => {
     expect(byDateOf(t)).toBeCloseTo(0.080044, 6);
   });
 
-  it("household/RT2 [HH-79] early money on the first day: $10,000 start, $10,000 on Jan 1, $2,000 gain: 13.3% is 10.0%", () => {
+  it("household/RT2 [HH-80] early money on the first day: $10,000 start, $10,000 on Jan 1, $2,000 gain: 13.3% is 10.0%", () => {
     // 2,000 / (10,000 + 10,000 × 364/365) = 2,000 / 19,972.60 = 10.014%.
     const t = timing(row(10_000, 10_000, 2_000), [tx("2025-01-01", 10_000)]);
     expect(byDateOf(t)).toBeCloseTo(0.100137, 6);
   });
 
-  it("household/RT3 [HH-79] the year in progress runs to the last update, never a whole year: 6.0% is 7.8%", () => {
+  it("household/RT3 [HH-80] the year in progress runs to the last update, never a whole year: 6.0% is 7.8%", () => {
     // June 1 has 29 of the 181 days to June 30 left after it.
     // 9,000 / (100,000 + 100,000 × 29/181) = 9,000 / 116,022.10 = 7.757%.
     const t = timing(
@@ -114,18 +114,18 @@ describe("the return by date", () => {
     expect(byDateOf(t)).toBeCloseTo(0.077571, 6);
   });
 
-  it("household/RT4 [HH-79] a flow on the last day counts for nothing: $40,000 start, $40,000 on Dec 31, $6,000: 15.0%", () => {
+  it("household/RT4 [HH-80] a flow on the last day counts for nothing: $40,000 start, $40,000 on Dec 31, $6,000: 15.0%", () => {
     const t = timing(row(40_000, 40_000, 6_000), [tx("2025-12-31", 40_000)]);
     expect(byDateOf(t)).toBeCloseTo(0.15, 10);
   });
 
-  it("household/RT5 [HH-79] a start of $0 with the money in on Jan 10: 20.0% is 10.3%", () => {
+  it("household/RT5 [HH-80] a start of $0 with the money in on Jan 10: 20.0% is 10.3%", () => {
     // 355 days left: 1,000 / (10,000 × 355/365) = 1,000 / 9,726.03 = 10.282%.
     const t = timing(row(0, 10_000, 1_000), [tx("2025-01-10", 10_000)]);
     expect(byDateOf(t)).toBeCloseTo(0.102817, 6);
   });
 
-  it("household/RT6 [HH-79] a leap year has 366 days: $10,000 on Feb 29, 2024", () => {
+  it("household/RT6 [HH-80] a leap year has 366 days: $10,000 on Feb 29, 2024", () => {
     // Feb 29 is day 60, so 306 of 366 are left.
     // 3,000 / (10,000 + 10,000 × 306/366) = 3,000 / 18,360.66 = 16.339%.
     const t = timing(
@@ -136,7 +136,7 @@ describe("the return by date", () => {
     expect(byDateOf(t)).toBeCloseTo(0.163393, 6);
   });
 
-  it("household/RT7 [HH-79] money taken out counts as a negative flow from its day", () => {
+  it("household/RT7 [HH-80] money taken out counts as a negative flow from its day", () => {
     // $50,000 out on Mar 1 (day 60; 305 left), $5,000 gain on $100,000.
     // Today: 5,000 / 75,000 = 6.667%. By date: 5,000 / (100,000 − 50,000 ×
     // 305/365) = 5,000 / 58,219.18 = 8.588%.
@@ -217,7 +217,7 @@ describe("no dates: the two ends", () => {
     period: ReturnType<typeof closed> = closed(),
   ) => returnTiming(r, null, period);
 
-  it("household/RT8 [HH-79] $40,000 start, $40,000 in, $6,000: 10.0%, or 7.5% on Jan 1 and 15.0% on Dec 31", () => {
+  it("household/RT8 [HH-80] $40,000 start, $40,000 in, $6,000: 10.0%, or 7.5% on Jan 1 and 15.0% on Dec 31", () => {
     // 6,000 / (40,000 + 40,000 × 364/365) = 7.510%; 6,000 / 40,000 = 15%.
     const t = ends(row(40_000, 40_000, 6_000));
     if (t?.kind !== "unknown") throw new Error("expected no dates");
@@ -362,7 +362,7 @@ describe("rule 2: a category or a filtered row", () => {
   };
   const bob = { ...row(20_000, 0, 2_000), dated: { shift: 0 } };
 
-  it("household/RT9 [HH-79] adds its accounts' dated money: 7.1% is 8.3%", () => {
+  it("household/RT9 [HH-80] adds its accounts' dated money: 7.1% is 8.3%", () => {
     // 12,000 / 170,000 = 7.059%; 12,000 / (120,000 + 24,931.51) = 8.280%.
     const total = row(120_000, 100_000, 12_000);
     const t = returnTiming(total, categoryShift(total, [alice, bob]), closed());

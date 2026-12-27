@@ -167,6 +167,106 @@
     }
    ],
    "replacedOrRemoved": 0
+  },
+  "year_close_records": {
+   "written": [
+    {
+     "id": 1,
+     "year": 2025,
+     "recordedOn": "2026-03-07",
+     "record": {
+      "profiles": {
+       "retirement": "Current Retirement",
+       "salary": "Current",
+       "contribution": "Current",
+       "budget": "Household budget"
+      },
+      "verdict": {
+       "status": "recorded",
+       "kind": "waitsForSimulation",
+       "leads": "baseline",
+       "notes": [],
+       "projection": {
+        "firstYear": 2026,
+        "endYear": 2080,
+        "holds": true,
+        "failure": null
+       },
+       "simulation": {
+        "absent": "notRun"
+       }
+      },
+      "targetMix": {
+       "status": "recorded",
+       "glidePath": {
+        "key": "default",
+        "label": "Balanced",
+        "source": {
+         "publisher": "Vanguard",
+         "product": "Target Retirement Funds",
+         "document": "Vanguard Target Retirement Funds prospectus",
+         "date": "January 28, 2026",
+         "url": "https://personal.vanguard.com/pub/Pdf/p308.pdf",
+         "note": "These are Vanguard's standard funds, not its Growth trusts."
+        }
+       },
+       "age": 37,
+       "classes": [
+        {
+         "name": "US Equities",
+         "target": 0.54
+        },
+        {
+         "name": "International Equities",
+         "target": 0.36000000000000004
+        },
+        {
+         "name": "US Bonds",
+         "target": 0.06999999999999998
+        },
+        {
+         "name": "International Bonds",
+         "target": 0.029999999999999992
+        },
+        {
+         "name": "TIPS",
+         "target": 0
+        },
+        {
+         "name": "Cash",
+         "target": 0
+        }
+       ]
+      },
+      "matchTerms": {
+       "status": "recorded",
+       "pricedFor": "2025-12-31",
+       "complete": true,
+       "accounts": []
+      },
+      "takeHome": {
+       "status": "recorded",
+       "pricedFor": "2025-12-31",
+       "estimate": true,
+       "taxes": "federal",
+       "taxYear": 2025,
+       "gross": 72000,
+       "regular": 55410,
+       "bonus": 0,
+       "people": [
+        {
+         "person": "Taylor",
+         "regular": 55410,
+         "bonus": 0
+        }
+       ],
+       "leftOut": [],
+       "notes": []
+      }
+     }
+    }
+   ],
+   "replacedOrRemoved": 0
   }
  },
  "2026": {
@@ -333,6 +433,106 @@
        "preTax": 85000
       },
       "portfolio": {}
+     }
+    }
+   ],
+   "replacedOrRemoved": 0
+  },
+  "year_close_records": {
+   "written": [
+    {
+     "id": 2,
+     "year": 2026,
+     "recordedOn": "2026-03-07",
+     "record": {
+      "profiles": {
+       "retirement": "Current Retirement",
+       "salary": "Current",
+       "contribution": "Current",
+       "budget": "Household budget"
+      },
+      "verdict": {
+       "status": "recorded",
+       "kind": "waitsForSimulation",
+       "leads": "baseline",
+       "notes": [],
+       "projection": {
+        "firstYear": 2026,
+        "endYear": 2080,
+        "holds": true,
+        "failure": null
+       },
+       "simulation": {
+        "absent": "notRun"
+       }
+      },
+      "targetMix": {
+       "status": "recorded",
+       "glidePath": {
+        "key": "default",
+        "label": "Balanced",
+        "source": {
+         "publisher": "Vanguard",
+         "product": "Target Retirement Funds",
+         "document": "Vanguard Target Retirement Funds prospectus",
+         "date": "January 28, 2026",
+         "url": "https://personal.vanguard.com/pub/Pdf/p308.pdf",
+         "note": "These are Vanguard's standard funds, not its Growth trusts."
+        }
+       },
+       "age": 37,
+       "classes": [
+        {
+         "name": "US Equities",
+         "target": 0.54
+        },
+        {
+         "name": "International Equities",
+         "target": 0.36000000000000004
+        },
+        {
+         "name": "US Bonds",
+         "target": 0.06999999999999998
+        },
+        {
+         "name": "International Bonds",
+         "target": 0.029999999999999992
+        },
+        {
+         "name": "TIPS",
+         "target": 0
+        },
+        {
+         "name": "Cash",
+         "target": 0
+        }
+       ]
+      },
+      "matchTerms": {
+       "status": "recorded",
+       "pricedFor": "2026-03-07",
+       "complete": true,
+       "accounts": []
+      },
+      "takeHome": {
+       "status": "recorded",
+       "pricedFor": "2026-03-07",
+       "estimate": true,
+       "taxes": "federal",
+       "taxYear": 2026,
+       "gross": 72000,
+       "regular": 55621.92,
+       "bonus": 0,
+       "people": [
+        {
+         "person": "Taylor",
+         "regular": 55621.92,
+         "bonus": 0
+        }
+       ],
+       "leftOut": [],
+       "notes": []
+      }
      }
     }
    ],
