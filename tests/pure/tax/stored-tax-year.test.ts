@@ -185,6 +185,13 @@ describe("yearCapContext — limits grow from their own year", () => {
     expect(limit(2028)).toBe(26_010);
     expect(limit(2029)).toBe(26_530.2);
   });
+
+  it("the same limits at another growth rate are grown at that rate", () => {
+    expect(limit(2028)).toBe(26_010);
+    const faster = yearCapContext({ ...input, limitGrowthRate: 0.04 }, 2028);
+    expect(faster.limits["401k_employee_limit"]).toBe(26_520);
+    expect(limit(2028)).toBe(26_010);
+  });
 });
 
 describe("readIrsLimitGrowthRate: the stored setting, else the plan's inflation, bounded", () => {

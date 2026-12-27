@@ -35,15 +35,42 @@ import { yearIrsLimits } from "../tax/stored-tax-year";
 import { configuredMoney, projectSpecAmount } from "./contribution-projection";
 import { remainingRoom } from "./contribution-routing";
 
+type CapYearInput = Pick<ProjectionInput, "irsLimitCaps" | "limitGrowthRate">;
+type YearLimits = YearCapInput["ctx"]["limits"];
+
+/** Each year's grown limits, kept per caps object at its latest growth rate: every trial of a run
+ *  reads the same ones. Callers only read them. */
+const limitsOfCaps = new WeakMap<
+  ProjectionInput["irsLimitCaps"],
+  { rate: number; byYear: Map<number, YearLimits> }
+>();
+
+function grownLimits(
+  { irsLimitCaps, limitGrowthRate: rate }: CapYearInput,
+  year: number,
+): YearLimits {
+  let kept = limitsOfCaps.get(irsLimitCaps);
+  if (kept?.rate !== rate) {
+    kept = { rate, byYear: new Map() };
+    limitsOfCaps.set(irsLimitCaps, kept);
+  }
+  let limits = kept.byYear.get(year);
+  if (!limits) {
+    limits = yearIrsLimits(irsLimitCaps, year, rate).limits;
+    kept.byYear.set(year, limits);
+  }
+  return limits;
+}
+
 /** A projected year's cap context: its tax year, filing status and its own stored year's IRS
  *  limits (`yearIrsLimits`), grown at the limit growth rate from that year, never backward. */
 export const yearCapContext = (
-  input: Pick<ProjectionInput, "irsLimitCaps" | "limitGrowthRate">,
+  input: CapYearInput,
   year: number,
 ): YearCapInput["ctx"] => ({
   taxYear: year,
   filingStatus: input.irsLimitCaps.filingStatus,
-  limits: yearIrsLimits(input.irsLimitCaps, year, input.limitGrowthRate).limits,
+  limits: grownLimits(input, year),
 });
 
 /** What one year's `capSpecs` runs on: the specs' amounts and the year's caps. */
