@@ -41,6 +41,7 @@ const simulated = (
   retired: false,
   successRate: 0.92,
   stopNowSuccessRate: 0.6,
+  stopNowTone: "red" as "green" | "amber" | "red",
   confidenceThreshold: 0.9,
   ranAt,
   ...overrides,
@@ -150,6 +151,7 @@ describe("CoastFireCard", () => {
       simulated: simulated({
         status: "already_coast",
         stopNowSuccessRate: 0.95,
+        stopNowTone: "green",
       }),
       simulatedAnswer: "today",
     });
@@ -214,7 +216,10 @@ describe("CoastFireCard", () => {
       leads: "simulated",
       verdict: { kind: "age", age: 55, sustainable },
       when: when(55),
-      simulated: simulated({ stopNowSuccessRate: 0.95 }),
+      simulated: simulated({
+        stopNowSuccessRate: 0.95,
+        stopNowTone: "amber",
+      }),
       simulatedAnswer: when(55),
     });
     render(<CoastFireCard input={baseInput} />);
@@ -234,6 +239,7 @@ describe("CoastFireCard", () => {
         status: "already_coast",
         retired: true,
         stopNowSuccessRate: 0.93,
+        stopNowTone: "green",
       }),
       simulatedAnswer: "retiredPlanHolds",
     });
