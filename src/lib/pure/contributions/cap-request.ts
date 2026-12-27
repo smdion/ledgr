@@ -313,7 +313,7 @@ export function splitYearShare(
   const lastDay = workedTo && ownEnd && ownEnd < workedTo ? ownEnd : workedTo;
   if (!lastDay) return 0;
   const yearEnd = payCalendarDayOf(`${split.year}-12-31`);
-  return jobCheckShare(job, job.payPeriod, yearEnd, lastDay).share;
+  return jobCheckShare(job, job.payPeriod, yearEnd, { lastDay }).share;
 }
 
 /** A row with the split year's `partYear` entry (splitYearShare); a limited row's money there is

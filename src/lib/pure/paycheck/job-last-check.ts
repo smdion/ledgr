@@ -74,28 +74,33 @@ export function moneyCarryingChecks(
 }
 
 /** A job's checks in `asOfDate`'s year (through `lastDay` when given, else its own end) on its pay
- *  schedule's periods, where an extra payday (a 27th or 53rd) adds no money: their share of them. */
+ *  schedule's periods, where an extra payday (a 27th or 53rd) adds no money: their share of them.
+ *  With `everyCheck` (a row's covered checks), every payday counts, over those. */
 export function jobCheckShare(
   job: Pick<JobForPaycheckInput, "anchorPayDate" | "startDate" | "endDate">,
   payPeriod: PaycheckInput["payPeriod"],
   asOfDate: PaycheckInput["asOfDate"],
-  lastDay?: string,
+  { lastDay, everyCheck }: { lastDay?: string; everyCheck?: number } = {},
 ) {
-  const periods = getPeriodsPerYear(payPeriod);
+  const periods = everyCheck ?? getPeriodsPerYear(payPeriod);
   const dates = jobScheduleDates(lastDay ? { ...job, endDate: lastDay } : job);
-  const checks = jobChecksThisYear({ asOfDate, payPeriod, ...dates }, periods);
+  const checks = jobChecksThisYear(
+    { asOfDate, payPeriod, ...dates },
+    everyCheck === undefined ? periods : Infinity,
+  );
   return { ...checks, dates, periods, share: checks.total / periods };
 }
 
 /** A job's checks paid by `asOfDate` this year (at most its `total`) and the share still to come,
  *  `left`: its checks after `asOfDate` over its schedule's year of checks (jobCheckShare's unit).
- *  `lastMonth` is where its monthly rows stop, in that unit: 12 × its last check ÷ that year. */
+ *  `lastMonth` is where its monthly rows stop: 12 × its last check ÷ that year, at most 12. */
 export function jobChecksLeft(
   job: Parameters<typeof jobCheckShare>[0],
   payPeriod: PaycheckInput["payPeriod"],
   asOfDate: PaycheckInput["asOfDate"],
+  everyCheck?: number,
 ) {
-  const checks = jobCheckShare(job, payPeriod, asOfDate);
+  const checks = jobCheckShare(job, payPeriod, asOfDate, { everyCheck });
   const { total, periods, dates } = checks;
   const paid = Math.min(
     total,
@@ -111,12 +116,13 @@ export function jobChecksLeft(
     ...checks,
     paid,
     left: safeDivide(total - paid, periods, 0),
-    lastMonth: safeDivide(12 * checks.lastCheck, periods, 12),
+    lastMonth: Math.min(12, safeDivide(12 * checks.lastCheck, periods, 12)),
   };
 }
 
 /** A row's year still to come: its job's checks left and last month (jobChecksLeft); with no
- *  job's schedule, the year's paydays left, estimated from the month, through December. */
+ *  job's schedule (`everyCheck` not read), the year's paydays left, estimated from the month, through
+ *  December. `periods` is the year of checks one check is a share of. */
 export function rowYearLeft(
   job:
     | (Parameters<typeof jobCheckShare>[0] & {
@@ -125,15 +131,18 @@ export function rowYearLeft(
     | undefined,
   asOfDate: PaycheckInput["asOfDate"],
   periodsPerYear: number,
-): { checksLeft: number; lastMonth: number } {
+  everyCheck?: number,
+): { checksLeft: number; lastMonth: number; periods: number } {
   if (job?.payPeriod) {
-    const { left, lastMonth } = jobChecksLeft(job, job.payPeriod, asOfDate);
-    return { checksLeft: left, lastMonth };
+    const checks = jobChecksLeft(job, job.payPeriod, asOfDate, everyCheck);
+    const { left: checksLeft, lastMonth, periods } = checks;
+    return { checksLeft, lastMonth, periods };
   }
   const elapsed = periodsElapsedYtd(asOfDate, "", null, periodsPerYear);
   const left = Math.max(0, periodsPerYear - elapsed);
   return {
     checksLeft: safeDivide(left, periodsPerYear, 1),
     lastMonth: 12,
+    periods: periodsPerYear,
   };
 }
