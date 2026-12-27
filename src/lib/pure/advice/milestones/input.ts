@@ -81,8 +81,8 @@ export function milestoneYearFromHistory(row: {
   cash: number;
   /** The year's gross income — wealthFormulaIncome(row), not averaged. */
   grossIncome: number | null;
+  /** All the money that went in, the employer's included. */
   perfContributions: number | null;
-  perfEmployerMatch: number | null;
   perfGainLoss: number | null;
   aawScoreMarket: number | null;
   fiProgress: number | null;
@@ -112,12 +112,7 @@ export function milestoneYearFromHistory(row: {
     brokerage:
       retirement === null ? null : Math.max(0, row.portfolioTotal - retirement),
     grossIncome: row.grossIncome,
-    contributions:
-      !row.isCurrent &&
-      row.perfContributions !== null &&
-      row.perfEmployerMatch !== null
-        ? row.perfContributions + row.perfEmployerMatch
-        : null,
+    contributions: !row.isCurrent ? row.perfContributions : null,
     gain: !row.isCurrent ? row.perfGainLoss : null,
     wealthScore: row.aawScoreMarket,
     fiProgress: row.fiProgress,

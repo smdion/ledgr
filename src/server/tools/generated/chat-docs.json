@@ -2264,7 +2264,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Money in an account no active contribution pays into stays out of the total. The total counts what a current job with no pay recorded put in, and Contributions leaves that person's rows out"
+        "gaps": "Money in an account no active contribution pays into stays out of the total. The total counts what a current job with no pay recorded put in, and Contributions leaves that person's rows out. An account whose Performance rows this year are all inactive gets no feed money. Its plan since the last Performance update counts as on its way. Performance keeps one update day for all accounts, so saving another account ends that. Contributions' year-end leaves out such an account's monthly amounts since the update, and its checks since January when the update was last year. A job that both started and ended since the update is left out. So are an ended job's last checks when its contribution moved to the new job. A feed that went quiet earlier this year counts the plan since its latest transaction, even when money was typed in since. A monthly amount still set on an ended job adds its remaining months to the year-end"
       },
       {
         "id": "HH-19",
@@ -2480,7 +2480,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "A year's contributions count the employer's money twice, so \"Investments save harder than you\" can read as reached late. Compare Years leaves that milestone out"
+        "gaps": "The year recorded for \"Investments save harder than you\" can be late. Older versions of Ledgr counted the employer's money twice in a past year, and a recorded year never changes. Compare Years leaves that milestone out"
       },
       {
         "id": "HH-43",

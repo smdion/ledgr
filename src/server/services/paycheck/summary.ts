@@ -2,7 +2,6 @@
 import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { DEFAULT_BONUS_DESTINATION } from "@/lib/config/enum-values";
 import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import {
@@ -14,7 +13,11 @@ import { jointRows } from "@/lib/pure/contributions/row-amounts";
 import { getIncompleteContribAccountIds } from "@/lib/pure/contributions/profile-fields";
 import { toNumber } from "@/lib/utils/numbers";
 import { sumHouseholdIncome } from "@/lib/pure/household/household-income";
-import { findActiveJob, otherCurrentJobs } from "@/lib/pure/household/profiles";
+import {
+  findActiveJob,
+  nextJob,
+  otherCurrentJobs,
+} from "@/lib/pure/household/profiles";
 import { householdTotals } from "@/server/services/paycheck/household-totals";
 import {
   jobPaycheckSetup,
@@ -79,16 +82,7 @@ export async function computePaycheckSummary(
       const activeJob = findActiveJob(effectiveJobs, person.id, asOfDate);
       if (!activeJob) {
         // A job that hasn't started: no paycheck yet, and its pay isn't counted until it starts.
-        const upcoming = effectiveJobs
-          .filter(
-            (j) =>
-              j.personId === person.id &&
-              !j.isSpeculative &&
-              String(j.startDate).slice(0, 10) > calendarDateOf(asOfDate),
-          )
-          .sort((a, b) =>
-            String(a.startDate).localeCompare(String(b.startDate)),
-          )[0];
+        const upcoming = nextJob(effectiveJobs, person.id, asOfDate);
         return {
           person,
           job: null,

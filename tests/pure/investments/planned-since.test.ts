@@ -1,0 +1,63 @@
+/** The plan that came due since an account's money was last known. Invented figures only. */
+import { describe, expect, it } from "vitest";
+import {
+  plannedSince,
+  type YearPart,
+} from "@/lib/pure/investments/planned-since";
+
+const TODAY = "2026-12-04";
+const SEP_30 = "2026-09-30";
+const part = (
+  startsOn: string | null,
+  remaining: number,
+  planned: number,
+): YearPart => ({ startsOn, remaining, planned });
+const since = (then: YearPart[], now: YearPart[], day = SEP_30) =>
+  plannedSince({ yearParts: then }, { yearParts: now }, day, TODAY);
+
+describe("plannedSince", () => {
+  it("is what was still to come then, less what still is", () => {
+    const then = [part("2020-01-01", 1_000, 4_000)];
+    expect(since(then, [part("2020-01-01", 300, 4_000)])).toBe(700);
+  });
+
+  it("counts a contribution no job pays by the same difference", () => {
+    const now = [part(null, 300, 3_600)];
+    expect(since([part(null, 900, 3_600)], now)).toBe(600);
+  });
+
+  it("counts a job started since from its first day, whatever its row read then", () => {
+    const now = [part("2026-10-19", 500, 1_200)];
+    // A monthly row ran the whole year on a day its job wasn't held.
+    expect(since([part("2026-10-19", 1_800, 7_200)], now)).toBe(700);
+    // A person's own row from each check had no job to pay it.
+    expect(since([part(null, 0, 0)], now)).toBe(700);
+    expect(since([], now)).toBe(700);
+  });
+
+  it("adds the earlier job's part to the new job's on a person's own row", () => {
+    const then = [part("2020-01-01", 100, 6_000)];
+    expect(since(then, [part("2026-10-19", 500, 1_200)])).toBe(800);
+  });
+
+  it("counts an ended job's part up to its end", () => {
+    expect(since([part("2020-01-01", 400, 3_000)], [])).toBe(400);
+  });
+
+  it("adds nothing for a job that starts after today", () => {
+    const row = (remaining: number) => part("2026-12-14", remaining, 6_000);
+    expect(since([row(1_500)], [row(500)])).toBe(0);
+  });
+
+  it("counts all since Jan 1 when the money was last known last year", () => {
+    // $200 of this year's plan was paid on Jan 1, so 5,800 of 6,000 was still to come.
+    const then = [part("2020-01-01", 5_800, 6_000)];
+    const now = [part("2020-01-01", 1_000, 6_000)];
+    expect(since(then, now, "2025-12-20")).toBe(5_000);
+  });
+
+  it("is never below $0", () => {
+    const then = [part(null, 100, 1_200)];
+    expect(since(then, [part(null, 300, 3_600)])).toBe(0);
+  });
+});
