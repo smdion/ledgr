@@ -1,7 +1,9 @@
 /** The chat's answer check, run as the answer streams: every number the model writes
  *  itself passes one of the check's rules, or the answer fails. Markdown is stripped
  *  here; cite-render.ts renders the cites. */
+import { otherPeriod, saysPeriod } from "./cite-period";
 import {
+  newMentioned,
   render,
   splitParts,
   type CitableFigure,
@@ -16,7 +18,7 @@ import {
   numberTokens,
   sameNumber,
   SECOND_PERSON,
-  SENTENCE_END,
+  sentenceAt,
   streamCut,
   stripMarkdown,
   type NumberKind,
@@ -28,7 +30,9 @@ export type CheckRule =
   | "unsourcedNumber"
   | "citePlanYear"
   | "leadFirst"
-  | "estimateFigures";
+  | "estimateFigures"
+  | "amountPeriod"
+  | "otherPeriod";
 
 /** A failed check: `said` (the model's own words) and `lead` (the ids that lead the
  *  reading a weaker answer came from) are for the regenerate note only; `number` is an
@@ -50,8 +54,12 @@ type Prepared = {
   leadOf: Map<string, string[]>;
   household: NumberToken[];
   explain: NumberToken[];
+  /** The years the figures' periods name. */
+  dated: NumberToken[];
   /** The people the plan years' ages name. */
   people: string[];
+  /** The page sentences' templates. */
+  sentences: string[];
 };
 
 function addTo(map: Map<string, string[]>, id: string, reading: string) {
@@ -91,6 +99,11 @@ function prepare(context: CiteContext): Prepared {
     ...roles(context.readings),
     household: context.householdText.flatMap(numberTokens),
     explain: context.explainText.flatMap(numberTokens),
+    // Bare years only: a period's quarter or month is not a count Ledgr sent.
+    dated: context.figures
+      .flatMap((f) => numberTokens(f.period ?? ""))
+      .filter((token) => /^\d{4}$/.test(token.text)),
+    sentences: context.readings.flatMap((r) => r.pageSays?.template ?? []),
     people: [
       ...new Set(
         context.figures.flatMap(
@@ -103,14 +116,9 @@ function prepare(context: CiteContext): Prepared {
 
 /** Whether `token`'s sentence presents it as the household's; "wait" while it runs on. */
 function presentsAsHousehold(scan: string, token: NumberToken, final: boolean) {
-  let start = 0;
-  const ends = new RegExp(SENTENCE_END.source, "g");
-  for (const m of scan.slice(0, token.start).matchAll(ends))
-    start = m.index + m[0].length;
-  const end = SENTENCE_END.exec(scan.slice(token.end));
-  const sentence = scan.slice(start, end ? token.end + end.index : scan.length);
-  if (SECOND_PERSON.test(sentence)) return true;
-  return end || final ? false : "wait";
+  const sentence = sentenceAt(scan, token.start, token.end);
+  if (SECOND_PERSON.test(sentence.text)) return true;
+  return sentence.ended || final ? false : "wait";
 }
 
 /** The figures whose page string `token` was copied from. */
@@ -142,8 +150,15 @@ function judgeNumber(
   if (isListMarker(scan, token)) return { ids: [] };
   const copied = copiedFrom(scan, token, p);
   const plain = copied.filter((f) => !f.planYear);
-  if (plain.length > 0) return { ids: plain.map((f) => f.id) };
-  if (p.household.some((h) => sameNumber(h, token))) return { ids: [] };
+  const typed = p.household.some((h) => sameNumber(h, token));
+  if (plain.length > 0) {
+    const period = typed || saysPeriod(scan, token, plain, final);
+    if (period === "wait") return "wait";
+    if (period) return { ids: plain.map((f) => f.id) };
+    const keys = plain.map((f) => f.key);
+    return { rule: "amountPeriod", keys, said: token.text };
+  }
+  if (typed) return { ids: [] };
   if (p.explain.some((e) => sameNumber(e, token))) {
     const household = presentsAsHousehold(scan, token, final);
     if (household === "wait") return "wait";
@@ -153,6 +168,9 @@ function judgeNumber(
   if (copied.length > 0)
     return { rule: "citePlanYear", keys: copied.map((f) => f.key), said };
   const number = numberKind(scan, token, p.people);
+  // The year of an amount's period ("in 2025") is Ledgr's own.
+  if (number === "year" && p.dated.some((d) => sameNumber(d, token)))
+    return { ids: [] };
   return { rule: "unsourcedNumber", keys: [], said, number };
 }
 
@@ -187,8 +205,10 @@ function judgeCites(
 ): CheckFailure | null {
   for (const c of cites) {
     const said = text.slice(c.start, c.end);
-    if (!c.valid || !p.byId.has(c.id))
-      return { rule: "unknownFigure", keys: [], said };
+    const figure = p.byId.get(c.id);
+    if (!c.valid || !figure) return { rule: "unknownFigure", keys: [], said };
+    const other = otherPeriod(text.slice(c.end), figure);
+    if (other) return { rule: "otherPeriod", keys: [figure.key], said: other };
     const failure = mention([c.id], p, led, said);
     if (failure) return failure;
   }
@@ -207,8 +227,8 @@ function ownWords(text: string, parts: readonly Part[], cut: number): string {
   return scan;
 }
 
-/** Every part and own number up to `cut`, in order: the first failure, or how much
- *  passed (less than `cut` while a sentence still decides a number). */
+/** Every part and own number up to `cut`, in order: the first failure,
+ *  or how much passed (less than `cut` while a sentence still decides one). */
 function judge(
   text: string,
   parts: readonly Part[],
@@ -275,7 +295,14 @@ export function createAnswerCheck(context: CiteContext) {
       failed = judged.failure;
       return { ok: false, failure: failed };
     }
-    const rendered = render(text, parts, judged.cut, p.byId, undefined, final);
+    const rendered = render(
+      text,
+      parts,
+      judged.cut,
+      p.byId,
+      newMentioned(p.sentences),
+      final,
+    );
     const emit = rendered.slice(emitted.length);
     emitted = rendered;
     return { ok: true, emit };
@@ -322,5 +349,9 @@ export function regenerateNote(failure: CheckFailure): string {
     }
     case "estimateFigures":
       return `Write an estimate as [estimate: …] and cite inside it the Ledgr figures it starts from.`;
+    case "amountPeriod":
+      return `${said} is an amount; cite it by id so Ledgr writes what time it is for.`;
+    case "otherPeriod":
+      return `${said} isn't the time that amount is for; leave the time to its cite.`;
   }
 }

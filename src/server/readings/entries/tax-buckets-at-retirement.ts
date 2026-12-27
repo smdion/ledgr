@@ -26,8 +26,8 @@ const SHOWN_ON = {
 };
 const LOCKED_CARD = { page: "Tax buckets & basis", card: "Locked" };
 
-const today = { basis: "fixedReturns", dollars: { today: true } } as const;
-const nominal = { basis: "fixedReturns" } as const;
+const nominal = { basis: "fixedReturns", period: "at retirement" } as const;
+const today = { ...nominal, dollars: { today: true } } as const;
 const SPECS = {
   transitionYear: { meaning: M.transitionYear, basis: "setting" },
   total: { meaning: M.total, ...today },

@@ -55,7 +55,7 @@ const SPECS = {
   federalAndFicaTax: taxCard(money(P.federalAndFicaTax)),
   federalEffectiveRate: taxCard(setting(P.federalEffectiveRate)),
   marginalRate: taxCard(setting(P.marginalRate)),
-  salary: money(M.salary),
+  salary: { ...money(M.salary), period: { every: "year" as const } },
   payFrequency: setting(M.payFrequency),
   checksPerYear: setting(M.checksPerYear),
   budgetChecksPerMonth: setting(M.budgetChecksPerMonth),
@@ -173,13 +173,18 @@ function household(f: F, r: Reading): FigureId[] {
 function paycheckParts(r: Reading, f: F): EnvelopeParts {
   const status = r.filingStatus;
   const { contributions } = r;
+  const forYear = `for ${r.taxYear}`;
   const person = (p: Person) => {
     const own = contributions.people.find((c) => c.personId === p.person.id);
     return f.within("person", untrusted(p.person.name, LABEL_LIMIT), () => [
       ...(p.salary === null ? [] : [f.money("salary", p.salary)]),
-      ...(p.paycheck ? perCheck(f, p.paycheck, p.budgetPerMonth) : []),
-      ...year(f, p),
-      ...(own ? personContributions(f, own) : []),
+      ...(p.paycheck
+        ? f.during({ every: "paycheck" }, () =>
+            perCheck(f, p.paycheck!, p.budgetPerMonth),
+          )
+        : []),
+      ...f.during(forYear, () => year(f, p)),
+      ...(own ? f.during(forYear, () => personContributions(f, own)) : []),
     ]);
   };
   // Built in the order they're listed: the household, each person, the joint accounts.
@@ -188,9 +193,9 @@ function paycheckParts(r: Reading, f: F): EnvelopeParts {
     status === null
       ? f.text("noFilingStatus", ledgr("Not set"))
       : f.text("filingStatus", ledgr(filingStatusLabel(status))),
-    ...household(f, r),
+    ...f.during(forYear, () => household(f, r)),
     ...r.people.flatMap(person),
-    ...jointContributions(f, contributions.joint),
+    ...f.during(forYear, () => jointContributions(f, contributions.joint)),
   ];
   const warnings = r.people.flatMap((p) => p.paycheck?.warnings ?? []);
   return {

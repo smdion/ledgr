@@ -24,14 +24,25 @@ const SHOWN_ON = { page: "Dashboard", card: "Retirement" };
 const RUN_CARD = "Portfolio Survival";
 
 const today = { today: true } as const;
+const period = "in the first retirement year";
 const SPECS = {
   firstSpendingYear: { meaning: W.firstSpendingYear, basis: "fixedReturns" },
-  yearOne: { meaning: W.yearOne, basis: "fixedReturns", dollars: today },
-  yearOneNominal: { meaning: W.yearOneNominal, basis: "fixedReturns" },
+  yearOne: {
+    meaning: W.yearOne,
+    basis: "fixedReturns",
+    dollars: today,
+    period,
+  },
+  yearOneNominal: {
+    meaning: W.yearOneNominal,
+    basis: "fixedReturns",
+    period,
+  },
   simulatedMedian: {
     meaning: W.simulatedMedian,
     basis: "simulation",
     dollars: today,
+    period,
     shownOn: { page: REPORT_PAGE, card: "Executive Summary" },
   },
 } as const;

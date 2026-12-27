@@ -28,11 +28,26 @@ function rowFigures(
   f: F,
   { earlier, later, change, changePercent }: CompareRow,
   row: Figure["row"],
+  /** Each year's heading, which names the months counted. */
+  columns: { earlier: string; later: string },
 ): FigureId[] {
+  const own = (period: string) => ({ row, period });
   return [
-    ...(earlier === null ? [] : [f.money("spentEarlier", earlier, { row })]),
-    ...(later === null ? [] : [f.money("spentLater", later, { row })]),
-    ...(change === null ? [] : [f.money("spentChange", change, { row })]),
+    ...(earlier === null
+      ? []
+      : [f.money("spentEarlier", earlier, own(`in ${columns.earlier}`))]),
+    ...(later === null
+      ? []
+      : [f.money("spentLater", later, own(`in ${columns.later}`))]),
+    ...(change === null
+      ? []
+      : [
+          f.money(
+            "spentChange",
+            change,
+            own(`from ${columns.earlier} to ${columns.later}`),
+          ),
+        ]),
     ...(changePercent === null
       ? []
       : [f.change("spentChangePercent", changePercent, { row })]),
@@ -56,9 +71,19 @@ function missingOf(r: YearSpendingReading): Missing<LedgrText>[] {
 function yearSpendingParts(r: YearSpendingReading, f: F): EnvelopeParts {
   const figures = r.spending
     ? [
-        ...rowFigures(f, r.spending.total, ledgr(r.spending.total.label)),
+        ...rowFigures(
+          f,
+          r.spending.total,
+          ledgr(r.spending.total.label),
+          r.spending.columns,
+        ),
         ...r.spending.categories.flatMap((c) =>
-          rowFigures(f, c, untrusted(c.label, LABEL_LIMIT)),
+          rowFigures(
+            f,
+            c,
+            untrusted(c.label, LABEL_LIMIT),
+            r.spending!.columns,
+          ),
         ),
       ]
     : [];

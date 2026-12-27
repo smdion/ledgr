@@ -27,19 +27,32 @@ const SHOWN_ON = { page: "Retirement", card: "Withdrawal Strategy Comparison" };
 const fixed = { basis: "fixedReturns" } as const;
 const today = { ...fixed, dollars: { today: true } } as const;
 const simulated = { basis: "simulation" } as const;
+const FIRST = "in the first retirement year";
+const AVERAGE = {
+  every: "year",
+  said: "a year on average in retirement",
+} as const;
 const SPECS = {
   fallsShort: { meaning: M.fallsShort, ...fixed },
   fallsShortYear: { meaning: M.fallsShortYear, ...fixed },
   fallsShortReason: { meaning: M.fallsShortReason, ...fixed },
   success: { meaning: M.success, ...simulated },
   stability: { meaning: M.stability, ...simulated },
-  year1Spending: { meaning: M.year1Spending, ...today },
-  avgSpending: { meaning: M.avgSpending, ...today },
-  year1Withdrawal: { meaning: M.year1Withdrawal, ...today },
-  avgWithdrawal: { meaning: M.avgWithdrawal, ...today },
-  minWithdrawal: { meaning: M.minWithdrawal, ...today },
-  maxWithdrawal: { meaning: M.maxWithdrawal, ...today },
-  legacy: { meaning: M.legacy, ...today },
+  year1Spending: { meaning: M.year1Spending, ...today, period: FIRST },
+  avgSpending: { meaning: M.avgSpending, ...today, period: AVERAGE },
+  year1Withdrawal: { meaning: M.year1Withdrawal, ...today, period: FIRST },
+  avgWithdrawal: { meaning: M.avgWithdrawal, ...today, period: AVERAGE },
+  minWithdrawal: {
+    meaning: M.minWithdrawal,
+    ...today,
+    period: "in the lowest year",
+  },
+  maxWithdrawal: {
+    meaning: M.maxWithdrawal,
+    ...today,
+    period: "in the highest year",
+  },
+  legacy: { meaning: M.legacy, ...today, period: "at the plan's end" },
 } satisfies Record<string, FigureSpec>;
 type F = FigureBuilder<keyof typeof SPECS>;
 type Ran = Extract<StrategyComparisonReading, { leads: "baseline" }>;

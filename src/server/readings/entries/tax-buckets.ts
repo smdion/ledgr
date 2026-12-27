@@ -51,7 +51,7 @@ function figuresOf(
   r: Extract<TaxBucketsReading, { leads: "recorded" }>,
   f: F,
 ): FigureId[] {
-  return [
+  return f.during("in the latest snapshot", () => [
     ...HOUSEHOLD.map(([part, name]) => f.money(name, r.household[part])),
     ...r.buckets.flatMap((b) =>
       // A bucket's part with no single owner is sent only when it holds money.
@@ -61,7 +61,7 @@ function figuresOf(
         f.money(name, b.amounts[part], { row: ledgr(b.label) }),
       ),
     ),
-  ];
+  ]);
 }
 
 function nowParts(r: TaxBucketsReading, f: F): EnvelopeParts {

@@ -27,92 +27,42 @@ import {
   NOTE_LIMIT,
   untrusted,
   untrustedAll,
-  type Untrusted,
 } from "@/server/tools/privacy";
 import { ledgr, type LedgrText } from "./ledgr-text";
 import { PLAN_YEAR_MEANINGS } from "./meanings/plan-year";
 import { SIMULATION_MEANINGS } from "./meanings/simulation";
+import type {
+  Answer,
+  Basis,
+  Envelope,
+  Figure,
+  FigureId,
+  Kind,
+  Of,
+  Period,
+  PersonAge,
+  ShownOn,
+  Where,
+} from "./envelope-types";
 
 export type { LedgrText };
-
-/** A figure's id within one question: f1, f2, … The gate numbers them. */
-export type FigureId = `f${number}`;
-export type Basis =
-  "fixedReturns" | "simulation" | "recorded" | "setting" | "budget" | "general";
-export type PersonAge = { person: Untrusted; age: number };
-/** What a figure belongs to, and its name: typed by a person, or Ledgr's own ("Joint accounts"). */
-export type Of = {
-  kind: "person" | "joint" | "account" | "deduction" | "employer";
-  name: Untrusted | LedgrText;
-};
-type Where = { page: LedgrText; card: LedgrText };
-type ShownOn = { page: string; card: string };
-const whereOf = ({ page, card }: ShownOn): Where => ({
-  page: ledgr(page),
-  card: ledgr(card),
-});
-
-type Kind =
-  "money" | "rate" | "year" | "age" | "count" | "date" | "yesNo" | "text";
-
-export type Figure = {
-  id: FigureId;
-  /** "coastFire.stopYear": the reading's topic and the figure's name. */
-  key: string;
-  label: LedgrText;
-  kind: Kind;
-  /** Raw, for the answer check only. */
-  value: number | boolean | string;
-  /** Exactly as the page writes it. */
-  display: LedgrText;
-  means: LedgrText;
-  basis: Basis;
-  dollars: Dollars;
-  /** What money it covers, when the reading weighs more than one scope. */
-  scope?: LedgrText;
-  /** Whose and which, outermost first: a person, then an account or a deduction. */
-  of?: Of[];
-  /** Every person's age that year, for a plan-wide year. */
-  ages?: PersonAge[];
-  /** Which of several like figures this is: a year, or a typed name (a budget item). */
-  row?: LedgrText | Untrusted;
-  shownOn: Where;
-  calculation?: LedgrText;
-};
-
-/** One answer a reading weighs: fixed returns, the Simulation, or the only one. */
-export type Answer = {
-  basis: Basis;
-  /** The page's own answer, put first; false only for a weaker answer beside it. */
-  leads: boolean;
-  /** The reading's verdict for this answer, never the model's. */
-  verdict?: LedgrText;
-  figures: FigureId[];
-};
-
-export type Envelope<Topic extends string = string> = {
-  topic: Topic;
-  /** The plan's first year with every person's age: what "today" means. */
-  asOf: { year: number; ages: PersonAge[] } | null;
-  /** What money the whole reading covers. */
-  scope?: LedgrText;
-  /** The page's sentence: `text` as the page writes it (years without ages); each {fN} in
-   *  `template` is that figure. */
-  pageSays?: { text: LedgrText; template: LedgrText; figures: FigureId[] };
-  answers: Answer[];
-  figures: Figure[];
-  missing: Missing<LedgrText>[];
-  /** Engine warnings and notes: they can quote a name. */
-  notes: Untrusted[];
-  /** The reading's limits. */
-  leavesOut: LedgrText[];
-};
+export type {
+  Answer,
+  Basis,
+  Envelope,
+  Figure,
+  FigureId,
+  Of,
+  PersonAge,
+} from "./envelope-types";
 
 /** What a reading declares of each figure it can send. */
 export type FigureSpec = {
   meaning: Meaning;
   basis: Basis;
   dollars?: Dollars;
+  /** An amount's period, when it is the same for every call. */
+  period?: Period;
   scope?: string;
   /** Its page and card, when not the reading's. */
   shownOn?: ShownOn;
@@ -124,6 +74,7 @@ type FigureExtra = {
   ages?: PersonAge[];
   row?: Figure["row"];
   dollars?: Dollars;
+  period?: Period;
 };
 
 /** A plan year a reading sent: every person's age, and its first figure's basis and card. */
@@ -138,6 +89,11 @@ export const renumbered = (
   rename: (id: string) => string,
 ): LedgrText =>
   ledgr(template.replace(FIGURE_TOKEN, (_, id: string) => `{${rename(id)}}`));
+
+const whereOf = ({ page, card }: ShownOn): Where => ({
+  page: ledgr(page),
+  card: ledgr(card),
+});
 
 const agesOf = (when: PlanYear): PersonAge[] =>
   when.ages.map(({ person, age }) => ({
@@ -161,6 +117,100 @@ export type EnvelopeContext = {
   run?: RunState;
 };
 
+/** Keeps each plan year with ages once, as its first figure sent it. */
+function rememberYear(
+  planYears: Map<number, PlanYearSent>,
+  year: number,
+  sent: PlanYearSent,
+): void {
+  if (sent.ages.length > 0 && !planYears.has(year)) planYears.set(year, sent);
+}
+
+/** When the Simulation run ran, where a Simulation figure was sent. */
+function lastRunFigure(
+  topic: string,
+  figures: readonly Figure[],
+  { where, now, run }: { where: Where; now?: Date; run?: RunState },
+): Omit<Figure, "id"> | null {
+  if (run?.status !== "ran" || !now) return null;
+  if (!figures.some((f) => f.basis === "simulation")) return null;
+  const { label, means } = SIMULATION_MEANINGS.lastRun;
+  return {
+    key: `${topic}.lastRun`,
+    label: ledgr(label),
+    kind: "text",
+    value: run.ranAt,
+    display: ledgr(formatRelativeTime(run.ranAt, now)),
+    means: ledgr(means),
+    basis: "simulation",
+    dollars: null,
+    shownOn: where,
+  };
+}
+
+/** The plan's own year, which it adds to `planYears`, then each person's age in every plan
+ *  year sent. */
+function planYearFiguresOf(
+  topic: string,
+  asOf: PlanYear | null,
+  planYears: Map<number, PlanYearSent>,
+  where: Where,
+): Omit<Figure, "id">[] {
+  const added: Omit<Figure, "id">[] = [];
+  if (asOf) {
+    const { label, means } = PLAN_YEAR_MEANINGS.asOf;
+    const ages = agesOf(asOf);
+    added.push({
+      key: `${topic}.asOf`,
+      label: ledgr(label),
+      kind: "year",
+      value: asOf.year,
+      display: ledgr(String(asOf.year)),
+      means: ledgr(means),
+      basis: "general",
+      dollars: null,
+      ...(ages.length > 0 && { ages }),
+      shownOn: where,
+    });
+    rememberYear(planYears, asOf.year, {
+      ages,
+      basis: "general",
+      shownOn: where,
+    });
+  }
+  const { label, means } = PLAN_YEAR_MEANINGS.age;
+  for (const [year, { ages, basis, shownOn }] of planYears)
+    for (const { person, age } of ages)
+      added.push({
+        key: `${topic}.age`,
+        label: ledgr(label),
+        kind: "age",
+        value: age,
+        display: ledgr(String(age)),
+        means: ledgr(means),
+        basis,
+        dollars: null,
+        of: [{ kind: "person", name: person }],
+        row: ledgr(String(year)),
+        shownOn,
+      });
+  return added;
+}
+
+/** A past amount's period, whose words name the year its dollars are of. */
+export const inDollarYear = (said: string): Period => ({
+  said,
+  namesDollarYear: true,
+});
+
+/** An amount's period as its figure carries it. */
+function periodFields(when: Period) {
+  if (typeof when === "string") return { period: ledgr(when) };
+  if ("every" in when)
+    return { period: ledgr(when.said ?? `a ${when.every}`), every: when.every };
+  return { period: ledgr(when.said), namesDollarYear: when.namesDollarYear };
+}
+
 /** The builder a mapper gets: each call adds one declared figure and returns its id. */
 function figureBuilder<Name extends string>(
   topic: string,
@@ -176,15 +226,18 @@ function figureBuilder<Name extends string>(
   };
   /** Each plan year with ages sent, once, with the basis and card of its first figure. */
   const planYears = new Map<number, PlanYearSent>();
-  const remember = (year: number, sent: PlanYearSent) => {
-    if (sent.ages.length > 0 && !planYears.has(year)) planYears.set(year, sent);
-  };
+  const remember = (year: number, sent: PlanYearSent) =>
+    rememberYear(planYears, year, sent);
   let of: Of[] = [];
+  let period: Period | undefined;
   const add =
     <V extends Figure["value"]>(kind: Kind, display: (value: V) => string) =>
     (name: Name, value: V, extra: FigureExtra = {}): FigureId => {
       const { meaning, basis, scope, shownOn: own } = specs[name];
       const { ages, row, dollars = specs[name].dollars ?? null } = extra;
+      const when = extra.period ?? specs[name].period ?? period;
+      if (kind === "money" && !when && !(dollars && "recordedOn" in dollars))
+        throw new Error(`amount ${topic}.${name} has no period`);
       return push({
         key: `${topic}.${name}`,
         label: ledgr(meaning.label),
@@ -194,6 +247,7 @@ function figureBuilder<Name extends string>(
         means: ledgr(meaning.means),
         basis,
         dollars,
+        ...(kind === "money" && when && periodFields(when)),
         ...(scope !== undefined && { scope: ledgr(scope) }),
         ...(of.length > 0 && { of }),
         ...(ages && { ages }),
@@ -208,57 +262,14 @@ function figureBuilder<Name extends string>(
     figures,
     /** When a sent Simulation figure's run ran, as the pages write it: its own figure. */
     lastRun() {
-      if (run?.status !== "ran" || !now) return;
-      if (!figures.some((f) => f.basis === "simulation")) return;
-      const { label, means } = SIMULATION_MEANINGS.lastRun;
-      push({
-        key: `${topic}.lastRun`,
-        label: ledgr(label),
-        kind: "text",
-        value: run.ranAt,
-        display: ledgr(formatRelativeTime(run.ranAt, now)),
-        means: ledgr(means),
-        basis: "simulation",
-        dollars: null,
-        shownOn: where,
-      });
+      const figure = lastRunFigure(topic, figures, { where, now, run });
+      if (figure) push(figure);
     },
     /** The plan's own year, then each person's age in every plan year sent: each a figure
      *  the model can write in its own words. */
     planYearFigures(asOf: PlanYear | null) {
-      if (asOf) {
-        const { label, means } = PLAN_YEAR_MEANINGS.asOf;
-        const ages = agesOf(asOf);
-        push({
-          key: `${topic}.asOf`,
-          label: ledgr(label),
-          kind: "year",
-          value: asOf.year,
-          display: ledgr(String(asOf.year)),
-          means: ledgr(means),
-          basis: "general",
-          dollars: null,
-          ...(ages.length > 0 && { ages }),
-          shownOn: where,
-        });
-        remember(asOf.year, { ages, basis: "general", shownOn: where });
-      }
-      const { label, means } = PLAN_YEAR_MEANINGS.age;
-      for (const [year, { ages, basis, shownOn: on }] of planYears)
-        for (const { person, age } of ages)
-          push({
-            key: `${topic}.age`,
-            label: ledgr(label),
-            kind: "age",
-            value: age,
-            display: ledgr(String(age)),
-            means: ledgr(means),
-            basis,
-            dollars: null,
-            of: [{ kind: "person", name: person }],
-            row: ledgr(String(year)),
-            shownOn: on,
-          });
+      for (const figure of planYearFiguresOf(topic, asOf, planYears, where))
+        push(figure);
     },
     /** The figures `build` adds belong to `name`, inside any outer one. */
     within<T>(kind: Of["kind"], name: Of["name"], build: () => T): T {
@@ -270,10 +281,20 @@ function figureBuilder<Name extends string>(
         of = outer;
       }
     },
+    /** The amounts `build` adds are for `when`, unless one declares its own. */
+    during<T>(when: Period, build: () => T): T {
+      const outer = period;
+      period = when;
+      try {
+        return build();
+      } finally {
+        period = outer;
+      }
+    },
     money,
     /** Money in `inYear`'s dollars, where the spec can't name the year. */
-    moneyIn: (name: Name, value: number, inYear: number) =>
-      money(name, value, { dollars: { yearOf: inYear } }),
+    moneyIn: (name: Name, value: number, inYear: number, when?: Period) =>
+      money(name, value, { period: when, dollars: { yearOf: inYear } }),
     /** Months of spending, one decimal as the Savings page writes them. */
     months: add<number>("count", (v) => formatNumber(v, 1)),
     /** A success rate, rounded down as every page writes it. */
