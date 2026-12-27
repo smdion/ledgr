@@ -38,40 +38,55 @@ const SPECS = {
   everythingElse: recorded(M.everythingElse),
   mortgageBalance: recorded(M.mortgageBalance),
   mortgageInterest: recorded(M.mortgageInterest),
+  start: recorded(M.start),
+  moneyIn: recorded(M.moneyIn),
+  growth: recorded(M.growth),
+  takenOut: recorded(M.takenOut),
+  moved: recorded(M.moved),
+  accountFees: recorded(M.accountFees),
+  end: recorded(M.end),
+  yearReturn: recorded(M.yearReturn),
   change: recorded(M.change),
+  changePoints: recorded(M.changePoints),
   changePercent: recorded(M.changePercent),
 };
 type F = FigureBuilder<keyof typeof SPECS>;
-/** A row the chat sends: a figure in SPECS, with `change` and `changePercent` beside it. */
-type RowName = Exclude<keyof typeof SPECS, "change" | "changePercent">;
+/** A row the chat sends: a figure in SPECS, with its change beside it. */
+type RowName = Exclude<
+  keyof typeof SPECS,
+  "change" | "changePoints" | "changePercent"
+>;
 type Reading = {
   pair: ComparePair | null;
-  sections: { netWorth: CompareSection<RowName> } | null;
+  sections: Record<"netWorth" | "investments", CompareSection<RowName>> | null;
 };
 
 /** One row's figures: each year's, and the change between them. */
 function rowFigures(
-  { name, label, earlier, later, change, changePercent }: CompareRow<RowName>,
+  row: CompareRow<RowName>,
   pair: ComparePair,
   f: F,
 ): FigureId[] {
-  const inYear = (y: CompareYear, value: number | null) =>
-    value === null
-      ? []
-      : [
-          f.money(name, value, {
-            row: ledgr(compareYearLabel(y)),
-            dollars: { yearOf: y.year },
-          }),
-        ];
-  const row = ledgr(`${label}: ${comparePairLabel(pair)}`);
+  const { name, label, unit, earlier, later, change, changePercent } = row;
+  const inYear = (y: CompareYear, value: number | null) => {
+    if (value === null) return [];
+    const own = { row: ledgr(compareYearLabel(y)) };
+    return unit === "rate"
+      ? [f.rateTenths(name, value, own)]
+      : [f.money(name, value, { ...own, dollars: { yearOf: y.year } })];
+  };
+  const both = { row: ledgr(`${label}: ${comparePairLabel(pair)}`) };
+  const changeFigure = (value: number) =>
+    unit === "rate"
+      ? f.points("changePoints", value, both)
+      : f.money("change", value, both);
   return [
     ...inYear(pair.earlier, earlier),
     ...inYear(pair.later, later),
-    ...(change === null ? [] : [f.money("change", change, { row })]),
+    ...(change === null ? [] : [changeFigure(change)]),
     ...(changePercent === null
       ? []
-      : [f.change("changePercent", changePercent, { row })]),
+      : [f.change("changePercent", changePercent, both)]),
   ];
 }
 
@@ -110,6 +125,9 @@ function yearCompareParts(r: Reading, f: F): EnvelopeParts {
       figures.length === 0 ? [] : [{ basis: "recorded", leads: true, figures }],
     missing: missingOf(r),
     notes: shown.flatMap((s) => [...s.notes, ...s.about]),
+    leavesOut: [
+      ledgr("Each account's own figures: Compare Years shows them by account."),
+    ],
   };
 }
 
@@ -121,7 +139,7 @@ export const yearCompare = defineReading({
   tool: {
     name: "compare_years",
     answers:
-      "Call this to compare two years the user names, or for the Compare Years page: each year's net worth, what moved it that year (saving, gains, debt, home value, the rest), the mortgage balance and scheduled interest, and the change from the earlier to the later. With no years given it compares the latest closed year with the closed one before it. The year in progress is marked so far.",
+      "Call this to compare two years the user names, or for the Compare Years page: each year's net worth, what moved it that year (saving, gains, debt, home value, the rest), the mortgage balance and scheduled interest, all investment accounts' start, money in, growth, fees, end and return, and the change from the earlier to the later. With no years given it compares the latest closed year with the closed one before it. The year in progress is marked so far.",
     notFor:
       "It doesn't give every year's net worth, or its parts: net_worth_history does. It doesn't give spending: spending_by_category does.",
     input: z.strictObject({

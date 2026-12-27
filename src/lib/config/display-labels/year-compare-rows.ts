@@ -1,7 +1,10 @@
 // Compare Years' row names and the lines under its tables. The server words them, so the page
 // and the chat say the same.
 import { notClosedLines } from "@/lib/config/close-year-words";
+import { formatDate } from "@/lib/utils/format";
 import { formatList } from "@/lib/utils/format-list";
+import { UNCOUNTED_ROW_HELP } from "./performance";
+import { RETURN_CAPITAL_NOTES } from "./performance-tips";
 
 export const YEAR_COMPARE_ROWS = {
   netWorth: "Net worth",
@@ -38,3 +41,39 @@ export const noFlowsSays = (year: number) =>
 
 /** What a year that is over but not closed is made of. */
 export const notClosedSays = (year: number) => notClosedLines(year)[0]!;
+
+export const YEAR_COMPARE_INVESTMENT_ROWS = {
+  start: "Start of year",
+  moneyIn: "Money in",
+  growth: "Growth",
+  takenOut: "Money taken out",
+  moved: "Moved between accounts",
+  accountFees: "Account fees",
+  end: "End of year",
+  yearReturn: "Return",
+} as const;
+
+export const NO_INVESTMENT_YEARS =
+  "Performance has no records for these two years.";
+
+/** Beside a year whose category row no account counts (`flagUncountedRows`). */
+export const uncountedSays = (year: number, category: string) =>
+  `${year}, ${category}: ${UNCOUNTED_ROW_HELP}`;
+
+export const returnSays = (
+  year: number,
+  of: string,
+  state: keyof typeof RETURN_CAPITAL_NOTES,
+) => `${of}, ${year}: ${RETURN_CAPITAL_NOTES[state]}`;
+
+/** Net Worth's saving and gains are Historical's, and here they are Performance's. */
+export const flowsDifferSays = (year: number) =>
+  `Net Worth's saving and gains for ${year} are Historical's, which don't count every Performance row. So they differ from the figures here.`;
+
+/** Net Worth reads the latest snapshot, and Performance its last update. */
+export const snapshotDiffersSays = (
+  year: number,
+  snapshotDate: string,
+  updated: string | null,
+) =>
+  `Net Worth counts ${year}'s accounts at the ${formatDate(snapshotDate, "medium")} snapshot. The figures here are as of the last Performance update${updated ? `, ${formatDate(updated, "medium")}` : ""}.`;

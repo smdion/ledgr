@@ -4,12 +4,15 @@
  */
 import "../routers/setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { YEAR_COMPARE_WORDS } from "@/lib/config/display-labels/year-compare";
 import {
   MORTGAGE_FROM_SCHEDULE,
   mortgageSourceSays,
+  NO_INVESTMENT_YEARS,
   noFlowsSays,
   notClosedSays,
+  returnSays,
   YEAR_COMPARE_ROWS,
 } from "@/lib/config/display-labels/year-compare-rows";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -171,6 +174,92 @@ describe("compare_years meets the reading contract", () => {
       const sum = sumBy(parts, (name) => named.get(name)![side] ?? 0);
       expect(cents(sum)).toBe(named.get("yearChange")![side]);
     }
+  });
+
+  it("shows the investments as Performance does, for all accounts and each one", async () => {
+    const [before, year] = [YEAR_BEFORE, LAST_YEAR];
+    const caller = await household(async (db) => {
+      await coupleWithRecords(db);
+      const accounts = db.select().from(schema.performanceAccounts).all();
+      const row = {
+        institution: "Example Funds",
+        accountLabel: "Example",
+        parentCategory: "Retirement",
+        totalContributions: "1000",
+        yearlyGainLoss: "400",
+      };
+      db.insert(schema.accountPerformance)
+        .values([
+          {
+            ...row,
+            year: before,
+            performanceAccountId: accounts[0]!.id,
+            beginningBalance: "9500",
+            endingBalance: "10900",
+          },
+          {
+            ...row,
+            year,
+            performanceAccountId: accounts[0]!.id,
+            beginningBalance: "10900",
+            fees: "25",
+            endingBalance: "12275",
+          },
+          // Opened in the later year; its withdrawals leave its capital below zero.
+          {
+            ...row,
+            year,
+            performanceAccountId: accounts[1]!.id,
+            beginningBalance: "0",
+            distributions: "1200",
+            endingBalance: "200",
+          },
+        ])
+        .run();
+    });
+    const page = await caller.performance.computeSummary();
+    const reading = await caller.projection.readings.getYearCompare();
+    const { rows, groups, about } = reading.sections!.investments;
+    const figures = (list: { name: string; later: number | null }[]) =>
+      Object.fromEntries(list.map((r) => [r.name, r.later]));
+    const all = page.annualRows.find(
+      (r) => r.year === year && r.category === PERF_CATEGORY_ALL,
+    )!;
+    expect(figures(rows)).toEqual({
+      start: all.beginningBalance,
+      moneyIn: all.totalContributions,
+      growth: all.yearlyGainLoss,
+      takenOut: all.distributions,
+      accountFees: all.fees,
+      end: all.endingBalance,
+      yearReturn: all.annualReturnPct,
+    });
+    const own = page.accountRows.filter((r) => r.year === year);
+    expect(
+      groups!.map((g) => [g.title, figures(g.rows)["yearReturn"]]),
+    ).toEqual(own.map((r) => [r.accountLabel, r.annualReturnPct]));
+    const opened = own.find((r) => r.distributions > 0)!;
+    expect(about).toContain(
+      returnSays(year, opened.accountLabel, "belowZeroCapital"),
+    );
+
+    const envelope = (await shapedBy(compare, reading)) as Envelope;
+    expect(valuesOf(envelope, "yearReturn").at(-1)).toEqual([
+      String(year),
+      all.annualReturnPct,
+    ]);
+    expect(envelope.figures.filter((f) => f.of)).toEqual([]);
+  });
+
+  it("says so when Performance has no records, with no figure made up", async () => {
+    const caller = await household(coupleWithRecords);
+    const reading = await caller.projection.readings.getYearCompare();
+    expect(reading.sections!.investments).toMatchObject({
+      groups: [],
+      about: [NO_INVESTMENT_YEARS],
+    });
+    for (const row of reading.sections!.investments.rows)
+      expect([row.earlier, row.later, row.change]).toEqual([null, null, null]);
   });
 
   it("shows no debt, home or mortgage row to a household with none", async () => {

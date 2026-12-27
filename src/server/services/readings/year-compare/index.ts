@@ -10,6 +10,8 @@ import {
 import type { RequestScope } from "@/server/data/request-scope";
 import { loadYearAssets } from "@/server/services/net-worth/year-assets";
 import { withYearJustEnded } from "@/server/services/net-worth/year-just-ended";
+import { computePerformanceSummary } from "@/server/services/performance/summary";
+import { investmentsSection } from "./investments";
 import { netWorthSection, type HistoricalRow } from "./net-worth";
 
 type Ctx = { db: Db; scope: RequestScope };
@@ -43,6 +45,10 @@ export async function yearCompareReading(
     pair,
     sections: years && {
       netWorth: netWorthSection(years, rows, loaded.yearEnd, ctx.scope.asOf),
+      investments: investmentsSection(
+        years,
+        await computePerformanceSummary(ctx.db, ctx.scope),
+      ),
     },
     /** The household's day the figures were read. */
     today: ctx.scope.today,

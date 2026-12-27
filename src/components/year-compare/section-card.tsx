@@ -9,9 +9,11 @@ import {
 } from "@/lib/config/display-labels/year-compare";
 import type {
   ComparePair,
+  CompareRow,
   CompareSection,
 } from "@/lib/pure/net-worth/year-compare";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatPoints } from "@/lib/utils/percent";
 
 const HEAD = "text-muted px-3 py-2 text-right font-medium";
 const CELL = "px-3 py-2 text-right";
@@ -20,8 +22,35 @@ const CELL = "px-3 py-2 text-right";
 const signed = (value: number | null, format: (v: number) => string) =>
   value === null ? "\u2014" : `${value >= 0 ? "+" : ""}${format(value)}`;
 
-const amount = (value: number | null) =>
-  value === null ? YEAR_COMPARE_WORDS.notRecorded : formatCurrency(value);
+function FigureRow({ row }: { row: CompareRow }) {
+  const isRate = row.unit === "rate";
+  const figure = (side: "earlier" | "later") => {
+    const value = row[side];
+    if (value !== null)
+      return isRate ? formatPercent(value, 1) : formatCurrency(value);
+    return row.noFigure?.[side] ? "\u2014" : YEAR_COMPARE_WORDS.notRecorded;
+  };
+  return (
+    <tr className="border-subtle border-b">
+      <th
+        scope="row"
+        className={`py-2 pr-4 text-left font-medium ${TABLE_FIXED_CARD}`}
+      >
+        {row.label}
+      </th>
+      <td className={CELL}>{figure("earlier")}</td>
+      <td className={CELL}>{figure("later")}</td>
+      <td className={CELL}>
+        {isRate && row.change !== null
+          ? formatPoints(row.change, true)
+          : signed(row.change, formatCurrency)}
+      </td>
+      <td className={CELL}>
+        {signed(row.changePercent, (v) => formatPercent(v, 1))}
+      </td>
+    </tr>
+  );
+}
 
 export function SectionCard({
   section,
@@ -50,22 +79,25 @@ export function SectionCard({
           </thead>
           <tbody>
             {section.rows.map((row) => (
-              <tr key={row.name} className="border-subtle border-b">
-                <th
-                  scope="row"
-                  className={`py-2 pr-4 text-left font-medium ${TABLE_FIXED_CARD}`}
-                >
-                  {row.label}
-                </th>
-                <td className={CELL}>{amount(row.earlier)}</td>
-                <td className={CELL}>{amount(row.later)}</td>
-                <td className={CELL}>{signed(row.change, formatCurrency)}</td>
-                <td className={CELL}>
-                  {signed(row.changePercent, (v) => formatPercent(v, 1))}
-                </td>
-              </tr>
+              <FigureRow key={row.name} row={row} />
             ))}
           </tbody>
+          {section.groups?.map(({ id, title, rows }) => (
+            <tbody key={id} className="print:break-inside-avoid">
+              <tr className="border-subtle border-b">
+                <th
+                  scope="rowgroup"
+                  colSpan={5}
+                  className="pt-4 pb-2 text-left font-semibold"
+                >
+                  {title}
+                </th>
+              </tr>
+              {rows.map((row) => (
+                <FigureRow key={row.name} row={row} />
+              ))}
+            </tbody>
+          ))}
         </table>
       </ScrollEdges>
       {section.about.map((line) => (

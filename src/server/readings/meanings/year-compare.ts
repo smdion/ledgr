@@ -1,5 +1,8 @@
 /** What each figure of the chat's year comparison means, in the Compare Years page's words. */
-import { YEAR_COMPARE_ROWS as ROWS } from "@/lib/config/display-labels/year-compare-rows";
+import {
+  YEAR_COMPARE_INVESTMENT_ROWS as INVESTMENTS,
+  YEAR_COMPARE_ROWS as ROWS,
+} from "@/lib/config/display-labels/year-compare-rows";
 import type { Meaning } from "@/server/tools/figures";
 
 const CHANGE_ROW =
@@ -52,6 +55,51 @@ export const YEAR_COMPARE_MEANINGS = {
     label: ROWS.mortgageInterest,
     means: `The interest the mortgages' payment schedules charge for the year's payments, worked out from today's loan terms. It is not the interest a lender reported, and it leaves other debts out. ${OWN_YEAR}`,
     calculation: "HH-02",
+  },
+  start: {
+    label: INVESTMENTS.start,
+    means: `What all investment accounts held at the start of the year, from the Performance records. ${OWN_YEAR}`,
+    calculation: "HH-09",
+  },
+  moneyIn: {
+    label: INVESTMENTS.moneyIn,
+    means: `Money put into all investment accounts during the year, the employer's included. ${OWN_YEAR}`,
+    calculation: "HH-09",
+  },
+  growth: {
+    label: INVESTMENTS.growth,
+    means: `What all investment accounts earned or lost during the year, apart from money in, money out and fees. ${OWN_YEAR}`,
+    calculation: "HH-09",
+  },
+  takenOut: {
+    label: INVESTMENTS.takenOut,
+    means: `Money taken out of the investment accounts during the year. Absent when neither year has any. ${OWN_YEAR}`,
+    calculation: "HH-09",
+  },
+  moved: {
+    label: INVESTMENTS.moved,
+    means: `Money moved between accounts during the year: positive in, negative out. Absent when neither year has any. ${OWN_YEAR}`,
+    calculation: "HH-09",
+  },
+  accountFees: {
+    label: INVESTMENTS.accountFees,
+    means: `Fees charged to the accounts during the year. Fund costs aren't here: they are inside the growth. Absent when neither year has any. ${OWN_YEAR}`,
+    calculation: "HH-09",
+  },
+  end: {
+    label: INVESTMENTS.end,
+    means: `What all investment accounts held at the year's end, from the Performance records. For the year in progress it is as of the last Performance update, which can be older than the latest snapshot. ${OWN_YEAR}`,
+    calculation: "HH-09",
+  },
+  yearReturn: {
+    label: INVESTMENTS.yearReturn,
+    means: `The year's rate of return for all accounts, as the Performance page shows it: the growth over the year's average invested money. ${OWN_YEAR}`,
+    calculation: "HH-07",
+  },
+  changePoints: {
+    label: "Change between the two years, in points",
+    means: `The later year's rate less the earlier year's, in percentage points. ${CHANGE_ROW}`,
+    calculation: "HH-21",
   },
   change: {
     label: "Change between the two years",

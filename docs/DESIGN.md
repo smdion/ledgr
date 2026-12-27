@@ -784,12 +784,14 @@ Portfolio Snapshots + Performance Data + Settings
 - Retirement projection engine uses live data for forward projections
 - Contribution router uses live payroll data (not year-level)
 - Performance router is the source/editor — it writes to the tables that `buildYearEndHistory` reads
+- Compare Years' Investments section reads `computePerformanceSummary`, because its figures must be the Performance page's
 - Historical and its Compare Years page alone add the year that just ended while it isn't closed (`withYearJustEnded`). That row has the year's account rows and `loadYearCloseFigures`, as the close does. No other page reads it
 
 **Compare Years** (`/historical/compare`) puts two of Historical's years side by side, one card per section. `yearCompareReading` (`server/services/readings/year-compare/`) builds each section in its own file. The page prints itself: its Print button opens the browser's print dialog, and `print:` classes hide the controls. So the screen and the printout have one source.
 
 - **Net Worth** shows each year end and what moved it since the year end before: saving, gains, debt paid down, home value and everything else. "Everything else" is the rest, so the parts add up to the change (`yearDrivers`). A year with no record of the year before has no change
 - The mortgage balance is Historical's own figure. Its row says when every balance comes from the loan schedule. Otherwise a line under the table names each year's source, because a new source reads as debt paid down. Interest is the mortgage schedule's only (`mortgageYear`)
+- **Investments** shows each year for all accounts, and then for each account, from the Performance page's own summary. A line under the table says why a figure there differs from Net Worth's
 
 ### Shared State Sources
 
