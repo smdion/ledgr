@@ -18,6 +18,7 @@ import { NetWorthTodayCards } from "@/components/net-worth/net-worth-today-cards
 import { todayFigures } from "@/components/net-worth/today-figures";
 import { NetWorthHero } from "@/components/net-worth/net-worth-hero";
 import { YoYTable } from "@/components/net-worth/yoy-table";
+import { totalsByTaxType } from "@/lib/pure/net-worth/tax-location";
 import { withNetWorthChanges } from "@/lib/pure/net-worth/year-end-change";
 import { FinancialIndependenceCard } from "@/components/net-worth/financial-independence-card";
 
@@ -86,16 +87,10 @@ export function NetWorthContent() {
     [upsertSetting],
   );
 
-  const byTaxType = useMemo(() => {
-    const loc = data?.portfolioByTaxLocation;
-    if (!loc) return new Map<string, number>();
-    const map = new Map<string, number>();
-    for (const bucket of [loc.retirement, loc.portfolio]) {
-      for (const [key, val] of Object.entries(bucket))
-        map.set(key, (map.get(key) ?? 0) + val);
-    }
-    return map;
-  }, [data?.portfolioByTaxLocation]);
+  const byTaxType = useMemo(
+    () => totalsByTaxType(data?.portfolioByTaxLocation),
+    [data?.portfolioByTaxLocation],
+  );
 
   const availableYears = useMemo(
     () => displayHistory?.map((h) => h.year),

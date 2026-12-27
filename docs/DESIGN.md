@@ -792,6 +792,7 @@ Portfolio Snapshots + Performance Data + Settings
 - **Net Worth** shows each year end and what moved it since the year end before: saving, gains, debt paid down, home value and everything else. "Everything else" is the rest, so the parts add up to the change (`yearDrivers`). A year with no record of the year before has no change
 - The mortgage balance is Historical's own figure. Its row says when every balance comes from the loan schedule. Otherwise a line under the table names each year's source, because a new source reads as debt paid down. Interest is the mortgage schedule's only (`mortgageYear`)
 - **Investments** shows each year for all accounts, and then for each account, from the Performance page's own summary. A line under the table says why a figure there differs from Net Worth's
+- **Taxes** shows each year's gross income, AGI, taxes paid and effective tax rate as Historical has them. An AGI of $0 means none was entered, so it shows as not recorded. Below them are each year end's balances by tax type, from the row's own split (`taxRows`). A year with no split shows none. Ledgr doesn't track tax forms, so the card names none
 
 ### Shared State Sources
 

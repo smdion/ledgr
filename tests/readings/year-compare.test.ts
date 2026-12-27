@@ -3,10 +3,12 @@
  * chat's tool carries both years and the change. A year with no record is missing, never $0.
  */
 import "../routers/setup-mocks";
+import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { YEAR_COMPARE_WORDS } from "@/lib/config/display-labels/year-compare";
 import {
+  incomeEstimateSays,
   MORTGAGE_FROM_SCHEDULE,
   mortgageSourceSays,
   NO_INVESTMENT_YEARS,
@@ -249,6 +251,63 @@ describe("compare_years meets the reading contract", () => {
       all.annualReturnPct,
     ]);
     expect(envelope.figures.filter((f) => f.of)).toEqual([]);
+  });
+
+  it("shows the taxes as Historical has them, and each year's balances by tax type", async () => {
+    const caller = await household(async (db) => {
+      await coupleWithRecords(db);
+      db.update(schema.netWorthAnnual)
+        .set({
+          effectiveTaxRate: "0.15",
+          portfolioByTaxLocation: {
+            retirement: { preTax: 200_000, taxFree: 60_000 },
+            portfolio: { afterTax: 40_000 },
+          },
+        })
+        .where(eq(schema.netWorthAnnual.yearEndDate, `${LAST_YEAR}-12-31`))
+        .run();
+    });
+    const { history } = await caller.historical.computeSummary();
+    const row = history.find((h) => h.year === LAST_YEAR)!;
+    const reading = await caller.projection.readings.getYearCompare();
+    const { rows, about } = reading.sections!.taxes;
+    expect(Object.fromEntries(rows.map((r) => [r.name, r.later]))).toEqual({
+      grossIncome: row.grossIncome,
+      agi: row.combinedAgi,
+      taxesPaid: row.taxesPaid,
+      effectiveRate: 0.15,
+      preTax: 200_000,
+      taxFree: 60_000,
+      afterTax: 40_000,
+    });
+    // The year before has no split and no taxes typed.
+    expect(rows.filter((r) => r.earlier === null).map((r) => r.name)).toEqual([
+      "taxesPaid",
+      "effectiveRate",
+      "preTax",
+      "taxFree",
+      "afterTax",
+    ]);
+    expect(about).toEqual([]);
+    const envelope = (await shapedBy(compare, reading)) as Envelope;
+    expect(valuesOf(envelope, "taxFree")).toEqual([
+      [String(LAST_YEAR), 60_000],
+    ]);
+  });
+
+  it("calls this year's income an estimate, and its AGI not entered", async () => {
+    const caller = await household(coupleWithRecords);
+    const { history } = await caller.historical.computeSummary();
+    const live = history.find((h) => h.isCurrent)!;
+    const { sections } = await caller.projection.readings.getYearCompare({
+      yearA: LAST_YEAR,
+      yearB: live.year,
+    });
+    const later = Object.fromEntries(
+      sections!.taxes.rows.map((r) => [r.name, r.later]),
+    );
+    expect(later).toMatchObject({ grossIncome: live.grossIncome, agi: null });
+    expect(sections!.taxes.about).toEqual([incomeEstimateSays(live.year)]);
   });
 
   it("says so when Performance has no records, with no figure made up", async () => {

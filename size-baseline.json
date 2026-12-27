@@ -15,7 +15,7 @@
     "src/app/(dashboard)/expenses/expenses-content.tsx": 666,
     "src/app/(dashboard)/historical/historical-content.tsx": 860,
     "src/app/(dashboard)/house/house-content.tsx": 254,
-    "src/app/(dashboard)/networth/networth-content.tsx": 297,
+    "src/app/(dashboard)/networth/networth-content.tsx": 292,
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": 609,
     "src/app/(dashboard)/performance/performance-content.tsx": 401,
     "src/app/(dashboard)/portfolio/portfolio-content.tsx": 155,
@@ -495,7 +495,7 @@
       "MilestonesContent": 217
     },
     "src/app/(dashboard)/networth/networth-content.tsx": {
-      "NetWorthContent": 255
+      "NetWorthContent": 249
     },
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": {
       "PaycheckContent": 568,

@@ -1,13 +1,16 @@
 /** What each figure of the chat's year comparison means, in the Compare Years page's words. */
 import {
+  taxTypeBalanceLabel,
   YEAR_COMPARE_INVESTMENT_ROWS as INVESTMENTS,
   YEAR_COMPARE_ROWS as ROWS,
+  YEAR_COMPARE_TAX_ROWS as TAXES,
 } from "@/lib/config/display-labels/year-compare-rows";
 import type { Meaning } from "@/server/tools/figures";
 
 const CHANGE_ROW =
   "The row names the figure and both years, the earlier one first.";
 const OWN_YEAR = "The row is the year.";
+const SPLIT = `A closed year's is the split recorded when it was closed, and this year's is the latest snapshot's. ${OWN_YEAR}`;
 
 export const YEAR_COMPARE_MEANINGS = {
   netWorth: {
@@ -95,6 +98,51 @@ export const YEAR_COMPARE_MEANINGS = {
     label: INVESTMENTS.yearReturn,
     means: `The year's rate of return for all accounts, as the Performance page shows it: the growth over the year's average invested money. ${OWN_YEAR}`,
     calculation: "HH-07",
+  },
+  grossIncome: {
+    label: TAXES.grossIncome,
+    means: `The year's gross income, as the Historical page has it. For a year that isn't closed it is Ledgr's estimate for the whole year. ${OWN_YEAR}`,
+    calculation: "HH-21",
+  },
+  agi: {
+    label: TAXES.agi,
+    means: `The household's adjusted gross income for the year, as entered on the Historical page. Absent: none was entered. ${OWN_YEAR}`,
+    calculation: "HH-21",
+  },
+  taxesPaid: {
+    label: TAXES.taxesPaid,
+    means: `Taxes paid for the year, as entered on the Historical page. Absent: none was entered. ${OWN_YEAR}`,
+    calculation: "HH-21",
+  },
+  effectiveRate: {
+    label: TAXES.effectiveRate,
+    means: `The year's effective tax rate, as entered on the Historical page. Ledgr doesn't work it out from the taxes paid. ${OWN_YEAR}`,
+    calculation: "HH-21",
+  },
+  preTax: {
+    label: taxTypeBalanceLabel("preTax"),
+    means: `What the Traditional (pre-tax) parts of all investment accounts held at the year's end. ${SPLIT}`,
+    calculation: "HH-21",
+  },
+  taxFree: {
+    label: taxTypeBalanceLabel("taxFree"),
+    means: `What the Roth parts of all investment accounts held at the year's end. ${SPLIT}`,
+    calculation: "HH-21",
+  },
+  hsa: {
+    label: taxTypeBalanceLabel("hsa"),
+    means: `What the HSAs held at the year's end. Absent when neither year has any. ${SPLIT}`,
+    calculation: "HH-21",
+  },
+  afterTax: {
+    label: taxTypeBalanceLabel("afterTax"),
+    means: `What the taxable accounts held at the year's end. ${SPLIT}`,
+    calculation: "HH-21",
+  },
+  otherTaxType: {
+    label: TAXES.otherTaxType,
+    means: `Money the year's record has under a tax type this version of Ledgr doesn't know. Absent when neither year has any. ${SPLIT}`,
+    calculation: "HH-21",
   },
   changePoints: {
     label: "Change between the two years, in points",

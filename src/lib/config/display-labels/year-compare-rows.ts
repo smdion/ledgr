@@ -1,10 +1,12 @@
 // Compare Years' row names and the lines under its tables. The server words them, so the page
 // and the chat say the same.
 import { notClosedLines } from "@/lib/config/close-year-words";
+import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import { formatDate } from "@/lib/utils/format";
 import { formatList } from "@/lib/utils/format-list";
 import { UNCOUNTED_ROW_HELP } from "./performance";
 import { RETURN_CAPITAL_NOTES } from "./performance-tips";
+import { taxTypeLabel } from "./tax-treatments";
 
 export const YEAR_COMPARE_ROWS = {
   netWorth: "Net worth",
@@ -52,6 +54,22 @@ export const YEAR_COMPARE_INVESTMENT_ROWS = {
   end: "End of year",
   yearReturn: "Return",
 } as const;
+
+export const taxTypeBalanceLabel = (taxType: PortfolioTaxType) =>
+  `${taxTypeLabel(taxType)} balance`;
+
+/** The Taxes card's other rows. */
+export const YEAR_COMPARE_TAX_ROWS = {
+  grossIncome: "Gross income",
+  agi: "AGI",
+  taxesPaid: "Taxes paid",
+  effectiveRate: "Effective tax rate",
+  otherTaxType: "Balance of an unknown tax type",
+} as const;
+
+/** A year that isn't closed has no typed gross income. */
+export const incomeEstimateSays = (year: number) =>
+  `Gross income for ${year} is Ledgr's estimate for the whole year. Closing the year records it.`;
 
 export const NO_INVESTMENT_YEARS =
   "Performance has no records for these two years.";

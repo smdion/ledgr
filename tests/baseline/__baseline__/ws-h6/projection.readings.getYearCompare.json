@@ -1,1 +1,1 @@
-{"pair":{"earlier":{"year":2025},"later":{"year":2026}},"recorded":[{"year":2026}],"sections":{"netWorth":{"rows":[{"later":1530000},null,null,null,null]}}}
+{"pair":{"earlier":{"year":2025},"later":{"year":2026}},"recorded":[{"year":2026}],"sections":{"netWorth":{"rows":[{"later":1530000},null,null,null,null]},"taxes":{"rows":[{"later":0},null,null,null,{"later":1200000},{"later":100000},{"later":200000}]}}}

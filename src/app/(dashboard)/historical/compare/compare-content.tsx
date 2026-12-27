@@ -92,6 +92,7 @@ export function CompareContent() {
       )}
       <SectionCard section={sections.netWorth} pair={pair} />
       <SectionCard section={sections.investments} pair={pair} />
+      <SectionCard section={sections.taxes} pair={pair} />
       <Disclaimer className="hidden print:block" />
     </div>
   );

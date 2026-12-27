@@ -88,6 +88,12 @@ function serve(recorded: CompareYear[]) {
             notes: [],
             about: [],
           },
+          taxes: {
+            title: "Taxes",
+            rows: [compareMoney("agi", "AGI", { earlier: null, later: 1_000 })],
+            notes: [],
+            about: [],
+          },
         },
         today: "2026-06-15",
       };

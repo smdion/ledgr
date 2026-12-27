@@ -46,6 +46,15 @@ const SPECS = {
   accountFees: recorded(M.accountFees),
   end: recorded(M.end),
   yearReturn: recorded(M.yearReturn),
+  grossIncome: recorded(M.grossIncome),
+  agi: recorded(M.agi),
+  taxesPaid: recorded(M.taxesPaid),
+  effectiveRate: recorded(M.effectiveRate),
+  preTax: recorded(M.preTax),
+  taxFree: recorded(M.taxFree),
+  hsa: recorded(M.hsa),
+  afterTax: recorded(M.afterTax),
+  otherTaxType: recorded(M.otherTaxType),
   change: recorded(M.change),
   changePoints: recorded(M.changePoints),
   changePercent: recorded(M.changePercent),
@@ -58,7 +67,10 @@ type RowName = Exclude<
 >;
 type Reading = {
   pair: ComparePair | null;
-  sections: Record<"netWorth" | "investments", CompareSection<RowName>> | null;
+  sections: Record<
+    "netWorth" | "investments" | "taxes",
+    CompareSection<RowName>
+  > | null;
 };
 
 /** One row's figures: each year's, and the change between them. */
@@ -139,7 +151,7 @@ export const yearCompare = defineReading({
   tool: {
     name: "compare_years",
     answers:
-      "Call this to compare two years the user names, or for the Compare Years page: each year's net worth, what moved it that year (saving, gains, debt, home value, the rest), the mortgage balance and scheduled interest, all investment accounts' start, money in, growth, fees, end and return, and the change from the earlier to the later. With no years given it compares the latest closed year with the closed one before it. The year in progress is marked so far.",
+      "Call this to compare two years the user names, or for the Compare Years page: each year's net worth, what moved it that year (saving, gains, debt, home value, the rest), the mortgage balance and scheduled interest, all investment accounts' start, money in, growth, fees, end and return, gross income, AGI, taxes paid, effective tax rate and the Roth, Traditional, HSA and after-tax balances, and the change from the earlier to the later. With no years given it compares the latest closed year with the closed one before it. The year in progress is marked so far.",
     notFor:
       "It doesn't give every year's net worth, or its parts: net_worth_history does. It doesn't give spending: spending_by_category does.",
     input: z.strictObject({
