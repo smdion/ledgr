@@ -237,7 +237,7 @@ function seniorDeduction(c: {
   const from: Year = c.year <= 2025 ? 2025 : c.year === 2026 ? 2026 : 2027;
   return computeObbbaSeniorDeduction({
     seniorCount: c.seniors,
-    magi: { kind: "known", value: c.magi },
+    magi: c.magi,
     perPerson: limit(from, "obbba_senior_deduction_per_person"),
     phaseoutStart: limit(from, jointTable(SENIOR_PHASEOUT_START_KEY, c.status)),
     phaseoutRate: limit(from, "obbba_senior_deduction_phaseout_rate"),
@@ -1508,7 +1508,7 @@ describe("answer key: qualifying surviving spouse", () => {
     const { standardDeduction } = returnDeductions({
       terms: returnDeductionTerms(limits2026, "QSS"),
       over65: 1,
-      magi: { kind: "known", value: 0 },
+      magi: 0,
       year: 2026,
     });
     cents(standardDeduction ?? Number.NaN, 33_850);

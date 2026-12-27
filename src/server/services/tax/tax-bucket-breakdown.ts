@@ -6,7 +6,10 @@ import { calendarYear } from "@/lib/utils/date";
 import { listPerformanceAccounts } from "@/server/data/account-names";
 import { listJobAccountLinks } from "@/server/data/contribution-accounts";
 import { listJobs } from "@/server/data/people";
-import { listAccountBasis } from "@/server/data/performance-rows";
+import {
+  listAccountBasis,
+  withPlanPurchases,
+} from "@/server/data/performance-rows";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { computeTaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 import { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
@@ -60,7 +63,9 @@ export async function loadTaxBuckets(db: DbOrTx, asOf: Date) {
   const [people, perfAccounts, snapshotData, rothBasisRows, contributionLinks] =
     await Promise.all([
       db.select().from(schema.people),
-      listPerformanceAccounts(db),
+      listPerformanceAccounts(db).then((accounts) =>
+        withPlanPurchases(db, accounts),
+      ),
       getLatestSnapshot(db),
       listAccountBasis(db),
       listJobAccountLinks(db),
@@ -71,12 +76,7 @@ export async function loadTaxBuckets(db: DbOrTx, asOf: Date) {
   const breakdown = computeTaxBucketBreakdown(
     snapshotData,
     people.map((p) => ({ id: p.id, name: p.name })),
-    perfAccounts.map((p) => ({
-      id: p.id,
-      isActive: p.isActive,
-      accountType: p.accountType,
-      costBasis: p.costBasis,
-    })),
+    perfAccounts,
   );
 
   const analysis = computeTaxBucketAnalysis({

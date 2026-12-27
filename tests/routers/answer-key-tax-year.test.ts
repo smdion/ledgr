@@ -21,8 +21,8 @@
  *   32,000/44,000; 85% leg past the second base).
  * - Limits: Notice 2025-67 (2026 402(g) 24,500), Notice 2026-66 (2027
  *   25,500).
- * - Year 0 has no prior-year MAGI, so its OBBBA senior deduction is $0
- *   (CALCULATIONS RET-16); year 1 adds 6,000 a 65+ person.
+ * - The OBBBA senior deduction (IRC 151(d)(5)(C)): 6,000 a 65+ person in
+ *   both years, each MAGI under 75,000 Single, 150,000 MFJ.
  */
 import "./setup-mocks";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -107,13 +107,12 @@ describe("answer key: each year on its own tax year", () => {
    * H7: Single, born 1956-01-15, retired at 70 in 2026, Traditional IRA
    * only, Social Security 1,666.67 a month, spending 4,166.67 a month.
    * 2026 (10 months): Social Security S = 16,666.70, need after tax
-   * 41,666.70 − 16,666.70 = 25,000.00. Deduction 16,100 + 2,050 = 18,150.
-   * Draw W: provisional W + 8,333.35 > 34,000, so taxable SS =
-   * 0.85(W + 8,333.35 − 34,000) + 4,500 = 0.85W − 17,316.6525; taxable
-   * income 1.85W − 35,466.6525, past 12,400, so tax = 1,240 +
-   * 0.12(1.85W − 47,866.6525) = 0.222W − 4,503.9983. W − tax = 25,000:
-   * W = 20,496.0017 / 0.778 = 26,344.48; tax 1,344.48; taxable SS
-   * 5,076.15.
+   * 41,666.70 − 16,666.70 = 25,000.00. Deduction 16,100 + 2,050 + 6,000
+   * = 24,150. Draw W: provisional W + 8,333.35 is between 25,000 and
+   * 34,000, so taxable SS = 0.5(W + 8,333.35 − 25,000) = 0.5W −
+   * 8,333.325; taxable income 1.5W − 32,483.325, under 12,400, so tax =
+   * 0.15W − 3,248.3325. W − tax = 25,000: W = 21,751.6675 / 0.85 =
+   * 25,590.20; tax 590.20; taxable SS 4,461.77.
    */
   describe("tyr/H7-2026 [TAX-23]", () => {
     const row = projectionOf(householdNamed(LEDGER_HOUSEHOLDS, "el-h7"));
@@ -121,16 +120,15 @@ describe("answer key: each year on its own tax year", () => {
       cents(
         await taxFigures(row, 2026),
         {
-          standardDeduction: 18_150,
-          totalTraditionalWithdrawal: 26_344.48,
-          taxCost: 1_344.48,
-          taxableSS: 5_076.15,
+          standardDeduction: 24_150,
+          totalTraditionalWithdrawal: 25_590.2,
+          taxCost: 590.2,
+          taxableSS: 4_461.77,
         },
         HAND_WORKED,
       );
     });
-    // The 2027 row already reads 2027: 16,600 + 2,100 + the 6,000 senior
-    // deduction (2026's MAGI is known by then and under 75,000).
+    // The 2027 row reads 2027: 16,600 + 2,100 + the 6,000 senior deduction.
     it("tyr/H7-2027 [TAX-23] the 2027 row reads 2027's deduction", async () => {
       cents((await taxFigures(row, 2027)).standardDeduction, 24_700);
     });
@@ -140,12 +138,12 @@ describe("answer key: each year on its own tax year", () => {
    * H3: MFJ, born 1954 and 1960 (72 and 66 in 2026, both 65+), Social
    * Security 2,833.33 and 1,833.33 a month, spending 9,166.67 a month.
    * 2026 (10 months): S = 46,666.60, need after tax 91,666.70 − 46,666.60
-   * = 45,000.10. Deduction 32,200 + 2 × 1,650 = 35,500. Taxable SS =
-   * 0.85(W + 23,333.30 − 44,000) + 6,000 = 0.85W − 11,566.695; taxable
-   * income 1.85W − 47,066.695, past 24,800, so tax = 2,480 +
-   * 0.12(1.85W − 71,866.695) = 0.222W − 6,144.0034. W − tax = 45,000.10:
-   * W = 38,856.0966 / 0.778 = 49,943.57; tax 4,943.47; taxable SS
-   * 30,885.34.
+   * = 45,000.10. Deduction 32,200 + 2 × 1,650 + 2 × 6,000 = 47,500.
+   * Taxable SS = 0.85(W + 23,333.30 − 44,000) + 6,000 = 0.85W −
+   * 11,566.695; taxable income 1.85W − 59,066.695, past 24,800, so tax =
+   * 2,480 + 0.12(1.85W − 83,866.695) = 0.222W − 7,584.0034. W − tax =
+   * 45,000.10: W = 37,416.0966 / 0.778 = 48,092.67; tax 3,092.57; taxable
+   * SS 29,312.07.
    */
   describe("tyr/H3-2026 [TAX-23]", () => {
     const row = projectionOf(householdNamed(LEDGER_HOUSEHOLDS, "el-h3"));
@@ -153,10 +151,10 @@ describe("answer key: each year on its own tax year", () => {
       cents(
         await taxFigures(row, 2026),
         {
-          standardDeduction: 35_500,
-          totalTraditionalWithdrawal: 49_943.57,
-          taxCost: 4_943.47,
-          taxableSS: 30_885.34,
+          standardDeduction: 47_500,
+          totalTraditionalWithdrawal: 48_092.67,
+          taxCost: 3_092.57,
+          taxableSS: 29_312.07,
         },
         HAND_WORKED,
       );

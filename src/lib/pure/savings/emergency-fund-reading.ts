@@ -17,6 +17,7 @@ import type { TaxBuckets } from "@/lib/pure/accounts/account-balances.types";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { checkupMonthsOf } from "./efund";
 import type { EFundResult } from "./efund.types";
+import type { GoalStanding } from "./goal-projections";
 import type { SavingsResult } from "./savings.types";
 
 export type EmergencyFundReadingInput = {
@@ -24,6 +25,8 @@ export type EmergencyFundReadingInput = {
   /** The Budget column the fund's essentials come from; null with no Budget profile. */
   efundColumn: string | null;
   savings: SavingsResult;
+  /** Each goal in `savings`, judged on its projection. */
+  goalStandings: readonly GoalStanding[];
   emergencyGoalId: number | null;
   cash: {
     amount: number;
@@ -76,6 +79,9 @@ export function emergencyFundReadingOf(input: EmergencyFundReadingInput) {
       : essentials === 0
         ? "noEssentials"
         : "notSetUp";
+  const standingById = new Map(
+    input.goalStandings.map(({ goalId, ...standing }) => [goalId, standing]),
+  );
   const access = buildBuckets(input.retirementAccounts);
   const retirement = parentMoney(input.byParent, isRetirementParent);
   return {
@@ -110,7 +116,7 @@ export function emergencyFundReadingOf(input: EmergencyFundReadingInput) {
         current: g.current,
         target: g.target,
         monthlyAllocation: g.monthlyAllocation,
-        monthsToTarget: g.monthsToTarget,
+        ...standingById.get(g.goalId)!,
       })),
     },
     cash: input.cash,

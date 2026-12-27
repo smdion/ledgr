@@ -47,14 +47,13 @@
  *   joins the need (`:561-586`, its own copy of the count at `:582`); in
  *   the first two it only lowers what's spent (`spending` less
  *   `irmaaPaid`).
- * - The senior deduction (IRC 151(d)(5)(C)) uses last year's MAGI, pooled,
- *   and is 0 in the first retired year (`decumulation-year.ts:469-482`;
- *   v0.11 Tax "Senior deduction must use same-year MAGI in every year").
- *   Every year whose W a case asserts is chosen so the law's amount and
- *   the engine's are both 0: this year's MAGI ≥ 250,000 joint (6% of the
- *   excess over 150,000 takes each 6,000) and last year's ≥ 350,000 (the
- *   pooled 12,000), or the first retired year. Other years' W is only
- *   placed in its IRMAA tier, which holds either way.
+ * - The senior deduction (IRC 151(d)(5)(C)) reads the plan's first tax
+ *   year's own MAGI, and each later year the year before's (v0.11 Tax
+ *   "Senior deduction must use same-year MAGI in every year"). The joint
+ *   cases assert W only in years where it is 0 on either MAGI: at 250,000
+ *   and up, 6% of the excess over 150,000 takes each 6,000. Other years'
+ *   W is only placed in its IRMAA tier, which holds either way. The
+ *   Single ret/I29:engine works its first year's amount.
  * - RMDs per owner from each person's own birth year (`context.ts:141-152`,
  *   `getRmdStartAge`), from the year of the start age, prior year-end
  *   balance ÷ the Uniform Lifetime divisor.
@@ -245,8 +244,8 @@ describe("answer key through the engine: IRMAA per person on Medicare", () => {
     // ret/I10: > 218,000 joint is the first tier, 1,148.40 per enrolled
     // person (20 CFR 418.1101(a); IM-5). Invented: born 1959 and 1960 (67
     // and 66), spending 220,924 every year. 2026: deductions 32,200 + 2 ×
-    // 1,650 = 35,500 (no senior amount: the engine's first year, and the
-    // law's too at this MAGI); tax = 0.24 × (W − 35,500) − 14,804 (24%
+    // 1,650 = 35,500 (no senior amount at this MAGI, over
+    // 250,000); tax = 0.24 × (W − 35,500) − 14,804 (24%
     // band, 35,932 at 211,400), so W − tax = 0.76W + 23,324 = 220,924: W
     // = 260,000, tax 39,076. MAGI 260,000: 218,000 < 260,000 ≤ 274,000.
     // 2028 reads 2026's 260,000 (the 2027 and 2028 draws move with the
@@ -282,10 +281,9 @@ describe("answer key through the engine: IRMAA per person on Medicare", () => {
     // 2026 (first year): W 260,000 as ret/I10:engine, MAGI tier 1, 2 ×
     // 1,148.40 = 2,296.80 charged; not in the need, so spent 220,924 −
     // 2,296.80 = 218,627.20.
-    // 2027: W ≈ 362,342 (the engine's senior amount from 2026, 12,000 − 6%
-    // × 110,000 = 5,400; 364,047 with none): ≥ 350,000 either way, so
-    // 2028 has no senior amount in the engine or the law (2028's own MAGI
-    // is ≥ 250,000).
+    // 2027: need 300,000, W ≈ 364,047 (no senior amount: 2026's MAGI is
+    // over 250,000). That is over 250,000 too, as is 2028's own MAGI, so
+    // 2028 has no senior amount in the engine or the law.
     // 2028 (third year): need = 220,924 + 2026's surcharge 2,296.80 =
     // 223,220.80 (decision E1: charged on top; `:561-586`). 0.76W + 23,324
     // = 223,220.80: W = 263,022.11, tax 0.24 × 227,522.11 − 14,804 =
@@ -451,18 +449,17 @@ describe("answer key through the engine: the two-year lookback", () => {
     );
   });
 
-  it("ret/I29:engine [RET-16] a 2026 conversion on a Single base of 60,000 sets the 2028 premium: 1,148.40", () => {
+  it("ret/I29:engine [RET-16] a 2026 conversion on a Single base of 59,605 sets the 2028 premium: 1,148.40", () => {
     // ret/I29 (base 60,000 + a 100,000 conversion, two years on) through
     // the engine, which sizes a conversion to a bracket, not a figure.
     // Invented: born 1960 (66), Single, spending 55,226, brokerage 500,000
     // (basis 500,000) to pay the conversion's tax, a conversion to the top
-    // of the 22% bracket in 2026 only. 2026: deductions 16,100 + 2,050 =
-    // 18,150 (no senior amount in the engine's first year); W = 60,000:
-    // tax 10% × 12,400 + 12% × 29,450 = 4,774, 60,000 − 4,774 = 55,226.
-    // The conversion fills to 105,700 + 18,150 = 123,850, so 63,850; MAGI
-    // 123,850: 109,000 < 123,850 ≤ 137,000 (and with the law's 3,069
-    // senior amount the 22% top is 126,919, the same tier). 2027: W ≈
-    // 59,582, no conversion, MAGI ≤ 109,000. 2028 reads 2026: 1,148.40;
+    // of the 22% bracket in 2026 only. 2026's MAGI M fills the 22% bracket:
+    // M = 105,700 + 18,150 + S, S = 6,000 − 6% × (M − 75,000) (IRC
+    // 151(d)(5)(C)), so M = 134,350 / 1.06 = 126,745.28, S = 2,895.28.
+    // W: tax 1,240 + 12% × (W − 18,150 − 2,895.28 − 12,400), W − tax =
+    // 55,226 → W = 52,452.57 / 0.88 = 59,605.19. 109,000 < M ≤ 137,000.
+    // 2027: no conversion, MAGI ≤ 109,000. 2028 reads 2026: 1,148.40;
     // 2029 reads 2027: 0. RT33: 2028 reads 2027, 0.
     const at = retiredYears(
       convertIn2026(
@@ -483,7 +480,7 @@ describe("answer key through the engine: the two-year lookback", () => {
         magi2026: at(2026).totalWithdrawal + at(2026).rothConversionAmount,
         converted2027: at(2027).rothConversionAmount,
       },
-      { w2026: 60_000, magi2026: 123_850, converted2027: 0 },
+      { w2026: 59_605.19, magi2026: 126_745.28, converted2027: 0 },
       GROSS_UP,
     );
     expect(at(2027).totalWithdrawal).toBeLessThan(109_000);

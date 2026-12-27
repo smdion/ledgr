@@ -42,7 +42,7 @@ import type {
   EngineDecumulationYear,
   ProjectionInput,
 } from "@/lib/pure/engine/types";
-import { cents, runOneYear, xfail } from "../../fixtures/answer-key";
+import { cents, runOneYear } from "../../fixtures/answer-key";
 import {
   ledgerInput,
   type LedgerAccount,
@@ -53,8 +53,6 @@ import { noteTexts } from "../../helpers/note-texts";
 
 /** Gross-up convergence, carried into the tax (see the header). */
 const GROSS_UP = 1;
-
-const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
 
 interface Person {
   id: "A" | "B";
@@ -221,20 +219,11 @@ describe("answer key: RMDs and taxable Social Security (hand worksheet H6)", () 
     );
   });
 
-  describe("engine/HW-H6-26tax", () => {
+  it("engine/HW-H6-26tax [TAX-22] the first year's senior deduction, in full: tax 1,343.29", () => {
     // AGI 36,585.37 + 24,347.56 = 60,932.93; deductions 32,200 + 2 × 1,650
     // + 2 × 6,000 senior (MAGI under 150,000) = 47,500; TI 13,432.93; tax
-    // 10% = 1,343.29. Today (K1) no senior amount in the first retired
-    // year: TI 25,432.93, tax 2,480 + 12% × 632.93 = 2,555.95 (engine
-    // 2,555.96 on the unrounded RMD; ±$1).
-    xfail({
-      id: "engine/HW-H6-26tax [TAX-22]",
-      todo: `${SAME_YEAR_MAGI} (K1: the year-1 senior deduction)`,
-      run: () => retired(h6, 2026).taxCost,
-      expected: 1_343.29,
-      today: 2_555.96,
-      tolerance: GROSS_UP,
-    });
+    // 10% = 1,343.29 (±$1).
+    cents(retired(h6, 2026).taxCost, 1_343.29, GROSS_UP);
   });
 
   it("engine/HW-H6-27 [RET-03] the second year: both RMDs, taxable SS and tax", () => {
@@ -265,40 +254,51 @@ describe("answer key: RMDs and taxable Social Security (hand worksheet H6)", () 
     );
   });
 
-  describe("engine/HW-H6s", () => {
+  it("engine/HW-H6s [TAX-22] a widow's first year: the RMD covers the need, tax 180.16", () => {
     // Single widow, born 1951 (75), Traditional IRA 500,000, SS 30,000,
     // spending 50,000 (need 20,000). RMD 500,000 / 24.6 = 20,325.20, the
     // whole draw: provisional 20,325.20 + 15,000 = 35,325.20; taxable SS
     // 0.85 × 1,325.20 + 4,500 = 5,626.42; AGI 25,951.62; deductions 16,100
     // + 2,050 + 6,000 senior = 24,150; TI 1,801.62; tax 180.16. The RMD
-    // after tax (20,145.04) covers the need, so W stays the RMD. Today
-    // (K1, no senior amount in year 1) the need grosses up past the RMD:
-    // taxable SS 0.85W − 11,650, TI 1.85W − 29,800, tax 0.185W − 2,980;
-    // 0.815W = 17,020 → W 20,883.44, tax 883.44.
-    xfail({
-      id: "engine/HW-H6s [TAX-22]",
-      todo: `${SAME_YEAR_MAGI} (K1: the year-1 senior deduction)`,
-      run: () => {
-        const r = retired(
-          household({
-            status: "Single",
-            people: [{ id: "A", birthYear: 1951, ss: 30_000 }],
-            accounts: [ira("A", 500_000)],
-            spending: 50_000,
-            endYear: 2028,
-          }),
-          2026,
-        );
-        return {
-          rmd: r.rmdAmount,
-          withdrawal: r.totalWithdrawal,
-          tax: r.taxCost,
-        };
-      },
-      expected: { rmd: 20_325.2, withdrawal: 20_325.2, tax: 180.16 },
-      today: { rmd: 20_325.2, withdrawal: 20_883.44, tax: 883.44 },
-      tolerance: GROSS_UP,
-    });
+    // after tax (20,145.04) covers the need, so W stays the RMD.
+    const r = retired(
+      household({
+        status: "Single",
+        people: [{ id: "A", birthYear: 1951, ss: 30_000 }],
+        accounts: [ira("A", 500_000)],
+        spending: 50_000,
+        endYear: 2028,
+      }),
+      2026,
+    );
+    cents(
+      { rmd: r.rmdAmount, withdrawal: r.totalWithdrawal, tax: r.taxCost },
+      { rmd: 20_325.2, withdrawal: 20_325.2, tax: 180.16 },
+      GROSS_UP,
+    );
+  });
+
+  it("engine/SR-first-70 [TAX-22] at 70 the first year's senior deduction beside Social Security: tax 5,356.82", () => {
+    // Single, born 1956 (70, no RMD), SS 30,000, spending 70,000 (need
+    // 40,000). The IRA draw W puts 85% of the benefits in income, 25,500;
+    // MAGI W + 25,500 is under 75,000 (IRC 151(d)(5)(C)), so the whole
+    // 6,000: deductions 24,150, TI W + 1,350, tax 1,240 + 12% × (W −
+    // 11,050) = 0.12W − 86. W = 39,914 / 0.88 = 45,356.82, tax 5,356.82.
+    const r = retired(
+      household({
+        status: "Single",
+        people: [{ id: "A", birthYear: 1956, ss: 30_000 }],
+        accounts: [ira("A", 1_000_000)],
+        spending: 70_000,
+        endYear: 2028,
+      }),
+      2026,
+    );
+    cents(
+      { withdrawal: r.totalWithdrawal, tax: r.taxCost },
+      { withdrawal: 45_356.82, tax: 5_356.82 },
+      GROSS_UP,
+    );
   });
 
   it.todo(

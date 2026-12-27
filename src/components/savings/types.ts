@@ -1,6 +1,8 @@
 import type { TargetMode } from "@/lib/config/enum-values";
 import type { EFundResult } from "@/lib/pure/savings/efund.types";
 
+export type { GoalProjection } from "@/lib/pure/savings/goal-projections";
+
 /** Canonical savings-goal row shape — was independently redeclared (as
  *  narrower subsets) across ~4 files.
  *  Import this instead of re-declaring a local `RawGoal`. */
@@ -51,31 +53,6 @@ export interface NewFundForm {
   parentGoalId?: number | null;
 }
 
-interface MonthEvent {
-  id: string;
-  /** Source row + specific occurrence — needed to target a settle action. */
-  plannedTxId: number;
-  occurrenceMonth: string;
-  amount: number;
-  description: string;
-}
-
-export interface GoalProjection {
-  name: string;
-  goalId: number;
-  current: number;
-  target: number;
-  targetMode: TargetMode;
-  targetDate: string | null;
-  /** What the emergency fund still needs after repay; null for any other goal, or $0 essentials. */
-  efundNeeded: number | null;
-  monthlyAllocation: number;
-  monthlyAllocations: number[];
-  balances: number[];
-  monthEvents: (MonthEvent[] | null)[];
-  hasOverride: boolean[];
-}
-
 /** A goal's row in the Savings summary, as a fund card reads it. */
 export interface SavingsGoalSummary {
   goalId: number;
@@ -84,7 +61,6 @@ export interface SavingsGoalSummary {
   current: number;
   target: number;
   progress: number;
-  monthsToTarget: number | null;
 }
 
 /** The emergency fund figures a fund card reads (calculateEFund's result). */

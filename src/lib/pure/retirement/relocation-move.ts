@@ -10,6 +10,12 @@ import type {
 } from "@/lib/pure/engine/types";
 import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import {
+  steadyStateMonthly,
+  type precomputePurchases,
+} from "@/lib/pure/retirement/relocation";
+import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases";
+import { purchaseImpactByYear } from "@/lib/pure/retirement/relocation-purchase-cash";
 import { pricesAt, type PlanPrices } from "@/lib/pure/simulation/dollars";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 
@@ -162,8 +168,8 @@ export function relocationMoveFigures(input: {
 }
 
 /** The FI projection's tables and the move's figures, from its runs: the current run's and the
- *  move-now run's working years, and the run of a move in a year (`moveRun`). The reasons name
- *  each purchase the planned or the earliest move leaves out (`skippedBy`). */
+ *  move-now run's working years, and the run of a move in a year (`moveRun`). The FI target counts
+ *  the purchases the move makes; the reasons name each one a move leaves out (`skippedBy`). */
 export function relocationMove(input: {
   plannedYear: number | null;
   earliestYear: number | null;
@@ -175,14 +181,26 @@ export function relocationMove(input: {
     relocation: readonly AccumulationRow[];
   };
   adjustmentYears: ReadonlySet<number>;
-  purchaseImpactByYear: ReadonlyMap<number, number>;
   skippedBy: (...moveYears: (number | null)[]) => RelocationReason[];
-  fiTargets: { current: number | null; relocation: number | null };
+  purchases: ReturnType<typeof precomputePurchases>;
+  /** Both arms' FI targets, with the relocation's purchases costing this much a month. */
+  fiTargetsFor: (purchaseMonthlyCost: number) => {
+    current: number | null;
+    relocation: number | null;
+  };
   prices: PlanPrices;
 }) {
-  const { plannedYear, earliestYear, adjustmentYears } = input;
-  const impact = input.purchaseImpactByYear;
+  const { plannedYear, earliestYear, adjustmentYears, purchases } = input;
+  const impact = purchaseImpactByYear(purchases);
   const move = shownMove(plannedYear, earliestYear);
+  // No move works: the table shows a move now, which makes every purchase.
+  const purchaseMonthlyCost = steadyStateMonthly(
+    purchases,
+    move === null
+      ? purchases
+      : purchasesOfMove(purchases, move.year, input.yearZero),
+  );
+  const fiTargets = input.fiTargetsFor(purchaseMonthlyCost);
   const projectionRows = comparisonRows(
     input.accumulation.current,
     input.accumulation.relocation,
@@ -203,7 +221,7 @@ export function relocationMove(input: {
     run: { yearZero: input.yearZero, retirementYear: input.run.retirementYear },
     rows: projectionRows,
     blendedRows: blended?.rows ?? null,
-    fiTargets: input.fiTargets,
+    fiTargets,
     prices: input.prices,
   });
   const skipped = input.skippedBy(plannedYear, earliestYear);
@@ -211,6 +229,9 @@ export function relocationMove(input: {
     projectionRows,
     blended,
     move,
+    purchaseMonthlyCost,
+    currentFiTarget: fiTargets.current,
+    relocationFiTarget: fiTargets.relocation,
     ...figures,
     reasons: [...skipped, ...figures.reasons],
   };

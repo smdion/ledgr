@@ -3,9 +3,11 @@ import type { PaycheckInput } from "./paycheck.types";
 import {
   checksPaidYtd,
   countPeriodsElapsed,
+  monthsElapsedYtd,
   periodsBeforeStart,
   periodsElapsedYtd,
 } from "./pay-periods-in-year";
+import { addDays, payCalendarDayOf } from "@/lib/utils/date";
 import { safeDivide } from "@/lib/utils/math";
 import { yearPaydays } from "./year-paydays";
 import { getPeriodsPerYear } from "../../config/pay-periods";
@@ -145,4 +147,32 @@ export function rowYearLeft(
     lastMonth: 12,
     periods: periodsPerYear,
   };
+}
+
+/** A row's year from the first day it is paid: what rowYearLeft (with its `everyCheck`) and the
+ *  months say the day before `startsOn`, or all of `asOfDate`'s year when that isn't inside it.
+ *  `eve`: that day before. */
+export function rowYearFromStart(
+  job: Parameters<typeof rowYearLeft>[0],
+  asOfDate: PaycheckInput["asOfDate"],
+  periodsPerYear: number,
+  startsOn: string | null,
+  everyCheck?: number,
+): ReturnType<typeof rowYearLeft> & {
+  monthsElapsed: number;
+  eve: PaycheckInput["asOfDate"] | null;
+} {
+  if (startsOn !== null && startsOn > `${asOfDate.getFullYear()}-01-01`) {
+    const eve = payCalendarDayOf(addDays(startsOn, -1));
+    return {
+      ...rowYearLeft(job, eve, periodsPerYear, everyCheck),
+      monthsElapsed: monthsElapsedYtd(eve),
+      eve,
+    };
+  }
+  const year = rowYearLeft(job, asOfDate, periodsPerYear, everyCheck);
+  const checksLeft = job?.payPeriod
+    ? jobCheckShare(job, job.payPeriod, asOfDate, { everyCheck }).share
+    : 1;
+  return { ...year, checksLeft, monthsElapsed: 0, eve: null };
 }

@@ -22,6 +22,7 @@ import {
   PROFILE_TABLE,
   assertNoPlanUses,
 } from "@/server/services/profiles/plans";
+import { assertNoYearUses } from "@/server/services/profiles/salary-changes";
 import { upsertSetting } from "@/server/data/settings";
 import { lockPickedProfile, lockProfileChoices } from "@/server/data/lock-row";
 import {
@@ -253,7 +254,8 @@ function uncopiable(
 // ── delete ──
 
 /** Refused, in this order: the last profile, the active one, one that
- *  doesn't exist, one a Plan uses (Plan columns are ON DELETE set null). */
+ *  doesn't exist, one a Plan uses, one a Changes by year row uses (both
+ *  hold it in columns that are ON DELETE set null). */
 export function deleteProfile(
   db: Db,
   kind: LifecycleKind,
@@ -281,6 +283,7 @@ export function deleteProfile(
       throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
 
     await assertNoPlanUses(tx, kind, id);
+    if (kind !== "retirement") await assertNoYearUses(tx, kind, id);
 
     await DELETE_ROWS[kind](tx, id);
     return { ok: true };

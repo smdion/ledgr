@@ -14,6 +14,7 @@ import {
   findActiveJob,
   otherCurrentJobs,
   filterActiveJobs,
+  nextJob,
   projectionJobs,
   workedInYear,
   workingYears,
@@ -410,6 +411,20 @@ describe("projectionJobs", () => {
       "a-current",
       "b-next",
     ]);
+  });
+
+  it("the next one: the lower id on a shared first day, never a speculative one or one that starts today", () => {
+    const first = job(1, "2027-03-01", null, "first");
+    const second = job(1, "2027-03-01", null, "second");
+    const whatIf = {
+      ...job(1, "2027-01-01", null, "what-if"),
+      isSpeculative: true,
+    };
+    const jobs = [whatIf, second, first];
+    expect(nextJob(jobs, 1, TODAY)?.name).toBe("first");
+    const today = job(1, "2026-10-28", null, "today");
+    expect(nextJob([today, ...jobs], 1, TODAY)?.name).toBe("first");
+    expect(projectionJobs([today, ...jobs], TODAY)).toEqual([today]);
   });
 });
 

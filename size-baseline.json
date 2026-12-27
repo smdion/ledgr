@@ -39,7 +39,7 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 127,
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 183,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 54,
-    "src/app/(dashboard)/tools/tools-content.tsx": 489,
+    "src/app/(dashboard)/tools/tools-content.tsx": 484,
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 498,
     "src/app/(dashboard)/versions/versions-content.tsx": 284,
     "src/components/budget/budget-summary-table.tsx": 71,
@@ -210,7 +210,7 @@
     "src/components/savings/fund-card-sub-goals.tsx": 217,
     "src/components/savings/fund-card-summary.tsx": 135,
     "src/components/savings/fund-card.tsx": 395,
-    "src/components/savings/fund-management-section.tsx": 616,
+    "src/components/savings/fund-management-section.tsx": 615,
     "src/components/savings/fund-transaction-list.tsx": 440,
     "src/components/savings/savings-trajectory-table.tsx": 545,
     "src/components/savings/transactions/all-transactions-tab.tsx": 653,
@@ -226,7 +226,7 @@
     "src/components/settings/integrations/portfolio-section.tsx": 292,
     "src/components/settings/simplefin-account-groups.ts": 14,
     "src/components/tools/relocation/large-purchase-fields.tsx": 214,
-    "src/components/tools/relocation/projection-table.tsx": 378,
+    "src/components/tools/relocation/projection-table.tsx": 371,
     "src/lib/budget-api/actual-client.ts": 532,
     "src/lib/budget-api/actual-mappers.ts": 162,
     "src/lib/budget-api/ynab-client.ts": 292,
@@ -253,7 +253,7 @@
     "src/lib/pure/advice/milestones/financial-order-of-operations.ts": 380,
     "src/lib/pure/advice/milestones/habits.ts": 382,
     "src/lib/pure/advice/milestones/housing.ts": 135,
-    "src/lib/pure/advice/milestones/input.ts": 637,
+    "src/lib/pure/advice/milestones/input.ts": 632,
     "src/lib/pure/advice/milestones/investing.ts": 212,
     "src/lib/pure/advice/milestones/journey.ts": 149,
     "src/lib/pure/advice/milestones/milestones.ts": 145,
@@ -293,30 +293,30 @@
     "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 134,
     "src/lib/pure/engine/projection-year-handlers/contribution-credits.ts": 140,
     "src/lib/pure/engine/projection-year-handlers/contribution-slots.ts": 222,
-    "src/lib/pure/engine/projection-year-handlers/contribution-target.ts": 172,
+    "src/lib/pure/engine/projection-year-handlers/contribution-target.ts": 171,
     "src/lib/pure/engine/projection-year-handlers/decumulation-income.ts": 61,
     "src/lib/pure/engine/projection-year-handlers/decumulation-row.ts": 159,
     "src/lib/pure/engine/projection-year-handlers/decumulation-year.ts": 144,
     "src/lib/pure/engine/projection-year-handlers/funding-shortfall.ts": 55,
-    "src/lib/pure/engine/projection-year-handlers/goal-draws.ts": 87,
+    "src/lib/pure/engine/projection-year-handlers/goal-draws.ts": 82,
     "src/lib/pure/engine/projection-year-handlers/portfolio-contributions.ts": 58,
     "src/lib/pure/engine/projection-year-handlers/rate-ceiling.ts": 60,
     "src/lib/pure/engine/projection-year-handlers/rmd-step.ts": 96,
     "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 215,
     "src/lib/pure/engine/projection-year-handlers/year-cliffs.ts": 40,
-    "src/lib/pure/engine/projection-year-handlers/year-deduction.ts": 47,
+    "src/lib/pure/engine/projection-year-handlers/year-deduction.ts": 30,
     "src/lib/pure/engine/projection-year-handlers/year-draws.ts": 125,
     "src/lib/pure/engine/projection-year-handlers/year-end-accounts.ts": 58,
     "src/lib/pure/engine/projection-year-handlers/year-end.ts": 42,
     "src/lib/pure/engine/projection-year-handlers/year-need.ts": 50,
-    "src/lib/pure/engine/projection-year-handlers/year-tax-tables.ts": 83,
+    "src/lib/pure/engine/projection-year-handlers/year-tax-tables.ts": 81,
     "src/lib/pure/engine/rmd-enforcement.ts": 426,
     "src/lib/pure/engine/roth-conversion.ts": 213,
     "src/lib/pure/engine/tax-estimation.ts": 354,
     "src/lib/pure/engine/types/accumulation.ts": 117,
     "src/lib/pure/engine/types/contribution-spec.ts": 93,
     "src/lib/pure/engine/types/decumulation.ts": 224,
-    "src/lib/pure/engine/types/projection-result.ts": 559,
+    "src/lib/pure/engine/types/projection-result.ts": 556,
     "src/lib/pure/engine/types/routing.ts": 81,
     "src/lib/pure/engine/withdrawal-cost-ranking.ts": 309,
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 443,
@@ -421,12 +421,12 @@
     "src/server/services/net-worth/year-end-history.ts": 438,
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 216,
-    "src/server/services/paycheck/summary.ts": 304,
+    "src/server/services/paycheck/summary.ts": 298,
     "src/server/services/performance/finalize-year.ts": 286,
     "src/server/services/performance/summary.ts": 146,
     "src/server/services/profiles/first-retirement-profile.ts": 74,
     "src/server/services/profiles/retirement-year.ts": 48,
-    "src/server/services/profiles/salary-profile.ts": 148,
+    "src/server/services/profiles/salary-profile.ts": 146,
     "src/server/services/projection/coast-fire.ts": 198,
     "src/server/services/projection/engine-payload/age-steps.ts": 88,
     "src/server/services/projection/engine-payload/build-engine-payload.ts": 625,
@@ -434,7 +434,7 @@
     "src/server/services/projection/engine-payload/profile-switches.ts": 295,
     "src/server/services/projection/projection-cache.ts": 183,
     "src/server/services/projection/relocation-analysis.ts": 295,
-    "src/server/services/projection/relocation-projection.ts": 314,
+    "src/server/services/projection/relocation-projection.ts": 310,
     "src/server/services/projection/strategy-analysis.ts": 507,
     "src/server/services/savings/summary.ts": 327,
     "src/server/services/simulation/mc-inputs.ts": 20,
@@ -514,7 +514,7 @@
       "SavingsContent": 491
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
-      "ToolsContent": 443
+      "ToolsContent": 438
     },
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": {
       "UtilityCard": 329,
@@ -873,13 +873,10 @@
       "RelocationBudgetSelectors": 291
     },
     "src/components/tools/relocation/large-purchases.tsx": {
-      "RelocationLargePurchases": 193
-    },
-    "src/components/tools/relocation/metrics-and-banner.tsx": {
-      "RelocationMetricsAndBanner": 156
+      "RelocationLargePurchases": 180
     },
     "src/components/tools/relocation/projection-table.tsx": {
-      "ComparisonTable": 201
+      "ComparisonTable": 162
     },
     "src/components/tools/relocation/year-adjustments.tsx": {
       "RelocationYearAdjustments": 228
@@ -982,8 +979,8 @@
       "computeJobNetPayPerCheck": 153
     },
     "src/server/services/paycheck/summary.ts": {
-      "computePaycheckSummary": 275,
-      "computePaycheckSummary.results.map()": 199
+      "computePaycheckSummary": 266,
+      "computePaycheckSummary.results.map()": 190
     },
     "src/server/services/performance/finalize-year.ts": {
       "finalizePerformanceYear": 230,
@@ -1002,7 +999,7 @@
       "computeRelocationAnalysis": 243
     },
     "src/server/services/projection/relocation-projection.ts": {
-      "computeRelocationFiProjection": 276
+      "computeRelocationFiProjection": 275
     },
     "src/server/services/projection/strategy-analysis.ts": {
       "analyzeStrategy": 305

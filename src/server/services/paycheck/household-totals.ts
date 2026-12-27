@@ -22,7 +22,7 @@ export function householdTotals(
   allBrackets: (typeof schema.taxBrackets.$inferSelect)[],
   limitsMap: Map<string, number>,
   limitsRecord: Record<string, number>,
-  pricedYear: number,
+  years: { pricedYear: number; asOfYear: number },
   priced: Set<typeof schema.taxBrackets.$inferSelect>,
 ) {
   // Household income and this year's return (household-return.ts): federal
@@ -44,7 +44,7 @@ export function householdTotals(
           allBrackets,
           limitsMap,
           limitsRecord,
-          pricedYear,
+          years,
           priced,
         )
       : null;
@@ -52,7 +52,7 @@ export function householdTotals(
   const rothIra = rothIraSummary({
     // No one with a job → no Roth IRA view, as before.
     filingStatus: earners.length > 0 ? householdFilingStatus : null,
-    pricedYear,
+    pricedYear: years.pricedYear,
     limits: limitsRecord,
     people: results.map((r) => ({
       personId: r.person.id,

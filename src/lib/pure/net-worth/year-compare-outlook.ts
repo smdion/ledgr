@@ -70,7 +70,8 @@ export function fiRows(
   };
 }
 
-/** Judged on a contributions figure that can count the employer's money twice. */
+/** Its recorded year can be late: a record from an older version counts the employer's money twice,
+ *  and a recorded year never changes (mergeFirstReached). */
 const LEFT_OUT: BuiltInMilestoneId = "investmentsSaveHarder";
 /** Its past years can be judged on today's FI target, so only the day it was seen counts. */
 const BY_DAY_ONLY: BuiltInMilestoneId = "fi";

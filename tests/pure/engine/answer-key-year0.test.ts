@@ -161,15 +161,14 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
     );
   });
 
-  // Need 180,000 at a flat 10%. Year 0 needs 45,000 and has no senior
-  // deduction (no earlier year's MAGI): its draw is 45,000 ÷ 0.9 = 50,000,
-  // a rate of 200,000 a year. 2027's senior deduction phases out on that:
-  // each 6,000 less 6% × (200,000 − 150,000) = 3,000, so 6,000 for both
-  // (IRC 151(d)(5)(C); 2027 is before the 2029 sunset). 2027's draw D pays
-  // 10% × (D − 6,000) and leaves 180,000: D = (180,000 − 600) ÷ 0.9 =
-  // 199,333.33, its tax 19,333.33 (the 50,000 of the months left would
-  // keep the whole 12,000: tax 18,666.67).
-  it("engine/D2-retired-senior-phaseout [TAX-22] 2027's senior deduction phases out on year 0's rate, 200,000: 6,000; 2027's tax 19,333.33", () => {
+  // Need 180,000 at a flat 10%. Year 0 needs 45,000: its draw D is a rate of
+  // 4D a year, and its senior deduction phases out on that same year's MAGI
+  // (IRC 151(d)(5)(C)): S = 12,000 − 2 × 6% × (4D − 150,000). D − 10% × (D −
+  // S) = 45,000 → 0.852D = 42,000, D = 49,295.77, a MAGI of 197,183.10 and
+  // S 6,338.03. 2027 (before the 2029 sunset) reads that S: its draw is
+  // (180,000 − 633.80) ÷ 0.9 = 199,295.77, its tax 19,295.77 (the months
+  // left's 49,295.77 would keep the whole 12,000: tax 18,666.67).
+  it("engine/D2-retired-senior-phaseout [TAX-22] year 0's senior deduction phases out on its own rate, 197,183.10, and 2027's on the same: 6,338.03; 2027's tax 19,295.77", () => {
     const ys = years(
       { decumulationAnnualExpenses: 180_000, asOfDate: OCTOBER },
       BO_IRA(),
@@ -181,19 +180,81 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
         draw1: retiredRow(ys, 2027).totalWithdrawal,
         tax1: retiredRow(ys, 2027).taxCost,
       },
-      { draw0: 50_000, draw1: 199_333.33, tax1: 19_333.33 },
+      { draw0: 49_295.77, draw1: 199_295.77, tax1: 19_295.77 },
       0.02,
     );
   });
 
-  // Need 180,000 at a flat 10% (as above): year 0 draws 50,000, a rate of
-  // 200,000. Conversions fill 10% up to 1,000,000, capped under the next
-  // IRMAA cliff, 218,000, which 2028's premium reads off 2026. On the whole
-  // year's 200,000 the room is 218,000 − 200,000 = 18,000 (the months
-  // left's 50,000 would leave 168,000, and 2028 would read 218,000 + …).
-  // So 2026 converts 18,000, its tax 1,800 from the brokerage, and 2028
-  // reads 200,000 + 18,000 = 218,000: no tier, 0.
-  it("engine/D2-retired-conversion-cap [RET-16] year 0's conversion stops at the cliff its whole year meets: 18,000; 2028 pays 0", () => {
+  // The same need, 2026 a gap year 0 (both jobs ended in 2025, the plan
+  // retires in 2028): a gap year is a tax year with a return of its own, so
+  // its senior deduction phases out on its own MAGI too: a 49,295.77 draw.
+  it("engine/SR-gap-first [TAX-22] a gap year 0 phases its senior deduction out on its own rate: a 49,295.77 draw", () => {
+    const ys = years(
+      {
+        ...WORKING,
+        retirementYear: 2028,
+        decumulationAnnualExpenses: 180_000,
+        annualExpenses: 180_000,
+        asOfDate: OCTOBER,
+        workingYearsByPerson: {
+          1: { start: null, end: 2025 },
+          2: { start: null, end: 2025 },
+        },
+      },
+      BO_IRA(),
+      tenPercent(),
+    );
+    cents(
+      { gap0: workingRow(ys, 2026).gapDraw?.withdrawal ?? Number.NaN },
+      { gap0: 49_295.77 },
+      0.02,
+    );
+  });
+
+  // As of December 20 year 0 has no months left and records no tax year, so
+  // 2027 is the first year with one, and reads its own MAGI D: S = 12,000 −
+  // 12% × (D − 150,000), D − 10% × (D − S) = 180,000 → 0.888D = 177,000, D =
+  // 199,324.32, tax 19,324.32.
+  it("engine/SR-no-months [TAX-22] with no months left in year 0, 2027 phases its senior deduction out on its own MAGI: tax 19,324.32", () => {
+    const ys = years(
+      { decumulationAnnualExpenses: 180_000, asOfDate: new Date(2026, 11, 20) },
+      BO_IRA(),
+      tenPercent(),
+    );
+    cents(
+      {
+        draw: retiredRow(ys, 2027).totalWithdrawal,
+        tax: retiredRow(ys, 2027).taxCost,
+      },
+      { draw: 199_324.32, tax: 19_324.32 },
+      0.02,
+    );
+  });
+
+  // The same as of December 20, 2028: the first tax year is 2029, past the
+  // deduction's last year (IRC 151(d)(5)(C)). 180,000 ÷ 0.9 = 200,000, tax
+  // 20,000.
+  it("engine/SR-after-sunset [TAX-22] a first tax year of 2029 takes no senior deduction: tax 20,000", () => {
+    const ys = years(
+      {
+        decumulationAnnualExpenses: 180_000,
+        asOfDate: new Date(2028, 11, 20),
+        currentAge: 80,
+      },
+      BO_IRA(),
+      tenPercent(),
+    );
+    cents({ tax: retiredRow(ys, 2029).taxCost }, { tax: 20_000 }, 0.02);
+  });
+
+  // Need 180,000 at a flat 10% (as above). Conversions fill 10% up to
+  // 1,000,000, capped under the next IRMAA cliff, 218,000, which 2028's
+  // premium reads off 2026. At a MAGI of 218,000 year 0's senior deduction
+  // is 12,000 − 12% × 68,000 = 3,840, so its draw is (45,000 − 384) ÷ 0.9 =
+  // 49,573.33, a rate of 198,293.33, and the room is 19,706.67 (the months
+  // left's 49,573.33 would leave 168,426.67, and 2028 would read more than
+  // 218,000). 2028 reads 218,000: no tier, 0.
+  it("engine/D2-retired-conversion-cap [RET-16] year 0's conversion stops at the cliff its whole year meets: 19,706.67; 2028 pays 0", () => {
     const ys = years(
       {
         decumulationAnnualExpenses: 180_000,
@@ -218,7 +279,8 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
         converted: retiredRow(ys, 2026).rothConversionAmount,
         y2: retiredRow(ys, 2028).irmaaCost,
       },
-      { converted: 18_000, y2: 0 },
+      { converted: 19_706.67, y2: 0 },
+      0.02,
     );
   });
 

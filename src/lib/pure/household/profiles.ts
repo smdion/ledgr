@@ -240,9 +240,25 @@ export function filterActiveJobs<
   return jobs.filter((j) => isJobCurrent(j, asOf)).sort(startedFirst);
 }
 
+/** The person's next job to start after `asOf`'s day (then the lower id), never a speculative one. */
+export function nextJob<T extends JobLike & { id: number }>(
+  jobs: readonly T[],
+  personId: number,
+  asOf: Date,
+): T | undefined {
+  return jobs
+    .filter(
+      (j) =>
+        j.personId === personId &&
+        !j.isSpeculative &&
+        parseLocalDateOnly(j.startDate) > localMidnight(asOf),
+    )
+    .sort(startedFirst)[0];
+}
+
 /**
  * The jobs a projection follows from `asOf`: each person's current job, or
- * — with none — the next one they start (isJobCurrent). A job's own dates
+ * — with none — the next one they start (nextJob). A job's own dates
  * then bound the years it's worked (workingYears).
  */
 export function projectionJobs<T extends JobLike & { id: number }>(
@@ -250,20 +266,12 @@ export function projectionJobs<T extends JobLike & { id: number }>(
   asOf: Date,
 ): T[] {
   const people = [...new Set(jobs.map((j) => j.personId))];
-  return people.flatMap((personId) => {
-    const current = findActiveJob(jobs, personId, asOf);
-    if (current) return [current];
-    const day = localMidnight(asOf);
-    const next = jobs
-      .filter(
-        (j) =>
-          j.personId === personId &&
-          !j.isSpeculative &&
-          parseLocalDateOnly(j.startDate) > day,
-      )
-      .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
-    return next ? [next] : [];
-  });
+  return people.flatMap(
+    (personId) =>
+      findActiveJob(jobs, personId, asOf) ??
+      nextJob(jobs, personId, asOf) ??
+      [],
+  );
 }
 
 /**

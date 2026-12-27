@@ -151,6 +151,7 @@ describe("ToolsPage smoke", () => {
       currentFiYear: null,
       relocationFiYear: null,
       purchaseHit: 0,
+      purchaseMonthlyCost: 0,
       annualInflation: 0.035,
       planStart: { year: 2026, yearShareLeft: 1 },
     });

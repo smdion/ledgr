@@ -17,7 +17,6 @@ interface SavingsGoalSummary {
   current: number;
   target: number;
   progress: number;
-  monthsToTarget: number | null;
 }
 
 interface EfundData {

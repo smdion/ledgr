@@ -94,7 +94,6 @@ const savingsGoal = {
   current: 6200,
   target: 18000,
   progress: 6200 / 18000,
-  monthsToTarget: 19,
 };
 const children: RawGoal[] = [
   { ...rawGoal, id: 8, name: "Gutters", targetAmount: "2400", parentGoalId: 4 },

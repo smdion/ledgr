@@ -25,6 +25,7 @@ import {
   makeIndividualAccount,
   ON_THE_POT,
   paysInto,
+  retiredYearSetup,
 } from "../fixtures/engine-fixtures";
 import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
 import { noteTexts } from "../../helpers/note-texts";
@@ -662,7 +663,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       context as unknown as Parameters<Step>[0],
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       state as unknown as Parameters<Step>[1],
-      { yearIndex: 5, spendingShare: 1 },
+      { yearIndex: 5, setup: retiredYearSetup(2031, 1) },
     ).decumBrokerageContribution;
   }
 
@@ -731,7 +732,10 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
         context as unknown as Parameters<Step>[0],
         // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
         state as unknown as Parameters<Step>[1],
-        { yearIndex, spendingShare },
+        {
+          yearIndex,
+          setup: retiredYearSetup(2026 + yearIndex, spendingShare),
+        },
       );
       return {
         total: out.decumBrokerageContribution,
@@ -763,7 +767,10 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       context as unknown as Parameters<Specs>[0],
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       state as unknown as Parameters<Specs>[1],
-      { lgf: () => 1, months: { yearIndex: 5, spendingShare: 1 } },
+      {
+        lgf: () => 1,
+        months: { yearIndex: 5, setup: retiredYearSetup(2031, 1) },
+      },
     );
     cents(
       { total, brokerage: byKind.overflow.get(indKey(brokerage)) ?? 0 },

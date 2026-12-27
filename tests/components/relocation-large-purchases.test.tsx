@@ -40,7 +40,7 @@ describe("RelocationLargePurchases", () => {
     render(
       <RelocationLargePurchases
         result={result}
-        purchaseHit={null}
+        engineResult={null}
         relocLargePurchases={[]}
         setRelocLargePurchases={setRelocLargePurchases}
         purchaseForm={{
@@ -64,15 +64,31 @@ describe("RelocationLargePurchases", () => {
     ]);
   });
 
+  // The card's own figure, $1,838.92 a month, counts every purchase listed.
+  const every = ["+$1,838.92/mo", "+$22,067.04/yr"];
   it.each([
-    [null, "—"],
-    [60000, "−$60,000.00"],
-    [-30000, "+$30,000.00"],
-  ])("shows the move path's purchase cash %j as %s", (purchaseHit, text) => {
-    render(
+    ["no projection", null, ["—", ...every]],
+    ["loading", undefined, []],
+    [
+      "a move that makes the purchase",
+      { purchaseHit: 60000, purchaseMonthlyCost: 1838.92 },
+      ["−$60,000.00", ...every],
+    ],
+    [
+      "a move that skips it",
+      { purchaseHit: 0, purchaseMonthlyCost: 0 },
+      ["+$0.00", "+$0.00/mo", "+$0.00/yr"],
+    ],
+    [
+      "a net gain",
+      { purchaseHit: -30000, purchaseMonthlyCost: 0 },
+      ["+$30,000.00", "+$0.00/mo", "+$0.00/yr"],
+    ],
+  ])("the figure cards with %s", (_name, engine, texts) => {
+    const { container } = render(
       <RelocationLargePurchases
-        result={result}
-        purchaseHit={purchaseHit}
+        result={{ ...result, steadyStateMonthlyFromPurchases: 1838.92 }}
+        engineResult={engine as Props["engineResult"]}
         relocLargePurchases={[
           { id: "a", name: "Home", purchasePrice: 60000, purchaseYear: 2030 },
         ]}
@@ -91,6 +107,7 @@ describe("RelocationLargePurchases", () => {
         setPurchaseForm={vi.fn()}
       />,
     );
-    expect(screen.queryByText(text)).not.toBeNull();
+    const figures = [...container.querySelectorAll(".text-lg")];
+    expect(figures.map((f) => f.textContent).filter(Boolean)).toEqual(texts);
   });
 });

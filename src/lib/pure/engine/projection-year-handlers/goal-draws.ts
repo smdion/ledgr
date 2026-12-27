@@ -4,10 +4,7 @@ import {
   saleForNet,
   sellAtCost,
 } from "../brokerage-basis";
-import type {
-  BrokerageDraw,
-  PlannedBrokerageWithdrawal,
-} from "../types/year-overrides";
+import type { BrokerageDraw } from "../types/year-overrides";
 import { roundToCents } from "../../../utils/math";
 import type { ProjectionReason } from "../../../config/projection-notes";
 import { withSaleGains, yearGainsTax, type GainsYear } from "../year-gains-tax";
@@ -19,7 +16,7 @@ import {
 import { refreshViews } from "./settle";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
-/** One draw from the Portfolio brokerages after growth: at most what they hold, priced at their
+/** One draw from the Portfolio brokerages: at most what they hold, priced at their
  *  basis, its gain taxed on the year's income so far (`yearGainsTax`), which then holds it. A
  *  goal's draw (`afterTax`) nets its target after that tax. The next draw reads the new totals. */
 function drawPortfolioBrokerage(
@@ -50,19 +47,17 @@ function drawPortfolioBrokerage(
   return { amount: drawAmount, basisPortion, gainsPortion, taxCost };
 }
 
-/** The year's `planned` brokerage withdrawals (a working year's), then each goal's draw by
- *  priority, from Portfolio money, priced on the year `pricedOn` builds. `income` holds the gains. */
+/** The year's planned brokerage withdrawals, then each goal's draw by priority, from Portfolio
+ *  money, priced on the year `pricedOn` builds. `income` holds the gains. */
 export function brokerageGoalDraws(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  terms: {
-    year: number;
-    planned: PlannedBrokerageWithdrawal[];
-    pricedOn: () => GainsYear;
-  },
+  terms: { year: number; pricedOn: () => GainsYear },
   routeWarnings: ProjectionReason[],
 ) {
-  const { planned } = terms;
+  const planned = (ctx.input.brokerageWithdrawals ?? []).filter(
+    (w) => w.year === terms.year,
+  );
   const yearGoals = ctx.brokerageGoalsByYear.get(terms.year) ?? [];
   if (planned.length + yearGoals.length === 0)
     return { goalWithdrawals: [], brokerageWithdrawals: [] };

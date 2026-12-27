@@ -350,7 +350,9 @@ describe("the synthetic second overflow target", () => {
         withSyntheticCategory(() => calculateProjection(twoYearHousehold())),
       { forcedClass: "bo1" },
     );
-    expect(runsOf(tally, "bo1")).toBe(1);
+    // At 65 on 100,000 of pay, the first year runs twice: its senior
+    // deduction phases out on its own MAGI.
+    expect(runsOf(tally, "bo1")).toBe(2);
     expect(tally.counters.d2?.bo1?.n).toBeGreaterThan(0);
     expect(failures(tally)).toEqual([]);
   });

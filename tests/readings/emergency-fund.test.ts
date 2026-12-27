@@ -10,11 +10,23 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { emergencyFund as checkupRow } from "@/lib/pure/advice/milestones/habits";
 import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import { checkupMonthsOf } from "@/lib/pure/savings/efund";
+import {
+  goalProjectionsOf,
+  poolByYearOf,
+} from "@/lib/pure/savings/goal-projections";
+import {
+  computeMaxMonthlyFunding,
+  deriveBudgetMonthlyTotal,
+} from "@/lib/pure/savings/savings-capacity";
+import { monthStarts } from "@/lib/pure/savings/savings-projection";
+import { cardGoalLine } from "@/components/dashboard/savings-goals-card-status";
 import { readingTool } from "@/server/tools/reading-tools";
 import type { Envelope } from "@/server/readings/envelope";
 import {
   seedAppSetting,
   seedSavingsGoal,
+  seedSavingsGoalAllocation,
+  TEST_NOW,
   viewerSession,
 } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
@@ -165,6 +177,143 @@ describe("emergency_fund meets the reading contract", () => {
         .filter((f) => f.key === "emergencyFund.goalBalance")
         .map((f) => [f.row, f.value]),
     ).toEqual([[{ untrusted: "Example Trip" }, 1000]]);
+  });
+
+  it("gives a goal the months and status the Dashboard's card gives it", async () => {
+    const { caller, db } = await saverPages();
+    const trip = db.query.savingsGoals
+      .findFirst({ where: eq(schema.savingsGoals.name, "Example Trip") })
+      .sync()!.id;
+    db.update(schema.savingsGoals)
+      .set({ targetDate: "2026-08-20" })
+      .where(eq(schema.savingsGoals.id, trip))
+      .run();
+    const budget = db.select().from(schema.budgetProfiles).get()!.id;
+    seedSavingsGoalAllocation(db, trip, budget, { monthlyContribution: "500" });
+    db.insert(schema.savingsPlannedTransactions)
+      .values({
+        goalId: trip,
+        transactionDate: "2026-05-10",
+        amount: "-600",
+        description: "Example deposit",
+      })
+      .run();
+
+    const summary = await caller.savings.computeSummary();
+    const months = monthStarts(TEST_NOW, 36);
+    const onCard = goalProjectionsOf(summary, new Map(), TEST_NOW, 36).find(
+      (g) => g.goalId === trip,
+    )!;
+    // March to August add 3,000 to 1,000, less the 600: 3,400. July holds 2,900.
+    expect(cardGoalLine(onCard, months, TEST_NOW, 600)).toEqual({
+      kind: "toGo",
+      needed: 2000,
+      months: 6,
+    });
+    const reading = await caller.projection.readings.getEmergencyFund();
+    expect(reading.savingsGoals.goals[1]).toMatchObject({
+      name: "Example Trip",
+      monthsToTarget: 6,
+      status: { kind: "onTrack" },
+    });
+    const envelope = (await shapedBy(emergencyFund, reading)) as Envelope;
+    const row = { untrusted: "Example Trip" };
+    expect(envelope.figures).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          key: "emergencyFund.goalMonthsToTarget",
+          value: 6,
+          row,
+        }),
+        expect.objectContaining({
+          key: "emergencyFund.goalStatus",
+          value: "On track",
+          row,
+        }),
+      ]),
+    );
+  });
+
+  /** The trip raised to $12,000 at $500 a month, and every job's pay doubled in 2027. */
+  async function longTrip() {
+    const opened = await saverPages();
+    const { db } = opened;
+    const [trip] = db
+      .update(schema.savingsGoals)
+      .set({ targetAmount: "12000", targetDate: "2028-12-20" })
+      .where(eq(schema.savingsGoals.name, "Example Trip"))
+      .returning({ id: schema.savingsGoals.id })
+      .all();
+    const budget = db.select().from(schema.budgetProfiles).get()!.id;
+    seedSavingsGoalAllocation(db, trip!.id, budget, {
+      monthlyContribution: "500",
+    });
+    const profile = db.select().from(schema.salaryProfiles).get()!;
+    const salaries = Object.fromEntries(
+      Object.entries(profile.salaries).map(([jobId, entry]) => [
+        jobId,
+        {
+          ...entry,
+          extraPaycheckRouting: {
+            rules: [],
+            overrides: [],
+            baseNetPayPerCheck: 1,
+            baseYear: 2026,
+            yearlyGrowth: { "2027": { type: "pct" as const, value: 100 } },
+            payPeriod: "biweekly" as const,
+            anchorPayDate: "2026-01-02",
+          },
+        },
+      ]),
+    );
+    db.update(schema.salaryProfiles)
+      .set({ salaries })
+      .where(eq(schema.salaryProfiles.id, profile.id))
+      .run();
+    return { ...opened, tripId: trip!.id };
+  }
+
+  /** $11,000 left at $500 a month, with no raise. */
+  const MONTHS_WITH_NO_RAISE = 22;
+
+  it("counts pay raises as the card does", async () => {
+    const { caller, tripId } = await longTrip();
+    const summary = await caller.savings.computeSummary();
+    const pay = await caller.paycheck.computeSummary();
+    const budgeted = deriveBudgetMonthlyTotal(
+      await caller.budget.computeActiveSummary({ selectedColumn: 0 }),
+    )!;
+    const pool = poolByYearOf(
+      pay,
+      computeMaxMonthlyFunding(pay.people, budgeted),
+      budgeted,
+      { startYear: 2026, projectionYears: 3 },
+    );
+    const onCard = goalProjectionsOf(summary, pool, TEST_NOW, 36).find(
+      (g) => g.goalId === tripId,
+    )!;
+    const line = cardGoalLine(onCard, monthStarts(TEST_NOW, 36), TEST_NOW, 0);
+    const reading = await caller.projection.readings.getEmergencyFund();
+    const { monthsToTarget } = reading.savingsGoals.goals[1]!;
+    expect(line).toMatchObject({ kind: "toGo", months: monthsToTarget });
+    expect(monthsToTarget).toBeLessThan(MONTHS_WITH_NO_RAISE);
+    expect(reading.notes).toEqual([]);
+  });
+
+  it("keeps the fund and the goals when the paycheck can't be priced, and says so", async () => {
+    const { caller, db } = await longTrip();
+    db.delete(schema.contributionLimits)
+      .where(eq(schema.contributionLimits.limitType, "fica_ss_rate"))
+      .run();
+    await expect(caller.paycheck.computeSummary()).rejects.toThrow();
+    const reading = await caller.projection.readings.getEmergencyFund();
+    expect(reading.emergencyFund).toMatchObject({ balance: FUND });
+    expect(reading.savingsGoals.goals[1]).toMatchObject({
+      monthsToTarget: MONTHS_WITH_NO_RAISE,
+    });
+    expect(reading.notes).toEqual([
+      expect.stringContaining("count no pay raises"),
+    ]);
   });
 
   it("with no emergency fund goal, says to set one up and has no months", async () => {
