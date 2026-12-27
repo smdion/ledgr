@@ -46,6 +46,8 @@ const SPECS = {
   accountFees: recorded(M.accountFees),
   end: recorded(M.end),
   yearReturn: recorded(M.yearReturn),
+  ownMoney: recorded(M.ownMoney),
+  employerMoney: recorded(M.employerMoney),
   takeHome: recorded(M.takeHome),
   grossIncome: recorded(M.grossIncome),
   agi: recorded(M.agi),
@@ -70,7 +72,12 @@ type RowName = Exclude<
 type Reading = {
   pair: ComparePair | null;
   sections: Record<
-    "netWorth" | "investments" | "pay" | "taxes" | "savingsRate",
+    | "netWorth"
+    | "investments"
+    | "contributions"
+    | "pay"
+    | "taxes"
+    | "savingsRate",
     CompareSection<RowName>
   > | null;
 };
@@ -146,6 +153,7 @@ function yearCompareParts(r: Reading, f: F): EnvelopeParts {
     leavesOut: [
       ledgr("Each account's own figures: Compare Years shows them by account."),
       ledgr("Each person's salary and bonus: Compare Years shows them."),
+      ledgr("Each person's IRS limits and room: Compare Years shows them."),
     ],
   };
 }
@@ -158,7 +166,7 @@ export const yearCompare = defineReading({
   tool: {
     name: "compare_years",
     answers:
-      "Call this to compare two years the user names, or for the Compare Years page: each year's net worth, what moved it that year (saving, gains, debt, home value, the rest), the mortgage balance and scheduled interest, all investment accounts' start, money in, growth, fees, end and return, the take-home pay estimated when a year was closed, gross income, AGI, taxes paid, effective tax rate and the Roth, Traditional, HSA and after-tax balances, each year's savings rate, and the change from the earlier to the later. With no years given it compares the latest closed year with the closed one before it. The year in progress is marked so far.",
+      "Call this to compare two years the user names, or for the Compare Years page: each year's net worth, what moved it that year (saving, gains, debt, home value, the rest), the mortgage balance and scheduled interest, all investment accounts' start, money in, growth, fees, end and return, what the household and its employers added, the take-home pay estimated when a year was closed, gross income, AGI, taxes paid, effective tax rate and the Roth, Traditional, HSA and after-tax balances, each year's savings rate, and the change from the earlier to the later. With no years given it compares the latest closed year with the closed one before it. The year in progress is marked so far.",
     notFor:
       "It doesn't give every year's net worth, or its parts: net_worth_history does. It doesn't give spending: compare_spending_years does.",
     input: z.strictObject({

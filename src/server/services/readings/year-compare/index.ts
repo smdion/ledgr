@@ -12,6 +12,7 @@ import { loadYearAssets } from "@/server/services/net-worth/year-assets";
 import { withYearJustEnded } from "@/server/services/net-worth/year-just-ended";
 import { computePerformanceSummary } from "@/server/services/performance/summary";
 import { sharedBuilds } from "@/server/services/shared-builds";
+import { contributionsSection } from "./contributions";
 import { investmentsSection } from "./investments";
 import { netWorthSection, type HistoricalRow } from "./net-worth";
 import { paySection } from "./pay";
@@ -46,17 +47,22 @@ export async function yearCompareReading(
     earlier: rowOf(pair.earlier),
     later: rowOf(pair.later),
   };
+  const performance = () =>
+    performanceBuilds.share(ctx.db, ctx.scope.today, () =>
+      computePerformanceSummary(ctx.db, ctx.scope),
+    );
   return {
     /** Every year that can be picked, newest first. */
     recorded,
     pair,
     sections: years && {
       netWorth: netWorthSection(years, rows, loaded.yearEnd, ctx.scope.asOf),
-      investments: investmentsSection(
+      investments: investmentsSection(years, await performance()),
+      contributions: await contributionsSection(
+        ctx,
         years,
-        await performanceBuilds.share(ctx.db, ctx.scope.today, () =>
-          computePerformanceSummary(ctx.db, ctx.scope),
-        ),
+        await performance(),
+        loaded.yearEnd.inputs.people,
       ),
       pay: await paySection(ctx, years, loaded.yearEnd.inputs),
       taxes: taxesSection(years, loaded.yearEnd.payNotes),

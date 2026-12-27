@@ -14,6 +14,7 @@ import {
 } from "@/lib/config/display-labels/year-compare-rows";
 import { returnCapitalState } from "@/lib/pure/investments/return-capital";
 import {
+  accountsInYear,
   investmentRows,
   pairAccountRows,
   type PerformanceYear,
@@ -74,21 +75,13 @@ export function investmentsSection(
     annualRows.find(
       (r) => r.year === row?.year && r.category === PERF_CATEGORY_ALL,
     ) ?? null;
-  const accountsIn = (row: HistoricalRow | null) =>
-    accountRows
-      .filter((r) => r.year === row?.year)
-      .sort(
-        (a, b) =>
-          a.displayOrder - b.displayOrder ||
-          a.institution.localeCompare(b.institution),
-      );
   const household = {
     earlier: householdIn(years.earlier),
     later: householdIn(years.later),
   };
   const accounts = pairAccountRows(
-    accountsIn(years.earlier),
-    accountsIn(years.later),
+    accountsInYear(accountRows, years.earlier?.year),
+    accountsInYear(accountRows, years.later?.year),
   ).filter(({ earlier, later }) => holdsMoney(earlier) || holdsMoney(later));
 
   return {

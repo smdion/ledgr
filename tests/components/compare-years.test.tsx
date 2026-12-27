@@ -11,6 +11,10 @@ import { CompareContent } from "@/app/(dashboard)/historical/compare/compare-con
 import { YEAR_COMPARE_WORDS } from "@/lib/config/display-labels/year-compare";
 import { setPrivacyMode } from "@/lib/utils/privacy-mode";
 import { investmentRows } from "@/lib/pure/investments/year-compare-investments";
+import {
+  contributionRows,
+  limitRows,
+} from "@/lib/pure/contributions/year-compare-contributions";
 import { personPayRows } from "@/lib/pure/household/year-compare-pay";
 import {
   compareMoney,
@@ -91,6 +95,32 @@ function serve(recorded: CompareYear[]) {
                 id: "1-2",
                 title: "Example 401k",
                 rows: investmentRows({ earlier: OPENED, later: GREW }),
+              },
+            ],
+            notes: [],
+            about: [],
+          },
+          contributions: {
+            title: "Contributions",
+            rows: contributionRows({
+              earlier: null,
+              later: {
+                totalContributions: 9_000,
+                employerContributions: 2_000,
+              },
+            }),
+            groups: [
+              {
+                id: "limit-1",
+                title: "Alex: IRA limit",
+                rows: limitRows(
+                  {
+                    earlier: { limit: 7_000, room: 1_000, issue: null },
+                    later: { limit: 7_500, room: null, issue: null },
+                  },
+                  { earlier: false, later: true },
+                  { earlier: false, later: false },
+                ),
               },
             ],
             notes: [],
@@ -211,6 +241,19 @@ describe("Compare Years", () => {
       "12.5%",
       "+2.5 pts",
       "\u2014",
+    ]);
+  });
+
+  it("shows whose money went in, then each person's limit and room", () => {
+    serve(YEARS);
+    render(<CompareContent />);
+    const dash = "\u2014";
+    expect(cells(tableOf("Contributions")).slice(1)).toEqual([
+      ["You added", "Not recorded", "$7,000.00", dash, dash],
+      ["Employer added", "Not recorded", "$2,000.00", dash, dash],
+      ["Alex: IRA limit"],
+      ["IRS limit", "$7,000.00", "$7,500.00", "+$500.00", "+7.1%"],
+      ["Room left", "$1,000.00", dash, dash, dash],
     ]);
   });
 
@@ -419,7 +462,7 @@ describe("Compare Years' spending", () => {
     render(<CompareContent />);
     expect(screen.getByText(/No budget app .* is connected/)).toBeTruthy();
     // Every other card's table stays.
-    expect(screen.getAllByRole("table")).toHaveLength(5);
+    expect(screen.getAllByRole("table")).toHaveLength(6);
   });
 
   it("masks its amounts in privacy mode", () => {

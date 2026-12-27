@@ -1,4 +1,5 @@
 /** What each figure of the chat's year comparison means, in the Compare Years page's words. */
+import { YEAR_COMPARE_CONTRIBUTION_ROWS as CONTRIBUTIONS } from "@/lib/config/display-labels/year-compare-contributions";
 import { YEAR_COMPARE_PAY_ROWS as PAY } from "@/lib/config/display-labels/year-compare-pay";
 import {
   SAVINGS_RATE_ROW,
@@ -100,6 +101,16 @@ export const YEAR_COMPARE_MEANINGS = {
     label: INVESTMENTS.yearReturn,
     means: `The year's rate of return for all accounts, as the Performance page shows it: the growth over the year's average invested money. ${OWN_YEAR}`,
     calculation: "HH-07",
+  },
+  ownMoney: {
+    label: CONTRIBUTIONS.ownMoney,
+    means: `Money the household put into all investment accounts during the year, without the employer's. With "${CONTRIBUTIONS.employerMoney}" it makes "${INVESTMENTS.moneyIn}". ${OWN_YEAR}`,
+    calculation: "LIM-30",
+  },
+  employerMoney: {
+    label: CONTRIBUTIONS.employerMoney,
+    means: `Money employers put into the investment accounts during the year, an employee stock plan's discount included. Zero can mean that only the total was recorded. Absent when neither year has any. ${OWN_YEAR}`,
+    calculation: "LIM-30",
   },
   takeHome: {
     label: PAY.takeHome,
