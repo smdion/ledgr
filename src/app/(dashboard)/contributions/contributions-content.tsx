@@ -39,9 +39,8 @@ import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summar
 
 export function ContributionsContent() {
   const { viewMode } = useScenario();
-  const user = useUser();
-  // setPriorYearAmount is admin-only.
-  const canEditPriorYear = isAdmin(user);
+  // setPriorYearAmount and setAfterTaxContribution are admin-only.
+  const canEditPriorYear = isAdmin(useUser());
   const utils = trpc.useUtils();
   const { data: profiles } = trpc.contributionProfile.list.useQuery();
   const [period, setPeriod] = useState<ContributionPeriod>("annual");
@@ -349,6 +348,7 @@ export function ContributionsContent() {
             />
           }
           priorYear={{ priorYearWindow, canEditPriorYear, setPriorYear }}
+          afterTaxPlans={data.afterTaxPlans}
           period={period}
           viewMode={viewMode}
         />

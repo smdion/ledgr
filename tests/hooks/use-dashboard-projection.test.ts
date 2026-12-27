@@ -25,10 +25,10 @@ const row = (year: number, allAccountsBalance: number) => ({
 
 /** A projection run from a 2025 snapshot, at 10% inflation. From the end of
  *  2026, $100,000 is $110,000 at 2027's close; from the end of 2025 it would
- *  be $121,000. */
+ *  be $121,000. 2025's row meets the target, and is before the as-of year. */
 const ROWS = [
-  row(2025, 90_000),
-  row(2026, 105_000),
+  row(2025, 105_000),
+  row(2026, 95_000),
   row(2027, 115_000),
   row(2028, 140_000),
 ];

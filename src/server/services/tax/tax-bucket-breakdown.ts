@@ -13,6 +13,8 @@ import {
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { computeTaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 import { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
+import { typeMismatchNotes } from "@/lib/pure/accounts/tax-buckets/type-mismatch";
+import { isRetirementMoney } from "@/lib/config/account-types";
 import {
   unknownTypeNote,
   unknownTypeRows,
@@ -31,6 +33,7 @@ export async function taxBucketBreakdown(db: DbOrTx, asOf: Date) {
 export function taxBucketView({
   analysis,
   people,
+  trackedAccounts,
   snapshotData,
 }: Awaited<ReturnType<typeof loadTaxBuckets>>) {
   return {
@@ -46,10 +49,20 @@ export function taxBucketView({
       analysis.map((a) => ({ ...a, label: null })),
       new Map(people.map((p) => [p.id, p.name])),
     ),
-    // A Roth part with no basis entered counts $0 basis in both views.
-    basisNotes: missingRothBasisNotes(
-      analysis.map((a) => ({ ...a, name: a.displayName })),
-    ),
+    // Basis neither view counts: a Roth part's not entered, or an account's whose type
+    // isn't its saved balance's (Retirement accounts, the ones the page lists).
+    basisNotes: [
+      ...missingRothBasisNotes(
+        analysis.map((a) => ({ ...a, name: a.displayName })),
+      ),
+      ...typeMismatchNotes(
+        (snapshotData?.accounts ?? []).filter((r) =>
+          isRetirementMoney(r.parentCategory),
+        ),
+        trackedAccounts,
+        people,
+      ),
+    ],
     people: people.map((p) => ({
       id: p.id,
       name: p.name,
@@ -94,5 +107,11 @@ export async function loadTaxBuckets(db: DbOrTx, asOf: Date) {
     })),
     currentDate: asOf,
   });
-  return { breakdown, analysis, people, snapshotData };
+  return {
+    breakdown,
+    analysis,
+    people,
+    trackedAccounts: perfAccounts,
+    snapshotData,
+  };
 }

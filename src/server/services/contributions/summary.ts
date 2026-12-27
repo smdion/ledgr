@@ -54,6 +54,7 @@ import {
 } from "@/lib/utils/date";
 import { ageInYearOf } from "@/lib/pure/household/age";
 import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
+import { afterTaxPlans } from "@/lib/pure/contributions/after-tax-room";
 import { endedPayByCard, payByView } from "@/lib/pure/contributions/view-pay";
 import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
@@ -464,39 +465,26 @@ export async function computeContributionSummary(
       );
 
       // Totals group by the stored parentCategory, not config, so a sub-type (ESPP) keeps its own.
-      const {
-        retirementWithoutMatch,
-        retirementWithMatch,
-        portfolioWithoutMatch,
-        portfolioWithMatch,
-        ytdActualRetirement,
-        ytdActualPortfolio,
-        ytdActualRetirementMatch,
-        ytdActualPortfolioMatch,
-        blendedRetWithoutMatch,
-        blendedRetWithMatch,
-        blendedPortWithoutMatch,
-        blendedPortWithMatch,
-      } = contributionTotals(accountTypes, categoryMap);
+      const group = contributionTotals(accountTypes, categoryMap);
 
       const totalsViews = computeViewAwareTotals({
         projected: {
-          retirementWithoutMatch,
-          retirementWithMatch,
-          portfolioWithoutMatch,
-          portfolioWithMatch,
+          retirementWithoutMatch: group.retirementWithoutMatch,
+          retirementWithMatch: group.retirementWithMatch,
+          portfolioWithoutMatch: group.portfolioWithoutMatch,
+          portfolioWithMatch: group.portfolioWithMatch,
         },
         blended: {
-          retirementWithoutMatch: blendedRetWithoutMatch,
-          retirementWithMatch: blendedRetWithMatch,
-          portfolioWithoutMatch: blendedPortWithoutMatch,
-          portfolioWithMatch: blendedPortWithMatch,
+          retirementWithoutMatch: group.blendedRetWithoutMatch,
+          retirementWithMatch: group.blendedRetWithMatch,
+          portfolioWithoutMatch: group.blendedPortWithoutMatch,
+          portfolioWithMatch: group.blendedPortWithMatch,
         },
         ytdActuals: startsAt && {
-          retirement: ytdActualRetirement,
-          portfolio: ytdActualPortfolio,
-          retirementMatch: ytdActualRetirementMatch,
-          portfolioMatch: ytdActualPortfolioMatch,
+          retirement: group.ytdActualRetirement,
+          portfolio: group.ytdActualPortfolio,
+          retirementMatch: group.ytdActualRetirementMatch,
+          portfolioMatch: group.ytdActualPortfolioMatch,
         },
         pay: payByView(
           activeJob && payPeriod && yearPay
@@ -520,10 +508,10 @@ export async function computeContributionSummary(
         perContribData,
         totals: {
           views: totalsViews,
-          ytdActualRetirement,
-          ytdActualPortfolio,
-          ytdActualRetirementMatch,
-          ytdActualPortfolioMatch,
+          ytdActualRetirement: group.ytdActualRetirement,
+          ytdActualPortfolio: group.ytdActualPortfolio,
+          ytdActualRetirementMatch: group.ytdActualRetirementMatch,
+          ytdActualPortfolioMatch: group.ytdActualPortfolioMatch,
         },
         result: activeJob ? result : null,
       };
@@ -556,6 +544,14 @@ export async function computeContributionSummary(
   return {
     people: results,
     limits: limitsRecord,
+    /** Each workplace plan's after-tax money this year, and the room left for it. */
+    afterTaxPlans: afterTaxPlans(
+      pass,
+      yearMoney,
+      activeJobs,
+      limitsRecord,
+      currentYear,
+    ),
     /** The cap pass's filing status and return spouses: whether an HSA limit is shared. */
     filingStatus: capHousehold.filingStatus,
     spouses: returnSpouses(capHousehold.filingStatus, capHousehold.people),

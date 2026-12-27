@@ -8,14 +8,17 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { useToday } from "@/lib/hooks/use-today";
 import {
-  COMPARISON_BASIS_NOTES,
   COMPARISON_HELP,
   NOT_RECORDED_LABEL,
 } from "@/lib/config/display-labels";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
-import { ComparePoint, CompareRow } from "./net-worth-compare-parts";
+import {
+  CompareNotes,
+  ComparePoint,
+  CompareRow,
+} from "./net-worth-compare-parts";
 
 type PresetKey = "1m" | "3m" | "6m" | "ytd" | "1y" | "yoy" | "custom";
 
@@ -282,11 +285,9 @@ export function NetWorthCompare({
             </div>
           )}
 
-          <div className="text-caption text-faint border-subtle space-y-0.5 border-t pt-2">
-            {COMPARISON_BASIS_NOTES.map((note) => (
-              <p key={note}>{note}</p>
-            ))}
-          </div>
+          <CompareNotes
+            daysDiffer={data.from.daysDiffer || data.to.daysDiffer}
+          />
         </div>
       )}
     </Card>

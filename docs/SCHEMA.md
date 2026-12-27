@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0010_v012_year_close_records`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0011_v0121_after_tax_contribution`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                            | PostgreSQL | SQLite |
 | ---- | ------------------------------- | ---------- | ------ |
@@ -21,6 +21,7 @@
 | 0008 | v0114_return_source             | yes        | yes    |
 | 0009 | v012_intl_history               | yes        | yes    |
 | 0010 | v012_year_close_records         | yes        | yes    |
+| 0011 | v0121_after_tax_contribution    | yes        | yes    |
 
 ## Relations
 
@@ -356,6 +357,8 @@ erDiagram
     date start_date
     date end_date
     boolean is_speculative
+    numeric_14_2 after_tax_contribution_amount
+    integer after_tax_contribution_year
   }
   local_admins {
     serial id PK
@@ -1482,15 +1485,17 @@ erDiagram
 
 ### jobs
 
-| Column         | Type    | Not null | Default | Notes                               |
-| -------------- | ------- | -------- | ------- | ----------------------------------- |
-| id             | serial  | yes      |         | PK                                  |
-| person_id      | integer | yes      |         | FK → people.id (on delete restrict) |
-| employer_name  | text    | yes      |         |                                     |
-| title          | text    |          |         |                                     |
-| start_date     | date    | yes      |         |                                     |
-| end_date       | date    |          |         |                                     |
-| is_speculative | boolean | yes      | `false` |                                     |
+| Column                        | Type           | Not null | Default | Notes                               |
+| ----------------------------- | -------------- | -------- | ------- | ----------------------------------- |
+| id                            | serial         | yes      |         | PK                                  |
+| person_id                     | integer        | yes      |         | FK → people.id (on delete restrict) |
+| employer_name                 | text           | yes      |         |                                     |
+| title                         | text           |          |         |                                     |
+| start_date                    | date           | yes      |         |                                     |
+| end_date                      | date           |          |         |                                     |
+| is_speculative                | boolean        | yes      | `false` |                                     |
+| after_tax_contribution_amount | numeric(14, 2) |          |         |                                     |
+| after_tax_contribution_year   | integer        |          |         |                                     |
 
 - Unique: (person_id) where is_speculative = true
 

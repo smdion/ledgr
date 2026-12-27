@@ -1,4 +1,7 @@
-import { isPullMapping } from "@/lib/pure/sync/account-mapping";
+import {
+  accountsCountedAs,
+  isCashAccount,
+} from "@/lib/pure/sync/account-mapping";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { parseAppSettings } from "@/lib/pure/household/app-settings";
@@ -28,21 +31,7 @@ async function sumMappedAccountBalances(
     .select({ accountMappings: schema.apiConnections.accountMappings })
     .from(schema.apiConnections)
     .where(eq(schema.apiConnections.service, service));
-  const all = (conn?.accountMappings ?? []).filter(isPullMapping);
-  // A remote also pulled into a debt or loan balance counts there, not
-  // here (mappings saved before one-pull-per-account was enforced).
-  const pulledElsewhere = new Set(
-    all
-      .filter(
-        (m) =>
-          m.debtId != null ||
-          (m.loanId != null && m.loanMapType === "loanBalance"),
-      )
-      .map((m) => m.remoteAccountId),
-  );
-  const mapped = all.filter(
-    (m) => m.localId === localId && !pulledElsewhere.has(m.remoteAccountId),
-  );
+  const mapped = accountsCountedAs(conn?.accountMappings ?? [], localId);
   if (mapped.length === 0) return null;
 
   const cached = await cacheGet(
@@ -58,11 +47,8 @@ async function sumMappedAccountBalances(
   const amount = (balance: number) =>
     localId === "creditCard" ? Math.abs(balance) : balance;
   return {
-    total: mapped.reduce(
-      (sum, m) => sum + amount(byId.get(m.remoteAccountId) ?? 0),
-      0,
-    ),
-    missing: mapped.filter((m) => !byId.has(m.remoteAccountId)).length,
+    total: mapped.reduce((sum, id) => sum + amount(byId.get(id) ?? 0), 0),
+    missing: mapped.filter((id) => !byId.has(id)).length,
     cacheAgeDays: Math.floor(
       (Date.now() - cached.fetchedAt.getTime()) / 86_400_000,
     ),
@@ -106,10 +92,7 @@ export async function getEffectiveCash(
       "accounts",
       BUDGET_CACHE_MAX_AGE_MS,
     );
-    const cashTypes = new Set(["checking", "savings", "cash"]);
-    const detected = cached?.data.filter(
-      (a) => a.onBudget && !a.closed && cashTypes.has(a.type),
-    );
+    const detected = cached?.data.filter((a) => !a.closed && isCashAccount(a));
     // Nothing detected (no cash-type account) falls through to the manual
     // figure — never $0 from the API.
     if (cached && detected && detected.length > 0) {

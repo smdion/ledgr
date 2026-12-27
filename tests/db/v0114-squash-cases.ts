@@ -117,17 +117,15 @@ export function squashCases(db: SquashDatabase): void {
     };
   }
 
-  /** `rows` as the journal's own tags leave them: without what they drop, and
-   *  with each table they add, empty. */
+  /** `rows` as the journal's own tags leave them: without what they drop, with
+   *  each table they add, empty, and each column they add, null. */
   function asJournalLeaves(tables: Record<string, Row[]>) {
     const at = snapshotColumns(db.folder, entries().at(-1)!.idx);
     return Object.fromEntries(
       [...at].map(([table, columns]) => [
         table,
         (tables[table] ?? []).map((row) =>
-          Object.fromEntries(
-            Object.entries(row).filter(([c]) => columns.includes(c)),
-          ),
+          Object.fromEntries(columns.map((c) => [c, c in row ? row[c] : null])),
         ),
       ]),
     );

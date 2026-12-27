@@ -1,4 +1,4 @@
-/** Investing: rebalancing, the mega backdoor and fund costs. */
+/** Investing: rebalancing and fund costs. */
 import {
   HOLDINGS_MIN_COVERAGE,
   LOW_COST_EXPENSE_RATIO,
@@ -143,34 +143,6 @@ export function investing(
     );
   }
   return out;
-}
-
-export function megaBackdoor(input: MilestoneInput): MilestoneResult {
-  const rows = input.megaBackdoor ?? [];
-  const known = rows.filter((r) => r.room !== null);
-  if (known.length === 0) {
-    return result("megaBackdoor", {
-      status: "unknown",
-      headline: rows.length
-        ? "Pay or IRS limit not known"
-        : "No workplace plan set up",
-    });
-  }
-  const room = sumBy(known, (r) => r.room);
-  return result("megaBackdoor", {
-    // Ledgr can't see whether a plan takes after-tax money: information, not a grade.
-    status: "unknown",
-    value: { kind: "currency", amount: room },
-    headline: `Up to ${formatCurrency(room)} a year of after-tax room`,
-    short: `${formatCurrency(room)}/yr room`,
-    note: "If your plan allows after-tax contributions · assumes one employer plan each, before any profit-sharing",
-    nextStep: rows
-      .map(
-        (r) =>
-          `${r.owner}: ${r.room === null ? "pay or IRS limit not known" : `${formatCurrency(r.room)} of the ${formatCurrency(r.limit)} limit left`}`,
-      )
-      .join(" · "),
-  });
 }
 
 export function fundCosts(input: MilestoneInput): MilestoneResult {

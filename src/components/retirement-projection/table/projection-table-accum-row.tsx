@@ -31,7 +31,6 @@ import {
   computeAccountSplits,
 } from "./projection-columns";
 import { columnChangeParts, columnYear } from "./column-year.model";
-import { safeDivide } from "@/lib/utils/math";
 import { yearNotices } from "./year-notices.model";
 import { YearNoticesBadge } from "./year-notices-badge";
 import type { ProjectionState } from "../projection-table-types";
@@ -504,14 +503,14 @@ export function AccumulationRow({
                   }
                 : null,
             });
-            const { displayChange, boyBalance, moneyIn } = bucketYear;
+            const { displayChange, boyBalance } = bucketYear;
             const changeParts = columnChangeParts(bucketYear);
             const tooltipContent =
               accountItems.length > 0
                 ? renderTooltip({
                     kind: "money",
                     header: `${taxTypeLabel(bucket)}: ${pct}% of portfolio`,
-                    meta: `${yr.year} · ${formatPercent(yr.returnRate, 1)} return${yr.proRateFraction != null && yr.proRateFraction > 0 ? ` (${formatPercent(yr.annualizedReturnRate, 1)} annual)` : ""}`,
+                    meta: `${yr.year} · ${formatPercent(yr.returnRate, 1)} return${yr.proRateFraction != null ? ` (${formatPercent(yr.annualizedReturnRate, 1)} annual)` : ""}`,
                     meta2: `BoY: ${formatCurrency(boyBalance)} → EoY: ${formatCurrency(deflatedBalance)}`,
                     items: accountItems,
                     yearChange: {
@@ -519,17 +518,6 @@ export function AccumulationRow({
                       change: displayChange,
                       parts: changeParts.length > 0 ? changeParts : undefined,
                     },
-                    proRate:
-                      yr.proRateFraction != null && yr.proRateFraction > 0
-                        ? {
-                            months: proRateMonths(yr.proRateFraction),
-                            annualAmount: deflate(
-                              safeDivide(moneyIn, yr.proRateFraction),
-                              yr.year,
-                            ),
-                            proRatedAmount: deflate(moneyIn, yr.year),
-                          }
-                        : undefined,
                     legend: [
                       {
                         label: "Green = contributions",

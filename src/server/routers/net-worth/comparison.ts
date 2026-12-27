@@ -9,6 +9,7 @@ import {
   compareNetWorth,
   comparisonPoint,
 } from "@/lib/pure/net-worth/comparison";
+import { loadLinkedAccounts } from "@/server/services/net-worth/linked-accounts";
 import { nearestToYearEnd } from "@/lib/pure/investments/finalize-year";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
@@ -18,7 +19,7 @@ import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liab
 
 export const comparisonProcedures = {
   /** Compare net worth at two dates. Investments come from the nearest snapshot.
-   *  Every other balance is today's, or the last year-end's for a past date. */
+   *  Other balances: today's, the snapshot day's from the budget app, or the last year-end's. */
   computeComparison: protectedProcedure
     .input(
       z.object({
@@ -47,20 +48,18 @@ export const comparisonProcedures = {
           .from(schema.portfolioSnapshots)
           .orderBy(asc(schema.portfolioSnapshots.snapshotDate)),
         getHomeImprovements(ctx.db),
-        ctx.db
-          .select()
-          .from(schema.netWorthAnnual)
-          .orderBy(asc(schema.netWorthAnnual.yearEndDate)),
+        ctx.db.select().from(schema.netWorthAnnual),
       ]);
 
       // Resolved once, then read by both balances that come from the budget app.
       const { getActiveBudgetApi } = await import("@/lib/budget-api");
       const activeBudgetApi = await getActiveBudgetApi(ctx.db);
-      const [{ cash }, otherAssets, { total: otherLiabilities }] =
+      const [{ cash }, otherAssets, { total: otherLiabilities }, linked] =
         await Promise.all([
           getEffectiveCash(ctx.db, settings, activeBudgetApi),
           getEffectiveOtherAssets(ctx.db, settings, asOf),
           getEffectiveOtherLiabilities(ctx.db, { activeBudgetApi, asOf }),
+          loadLinkedAccounts(ctx.db, settings, activeBudgetApi),
         ]);
 
       async function pointAt(date: string) {
@@ -77,6 +76,7 @@ export const comparisonProcedures = {
           homeImprovementItems,
           yearEnds,
           todayBalances: { cash, otherAssets, otherLiabilities },
+          linked,
           useMarketValue,
           asOf,
           today,
