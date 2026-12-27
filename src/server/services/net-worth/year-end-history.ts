@@ -326,7 +326,6 @@ async function computeYearEndHistory(
         ),
       };
     } else if (currentPortfolioRow) {
-      // Fallback to annual_performance row if no account data
       perfSummary = {
         beginningBalance: toNumber(currentPortfolioRow.beginningBalance),
         contributions: toNumber(currentPortfolioRow.totalContributions),
@@ -425,13 +424,14 @@ async function computeYearEndHistory(
     notes: leftOutMortgageNotes(mortgageLoans),
     /** Each job whose pay the live row's gross income leaves out. */
     payNotes,
-    /** What the rows were built from, for the year that just ended (`withYearJustEnded`). */
+    /** What the rows were built from (`withYearJustEnded` and Compare Years read it). */
     inputs: {
       stored,
       annualRows: annualPerfRows,
       settings,
       people,
       mortgageLoans,
+      extraPayments,
       fiBasis,
     },
   };

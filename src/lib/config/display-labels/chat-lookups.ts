@@ -38,7 +38,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Two years compared",
     tools: ["compare_years"],
     sends:
-      "each of the two years' net worth and the change between them. A note the page shows about a loan it leaves out can name that loan.",
+      "each of the two years' net worth, what moved it (saving, investment gains, debt, home value and the rest), the mortgage balance and scheduled interest, and the changes between the years. A note the page shows about a loan it leaves out can name that loan.",
   },
   {
     lookup: "Pay and tax",

@@ -10,7 +10,7 @@ import {
 import type { RequestScope } from "@/server/data/request-scope";
 import { loadYearAssets } from "@/server/services/net-worth/year-assets";
 import { withYearJustEnded } from "@/server/services/net-worth/year-just-ended";
-import { netWorthSection } from "./net-worth";
+import { netWorthSection, type HistoricalRow } from "./net-worth";
 
 type Ctx = { db: Db; scope: RequestScope };
 
@@ -22,11 +22,11 @@ export async function yearCompareReading(
 ) {
   const loaded = await loadYearAssets(ctx.db, ctx.scope.asOf, undefined);
   const rows = (await withYearJustEnded(ctx.db, ctx.scope.asOf, loaded)).map(
-    ({ row }) => row,
+    ({ row }): HistoricalRow => row,
   );
   const recorded = rows
     .map((row): CompareYear => {
-      const ended = "notClosed" in row ? "notClosed" : "closed";
+      const ended = row.notClosed ? "notClosed" : "closed";
       return { year: row.year, state: row.isCurrent ? "soFar" : ended };
     })
     .sort((a, b) => b.year - a.year);
@@ -42,7 +42,7 @@ export async function yearCompareReading(
     recorded,
     pair,
     sections: years && {
-      netWorth: netWorthSection(years, loaded.warnings),
+      netWorth: netWorthSection(years, rows, loaded.yearEnd, ctx.scope.asOf),
     },
     /** The household's day the figures were read. */
     today: ctx.scope.today,

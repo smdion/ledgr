@@ -16,11 +16,13 @@ export type CompareRow<Name extends string = string> = {
   change: number | null;
   changePercent: number | null;
 };
-/** One card of the comparison. `notes` names what its figures leave out. */
+/** One card of the comparison. `notes` names what its figures leave out; `about` says where
+ *  some of them come from. */
 export type CompareSection<Name extends string = string> = {
   title: string;
   rows: CompareRow<Name>[];
   notes: string[];
+  about: string[];
 };
 
 /** The years to compare: the ones picked, else the latest closed year and the closed one before
@@ -57,3 +59,9 @@ export function compareMoney<Name extends string>(
       : netWorthChangeBetween(earlier, later);
   return { name, label, earlier, later, ...change };
 }
+
+/** A row of amounts that can fall on either side of zero (a gain, a change). Its change has no
+ *  percent, which would mislead there. */
+export const compareSigned = <Name extends string>(
+  ...row: Parameters<typeof compareMoney<Name>>
+): CompareRow<Name> => ({ ...compareMoney(...row), changePercent: null });

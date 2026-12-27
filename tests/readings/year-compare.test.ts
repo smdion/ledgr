@@ -3,13 +3,24 @@
  * chat's tool carries both years and the change. A year with no record is missing, never $0.
  */
 import "../routers/setup-mocks";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { YEAR_COMPARE_WORDS } from "@/lib/config/display-labels/year-compare";
+import {
+  MORTGAGE_FROM_SCHEDULE,
+  mortgageSourceSays,
+  noFlowsSays,
+  notClosedSays,
+  YEAR_COMPARE_ROWS,
+} from "@/lib/config/display-labels/year-compare-rows";
+import * as schema from "@/lib/db/schema-sqlite";
+import { roundToCents as cents, sumBy } from "@/lib/utils/math";
 import type { Envelope } from "@/server/readings/envelope";
+import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { readingTool } from "@/server/tools/reading-tools";
 import { viewerSession } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
 import {
+  couple,
   coupleWithRecords,
   LAST_YEAR,
   UNRECORDED_YEAR,
@@ -23,6 +34,8 @@ let cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const c of cleanups) c();
   cleanups = [];
+  vi.useRealTimers();
+  clearSharedBuilds();
 });
 
 async function household(seed?: typeof coupleWithRecords) {
@@ -59,10 +72,118 @@ describe("compare_years meets the reading contract", () => {
       [String(YEAR_BEFORE), row!.earlier],
       [String(LAST_YEAR), row!.later],
     ]);
-    expect(valuesOf(envelope, "netWorthChange")).toEqual([
-      [`${YEAR_BEFORE} and ${LAST_YEAR}`, row!.change],
+    expect(valuesOf(envelope, "change")).toContainEqual([
+      `Net worth: ${YEAR_BEFORE} and ${LAST_YEAR}`,
+      row!.change,
     ]);
     expect(envelope.missing).toEqual([]);
+  });
+
+  it("splits a year's change into what moved it, with the mortgage's schedule", async () => {
+    const caller = await household(coupleWithRecords);
+    const { history } = await caller.historical.computeSummary();
+    const [before, year] = [YEAR_BEFORE, LAST_YEAR].map((y) =>
+      history.find((h) => h.year === y),
+    );
+    const paidDown = cents(before!.mortgageBalance - year!.mortgageBalance);
+    expect(paidDown).toBeGreaterThan(0);
+    const reading = await caller.projection.readings.getYearCompare();
+    const { rows, about } = reading.sections!.netWorth;
+    const later = Object.fromEntries(rows.map((r) => [r.name, r.later]));
+    expect(later).toEqual({
+      netWorth: year!.netWorth,
+      // Only the mortgage moved between the two year ends.
+      yearChange: paidDown,
+      saved: null,
+      gains: null,
+      debtPaidDown: paidDown,
+      everythingElse: 0,
+      mortgageBalance: year!.mortgageBalance,
+      // Twelve payments of $1,896.20, less the principal they paid.
+      mortgageInterest: cents(12 * 1896.2 - paidDown),
+    });
+    expect(rows.map((r) => r.label)).toContain(MORTGAGE_FROM_SCHEDULE);
+    expect(about).toEqual([noFlowsSays(LAST_YEAR)]);
+    // No year is recorded before the earlier one: no change, and never $0.
+    const earlier = Object.fromEntries(rows.map((r) => [r.name, r.earlier]));
+    expect(earlier).toMatchObject({
+      yearChange: null,
+      debtPaidDown: null,
+      everythingElse: null,
+    });
+  });
+
+  it("names an ended year that isn't closed, and a mortgage balance that is live", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date(2027, 0, 5, 12),
+    });
+    const caller = await household(async (db) => {
+      await coupleWithRecords(db);
+      const [account] = db.select().from(schema.performanceAccounts).all();
+      db.insert(schema.accountPerformance)
+        .values({
+          year: 2026,
+          performanceAccountId: account!.id,
+          institution: "Example Funds",
+          accountLabel: "401k",
+          beginningBalance: "300000",
+          totalContributions: "12000",
+          yearlyGainLoss: "18000",
+          endingBalance: "330000",
+          parentCategory: "Retirement",
+        })
+        .run();
+      db.update(schema.mortgageLoans)
+        .set({ apiBalance: "250000", apiBalanceDate: "2027-01-02" })
+        .run();
+    });
+    const { pair, sections } = await caller.projection.readings.getYearCompare({
+      yearA: 2026,
+      yearB: 2027,
+    });
+    expect(pair).toEqual({
+      earlier: { year: 2026, state: "notClosed" },
+      later: { year: 2027, state: "soFar" },
+    });
+    const { rows, about } = sections!.netWorth;
+    expect(about).toEqual([
+      notClosedSays(2026),
+      mortgageSourceSays([LAST_YEAR, 2026], "schedule"),
+      mortgageSourceSays([2027], "live"),
+      noFlowsSays(2027),
+    ]);
+    const named = new Map(rows.map((r) => [r.name, r]));
+    expect(named.get("saved")).toMatchObject({ earlier: 12_000, later: null });
+    expect(named.get("gains")).toMatchObject({ earlier: 18_000, later: null });
+    expect(named.get("mortgageBalance")).toMatchObject({
+      label: YEAR_COMPARE_ROWS.mortgageBalance,
+      later: 250_000,
+    });
+    for (const side of ["earlier", "later"] as const) {
+      const parts = [
+        "saved",
+        "gains",
+        "debtPaidDown",
+        "homeValueChange",
+        "everythingElse",
+      ] as const;
+      const sum = sumBy(parts, (name) => named.get(name)![side] ?? 0);
+      expect(cents(sum)).toBe(named.get("yearChange")![side]);
+    }
+  });
+
+  it("shows no debt, home or mortgage row to a household with none", async () => {
+    const caller = await household(couple);
+    const { sections } = await caller.projection.readings.getYearCompare();
+    expect(sections!.netWorth.rows.map((r) => r.name)).toEqual([
+      "netWorth",
+      "yearChange",
+      "saved",
+      "gains",
+      "everythingElse",
+    ]);
+    expect(sections!.netWorth.about).toEqual([]);
   });
 
   it("marks the year in progress so far", async () => {
@@ -92,7 +213,7 @@ describe("compare_years meets the reading contract", () => {
     expect(valuesOf(envelope, "netWorth").map(([row]) => row)).toEqual([
       String(LAST_YEAR),
     ]);
-    expect(valuesOf(envelope, "netWorthChange")).toEqual([]);
+    expect(valuesOf(envelope, "change")).toEqual([]);
     expect(envelope.missing).toEqual([
       expect.objectContaining({ key: "year", label: "1999" }),
     ]);

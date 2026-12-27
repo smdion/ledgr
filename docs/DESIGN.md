@@ -788,6 +788,9 @@ Portfolio Snapshots + Performance Data + Settings
 
 **Compare Years** (`/historical/compare`) puts two of Historical's years side by side, one card per section. `yearCompareReading` (`server/services/readings/year-compare/`) builds each section in its own file. The page prints itself: its Print button opens the browser's print dialog, and `print:` classes hide the controls. So the screen and the printout have one source.
 
+- **Net Worth** shows each year end and what moved it since the year end before: saving, gains, debt paid down, home value and everything else. "Everything else" is the rest, so the parts add up to the change (`yearDrivers`). A year with no record of the year before has no change
+- The mortgage balance is Historical's own figure. Its row says when every balance comes from the loan schedule. Otherwise a line under the table names each year's source, because a new source reads as debt paid down. Interest is the mortgage schedule's only (`mortgageYear`)
+
 ### Shared State Sources
 
 | Data                               | Source                                                                        | Key                                                                                                                                                                                                                                                                                                                         |

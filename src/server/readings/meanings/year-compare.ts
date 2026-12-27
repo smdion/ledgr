@@ -1,23 +1,66 @@
 /** What each figure of the chat's year comparison means, in the Compare Years page's words. */
+import { YEAR_COMPARE_ROWS as ROWS } from "@/lib/config/display-labels/year-compare-rows";
 import type { Meaning } from "@/server/tools/figures";
 
-const CHANGE_ROW = "The row names both years, the earlier one first.";
+const CHANGE_ROW =
+  "The row names the figure and both years, the earlier one first.";
+const OWN_YEAR = "The row is the year.";
 
 export const YEAR_COMPARE_MEANINGS = {
   netWorth: {
-    label: "Net worth",
+    label: ROWS.netWorth,
     means:
       "Everything owned less everything owed at the year's end, with the home at its estimated value. For the year in progress: accounts as of the latest snapshot, and cash, home and debts as of today. The row is the year.",
     calculation: "HH-22",
   },
-  netWorthChange: {
-    label: "Net worth change",
-    means: `Net worth's change in dollars from the earlier year to the later one. ${CHANGE_ROW}`,
+  yearChange: {
+    label: ROWS.yearChange,
+    means: `Net worth's change from the end of the year before to this year's end, or to today for the year in progress. The saving, gains, debt, home and everything-else figures add up to it. ${OWN_YEAR}`,
     calculation: "HH-21",
   },
-  netWorthChangePercent: {
-    label: "Net worth change %",
-    means: `That change as a fraction of the size of the earlier year's net worth (its absolute value). Absent when that net worth was zero. ${CHANGE_ROW}`,
+  saved: {
+    label: ROWS.saved,
+    means: `Money put into the investment accounts during the year, the employer's included. Cash saved elsewhere is in "${ROWS.everythingElse}". ${OWN_YEAR}`,
+    calculation: "HH-21",
+  },
+  gains: {
+    label: ROWS.gains,
+    means: `What the investment accounts earned or lost during the year. ${OWN_YEAR}`,
+    calculation: "HH-21",
+  },
+  debtPaidDown: {
+    label: ROWS.debtPaidDown,
+    means: `How much the mortgage and other debts fell during the year. A new loan makes it negative. ${OWN_YEAR}`,
+    calculation: "HH-21",
+  },
+  homeValueChange: {
+    label: ROWS.homeValueChange,
+    means: `The change in the home's estimated value during the year. In the year a home is bought it is the whole value. ${OWN_YEAR}`,
+    calculation: "HH-21",
+  },
+  everythingElse: {
+    label: ROWS.everythingElse,
+    means: `The rest of the year's change: cash, other assets, money taken out of accounts, transfers, fees, and any gap between the Performance records and the account balances. ${OWN_YEAR}`,
+    calculation: "HH-21",
+  },
+  mortgageBalance: {
+    label: ROWS.mortgageBalance,
+    means: `What was owed on the mortgages at the year's end. Ledgr works it out from today's loan terms and extra payments, unless a note says otherwise, so it is not a lender's statement. ${OWN_YEAR}`,
+    calculation: "HH-21",
+  },
+  mortgageInterest: {
+    label: ROWS.mortgageInterest,
+    means: `The interest the mortgages' payment schedules charge for the year's payments, worked out from today's loan terms. It is not the interest a lender reported, and it leaves other debts out. ${OWN_YEAR}`,
+    calculation: "HH-02",
+  },
+  change: {
+    label: "Change between the two years",
+    means: `The later year's figure less the earlier year's, in dollars. ${CHANGE_ROW}`,
+    calculation: "HH-21",
+  },
+  changePercent: {
+    label: "Change between the two years %",
+    means: `That change as a fraction of the size of the earlier year's figure (its absolute value). Absent when that figure was zero. ${CHANGE_ROW}`,
     calculation: "HH-21",
   },
 } satisfies Record<string, Meaning>;

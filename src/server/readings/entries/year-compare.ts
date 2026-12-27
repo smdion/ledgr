@@ -30,12 +30,20 @@ const recorded = (meaning: Meaning): FigureSpec => ({
 });
 const SPECS = {
   netWorth: recorded(M.netWorth),
-  netWorthChange: recorded(M.netWorthChange),
-  netWorthChangePercent: recorded(M.netWorthChangePercent),
+  yearChange: recorded(M.yearChange),
+  saved: recorded(M.saved),
+  gains: recorded(M.gains),
+  debtPaidDown: recorded(M.debtPaidDown),
+  homeValueChange: recorded(M.homeValueChange),
+  everythingElse: recorded(M.everythingElse),
+  mortgageBalance: recorded(M.mortgageBalance),
+  mortgageInterest: recorded(M.mortgageInterest),
+  change: recorded(M.change),
+  changePercent: recorded(M.changePercent),
 };
 type F = FigureBuilder<keyof typeof SPECS>;
-/** A row the chat sends: its name has a figure, a Change and a ChangePercent in SPECS. */
-type RowName = "netWorth";
+/** A row the chat sends: a figure in SPECS, with `change` and `changePercent` beside it. */
+type RowName = Exclude<keyof typeof SPECS, "change" | "changePercent">;
 type Reading = {
   pair: ComparePair | null;
   sections: { netWorth: CompareSection<RowName> } | null;
@@ -43,7 +51,7 @@ type Reading = {
 
 /** One row's figures: each year's, and the change between them. */
 function rowFigures(
-  { name, earlier, later, change, changePercent }: CompareRow<RowName>,
+  { name, label, earlier, later, change, changePercent }: CompareRow<RowName>,
   pair: ComparePair,
   f: F,
 ): FigureId[] {
@@ -56,14 +64,14 @@ function rowFigures(
             dollars: { yearOf: y.year },
           }),
         ];
-  const row = ledgr(comparePairLabel(pair));
+  const row = ledgr(`${label}: ${comparePairLabel(pair)}`);
   return [
     ...inYear(pair.earlier, earlier),
     ...inYear(pair.later, later),
-    ...(change === null ? [] : [f.money(`${name}Change`, change, { row })]),
+    ...(change === null ? [] : [f.money("change", change, { row })]),
     ...(changePercent === null
       ? []
-      : [f.change(`${name}ChangePercent`, changePercent, { row })]),
+      : [f.change("changePercent", changePercent, { row })]),
   ];
 }
 
@@ -101,7 +109,7 @@ function yearCompareParts(r: Reading, f: F): EnvelopeParts {
     answers:
       figures.length === 0 ? [] : [{ basis: "recorded", leads: true, figures }],
     missing: missingOf(r),
-    notes: shown.flatMap((s) => s.notes),
+    notes: shown.flatMap((s) => [...s.notes, ...s.about]),
   };
 }
 
@@ -113,7 +121,7 @@ export const yearCompare = defineReading({
   tool: {
     name: "compare_years",
     answers:
-      "Call this to compare two years the user names, or for the Compare Years page: each year's net worth, and the change from the earlier to the later. With no years given it compares the latest closed year with the closed one before it. The year in progress is marked so far.",
+      "Call this to compare two years the user names, or for the Compare Years page: each year's net worth, what moved it that year (saving, gains, debt, home value, the rest), the mortgage balance and scheduled interest, and the change from the earlier to the later. With no years given it compares the latest closed year with the closed one before it. The year in progress is marked so far.",
     notFor:
       "It doesn't give every year's net worth, or its parts: net_worth_history does. It doesn't give spending: spending_by_category does.",
     input: z.strictObject({

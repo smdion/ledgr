@@ -68,6 +68,11 @@ export function SectionCard({
           </tbody>
         </table>
       </ScrollEdges>
+      {section.about.map((line) => (
+        <p key={line} className="text-muted mt-1 text-xs">
+          {line}
+        </p>
+      ))}
     </Card>
   );
 }

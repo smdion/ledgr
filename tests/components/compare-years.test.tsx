@@ -52,6 +52,7 @@ function serve(recorded: CompareYear[]) {
               }),
             ],
             notes: [],
+            about: ["A line under the table."],
           },
         },
         today: "2026-06-15",
@@ -81,6 +82,7 @@ describe("Compare Years", () => {
       ["Figure", "2024", "2025", "Change", "Change %"],
       ["Net worth", "$100,000.00", "$150,000.00", "+$50,000.00", "+50.0%"],
     ]);
+    expect(screen.getByText("A line under the table.")).toBeTruthy();
   });
 
   it("compares the year in progress, labelled so far", () => {
