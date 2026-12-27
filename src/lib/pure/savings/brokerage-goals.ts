@@ -106,7 +106,7 @@ type BrokerageGoalsResult = {
 // --- Calculator ---
 
 /** A year's draws as the page lists them: each goal's, and each planned
- *  withdrawal's under its label (a working year's only). */
+ *  withdrawal's under its label. */
 function yearDraws(y: EngineYearProjection) {
   const view = (d: BrokerageDraw) => ({
     amount: d.amount,
@@ -114,15 +114,13 @@ function yearDraws(y: EngineYearProjection) {
     gainsPortion: d.gainsPortion,
     taxCost: d.taxCost,
   });
-  const planned =
-    y.phase === "accumulation" ? (y.brokerageWithdrawals ?? []) : [];
   return {
     goalWithdrawals: (y.brokerageGoalWithdrawals ?? []).map((gw) => ({
       goalId: gw.goalId,
       name: gw.name,
       ...view(gw),
     })),
-    plannedWithdrawals: planned.map((w) => ({
+    plannedWithdrawals: (y.brokerageWithdrawals ?? []).map((w) => ({
       name: w.label ?? "Planned withdrawal",
       ...view(w),
     })),
@@ -200,11 +198,12 @@ export function calculateBrokerageGoals(
     const draws = [...plannedWithdrawals, ...goalWithdrawals];
     const totalWithdrawal = roundToCents(sumBy(draws, (gw) => gw.amount));
     const totalTaxCost = roundToCents(sumBy(draws, (gw) => gw.taxCost));
+    const planned = sumBy(plannedWithdrawals, (w) => w.amount);
     // A working year draws after its growth; a retirement year draws first, from the year before's
-    // end (year 0: an estimate, the year's end plus the draw, so it holds the year's growth).
+    // end less its planned withdrawals (year 0: an estimate, the year's end plus the draw).
     const drawnFrom = (amount: number) =>
       yearRow.phase === "decumulation" && lastAfterTax !== undefined
-        ? lastAfterTax
+        ? roundToCents(lastAfterTax - planned)
         : roundToCents(afterTax + amount);
 
     // Update goal statuses

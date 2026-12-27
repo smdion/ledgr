@@ -30,16 +30,13 @@ import { noteEngineRun } from "../../utils/engine-runs";
 // Main engine
 // ---------------------------------------------------------------------------
 
-/** The planned brokerage withdrawals dated outside the projected working
- *  years: only a working year draws one. */
+/** The planned brokerage withdrawals dated outside the projected years. */
 function undrawnWithdrawals(
   withdrawals: ProjectionInput["brokerageWithdrawals"],
   years: readonly EngineYearProjection[],
 ) {
-  const working = new Set(
-    years.filter((y) => y.phase === "accumulation").map((y) => y.year),
-  );
-  return (withdrawals ?? []).filter((w) => !working.has(w.year));
+  const projected = new Set(years.map((y) => y.year));
+  return (withdrawals ?? []).filter((w) => !projected.has(w.year));
 }
 
 export function calculateProjection(

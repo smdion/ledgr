@@ -1,4 +1,4 @@
-/** A retirement year's savings goals, drawn from Portfolio money in their year. */
+/** A retirement year's planned withdrawals and savings goals, drawn from Portfolio money in their year. */
 import type { RepricedFlow } from "./conversion-year-reprice";
 import { brokerageGoalDraws } from "./goal-draws";
 import type {
@@ -9,9 +9,9 @@ import type {
 import { recordRetiredTaxYear, retiredWholeYear } from "./whole-tax-year";
 import { gainsYearOf } from "./work-pay";
 
-/** The year's goals, drawn from the Portfolio brokerages after the year's own draw and tax. Each
- *  sale's gain is stacked on the year's whole tax year, recorded then with the gains. Retirement
- *  money never pays a goal or its tax: a goal the brokerages can't cover is drawn short and warns. */
+/** The year's planned withdrawals, then its goals, drawn from the Portfolio brokerages after the
+ *  year's own draw and tax. Each sale's gain is stacked on the year's whole tax year, recorded then
+ *  with the gains. Retirement money never pays one or its tax: what they can't cover is drawn short. */
 export function retiredGoalDraws(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -21,16 +21,17 @@ export function retiredGoalDraws(
   const { year } = thisYear;
   const before = retiredWholeYear(ctx, thisYear, flow);
   const pricedOn = () => gainsYearOf(ctx, thisYear, before.income);
-  // A planned withdrawal is a working year's only.
-  const terms = { year, planned: [], pricedOn };
+  const terms = { year, pricedOn };
   const sold = brokerageGoalDraws(ctx, state, terms, flow.route.routeWarnings);
   const income = sold.income ?? before.income;
-  const { goalWithdrawals } = sold;
+  const { goalWithdrawals, brokerageWithdrawals } = sold;
   return {
     ...recordRetiredTaxYear(state, year, { ...before, income }),
-    onRow:
-      goalWithdrawals.length > 0
+    onRow: {
+      ...(goalWithdrawals.length > 0
         ? { brokerageGoalWithdrawals: goalWithdrawals }
-        : {},
+        : {}),
+      ...(brokerageWithdrawals.length > 0 ? { brokerageWithdrawals } : {}),
+    },
   };
 }
