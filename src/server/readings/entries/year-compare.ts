@@ -142,6 +142,9 @@ function yearCompareParts(r: Reading, f: F): EnvelopeParts {
     notes: shown.flatMap((s) => [...s.notes, ...s.about]),
     leavesOut: [
       ledgr("Each account's own figures: Compare Years shows them by account."),
+      ledgr(
+        "Next year's IRS limits against this year's: Compare Years shows them.",
+      ),
     ],
   };
 }

@@ -490,6 +490,55 @@ describe("compare_years meets the reading contract", () => {
     expect(sections!.outlook.about).toContain(targetIsTodaysSays(LAST_YEAR));
   });
 
+  it("looks ahead to next year's IRS limits, estimated from this year's until it has its own", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2027, 5, 15, 12) });
+    const limits = (
+      taxYear: number,
+      origin: "seed" | "carried",
+      ira: string,
+    ) => [
+      { taxYear, origin, limitType: "ira_limit", value: ira },
+      { taxYear, origin, limitType: "hsa_catchup_limit", value: "1000" },
+    ];
+    let testDb: Parameters<typeof coupleWithRecords>[0];
+    const caller = await household(async (db) => {
+      testDb = db;
+      await coupleWithRecords(db);
+      db.delete(schema.contributionLimits).run();
+      db.insert(schema.contributionLimits)
+        .values(limits(2027, "seed", "7500"))
+        .run();
+      db.insert(schema.appSettings)
+        .values({ key: "irs_limit_growth_rate", value: 0.02 })
+        .run();
+    });
+    const { ahead } = await caller.projection.readings.getYearCompare();
+    expect(ahead!.columns).toEqual({ earlier: "2027", later: "2028" });
+    expect(ahead!.rows).toMatchObject([
+      { label: "IRA: Annual limit", earlier: 7_500, later: 7_650 },
+      // Fixed by law: it doesn't grow.
+      { name: "hsa_catchup_limit", earlier: 1_000, later: 1_000 },
+    ]);
+    expect(ahead!.about[0]).toBe(
+      "2028's IRS limits are estimated. Ledgr has none for 2028 yet, so these are 2027's, grown 2.0% a year. An amount fixed by law doesn't grow.",
+    );
+
+    testDb!
+      .insert(schema.contributionLimits)
+      .values(limits(2028, "carried", "7500"))
+      .run();
+    clearSharedBuilds();
+    const copied = await caller.projection.readings.getYearCompare();
+    expect(copied.ahead!.rows[0]).toMatchObject({ later: 7_500, change: 0 });
+    expect(copied.ahead!.about[0]).toContain("copied from an earlier year");
+
+    testDb!.delete(schema.contributionLimits).run();
+    clearSharedBuilds();
+    const none = await caller.projection.readings.getYearCompare();
+    expect(none.ahead).toBeNull();
+    expect(none.sections!.netWorth.rows[0]!.later).not.toBeNull();
+  });
+
   it("says so when Performance has no records, with no figure made up", async () => {
     const caller = await household(coupleWithRecords);
     const reading = await caller.projection.readings.getYearCompare();

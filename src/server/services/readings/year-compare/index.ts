@@ -12,6 +12,7 @@ import { loadYearAssets } from "@/server/services/net-worth/year-assets";
 import { withYearJustEnded } from "@/server/services/net-worth/year-just-ended";
 import { computePerformanceSummary } from "@/server/services/performance/summary";
 import { sharedBuilds } from "@/server/services/shared-builds";
+import { aheadSection, loadAheadLimits } from "./ahead";
 import { investmentsSection } from "./investments";
 import { netWorthSection, type HistoricalRow } from "./net-worth";
 import { listYearCloseRecords, outlookSection } from "./outlook";
@@ -24,6 +25,8 @@ const performanceBuilds =
   sharedBuilds<Awaited<ReturnType<typeof computePerformanceSummary>>>(5_000);
 const closeRecords =
   sharedBuilds<Awaited<ReturnType<typeof listYearCloseRecords>>>(5_000);
+const aheadLimits =
+  sharedBuilds<Awaited<ReturnType<typeof loadAheadLimits>>>(5_000);
 
 /** The comparison of the years picked, or of the default two. `pair` and `sections` are null
  *  when no year is recorded. */
@@ -48,18 +51,17 @@ export async function yearCompareReading(
     earlier: rowOf(pair.earlier),
     later: rowOf(pair.later),
   };
+  const performance = () =>
+    performanceBuilds.share(ctx.db, ctx.scope.today, () =>
+      computePerformanceSummary(ctx.db, ctx.scope),
+    );
   return {
     /** Every year that can be picked, newest first. */
     recorded,
     pair,
     sections: years && {
       netWorth: netWorthSection(years, rows, loaded.yearEnd, ctx.scope.asOf),
-      investments: investmentsSection(
-        years,
-        await performanceBuilds.share(ctx.db, ctx.scope.today, () =>
-          computePerformanceSummary(ctx.db, ctx.scope),
-        ),
-      ),
+      investments: investmentsSection(years, await performance()),
       taxes: taxesSection(years, loaded.yearEnd.payNotes),
       savingsRate: savingsRateSection(years),
       outlook: outlookSection(
@@ -72,6 +74,15 @@ export async function yearCompareReading(
         ctx.scope.asOf.getFullYear(),
       ),
     },
+    /** This calendar year against the next: apart from `sections`, which compare the pair. */
+    ahead:
+      years &&
+      aheadSection(
+        await aheadLimits.share(ctx.db, ctx.scope.today, () =>
+          loadAheadLimits(ctx.scope),
+        ),
+        await performance(),
+      ),
     /** The household's day the figures were read. */
     today: ctx.scope.today,
   };

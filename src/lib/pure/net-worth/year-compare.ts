@@ -24,6 +24,8 @@ export type CompareRow<Name extends string = string> = {
  *  names what its figures leave out; `about` says where some of them come from. */
 export type CompareSection<Name extends string = string> = {
   title: string;
+  /** What each column is, when it isn't one of the two years compared. */
+  columns?: { earlier: string; later: string };
   rows: CompareRow<Name>[];
   groups?: { id: string; title: string; rows: CompareRow[] }[];
   notes: string[];

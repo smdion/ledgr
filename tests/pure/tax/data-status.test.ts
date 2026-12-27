@@ -5,6 +5,7 @@
 import { describe, it, expect } from "vitest";
 import {
   expectedTaxYear,
+  isUnconfirmedCopy,
   taxDataStatus,
   taxYearDeadline,
 } from "@/lib/pure/tax/data-status";
@@ -15,6 +16,20 @@ const all = (years: number[]) => ({
   ltcg_brackets: years,
   irmaa_brackets: years,
   fpl_by_household: years,
+});
+
+describe("isUnconfirmedCopy", () => {
+  it("is a carried row nobody confirmed", () => {
+    expect(isUnconfirmedCopy({ origin: "carried", confirmedAt: null })).toBe(
+      true,
+    );
+    expect(
+      isUnconfirmedCopy({ origin: "carried", confirmedAt: new Date(0) }),
+    ).toBe(false);
+    expect(isUnconfirmedCopy({ origin: "seed", confirmedAt: null })).toBe(
+      false,
+    );
+  });
 });
 
 describe("expectedTaxYear / taxYearDeadline", () => {
