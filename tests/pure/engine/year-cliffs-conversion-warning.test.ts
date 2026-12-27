@@ -117,6 +117,6 @@ describe("yearCliffChecks: the conversion warning", () => {
       w.includes("Roth conversion"),
     );
     expect(warning).toContain("the 2026 Roth conversion of $20000");
-    expect(warning).toContain("a person");
+    expect(warning).toContain("to each person's surcharge");
   });
 });
