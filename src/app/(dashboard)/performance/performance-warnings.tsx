@@ -68,12 +68,7 @@ export function PerformanceWarnings({
       (b) => b.ownerPersonId === g.ownerPersonId,
     )?.ownerName;
     return a
-      ? `${owner ? `${owner} — ` : ""}${accountDisplayName({
-          institution: a.institution,
-          // lint-violation-ok: passing accountLabel into the blessed accountDisplayName helper, not rendering it directly
-          accountLabel: a.accountLabel,
-          accountType: a.accountType,
-        })}`
+      ? `${owner ? `${owner} — ` : ""}${accountDisplayName(a)}`
       : "An account";
   };
 

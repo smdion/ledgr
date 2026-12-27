@@ -66,6 +66,8 @@ export type TaxBucketSnapshotAccount = {
   performanceAccountId: number | null;
   displayName: string | null;
   accountLabel: string | null;
+  /** The linked performance account's own label. */
+  trackedLabel?: string | null;
 };
 
 type TaxBucketPerfAccount = {

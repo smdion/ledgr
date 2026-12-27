@@ -175,6 +175,7 @@ export const itemLinkProcedures = {
             institution: perf?.institution ?? "",
           },
           perf ?? {
+            label: null,
             displayName: null,
             accountLabel: null,
             ownershipType: c.ownership,

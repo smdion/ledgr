@@ -55,6 +55,8 @@ export type AccountRow = {
   id: number;
   institution: string;
   accountLabel: string;
+  label: string | null;
+  displayName?: string | null;
   ownerName: string | null;
   ownerPersonId: number | null;
   /** The account's owner from its parts (ownerFromParts). */
@@ -106,6 +108,8 @@ export type MasterAccount = {
   id: number;
   institution: string;
   accountLabel: string;
+  label: string | null;
+  displayName?: string | null;
   ownerPersonId: number | null;
   partsOwner: string | null;
   parentCategory: string;

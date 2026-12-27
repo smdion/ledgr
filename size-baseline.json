@@ -3,7 +3,7 @@
     "src/app/(dashboard)/assets/assets-content.tsx": 412,
     "src/app/(dashboard)/brokerage/brokerage-content.tsx": 131,
     "src/app/(dashboard)/brokerage/brokerage-figures.ts": 74,
-    "src/app/(dashboard)/brokerage/brokerage-funding.tsx": 291,
+    "src/app/(dashboard)/brokerage/brokerage-funding.tsx": 287,
     "src/app/(dashboard)/brokerage/brokerage-goal-status.tsx": 62,
     "src/app/(dashboard)/brokerage/brokerage-sections.tsx": 221,
     "src/app/(dashboard)/brokerage/brokerage-year-table-head.tsx": 36,
@@ -26,7 +26,7 @@
     "src/app/(dashboard)/portfolio/snapshot-history-card.tsx": 132,
     "src/app/(dashboard)/portfolio/snapshot-history.tsx": 290,
     "src/app/(dashboard)/portfolio/snapshot-pagination.tsx": 50,
-    "src/app/(dashboard)/portfolio/snapshot-rows.tsx": 153,
+    "src/app/(dashboard)/portfolio/snapshot-rows.tsx": 151,
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 100,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
@@ -84,11 +84,11 @@
     "src/components/onboarding/wizard-navigation.ts": 120,
     "src/components/onboarding/wizard-saves.ts": 144,
     "src/components/onboarding/wizard-state.ts": 32,
-    "src/components/paycheck/person-paycheck.tsx": 428,
-    "src/components/performance/update-performance-form.tsx": 847,
+    "src/components/paycheck/person-paycheck.tsx": 426,
+    "src/components/performance/update-performance-form.tsx": 845,
     "src/components/performance/year-row.tsx": 713,
     "src/components/portfolio/account-live-data.tsx": 287,
-    "src/components/portfolio/new-snapshot-form.tsx": 672,
+    "src/components/portfolio/new-snapshot-form.tsx": 670,
     "src/components/portfolio/portfolio-chart.tsx": 451,
     "src/components/profiles/contribution/contribution-profile-manager.tsx": 153,
     "src/components/profiles/contribution/inline-account-cells.tsx": 221,
@@ -221,7 +221,7 @@
     "src/components/settings/integrations-simplefin.tsx": 247,
     "src/components/settings/integrations.tsx": 667,
     "src/components/settings/integrations/budget-section.tsx": 659,
-    "src/components/settings/integrations/portfolio-mapping-lists.tsx": 334,
+    "src/components/settings/integrations/portfolio-mapping-lists.tsx": 291,
     "src/components/settings/integrations/portfolio-section.tsx": 302,
     "src/components/settings/simplefin-account-groups.ts": 14,
     "src/components/tools/relocation/large-purchase-fields.tsx": 214,
@@ -365,7 +365,7 @@
     "src/server/data/jobs.ts": 17,
     "src/server/data/retirement-profiles.ts": 16,
     "src/server/data/salaries.ts": 22,
-    "src/server/data/snapshots.ts": 99,
+    "src/server/data/snapshots.ts": 93,
     "src/server/routers/assets.ts": 227,
     "src/server/routers/budget/index.ts": 21,
     "src/server/routers/contribution-profiles.ts": 384,
@@ -405,7 +405,7 @@
     "src/server/services/budget/annual-expenses.ts": 49,
     "src/server/services/budget/linked-items.ts": 168,
     "src/server/services/contributions/account-edits.ts": 187,
-    "src/server/services/contributions/caps.ts": 298,
+    "src/server/services/contributions/caps.ts": 293,
     "src/server/services/contributions/live-data.ts": 71,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 282,
@@ -441,7 +441,7 @@
     "src/server/services/simulation/simulation-engine-input.ts": 18,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
     "src/server/services/sync/budget-api-push.ts": 405,
-    "src/server/services/sync/preview.ts": 409,
+    "src/server/services/sync/preview.ts": 406,
     "src/server/services/sync/savings-goal-push.ts": 184,
     "src/server/services/sync/simplefin.ts": 282,
     "src/server/services/sync/simplefin/ingest.ts": 529,
@@ -672,11 +672,11 @@
       "PerformanceTable": 181
     },
     "src/components/performance/update-basis-form.tsx": {
-      "UpdateBasisForm": 290
+      "UpdateBasisForm": 285
     },
     "src/components/performance/update-performance-form.tsx": {
       "AccountFormRow": 307,
-      "UpdatePerformanceForm": 458
+      "UpdatePerformanceForm": 456
     },
     "src/components/performance/year-range-picker.tsx": {
       "YearRangePicker": 158
@@ -1016,7 +1016,7 @@
       "pushSnapshotToBudgetApi": 234
     },
     "src/server/services/sync/preview.ts": {
-      "computeSyncPreview": 371
+      "computeSyncPreview": 368
     },
     "src/server/services/sync/savings-goal-push.ts": {
       "pushContributionsToApi": 159

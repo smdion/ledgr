@@ -353,7 +353,7 @@ export function WhatIfTab({
       setContributionMakeRealPendingId(null);
       setMakeRealAddition(null);
       toast.success(
-        `Added "${created ? accountDisplayName(created as Record<string, unknown>) : ""}" account to Contribution Profiles`,
+        `Added "${created ? accountDisplayName(created as { id: number } & Parameters<typeof accountDisplayName>[0]) : ""}" account to Contribution Profiles`,
       );
     };
     if (created && addition && contribId != null) {

@@ -25,7 +25,7 @@
       "count": 2
     },
     "ratchet/no-string-closed-set-field": {
-      "count": 3
+      "count": 2
     }
   },
   "src/app/(dashboard)/brokerage/brokerage-sections.tsx": {
@@ -295,11 +295,6 @@
     },
     "ratchet/no-raw-button": {
       "count": 4
-    }
-  },
-  "src/app/(dashboard)/performance/performance-warnings.tsx": {
-    "ratchet/no-lint-violation-ok": {
-      "count": 1
     }
   },
   "src/app/(dashboard)/portfolio/portfolio-sections.tsx": {
@@ -1323,9 +1318,6 @@
     "max-lines-per-function": {
       "count": 1
     },
-    "ratchet/no-lint-violation-ok": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 3
     },
@@ -1341,9 +1333,6 @@
       "count": 2
     },
     "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-lint-violation-ok": {
       "count": 1
     },
     "ratchet/no-raw-button": {
@@ -4259,11 +4248,6 @@
       "count": 1
     }
   },
-  "src/server/data/snapshots.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
   "src/server/data/sub-accounts.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
@@ -4930,7 +4914,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 8
+      "count": 5
     }
   },
   "src/server/services/sync/savings-goal-push.ts": {

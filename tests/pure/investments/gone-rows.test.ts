@@ -76,6 +76,7 @@ describe("goneOwnerNotes", () => {
       accountType: "401k",
       institution: "Acme",
       label,
+      displayName: null,
       ownerPersonId,
     });
     expect(

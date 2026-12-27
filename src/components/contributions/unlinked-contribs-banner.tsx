@@ -30,7 +30,7 @@ type PerfAccountEntry = {
   parentCategory: string;
   institution: string;
   displayName?: string | null;
-  label?: string | null;
+  label: string | null;
   ownershipType: string;
 };
 

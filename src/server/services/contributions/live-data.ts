@@ -13,14 +13,14 @@ import { listJobs } from "@/server/data/people";
 import type { Db } from "@/lib/db";
 import type { Reads } from "@/server/data/request-scope";
 
-/** A live contribution account row: its type narrowed and parent category resolved,
- *  with no contributionMethod/contributionValue (resolveProfile adds them). */
+/** A live contribution account row, before resolveProfile adds its method and value. */
 type LiveContributionRow = Omit<
   typeof schema.contributionAccounts.$inferSelect,
   "accountType" | "parentCategory"
 > & {
   accountType: AccountCategory;
   parentCategory: string;
+  trackedLabel: string | null;
 };
 
 /**

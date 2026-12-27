@@ -34,10 +34,8 @@ export function groupByPerformanceAccount(
       // An unlinked row has no tracked name: built from its type, cased.
       const perfName =
         a.trackedAccountName ??
-        accountDisplayName({
-          accountType: a.accountType,
-          institution: a.institution,
-        });
+        // One group holds every unlinked row of the type: no one label or sub-type.
+        accountDisplayName({ ...a, label: null, subType: null });
       group = {
         key,
         perfName,

@@ -308,6 +308,7 @@ describe("accountDisplayName", () => {
   it("prefers a user-set displayName over everything else", () => {
     expect(
       accountDisplayName({
+        label: null,
         displayName: "My Favorite Account",
         accountLabel: "Alice 401k (Fidelity)",
         accountType: "401k",
@@ -319,6 +320,7 @@ describe("accountDisplayName", () => {
   it("falls back to accountLabel when no displayName is set", () => {
     expect(
       accountDisplayName({
+        label: null,
         accountLabel: "Alice 401k (Fidelity)",
       }),
     ).toBe("Alice 401k (Fidelity)");
@@ -329,6 +331,7 @@ describe("accountDisplayName", () => {
     // Calling with an owner name should disambiguate.
     const result = accountDisplayName(
       {
+        label: null,
         accountLabel: "401k (Fidelity)",
         accountType: "401k",
         institution: "Fidelity",
@@ -340,6 +343,7 @@ describe("accountDisplayName", () => {
 
   it("builds the label from its parts when the owner is known, whatever was stored", () => {
     const account = {
+      label: null,
       accountLabel: "Alice 401k (Fidelity)",
       accountType: "401k",
       institution: "Fidelity",
@@ -359,6 +363,7 @@ describe("accountDisplayName", () => {
   it("reads the stored label when the caller names no owner", () => {
     expect(
       accountDisplayName({
+        label: null,
         accountLabel: "Alice 401k (Fidelity)",
         accountType: "401k",
         institution: "Fidelity",
@@ -370,6 +375,7 @@ describe("accountDisplayName", () => {
     expect(
       accountDisplayName(
         {
+          label: null,
           accountType: "ira",
           institution: "Vanguard",
         },
@@ -382,6 +388,7 @@ describe("accountDisplayName", () => {
     expect(
       accountDisplayName(
         {
+          label: null,
           accountType: "hsa",
         },
         "Alice",
@@ -389,15 +396,35 @@ describe("accountDisplayName", () => {
     ).toBe("Alice HSA");
   });
 
+  it("keeps the label when there is no institution to build from", () => {
+    expect(
+      accountDisplayName({ label: "Rainy Day", accountType: "hsa" }, "Alice"),
+    ).toBe("Alice Rainy Day HSA");
+  });
+
+  it("reads the tracked account's label for a row with none of its own", () => {
+    const row = {
+      accountType: "ira",
+      institution: "Vanguard",
+      trackedLabel: "Rainy Day",
+    };
+    expect(accountDisplayName({ ...row, label: null }, "Alice")).toBe(
+      "Alice Rainy Day IRA (Vanguard)",
+    );
+    expect(accountDisplayName({ ...row, label: "Old Plan" }, "Alice")).toBe(
+      "Alice Old Plan IRA (Vanguard)",
+    );
+  });
+
   it("returns 'Unknown' for a completely empty account object", () => {
-    expect(accountDisplayName({})).toBe("Unknown");
+    expect(accountDisplayName({ label: null })).toBe("Unknown");
   });
 
   it("routes the last-resort fallback through getDisplayConfig rather than the raw key", () => {
     // The config's displayLabel for "401k" happens to match the raw key,
     // but for types like "hsa" → "HSA" the lookup matters. Verify the
     // lookup path is taken for a type where casing differs.
-    expect(accountDisplayName({ accountType: "hsa" })).toBe("HSA");
+    expect(accountDisplayName({ label: null, accountType: "hsa" })).toBe("HSA");
   });
 });
 
