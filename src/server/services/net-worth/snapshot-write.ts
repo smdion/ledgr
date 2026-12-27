@@ -24,6 +24,7 @@ import {
   resolveAccountActiveStatus,
   resolveSnapshotParentCategory,
   resolveSnapshotAccountAmounts,
+  takesLinkedBalances,
 } from "@/lib/pure/accounts/portfolio";
 
 export async function createPortfolioSnapshot(
@@ -160,9 +161,8 @@ export async function createPortfolioSnapshot(
       throw e;
     });
 
-  // The budget app knows today's balances, so a snapshot from an earlier year
-  // neither pulls from it nor pushes to it. Any other pulls first, then pushes.
-  const pastYear = input.snapshotDate.slice(0, 4) < ctx.scope.today.slice(0, 4);
+  // A snapshot that takes linked balances pulls first, then pushes.
+  const takesLinked = takesLinkedBalances(input.snapshotDate, ctx.scope.today);
   let apiPullResult: { pulled: number; error?: string } = { pulled: 0 };
   try {
     const {
@@ -171,7 +171,7 @@ export async function createPortfolioSnapshot(
     } = await import("@/lib/budget-api");
     const { getApiAccountBalanceMap: getMapForPull } =
       await import("@/server/services/sync/api-balance-resolution");
-    const activeForPull = pastYear ? "none" : await getActiveForPull(ctx.db);
+    const activeForPull = takesLinked ? await getActiveForPull(ctx.db) : "none";
     if (activeForPull !== "none") {
       const connForPull = await getConnForPull(ctx.db, activeForPull);
       const mappings = (connForPull?.accountMappings ?? []).filter(
@@ -247,14 +247,14 @@ export async function createPortfolioSnapshot(
     };
   }
 
-  const apiSyncResult = pastYear
-    ? { pushed: false, accountsPushed: 0 }
-    : await pushSnapshotIfConfigured(ctx.db, {
+  const apiSyncResult = takesLinked
+    ? await pushSnapshotIfConfigured(ctx.db, {
         snapshotId: snapshot.id,
         snapshotDate: input.snapshotDate,
         mode: "create",
         asOfDate: new Date(), // after the fetch
-      });
+      })
+    : { pushed: false, accountsPushed: 0 };
 
   return { ...snapshot, apiSyncResult, apiPullResult };
 }

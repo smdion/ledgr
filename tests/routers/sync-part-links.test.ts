@@ -311,7 +311,7 @@ describe.each(BUDGET_API_SERVICE_VALUES)(
         app.mappings = links();
         app.balances = [{ id: "r-one", balance }];
         vi.useFakeTimers({ toFake: ["Date"] });
-        vi.setSystemTime(new Date("2026-07-04T12:00:00"));
+        vi.setSystemTime(new Date(`${snapshotDate}T12:00:00`));
         try {
           const row = {
             institution: "Acme",

@@ -89,7 +89,7 @@
     "src/components/performance/update-performance-form.tsx": 844,
     "src/components/performance/year-row.tsx": 711,
     "src/components/portfolio/account-live-data.tsx": 287,
-    "src/components/portfolio/new-snapshot-form.tsx": 605,
+    "src/components/portfolio/new-snapshot-form.tsx": 603,
     "src/components/portfolio/portfolio-chart.tsx": 451,
     "src/components/profiles/contribution/contribution-profile-manager.tsx": 153,
     "src/components/profiles/contribution/inline-account-cells.tsx": 221,
@@ -687,7 +687,7 @@
       "YearRow.map()": 362
     },
     "src/components/portfolio/new-snapshot-form.tsx": {
-      "NewSnapshotForm": 489
+      "NewSnapshotForm": 488
     },
     "src/components/portfolio/portfolio-chart.tsx": {
       "PortfolioChart": 253
@@ -973,7 +973,7 @@
       "refreshOne": 196
     },
     "src/server/services/net-worth/snapshot-write.ts": {
-      "createPortfolioSnapshot": 232
+      "createPortfolioSnapshot": 231
     },
     "src/server/services/net-worth/year-end-history.ts": {
       "computeYearEndHistory": 337
