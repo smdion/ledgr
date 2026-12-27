@@ -131,6 +131,8 @@ v0.12.0 compares any two recorded years and records what each closed year looked
 - **Tax Buckets says why it has no amounts,** and no longer shows $0 cards.
 - **The Expenses comparison says when your last sync is too old to compare.**
 - **Two paycheck deductions with the same name show as two lines on Budget.**
+- **On Performance and Paycheck's Bonus section, accounts that differ only by label keep their labels.** The retirement projection's tables don't show them yet.
+- **Settings → Integrations shows a renamed, linked account's current name,** and doesn't offer it again. A link saved by name alone is still offered.
 
 ### If you run your own scripts
 
