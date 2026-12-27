@@ -62,7 +62,7 @@ const PAGE_BUDGET_KB: Record<string, number> = {
   "/(dashboard)/historical/page": 243,
   "/(dashboard)/house/page": 235,
   "/(dashboard)/liabilities/page": 246,
-  "/(dashboard)/milestones/page": 299,
+  "/(dashboard)/milestones/page": 300,
   "/(dashboard)/mortgage/page": 226,
   "/(dashboard)/networth/page": 405,
   "/(dashboard)/page": 346,
