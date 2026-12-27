@@ -146,7 +146,7 @@ export const LARGE_PURCHASE_TIPS = {
   portfolioHit:
     "The one-time cash the move's large purchases take from retirement money before retirement, less any sale proceeds. A purchase the move skips isn't counted.",
   monthlyCost:
-    "Steady-state monthly loan payments + ongoing costs from all purchases",
+    "Steady-state monthly loan payments + ongoing costs. A purchase the move skips isn't counted.",
   annualCost:
     "Total annualized cost from loan payments + ongoing costs, added to relocation expenses",
   largePurchases:

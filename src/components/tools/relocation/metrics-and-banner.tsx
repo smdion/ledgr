@@ -5,6 +5,7 @@
  */
 
 import { HelpTip } from "@/components/ui/help-tip";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatCurrency,
   formatPercent,
@@ -54,14 +55,6 @@ export function RelocationMetricsAndBanner({
   engineResult,
   moveYear,
 }: Props) {
-  // Use both FI targets from the engine or both from the calculator, never
-  // one of each (that would subtract two different formulas).
-  const [currentFiTargetForDelta, relocFiTarget] = engineResult
-    ? [engineResult.currentFiTarget, engineResult.relocationFiTarget]
-    : [r.current.fiTarget, r.relocation.fiTarget];
-  const additionalNestEggNeeded =
-    fiTargetNeed(relocFiTarget) - fiTargetNeed(currentFiTargetForDelta);
-
   const blended = moveYear === null ? null : engineResult?.blended;
   const warnings = bannerNotes(r, engineResult);
 
@@ -91,11 +84,7 @@ export function RelocationMetricsAndBanner({
           </div>
         </div>
 
-        <NestEggCard
-          additionalNestEggNeeded={additionalNestEggNeeded}
-          currentFiTargetForDelta={currentFiTargetForDelta}
-          relocFiTarget={relocFiTarget}
-        />
+        <NestEggCard result={r} engineResult={engineResult} />
 
         <div className="bg-surface-sunken rounded-lg p-3">
           <div className="text-muted text-xs uppercase">
@@ -349,38 +338,43 @@ function EarliestViableHint({
   );
 }
 
-type NestEggCardProps = {
-  additionalNestEggNeeded: number;
-  currentFiTargetForDelta: number | null;
-  relocFiTarget: number | null;
-};
 const targetText = (t: number | null) =>
   t === null ? RELOCATION_COVERED_ARM.target : formatCurrency(t);
+/** The FI targets' gap: both from the projection, or with none both from the calculator, never one
+ *  of each. While the projection loads, which purchases count isn't known yet. */
 function NestEggCard({
-  additionalNestEggNeeded,
-  currentFiTargetForDelta,
-  relocFiTarget,
-}: NestEggCardProps) {
+  result: r,
+  engineResult,
+}: Pick<Props, "result" | "engineResult">) {
+  const [current, relocation] = engineResult
+    ? [engineResult.currentFiTarget, engineResult.relocationFiTarget]
+    : [r.current.fiTarget, r.relocation.fiTarget];
+  const needed = fiTargetNeed(relocation) - fiTargetNeed(current);
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="text-muted text-xs uppercase">
         Additional Nest Egg Needed
         <HelpTip text={RELOCATION_METRIC_TIPS.additionalNestEgg} />
       </div>
-      <div
-        className={`text-lg font-bold ${overUnderTextColor(additionalNestEggNeeded, "good")}`}
-      >
-        {additionalNestEggNeeded > 0 ? "+" : ""}
-        {formatCurrency(additionalNestEggNeeded)}
-      </div>
-      <div className="text-faint text-xs">
-        Target: {targetText(currentFiTargetForDelta)} →{" "}
-        {targetText(relocFiTarget)}
-      </div>
-      {(currentFiTargetForDelta === null || relocFiTarget === null) && (
-        <div className="text-faint mt-1 text-xs">
-          {RELOCATION_COVERED_ARM.note}
-        </div>
+      {engineResult === undefined ? (
+        <Skeleton className="mt-1 h-7 w-24" />
+      ) : (
+        <>
+          <div
+            className={`text-lg font-bold ${overUnderTextColor(needed, "good")}`}
+          >
+            {needed > 0 ? "+" : ""}
+            {formatCurrency(needed)}
+          </div>
+          <div className="text-faint text-xs">
+            Target: {targetText(current)} → {targetText(relocation)}
+          </div>
+          {(current === null || relocation === null) && (
+            <div className="text-faint mt-1 text-xs">
+              {RELOCATION_COVERED_ARM.note}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

@@ -6,9 +6,16 @@ import { describe, it, expect } from "vitest";
 import {
   blendedPath,
   comparisonRows,
+  relocationMove,
   relocationMoveFigures,
   shownMove,
 } from "@/lib/pure/retirement/relocation-move";
+import { precomputePurchases } from "@/lib/pure/retirement/relocation";
+import {
+  relocationFiTargets,
+  TODAYS_BUDGET_SPENDING,
+  type FiSpending,
+} from "@/lib/pure/net-worth/fi-target";
 
 // 10% a year from the end of 2026, so a $1,000 target is $1,000, $1,100, $1,210 at the
 // close of 2026, 2027 and 2028.
@@ -172,16 +179,117 @@ describe("relocationMoveFigures", () => {
   });
 });
 
-describe("comparisonRows", () => {
-  const engineRow = (year: number, balance: number) => ({
-    year,
-    age: year - 1990 + 0.5,
-    retirementBalance: balance,
-    totalEmployee: 100,
-    totalEmployer: 50,
-    projectedExpenses: 40000,
+const engineRow = (year: number, balance: number) => ({
+  year,
+  age: year - 1990 + 0.5,
+  retirementBalance: balance,
+  totalEmployee: 100,
+  totalEmployer: 50,
+  projectedExpenses: 40000,
+});
+
+describe("relocationMove: the FI target counts the purchases the shown move makes", () => {
+  // A house in 2029: $240,000 financed at 6% for 30 years is $1,438.92 a month, and $400 upkeep:
+  // $1,838.92. A car owned since 2024: its $1,000 a month ended in 2026; $100 upkeep goes on.
+  const purchases = precomputePurchases([
+    {
+      name: "House",
+      purchasePrice: 300_000,
+      downPaymentPercent: 0.2,
+      loanRate: 0.06,
+      loanTermYears: 30,
+      ongoingMonthlyCost: 400,
+      purchaseYear: 2029,
+    },
+    {
+      name: "Car",
+      purchasePrice: 36_000,
+      downPaymentPercent: 0,
+      loanRate: 0,
+      loanTermYears: 3,
+      ongoingMonthlyCost: 100,
+      purchaseYear: 2024,
+    },
+  ]);
+  const accumulation = [
+    engineRow(2026, 1_000_000),
+    engineRow(2027, 1_300_000),
+  ].map((r) => ({ ...r, phase: "accumulation" as const }));
+  const moveRun = () =>
+    // eslint-disable-next-line no-restricted-syntax -- a minimal run: blendedPath and assessPlan read only these fields
+    ({ projectionByYear: accumulation }) as unknown as Parameters<
+      typeof blendedPath
+    >[0];
+  const shown = (
+    plannedYear: number | null,
+    earliestYear: number | null,
+    spending: FiSpending = TODAYS_BUDGET_SPENDING,
+  ) => {
+    const r = relocationMove({
+      plannedYear,
+      earliestYear,
+      run: { retirementYear: 2040 },
+      yearZero: 2026,
+      moveRun,
+      accumulation: { current: accumulation, relocation: accumulation },
+      adjustmentYears: new Set(),
+      skippedBy: () => [],
+      purchases,
+      // $48,000 a year on each side, at a 4% FI rate.
+      fiTargetsFor: (monthly) =>
+        relocationFiTargets(
+          { current: 48_000, relocation: 48_000 + monthly * 12 },
+          spending,
+          0.04,
+        ),
+      prices: { ...prices, annualInflation: 0 },
+    });
+    return {
+      monthly: r.purchaseMonthlyCost,
+      current: r.currentFiTarget,
+      target: r.relocationFiTarget,
+      fiYear: r.relocationFiYear,
+    };
+  };
+  // ($48,000 + 12 × $1,938.92) ÷ 4%: more than the path ever holds.
+  const everyPurchase = {
+    monthly: 1938.92,
+    current: 1_200_000,
+    target: expect.closeTo(1_781_676, 2),
+    fiYear: null,
+  };
+  // ($48,000 + 12 × $100) ÷ 4%. The car's loan ended before 2029, so skipping the house doesn't
+  // bring its $1,000 back.
+  const withoutHouse = {
+    monthly: 100,
+    current: 1_200_000,
+    target: expect.closeTo(1_230_000, 2),
+    fiYear: 2027,
+  };
+
+  it.each([
+    ["a planned move after the house", 2030, 2026, withoutHouse],
+    ["an earliest move after the house", null, 2030, withoutHouse],
+    ["a planned move that buys the house", 2028, 2030, everyPurchase],
+    ["an earliest move that buys the house", null, 2026, everyPurchase],
+    ["no move works", null, null, everyPurchase],
+  ])("%s", (_name, plannedYear, earliestYear, expected) => {
+    expect(shown(plannedYear, earliestYear)).toEqual(expected);
   });
 
+  it("Social Security that covers the spending without the house leaves no target", () => {
+    // Without the house $49,200 is under $50,000; with it, ($71,267.04 − $50,000) ÷ 4%.
+    const spending: FiSpending = {
+      mode: "retirement_budget",
+      retirementBudget: 48_000,
+      socialSecurity: 50_000,
+    };
+    expect(shown(2030, null, spending).target).toBeNull();
+    expect(shown(2028, null, spending).target).toBeCloseTo(531_676, 2);
+  });
+});
+
+describe("comparisonRows", () => {
   it("puts each year of the move-now run beside the current run's, with its adjustment and purchase cash", () => {
     const rows = comparisonRows(
       [engineRow(2026, 1000), engineRow(2027, 2000)],

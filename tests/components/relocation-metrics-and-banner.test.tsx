@@ -48,6 +48,7 @@ const engineResult: NonNullable<Props["engineResult"]> = {
   currentFiYear: null,
   relocationFiYear: null,
   purchaseHit: 0,
+  purchaseMonthlyCost: 0,
   annualInflation: 0.03,
   planStart: { year: 2026, yearShareLeft: 1 },
   notes: [],
@@ -94,6 +95,22 @@ describe("RelocationMetricsAndBanner", () => {
     );
     expect(screen.getByText("+$1,200,000.00")).toBeInTheDocument();
     expect(screen.queryByText(/Target: \$1,000,000/)).toBeNull();
+  });
+
+  it("the nest egg card waits for the projection; with none, it reads the calculator's targets", () => {
+    const card = (engine: Props["engineResult"]) => (
+      <RelocationMetricsAndBanner
+        result={result}
+        engineResult={engine}
+        moveYear={null}
+      />
+    );
+    const { rerender } = render(card(undefined));
+    expect(screen.queryByText(/^Target: /)).toBeNull();
+    rerender(card(null));
+    expect(
+      screen.getByText(/Target: \$1,000,000\.00 → \$1,150,000\.00/),
+    ).toBeInTheDocument();
   });
 
   it("shows each calculator warning", () => {

@@ -730,12 +730,12 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
             ongoingMonthlyCost: 300,
           },
         ],
-        moveYear: null,
+        moveYear: nextYear,
       });
       assert(result && !("notConfigured" in result));
 
       // The down payment hits the purchase year; the loan payment and
-      // upkeep raise what the relocation has to fund forever.
+      // upkeep raise what a move that year has to fund forever.
       const hit = result!.projectionRows.find((r) => r.year === nextYear)!;
       expect(hit.largePurchaseImpact).toBeLessThan(0);
       expect(result!.relocationFiTarget).toBeGreaterThan((1500 * 12) / 0.04);
@@ -865,6 +865,10 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
           }));
           expect(financed.withPurchase.blended).toEqual(
             financed.without.blended,
+          );
+          expect(financed.withPurchase.purchaseMonthlyCost).toBe(0);
+          expect(financed.withPurchase.relocationFiTarget).toBe(
+            financed.without.relocationFiTarget,
           );
           // The last run is the move's.
           expect(spy.mock.lastCall![0].oneTimeExpenses).toEqual([]);
