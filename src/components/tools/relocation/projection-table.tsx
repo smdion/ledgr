@@ -290,12 +290,12 @@ function ComparisonTable({
                 {formatCurrency(deflate(gap, row.year, "end"))}
               </td>
               <td className="py-1 text-right font-mono">
-                {formatCurrency(moveExpenses / 12)}/mo
+                {formatCurrency(deflate(moveExpenses, row.year) / 12)}/mo
                 {hasAdjustment && <span className="ml-1 text-blue-500">*</span>}
                 {largePurchaseImpact !== 0 && (
                   <span
                     className="ml-1 text-orange-500"
-                    title={`Portfolio: ${largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(largePurchaseImpact)}`}
+                    title={`Portfolio: ${largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(deflate(largePurchaseImpact, row.year))}`}
                   >
                     $
                   </span>

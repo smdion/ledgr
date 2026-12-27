@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { RelocationProjectionTable } from "@/components/tools/relocation/projection-table";
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
@@ -184,6 +184,24 @@ describe("RelocationProjectionTable", () => {
     );
     expect(heading("Move Path Balance")).toBe(true);
     expect(marked()).toEqual({ row: true, cash: true });
+  });
+
+  it("shows the monthly expenses and the purchase's cash in the dollars the table shows", () => {
+    render(table(2028));
+    const shown = () => ({
+      expenses: within(homeRow()).getAllByRole("cell")[7]!.textContent,
+      cash: screen.getByTitle(/^Portfolio: /).title,
+    });
+    // 2029 is 3 years on: $4,000 and $60,000, each ÷ 1.03^3.
+    expect(shown()).toEqual({
+      expenses: "$3,660.57/mo$",
+      cash: "Portfolio: -$54,908.50",
+    });
+    fireEvent.click(screen.getByRole("switch", { name: "Today's $" }));
+    expect(shown()).toEqual({
+      expenses: "$4,000.00/mo$",
+      cash: "Portfolio: -$60,000.00",
+    });
   });
 
   it("marks each side's FI year from the projection", () => {
