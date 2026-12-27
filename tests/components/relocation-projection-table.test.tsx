@@ -32,6 +32,25 @@ const projectionRows: Engine["projectionRows"] = years.map((year) => ({
 const ADJUSTED = 2028;
 const EARLIEST = 2027;
 
+/** The path of a move in a year; its balances differ from the move-now rows' $100,000. */
+const pathOf = (
+  moveYear: number,
+  adjusted: boolean,
+): NonNullable<Engine["blended"]> => ({
+  rows: years.map((year) => ({
+    year,
+    age: year - 1993,
+    balance: 90000,
+    contribution: 10000,
+    expenses: 48000,
+    phase: year >= moveYear ? "relocation" : "current",
+    hasAdjustment: adjusted && year >= moveYear && year === ADJUSTED,
+    largePurchaseImpact: year >= moveYear ? impact(year) : 0,
+  })),
+  balanceAtRetirement: 90000,
+  succeeds: true,
+});
+
 const table = (
   moveYear: number | null,
   adjusted = false,
@@ -67,24 +86,7 @@ const table = (
         relocationFiYear: null,
         annualInflation: 0.03,
         planStart: { year: 2026, yearShareLeft: 1 },
-        blended:
-          moveYear === null
-            ? null
-            : {
-                rows: years.map((year) => ({
-                  year,
-                  age: year - 1993,
-                  balance: 100000,
-                  contribution: 10000,
-                  expenses: 48000,
-                  phase: year >= moveYear ? "relocation" : "current",
-                  hasAdjustment:
-                    adjusted && year >= moveYear && year === ADJUSTED,
-                  largePurchaseImpact: year >= moveYear ? impact(year) : 0,
-                })),
-                balanceAtRetirement: 100000,
-                succeeds: true,
-              },
+        blended: pathOf(moveYear ?? EARLIEST, adjusted),
         ...engine,
       } as Engine
     }
@@ -155,6 +157,33 @@ describe("RelocationProjectionTable", () => {
     rerender(table(2030));
     expect(within(rowOf(2030)).queryByText("MOVE")).not.toBeNull();
     expect(within(rowOf(EARLIEST)).queryByText("MOVE")).toBeNull();
+  });
+
+  it("with no planned year, the Move columns, purchases and heading follow the earliest move", () => {
+    const at = (year: number): Partial<Engine> => ({
+      earliestRelocateYear: year,
+      move: { year, source: "earliest" },
+      blended: pathOf(year, false),
+    });
+    const { rerender } = render(table(null, false, at(2030)));
+    const heading = (text: string) =>
+      screen.queryByRole("columnheader", { name: new RegExp(text) }) !== null;
+    expect(heading("Move 2030 Balance")).toBe(true);
+    expect(within(rowOf(2031)).getAllByRole("cell")[5]!.textContent).not.toBe(
+      within(rowOf(2031)).getAllByRole("cell")[3]!.textContent,
+    );
+    // The 2029 home is dated before the move, so it is never bought.
+    expect(marked()).toEqual({ row: false, cash: false });
+    // No move works: a move now, which buys it.
+    rerender(
+      table(null, false, {
+        earliestRelocateYear: null,
+        move: null,
+        blended: null,
+      }),
+    );
+    expect(heading("Move Path Balance")).toBe(true);
+    expect(marked()).toEqual({ row: true, cash: true });
   });
 
   it("marks each side's FI year from the projection", () => {

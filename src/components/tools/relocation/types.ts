@@ -106,7 +106,7 @@ export type RelocationEngineResult = {
   recommendedPortfolioToRelocate: number;
   /** Year-by-year accumulation rows from the engine — used by the two-column comparison table. */
   projectionRows: EngineProjectionRow[];
-  /** The path that moves in moveYear (current path → relocation path). null when moveYear is not set. */
+  /** The path of `move` (current path → relocation path). null when no move works. */
   blended: {
     rows: BlendedProjectionRow[];
     /** Portfolio balance at retirement age on this path. */

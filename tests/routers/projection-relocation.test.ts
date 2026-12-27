@@ -205,7 +205,14 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       expect(result!.relocationFiTarget).toBeCloseTo((1500 * 12) / 0.04);
       expect(result!.relocationBalanceAtRetirement).toBeGreaterThan(0);
       expect(result!.projectionRows.length).toBeGreaterThan(0);
-      expect(result!.blended).toBeNull();
+      // Moving now works, so the move shown is the relocation run itself.
+      expect(result!.move).toEqual({
+        year: result!.projectionRows[0]!.year,
+        source: "earliest",
+      });
+      expect(result!.blended!.rows.map((r) => r.balance)).toEqual(
+        result!.projectionRows.map((r) => r.relocationBalance),
+      );
     });
   });
 
@@ -951,6 +958,39 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
           moveYear,
         },
       ]);
+    });
+
+    it("with no move year, the move path is the earliest move's: a planned move in that year reads the same", async () => {
+      const place = (y: number[]) => ({
+        purchase: (year: number) => ({ ...cash(year), purchasePrice: 5e6 }),
+        at: y[2]!,
+      });
+      const { withPurchase: unplanned, years } = await runs(place);
+      const moveAt = unplanned.earliestRelocateYear!;
+      const { withPurchase: planned } = await runs((y) => ({
+        ...place(y),
+        moveAt,
+      }));
+      expect(unplanned.move).toEqual({ year: moveAt, source: "earliest" });
+      expect(unplanned.blended).toEqual(planned.blended);
+      expect(unplanned.relocationFiYear).toBe(planned.relocationFiYear);
+      expect(unplanned.reasons).toEqual(planned.reasons);
+      // The $5,000,000 home dated before the move is never bought, so its year's balance stays
+      // the current run's.
+      expect(unplanned.purchaseHit).toBe(0);
+      const at = years[2]!;
+      expect(unplanned.blended!.rows.find((r) => r.year === at)!.balance).toBe(
+        unplanned.projectionRows.find((r) => r.year === at)!.currentBalance,
+      );
+    });
+
+    it("when no move works, the move path is a move now", async () => {
+      const { withPurchase } = await runs((y) => ({
+        purchase: (year) => ({ ...cash(year), purchasePrice: 5_000_000 }),
+        at: y.at(-1)!,
+      }));
+      expect([withPurchase.move, withPurchase.blended]).toEqual([null, null]);
+      expect(withPurchase.purchaseHit).toBe(5_000_000);
     });
 
     it("a purchase dated in a retirement year can fail the move: the working years stay, the verdict reads it", async () => {
