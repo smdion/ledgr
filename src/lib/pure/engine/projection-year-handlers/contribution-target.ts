@@ -2,9 +2,10 @@ import {
   type AccountCategory,
   buildCategoryRecord,
   getAllCategories,
-  isPortfolioParent,
 } from "../../../config/account-types";
 import { roundToCents, safeDivide, sumBy } from "../../../utils/math";
+import type { ContributionSpec } from "../types/contribution-spec";
+import { matchByParent, pauseStopsMatch, specMatchOf } from "./spec-match";
 import {
   basisCuts,
   contributionPart,
@@ -105,37 +106,6 @@ export function yearContributionTarget(
       roundToCents(matchBase(cat) * match.factor(cat)),
     ]),
   ) as Record<AccountCategory, number>;
-  // With pay per person, each spec's match is its share of the category's base-year match grown
-  // with its own person's pay, not the household rate: raises differ, and someone may be away.
-  if (!useRealContributions && hasPerPersonSalary && contributionSpecs) {
-    const payRatio = (personId: number | null | undefined) =>
-      personId == null
-        ? safeDivide(projectedSalary, input.currentSalary, 0)
-        : safeDivide(
-            projectedSalaryByPerson.get(personId) ?? 0,
-            baseSalaryByPerson[personId] ?? 0,
-            0,
-          );
-    // A category with no spec holding its match keeps the household rate (specs saying nothing
-    // about whose it is), unless someone's away, when the away specs are what's left of it.
-    const owned = new Set(
-      contributionSpecs
-        .filter((s) => (s.employerShare ?? 0) > 0)
-        .map((s) => s.category),
-    );
-    for (const cat of getAllCategories())
-      if (owned.has(cat) || setup.yearSpecs) yearEmployerMatch[cat] = 0;
-    for (const spec of contributionSpecs)
-      yearEmployerMatch[spec.category] +=
-        (spec.employerShare ?? 0) *
-        (activeBaseYearEmployerMatch?.[spec.category] ??
-          Math.max(0, activeEmployerMatchRateByCategory[spec.category] ?? 0) *
-            input.currentSalary) *
-        payRatio(spec.personId) *
-        match.share(spec);
-    for (const cat of getAllCategories())
-      yearEmployerMatch[cat] = roundToCents(yearEmployerMatch[cat]);
-  }
   const contribution = contributionStateForYear({
     actual: Boolean(useRealContributions),
     savingStopped: setup.savingStopped,
@@ -143,22 +113,38 @@ export function yearContributionTarget(
     defaultRate: state.accumulationDefaults.contributionRate,
     salary: projectedSalary,
   });
+  const paused = contribution.kind === "paused";
+  // With pay per person, a category's match is the sum of its specs' own.
+  const specMatch =
+    !useRealContributions && hasPerPersonSalary && contributionSpecs
+      ? specMatchOf(ctx, state, setup, { partYearShare: match.share, paused })
+      : undefined;
+  if (specMatch) {
+    // A category with no spec holding its match keeps the household rate (specs saying nothing
+    // about whose it is), unless someone's away, when the away specs are what's left of it.
+    const owned = new Set(
+      specs.filter((s) => (s.employerShare ?? 0) > 0).map((s) => s.category),
+    );
+    for (const cat of getAllCategories())
+      if (owned.has(cat) || setup.yearSpecs) yearEmployerMatch[cat] = 0;
+    for (const spec of specs)
+      yearEmployerMatch[spec.category] += specMatch(spec);
+    for (const cat of getAllCategories())
+      yearEmployerMatch[cat] = roundToCents(yearEmployerMatch[cat]);
+  }
   // Stopped: no contributions and no match, whichever path sized them.
   if (contribution.kind === "stopped") {
     targetContribution = 0;
     for (const cat of getAllCategories()) yearEmployerMatch[cat] = 0;
   }
-  // Paused: no match that depends on contributing; flat employer money stays.
-  if (contribution.kind === "paused") {
+  // Paused: no match that depends on contributing; flat employer money stays (specMatch does this itself).
+  if (paused && !(specMatch && specs.length > 0)) {
     if (!contributionSpecs?.length) {
       for (const cat of getAllCategories()) yearEmployerMatch[cat] = 0;
     } else {
       const kept = buildCategoryRecord(() => 1);
       for (const spec of contributionSpecs)
-        if (
-          !isPortfolioParent(spec.parentCategory) &&
-          spec.matchNeedsContribution !== false
-        )
+        if (pauseStopsMatch(spec))
           kept[spec.category] -= spec.employerShare ?? 0;
       for (const cat of getAllCategories().filter((c) => c in kept))
         yearEmployerMatch[cat] = roundToCents(
@@ -168,5 +154,18 @@ export function yearContributionTarget(
   }
   const { personPay } = amounts;
   const sized = { targetContribution, yearEmployerMatch, personPay };
-  return { ...sized, contribution, employerWeight: match.weight };
+  // A gap year pays only some of a category's match: each spec's weight in it, and its split by
+  // parent, come from the year's own dollars.
+  const gapMatch = setup.gapYear ? specMatch : undefined;
+  return {
+    ...sized,
+    contribution,
+    employerWeight: gapMatch
+      ? (spec: ContributionSpec) =>
+          safeDivide(gapMatch(spec), yearEmployerMatch[spec.category], 0)
+      : match.weight,
+    matchByParent: gapMatch
+      ? matchByParent(specs, gapMatch)
+      : state.activeEmployerMatchByParentCat,
+  };
 }

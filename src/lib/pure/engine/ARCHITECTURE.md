@@ -23,6 +23,7 @@ projection-year-handlers/    one year of work
   at-work.ts                 who is at work in a year, and the pay left once the people away are out
   last-paid-year.ts          each earner's last paid year: what a pay-following row carries into retirement
   contribution-target.ts     a working year's year-0 basis, contribution target and employer match
+  spec-match.ts              each spec's match when pay is per person, and its split by parent in a gap year
   contribution-slots.ts      the IRS limits per slot, then the slots routed
   rate-ceiling.ts            the retirement-rate ceiling on the spec slots
   over-limit-tax.ts          the income tax on pre-tax pay over a limit, taken before the rest is invested

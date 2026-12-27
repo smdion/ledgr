@@ -3532,7 +3532,7 @@
       "count": 6
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 7
+      "count": 4
     }
   },
   "src/lib/pure/engine/projection-year-handlers/decumulation-row.ts": {

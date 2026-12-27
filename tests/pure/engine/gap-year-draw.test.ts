@@ -23,6 +23,8 @@ import {
   returnRates,
   stoppedZeroRateCouple,
 } from "../fixtures/gap-year-couple";
+import { paysInto } from "../fixtures/engine-fixtures";
+import { withAccountId } from "../fixtures/engine-input";
 import { noteTexts } from "../../helpers/note-texts";
 
 const year = (i: ProjectionInput, y: number) => {
@@ -479,6 +481,280 @@ describe("a gap year's Portfolio saving", () => {
 
   it("a working year saves it all", () => {
     expect(year(couple({ contributionSpecs }), 2029).totalEmployee).toBe(6000);
+  });
+});
+
+// The same $6,000 a year, into Bo's stock plan (ESPP) with a $1,200 discount.
+// The plan's discount comes only with a purchase, so a skipped part of the
+// purchase loses its part of the discount.
+describe("a gap year's stock-plan discount", () => {
+  const plan = {
+    ...acct("Bo ESPP", "brokerage", 20000, 2, "afterTax"),
+    parentCategory: "Portfolio",
+  };
+  const purchase = {
+    ...portfolioSavingSpecs[0]!,
+    category: "brokerage" as const,
+    name: "Bo ESPP",
+    taxTreatment: "after_tax" as const,
+    employerShare: 1,
+    account: paysInto(withAccountId(plan)),
+  };
+  const run = (
+    annualExpenses: number,
+    contributionSpecs: ProjectionInput["contributionSpecs"] = [purchase],
+    byParent: [string, number][] = [["Portfolio", 1200]],
+    accounts = [annRoth(), plan],
+    more: Partial<ProjectionInput> = {},
+  ) => {
+    const match = byParent.reduce((sum, [, dollars]) => sum + dollars, 0);
+    const row = year(
+      couple(
+        {
+          contributionSpecs,
+          employerMatchRateByCategory: {
+            ...boMatch,
+            "401k": 0,
+            brokerage: match / 160000,
+          },
+          employerMatchByParentCat: new Map([["brokerage", new Map(byParent)]]),
+          annualExpenses,
+          ...more,
+        },
+        accounts,
+      ),
+      2031,
+    );
+    const held = (name: string) =>
+      row.individualAccountBalances.find((a) => a.name === name);
+    return {
+      row,
+      specs: contributionSpecs ?? [],
+      bought: held(plan.name)?.contribution,
+      discount: held(plan.name)?.employerMatch,
+      retirementMatch: held("Retirement Brokerage")?.employerMatch,
+    };
+  };
+
+  it("a whole purchase keeps the whole discount", () => {
+    const { row, bought, discount } = run(30000);
+    expect(bought).toBe(6000);
+    expect(discount).toBe(1200);
+    expect(row.totalEmployer).toBe(1200);
+  });
+
+  it("a part-skipped purchase keeps the discount on what was bought", () => {
+    // $3,410 of $6,000 bought: 1,200 × 3,410 ÷ 6,000 = $682.
+    const { row, bought, discount } = run(40000);
+    expect(bought).toBe(3410);
+    expect(discount).toBe(682);
+    expect(row.totalEmployer).toBe(682);
+  });
+
+  it("a skipped purchase has no discount", () => {
+    const { row, bought, discount } = run(100000);
+    expect(bought ?? 0).toBe(0);
+    expect(discount ?? 0).toBe(0);
+    expect(row.totalEmployer).toBe(0);
+  });
+
+  it("flat employer money, owed whatever is saved, stays whole", () => {
+    const flat = [{ ...purchase, matchNeedsContribution: false }];
+    expect(run(100000, flat).row.totalEmployer).toBe(1200);
+  });
+
+  // The same plan beside a Retirement brokerage row of $6,000 with its own
+  // $1,200 match: each parent's money keeps its own match.
+  describe("beside a matched Retirement row", () => {
+    const brokerage = acct("Retirement Brokerage", "brokerage", 20000, 2);
+    const retirement = { ...brokerage, taxType: "afterTax" as const };
+    const beside = (
+      annualExpenses: number,
+      personId: number,
+      more: Partial<ProjectionInput> = {},
+    ) =>
+      run(
+        annualExpenses,
+        [
+          { ...purchase, employerShare: 0.5 },
+          {
+            ...purchase,
+            name: "Retirement Brokerage",
+            personId,
+            parentCategory: "Retirement",
+            employerShare: 0.5,
+            contributionAccountId: 2,
+            account: paysInto(withAccountId(retirement)),
+          },
+        ],
+        [
+          ["Portfolio", 1200],
+          ["Retirement", 1200],
+        ],
+        [annRoth(), plan, retirement],
+        more,
+      );
+
+    it("a skipped purchase leaves the Retirement match whole", () => {
+      const { discount, retirementMatch } = beside(100000, 2);
+      expect(discount ?? 0).toBe(0);
+      expect(retirementMatch).toBe(1200);
+    });
+
+    it("a part-skipped purchase cuts only its own discount", () => {
+      // $43,410 − $6,000 to Retirement − $34,000 = $3,410 of $6,000 bought.
+      const { bought, discount, retirementMatch } = beside(34000, 2);
+      expect(bought).toBe(3410);
+      expect(discount).toBe(682);
+      expect(retirementMatch).toBe(1200);
+    });
+
+    it("the retired person's match stops, and takes none of the discount", () => {
+      const { discount, retirementMatch } = beside(30000, 1);
+      expect(discount).toBe(1200);
+      expect(retirementMatch ?? 0).toBe(0);
+    });
+
+    // Bo works 6 months of 2035, so his discount is $600. Ann left in 2030.
+    it("a mid-year retirement keeps the discount out of the retired person's account", () => {
+      const { projectionByYear } = calculateProjection(
+        couple(
+          {
+            contributionSpecs: beside(0, 1).specs,
+            employerMatchRateByCategory: {
+              ...boMatch,
+              "401k": 0,
+              brokerage: 0.015,
+            },
+            employerMatchByParentCat: new Map([
+              [
+                "brokerage",
+                new Map([
+                  ["Portfolio", 1200],
+                  ["Retirement", 1200],
+                ]),
+              ],
+            ]),
+            retirementYearWorkMonths: { 2: 6 },
+          },
+          [annRoth(), plan, retirement],
+        ),
+      );
+      const accounts = projectionByYear.find(
+        (r) => r.year === 2035,
+      )!.individualAccountBalances;
+      const match = (name: string) =>
+        accounts.find((a) => a.name === name)?.employerMatch ?? 0;
+      expect(match(plan.name)).toBe(600);
+      expect(match("Retirement Brokerage")).toBe(0);
+    });
+
+    it("a pause with no saving set up pays no match", () => {
+      const base = couple();
+      const row = year(
+        {
+          ...base,
+          contributionSpecs: [],
+          employerMatchRateByCategory: boMatch,
+          accumulationDefaults: {
+            ...base.accumulationDefaults,
+            contributionRate: 0.1,
+          },
+          accumulationOverrides: [{ year: 2028, contributionRate: 0 }],
+        },
+        2028,
+      );
+      expect(row.totalEmployer).toBe(0);
+    });
+
+    // A pause with both at work. Ann's $1,200 is flat and her pay has doubled,
+    // so $2,400 of it is paid; Bo's $1,200 needs his saving, so it stops.
+    it("a pause outside a gap year keeps each person's flat money at their own pay", () => {
+      const base = couple();
+      const flat = beside(0, 1).specs.map((spec) => ({
+        ...spec,
+        parentCategory: "Retirement",
+        matchNeedsContribution: spec.personId !== 1,
+      }));
+      const row = year(
+        {
+          ...base,
+          contributionSpecs: flat,
+          employerMatchRateByCategory: {
+            ...boMatch,
+            "401k": 0,
+            brokerage: 0.015,
+          },
+          perPersonSalaryOverrides: [
+            { personId: 1, year: 2028, value: 200000 },
+          ],
+          accumulationDefaults: {
+            ...base.accumulationDefaults,
+            contributionRate: 0.1,
+          },
+          accumulationOverrides: [{ year: 2028, contributionRate: 0 }],
+        },
+        2028,
+      );
+      expect(row.totalEmployer).toBe(2400);
+    });
+
+    it("a paused year stops the Retirement match, and the skipped discount too", () => {
+      const { accumulationDefaults } = couple();
+      const { row } = beside(100000, 2, {
+        accumulationDefaults: {
+          ...accumulationDefaults,
+          contributionRate: 0.1,
+        },
+        accumulationOverrides: [{ year: 2031, contributionRate: 0 }],
+      });
+      expect(row.totalEmployer).toBe(0);
+    });
+  });
+
+  // Bo is 55 in 2031: his HSA limit is 4,300 + 1,000 = $5,300, employer money
+  // included. His Retirement HSA has a $1,000 match, so it takes $4,300 of the
+  // $4,800 set, whether or not a Portfolio HSA beside it is skipped.
+  it("a skipped row leaves the other row's match held whole against the limit", () => {
+    const hsa = (name: string, parentCategory: string) => ({
+      ...acct(name, "hsa", 0, 2, "hsa"),
+      parentCategory,
+    });
+    const own = hsa("Bo HSA", "Retirement");
+    const other = hsa("Bo Portfolio HSA", "Portfolio");
+    const hsaRow = {
+      ...purchase,
+      category: "hsa" as const,
+      taxTreatment: "hsa" as const,
+      employerShare: 0.5,
+    };
+    const { row } = run(
+      100000,
+      [
+        {
+          ...hsaRow,
+          name: own.name,
+          parentCategory: "Retirement",
+          value: 4800,
+          baseAnnual: 4800,
+          account: paysInto(withAccountId(own)),
+        },
+        {
+          ...hsaRow,
+          name: other.name,
+          value: 500,
+          baseAnnual: 500,
+          contributionAccountId: 2,
+          account: paysInto(withAccountId(other)),
+        },
+      ],
+      [],
+      [annRoth(), own, other],
+      { employerMatchRateByCategory: { ...boMatch, "401k": 0, hsa: 0.0125 } },
+    );
+    const slot = row.slots.find((s) => s.category === "hsa")!;
+    expect(slot.employerMatch).toBe(1000);
+    expect(slot.employeeContrib).toBe(4300);
   });
 });
 
