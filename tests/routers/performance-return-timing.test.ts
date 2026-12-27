@@ -101,6 +101,96 @@ const accountTiming = (s: Summary, id: number) =>
 const categoryTiming = (s: Summary, category: string, year: number) =>
   s.annualRows.find((r) => r.category === category && r.year === year)!.timing;
 
+describe("performance.computeSummary's gains behind their balances", () => {
+  const stamp = (at: string) =>
+    seedAppSetting(t.db, "performance_last_updated", at);
+  const behindOf = async (id: number) =>
+    (await summary()).accountRows.find((r) => r.performanceAccountId === id)!
+      .gainsBehind;
+  /** An account whose figures give $50 more than its gain. */
+  const unbalanced = (year: number, over: Partial<AccountRow> = {}) => {
+    const id = account("Alice Brokerage");
+    row(id, year, [1_000, 0, 200], { endingBalance: "1250", ...over });
+    return id;
+  };
+
+  const snapshot = (day: string, performanceAccountId: number) =>
+    seedSnapshot(t.db, day, [
+      { performanceAccountId, amount: "1250", taxType: "afterTax" },
+    ]);
+
+  it("names both days when the snapshot is later than the last update", async () => {
+    const id = unbalanced(2026);
+    stamp("2026-01-31T18:00:00.000Z");
+    snapshot("2026-02-20", id);
+    expect(await behindOf(id)).toEqual({
+      gainsOn: "2026-01-31",
+      balancesOn: "2026-02-20",
+    });
+  });
+
+  it("is absent for an account the later snapshot doesn't hold", async () => {
+    const id = unbalanced(2026);
+    stamp("2026-01-31T18:00:00.000Z");
+    snapshot("2026-02-20", account("Bob Brokerage"));
+    expect(await behindOf(id)).toBeNull();
+  });
+
+  it("with last year still open, last year's row reads its own snapshot, not this year's", async () => {
+    const id = unbalanced(2025);
+    t.db
+      .insert(schema.annualPerformance)
+      .values({
+        year: 2025,
+        category: "Brokerage",
+        beginningBalance: "1000",
+        totalContributions: "0",
+        yearlyGainLoss: "200",
+        endingBalance: "1250",
+        lifetimeGains: "200",
+        lifetimeContributions: "0",
+        lifetimeMatch: "0",
+        isCurrentYear: true,
+      })
+      .run();
+    stamp("2025-12-20T18:00:00.000Z");
+    snapshot("2026-01-10", id);
+    expect(await behindOf(id)).toBeNull();
+    snapshot("2025-12-31", id);
+    expect(await behindOf(id)).toEqual({
+      gainsOn: "2025-12-20",
+      balancesOn: "2025-12-31",
+    });
+    // Closed, its account keeps its own note.
+    t.db
+      .update(schema.annualPerformance)
+      .set({ isFinalized: true, isCurrentYear: false })
+      .run();
+    expect(await behindOf(id)).toBeNull();
+  });
+
+  it("is absent on the same day, with no snapshot, or never updated", async () => {
+    const id = unbalanced(2026);
+    stamp("2026-02-20T18:00:00.000Z");
+    expect(await behindOf(id)).toBeNull();
+    snapshot("2026-02-20", id);
+    expect(await behindOf(id)).toBeNull();
+    t.db.delete(schema.appSettings).run();
+    expect(await behindOf(id)).toBeNull();
+  });
+
+  it("is absent for an accepted difference", async () => {
+    const accepted = unbalanced(2026, {
+      acceptedChecks: {
+        unbalanced: { amount: 50, note: "on purpose", on: "2026-01-31" },
+      },
+    });
+    stamp("2026-01-31T18:00:00.000Z");
+    snapshot("2026-02-20", accepted);
+    expect(await behindOf(accepted)).toBeNull();
+  });
+});
+
 describe("performance.computeSummary timing lines", () => {
   it("dates an account and its category by the posted transactions", async () => {
     const alice = account("Alice Brokerage");

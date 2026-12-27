@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { FilteredAccountTable } from "@/components/performance/filtered-account-table";
 
 // Smoke test for FilteredAccountTable — a pure presentational table used for
@@ -12,6 +13,45 @@ describe("FilteredAccountTable", () => {
     expect(
       screen.getByText(
         "No performance data for the selected accounts and years.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says once that a year's gains and balances are from different days", () => {
+    const year = {
+      beginBal: 100000,
+      contribs: 5000,
+      gainLoss: 8000,
+      endBal: 113000,
+      employer: 2000,
+      distributions: 0,
+      fees: 100,
+      rollovers: 0,
+      returnPct: 0.08,
+    };
+    const gainsBehind = { gainsOn: "2026-10-24", balancesOn: "2026-12-12" };
+    render(
+      <TooltipProvider>
+        <FilteredAccountTable
+          rows={[
+            { ...year, year: 2025, accounts: [{ gainsBehind: null }] },
+            {
+              ...year,
+              year: 2026,
+              accounts: [{ gainsBehind: null }, { gainsBehind }],
+            },
+          ]}
+        />
+      </TooltipProvider>,
+    );
+    const rows = screen.getAllByRole("row");
+    expect(rows[1]).toHaveTextContent(
+      "Gains as of Oct 24 · balances as of Dec 12",
+    );
+    expect(rows[2]).not.toHaveTextContent("Gains as of");
+    expect(
+      screen.getByLabelText(
+        "Update Performance to bring the gains up to date.",
       ),
     ).toBeInTheDocument();
   });

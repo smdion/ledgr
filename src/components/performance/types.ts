@@ -3,7 +3,10 @@ import type {
   PERF_CATEGORY_RETIREMENT,
   PerfCategory,
 } from "@/lib/config/display-labels";
-import type { PerfCheck } from "@/lib/pure/investments/performance-checks";
+import type {
+  GainsBehind,
+  PerfCheck,
+} from "@/lib/pure/investments/performance-checks";
 import type { ReturnTiming } from "@/lib/config/display-labels/performance-tips";
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 import type {
@@ -101,6 +104,8 @@ export type AccountRow = {
   timing?: ReturnTiming | null;
   /** Reconciliation checks (lib/pure/investments/performance-checks.ts). */
   checks?: PerfCheck[];
+  /** The days its gain and balances are from, where that explains its difference. */
+  gainsBehind?: GainsBehind | null;
   /** The household's note, still-estimated figures, accepted gaps. */
   note?: string | null;
   estimatedFields?: PerfField[];

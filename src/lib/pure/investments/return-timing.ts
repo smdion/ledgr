@@ -25,22 +25,27 @@ const STORED_RETURN_GAP = 0.0005;
 /** Float slack, so a change of exactly the minimum counts. */
 const FLOAT_SLACK = 1e-9;
 
-/**
- * The period `year`'s return covers; null for a year in progress before any
- * Performance update in it. In progress: the page's `currentYear` (null until a
- * year is closed), and any year not over by `today`. `updatedOn`: the last update.
- */
-export function returnPeriod(
+/** Whether `year` is in progress: not closed, and the page's `currentYear` (null until a year
+ *  is closed) or not over by `today`. */
+export const yearInProgress = (
   year: number,
   {
+    closed,
     currentYear,
-    updatedOn,
     today,
-  }: { currentYear: number | null; updatedOn: string | null; today: string },
+  }: { closed: ReadonlySet<number>; currentYear: number | null; today: string },
+): boolean =>
+  !closed.has(year) && (year === currentYear || `${year}-12-31` >= today);
+
+/** The period `year`'s return covers; null for a year in progress before any
+ *  Performance update in it. `updatedOn` is the last update's day. */
+export function returnPeriod(
+  year: number,
+  inProgress: boolean,
+  updatedOn: string | null,
 ): ReturnPeriod | null {
   const yearEnd = `${year}-12-31`;
-  if (year !== currentYear && yearEnd < today)
-    return { year, end: yearEnd, soFar: false };
+  if (!inProgress) return { year, end: yearEnd, soFar: false };
   if (updatedOn === null || updatedOn < `${year}-01-01`) return null;
   return { year, end: updatedOn < yearEnd ? updatedOn : yearEnd, soFar: true };
 }

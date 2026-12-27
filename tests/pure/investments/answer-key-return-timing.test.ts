@@ -17,6 +17,7 @@ import {
   addShifts,
   returnPeriod,
   returnTiming,
+  yearInProgress,
 } from "@/lib/pure/investments/return-timing";
 import type { FillRow } from "@/lib/pure/investments/fill-suggestions";
 
@@ -64,7 +65,14 @@ const periodOf = (
   year: number,
   currentYear: number | null,
   updatedOn: string | null,
-) => returnPeriod(year, { currentYear, updatedOn, today: "2026-07-15" });
+  today = "2026-07-15",
+  closed: ReadonlySet<number> = new Set(),
+) =>
+  returnPeriod(
+    year,
+    yearInProgress(year, { closed, currentYear, today }),
+    updatedOn,
+  );
 const closed = (year = 2025) => periodOf(year, null, null)!;
 const soFar = periodOf(2026, 2026, "2026-06-30")!;
 
@@ -329,10 +337,15 @@ describe("rule 5: the period", () => {
     expect(periodOf(2026, null, "2026-06-30")).toEqual(soFar);
     expect(periodOf(2026, null, null)).toBeNull();
     // Its last day still counts as in progress; the day after doesn't.
-    const on = (today: string) =>
-      returnPeriod(2025, { currentYear: null, updatedOn: "2025-12-01", today });
+    const on = (today: string) => periodOf(2025, null, "2025-12-01", today);
     expect(on("2025-12-31")?.end).toBe("2025-12-01");
     expect(on("2026-01-01")?.end).toBe("2025-12-31");
+  });
+
+  it("a year closed before it is over covers the whole year", () => {
+    expect(
+      periodOf(2025, null, "2025-12-28", "2025-12-28", new Set([2025])),
+    ).toEqual({ year: 2025, end: "2025-12-31", soFar: false });
   });
 
   it("is not known before the year's first update", () => {

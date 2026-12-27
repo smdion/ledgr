@@ -498,7 +498,15 @@ describe("UpdatePerformanceForm", () => {
         accountRows={accountRows.map((r) => ({
           ...r,
           yearlyGainLoss: 1234.56,
-          checks: [{ kind: "unbalanced", amount: 10, accepted: false }],
+          checks: [
+            {
+              kind: "unbalanced",
+              amount: 10,
+              gain: 1234.56,
+              endingOn: null,
+              accepted: false,
+            },
+          ],
           acceptedChecks:
             r.id === 1
               ? {

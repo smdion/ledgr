@@ -14,10 +14,15 @@ import {
 } from "@/lib/pure/investments/annual-rollups";
 import { categoryShift, datedShift } from "@/lib/pure/investments/dated-flows";
 import { attributeFeeds } from "@/lib/pure/investments/flow-suggestions";
+import {
+  gainsBehind,
+  type PerfCheck,
+} from "@/lib/pure/investments/performance-checks";
 import type { YearFlows } from "@/lib/pure/investments/return-capital";
 import {
   returnPeriod,
   returnTiming,
+  yearInProgress,
 } from "@/lib/pure/investments/return-timing";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { parseLocalDateOnly } from "@/lib/utils/date";
@@ -46,14 +51,16 @@ async function loadDatedMoney(db: Db, reads: Reads) {
 }
 
 /** The page's rows with their timing lines. An account row also carries its
- *  `dated` money, which the custom filter adds up (addShifts). */
+ *  `dated` money, which the custom filter adds up (addShifts), and the days
+ *  that explain its gain's difference (`gainsBehind`). */
 export async function withReturnTiming<
   A extends ReturnRow &
     Parameters<typeof inPerformanceCategory>[0] & {
       performanceAccountId: number | null;
       ownerPersonId: number | null;
+      checks: readonly PerfCheck[];
     },
-  C extends ReturnRow & { category: AnnualCategory },
+  C extends ReturnRow & { category: AnnualCategory; isFinalized: boolean },
 >(
   db: Db,
   scope: RequestScope,
@@ -69,8 +76,13 @@ export async function withReturnTiming<
     performanceLastUpdated === null
       ? null
       : calendarDateOf(parseLocalDateOnly(performanceLastUpdated));
+  const closed = new Set(
+    page.annualRows.filter((r) => r.isFinalized).map((r) => r.year),
+  );
+  const inProgress = (year: number) =>
+    yearInProgress(year, { closed, currentYear, today: scope.today });
   const periodOf = (year: number) =>
-    returnPeriod(year, { currentYear, updatedOn, today: scope.today });
+    returnPeriod(year, inProgress(year), updatedOn);
   const money = await loadDatedMoney(db, scope);
 
   const rowsOnAccount = Map.groupBy(
@@ -95,6 +107,7 @@ export async function withReturnTiming<
       ...r,
       dated: { shift, period },
       timing: returnTiming(r, shift, period),
+      gainsBehind: inProgress(r.year) ? gainsBehind(r.checks, updatedOn) : null,
     };
   });
   const annualRows = page.annualRows.map((r) => {

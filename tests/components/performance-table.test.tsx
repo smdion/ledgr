@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { PerformanceTable } from "@/components/performance/performance-table";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { setPrivacyMode } from "@/lib/utils/privacy-mode";
 import {
   PERF_CATEGORY_DEFAULT,
   PERF_CATEGORY_HSA,
@@ -144,32 +145,78 @@ describe("PerformanceTable", () => {
     expect(screen.getByText("401(k)")).toBeInTheDocument();
   });
 
-  const withDifference = (amount: number, accepted: boolean) => ({
+  const withDifference = (
+    amount: number,
+    accepted: boolean,
+    gainsBehind: AccountRow["gainsBehind"] = null,
+  ) => ({
     expandedYears: new Set([2025]),
     accountRows: [
       {
         ...accountRows[0]!,
-        checks: [{ kind: "unbalanced" as const, amount, accepted }],
+        checks: [
+          {
+            kind: "unbalanced" as const,
+            amount,
+            gain: 8000,
+            endingOn: null,
+            accepted,
+          },
+        ],
+        gainsBehind,
       },
     ],
   });
 
   it.each([
-    [250, "The gain is $250.00 less than the other figures give"],
-    [-250, "The gain is $250.00 more than the other figures give"],
+    [250, "$8,250.00"],
+    [-250, "$7,750.00"],
   ])(
-    "states a gain's difference from the other figures (%d) on a quiet line, with no warning",
-    (amount, line) => {
+    "states the gain entered and what the balances give (%d apart) on a quiet line, with no warning",
+    (amount, gives) => {
       renderTable(withDifference(amount, false));
-      expect(screen.getByText(line)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          `Gain entered as $8,000.00. Balances and money in and out give ${gives}.`,
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/^Gains as of/)).toBeNull();
       expect(screen.queryByText(/to check/)).toBeNull();
       expect(screen.queryByText(/⚠/)).toBeNull();
     },
   );
 
+  it("masks both amounts in privacy mode", () => {
+    setPrivacyMode(true);
+    try {
+      renderTable(withDifference(250, false));
+      expect(screen.getByText(/^Gain entered as/).textContent).not.toMatch(
+        /\d/,
+      );
+    } finally {
+      setPrivacyMode(false);
+    }
+  });
+
   it("drops the line once the difference is accepted", () => {
     renderTable(withDifference(250, true));
-    expect(screen.queryByText(/than the other figures give/)).toBeNull();
+    expect(screen.queryByText(/^Gain entered as/)).toBeNull();
+  });
+
+  it("says the two days once under the year, not on the account, when they explain it", () => {
+    const behind = { gainsOn: "2025-10-24", balancesOn: "2025-12-12" };
+    renderTable(withDifference(250, false, behind));
+    expect(screen.getByRole("row", { name: /^2025/ })).toHaveTextContent(
+      "Gains as of Oct 24 · balances as of Dec 12",
+    );
+    expect(screen.queryByText(/^Gain entered as/)).toBeNull();
+  });
+
+  it("leaves both lines out when only the basis columns show", () => {
+    const behind = { gainsOn: "2025-10-24", balancesOn: "2025-12-12" };
+    renderTable({ ...withDifference(250, false, behind), onlyBasis: true });
+    expect(screen.queryByText(/^Gains as of/)).toBeNull();
+    expect(screen.queryByText(/^Gain entered as/)).toBeNull();
   });
 
   it("calls onToggleYear when the year row is clicked", () => {

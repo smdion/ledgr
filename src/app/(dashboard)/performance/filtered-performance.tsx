@@ -115,18 +115,10 @@ function matchedCategoryForYear(
 
 /** A summed year's timing line, from its accounts' dated money. */
 function summedTiming(
-  data: Summary,
-  selectedAccountIds: Set<number>,
   row: ReturnType<typeof aggregateAccountsByYear>[number],
+  accounts: Summary["accountRows"],
 ) {
-  const dated = data.accountRows
-    .filter(
-      (r) =>
-        r.year === row.year &&
-        r.performanceAccountId !== null &&
-        selectedAccountIds.has(r.performanceAccountId),
-    )
-    .map((r) => r.dated);
+  const dated = accounts.map((r) => r.dated);
   return returnTiming(
     {
       ...rollupFlows(row),
@@ -161,8 +153,15 @@ function filteredYearRowsOf(
       (r) =>
         r.year === row.year && r.category === matchedCategory && r.isFinalized,
     );
-    if (!stored)
-      return { ...row, timing: summedTiming(data, selectedAccountIds, row) };
+    if (!stored) {
+      const accounts = data.accountRows.filter(
+        (r) =>
+          r.year === row.year &&
+          r.performanceAccountId !== null &&
+          selectedAccountIds.has(r.performanceAccountId),
+      );
+      return { ...row, accounts, timing: summedTiming(row, accounts) };
+    }
     return {
       year: row.year,
       beginBal: stored.beginningBalance,
