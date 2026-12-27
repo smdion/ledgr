@@ -12,6 +12,7 @@ import {
   recordedTakeHome,
   recordedTargetMix,
   recordedVerdict,
+  yearGetsCloseRecord,
 } from "@/lib/pure/net-worth/year-close-record";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { listTrackedAccounts } from "@/server/data/account-names";
@@ -114,7 +115,7 @@ export async function loadYearCloseRecord(
 ): Promise<YearCloseRecord | null> {
   const { db, scope } = ctx;
   const thisYear = scope.asOf.getFullYear();
-  if (year !== thisYear && year !== thisYear - 1) return null;
+  if (!yearGetsCloseRecord(year, thisYear)) return null;
   const asOf = year === thisYear ? scope.asOf : new Date(year, 11, 31);
   const today = calendarDateOf(asOf);
   const payCtx = { db, scope: { ...scope, asOf, today } };

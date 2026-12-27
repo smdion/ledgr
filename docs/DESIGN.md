@@ -302,7 +302,7 @@ An edit to a finalized category row's own figures (`performance.updateAnnual`) t
 ### Finalization Flow
 
 1. "Close [year]" on Performance opens a window (`close-year-window.tsx`). Steps 1 and 2 are the New Snapshot and Update Performance forms, and each saves as it goes. Balances are dated Dec 31, or today before it. Step 3 corrects that year's cash, home value, other debts and income.
-2. Step 4 shows everything, then closes. The save takes the figures it showed, or what `loadYearCloseFigures` finds. Category totals are always the sum of their accounts. Missing pay or a missing linked account never stops it. An income that isn't known is stored as null. The review counts the missing accounts.
+2. Step 4 shows everything, then closes. The save takes the figures it showed, or what `loadYearCloseFigures` finds. Category totals are always the sum of their accounts. Missing pay or a missing linked account never stops it. An income that isn't known is stored as null. The review counts the missing accounts. When the record would say the Simulation hasn't run, the review says so and links to the Retirement page in a new tab.
 3. Set `is_finalized = true`, `is_current_year = false`
 4. Write point-in-time derived data to `net_worth_annual`. `portfolio_by_tax_location` groups a snapshot's `portfolio_accounts` by `parent_category` + `tax_type`. That is the year's own last snapshot, else the one nearest Dec 31. Write what today's plan and pay say to `year_close_records` (§ Data Model Principles, 4), for the year in progress or the one just ended. An older year gets no record. A reading that fails is recorded as missing and never stops the close.
 5. Auto-create next year's rows with `beginning_balance = ending_balance`
