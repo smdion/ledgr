@@ -14,17 +14,17 @@ vi.mock("@/lib/pure/engine/projection-year-handlers/later-need", async (o) => {
       typeof import("@/lib/pure/engine/projection-year-handlers/later-need")
     >();
   return {
-    laterNeedOf: (...args: Parameters<typeof actual.laterNeedOf>) => {
-      const [, , thisYear, need] = args;
-      const laterNeed = actual.laterNeedOf(...args);
+    laterYearsOf: (...args: Parameters<typeof actual.laterYearsOf>) => {
+      const [, , thisYear, { targetWithdrawal }] = args;
+      const laterYears = actual.laterYearsOf(...args);
       // Asked out of order, as a couple with two RMD years can ask.
-      const [third, first, second] = [3, 1, 2].map(laterNeed);
+      const [third, first, second] = [3, 1, 2].map(laterYears.needIn);
       calls.push({
         year: thisYear.year,
-        need,
+        need: targetWithdrawal / thisYear.setup.spendingShare,
         later: [first!, second!, third!],
       });
-      return laterNeed;
+      return laterYears;
     },
   };
 });
@@ -33,6 +33,7 @@ import { calculateProjection } from "@/lib/pure/engine";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import type { LumpSum } from "@/lib/pure/engine/types/year-overrides";
 import { onePerson } from "../../../fixtures/engine-people";
+import { shippedTaxTables } from "../../../helpers/tax-data";
 import { acct, household } from "../../fixtures/two-person-household";
 
 const BALANCE = 1_000_000;
@@ -74,8 +75,62 @@ describe("what RMD smoothing expects later years to draw", () => {
       { withdrawalStrategy: "fixed" },
       { inflationRate: 0.03, postRetirementRaise: 0.02 },
     );
-    expect(first.later[0]).toBeCloseTo(first.need, 2);
-    expect(first.later[2]).toBeCloseTo(first.need * 1.02 ** 2, 2);
+    expect(first.later[0]).toBeCloseTo(first.need * 1.02, 2);
+    expect(first.later[2]).toBeCloseTo(first.need * 1.02 ** 3, 2);
+  });
+
+  it("Constant Percentage's balance grows every year, this one too", () => {
+    const { first } = run(
+      {
+        withdrawalStrategy: "constant_percentage",
+        strategyParams: {
+          constant_percentage: { withdrawalPercent: 0.1, floorPercent: 0 },
+        },
+      },
+      { returnRates: [{ label: "0", rate: 0.2 }] },
+    );
+    // 900,000 is left, 1,080,000 at the next year's start. Each year then keeps 90% and grows 20%.
+    expect(first.later[0]).toBeCloseTo(108_000, 0);
+    expect(first.later[2]).toBeCloseTo(108_000 * 1.08 ** 2, 0);
+  });
+
+  it("RMD-Based Spending's draw already leaves Social Security out, so it comes off once", () => {
+    // 40,000 of budget, 10,000 a year of Social Security from 2028, no tax in the draw. Draws
+    // 40,000, 40,000 and 30,000 leave 1,890,000 at 2029, half of it Ann's. She draws 945,000 ÷
+    // 26.5 = 35,660.38. Bo, not yet at his RMD age, draws his half of 40,000 − 10,000.
+    const { first } = run(
+      {
+        withdrawalStrategy: "rmd_spending",
+        distributionTaxRates: {
+          rothBracketOverlay: true,
+          ...shippedTaxTables(),
+          traditionalFallbackRate: 0,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0,
+          grossUpForTaxes: false,
+        },
+      },
+      {
+        people: [...onePerson(1956), ...onePerson(1961, 2)],
+        perPersonBirthYears: [1956, 1961],
+        socialSecurityEntries: [
+          {
+            personId: 1,
+            personName: "Ann",
+            birthYear: 1956,
+            startAge: 72,
+            annualAmount: 10_000,
+          },
+        ],
+      },
+      [
+        acct("Ann's IRA", "ira", BALANCE, 1),
+        acct("Bo's IRA", "ira", BALANCE, 2),
+      ],
+    );
+    expect(first.later[1]).toBeCloseTo(30_000, 0);
+    expect(first.later[2]).toBeCloseTo(50_660.38, 0);
   });
 
   it("Spending Decline's draw grows by inflation less its decline, not by the raise", () => {

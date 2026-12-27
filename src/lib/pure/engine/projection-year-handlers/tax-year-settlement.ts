@@ -8,12 +8,11 @@ import { floorParts } from "../category-slices";
 import { performRothConversion } from "../roth-conversion";
 import { conversionRate, type RmdSmoothingTerms } from "../conversion-room";
 import { computeRmdSmoothingTargets } from "../rmd-smoothing";
-import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
 import { perOwnerRmds } from "./helpers";
 import { irmaaOutsideNeed } from "./irmaa-charge";
-import { laterNeedOf } from "./later-need";
+import { laterYearsOf } from "./later-need";
 import { irmaaCapTerms } from "./whole-tax-year";
 import type { ConversionTaxTerms } from "../conversion-tax";
 import type { OwnerWeights } from "../individual-accounts/owner-parts";
@@ -156,7 +155,8 @@ export function yearRothConversion(
     payers: onTop.payers,
   };
   const { totalTraditionalWithdrawal } = flow.rmd;
-  const { targetWithdrawal, pay } = flow.need.recurring;
+  const { recurring } = flow.need;
+  const { pay } = recurring;
   const { resolvedConversionTarget } = flow.route;
   const { taxableSS, taxFromSlots, standardDeduction } = flow.priced;
   const share = thisYear.setup.spendingShare; // none past mid-December in year 0
@@ -172,8 +172,6 @@ export function yearRothConversion(
         personTraditionalBalance: onTop.payers.get(personId) ?? 0,
       }),
     );
-    // A year's draw, not spending (Social Security covers part of spending), part year's ÷ share.
-    const need = yearlyRate(targetWithdrawal, share);
     const target = computeRmdSmoothingTargets({
       enabled: true,
       people: smoothingPeople,
@@ -183,11 +181,8 @@ export function yearRothConversion(
         year,
       ),
       householdTraditionalBalance: balances.preTax,
-      householdAge: thisYear.age,
-      returnRateMap: ctx.returnRateMap,
       traditionalShare: thisYear.estTraditionalPortion,
-      currentProjectedAnnualSpendingNeed: need,
-      laterNeed: laterNeedOf(ctx, state, thisYear, need, nonRetirement),
+      laterYears: laterYearsOf(ctx, state, thisYear, recurring, nonRetirement),
     }).householdSmoothingTarget;
     rmdSmoothing = { target, ceiling: config.rmdSmoothingMaxBracketTarget };
   }
