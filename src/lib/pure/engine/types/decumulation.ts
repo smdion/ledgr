@@ -95,8 +95,8 @@ export type DecumulationDefaults = {
      *  Undefined ⇒ 0. The OBBBA senior deduction is separate (`obbbaSenior*`). */
     additionalStdDeduction65PerSenior?: number;
     /** OBBBA senior deduction ($6,000 per 65+ person, tax years 2025–2028; undefined ⇒ $0).
-     *  Folded into `standardDeduction` pre-routing with last year's MAGI as the phaseout basis
-     *  (return-deductions.ts). */
+     *  Folded into `standardDeduction` pre-routing, phased out on last year's MAGI, or the plan's
+     *  first tax year's own (year-deduction.ts). */
     obbbaSeniorDeductionPerPerson?: number;
     /** Filing-status-resolved MAGI phaseout start ($150k MFJ / $75k
      *  Single, HOH; none for MFS) — from `contribution_limits`

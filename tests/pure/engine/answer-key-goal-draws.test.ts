@@ -12,6 +12,7 @@ import { acct, household } from "../fixtures/two-person-household";
 import {
   IRA,
   retiredRow,
+  taxRates,
   WORKING,
   workingRow,
   years,
@@ -164,6 +165,39 @@ describe("answer key: a working year's sale taxed at that year's rate (IRC § 1(
     cents(
       { roof: roof!.taxCost, deck: deck!.taxCost },
       { roof: 750, deck: 940 },
+    );
+  });
+
+  // The plan's first year, worked: both are 65+, wages 148,000, a basic deduction of 38,000, and a
+  // senior deduction S = 12,000 − 12% × (MAGI − 150,000) on the year's own MAGI, 148,000 + the gain
+  // G (IRC 151(d)(5)(C)): S = 12,240 − 0.12G. The gain past 98,900 of taxable income pays 15%:
+  // 0.15 × (148,000 + G − 38,000 − S − 98,900) = 0.168G − 171. The sale 2G nets 10,000: 1.832G =
+  // 9,829, G = 5,365.17, tax 730.35 (the whole 12,000 would make it 664.86; none, 810.81).
+  it("engine/SR-working-sale [TAX-22] a working first year's sale reads the senior deduction on its own MAGI: tax 730.35", () => {
+    const y = workingRow(
+      years(
+        {
+          ...WORKING,
+          currentSalary: 148_000,
+          brokerageGoals: [{ ...car, targetYear: 2026 }],
+        },
+        accounts(),
+        taxRates({
+          standardDeduction: 38_000,
+          additionalStdDeduction65PerSenior: 0,
+          obbbaSeniorDeductionPerPerson: 6_000,
+          obbbaSeniorPhaseoutStart: 150_000,
+          obbbaSeniorPhaseoutRate: 0.06,
+          obbbaSeniorSunsetYear: 2028,
+        }),
+      ),
+      2026,
+    );
+    const drawn = y.brokerageGoalWithdrawals[0]!;
+    cents(
+      { amount: drawn.amount, taxCost: drawn.taxCost },
+      { amount: 10_730.35, taxCost: 730.35 },
+      0.02,
     );
   });
 });

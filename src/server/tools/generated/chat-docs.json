@@ -193,7 +193,7 @@
         "computes": "Extra standard deduction at 65+",
         "authority": "IRC § 63(f); Rev. Proc. 2025-32, Rev. Proc. 2026-35 § 3.15(3)",
         "status": "Verified",
-        "tests": "6 test cases worked out by hand pass. 2 more are known to fail today.",
+        "tests": "7 test cases worked out by hand pass. 1 more is known to fail today.",
         "gaps": "Only the people on the return count toward its 65+ figures. A joint return of three or more people with no spouse pair chosen counts nobody, which understates. A one-person return counts its filer, chosen in Settings → People, else the primary person. With no known filing status, everyone in the household counts, which overstates. The 65 test reads the birth year, not the full date. No blindness add-on: no input asks for it"
       },
       {
@@ -202,8 +202,8 @@
         "computes": "Senior deduction, 2025-2028",
         "authority": "P.L. 119-21 § 70103; IRC § 151(d)(5)(C); Schedule 1-A (2025)",
         "status": "Verified",
-        "tests": "18 test cases worked out by hand pass. 8 more are known to fail today.",
-        "gaps": "$0 in the plan's first year; modified adjusted gross income read from another year. The phase-out reads last year's modified adjusted gross income, so 2027–2028 lag one year; the deduction sunsets after 2028"
+        "tests": "30 test cases worked out by hand pass. 2 more are known to fail today.",
+        "gaps": "The plan's first tax year reads its own modified adjusted gross income. Each later year reads the year before's, so those through 2028 lag one year. The deduction sunsets after 2028"
       },
       {
         "id": "TAX-23",
@@ -913,7 +913,7 @@
         "computes": "Unspent RMD money and Social Security past the need reinvested",
         "authority": "Ledgr's own rule (a household setting for RMD money; Social Security's is always reinvested)",
         "status": "Ledgr's own rule",
-        "tests": "17 test cases worked out by hand pass. 1 more is known to fail today.",
+        "tests": "18 test cases worked out by hand pass.",
         "gaps": "Each owner's share lands in their own Retirement brokerage part: the RMD's by each owner's RMD draw, Social Security's by each person's benefit. With no such part, a joint part takes it, then the other parts by balance. An ownerless IRA's RMD is the primary person's. The RMD's part is found against the tax as first priced, before a conversion year's re-price. It is reinvested before the conversion, so it can pay that conversion's tax. An on-top IRMAA charge read from the year's own tax year (plan years 0 and 1) is known only later. It is taken back from that reinvested money first, then from Social Security's part. Each part counts on its own: what is left of its RMD money is what it took less what the conversion's tax sale took from it, never below $0. Money in a joint part is joint, so either spouse's tax uses it. The take-back is the smaller of the total left and the charge, from each part by what is left in it"
       },
       {
@@ -1004,7 +1004,7 @@
         "authority": "20 CFR § 418.1135; 42 USC § 1395r(i)(4)",
         "status": "Verified",
         "tests": "36 test cases worked out by hand pass.",
-        "gaps": "A premium year before the plan's first reads that first year when it was worked: the nearest return Ledgr has (the law reads three years back, 20 CFR § 418.1135(b)). A working year's modified adjusted gross income is its full-year wages less pre-tax and HSA payroll money, plus a gap year's draw and Social Security; pre-tax deductions such as health premiums aren't subtracted (a slightly higher modified adjusted gross income). No SSA-44 is assumed filed: a year whose surcharge reads a worked year warns that Form SSA-44 can replace it (20 CFR § 418.1205). A traditional IRA deduction isn't subtracted. Year 0, retired or a gap year, is recorded as a whole tax year: the months before the plan are taken to run at its months' rate. Its draws, gains, non-qualified Roth growth and Social Security are ÷ its share, its RMD and any conversion count as they are, and its wages are a full year's, from each earner's first day at work when it falls in year 0, with the wages before the plan no pay in it carries. So a retired year 0 records the pay of a job that ended before the as-of day, and its ACA cliff check, the next year's senior deduction and IRMAA two years on read it. The RMD money a whole year keeps is the RMD's top-up past the routed draw and the Portfolio parts' RMD beside the draw, in a working year too. Taxable Social Security is re-derived on that year's income. Later years read that record, and so do year 0's own IRMAA charge (then × its share), its ACA cliff check and its conversion's IRMAA cap. The cap counts the benefits the conversion makes taxable on that whole year too, once. A year 0 with no months left (as of December 16 on) has no rate to read. A working one records its wages, a whole year's already. A retired or gap year 0 has no whole tax year and records only its wages before the plan. A working year 0 that pays a one-time expense records its income as it is (ENG-44). With none it records nothing, so year 1's senior deduction is $0 and year 2's IRMAA reads its own modified adjusted gross income. Its own cliff checks and its conversion's cap read its months left. A plan that starts retired: its first two years' surcharge lowers spending, unless money past the need (RMD money reinvested, or Social Security) pays it"
+        "gaps": "A premium year before the plan's first reads that first year when it was worked: the nearest return Ledgr has (the law reads three years back, 20 CFR § 418.1135(b)). A working year's modified adjusted gross income is its full-year wages less pre-tax and HSA payroll money, plus a gap year's draw and Social Security; pre-tax deductions such as health premiums aren't subtracted (a slightly higher modified adjusted gross income). No SSA-44 is assumed filed: a year whose surcharge reads a worked year warns that Form SSA-44 can replace it (20 CFR § 418.1205). A traditional IRA deduction isn't subtracted. Year 0, retired or a gap year, is recorded as a whole tax year: the months before the plan are taken to run at its months' rate. Its draws, gains, non-qualified Roth growth and Social Security are ÷ its share, its RMD and any conversion count as they are, and its wages are a full year's, from each earner's first day at work when it falls in year 0, with the wages before the plan no pay in it carries. So a retired year 0 records the pay of a job that ended before the as-of day, and its ACA cliff check, the next year's senior deduction and IRMAA two years on read it. The RMD money a whole year keeps is the RMD's top-up past the routed draw and the Portfolio parts' RMD beside the draw, in a working year too. Taxable Social Security is re-derived on that year's income. Later years read that record, and so do year 0's own IRMAA charge (then × its share), its ACA cliff check and its conversion's IRMAA cap. The cap counts the benefits the conversion makes taxable on that whole year too, once. A year 0 with no months left (as of December 16 on) has no rate to read. A working one records its wages, a whole year's already. A retired or gap year 0 has no whole tax year and records only its wages before the plan. A working year 0 that pays a one-time expense records its income as it is (ENG-44). With none it records nothing, so year 1's senior deduction and year 2's IRMAA each read that year's own modified adjusted gross income (TAX-22). Its own cliff checks and its conversion's cap read its months left. A plan that starts retired: its first two years' surcharge lowers spending, unless money past the need (RMD money reinvested, or Social Security) pays it"
       },
       {
         "id": "RET-17",
@@ -1183,7 +1183,7 @@
         "computes": "The year loop and the order of steps",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "14 test cases worked out by hand pass. 2 more are known to fail today.",
+        "tests": "15 test cases worked out by hand pass. 1 more is known to fail today.",
         "gaps": "—"
       },
       {
@@ -1310,7 +1310,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "10 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "The pay brings home each earner's paycheck net: the Paycheck page's own input (formula bonus) run through the paycheck calculation at the year's pay, a whole year of checks (salary ÷ its divisor), times the plan's share of the year. Its federal withholding, Social Security, Medicare and Additional Medicare are what the paycheck withholds, not what the return owes, and nothing trues them up: one earner over $200,000 over-withholds Additional Medicare, two under it each can under-withhold. A later year's withholding table grows from its own year, and its limits from theirs by the plan's inflation, even where a later year has its own stored tables: a gap row in the next year reads this year's paycheck grown one year, not that year's stored withholding (an approximation until a paycheck is built per stored year), as each return table grows from its own. All its dollar amounts grow by that one factor: brackets, line 1g adjustment, standard deduction and the Social Security wage base. The law indexes the wage base to average wages, not prices, so that one is an approximation. Additional Medicare's threshold, set in law, stays. Like the return tables, it grows unrounded, so the IRS's rounding of these figures isn't applied yet. Withholding knows nothing of the return's 65+ additions or senior deduction, so a gap year with someone 65+ withholds more than the return owes, with no true-up. The tax multiplier doesn't scale withholding. The paycheck's other pay grows with its pay (× the year's pay over today's); its deductions keep today's dollars. A Salary Profile switch changes neither. Its contribution rows give way to the engine's own pre-tax and HSA money for the year, so withholding reads what is saved. That money comes from the regular checks only, never a bonus check, and two earners share it by their parts of the pay. An earner with no paycheck input (no withholding table for its W-4 status) brings home $0, with a warning. The year takes a retired year's tax tables, 65+ deductions included (TAX-21); its senior deduction phases out on the year before's recorded modified adjusted gross income (TAX-22). A gap year 0 applies the whole year's deduction and brackets to its part-year income, as a retired year 0 does (ENG-05), so its tax is understated. The tax that the wages and the Social Security they make taxable owe is priced as a retirement year's work months are, in cents. The Social Security beside the pay owes its own tax, stacked on the wages: that tax less the tax on the wages alone. The draw is a retirement year's draw, its tax stacked on the wages and the benefit: the solver sizes it (WDR-06), then it is routed and taken from each account. It never converts, and it always pays its own tax, whatever the gross-up setting. Every working year's draw stacks on the wages its record writes: a whole year's pay less a whole year's pre-tax and HSA payroll money only, and in a year 0 the plan joins partway through, the whole tax year's (ENG-05); Section 125 premiums and a traditional IRA deduction aren't subtracted"
+        "gaps": "The pay brings home each earner's paycheck net: the Paycheck page's own input (formula bonus) run through the paycheck calculation at the year's pay, a whole year of checks (salary ÷ its divisor), times the plan's share of the year. Its federal withholding, Social Security, Medicare and Additional Medicare are what the paycheck withholds, not what the return owes, and nothing trues them up: one earner over $200,000 over-withholds Additional Medicare, two under it each can under-withhold. A later year's withholding table grows from its own year, and its limits from theirs by the plan's inflation, even where a later year has its own stored tables: a gap row in the next year reads this year's paycheck grown one year, not that year's stored withholding (an approximation until a paycheck is built per stored year), as each return table grows from its own. All its dollar amounts grow by that one factor: brackets, line 1g adjustment, standard deduction and the Social Security wage base. The law indexes the wage base to average wages, not prices, so that one is an approximation. Additional Medicare's threshold, set in law, stays. Like the return tables, it grows unrounded, so the IRS's rounding of these figures isn't applied yet. Withholding knows nothing of the return's 65+ additions or senior deduction, so a gap year with someone 65+ withholds more than the return owes, with no true-up. The tax multiplier doesn't scale withholding. The paycheck's other pay grows with its pay (× the year's pay over today's); its deductions keep today's dollars. A Salary Profile switch changes neither. Its contribution rows give way to the engine's own pre-tax and HSA money for the year, so withholding reads what is saved. That money comes from the regular checks only, never a bonus check, and two earners share it by their parts of the pay. An earner with no paycheck input (no withholding table for its W-4 status) brings home $0, with a warning. The year takes a retired year's tax tables, 65+ deductions included (TAX-21); its senior deduction phases out on the year before's recorded modified adjusted gross income, or as the plan's first tax year on its own (TAX-22). A gap year 0 applies the whole year's deduction and brackets to its part-year income, as a retired year 0 does (ENG-05), so its tax is understated. The tax that the wages and the Social Security they make taxable owe is priced as a retirement year's work months are, in cents. The Social Security beside the pay owes its own tax, stacked on the wages: that tax less the tax on the wages alone. The draw is a retirement year's draw, its tax stacked on the wages and the benefit: the solver sizes it (WDR-06), then it is routed and taken from each account. It never converts, and it always pays its own tax, whatever the gross-up setting. Every working year's draw stacks on the wages its record writes: a whole year's pay less a whole year's pre-tax and HSA payroll money only, and in a year 0 the plan joins partway through, the whole tax year's (ENG-05); Section 125 premiums and a traditional IRA deduction aren't subtracted"
       },
       {
         "id": "ENG-16",
@@ -1417,7 +1417,7 @@
         "computes": "Depletion year and age; accounts emptied",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "2 test cases worked out by hand pass. 1 more is known to fail today.",
+        "tests": "3 test cases worked out by hand pass.",
         "gaps": "—"
       },
       {
@@ -2844,11 +2844,6 @@
         "affects": "Parents"
       },
       {
-        "rule": "Senior deduction in the plan's first year: no earlier year's income to phase it out on (TAX-22)",
-        "authority": "P.L. 119-21 § 70103; IRC § 151(d)(5)(C)",
-        "affects": "People 65+ in a plan's first year with a taxed draw: its tax reads high"
-      },
-      {
         "rule": "AMT",
         "authority": "IRC § 55",
         "affects": "High deductions, incentive stock options"
@@ -3497,7 +3492,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 659 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 672 pass and 7 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3506,7 +3501,7 @@
       "text": [
         "- 164 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 110 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 610 pass and 10 are known to fail today."
+        "- 110 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 613 pass and 7 are known to fail today."
       ]
     },
     {
@@ -3519,7 +3514,7 @@
     {
       "heading": "What is left out",
       "text": [
-        "- Ledgr does not apply 23 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
+        "- Ledgr does not apply 22 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
         "- Each calculation lists its known gaps. When the chat is on, ask it how a figure is worked out to see them and how that figure is tested."
       ]
     },

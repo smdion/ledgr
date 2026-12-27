@@ -17,7 +17,8 @@ import { resolveDecumulationConfig } from "./override-resolution";
 import { buildProjectionContext } from "./projection-year-handlers/context";
 import { resolveLumpSums } from "./lump-sum-targets";
 import { unchargedOneTimeExpenses } from "./one-time-expenses";
-import { buildProjectionState } from "./projection-year-handlers/state";
+import { runOpeningYears } from "./projection-year-handlers/opening-years";
+import type { ProjectionLoopState } from "./projection-year-handlers/types";
 import { runPreYearSetup } from "./projection-year-handlers/pre-year-setup";
 import { recordPaidYear } from "./projection-year-handlers/last-paid-year";
 import { isWorkingYear } from "./projection-year-handlers/year-phase";
@@ -89,10 +90,7 @@ export function calculateProjection(
     });
   }
 
-  const state = buildProjectionState(input, ctx);
-
-  // Main projection loop
-  for (let y = 0; y < ctx.yearsToProject; y++) {
+  const runYear = (state: ProjectionLoopState, y: number) => {
     const setup = runPreYearSetup(ctx, state, y);
     recordPaidYear(ctx, state, setup);
 
@@ -101,7 +99,11 @@ export function calculateProjection(
     } else {
       runDecumulationYear(ctx, state, y, setup);
     }
-  }
+  };
+
+  // Main projection loop
+  const { state, next } = runOpeningYears(input, ctx, runYear);
+  for (let y = next; y < ctx.yearsToProject; y++) runYear(state, y);
 
   const undrawn = undrawnWithdrawals(
     input.brokerageWithdrawals,

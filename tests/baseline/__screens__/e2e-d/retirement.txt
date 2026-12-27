@@ -345,7 +345,6 @@ Timing inside a year: each year's contributions earn a full year of growth, and 
 457(b), SIMPLE IRA and SEP IRA accounts: each has its own limit, so an account entered as another type gets the wrong limit.
 Itemized deductions: every year takes the standard deduction.
 Standard Medicare Part B and D premiums: only the income-based surcharge is counted, so put the premiums in your Retirement budget.
-The senior deduction in the plan's first year: Ledgr takes none, so that year's tax can read high for someone 65 or older.
 Married filing separately, which isn't a supported filing status.
 Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.
 Two jobs at once for one person: the contribution limits and this year's taxes count every job, but the Projection follows one job per person.
