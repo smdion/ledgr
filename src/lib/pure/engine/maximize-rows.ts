@@ -79,9 +79,12 @@ export function maximizedMoney(
   );
   // The room: each row asks its person's most in one pass after the other rows' money, so a shared
   // limit (a family HSA's base, a joint row's) counts once and an IRA sees the pre-tax rows' pay.
+  // The others hold what the first pass let in: a job's pay can stop a row below its ask.
   const kept = capAfterHeld(
     specs,
-    money.map((m, i) => (sized[i] ? 0 : m)),
+    money.map((m, i) =>
+      keys[i] === null ? capped[i]!.cappedAnnual : sized[i] ? 0 : m,
+    ),
     own.map((o, i) => (sized[i] ? o! : 0)),
     year,
   );

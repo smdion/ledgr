@@ -22,6 +22,7 @@ import {
   wagesBeforePlan,
   workingYearWages,
 } from "./working-year-wages";
+import { wagesByPersonOf } from "./salary-by-person";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import type {
   PreYearSetup,
@@ -197,7 +198,7 @@ export function routeYearContributions(
     effectiveSalary: projectedSalary,
     effectiveSalaryByPerson: projectedSalaryByPerson,
   } = setup;
-  const { input, hasPerPersonSalary, firstYearFraction } = ctx;
+  const { input, firstYearFraction } = ctx;
   const { currentSalary } = input;
   const { activeBaseYearContributions, activeBaseYearEmployerMatch } = state;
 
@@ -226,8 +227,7 @@ export function routeYearContributions(
     currentSalary,
     personPay,
     yearEmployerMatch,
-    hasPerPersonSalary,
-    projectedSalaryByPerson,
+    wagesByPersonOf(ctx, projectedSalary, projectedSalaryByPerson) ?? null,
     useRealContributions,
     activeBaseYearContributions,
     target.employerWeight,

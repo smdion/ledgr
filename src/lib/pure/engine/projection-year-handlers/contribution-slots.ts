@@ -30,11 +30,7 @@ import type {
   yearContributionTarget,
   partYearBasis,
 } from "./contribution-target";
-import type {
-  PreYearSetup,
-  ProjectionContext,
-  ProjectionLoopState,
-} from "./types";
+import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** The specs capped per person, and the year's IRS limit per slot. */
 export function yearContributionLimits(
@@ -46,8 +42,7 @@ export function yearContributionLimits(
   currentSalary: number,
   personPay: ReturnType<typeof yearContributionTarget>["personPay"],
   yearEmployerMatch: Record<AccountCategory, number>,
-  hasPerPersonSalary: boolean,
-  projectedSalaryByPerson: PreYearSetup["effectiveSalaryByPerson"],
+  wagesByPerson: YearCapRun["year"]["wagesByPerson"],
   useRealContributions: ReturnType<
     typeof partYearBasis
   >["useRealContributions"],
@@ -71,9 +66,7 @@ export function yearContributionLimits(
       people: irsLimitCaps.people,
       employerMatch: yearEmployerMatch,
       employerWeight,
-      wagesByPerson: hasPerPersonSalary
-        ? new Map(projectedSalaryByPerson)
-        : null,
+      wagesByPerson,
     },
   };
   const capped = hasSpecs
