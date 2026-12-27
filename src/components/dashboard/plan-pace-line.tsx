@@ -2,11 +2,10 @@
 
 /**
  * Actual vs where the plan expected the money by now, from the last finalized year. Shown
- * only while the plan's first year follows that year and it's still saving.
+ * only while the plan's first year follows that year and someone still works in it.
  */
 import { HelpTip } from "@/components/ui/help-tip";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
-import { yearSaving } from "@/lib/pure/retirement/year-saving";
 import { planExpectedNow, yearFraction } from "@/lib/pure/retirement/plan-pace";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { gainLossTextColor } from "@/lib/utils/colors";
@@ -21,8 +20,9 @@ export function PlanPaceLine({
   day: string | null;
   lastFinalized: { year: number; balance: number } | null;
 }) {
-  const plan = useDashboardProjection().data?.result?.projectionByYear[0];
-  const saving = plan && yearSaving(plan);
+  const { data } = useDashboardProjection();
+  const plan = data?.result?.projectionByYear[0];
+  const saving = data?.result ? data.planYearSaving : null;
   if (
     !lastFinalized ||
     !day ||
@@ -32,27 +32,19 @@ export function PlanPaceLine({
     Number(day.slice(0, 4)) !== plan.year
   )
     return null;
-  // A working year's money comes in through the year (a part year's, at its yearly rate); a
-  // split year's work months' is credited at its start, as the engine credits it.
-  const atStart = saving.split;
-  const contributions = atStart ? saving.atStart : saving.yearly;
   const expected = planExpectedNow({
     yearStartBalance: lastFinalized.balance,
     annualRate: plan.annualizedReturnRate,
-    yearContributions: saving.yearly,
-    creditedAtStart: saving.atStart,
+    saving,
     fraction: yearFraction(day, plan.year),
   });
   const gap = actual - expected;
-  const added = atStart
-    ? `adds the ${formatCurrency(contributions, 0)} your work months put in this year, employer money included. The plan counts all of it in from the year's start.`
-    : `adds that part of the ${formatCurrency(contributions, 0)} a year the plan contributes, employer money included.`;
   return (
     <div className="text-caption text-muted flex justify-between gap-2">
       <span>
         Projected by now
         <HelpTip
-          text={`What your retirement projection counted on for today. It starts from your ${lastFinalized.year} year-end balance of ${formatCurrency(lastFinalized.balance, 0)}, grows it at the plan's ${formatPercent(plan.annualizedReturnRate, 1)} a year for the part of ${plan.year} gone by, and ${added} Ahead or behind can come from returns or from contributing more or less than the plan.`}
+          text={`What your retirement projection counted on for today. It starts from your ${lastFinalized.year} year-end balance of ${formatCurrency(lastFinalized.balance, 0)} and grows it at ${formatPercent(plan.annualizedReturnRate, 1)} a year for the part of ${plan.year} gone by. It adds that part of the ${formatCurrency(saving.yearly, 0)} a year you plan to contribute, employer money included${saving.until < 1 ? ", until you retire" : ""}. It uses today's active profiles for the whole year, so a profile switch, a raise or a job that starts or ends partway through isn't split. Ahead or behind can come from returns or from contributing more or less than the plan.`}
         />
       </span>
       <span className="whitespace-nowrap">

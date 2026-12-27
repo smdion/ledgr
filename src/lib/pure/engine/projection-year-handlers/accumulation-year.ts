@@ -120,10 +120,7 @@ export function runAccumulationYear(
     balanceByAccount: cloneAccountBalances(accountBalance),
     ...accountView,
     returnRate: effectiveReturn,
-    annualizedReturnRate:
-      yearIndex === 0 && firstYearFraction < 1
-        ? Math.pow(1 + effectiveReturn, 1 / firstYearFraction) - 1
-        : returnRate,
+    annualizedReturnRate: returnRate,
     warnings: routeWarnings,
   };
 
