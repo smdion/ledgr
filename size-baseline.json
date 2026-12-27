@@ -7,7 +7,7 @@
     "src/app/(dashboard)/brokerage/brokerage-goal-status.tsx": 62,
     "src/app/(dashboard)/brokerage/brokerage-sections.tsx": 221,
     "src/app/(dashboard)/brokerage/brokerage-year-table-head.tsx": 36,
-    "src/app/(dashboard)/brokerage/brokerage-year-table.tsx": 285,
+    "src/app/(dashboard)/brokerage/brokerage-year-table.tsx": 273,
     "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 119,
     "src/app/(dashboard)/budget/budget-content.tsx": 407,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 278,
@@ -187,7 +187,7 @@
     "src/components/retirement-projection/table/projection-columns.ts": 110,
     "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 181,
     "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 206,
-    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 686,
+    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 674,
     "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 221,
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": 704,
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 212,
@@ -737,7 +737,7 @@
       "SpendingStabilityChart": 411
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
-      "AccumulationRow": 554
+      "AccumulationRow": 543
     },
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
       "DecumulationRow": 569

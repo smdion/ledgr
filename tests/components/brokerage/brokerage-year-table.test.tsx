@@ -122,6 +122,21 @@ describe("YearByYearTable's hovers", () => {
     ]);
   });
 
+  // 1 of 12 months left puts in 200 here: 12 times that isn't the year's money.
+  it("show a part year's own money, never scaled up to a year", () => {
+    render(
+      <TooltipProvider>
+        <YearByYearTable
+          years={[{ ...year2027, contribution: 200, proRateFraction: 1 / 12 }]}
+          deflate={(amount) => amount}
+        />
+      </TooltipProvider>,
+    );
+    const [contributions] = screen.getAllByTestId("hover");
+    expect(contributions!.textContent).toContain("$200");
+    expect(contributions!.textContent).not.toMatch(/Pro-rated|\/yr/);
+  });
+
   it("show each year's own amounts in the Future $ view", () => {
     const balance = hovers("nominal").at(-1);
     expect(amounts(balance)).toEqual([
