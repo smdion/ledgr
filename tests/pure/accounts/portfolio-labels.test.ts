@@ -18,6 +18,7 @@ const tracked = (o: {
   ownerPersonId: number | null;
   partsOwner?: string | null;
 }) => ({
+  label: null,
   displayName: null,
   accountLabel: "Stored Name IRA (Acme Invest)",
   ...o,

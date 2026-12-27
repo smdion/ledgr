@@ -179,12 +179,7 @@ async function irsLimitJudge(
         return [];
       const owner = resolveOwnerName(c.personId, nameOf) ?? undefined;
       const name = accountDisplayName(
-        {
-          accountType: c.accountType,
-          subType: c.subType,
-          label: c.label,
-          ownershipType: c.ownership,
-        },
+        { ...c, ownershipType: c.ownership },
         owner,
       );
       return [`${name}: ${capMessage(c)}`];

@@ -117,20 +117,19 @@ export function squashCases(db: SquashDatabase): void {
     };
   }
 
-  /** `rows` as the journal's own tags leave them: without what they drop. */
-  function withoutDropped(tables: Record<string, Row[]>) {
+  /** `rows` as the journal's own tags leave them: without what they drop, and
+   *  with each table they add, empty. */
+  function asJournalLeaves(tables: Record<string, Row[]>) {
     const at = snapshotColumns(db.folder, entries().at(-1)!.idx);
     return Object.fromEntries(
-      Object.entries(tables)
-        .filter(([table]) => at.has(table))
-        .map(([table, rows]) => [
-          table,
-          rows.map((row) =>
-            Object.fromEntries(
-              Object.entries(row).filter(([c]) => at.get(table)!.includes(c)),
-            ),
+      [...at].map(([table, columns]) => [
+        table,
+        (tables[table] ?? []).map((row) =>
+          Object.fromEntries(
+            Object.entries(row).filter(([c]) => columns.includes(c)),
           ),
-        ]),
+        ),
+      ]),
     );
   }
 
@@ -255,7 +254,7 @@ export function squashCases(db: SquashDatabase): void {
       expect(await recorded()).toEqual(hashes());
       const after = await dump();
       const { [MIGRATIONS]: _record, ...household } = after.tables;
-      expect(household).toEqual(withoutDropped(before.tables));
+      expect(household).toEqual(asJournalLeaves(before.tables));
       expect(db.backups()).toHaveLength(1);
       await db.migrate();
       expect(await dump()).toEqual(after);

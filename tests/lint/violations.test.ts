@@ -2114,7 +2114,11 @@ describe("one config entry adds an account type", () => {
     withSyntheticCategory(() => {
       expect(
         accountDisplayName(
-          { accountType: SYNTHETIC_CATEGORY, institution: "Bank" },
+          {
+            accountType: SYNTHETIC_CATEGORY,
+            institution: "Bank",
+            label: null,
+          },
           "Pat",
         ),
       ).toContain("Synthetic Plan");

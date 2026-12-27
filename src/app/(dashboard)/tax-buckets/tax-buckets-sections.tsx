@@ -1,22 +1,16 @@
 import type { FocusStateValue } from "@/lib/config/focus-topics";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import * as LABELS from "@/lib/config/display-labels/tax-buckets";
-import type { trpc, RouterOutputs } from "@/lib/trpc";
+import type { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HelpTip } from "@/components/ui/help-tip";
 import { DollarsPills } from "@/components/retirement-projection/projection-card/dollars-pills";
 import { AccountDetailRow } from "./tax-buckets-account-row";
 import type { BucketGroups } from "./tax-buckets-groups";
-import { FocusTarget } from "@/components/ui/focus-target";
-import { FigureTile } from "@/components/ui/figure-tile";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import type { Dispatch, SetStateAction } from "react";
-const SAYS = LABELS.AT_RETIREMENT_SAYS;
 
 export type TaxBucketSummaryProps = {
   groups: BucketGroups | null;
@@ -121,101 +115,6 @@ export function TaxBucketSummary({
             </Card>
           );
         })}
-    </>
-  );
-}
-
-export type TaxBucketKpisProps = {
-  fmt: (amount: number) => string;
-  household: BucketGroups["household"] | undefined;
-  reading: "taxBuckets" | "taxBucketsAtRetirement";
-  view: FocusStateValue<"taxBucketsView">;
-};
-
-/** The hero figures: the buckets' total, accessible and locked amounts. */
-export function TaxBucketKpis({
-  fmt,
-  household,
-  reading,
-  view,
-}: TaxBucketKpisProps) {
-  const when = view === "now" ? "today" : "at retirement";
-  return (
-    <>
-      {/* Hero KPIs (Retirement page card style), shown only once the view's groups
-          exist so "at retirement" never shows zeroed KPIs while loading. */}
-      {household && (
-        <FocusTarget
-          topic="earlyAccess"
-          className="grid grid-cols-2 gap-3 md:grid-cols-3"
-        >
-          <FigureTile boxed name="Total across these buckets" reading={reading}>
-            {fmt(household.balance)}
-          </FigureTile>
-          <FigureTile
-            boxed
-            tone="green"
-            name={
-              view === "now" ? "Accessible now" : "Accessible at retirement"
-            }
-            help={[
-              `Money you can take out ${when} with no early-withdrawal penalty. Tax can still apply. A conversion still in its 5 years locks the money behind it.`,
-            ]}
-          >
-            {fmt(household.accessible)}
-          </FigureTile>
-          <FigureTile
-            boxed
-            tone="amber"
-            name="Locked"
-            help={[
-              `Money an early withdrawal ${when} would pay a penalty on. Each account below shows its own rate.`,
-            ]}
-          >
-            {fmt(household.locked)}
-          </FigureTile>
-        </FocusTarget>
-      )}
-    </>
-  );
-}
-
-type AtRetirement =
-  RouterOutputs["projection"]["readings"]["getTaxBucketsAtRetirement"];
-
-export type TaxBucketsRetirementNotesProps = {
-  atRetirement: AtRetirement | undefined;
-  isLoading: boolean;
-  view: FocusStateValue<"taxBucketsView">;
-};
-
-/** The At Retirement view's loading line, its failed state and its notes. */
-export function TaxBucketsRetirementNotes({
-  atRetirement,
-  isLoading,
-  view,
-}: TaxBucketsRetirementNotesProps) {
-  return (
-    <>
-      {view === "atRetirement" && isLoading && <Skeleton className="h-24" />}
-      {view === "atRetirement" &&
-        !isLoading &&
-        atRetirement?.leads !== "baseline" && (
-          <EmptyState
-            message={SAYS.noTransition.message}
-            hint={SAYS.noTransition.hint}
-          />
-        )}
-
-      {view === "atRetirement" &&
-        atRetirement?.leads === "baseline" &&
-        atRetirement.notes.length > 0 && (
-          <Callout tone="warn" className="[&_p+p]:mt-1">
-            {atRetirement.notes.map((note) => (
-              <p key={note}>{note}</p>
-            ))}
-          </Callout>
-        )}
     </>
   );
 }

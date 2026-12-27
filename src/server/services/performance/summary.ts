@@ -9,7 +9,7 @@ import {
   getAnnualPerformance,
   listAccountBasis,
 } from "@/server/data/performance-rows";
-import { accountDisplayName } from "@/lib/utils/format";
+import { accountNameFields } from "@/lib/utils/account-name";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { buildPerfAccountLookups } from "@/lib/pure/investments/annual-rollups";
 import { readablePerformanceRows } from "@/lib/pure/investments/gone-rows";
@@ -98,7 +98,7 @@ export async function computePerformanceSummary(db: Db, reads: Reads) {
   const masterAccounts = perfAccounts.map((pa) => ({
     id: pa.id,
     institution: pa.institution,
-    accountLabel: accountDisplayName(pa),
+    ...accountNameFields(pa),
     ownerPersonId: pa.ownerPersonId,
     partsOwner: pa.partsOwner,
     parentCategory: pa.parentCategory,

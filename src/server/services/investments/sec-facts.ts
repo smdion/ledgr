@@ -8,14 +8,7 @@ import { and, eq, inArray, isNull, lt, or } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { StandInPreview } from "@/lib/config/enum-values";
 import { log } from "@/lib/logger";
-import {
-  EMPTY_BUCKETS,
-  composeFund,
-  isFundHolding,
-  normalizeSeriesName,
-  type Composition,
-  type HoldingResolution,
-} from "@/lib/pure/investments/sec-composition";
+import { EMPTY_BUCKETS } from "@/lib/pure/investments/sec-composition";
 import {
   buildRegistryIndex,
   suggestStandIn,
@@ -26,17 +19,22 @@ import {
   SecRateLimitError,
   fetchExpenseRatios,
   fetchFundTickers,
-  fetchNport,
   fetchRegistry,
   listFilings,
 } from "@/lib/sec/client";
-import type { EdgarFiling } from "@/lib/sec/schemas";
 import { userMessageFor } from "@/lib/budget-api/errors";
 import type { Db } from "@/lib/db";
 import { writeStamp } from "@/lib/utils/clock";
+import {
+  Composer,
+  dropOutdatedReads,
+  latest,
+  readerOutdated,
+  toRow,
+  worthStoring,
+} from "./sec-composer";
 
 const CHECK_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
-const MAX_LOOK_THROUGH_DEPTH = 2;
 const LAST_RUN_KEY = "sec_facts_last_run";
 const LAST_ERROR_KEY = "sec_facts_last_error";
 
@@ -53,128 +51,6 @@ function said(err: unknown): string {
   return (
     userMessageFor(err) ?? (err instanceof Error ? err.message : String(err))
   );
-}
-
-function toRow(c: Composition) {
-  const f = (n: number) => n.toFixed(6);
-  return {
-    usEquityPct: f(c.us_equity),
-    intlEquityPct: f(c.intl_equity),
-    usBondPct: f(c.us_bond),
-    intlBondPct: f(c.intl_bond),
-    tipsPct: f(c.tips),
-    cashPct: f(c.cash),
-    otherPct: f(c.other),
-    coverage: f(c.coverage),
-  };
-}
-
-function fromRow(r: typeof schema.secFilingCache.$inferSelect): Composition {
-  const n = (v: string | null) => Number(v ?? 0);
-  return {
-    us_equity: n(r.usEquityPct),
-    intl_equity: n(r.intlEquityPct),
-    us_bond: n(r.usBondPct),
-    intl_bond: n(r.intlBondPct),
-    tips: n(r.tipsPct),
-    cash: n(r.cashPct),
-    other: n(r.otherPct),
-    coverage: n(r.coverage),
-  };
-}
-
-/** Newest filing; an amendment for the same period counts as newer. */
-function latest(filings: EdgarFiling[]): EdgarFiling | undefined {
-  return [...filings].sort((a, b) =>
-    b.filingDate.localeCompare(a.filingDate),
-  )[0];
-}
-
-class Composer {
-  constructor(
-    private db: Db,
-    private contact: string,
-    private index: RegistryIndex,
-  ) {}
-
-  /** Composition of a series' filing, from the cache or SEC, looking through funds it holds. */
-  async compose(
-    seriesId: string,
-    filing: EdgarFiling,
-    depth: number,
-  ): Promise<{
-    composition: Composition;
-    periodDate: string;
-    lei: string | null;
-  }> {
-    const [cached] = await this.db
-      .select()
-      .from(schema.secFilingCache)
-      .where(eq(schema.secFilingCache.accession, filing.accession));
-    if (cached)
-      return {
-        composition: fromRow(cached),
-        periodDate: cached.periodEnd,
-        lei: null,
-      };
-
-    const nport = await fetchNport(this.contact, filing);
-    const resolutions: HoldingResolution[] = [];
-    for (const h of nport.holdings) {
-      const underlying =
-        depth < MAX_LOOK_THROUGH_DEPTH && h.pctVal > 0
-          ? this.index.seriesByName.get(normalizeSeriesName(h.name))
-          : undefined;
-      if (underlying && underlying !== seriesId) {
-        resolutions.push(await this.lookThrough(underlying, h.lei, depth + 1));
-      } else if (isFundHolding(h)) {
-        // A fund we can't look through (private master, unmatched, too deep);
-        // its own tags say only "equity, US", so leave it unknown.
-        resolutions.push({ kind: "unresolved_fund" });
-      } else {
-        resolutions.push({ kind: "security" });
-      }
-    }
-    const composition = composeFund(nport.holdings, (i) => resolutions[i]!);
-    const periodDate = nport.periodDate;
-    await this.db
-      .insert(schema.secFilingCache)
-      .values({
-        accession: filing.accession,
-        seriesId,
-        periodEnd: periodDate,
-        ...toRow(composition),
-      })
-      .onConflictDoNothing();
-    return { composition, periodDate, lei: nport.seriesLei };
-  }
-
-  /** A holding named like a registered fund: confirmed by LEI, else unresolved. */
-  private async lookThrough(
-    seriesId: string,
-    holdingLei: string | null,
-    depth: number,
-  ): Promise<HoldingResolution> {
-    if (!holdingLei) return { kind: "unresolved_fund" };
-    try {
-      const filing = latest(
-        await listFilings(this.contact, seriesId, "NPORT-P"),
-      );
-      if (!filing) return { kind: "unresolved_fund" };
-      const { composition, lei } = await this.compose(seriesId, filing, depth);
-      // A cached composition carries no LEI; its first fetch was confirmed.
-      if (lei !== null && lei !== holdingLei)
-        return { kind: "unresolved_fund" };
-      return { kind: "fund", composition };
-    } catch (err) {
-      if (err instanceof SecRateLimitError) throw err;
-      log("warn", "sec_look_through_failed", {
-        seriesId,
-        error: err instanceof Error ? err.message : String(err),
-      });
-      return { kind: "unresolved_fund" };
-    }
-  }
 }
 
 async function setSetting(db: Db, key: string, value: string | null) {
@@ -203,10 +79,12 @@ export async function getSecFactsStatus(db: Db): Promise<{
   return { lastRun: get(LAST_RUN_KEY), lastError: get(LAST_ERROR_KEY) };
 }
 
-/** Whether the weekly refresh is due (persisted, so it survives restarts). */
+/** Whether the weekly refresh is due (persisted, so it survives restarts), or
+ *  what is stored was read by an earlier version of the reader. */
 export async function secFactsRefreshDue(db: Db, now: Date) {
   const { lastRun } = await getSecFactsStatus(db);
-  return !lastRun || now.getTime() - Date.parse(lastRun) >= CHECK_EVERY_MS;
+  if (!lastRun || (await readerOutdated(db))) return true;
+  return now.getTime() - Date.parse(lastRun) >= CHECK_EVERY_MS;
 }
 
 export async function syncSecurityFacts(
@@ -223,6 +101,11 @@ export async function syncSecurityFacts(
   };
   const contact = await getSecContact(db);
   if (!contact) return summary;
+  if (await readerOutdated(db)) {
+    // Every fund is due again, so the weekly run is too.
+    await setSetting(db, LAST_RUN_KEY, null);
+    await dropOutdatedReads(db);
+  }
   const s = schema.securities;
   const due = await db
     .select()
@@ -413,14 +296,8 @@ async function refreshOne(
   let written = 0;
   if (usable) {
     const f = schema.securityFacts;
-    const known = new Set(
-      (
-        await db
-          .select({ accession: f.accession })
-          .from(f)
-          .where(eq(f.securityId, sec.id))
-      ).map((r) => r.accession),
-    );
+    const stored = await db.select().from(f).where(eq(f.securityId, sec.id));
+    const known = new Set(stored.map((r) => r.accession));
     // 2. Composition from the latest N-PORT.
     const nport = latest(
       await listFilings(contact, sec.factsSeriesId!, "NPORT-P"),
@@ -442,21 +319,20 @@ async function refreshOne(
         });
         written++;
       }
-    } else if (!known.has(nport.accession)) {
-      const { composition, periodDate } = await composer.compose(
-        sec.factsSeriesId!,
-        nport,
-        0,
-      );
-      await upsertFact(db, {
-        securityId: sec.id,
-        source: "sec_nport",
-        asOf: periodDate,
-        secSeriesId: sec.factsSeriesId!,
-        accession: nport.accession,
-        ...toRow(composition),
-      });
-      written++;
+    } else {
+      // From the cache, unless a stop or a failed request cut the last reading short.
+      const read = await composer.compose(sec.factsSeriesId!, nport);
+      if (worthStoring(read, nport.accession, stored)) {
+        await upsertFact(db, {
+          securityId: sec.id,
+          source: "sec_nport",
+          asOf: read.periodDate,
+          secSeriesId: sec.factsSeriesId!,
+          accession: nport.accession,
+          ...toRow(read.composition),
+        });
+        written++;
+      }
     }
     // 3. Expense ratio from the latest shareholder report.
     if (sec.factsClassId) {
@@ -512,17 +388,8 @@ async function previewStandIn(
   let mix: StandInPreview["mix"] = null;
   let asOf: string | null = null;
   const nport = latest(await listFilings(contact, seriesId, "NPORT-P"));
-  if (nport && previous?.nportAccession === nport.accession) {
-    // Same holdings report as last time: nothing new to read.
-    coverage = previous.coverage;
-    mix = previous.mix;
-    asOf = previous.asOf;
-  } else if (nport) {
-    const { composition, periodDate } = await composer.compose(
-      seriesId,
-      nport,
-      0,
-    );
+  if (nport) {
+    const { composition, periodDate } = await composer.compose(seriesId, nport);
     const { coverage: c, ...buckets } = composition;
     coverage = c;
     mix = buckets;
