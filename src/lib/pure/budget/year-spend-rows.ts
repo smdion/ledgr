@@ -13,7 +13,12 @@ import {
   type SpendCategoryGroup,
 } from "./category-spend";
 import { merchantKey, type PayeeTransaction } from "./merchant-spend";
-import { bySide, type BySide } from "./spend-window";
+import {
+  bySide,
+  spendWindow,
+  type BySide,
+  type SpendHistory,
+} from "./spend-window";
 import { transactionLines } from "./transaction-lines";
 
 const MOVERS_SHOWN = 5;
@@ -27,6 +32,16 @@ type Counted = {
   groups: readonly SpendCategoryGroup[];
   excludedNames: ReadonlySet<string>;
 };
+/** The budget app's data, with the transactions and months the comparison counts. */
+export function countedIn(h: SpendHistory) {
+  const window = spendWindow(h);
+  const months = bySide((side) => {
+    const is = window.held[side];
+    return typeof is === "string" ? null : is;
+  });
+  return { ...h, ...window, months };
+}
+
 /** Net amounts, outflows negative, in the earlier and the later year. */
 type Net = { prior: number; current: number };
 

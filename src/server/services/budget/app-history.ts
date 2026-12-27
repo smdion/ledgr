@@ -1,6 +1,6 @@
 /**
  * What the budget app holds beyond the synced cache, read for one request and never stored: the
- * merchant search's and Compare Years' older transactions.
+ * merchant search's and Compare Years' older transactions, and Compare Years' month budgets.
  */
 import { getClientForService, type BudgetApiService } from "@/lib/budget-api";
 import {
@@ -40,6 +40,16 @@ async function fromApp<T extends object>(
   log("warn", "budget_app.history_failed", { service, code: external.code });
   return { failed: FAILURE_BY_CODE[external.code] ?? "failed" };
 }
+
+/** What the app budgeted in each of `months` ("YYYY-MM"), or why it couldn't be read. */
+export const monthBudgets = (
+  db: Db,
+  service: BudgetApiService,
+  months: readonly string[],
+) =>
+  fromApp(db, service, async (client) => ({
+    months: await client.getMonthBudgets(months),
+  }));
 
 /** Transactions from 1 January of `fromYear`, or why they couldn't be read. A request's calls
  *  on its own db share one fetch per app and year. */

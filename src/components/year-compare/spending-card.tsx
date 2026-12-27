@@ -1,6 +1,6 @@
 /** Compare Years' spending. It loads apart from the page's other sections, because a year Ledgr
  *  hasn't synced is read from the budget app. */
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import {
   QueryBoundary,
@@ -10,6 +10,7 @@ import {
 import { SkeletonChart } from "@/components/ui/skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
 import {
+  YEAR_BUDGET_TABLE,
   YEAR_SPENDING_TABLES,
   YEAR_SPENDING_TITLE,
 } from "@/lib/config/display-labels/year-compare-spending";
@@ -41,8 +42,12 @@ export function SpendingCard({
         frame={frame}
       />
     );
-  const { spending, sentence, notes } = query.data;
-  const said = (spending ? notes : [sentence, ...notes]).map((note) => (
+  const { spending, budget, sentence, notes } = query.data;
+  const said = [
+    ...(spending ? [] : [sentence]),
+    ...notes,
+    ...(budget?.notes ?? []),
+  ].map((note) => (
     <p key={note} className="text-muted mb-1 text-xs">
       {note}
     </p>
@@ -53,15 +58,47 @@ export function SpendingCard({
   return frame(
     <>
       {said}
-      {YEAR_SPENDING_TABLES.filter(({ rows }) => shown[rows].length > 0).map(
-        ({ rows, title, head, note }) => (
-          <section key={rows} className="mt-4" aria-label={title}>
-            <SectionHeading as="h3">{title}</SectionHeading>
-            {note && <p className="text-muted mt-1 text-xs">{note}</p>}
-            <CompareTable head={head} columns={columns} rows={shown[rows]} />
-          </section>
-        ),
-      )}
+      {YEAR_SPENDING_TABLES.map(({ rows, ...table }) => (
+        <TitledTable
+          key={rows}
+          {...table}
+          columns={columns}
+          rows={shown[rows]}
+        />
+      ))}
+      {(["earlier", "later"] as const).map((side) => {
+        const year = budget?.years[side];
+        return (
+          year && (
+            <TitledTable
+              key={side}
+              {...YEAR_BUDGET_TABLE}
+              title={YEAR_BUDGET_TABLE.title(columns[side])}
+              head="Category"
+              rows={[...year.rows, year.total]}
+            />
+          )
+        );
+      })}
     </>,
+  );
+}
+
+/** One of the card's tables under its title and note; nothing with no rows. */
+function TitledTable({
+  title,
+  note,
+  ...table
+}: ComponentProps<typeof CompareTable> & {
+  title: string;
+  note: string | null;
+}) {
+  if (table.rows.length === 0) return null;
+  return (
+    <section className="mt-4" aria-label={title}>
+      <SectionHeading as="h3">{title}</SectionHeading>
+      {note && <p className="text-muted mt-1 text-xs">{note}</p>}
+      <CompareTable {...table} />
+    </section>
   );
 }

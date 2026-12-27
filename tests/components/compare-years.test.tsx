@@ -180,7 +180,38 @@ describe("Compare Years' spending", () => {
           compareMoney("cafe", "Corner Cafe", { earlier: null, later: 60 }),
         ],
       },
+      budget: {
+        years: {
+          earlier: null,
+          later: {
+            rows: [
+              compareMoney("c1", "Dining", { earlier: 1000, later: 1234.5 }),
+            ],
+            total: compareMoney("total", "Total", {
+              earlier: 1000,
+              later: 1234.5,
+            }),
+          },
+        },
+        notes: ["No budgeted amounts for 2024."],
+      },
     });
+
+  it("shows what was budgeted beside what was spent, for a year that has it", () => {
+    serve(YEARS);
+    serveSpending();
+    render(<CompareContent />);
+    const year = screen.getByRole("region", {
+      name: "Budgeted and Spent, 2025",
+    });
+    expect(cells(within(year).getByRole("table"))).toEqual([
+      ["Category", "Budgeted", "Spent", "Difference", "Difference %"],
+      ["Dining", "$1,000.00", "$1,234.50", "+$234.50", "+23.4%"],
+      ["Total", "$1,000.00", "$1,234.50", "+$234.50", "+23.4%"],
+    ]);
+    expect(screen.queryByText(/Budgeted and Spent, 2024/)).toBeNull();
+    expect(screen.getByText("No budgeted amounts for 2024.")).toBeTruthy();
+  });
 
   it("shows each month and the top merchants, and no table with no rows", () => {
     serve(YEARS);
@@ -205,7 +236,11 @@ describe("Compare Years' spending", () => {
     serve(YEARS);
     serveSpending();
     render(<CompareContent />);
-    expect(queryCalls(SPENDING)).toContainEqual({ yearA: 2024, yearB: 2025 });
+    expect(queryCalls(SPENDING)).toContainEqual({
+      yearA: 2024,
+      yearB: 2025,
+      withBudget: true,
+    });
     expect(cells(spendingTable())).toEqual([
       ["Category", "2024 (no data)", "2025", "Change", "Change %"],
       ["Dining", "Not recorded", "$1,234.50", "\u2014", "\u2014"],

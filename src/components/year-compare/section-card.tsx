@@ -21,6 +21,8 @@ type TableProps = {
   /** What each row is. */
   head?: string;
   columns: { earlier: string; later: string };
+  /** The headings of the change and its percent. */
+  changes?: readonly [string, string];
   rows: CompareRow[];
 };
 
@@ -42,7 +44,12 @@ export function SectionCard({
 }
 
 /** A row per figure, with both years and the change. */
-export function CompareTable({ head = "Figure", columns, rows }: TableProps) {
+export function CompareTable({
+  head = "Figure",
+  columns,
+  changes: [change, changePercent] = ["Change", "Change %"],
+  rows,
+}: TableProps) {
   return (
     <ScrollEdges>
       <table className="w-full text-sm">
@@ -55,8 +62,8 @@ export function CompareTable({ head = "Figure", columns, rows }: TableProps) {
             </th>
             <th className={HEAD}>{columns.earlier}</th>
             <th className={HEAD}>{columns.later}</th>
-            <th className={HEAD}>Change</th>
-            <th className={HEAD}>Change %</th>
+            <th className={HEAD}>{change}</th>
+            <th className={HEAD}>{changePercent}</th>
           </tr>
         </thead>
         <tbody>

@@ -145,7 +145,7 @@ export const readingsRouter = createTRPCRouter({
       .query(({ ctx, input }) => yearCompareReading(ctx, input)),
     /** Compare Years' spending; a year not synced is read from the budget app, never stored. */
     getYearCompareSpending: protectedProcedure
-      .input(zTwoYears)
+      .input(zTwoYears.and(z.object({ withBudget: z.boolean().optional() })))
       .query(({ ctx, input }) => yearCompareSpendingReading(ctx, input)),
     /** Today's budget: the active Budget profile at the Budget page's saved column. */
     getBudget: protectedProcedure.query(({ ctx }) => budgetReading(ctx)),

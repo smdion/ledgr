@@ -788,7 +788,7 @@ Portfolio Snapshots + Performance Data + Settings
 
 **Compare Years** (`/historical/compare`) puts two of Historical's years side by side, one card per section. `yearCompareReading` (`server/services/readings/year-compare/`) builds each section in its own file. The page prints itself: its Print button opens the browser's print dialog, and `print:` classes hide the controls. So the screen and the printout have one source.
 
-Its spending card has its own query, `getYearCompareSpending`. A year Ledgr hasn't synced is read from the budget app and never stored (`olderTransactions`). That read can be slow or fail, so it holds up no other card. Print waits for it. Both years count the same whole months, through the last synced one (`spendWindow`).
+Its spending card has its own query, `getYearCompareSpending`. A year Ledgr hasn't synced is read from the budget app and never stored (`olderTransactions`). That read can be slow or fail, so it holds up no other card. Print waits for it. Both years count the same whole months, through the last synced one (`spendWindow`). Budgeted amounts come from the app's month records, one request per month compared (`monthBudgets`). Only the page asks for them (`withBudget`), so a chat can't use up the app's request limit.
 
 ### Shared State Sources
 

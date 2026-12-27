@@ -21,6 +21,14 @@ export const YEAR_SPENDING_TABLES = [
   },
 ] as const;
 
+/** A year's budgeted and spent table, titled by the year's heading. */
+export const YEAR_BUDGET_TABLE = {
+  title: (year: string) => `Budgeted and Spent, ${year}`,
+  columns: { earlier: "Budgeted", later: "Spent" },
+  changes: ["Difference", "Difference %"],
+  note: "Budgeted is what was assigned in the budget app in those months, not Ledgr's budget. Money assigned in earlier months isn't in it, so a yearly bill can show more spent than budgeted. A difference above zero is more spent than budgeted. The month in progress counts its whole budget. A category with no budget record, such as a hidden one, is left out of the total.",
+} as const;
+
 /** The months of a year that are compared, 1 to 12. */
 export type SpendMonths = { from: number; to: number };
 /** Why a year has no spending to show. */
@@ -72,4 +80,8 @@ export const YEAR_SPENDING_WORDS = {
     `${appOf(service)}'s spending starts on ${day}, so both years count from the month after.`,
   noSpending: (service: BudgetApiService, year: number, gap: SpendGap) =>
     `No spending for ${year}: ${appOf(service)} ${SPEND_GAPS[gap]}.`,
+  noBudget: (service: BudgetApiService, year: number) =>
+    `No budgeted amounts for ${year}: ${appOf(service)} has no budget for some of the months compared.`,
+  budgetFailed: (service: BudgetApiService, why: OlderFailure) =>
+    `No budgeted amounts: ${appOf(service)} ${why === "failed" ? "didn't return them" : SPEND_GAPS[why]}.`,
 } as const;

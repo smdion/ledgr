@@ -111,6 +111,68 @@ describe("projection.readings.getYearCompareSpending", () => {
       expect(mockCacheSet).not.toHaveBeenCalled();
     });
 
+    const month = (name: string) => ({
+      month: name,
+      categories: [
+        { id: "c-food", name: "Dining", groupName: "Food", budgeted: 10 },
+      ],
+    });
+    const withBudget = (yearA: number, yearB: number) =>
+      caller.projection.readings.getYearCompareSpending({
+        yearA,
+        yearB,
+        withBudget: true,
+      });
+
+    it("reads the months' budgets from the app only when asked, and stores nothing", async () => {
+      const getMonthBudgets = vi.fn(async (months: string[]) =>
+        months.map(month),
+      );
+      mockClientFor.mockResolvedValue({ getMonthBudgets });
+      expect((await compare(2025, 2026)).budget).toBeNull();
+      expect(getMonthBudgets).not.toHaveBeenCalled();
+      const { budget } = await withBudget(2025, 2026);
+      expect(getMonthBudgets).toHaveBeenCalledExactlyOnceWith([
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+      ]);
+      expect(budget?.years.earlier?.total).toMatchObject({
+        earlier: 30,
+        later: 40,
+        change: 10,
+      });
+      expect(mockCacheSet).not.toHaveBeenCalled();
+    });
+
+    it("keeps the spending when the month budgets fail", async () => {
+      mockClientFor.mockResolvedValue({
+        getMonthBudgets: vi
+          .fn()
+          .mockRejectedValue(new BudgetApiError("down", "rate-limit", null)),
+      });
+      const reading = await withBudget(2025, 2026);
+      expect(reading.spending?.total).toMatchObject({ earlier: 40, later: 90 });
+      expect(reading.budget?.years).toEqual({ earlier: null, later: null });
+      expect(reading.budget?.notes[0]).toContain("is limiting requests");
+    });
+
+    it("doesn't ask an app that just failed for its month budgets", async () => {
+      const getMonthBudgets = vi.fn();
+      mockClientFor.mockResolvedValue({
+        getMonthBudgets,
+        getTransactions: vi
+          .fn()
+          .mockRejectedValue(new BudgetApiError("down", "network", null)),
+      });
+      const { budget } = await withBudget(2024, 2025);
+      expect(budget?.notes[0]).toContain("No budgeted amounts");
+      expect(getMonthBudgets).not.toHaveBeenCalled();
+    });
+
     it.each([
       ["auth", "needs reconnecting"],
       ["rate-limit", "is limiting requests"],

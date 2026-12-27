@@ -6,19 +6,13 @@ import type { BudgetApiService } from "@/lib/config/budget-apps";
 import {
   spendYearLabel,
   YEAR_SPENDING_WORDS as SAYS,
-  type SpendGap,
-  type SpendMonths,
 } from "@/lib/config/display-labels/year-compare-spending";
 import type { CompareRow } from "@/lib/pure/net-worth/year-compare";
-import {
-  bySide,
-  SIDES,
-  spendWindow,
-  type BySide,
-  type SpendHistory,
-} from "./spend-window";
+import { bySide, SIDES, type BySide, type SpendHistory } from "./spend-window";
+import type { YearBudgets } from "./year-budget";
 import {
   biggestMovers,
+  countedIn,
   merchantRows,
   monthRows,
   spendIn,
@@ -43,6 +37,8 @@ export type YearSpendingReading = {
     /** The payees with the most spent. The page shows them; the chat is never sent a payee. */
     merchants: CompareRow[];
   } | null;
+  /** What the app budgeted in both years; null with no spending, or not asked for. */
+  budget: YearBudgets | null;
 };
 
 /** The reading with nothing to compare: no budget app, or one not synced yet. */
@@ -54,6 +50,7 @@ export const noYearSpending = (
   sentence: service ? SAYS.notSynced(service) : SAYS.noBudgetApp,
   notes: [],
   spending: null,
+  budget: null,
 });
 
 export function yearSpendingOf(
@@ -61,10 +58,8 @@ export function yearSpendingOf(
   thisYear: number,
 ): YearSpendingReading {
   const { service, years } = h;
-  const { read, held, startsLate } = spendWindow(h);
-  const monthsOf = (is: SpendMonths | SpendGap) =>
-    typeof is === "string" ? null : is;
-  const months = bySide((side) => monthsOf(held[side]));
+  const counted = countedIn(h);
+  const { held, months, startsLate } = counted;
   const gapNotes = SIDES.flatMap((side) => {
     const is = held[side];
     const year = years[side];
@@ -78,7 +73,6 @@ export function yearSpendingOf(
       notes: gapNotes,
     };
 
-  const counted = { ...h, read, months };
   const { categories, total } = spendIn(counted);
   // categorySpend orders by the later year; with only the earlier one held, by that one.
   const ordered = months.later
@@ -109,5 +103,6 @@ export function yearSpendingOf(
       months: monthRows(counted),
       merchants: merchantRows(counted),
     },
+    budget: null,
   };
 }
