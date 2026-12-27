@@ -43,7 +43,7 @@ Portfolio Projection Comparison
 Today's $
 All years
 Year
-Age (avg)
+Age (primary)
 Contributions (today's $)
 Current Balance (today's $)
 Move Path Contributions (today's $)

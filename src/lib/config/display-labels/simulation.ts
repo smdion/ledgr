@@ -113,7 +113,7 @@ export const LIFETIME_RETURN_TILE = {
  *  say. */
 export const glidePathDescription = (preset: SimulationPresetKey) =>
   growsAtOwnRates(preset)
-    ? `${glidePathName(preset)}: a typical run grows at Money Guy's yearly rates, and the swings come from that mix.`
+    ? MONEY_GUY_PICK_SENTENCE
     : `${glidePathName(preset)}: a mix of asset classes by age.`;
 
 /** The asset class table's figure columns, after the class's name. */

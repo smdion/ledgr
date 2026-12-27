@@ -46,10 +46,13 @@ export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
           </span>
           <span>{formatCurrency(household.householdTax.wageAgi)}</span>
         </div>
-        <p className="text-faint mt-2 text-xs">
-          The Roth IRA check needs investment income and IRA balances, which
-          need the Portfolio permission.
-        </p>
+        {!available && (
+          <p className="text-faint mt-2 text-xs">
+            The Roth IRA check needs investment income and IRA balances. Your
+            sign-in can&apos;t read them. An admin can give you Portfolio
+            access.
+          </p>
+        )}
       </Card>
     );
   }

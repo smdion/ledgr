@@ -268,10 +268,10 @@ describe("glidePathDescription", () => {
     );
   });
 
-  it("Money Guy names Balanced's mix, its own rates and where its swings come from", () => {
-    expect(glidePathName("moneyGuy")).toBe("Money Guy (Balanced glide path)");
+  it("Money Guy is named alone, and its description says whose swings it has", () => {
+    expect(glidePathName("moneyGuy")).toBe("Money Guy");
     expect(glidePathDescription("moneyGuy")).toBe(
-      "Money Guy (Balanced glide path): a typical run grows at Money Guy's yearly rates, and the swings come from that mix.",
+      "Money Guy grows at Money Guy's rates, with Balanced's swings.",
     );
     const tip = (preset: "default" | "moneyGuy") =>
       blendedReturnRow({ preset, blendedMedianRate: 0.07, centred: true }).tip;

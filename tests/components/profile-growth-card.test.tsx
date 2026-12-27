@@ -115,7 +115,7 @@ describe("ProfileGrowthCard", () => {
     );
     const view = render(show(moneyGuy));
     const mix = screen.getByRole("region", {
-      name: "Money Guy (Balanced glide path)",
+      name: "Money Guy",
     });
     expect(mix).toHaveTextContent(
       "grows at Money Guy's yearly rates, which include inflation: 10.0% up to age 20, sliding evenly to 5.5% when the plan retires, and 5.5% after. On this profile that is 7.8% a year now, at age 40. The slide ends at age 60.",

@@ -104,6 +104,8 @@ export type RelocationEngineResult = {
   earliestRelocateAge: number | null;
   earliestRelocateYear: number | null;
   recommendedPortfolioToRelocate: number;
+  /** The plan's first retirement year, or the run's first year once retired. */
+  retirementYear: number;
   /** Year-by-year accumulation rows from the engine — used by the two-column comparison table. */
   projectionRows: EngineProjectionRow[];
   /** The path of `move` (current path → relocation path). null when no move works. */

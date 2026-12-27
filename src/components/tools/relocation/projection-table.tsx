@@ -109,11 +109,11 @@ export function RelocationProjectionTable({
 
 /** The table's headings: each money column names the move it shows and its dollars. */
 function ComparisonHead({
-  isAverageAge,
+  several,
   move,
   dollars,
 }: {
-  isAverageAge: boolean;
+  several: boolean;
   move: string;
   dollars: string;
 }) {
@@ -121,7 +121,7 @@ function ComparisonHead({
     <thead>
       <tr className="text-muted border-b">
         <th className={YEAR_COLUMN}>Year</th>
-        <th className="py-1 pr-3 text-left">Age{isAverageAge && " (avg)"}</th>
+        <th className="py-1 pr-3 text-left">Age{several && " (primary)"}</th>
         {[
           "Contributions",
           "Current Balance",
@@ -172,7 +172,7 @@ function ComparisonTable({
   const dollars = dollarMode === "real" ? " (today's $)" : "";
   const head = (
     <ComparisonHead
-      isAverageAge={(peopleLookup?.length ?? 0) > 1}
+      several={(peopleLookup?.length ?? 0) > 1}
       move={moveYear === null ? "Move Path" : `Move ${moveYear}`}
       dollars={dollars}
     />

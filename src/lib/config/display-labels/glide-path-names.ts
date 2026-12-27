@@ -15,19 +15,16 @@ export const SIMULATION_PRESET_LABELS = {
 /** What the Money Guy pick grows at, as every glide-path tip says it. */
 export const MONEY_GUY_PICK_SENTENCE = `${SIMULATION_PRESET_LABELS.moneyGuy} grows at Money Guy's rates, with ${SIMULATION_PRESET_LABELS[GLIDE_PATH_PICKS.moneyGuy.mixFrom]}'s swings.`;
 
-/** A glide path by its name; a pick that takes another's mix names that one too. */
-export const glidePathName = (key: SimulationPresetKey) => {
-  const { mixFrom } = GLIDE_PATH_PICKS[key];
-  const name = SIMULATION_PRESET_LABELS[key];
-  return mixFrom === key || mixFrom === "profile"
-    ? `${name} glide path`
-    : `${name} (${SIMULATION_PRESET_LABELS[mixFrom]} glide path)`;
-};
-
 /** The pick grows at its own yearly rates (Money Guy's) and has no mix of its own to name or
  *  size, so a surface shows its name alone, no stock share and no "mix". */
 export const pickHasNoMixOfItsOwn = (key: SimulationPresetKey) =>
   GLIDE_PATH_PICKS[key].growsAt === "rule";
+
+/** A glide path by its name; a pick with no mix of its own is its name alone. */
+export const glidePathName = (key: SimulationPresetKey) =>
+  pickHasNoMixOfItsOwn(key)
+    ? SIMULATION_PRESET_LABELS[key]
+    : `${SIMULATION_PRESET_LABELS[key]} glide path`;
 
 /** A pick's name as a mix: "<name> mix", or the name alone for a pick with no mix of its own.
  *  The Simulation bar and Strategy Comparison say it. */
