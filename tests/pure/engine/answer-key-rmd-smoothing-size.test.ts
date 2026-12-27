@@ -192,6 +192,21 @@ describe("RMD smoothing's target", () => {
     ).toBeCloseTo(666_666.67, 2);
   });
 
+  it("ret/SMOOTH-10 [RET-08] a Simulation trial asks for what it expects, not what its own returns bring", () => {
+    // It expects 0% a year. 2,000,000 less two draws of 40,000 is 1,920,000. 2029's 40,000
+    // allows 1,060,000. 860,000 over 3 years, whether the trial earns 20% or loses it.
+    for (const own of [0.2, -0.2])
+      expect(
+        target(
+          { left: 2_000_000, draw: 40_000 },
+          {
+            returnRates: [{ label: "0", rate: own }],
+            forecastReturns: new Map([[70, 0]]),
+          },
+        ),
+      ).toBeCloseTo(286_666.67, 2);
+  });
+
   it("ret/SMOOTH-8 [RET-08] a draw sized on the balance keeps Social Security on top of it", () => {
     // A tenth of the balance each year, whatever Social Security pays. 1,800,000 is left after
     // 2026's draw. 2027 draws 180,000 and 2028 162,000: 1,458,000. 2029 draws 145,800, which

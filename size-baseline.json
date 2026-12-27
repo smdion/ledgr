@@ -945,7 +945,7 @@
       "calculatePaycheck": 193
     },
     "src/lib/pure/simulation/trial-run.ts": {
-      "runTrials": 214
+      "runTrials": 213
     },
     "src/lib/tax-data/validate.ts": {
       "validateTaxDataFile": 156

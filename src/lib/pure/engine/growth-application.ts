@@ -8,10 +8,11 @@ import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
  * if none, floored at `MIN_RETURN_RATE`. Shared by growth and lookaheads (RMD smoothing).
  */
 export function resolveReturnRateForAge(
-  returnRateMap: Map<number, number>,
+  returnRateMap: ReadonlyMap<number, number>,
   age: number,
 ): number {
-  const rate = returnRateAtAge(returnRateMap, age);
+  // A trial has an entry at every age: no scan.
+  const rate = returnRateMap.get(age) ?? returnRateAtAge(returnRateMap, age);
   if (rate === null) {
     throw new Error(
       `No return rate configured for age ${age}. Add growth rates in ${settingsLocationLabel("taxdata", "returns")}.`,

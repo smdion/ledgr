@@ -6,6 +6,7 @@ import { calculateProjection } from "../engine";
 import { runPhases, stabilityReading, yearRatio } from "./stability-reading";
 import { runInflationPath } from "../engine/inflation-path";
 import { createPRNG, sampleNormalMeanStd } from "./random";
+import { forecastReturnsOf } from "./forecast-returns";
 import { trialYearDraws, trialYearReturns } from "./return-centre";
 import { deepestCut } from "./spending-cuts";
 import type { TrialRange, TrialSetup } from "./monte-carlo.types";
@@ -72,9 +73,8 @@ export function runTrials(
 
   // The household's own rates — each trial's inflation varies around them.
   const baseInflation = engineInput.inflationRate;
-
-  // Report progress every ~2% of the range's trials so the callback overhead stays negligible
-  // while a caller can still show "N/total".
+  const forecastReturns = forecastReturnsOf(setup);
+  // Progress every ~2% of the range's trials: a caller can show "N/total" at little cost.
   const progressInterval = Math.max(1, Math.floor((to - from) / 50));
 
   // Trials from..to-1 (all by default); each draws from its own seed, the run's plus its index.
@@ -123,13 +123,13 @@ export function runTrials(
     const trialInput: ProjectionInput = {
       ...engineInput,
       returnRates: trialReturnRates,
+      forecastReturns,
       inflationShocks,
     };
 
     const result = calculateProjection(trialInput);
 
-    // Per-year end balances of retirement money: Portfolio balances never fund
-    // retirement, so the bands, median and terminal balances leave them out.
+    // Retirement money only: Portfolio balances never fund retirement.
     for (
       let yearIndex = 0;
       yearIndex < numYears && yearIndex < result.projectionByYear.length;

@@ -198,12 +198,12 @@ export type ProjectionInput = {
   annualExpenses: number;
   /** Expense growth rate during accumulation (pre-retirement). */
   inflationRate: number;
-  /** The Spending raise, read by the inflation path's `postRate` for
-   *  a raise strategy's retirement spending. Absent: inflation alone. */
+  /** The Spending raise, for a raise strategy (`postRate`). Absent: inflation alone. */
   postRetirementRaise?: number;
-  /** A Simulation trial's yearly inflation shocks (engine/inflation-path.ts).
-   *  Absent = the plan's rates every year. */
+  /** A Simulation trial's yearly inflation shocks (inflation-path.ts); absent = the plan's rates. */
   inflationShocks?: readonly number[];
+  /** The returns a trial expects, by age (forecast-returns.ts); absent = `returnRates`. */
+  forecastReturns?: ReadonlyMap<number, number>;
   /** Age-indexed return rates (from return_rate_table). */
   returnRates: { label: string; rate: number }[];
   /** Social Security annual income from ssStartAge; ignored with socialSecurityEntries. */

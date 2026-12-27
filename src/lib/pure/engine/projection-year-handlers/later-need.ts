@@ -41,8 +41,10 @@ export function laterYearsOf(
   const pricesIn = (yearsOn: number) =>
     pricesNow * Math.pow(1 + ctx.planInflationRate, yearsOn);
 
+  // A trial's own returns aren't known yet either, this year's included.
+  const rates = input.forecastReturns ?? ctx.returnRateMap;
   const rateIn = (yearsOn: number) =>
-    resolveReturnRateForAge(ctx.returnRateMap, age + yearsOn);
+    resolveReturnRateForAge(rates, age + yearsOn);
   const returnIn = (yearsOn: number) =>
     yearsOn === 0
       ? shareOfYearReturn(rateIn(0), setup.planShare)

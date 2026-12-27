@@ -254,6 +254,24 @@ describe("what RMD smoothing expects later years to draw", () => {
     expect(targetOf(years[0]!)).toBeGreaterThan(10_000);
   });
 
+  it("a trial's balance grows at the returns it expects, not at its own", () => {
+    const at = (rate: number) =>
+      run(tenth, {
+        returnRates: [{ label: "0", rate }],
+        forecastReturns: new Map([[70, 0.2]]),
+      });
+    const good = at(0.5).first;
+    // As a plan at 20%: a tenth of 1,080,000 next year.
+    expect(good.later[0]).toBeCloseTo(108_000, 0);
+    expect(at(-0.3).first.later).toEqual(good.later);
+    // The next year starts from what the trial's own returns left.
+    const nextNeed = (rate: number) => {
+      at(rate);
+      return calls[1]!.need;
+    };
+    expect(nextNeed(0.5)).toBeGreaterThan(nextNeed(-0.3));
+  });
+
   it("a trial reads its own inflation to this year and the plan's after it", () => {
     const decline = {
       withdrawalStrategy: "spending_decline",
