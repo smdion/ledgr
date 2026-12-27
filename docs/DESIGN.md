@@ -465,6 +465,8 @@ Employers withhold the Additional Medicare Tax per employee above a separate **w
 
 The effective rate is federal ÷ wage AGI, the tax-return definition; FICA is its own line. Actual-YTD withholding is summed from the year schedule (`withheldThroughPeriod`). The schedule charges full Social Security until the wage base, and Additional Medicare once this employer's Medicare wages pass the withholding threshold. The per-check figure is the year's Social Security averaged over the job's checks this year. A bonus check is withheld at the supplemental rate on its federal taxable wages (gross less the pre-tax money it takes).
 
+The model also holds the year's income tax withheld (`federalWithheld`), on the same checks as the wages. `householdReturnTax` compares it with the tax owed. A gap of $1,000 or more adds a note to the tax's `warnings` (`withholdingShortfallNote`), which the Taxes page and the chat show.
+
 Roth IRA MAGI (`buildRothIraView`, `lib/pure/contributions/roth-ira.ts`) = wage AGI (already less HSA money paid outside payroll, an above-the-line deduction that `calculateHouseholdTax` takes off each earner's wages) + taxable investment income (`lib/pure/investments/investment-income.ts`: dividends and interest in taxable account types, this year so far plus last year's rest-of-year per feed, annualized where a feed's history is shorter; a tax year that hasn't started uses this year's estimate). Roth conversions are left out of both sides; the traditional IRA deduction isn't modelled. The verdict needs a safety margin below the phase-out start (default the range width, `roth_ira_direct_margin` setting). The detail lives on the Taxes page (Planning → Taxes: `TaxBreakdown` + `RothIraSection`); the dashboard's Household Income card stays light — two tax lines and one Roth IRA line (`RothIraLine`) linking there.
 
 ## Holding history
@@ -599,6 +601,9 @@ every page then use that set.
 - Deleting a profile any Plan uses is **refused** for all four kinds
   (`assertNoPlanUses`, message from `planInUseMessage`), because the FK is
   `set null` and would otherwise silently empty that slot of the Plan.
+- Deleting a Contribution or Salary Profile that a Changes by year row switches
+  to is **refused** too, naming the years (`assertNoYearUses`). Those columns
+  are also `set null`.
 - Never add a value to a Plan — make a profile.
 
 **What-If** (Profiles page tab) is the only unsaved sandbox: its pickers and

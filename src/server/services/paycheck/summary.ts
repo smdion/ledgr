@@ -266,7 +266,7 @@ export async function computePaycheckSummary(
     allBrackets,
     limitsMap,
     limitsRecord,
-    data.pricedYear,
+    { pricedYear: data.pricedYear, asOfYear: asOfDate.getFullYear() },
     priced,
   );
 
