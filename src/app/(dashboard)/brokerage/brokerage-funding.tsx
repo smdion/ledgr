@@ -36,9 +36,9 @@ export function CostBasisEditor({
   return (
     <div className="space-y-3">
       <p className="text-caption text-muted">
-        What you originally paid for these holdings — the portion you can
-        withdraw without triggering capital gains tax. Only the growth above
-        this amount is taxable when sold.
+        What you paid for these holdings. Only growth above it is a capital gain
+        when sold. For an ESPP, enter the discounted price you paid. The
+        discount is taxed as pay, so the capital gain is smaller.
       </p>
       {accounts.map((a) => (
         <div
