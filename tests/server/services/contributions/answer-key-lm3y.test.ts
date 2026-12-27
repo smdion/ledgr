@@ -320,6 +320,41 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
     );
   });
 
+  it("limits/LM3Y-extra-payday-no-limit [PAY-22] 27 paydays: a payroll brokerage row counts the 27th check, 22/26 left; with the salary ÷ 27, 22/27; a yearly amount, 21/26", () => {
+    // Jan 1, 15, 29, Feb 12 and 26 are paid, so 22 of the 27 are left. 5% of
+    // 120,000 is 6,000 over 26 checks: 6,000 × 22/26 = 5,076.92 is left. A
+    // salary ÷ 27 spreads the same 6,000 over all 27: 6,000 × 22/27.
+    const left = (job: Job, over: Record<string, unknown>) =>
+      6000 *
+      (yearZeroOf(job, [
+        rowOf({
+          accountType: "brokerage",
+          taxTreatment: "after_tax",
+          contributionMethod: "percent_of_salary",
+          contributionValue: "5",
+          ...over,
+        }),
+      ])[0]!.partYear?.[2026]?.share ?? Number.NaN);
+    const job = jobOf("biweekly", "2026-01-01");
+    const byPaydays = { ...job, salaryDivisor: "paydays" as const };
+    const perCheck = { contributionMethod: "fixed_per_period" };
+    const yearly = { contributionMethod: "fixed_annual" };
+    cents(
+      {
+        percent: left(job, {}),
+        perCheck: left(byPaydays, perCheck),
+        byPaydays: left(byPaydays, {}),
+        yearly: left(job, yearly),
+      },
+      {
+        percent: 5076.92,
+        perCheck: 5076.92,
+        byPaydays: 4888.89,
+        yearly: 4846.15,
+      },
+    );
+  });
+
   it("limits/LM3Y-joint-row [ENG-05] a household joint row has no job's schedule: it stays by months", () => {
     const [row] = yearZeroOf(jobOf("biweekly", "2026-01-02"), [
       rowOf({ jobId: null, personId: null, ownership: "joint" }),

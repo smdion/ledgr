@@ -488,10 +488,10 @@
         "id": "PAY-22",
         "section": "Paycheck",
         "computes": "Months with a third paycheck",
-        "authority": "Arithmetic (calendar). A month's paydays count only inside the job's own days, its start through its last day entered, as the year schedule counts them. A 27 or 53 payday year shows every real check (owner, 2026-11-01); each check is salary ÷ the pay schedule's periods unless the Salary Profile entry says the year's paydays; the extra check takes nothing from a row in an IRS limit group, whatever room is left, and its usual amount from any other row",
+        "authority": "Arithmetic (calendar). A month's paydays count only inside the job's own days, its start through its last day entered, as the year schedule counts them. A 27 or 53 payday year shows every real check (owner, 2026-11-01); each check is salary ÷ the pay schedule's periods unless the Salary Profile entry says the year's paydays; the extra check takes nothing from a row in an IRS limit group, whatever room is left, and its usual amount from any other row. A contribution's per-paycheck figure is its year less the extra payday's money, ÷ the job's regular checks",
         "status": "Arithmetic",
-        "tests": "4 test cases worked out by hand pass.",
-        "gaps": "A row in no IRS limit group (payroll brokerage, ESPP) takes its usual amount on the extra payday, so that check's money leaves take-home but no contribution figure counts it. With a divisor of the year's paydays, a job started mid-year defers (27 − b)/27 of a percent row's year against the cap pass's (26 − b)/26"
+        "tests": "5 test cases worked out by hand pass.",
+        "gaps": "A percent or per-check row in no IRS limit group (payroll brokerage, ESPP) counts the extra payday's money in this year's contribution figures. A row with no job of its own doesn't, nor does a yearly amount a feed's deposit is split by, nor the yearly amounts the What-If tab and Paycheck read. Year to date per paycheck is money so far ÷ the regular checks, so it reads 1/26 high once the extra payday is paid. A flat employer amount on such a row reads 1/26 too high in the money still to come this year. A monthly or yearly amount taken by payroll doesn't count that payday: its money leaves take-home, and no contribution figure counts it. A later projected year, a split retirement year included, counts the pay schedule's periods only. With a divisor of the year's paydays, a job started mid-year defers (27 − b)/27 of a limited percent row's year against the cap pass's (26 − b)/26"
       },
       {
         "id": "PAY-23",
@@ -3524,7 +3524,7 @@
       "text": [
         "- 164 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
-        "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 613 pass and 7 are known to fail today."
+        "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 614 pass and 7 are known to fail today."
       ]
     },
     {

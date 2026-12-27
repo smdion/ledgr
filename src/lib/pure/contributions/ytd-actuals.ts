@@ -1,5 +1,4 @@
 import type { ContributionMethod } from "@/lib/config/enum-values";
-import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { computeAnnualContribution } from "@/lib/pure/contributions/contribution-amount";
 import type { PayCalendarDay } from "@/lib/utils/date";
@@ -10,8 +9,10 @@ import {
 } from "./account-money-shares";
 import type { CapJob, JobYearPay } from "./job-year-pay";
 import { rowCard } from "./row-pay";
+import { rowChecksLeft } from "./extra-check-room";
 
 type Row = Parameters<typeof rowCard>[0] &
+  Parameters<typeof rowChecksLeft>[0] &
   Parameters<typeof computeValue>[0] & {
     id: number;
     isActive: boolean;
@@ -20,8 +21,7 @@ type Row = Parameters<typeof rowCard>[0] &
   };
 
 /** Split YTD actuals among contributions sharing a performance account by each one's expected
- *  YTD: its yearly amount on its job's pay (`jobPay`, the cap pass's), over the checks the job
- *  has paid this year, the last one on or before its last day (jobChecksLeft). */
+ *  YTD: its year on its job's pay (`jobPay`, the cap pass's) by the checks paid (rowChecksLeft). */
 export function splitYtdActuals(
   effectiveContributions: readonly Row[],
   effectiveJobs: readonly CapJob[],
@@ -35,7 +35,7 @@ export function splitYtdActuals(
     const job = effectiveJobs.find((j) => j.id === c.jobId);
     // No job, or one with no entry in the active Salary Profile: nothing expected.
     if (!job?.payPeriod) return 0;
-    const { paid, periods } = jobChecksLeft(job, job.payPeriod, asOfDate);
+    const { paid, periods } = rowChecksLeft(c, job, job.payPeriod, asOfDate);
     const annual = computeAnnualContribution(
       c.contributionMethod,
       computeValue(c),

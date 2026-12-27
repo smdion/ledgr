@@ -8,6 +8,7 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { showsMatch } from "@/components/contributions/shown-people";
+import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/irs-limit-notes";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 import type {
   AccountTypeSnapshot,
@@ -77,6 +78,17 @@ function AccountsCard({
   );
 }
 
+/** In place of a limit bar: the limit is missing from the tax data (null), or none is drawn. */
+function NoLimitBar({ limit }: { limit: number | null }) {
+  return (
+    <span
+      className={`text-xs ${limit === null ? "text-amber-600" : "text-muted"}`}
+    >
+      {limit === null ? LIMIT_MISSING_LABEL : "No limit"}
+    </span>
+  );
+}
+
 /** An account's name, own money and match; its row adds the limit and how full it is. */
 function AccountCells({
   a,
@@ -140,10 +152,10 @@ function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
         )}
       </AccountCells>
       <td className="text-muted py-2 text-right">
-        {a.limit > 0 ? formatCurrency(a.limit) : "—"}
+        {a.limit ? formatCurrency(a.limit) : "—"}
       </td>
       <td className="py-2 pl-4">
-        {a.limit > 0 ? (
+        {a.limit ? (
           <div className="flex items-center gap-2">
             <div className="bg-surface-elevated h-2 flex-1 overflow-hidden rounded-full">
               <div
@@ -156,7 +168,7 @@ function PersonAccountRow({ a, view }: { a: AccountTypeSnapshot; view: View }) {
             </span>
           </div>
         ) : (
-          <span className="text-muted text-xs">No limit</span>
+          <NoLimitBar limit={a.limit} />
         )}
       </td>
     </tr>
@@ -237,7 +249,7 @@ export function JointAccountsCard({
           <AccountCells a={a} view={view} />
           <td className="text-muted py-2 text-right">—</td>
           <td className="py-2 pl-4">
-            <span className="text-muted text-xs">No limit</span>
+            <NoLimitBar limit={a.limit} />
           </td>
         </tr>
       ))}

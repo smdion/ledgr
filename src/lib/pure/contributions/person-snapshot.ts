@@ -28,7 +28,10 @@ import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import { toNumber } from "@/lib/utils/numbers";
 import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
-import type { PersonContributionAccountsInput } from "@/lib/pure/contributions/person-snapshot.types";
+import type {
+  LimitResolver,
+  PersonContributionAccountsInput,
+} from "@/lib/pure/contributions/person-snapshot.types";
 import type { PerContributionData } from "@/lib/pure/contributions/summary.types";
 import { personLimitCoverage, type CoverageHousehold } from "./limit-coverage";
 import { othersOnLimit } from "./contribution-group";
@@ -101,21 +104,11 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
     asOfDate,
   };
 
-  const resolveContributionLimit = (
-    accountType: string,
-    hsaCoverageType: string | null,
-  ): number => resolveIrsLimit(accountType, age, hsaCoverageType, limitsRecord);
+  const resolveContributionLimit: LimitResolver = (type, coverage) =>
+    resolveIrsLimit(type, age, coverage, limitsRecord);
 
-  const resolveContributionPriorYearLimit = (
-    accountType: string,
-    hsaCoverageType: string | null,
-  ): number | null =>
-    resolvePriorYearLimit(
-      accountType,
-      age,
-      hsaCoverageType,
-      priorYearLimitsRecord,
-    );
+  const resolveContributionPriorYearLimit: LimitResolver = (type, coverage) =>
+    resolvePriorYearLimit(type, age, coverage, priorYearLimitsRecord);
 
   return {
     bonusDate,
@@ -131,16 +124,10 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
 export function perContributionRows(
   rawContribs: ContributionAccountRow[],
   yearAccounts: ContributionAccountInput[], // the year's money, the bonus check's included
-  resolveContributionLimit: (
-    accountType: string,
-    hsaCoverageType: string | null,
-  ) => number,
+  resolveContributionLimit: LimitResolver,
   inPriorYearWindow: boolean,
   priorYear: number,
-  resolveContributionPriorYearLimit: (
-    accountType: string,
-    hsaCoverageType: string | null,
-  ) => number | null,
+  resolveContributionPriorYearLimit: LimitResolver,
   household: CoverageHousehold,
 ) {
   const perContribData: PerContributionData[] = rawContribs.map((rc, i) => {

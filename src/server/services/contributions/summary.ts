@@ -20,7 +20,7 @@ import {
   monthsDoneYtd,
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { jobChecksLeft, rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
+import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { accountDisplayName, shortAccountLabels } from "@/lib/utils/format";
 import { applySandboxSalaryEntries } from "@/lib/pure/household/compensation";
@@ -66,7 +66,7 @@ import {
 } from "@/server/services/contributions/unknown-type-notes";
 import {
   capForRequestWithYearMoney,
-  partYearJob,
+  yearLeft,
 } from "@/lib/pure/contributions/cap-request";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import {
@@ -76,6 +76,7 @@ import {
   newGroupEntry,
   taxSideOf,
 } from "@/lib/pure/contributions/contribution-group";
+import { addExtraPayday } from "@/lib/pure/contributions/extra-payday-money";
 import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
 import { addEndedJobLines } from "@/lib/pure/contributions/ended-job-lines";
 import {
@@ -350,21 +351,18 @@ export async function computeContributionSummary(
         const withBonus = yearEmp + bonusEmp;
         let yearEnd = { contributions: withBonus, employerMatch: yearMatch };
         // Blended = actual YTD + stale-gap fill + the rest on the row's job, as the engine picks it.
+        const left = {
+          ...yearLeft(rawContribution, activeJobs, asOfDate, periodsPerYear),
+          monthsElapsed: monthsDoneYtd(
+            asOfDate,
+            rawContribution.performanceAccountId != null
+              ? contributedThrough.get(rawContribution.performanceAccountId)
+              : null,
+          ),
+        };
         const remaining = contribRemainingFraction(
           rawContribution.contributionMethod,
-          {
-            ...rowYearLeft(
-              partYearJob(rawContribution, activeJobs, currentYear),
-              asOfDate,
-              periodsPerYear,
-            ),
-            monthsElapsed: monthsDoneYtd(
-              asOfDate,
-              rawContribution.performanceAccountId != null
-                ? contributedThrough.get(rawContribution.performanceAccountId)
-                : null,
-            ),
-          },
+          left,
         );
         if (contributionActual) {
           // Stale gap since the performance date: payroll-cadence methods only (monthly, annual: own schedule).
@@ -396,7 +394,7 @@ export async function computeContributionSummary(
           if (stalePeriods > 0) entry.ytdDataStale = true;
           const regularMatch =
             account.employerMatch - account.employerMatchOnBonus;
-          const toCome = stalePeriods / periodsPerYear + remaining;
+          const toCome = stalePeriods / left.periods + remaining;
           const actualsThrough =
             rawContribution.performanceAccountId != null &&
             liveThroughToday.has(rawContribution.performanceAccountId)
@@ -418,6 +416,7 @@ export async function computeContributionSummary(
           };
         }
         addRowMoney(entry, rawContribution, contributionActual, yearEnd);
+        addExtraPayday(entry, money, yearEnd);
         const pyAmount =
           rawContribution.priorYearContribYear === priorYear
             ? toNumber(rawContribution.priorYearContribAmount)

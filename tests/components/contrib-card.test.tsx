@@ -170,6 +170,38 @@ describe("ContribCard", () => {
     ).toBeInTheDocument();
   });
 
+  it("a limit the tax data lacks: says so, and names no limit amount", () => {
+    render(
+      <ContributionCard
+        {...defaultProps}
+        annualLimit={null}
+        contrib={{
+          ...baseContrib,
+          autoMaximize: true,
+          maxValue: undefined,
+          cap: {
+            group: "401k",
+            annual: 5_000,
+            cappedAnnual: 5_000,
+            overBy: 0,
+            limit: null,
+            maxEmployee: null,
+            othersShare: 0,
+            reason: "no-limit-data",
+          },
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "The year's tax data lacks this IRS limit, so the contribution isn't held to it. An admin can add the limit in Settings → Reference Data → IRS Limits.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Set to 5% of salary ($5,000 this year)"),
+    ).toBeInTheDocument();
+  });
+
   it("shows the enabled auto-max status message when autoMaximize is true", () => {
     render(
       <ContributionCard

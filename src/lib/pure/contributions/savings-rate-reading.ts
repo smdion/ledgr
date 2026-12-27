@@ -6,6 +6,7 @@
 import { SAVINGS_RATE_SENTENCES } from "@/lib/config/display-labels/savings-rate-sentences";
 import { personSavedIn, personSavingsRate } from "./contributions-reading";
 import type { ViewMode } from "./view-mode";
+import { extraPaydayByGroup } from "./extra-payday-money";
 import {
   countedPeople,
   householdSavings,
@@ -110,6 +111,8 @@ export function savingsRateReadingOf(
         : "withMatch";
   const bars = savingsRateBarsOf(saved.bars);
   const shown = excludeMatch ? withoutMatch : withMatch;
+  const cards = people.flatMap((p) => p.accountTypes);
+  const extraPayday = extraPaydayByGroup(cards, viewMode);
   return {
     viewMode,
     people: who,
@@ -126,6 +129,8 @@ export function savingsRateReadingOf(
     },
     withMatch,
     withoutMatch,
+    /** The part of the groups' totals an extra payday adds, which a per-paycheck figure leaves out. */
+    ...(extraPayday && { extraPayday }),
     /** Each person's own rate on the side the switches show, joint accounts left out. */
     perPerson: summary.people.map((p) => ({
       personId: p.person.id,

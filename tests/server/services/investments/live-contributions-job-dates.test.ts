@@ -498,7 +498,8 @@ describe("the plan since an account's money was last known", () => {
   });
 
   it("counts a check paid on Jan 1 when the last update was last year", async () => {
-    // Checks on Jan 1 and Jan 15.
+    // Checks on Jan 1 and Jan 15. The year has 27, and a brokerage row takes all of them:
+    // 5,000 ÷ 26 × 27 = 5,192.31.
     const p = await plan(
       new Date(2026, 0, 20, 12),
       { ...ana, anchorPayDate: "2026-01-01" },
@@ -507,6 +508,6 @@ describe("the plan since an account's money was last known", () => {
       { updated: "2025-12-20T12:00:00Z" },
     );
     expect(p.unposted).toBeCloseTo(384.62, 1);
-    expect(p.yearEnd).toBeCloseTo(5_000, 1);
+    expect(p.yearEnd).toBeCloseTo(5_192.31, 1);
   });
 });

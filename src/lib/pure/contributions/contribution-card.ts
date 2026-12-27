@@ -3,6 +3,7 @@ import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import { combinedCoverage } from "@/lib/pure/contributions/limit-coverage";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { ContributionGroupEntry } from "@/lib/pure/contributions/contribution-group";
+import { cardExtraPayday } from "@/lib/pure/contributions/extra-payday-money";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { taxSidesByView } from "@/lib/pure/contributions/tax-side-money";
 import { roundToCents, sumBy } from "@/lib/utils/math";
@@ -34,7 +35,11 @@ export function contributionCard(
       limitRows.map((c) => c.hsaCoverageType ?? null),
     ),
     overBy: roundToCents(sumBy(caps, (cap) => cap.overBy)),
-    capMessages: limitRows.map(capMessage).filter((m) => m !== null),
+    // Rows with the same thing to fix say it once.
+    capMessages: [...new Set(limitRows.map(capMessage))].filter(
+      (m) => m !== null,
+    ),
+    isLimitMissing: caps.some((cap) => cap.reason === "no-limit-data"),
     employeeContrib,
     employerMatch,
     // Never less than what is received.
@@ -61,5 +66,6 @@ export function contributionCard(
     targetAnnual: e.targetAnnual,
     allocationPriority: e.allocationPriority,
     ...(e.endedJob && { endedJob: true }),
+    ...cardExtraPayday(e),
   };
 }

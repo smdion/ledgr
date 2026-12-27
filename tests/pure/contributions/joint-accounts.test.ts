@@ -218,6 +218,18 @@ describe("jointGroupSnapshot: the card's limit is each of its accounts' own", ()
   it("three accounts stay within the household's 15,000", () => {
     expect(limitOf(ira(1, 7), ira(2, 8), ira(3, 9))).toBe(15_000);
   });
+
+  it("the tax data lacks the limit: missing, where a type with no limit has $0", () => {
+    const sized = ira(1, 7);
+    const { householdLimit: _, ...cap } = sized.cap!;
+    expect(
+      limitOf({
+        ...sized,
+        cap: { ...cap, limit: null, reason: "no-limit-data" },
+      }),
+    ).toBeNull();
+    expect(limitOf(row(1, 5_000, { accountType: "brokerage" }))).toBe(0);
+  });
 });
 
 describe("jointAccountRows: joint rows that share a group are one card", () => {
