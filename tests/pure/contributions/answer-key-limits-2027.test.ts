@@ -22,7 +22,7 @@ import { describe, it } from "vitest";
 import { capContributionsByLimitGroup } from "@/lib/pure/contributions/contribution-caps";
 import type { CapRow } from "@/lib/pure/contributions/contribution-caps.types";
 import { rothIraAllowed } from "@/lib/pure/contributions/roth-ira-judge";
-import { megaBackdoorRoom } from "@/lib/pure/advice/milestones/input";
+import { afterTaxRoom } from "@/lib/pure/contributions/after-tax-room";
 import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
 import { taxDataLimitMap } from "../../helpers/tax-data";
 import { cents } from "../../fixtures/answer-key";
@@ -62,23 +62,11 @@ function capped(
 
 /** 415(c) room left beside a person's deferrals and employer money. */
 function megaRoom(pay: number, deferrals: number, employer: number): number {
-  const [r] = megaBackdoorRoom(
-    [
-      {
-        name: "P",
-        compensation: pay,
-        accountTypes: [
-          {
-            categoryKey: "401k",
-            employeeContrib: deferrals,
-            employerMatch: employer,
-          },
-        ],
-      },
-    ],
+  const r = afterTaxRoom(
+    { accountType: "401k", pay, deferrals, employer, afterTax: null },
     limits,
   );
-  if (r?.room == null) throw new Error("mega room not known");
+  if (r.room === null) throw new Error("mega room not known");
   return r.room;
 }
 

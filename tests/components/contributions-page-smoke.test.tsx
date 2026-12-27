@@ -77,6 +77,21 @@ describe("Contributions page", () => {
     ]);
   });
 
+  it("saves the after-tax money in at an employer: an amount, never $0 for a field left empty", async () => {
+    await page.mount();
+    const [amount] = screen.getAllByRole("spinbutton", {
+      name: /^After-tax money in at /,
+    });
+    expect(amount!.getAttribute("placeholder")).toBe("Not entered");
+    fireEvent.blur(amount!);
+    expect(mutationCalls("jobs.setAfterTaxContribution")).toEqual([]);
+    fireEvent.change(amount!, { target: { value: "0" } });
+    fireEvent.blur(amount!);
+    expect(mutationCalls("jobs.setAfterTaxContribution")).toEqual([
+      { id: expect.any(Number), amount: "0" },
+    ]);
+  });
+
   it("names a prior-year field by owner and account, and by parent when the owner has the type twice", async () => {
     const { priorYearFieldName } =
       await import("@/app/(dashboard)/contributions/prior-year-row");
@@ -107,6 +122,7 @@ describe("Contributions page", () => {
   it("shows a prior-year amount without a field to anyone else", async () => {
     await page.mount({ role: "viewer" });
     expect(screen.getByText("Prior year (2025)")).toBeTruthy();
+    expect(screen.getAllByText("Not entered").length).toBeGreaterThan(0);
     expect(screen.queryByRole("spinbutton")).toBeNull();
   });
 });

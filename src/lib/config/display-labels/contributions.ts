@@ -146,6 +146,17 @@ export function endedJobAccountNote(account: string): string {
   return `${account} belongs to a job that has ended, so Ledgr expects no more money in it. If you still pay into it, tie it to a current job on ${CONTRIBUTION_SETTINGS_PLACE}.`;
 }
 
+/** The Contributions row for the after-tax money already in a workplace plan (the mega backdoor). */
+export const AFTER_TAX_ROW_TEXT = {
+  label: (employer: string) => `After-tax money in at ${employer}`,
+  help: "Money you put into this employer's plan this year after tax, on top of your Traditional, Roth and catch-up money. Some plans allow it, for a mega backdoor Roth. Add up what your plan's site or pay stubs show since January 1. Leave it empty if you don't know; enter 0 for none. What's left is after your planned contributions and match through December, before any profit sharing. The limit is the IRS's for all money into the plan, or your pay there if that's less.",
+  notEntered: "Not entered",
+  over: (amount: string) => `${amount} over`,
+  /** The room left; `counted`: the after-tax money already in is entered, so the room is less it. */
+  left: (amount: string, counted: boolean) =>
+    counted ? `${amount} left` : `Up to ${amount} left`,
+} as const;
+
 /** The note on an account that pays into a closed tracked account: it counts as $0 from today. */
 export function closedAccountNote(account: string): string {
   return `${account} pays into an account that is closed, so it counts as $0 from today. Money already paid into it this year doesn't count toward this year's limit here. If you still pay into it, link it to an open account on ${CONTRIBUTION_SETTINGS_PLACE}.`;

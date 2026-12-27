@@ -4529,7 +4529,7 @@
       "count": 2
     },
     "ratchet/no-abbreviation": {
-      "count": 10
+      "count": 8
     }
   },
   "src/server/services/debts/other-liabilities.ts": {

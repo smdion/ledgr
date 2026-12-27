@@ -60,6 +60,10 @@ Prior year (2025)
 $8,550.00 left
 $8,550.00
 0%
+After-tax money in at Contoso Energy?
+[]
+Up to $48,000.00 left
+$72,000.00
 Total
 $23,800.00
 $8,000.00
@@ -75,6 +79,10 @@ $4,200.00
 $2,100.00
 $24,500.00
 17%
+After-tax money in at Fabrikam Health?
+[]
+Up to $63,700.00 left
+$70,000.00
 Total
 $4,200.00
 $2,100.00

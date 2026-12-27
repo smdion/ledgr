@@ -4,6 +4,7 @@
  * SQLite and PostgreSQL. Static imports load no db module.
  */
 import { it, expect } from "vitest";
+import { eq } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import { BUDGET_API_SERVICE_VALUES } from "@/lib/config/budget-apps";
@@ -74,6 +75,13 @@ async function seedFullHousehold(db: FenceDb["db"]) {
   await seed(db, "debt-payoff");
   const personId = await firstId(db, s.people);
   const jobId = await firstId(db, s.jobs);
+  await db
+    .update(s.jobs)
+    .set({
+      afterTaxContributionAmount: "1234.50",
+      afterTaxContributionYear: 2026,
+    })
+    .where(eq(s.jobs.id, jobId));
   const goalId = await firstId(db, s.savingsGoals);
   const loanId = await firstId(db, s.mortgageLoans);
   const performanceAccountId = await firstId(db, s.performanceAccounts);
@@ -333,6 +341,31 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
       const { year_close_records: _none, ...rest } = (await exported(db))
         .tables;
       expect(sortedRows(rest)).toEqual(sortedRows(backup.tables));
+    } finally {
+      await done();
+    }
+  }, 60_000);
+
+  it("a backup from before after-tax money could be entered restores it as not entered, never $0", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { importBackup, schema } = await app();
+      await seedFullHousehold(db);
+      const backup = structuredClone(await exported(db));
+      backup.schemaVersion = "0010_v012_year_close_records";
+      const jobRows = backup.tables.jobs as Record<string, unknown>[];
+      for (const job of jobRows) {
+        delete job.after_tax_contribution_amount;
+        delete job.after_tax_contribution_year;
+      }
+      await importBackup(db, backup, admin);
+      const jobs = await db.select().from(schema.jobs);
+      expect(jobs.length).toBeGreaterThan(0);
+      for (const job of jobs)
+        expect(job).toMatchObject({
+          afterTaxContributionAmount: null,
+          afterTaxContributionYear: null,
+        });
     } finally {
       await done();
     }

@@ -12,6 +12,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { decimal } from "../pg-decimal";
 
 // ────────────────────────────────────────────────────────────────────────────
 // 1. People & Jobs
@@ -53,6 +54,13 @@ export const jobs = pgTable(
      *  one: endDate is always null, but "active job" lookups skip it (findActiveJob /
      *  filterActiveJobs in lib/pure/household/profiles.ts). */
     isSpeculative: boolean("is_speculative").notNull().default(false),
+    /** After-tax money put into this employer's plan in one tax year (IRC 415(c)(2)(B)'s, beyond the
+     *  deferrals), and that year. Null: not entered. Another year's amount reads as not entered. */
+    afterTaxContributionAmount: decimal("after_tax_contribution_amount", {
+      precision: 14,
+      scale: 2,
+    }),
+    afterTaxContributionYear: integer("after_tax_contribution_year"),
   },
   (table) => [
     index("jobs_person_id_idx").on(table.personId),

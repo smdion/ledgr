@@ -15,6 +15,7 @@ import {
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { canSwitchFunds } from "@/lib/pure/investments/fund-findings";
+import type { AfterTaxPlan } from "@/lib/pure/contributions/after-tax-room";
 import { sharesHouseholdLimit } from "@/lib/pure/contributions/limit-coverage";
 import {
   FUND_MAIN_BUCKET_SHARE,
@@ -359,53 +360,6 @@ export function milestoneHoldings(overview: {
   };
 }
 
-/** After-tax ("mega backdoor") room per person under `irsLimitKeys.totalAdditions`: min(limit, pay)
- *  less base deferrals and match; no pay, none known or no limit row leaves the room unknown.
- *  Assumes one employer plan and no profit sharing. */
-export function megaBackdoorRoom(
-  people: readonly {
-    name: string;
-    /** Pay (salary + bonus), 415(c)'s cap; 0 or null reads as not known (no salary entry is 0). */
-    compensation: number | null;
-    accountTypes: readonly {
-      categoryKey: string;
-      employeeContrib: number;
-      employerMatch: number;
-    }[];
-  }[],
-  limitsRecord: Record<string, number>,
-): NonNullable<MilestoneInput["megaBackdoor"]> {
-  const out: NonNullable<MilestoneInput["megaBackdoor"]> = [];
-  for (const p of people) {
-    let plan = false;
-    let limit: number | undefined;
-    let base: number | undefined;
-    let employee = 0;
-    let employer = 0;
-    for (const a of p.accountTypes) {
-      const keys = configOf(a.categoryKey)?.irsLimitKeys;
-      if (!keys?.totalAdditions) continue;
-      plan = true;
-      limit = limitsRecord[keys.totalAdditions];
-      base = limitsRecord[keys.base];
-      employee += a.employeeContrib;
-      employer += a.employerMatch;
-    }
-    if (!plan) continue;
-    const cap = limit && p.compensation ? Math.min(limit, p.compensation) : 0;
-    out.push(
-      cap && base !== undefined
-        ? {
-            owner: p.name,
-            room: Math.max(0, cap - Math.min(employee, base) - employer),
-            limit: cap,
-          }
-        : { owner: p.name, room: null, limit: null },
-    );
-  }
-  return out;
-}
-
 type MilestoneAccount = LimitAccount &
   SavingsRatePerson["accountTypes"][number] & {
     employerMatch: number;
@@ -467,7 +421,7 @@ export function buildMilestoneInput(raw: {
       periodsPerYear?: number;
     })[];
     jointAccountTypes: MilestoneAccount[];
-    limits?: Record<string, number>; // the year's IRS limits, by key
+    afterTaxPlans: readonly AfterTaxPlan[];
     filingStatus?: string; // with the return's `spouses`: whether an HSA limit is shared
     spouses: readonly number[];
   } | null;
@@ -554,15 +508,11 @@ export function buildMilestoneInput(raw: {
       shortfalls: matchShortfalls(named),
     };
     retirementUnlimited = retirementUnlimitedContributions(accounts);
-    mega = c.limits
-      ? megaBackdoorRoom(
-          named.map((p) => ({
-            ...p,
-            compensation: p.totalCompensation ?? p.salary ?? null,
-          })),
-          c.limits,
-        )
-      : null;
+    mega = named.flatMap((p) =>
+      c.afterTaxPlans
+        .filter((plan) => plan.personId === p.person.id)
+        .map((plan) => ({ owner: p.name, ...plan })),
+    );
     limits = milestoneLimits(named, c.jointAccountTypes, c.filingStatus);
   }
 
