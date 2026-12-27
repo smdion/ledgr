@@ -599,6 +599,9 @@ every page then use that set.
 - Deleting a profile any Plan uses is **refused** for all four kinds
   (`assertNoPlanUses`, message from `planInUseMessage`), because the FK is
   `set null` and would otherwise silently empty that slot of the Plan.
+- Deleting a Contribution or Salary Profile that a Changes by year row switches
+  to is **refused** too, naming the years (`assertNoYearUses`). Those columns
+  are also `set null`.
 - Never add a value to a Plan — make a profile.
 
 **What-If** (Profiles page tab) is the only unsaved sandbox: its pickers and
