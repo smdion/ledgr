@@ -1508,7 +1508,7 @@
         "authority": "Ledgr's own rule. Bengen 1994's 4% holds for 30 years, 50-75% stocks, his data; the default makes no safety claim",
         "status": "Ledgr's own rule",
         "tests": "No test holds it.",
-        "gaps": "FI and the engine's rate reference read each Retirement Profile's own FI rate (default 4%). it stays stored"
+        "gaps": "FI and the engine's rate reference read each Retirement Profile's own FI rate (default 4%). tag 0004 dropped it (spending terms decision)"
       },
       {
         "id": "ENG-39",
@@ -2844,6 +2844,11 @@
         "affects": "Parents"
       },
       {
+        "rule": "Senior deduction in the plan's first year: no earlier year's income to phase it out on (TAX-22)",
+        "authority": "P.L. 119-21 § 70103; IRC § 151(d)(5)(C)",
+        "affects": "People 65+ in a plan's first year with a taxed draw: its tax reads high"
+      },
+      {
         "rule": "AMT",
         "authority": "IRC § 55",
         "affects": "High deductions, incentive stock options"
@@ -3513,7 +3518,7 @@
     {
       "heading": "What is left out",
       "text": [
-        "- Ledgr does not apply 22 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
+        "- Ledgr does not apply 23 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
         "- Each calculation lists its known gaps. When the chat is on, ask it how a figure is worked out to see them and how that figure is tested."
       ]
     },

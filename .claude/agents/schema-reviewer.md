@@ -75,7 +75,7 @@ Every schema change must follow the project's established conventions.
 **Decimal precision:**
 
 - Dollar amounts: `decimal(14, 2)` — two decimal places; this is the project's
-  established width (46 such columns; zero `decimal(12, 2)`)
+  established width (the one `decimal(12, 2)` is `budget_income_adjustments.amount`)
 - Rates (percentages, return rates): `decimal(12, 6)` or `decimal(8, 6)` — six decimal places
 - Using `decimal(12, 2)`, `decimal(10, 2)`, or other widths for dollar amounts is a
   violation unless justified

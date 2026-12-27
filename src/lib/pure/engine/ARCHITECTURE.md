@@ -72,6 +72,7 @@ individual-accounts/         the per-account ledger: ledger, spec-accounts, cont
   own-part-credits.ts        a slot's money no contribution spec claims: the run's Retirement parts of its slice take it
   draw-parts.ts              a year's routed draw followed to each part: one path for the solver's trial and the real year
   debit-by-balance.ts        a debit taken from parts by balance: a Roth conversion's Traditional parts and tax, an owner's QCD
+  owner-parts.ts             money that is someone's: own parts, then joint, then the rest
 withdrawal-routing/          one year's withdrawal by mode: waterfall, percentage, bracket filling
   draw-start.ts              where bracket filling's discretionary draw starts
   split-shares.ts            percentage routing's shares: each account's split as its part of the year's resolved splits

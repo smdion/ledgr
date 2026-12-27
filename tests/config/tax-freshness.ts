@@ -62,7 +62,7 @@ export function assertTaxFreshness(entry: TaxFreshnessEntry): void {
         `(now ${year}, ${year - entry.validThrough} years stale).\n` +
         `  Source: ${entry.source}\n` +
         `  Location: ${entry.location}\n` +
-        `  Update from: ${entry.updateUrl ?? "See TAX-PARAMETER-RUNBOOK.md"}\n` +
+        `  Update from: ${entry.updateUrl ?? "See tax-data/README.md § Adding a year"}\n` +
         `  Action: Update the values and change validThrough to ${year}.`,
     );
   }
