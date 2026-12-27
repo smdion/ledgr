@@ -111,14 +111,17 @@ export function reinvestRmdExcess(
 ) {
   const excess = yearExcess(drawn);
   const amount = mode === "reinvest" ? excess.rmd : 0;
-  const credited = reinvestExcessByPart(
-    amount,
-    parts.indAccounts,
-    ledger.indBalance,
-    parts.indKey,
-    ledger.brokBasis,
-    rmdOwners(parts, drawn.ownerRmd?.pins),
-  );
+  const credited: PartCredit =
+    amount > 0
+      ? reinvestExcessByPart(
+          amount,
+          parts.indAccounts,
+          ledger.indBalance,
+          parts.indKey,
+          ledger.brokBasis,
+          rmdOwners(parts, drawn.ownerRmd?.pins),
+        )
+      : new Map();
   const rmdCredit: RmdCredit = new Map(
     [...credited].map(([key, credit]) => {
       const balance = ledger.indBalance.get(key) ?? 0;

@@ -154,16 +154,30 @@ export function conversionTaxOnTop(
   thisYear: DecumulationYear,
   flow: PricedTerms,
 ): ConversionTaxTerms & { payers: OwnerWeights } {
-  const drawOnly = priceConversionYear(ctx, thisYear, flow, noConversion(flow));
+  // Priced once a conversion asks: most years have none.
+  let drawOnly: number | undefined;
+  const drawOnlyTax = () =>
+    (drawOnly ??= priceConversionYear(
+      ctx,
+      thisYear,
+      flow,
+      noConversion(flow),
+    ).unroundedTaxCost);
   const parts = {
     accounts: ctx.indAccounts,
     balances: state.indBalance,
     keyOf: ctx.indKey,
     basis: state.brokBasis,
   };
-  // The sale from the parts that pay the tax, as they stand before the conversion moves them.
   const payers = traditionalByOwner(parts, ctx.primaryPersonId);
-  const saleGainsOf = taxSaleGains(parts, overflowTargetCategory(), payers);
+  // The sale from the parts that pay the tax, read at the first sale priced: a conversion
+  // prices its tax's sale before it moves anything.
+  let gainsOf: ReturnType<typeof taxSaleGains> | undefined;
+  const saleGainsOf = (sold: number) => {
+    if (sold <= 0) return 0;
+    gainsOf ??= taxSaleGains(parts, overflowTargetCategory(), payers);
+    return gainsOf(sold);
+  };
   // Exact (unrounded), and rising with the conversion: its ordinary tax, gains tax, NIIT and sale
   // all do, so `conversionTaxPaid` bisects for the largest conversion the cash covers.
   const settle = yearSaleSettler();
@@ -178,7 +192,7 @@ export function conversionTaxOnTop(
           taxableSSWithConversion: year.taxableSS,
           saleGains,
         }).unroundedTaxCost -
-        drawOnly.unroundedTaxCost
+        drawOnlyTax()
       );
     };
     // The sale is whole cents, so passes compare cents; the tax is the settled sale's.

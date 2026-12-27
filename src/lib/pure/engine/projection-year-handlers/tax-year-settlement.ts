@@ -12,7 +12,6 @@ import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
 import { perOwnerRmds } from "./helpers";
-import { traditionalByOwner } from "../individual-accounts/conversion";
 import { irmaaOutsideNeed } from "./irmaa-charge";
 import { laterNeedOf } from "./later-need";
 import { irmaaCapTerms } from "./whole-tax-year";
@@ -164,13 +163,13 @@ export function yearRothConversion(
   // RMD-aware conversion smoothing (rmd-smoothing.ts): per owner, so tracked accounts only.
   let rmdSmoothing: RmdSmoothingTerms | undefined;
   if (config.rmdSmoothingEnabled && perOwnerRmds(ctx) && share > 0) {
-    const byOwner = traditionalByOwner(parts, ctx.primaryPersonId);
     const smoothingPeople = Array.from(rmdStartAgeByPerson.entries()).map(
       ([personId, { startAge, birthYear }]) => ({
         personId,
         currentAge: ageInYear(birthYear, year),
         rmdStartAge: startAge,
-        personTraditionalBalance: byOwner.get(personId) ?? 0,
+        // The conversion's payers: each owner's Traditional money (`traditionalByOwner`).
+        personTraditionalBalance: onTop.payers.get(personId) ?? 0,
       }),
     );
     // A year's draw, not spending (Social Security covers part of spending), part year's ÷ share.
