@@ -295,6 +295,16 @@ On finalized rollup (`annual_performance`) rows the stored value is trusted and 
 
 The denominator is the year's capital (`returnCapital`, read from the row's flows). Capital below zero means more money left than the year held on average. Its return is real arithmetic but not a meaningful return (`returnCapitalState`). The Performance tables show such a return as computed, with a note. A year with zero capital shows a dash, with a note. Linked and annualized returns leave out every year whose capital is not above zero (`linkableReturn`).
 
+**When the money arrived.** The formula fits money that moves evenly through the year. A small line under the return says when that matters (`returnTiming`). It never changes the return above it, or any figure that reads that return.
+
+- **By date** (Modified Dietz) is Gain/Loss ÷ (start balance + each flow × the share of the period left after its day). The line shows it as "Timing matters" when it differs from the return by 1 point or more.
+- **The dates come only from linked accounts' posted transactions,** never from snapshots: a snapshot's jump mixes new money with market moves. The dated contributions, distributions and rollovers must each match the row's figure, within $1 or 1% (`datedShift`). A small remainder, and fees with no matching dates, count at mid-period.
+- **With no dates** the line says "Timing not known". Its tip gives the return had all the net money moved on the first day or the last. It shows when either end differs by 1 point or more.
+- **A category or filtered row** needs dates for every account with money moving. Each account row carries its shift from the midpoint (`dated.shift`), and those add up.
+- **A person's row** reads only that person's own feeds (`attributeFeeds`).
+- **The year in progress** runs from January 1 to the last Performance update's day and is never stretched to a year. Before the year's first update it has no line.
+- **No line shows** when no money moved, when the average invested money isn't above zero, or when a stored return isn't the formula's.
+
 An edit to a finalized year's account rows keeps the stored return's basis (`rebaseLockedReturn`): the capital it was measured against (gain ÷ return) moves only by the capital the edit moved, weighted as above. With no stored return, a zero return or a zero gain, the return is computed from the new figures.
 
 An edit to a finalized category row's own figures (`performance.updateAnnual`) takes the account edit's path, so its return keeps its basis the same way. An edit to an open category row's flows clears its stored return, so its readers compute it (`storedReturnAfterEdit`). A return sent with the edit is stored as sent. An edit that moves no flow the return reads keeps the stored return.

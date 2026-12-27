@@ -670,7 +670,7 @@
       "AccountPicker": 182
     },
     "src/components/performance/performance-table.tsx": {
-      "PerformanceTable": 162
+      "PerformanceTable": 156
     },
     "src/components/performance/update-basis-form.tsx": {
       "UpdateBasisForm": 290

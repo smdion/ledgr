@@ -19,7 +19,11 @@ import type {
   AnnualRow,
   MasterAccount,
 } from "@/components/performance/types";
-import { linkableRollupReturn } from "@/lib/pure/investments/return-capital";
+import {
+  linkableRollupReturn,
+  rollupFlows,
+} from "@/lib/pure/investments/return-capital";
+import { addShifts, returnTiming } from "@/lib/pure/investments/return-timing";
 import {
   aggregateAccountsByYear,
   chainReturns,
@@ -109,6 +113,32 @@ function matchedCategoryForYear(
   return null;
 }
 
+/** A summed year's timing line, from its accounts' dated money. */
+function summedTiming(
+  data: Summary,
+  selectedAccountIds: Set<number>,
+  row: ReturnType<typeof aggregateAccountsByYear>[number],
+) {
+  const dated = data.accountRows
+    .filter(
+      (r) =>
+        r.year === row.year &&
+        r.performanceAccountId !== null &&
+        selectedAccountIds.has(r.performanceAccountId),
+    )
+    .map((r) => r.dated);
+  return returnTiming(
+    {
+      ...rollupFlows(row),
+      yearlyGainLoss: row.gainLoss,
+      annualReturnPct: row.returnPct,
+    },
+    addShifts(dated.map((d) => d.shift)),
+    // Every row of a year covers the same days.
+    dated[0]?.period ?? null,
+  );
+}
+
 /** A whole-category selection uses the stored annual row, which finalizing can set apart from
  *  its accounts' sum; anything else sums live. */
 function filteredYearRowsOf(
@@ -127,12 +157,12 @@ function filteredYearRowsOf(
       selectedAccountIds,
       row.year,
     );
-    if (!matchedCategory) return row;
     const stored = annualRows.find(
       (r) =>
         r.year === row.year && r.category === matchedCategory && r.isFinalized,
     );
-    if (!stored) return row;
+    if (!stored)
+      return { ...row, timing: summedTiming(data, selectedAccountIds, row) };
     return {
       year: row.year,
       beginBal: stored.beginningBalance,
@@ -144,6 +174,7 @@ function filteredYearRowsOf(
       fees: stored.fees,
       rollovers: stored.rollovers,
       returnPct: stored.annualReturnPct,
+      timing: stored.timing,
     };
   });
 }

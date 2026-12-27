@@ -5,6 +5,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import { ReturnFigure } from "./return-figure";
 import { rollupFlows } from "@/lib/pure/investments/return-capital";
+import type { ReturnTiming } from "@/lib/config/display-labels/performance-tips";
 
 type FilteredYearRow = {
   year: number;
@@ -17,6 +18,7 @@ type FilteredYearRow = {
   fees: number;
   rollovers: number;
   returnPct: number | null;
+  timing?: ReturnTiming | null;
 };
 
 /**
@@ -71,7 +73,11 @@ export function FilteredAccountTable({ rows }: { rows: FilteredYearRow[] }) {
                 }`}
               >
                 <ReturnFigure
-                  row={{ ...rollupFlows(r), annualReturnPct: r.returnPct }}
+                  row={{
+                    ...rollupFlows(r),
+                    annualReturnPct: r.returnPct,
+                    timing: r.timing,
+                  }}
                 />
               </td>
             </tr>

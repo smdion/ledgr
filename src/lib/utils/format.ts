@@ -174,12 +174,13 @@ export function formatSavingsRate(value: number): string {
 }
 
 /** formatDate's presets: "Jan 2025", "Jan 5, 2025", "January 5, 2025",
- *  "Jan 5", "Jan 5, 25", "Jan 5, 2025, 03:07 PM" (en-US). */
+ *  "Jan 5", "January 5", "Jan 5, 25", "Jan 5, 2025, 03:07 PM" (en-US). */
 const DATE_PRESETS = {
   short: { month: "short", year: "numeric" },
   medium: { month: "short", day: "numeric", year: "numeric" },
   long: { month: "long", day: "numeric", year: "numeric" },
   monthDay: { month: "short", day: "numeric" },
+  longMonthDay: { month: "long", day: "numeric" },
   dayShortYear: { month: "short", day: "numeric", year: "2-digit" },
   dateTime: {
     month: "short",

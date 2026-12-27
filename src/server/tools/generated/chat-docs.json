@@ -2787,6 +2787,15 @@
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "The starting point is left out when the profile already runs that strategy. The glide path needs today's stock share, and the contribution order needs an order"
+      },
+      {
+        "id": "HH-79",
+        "section": "Household math",
+        "computes": "A year's return by date: gain ÷ (start + each flow × the share of the period left after its day), and with no dates, the return had all the net money moved on the first or the last day. Performance shows them in a line under HH-07's return, at a difference of 1 point or more",
+        "authority": "Ledgr's own rule, on the Modified Dietz method",
+        "status": "Ledgr's own rule",
+        "tests": "9 test cases worked out by hand pass.",
+        "gaps": "Only linked accounts that send transactions have dates, and those start about 90 days before the first sync. An account opened or closed during the year is measured over the whole year. When money arrives evenly but the market jumps around, no line shows. When the dates leave no average invested money, no line shows. Any Performance save, even a rename, moves the day the year in progress runs to. With new deposits not entered, the row then reads as not known. With none, the same gain is spread over more days, so the figure drifts (7.8% through June 30, 7.0% through July 31). When as much came in as went out, no line shows without dates"
       }
     ],
     "notModelled": [
@@ -3465,7 +3474,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 309 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 310 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3479,9 +3488,9 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 162 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 163 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 106 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 564 pass and 10 are known to fail today."
+        "- 107 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 573 pass and 10 are known to fail today."
       ]
     },
     {
