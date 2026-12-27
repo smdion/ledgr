@@ -18,6 +18,7 @@ import type { RouterOutputs } from "@/lib/trpc";
 import { useLocalBoolean } from "@/lib/hooks/use-local-storage";
 import { EDIT_LOCK_KEYS } from "@/components/ui/edit-lock-toggle";
 import { toast } from "@/lib/hooks/use-toast";
+import { skippedAmountsText } from "@/lib/config/display-labels/budget-saves";
 import type { PayProfileSelection } from "@/lib/pure/household/profile-selection.schema";
 
 const INITIAL_VISIBLE = 15;
@@ -108,15 +109,9 @@ export function useBudgetPageState({
       updates,
       selection: paySelectionRef.current,
     });
-    // Cells the server couldn't apply (deleted item or missing column) can't be
-    // re-saved without a reload: clear drafts and tell the user what didn't land.
-    if (res.skipped.length > 0) {
-      const total = res.updated + res.skipped.length;
-      toast(
-        `${res.skipped.length} of ${total} amounts couldn't be saved — this budget changed since you started editing. Reload to see the current columns.`,
-        "error",
-      );
-    }
+    // Saving again can't land a cell the server skipped: clear the drafts and say why.
+    if (res.skipped.length > 0)
+      toast.error(skippedAmountsText(res.skipped, res.updated), 10_000);
     setEditDrafts(new Map());
     setEditMode(false);
   };

@@ -9,7 +9,6 @@ import {
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { dropContributionActiveFields } from "@/server/data/delete-references";
-import { firstRow } from "@/lib/utils/first-row";
 import { writtenRow } from "@/server/data/written-row";
 import { renewedAfter } from "@/server/services/paycheck/net-pay-renewal";
 
@@ -60,7 +59,7 @@ export const deductionsProcedures = {
             .insert(schema.paycheckDeductions)
             .values(input)
             .returning()
-            .then(firstRow),
+            .then(writtenRow("Deduction")),
         ),
       ),
     /**

@@ -19,6 +19,7 @@ import {
   accountDisplayName,
 } from "@/lib/utils/format";
 import { confirm } from "@/components/ui/confirm-dialog";
+import { CapNote } from "./cap-note";
 import { InlineAccountType } from "./inline-account-type";
 import { InstitutionPicker } from "./institution-picker";
 import { trpc } from "@/lib/trpc";
@@ -170,13 +171,10 @@ export function ContributionCard({
         </div>
       </div>
 
-      {capMessage(c) && (
-        <p
-          className={`text-caption mt-1 ${(c.cap?.overBy ?? 0) > 0 ? "font-medium text-red-600" : "text-amber-600"}`}
-        >
-          {capMessage(c)}
-        </p>
-      )}
+      <CapNote
+        message={capMessage(c)}
+        className={`mt-1 ${(c.cap?.overBy ?? 0) > 0 ? "font-medium text-red-600" : "text-amber-600"}`}
+      />
       {c.ownership === "joint" && (
         <p className="text-caption text-faint mt-1">
           Shared contribution (total, not per person)

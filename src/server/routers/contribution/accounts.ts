@@ -123,14 +123,15 @@ export const contributionAccountsProcedures = {
               "Retirement" | "Portfolio";
         }
         const match = accountMatchWrite(input.employerMatchType, input, null);
-        const [created] = await ctx.db
+        const created = await ctx.db
           .insert(schema.contributionAccounts)
           .values({
             ...input,
             ...match,
             parentCategory: resolvedParentCategory,
           })
-          .returning();
+          .returning()
+          .then(writtenRow("Contribution account"));
 
         // Auto-create inactive stubs for other supported tax treatments
         // so the UI always shows the full account structure
