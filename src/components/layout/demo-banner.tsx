@@ -15,7 +15,7 @@ export function DemoBanner({
   const deactivateDemo = trpc.demo.deactivateDemo.useMutation();
 
   return (
-    <div className="bg-solid-warning text-on-solid flex items-center justify-center gap-3 px-4 py-1.5 text-center text-sm">
+    <div className="bg-solid-warning text-on-solid flex items-center justify-center gap-3 px-4 py-1.5 text-center text-sm print:hidden">
       <span className="font-medium">
         {isDemoOnly ? profileName : `Demo Mode — ${profileName}`}
       </span>
