@@ -18,6 +18,7 @@ import {
   balanceMismatchSays,
   RETURN_CAPITAL_NOTES,
   retirementUnsplitSays,
+  returnTimingSays,
 } from "@/lib/config/display-labels/performance-tips";
 import { readingTool } from "@/server/tools/reading-tools";
 import type { Envelope } from "@/server/readings/envelope";
@@ -107,9 +108,12 @@ describe("investment_performance meets the reading contract", () => {
     const returns = of(envelope, "annualReturnPct");
     expect(returns.map((f) => f.row)).toEqual(["2025", "2024"]);
     expect(returns[1]?.display).toMatch(/^-?\d+\.\d%$/);
-    // The current year is in progress; the finalized one carries no verdict.
+    // The current year is in progress. The finalized one has no dates: $11,000 on $100,000 + half
+    // of $20,000 is 10.0%, and on $100,000 (all of it in on the last day) 11.0%.
     expect(envelope.answers[1]?.verdict).toMatch(/In progress/);
-    expect(envelope.answers[2]?.verdict).toBeUndefined();
+    expect(envelope.answers[2]?.verdict).toBe(
+      "Timing not known. Ledgr has this year's totals but not the dates, so the 10.0% assumes money moved evenly. If it had all moved on January 1, the return would be 9.2%. If on December 31, 11.0%.",
+    );
     expect(unexplainedFigures(envelope)).toEqual([]);
   });
 
@@ -145,6 +149,7 @@ const year = (over: Partial<Reading["years"][number]>) => ({
   endingBalance: 0,
   annualReturnPct: null,
   returnState: "measured" as const,
+  timing: null,
   isFinalized: true,
   uncountedByAccounts: false,
   ...over,
@@ -258,6 +263,71 @@ describe("investment_performance's years without a return", () => {
       reading([year({ uncountedByAccounts: true, isFinalized: false })]),
     );
     expect(envelope.answers[0]?.verdict).toContain(UNCOUNTED_ROW_HELP);
+  });
+});
+
+describe("investment_performance's timing of money in and out", () => {
+  // Late money: $100,000 start, $100,000 in on October 1, $10,000 gain.
+  const late = {
+    beginningBalance: 100_000,
+    totalContributions: 100_000,
+    yearlyGainLoss: 10_000,
+    annualReturnPct: 10_000 / 150_000,
+  };
+
+  it("sends the return by date beside Return, with the page's words", async () => {
+    const timing = {
+      kind: "matters",
+      byDate: 0.080044,
+      through: null,
+    } as const;
+    const envelope = await envelopeOf(reading([year({ ...late, timing })]));
+    expect(of(envelope, "annualReturnPct")[0]?.display).toBe("6.7%");
+    expect(of(envelope, "returnByDate")[0]).toMatchObject({
+      display: "8.0%",
+      row: "2025",
+    });
+    expect(envelope.answers[0]?.verdict).toBe(
+      `Timing matters. ${returnTimingSays(timing, late.annualReturnPct).tip}`,
+    );
+    expect(unexplainedFigures(envelope)).toEqual([]);
+  });
+
+  it("says the dates aren't known, with no figure for them", async () => {
+    const timing = {
+      kind: "unknown",
+      firstDay: 0.050068,
+      lastDay: 0.1,
+      through: null,
+    } as const;
+    const envelope = await envelopeOf(reading([year({ ...late, timing })]));
+    expect(of(envelope, "returnByDate")).toEqual([]);
+    expect(envelope.answers[0]?.verdict).toMatch(
+      /^Timing not known\. Ledgr has/,
+    );
+  });
+
+  it("is the page's own line, in the reading too", async () => {
+    const opened = await createTestCaller();
+    cleanups.push(opened.cleanup);
+    opened.db
+      .insert(schema.annualPerformance)
+      .values(
+        row({
+          year: 2024,
+          category: PERF_CATEGORY_ALL,
+          beginningBalance: "100000",
+          totalContributions: "100000",
+          yearlyGainLoss: "10000",
+          endingBalance: "210000",
+          fees: "0",
+        }),
+      )
+      .run();
+    const page = await opened.caller.performance.computeSummary();
+    const served = await opened.caller.projection.readings.getPerformance();
+    expect(served.years[0]?.timing?.kind).toBe("unknown");
+    expect(served.years[0]?.timing).toEqual(page.annualRows[0]?.timing);
   });
 });
 
