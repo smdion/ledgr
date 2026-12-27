@@ -26,6 +26,7 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { JointAccountBar } from "../contributions/joint-account-bar";
+import { MaxedOutNote } from "../contributions/cap-note";
 import { showsMatch, shownPeople } from "../contributions/shown-people";
 import {
   getAllCategories,
@@ -252,13 +253,10 @@ function ContributionsCardImpl() {
                             at.views[viewMode].pctOfSalaryToMax !== null &&
                             Math.floor(at.views[viewMode].pctOfSalaryToMax) ===
                               0 && (
-                              <p className="text-caption mt-0.5 text-green-600">
-                                {/* A plan reaching the limit isn't money in:
-                                    only Actual YTD can say "maxed out". */}
-                                {viewMode === "blended"
-                                  ? "On track to max"
-                                  : "Set to max"}
-                              </p>
+                              <MaxedOutNote
+                                blended={viewMode === "blended"}
+                                left={at.views[viewMode].fundingMissing}
+                              />
                             )}
                           {viewMode === "ytd" &&
                             at.views.ytd.fundingPct >= 1 && (

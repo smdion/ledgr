@@ -6,6 +6,7 @@ import { BalanceCell } from "./balance-cell";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
 import { taxTypeLabel, unmetBasisNote } from "@/lib/config/display-labels";
 import type { Worded } from "@/lib/config/display-labels/projection-notes";
+import { effectiveRateTip } from "@/lib/config/display-labels/projection-table-help";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -588,7 +589,7 @@ export function DecumulationRow({
       <td className="text-caption text-faint border-subtle border-l py-1.5 pl-2 whitespace-nowrap">
         {dyr.taxCost > 0 && (
           <Tooltip
-            content="Eff. rate = tax on the withdrawal / total withdrawal (tax on Social Security is shown apart). Traditional: marginal rate. Brokerage: LTCG rate. Roth growth beyond basis: ordinary rate. Once at the bracket cap, the engine picks whichever's cheaper that year."
+            content={effectiveRateTip(dyr.config.withdrawalRoutingMode)}
             side="left"
             maxWidth={240}
           >
@@ -688,9 +689,8 @@ export function DecumulationRow({
             side="left"
             maxWidth={320}
           >
-            {/* The "diag" trigger sits on the theme-adaptive page background,
-                not the dark popup, so it uses blue-300 (theme-tracking via
-                --c-blue-300) rather than tipColorClass. */}
+            {/* "diag" sits on the page background, not the dark popup, so it uses
+                the theme-tracking blue-300 rather than tipColorClass. */}
             <span className="ml-1 cursor-help text-blue-300">diag</span>
           </Tooltip>
         )}

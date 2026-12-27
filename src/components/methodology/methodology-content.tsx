@@ -162,12 +162,12 @@ export function MethodologyContent() {
         <p>
           In Advanced mode, the engine calculates the after-tax cost of each
           withdrawal. For traditional account withdrawals, it applies the
-          estimated effective income tax rate (computed from W-4 withholding
-          brackets, not a flat rate). For brokerage withdrawals, it taxes only
-          the gains portion (withdrawal minus proportional cost basis) at the
-          applicable LTCG rate. The total expense need is &ldquo;grossed
-          up&rdquo; to cover these taxes — meaning you need to withdraw more
-          than your expenses to net the right amount after tax.
+          estimated effective income tax rate (computed from the federal
+          withholding tables, not a flat rate). For brokerage withdrawals, it
+          taxes only the gains portion (withdrawal minus proportional cost
+          basis) at the applicable LTCG rate. The total expense need is
+          &ldquo;grossed up&rdquo; to cover these taxes — meaning you need to
+          withdraw more than your expenses to net the right amount after tax.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">

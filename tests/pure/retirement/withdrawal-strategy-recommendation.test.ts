@@ -61,8 +61,8 @@ describe("recommendWithdrawalStrategy", () => {
       retirementHorizonYears: 19,
     });
     expect(rec.strategy).toBe("fixed");
-    expect(rec.label).toBe("Fixed (4% rule)");
-    expect(rec.rationale).toMatch(/sub-20-year horizon/);
+    expect(rec.label).toBe("Fixed");
+    expect(rec.rationale).toMatch(/horizon under 20 years/);
   });
 
   it("recommends Fixed for a very short horizon", () => {

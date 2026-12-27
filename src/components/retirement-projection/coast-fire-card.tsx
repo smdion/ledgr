@@ -54,7 +54,7 @@ export function CoastFireCard({
         ...COAST_FIRE_RUN_LABELS.answersHelp(numTrials),
         ...(stopTodayGap
           ? [
-              `Why stopping today fails: in ${formatPercent(stopTodayGap.rate, 0)} of simulated outcomes, retiring today leaves about ${formatCurrency(stopTodayGap.shortfallToday)} (today's $) short in the years before 59½ — money you'd have, but can't reach without a penalty. Building that much more in brokerage or Roth basis by then would close it.`,
+              `Why stopping today fails: in ${formatPercent(stopTodayGap.rate, 0)} of simulated outcomes, stopping saving today leaves you about ${formatCurrency(stopTodayGap.shortfallToday)} (today's $) short before 59½. You'd have the money, but couldn't reach it without a penalty. Building that much more in brokerage or Roth basis by then would close it.`,
             ]
           : []),
       ]}

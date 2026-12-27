@@ -76,10 +76,10 @@ export function DecumulationMethodologyContent() {
             year&apos;s spending (see Required Minimum Distributions below).
           </li>
           <li>
-            <strong>Tax estimation</strong> — the engine estimates the tax cost
-            of withdrawals using your W-4 brackets (from DB) or a fallback flat
-            rate, then grosses up the withdrawal amount so you net your full
-            expense need after taxes.
+            <strong>Tax estimation</strong> — the engine estimates the tax on
+            withdrawals from the federal withholding tables for your filing
+            status, or a flat fallback rate. It then grosses up the withdrawal
+            so you net your full need after taxes.
           </li>
           <li>
             <strong>Withdrawal routing</strong> — what the RMD leaves of your
@@ -404,8 +404,8 @@ export function DecumulationMethodologyContent() {
                   traditionalFallbackRate
                 </td>
                 <td>
-                  Flat tax rate used when no W-4 brackets are available (e.g.
-                  0.22 = 22%)
+                  Flat tax rate used when no withholding tables are available
+                  (e.g. 0.22 = 22%)
                 </td>
               </tr>
               <tr>
@@ -413,8 +413,8 @@ export function DecumulationMethodologyContent() {
                   taxBrackets
                 </td>
                 <td>
-                  W-4 withholding brackets from your profile (threshold, base
-                  withholding, marginal rate)
+                  Federal withholding tables for your filing status (threshold,
+                  base withholding, marginal rate)
                 </td>
               </tr>
               <tr>
@@ -709,12 +709,12 @@ export function DecumulationMethodologyContent() {
           </code>{" "}
           is enabled (default), the engine increases withdrawal amounts so that
           after-tax proceeds equal your expense need. For Traditional
-          withdrawals, it applies your effective income tax rate (from W-4
-          brackets or the fallback flat rate). For brokerage withdrawals, only
-          gains are taxed, at the real progressive LTCG bracket rate
-          (0%/15%/20%, stacked on top of other ordinary income — not a flat
-          rate) plus the 3.8% NIIT surtax once the MAGI is above its threshold.
-          Roth withdrawals are tax-free only up to the tracked
+          withdrawals, it applies your effective income tax rate (from the
+          withholding tables or the fallback flat rate). For brokerage
+          withdrawals, only gains are taxed, at the real progressive LTCG
+          bracket rate (0%/15%/20%, stacked on top of other ordinary income —
+          not a flat rate) plus the 3.8% NIIT surtax once the MAGI is above its
+          threshold. Roth withdrawals are tax-free only up to the tracked
           contribution/conversion basis; a non-qualified withdrawal of growth
           beyond that basis is taxed as ordinary income (and may carry the 10%
           early-withdrawal penalty pre-59½ — see the Withdrawal Ordering
@@ -828,7 +828,7 @@ export function DecumulationMethodologyContent() {
 
         <h4 className="text-secondary mt-4 font-semibold">Threshold growth</h4>
         <p>
-          Your W-4 tax brackets, standard deduction, LTCG brackets, IRMAA
+          Federal tax brackets, standard deduction, LTCG brackets, IRMAA
           brackets, and the ACA subsidy cliff are all legally inflation-indexed
           — the IRS/CMS/HHS raise them most years. The engine grows each one
           forward from its own data vintage using the configured inflation rate,

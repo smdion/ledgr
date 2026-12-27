@@ -276,7 +276,7 @@ describe("recommendWithdrawalStrategy", () => {
       retirementHorizonYears: 15,
     });
     expect(r.strategy).toBe("fixed");
-    expect(r.rationale).toMatch(/Trinity/i);
+    expect(r.rationale).toMatch(/Retirement budget/);
   });
 
   it("returns a label and rationale for every recommendation", () => {

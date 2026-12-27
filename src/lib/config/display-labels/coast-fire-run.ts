@@ -61,7 +61,7 @@ export const COAST_FIRE_RUN_LABELS = {
   stopTodayOnVariance: `Stopping today fails on real variance, not ${THE_FIXED_RETURN_PLAN}'s math`,
   /** The card's help on the two answers it weighs, at the saved Trials. */
   answersHelp: (trials: number): string[] => [
-    `Headline combines ${THE_FIXED_RETURN_PLAN}'s answer and the Simulation's (90% confidence across ${trials.toLocaleString()} random market outcomes, the ${SIMULATION_RUN_FIELD_NAMES.numTrials} setting), and shows '${COAST_FIRE_ALREADY}' only when both agree. Before the Simulation runs, it is ${THE_FIXED_RETURN_PLAN}'s alone, and says so.`,
+    `Headline combines ${THE_FIXED_RETURN_PLAN}'s answer and the Simulation's. The Simulation's needs a 90% success rate across ${trials.toLocaleString()} random market outcomes (the ${SIMULATION_RUN_FIELD_NAMES.numTrials} setting). It shows '${COAST_FIRE_ALREADY}' only when both agree. Before the Simulation runs, it is ${THE_FIXED_RETURN_PLAN}'s alone, and says so.`,
     `${FIXED_RETURN_PLAN} uses expected returns every year, so it can't catch a case that breaks only when returns vary. The Simulation can.`,
   ],
   /** The card's headline when every answer passes: stopping today, or a retiree's plan. */

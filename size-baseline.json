@@ -43,14 +43,14 @@
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 498,
     "src/app/(dashboard)/versions/versions-content.tsx": 284,
     "src/components/budget/budget-summary-table.tsx": 71,
-    "src/components/contributions/contrib-account-form.tsx": 592,
+    "src/components/contributions/contrib-account-form.tsx": 590,
     "src/components/contributions/contrib-card.tsx": 350,
     "src/components/contributions/contribution-accounts-card.tsx": 641,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 648,
     "src/components/contributions/contribution-accounts.tsx": 399,
     "src/components/contributions/contribution-snapshot.tsx": 562,
     "src/components/contributions/contributions-section.tsx": 398,
-    "src/components/dashboard/contributions-card.tsx": 480,
+    "src/components/dashboard/contributions-card.tsx": 478,
     "src/components/dashboard/linked-balance-card.tsx": 419,
     "src/components/dashboard/living-costs-card.tsx": 592,
     "src/components/dashboard/retirement-card-figures.ts": 27,
@@ -545,7 +545,7 @@
       "AccountCard": 589
     },
     "src/components/contributions/contribution-accounts-contrib-row.tsx": {
-      "ContributionRow": 421
+      "ContributionRow": 420
     },
     "src/components/contributions/contribution-accounts-create-form.tsx": {
       "CreateAccountForm": 193
@@ -565,9 +565,9 @@
       "useContributionAccountsMutations": 271
     },
     "src/components/dashboard/contributions-card.tsx": {
-      "ContributionsCardImpl": 433,
-      "ContributionsCardImpl.map()": 269,
-      "ContributionsCardImpl.map().map()": 251
+      "ContributionsCardImpl": 430,
+      "ContributionsCardImpl.map()": 266,
+      "ContributionsCardImpl.map().map()": 248
     },
     "src/components/dashboard/household-income-card.tsx": {
       "HouseholdIncomeCardImpl": 157
@@ -627,7 +627,7 @@
       "Sidebar": 200
     },
     "src/components/methodology/accumulation-content.tsx": {
-      "AccumulationMethodologyContent": 363
+      "AccumulationMethodologyContent": 361
     },
     "src/components/methodology/decumulation-content.tsx": {
       "DecumulationMethodologyContent": 839
@@ -740,10 +740,10 @@
       "AccumulationRow": 554
     },
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
-      "DecumulationRow": 569
+      "DecumulationRow": 568
     },
     "src/components/retirement-projection/table/projection-table.tsx": {
-      "ProjectionTable": 382
+      "ProjectionTable": 381
     },
     "src/components/retirement-projection/tooltip-renderer.tsx": {
       "renderTooltip": 308

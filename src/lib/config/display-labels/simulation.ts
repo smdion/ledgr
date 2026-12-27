@@ -141,7 +141,7 @@ export const SIMULATION_BAR_LABELS = {
   balanceNote: "of your balance",
   zone: { title: "Simulation", why: "what was run" },
   trialsTip:
-    "Number of independent simulated lifetimes run, each with its own randomized sequence of yearly returns and inflation. Your strategy's success rate is simply the share of these trials that never run out of money — more trials means a more stable estimate of that share, at the cost of slower simulation.",
+    "Number of independent simulated lifetimes run, each with its own randomized sequence of yearly returns and inflation. Your strategy's success rate is the share of these trials in which your money lasts and no year's spending goes unmet. A very small shortfall counts as met. More trials give a more stable estimate of that share, but take longer.",
   taxAwareTip:
     "Advanced tax mode: every trial taxes each account by its own rules (Traditional, Roth, HSA, brokerage) as it draws. Simple mode, the other choice, holds retirement money as one untaxed pot. It leaves out Portfolio savings and the Brokerage page's annual increase.",
   yourFiguresTip:

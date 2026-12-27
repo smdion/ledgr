@@ -150,12 +150,12 @@ export function SimulatedSuccessRow({ reading }: { reading?: PlanVerdict }) {
       <span className="text-muted">
         Simulated success
         <HelpTip
-          text="The share of simulated market outcomes in which your projection doesn't run out of money, from the last Simulation you ran on the Retirement page. Not re-run automatically from the dashboard — visit the Retirement page's Projection Health tab to refresh it."
-          learnMoreHref={focusHref({ topic: "planHealth" })}
+          text="The share of simulated market outcomes in which your money lasts and no year's spending goes unmet. It comes from your last Simulation on the Retirement page. The Dashboard doesn't re-run it: run it again on that page's Projection tab."
+          learnMoreHref={focusHref({ topic: "retirementProjection" })}
         />
       </span>
       <FocusLink
-        focus={{ topic: "planHealth" }}
+        focus={{ topic: "retirementProjection" }}
         className={`font-medium hover:underline ${SIMULATION_TONE_CLASS[run.tone].cardText}`}
       >
         {formatSuccessPercent(run.successRate)}

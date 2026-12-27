@@ -136,7 +136,7 @@ export function RecommendationsContent() {
     return (
       <div>
         {header}
-        <NoRecommendations results={results} />
+        <NoRecommendations results={results} dismissed={dismissed.length} />
         {dismissedList}
         <Disclaimer className="mt-3" />
       </div>
@@ -238,15 +238,23 @@ function RowGroup({
 /** No item: nothing to do, unless milestones still wait for their data. */
 function NoRecommendations({
   results,
+  dismissed,
 }: {
   results: readonly Pick<MilestoneResult, "status">[];
+  dismissed: number;
 }) {
   const unjudged = results.filter((m) => m.status === "unknown").length;
   if (unjudged === 0)
     return (
       <EmptyState
-        message="Nothing to do right now."
-        hint="Every milestone Ledgr can judge is reached or on track."
+        message={
+          dismissed > 0 ? "Nothing new to do." : "Nothing to do right now."
+        }
+        hint={
+          dismissed > 0
+            ? "What you dismissed or snoozed is listed below."
+            : "Every milestone Ledgr can judge is reached or on track."
+        }
       />
     );
   return (
