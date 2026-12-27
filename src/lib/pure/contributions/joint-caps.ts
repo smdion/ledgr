@@ -4,6 +4,7 @@
 import { safeDivide, sumBy } from "@/lib/utils/math";
 import { participantOf } from "./already-in";
 import type { CapRow } from "./contribution-caps.types";
+import { largestFit } from "./largest-fit";
 
 /** A person's limit: its base and the catch-up on top. */
 export type LimitSize = { base: number; catchup: number };
@@ -31,8 +32,6 @@ export const limitHolder = (row: {
   return account === null ? `row:${row.id}` : `account:${account}`;
 };
 
-const BISECT_STEPS = 60;
-
 /** The most employee money `p` can put in when the shared part has `room`
  *  left for them (others' shares taken off). */
 export function maxEmployeeFor(p: Participant, room: number): number {
@@ -43,14 +42,7 @@ export function maxEmployeeFor(p: Participant, room: number): number {
   if (!fits(0)) return 0;
   let hi = Math.max(1, room + p.ownRoom);
   while (fits(hi)) hi *= 2;
-  // Largest e that fits = just under the smallest that doesn't.
-  let lo = 0;
-  for (let k = 0; k < BISECT_STEPS; k++) {
-    const mid = (lo + hi) / 2;
-    if (fits(mid)) lo = mid;
-    else hi = mid;
-  }
-  return lo;
+  return largestFit(hi, fits, room + p.ownRoom - p.employerAt(0));
 }
 
 /** The one base the people sharing a limit (`pooled`) have between them; none sharing: 0. */

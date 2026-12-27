@@ -14,6 +14,7 @@ import type {
   CapRow,
   PlanEmployer,
 } from "./contribution-caps.types";
+import { largestFit } from "./largest-fit";
 
 type JobPay = {
   job: { id: number };
@@ -95,20 +96,6 @@ type PassState = {
   maxOf: (number | null)[];
 };
 
-const BISECT_STEPS = 60;
-
-/** Largest d in [0, hi] with fits(d), for fits true→false as d grows (fits(0) holds). */
-function largestFit(hi: number, fits: (d: number) => boolean): number {
-  if (fits(hi)) return hi;
-  let lo = 0;
-  for (let k = 0; k < BISECT_STEPS; k++) {
-    const mid = (lo + hi) / 2;
-    if (fits(mid)) lo = mid;
-    else hi = mid;
-  }
-  return lo;
-}
-
 /** Employer money counts toward the type's own limit (its 402(g)-style room moves with the cut). */
 const countsEmployerMoney = (type: string) =>
   categoriesWithIrsLimit().some(
@@ -144,7 +131,9 @@ export function holdToAnnualAdditions(
   );
   const afterDeferralCut = [...state.kept];
   let held = holdPlans(rows, ctx, state, endedFirst);
-  for (let round = 0; round < endedFirst.length; round++) {
+  // Only a row a ceiling cut frees room.
+  const isCut = state.kept.some((money, i) => money < afterDeferralCut[i]!);
+  for (let round = 0; isCut && round < endedFirst.length; round++) {
     if (!giveBack(rows, state, afterDeferralCut, held)) break;
     held = holdPlans(rows, ctx, state, endedFirst);
   }
@@ -188,7 +177,11 @@ function holdPlans(
       d - Math.min(d, Math.max(0, bound - employer(d)));
     const fits = (d: number) =>
       catchupAt(d) <= Math.min(catchup, (pay ?? Infinity) - (d - catchupAt(d)));
-    const fit = largestFit(bound + catchup, fits);
+    const near = Math.min(
+      Math.max(0, bound - employer(0)) + catchup,
+      pay ?? Infinity,
+    );
+    const fit = largestFit(bound + catchup, fits, near);
     const most = isAlreadyIn(first) ? Math.min(Math.max(kept, 0), fit) : fit;
     catchupLeft.set(
       pid,

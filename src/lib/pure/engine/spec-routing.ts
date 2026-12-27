@@ -168,9 +168,10 @@ export const untaxedOver = (
 ) =>
   overflowByParent((parent) =>
     specs.reduce((sum, spec, i) => {
+      if (over[i]! <= 0 || !skipsIncomeTax(spec)) return sum;
       const own =
         isRetirementMoney(spec.parentCategory) === isRetirementParent(parent);
-      return own && skipsIncomeTax(spec) ? sum + Math.max(0, over[i]!) : sum;
+      return own ? sum + over[i]! : sum;
     }, 0),
   );
 
