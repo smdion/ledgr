@@ -12,7 +12,11 @@ import type {
   CompareRow,
   CompareSection,
 } from "@/lib/pure/net-worth/year-compare";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import {
+  formatCurrency,
+  formatPercent,
+  maskAmountsInText,
+} from "@/lib/utils/format";
 import { formatPoints } from "@/lib/utils/percent";
 
 const HEAD = "text-muted px-3 py-2 text-right font-medium";
@@ -72,7 +76,7 @@ export function SectionCard({
       />
       {section.about.map((line) => (
         <p key={line} className="text-muted mt-1 text-xs">
-          {line}
+          {maskAmountsInText(line)}
         </p>
       ))}
     </Card>

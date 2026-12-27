@@ -1,7 +1,7 @@
 /** The wealth journey: net worth amounts, growth points and FI. */
-import { FIRST_100K, ONE_MILLION } from "@/lib/config/milestones";
 import { FI_TARGET_LABELS } from "@/lib/config/display-labels";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { BALANCE_MILESTONES } from "@/lib/pure/advice/milestones/balance-milestones";
 import {
   amountMilestone,
   definition,
@@ -29,8 +29,7 @@ export function journey(
   out.push(
     amountMilestone("zero", input, {
       current: now.netWorth,
-      target: 0,
-      history: (y) => y.netWorth,
+      ...BALANCE_MILESTONES.zero,
       projected: (y) => y.liquid + nonLiquid,
       estimate: true,
     }),
@@ -38,8 +37,7 @@ export function journey(
   out.push(
     amountMilestone("first100k", input, {
       current: now.liquid,
-      target: FIRST_100K,
-      history: (y) => y.liquid,
+      ...BALANCE_MILESTONES.first100k,
       projected: (y) => y.liquid,
     }),
   );
@@ -58,8 +56,7 @@ export function journey(
   out.push(
     amountMilestone("twoComma", input, {
       current: now.netWorth,
-      target: ONE_MILLION,
-      history: (y) => y.netWorth,
+      ...BALANCE_MILESTONES.twoComma,
       projected: (y) => y.liquid + nonLiquid,
       estimate: true,
     }),
@@ -67,8 +64,7 @@ export function journey(
   out.push(
     amountMilestone("liquidMillionaire", input, {
       current: now.liquid,
-      target: ONE_MILLION,
-      history: (y) => y.liquid,
+      ...BALANCE_MILESTONES.liquidMillionaire,
       projected: (y) => y.liquid,
     }),
   );

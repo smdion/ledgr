@@ -107,6 +107,7 @@ export function CompareContent() {
       <SectionCard section={sections.taxes} pair={pair} />
       <SectionCard section={sections.savingsRate} pair={pair} />
       <SpendingCard query={spending} />
+      <SectionCard section={sections.outlook} pair={pair} />
       <Disclaimer className="hidden print:block" />
     </div>
   );

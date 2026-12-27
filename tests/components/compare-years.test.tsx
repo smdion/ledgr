@@ -112,6 +112,17 @@ function serve(recorded: CompareYear[]) {
             notes: [],
             about: [],
           },
+          outlook: {
+            title: "Retirement Outlook",
+            rows: [
+              compareMoney("fiTarget", "FI target", {
+                earlier: null,
+                later: 900_000,
+              }),
+            ],
+            notes: [],
+            about: ["Milestones first reached in 2025: Your first $100k."],
+          },
         },
         today: "2026-06-15",
       };
@@ -187,7 +198,8 @@ describe("Compare Years", () => {
     setPrivacyMode(true);
     render(<CompareContent />);
     setPrivacyMode(false);
-    expect(document.body.textContent).not.toMatch(/\$[\d,]+\.\d/);
+    expect(document.body.textContent).toContain("Milestones first reached");
+    expect(document.body.textContent).not.toMatch(/\$\d/);
   });
 
   it("compares the year in progress, labelled so far", () => {
@@ -372,7 +384,7 @@ describe("Compare Years' spending", () => {
     render(<CompareContent />);
     expect(screen.getByText(/No budget app .* is connected/)).toBeTruthy();
     // Every other card's table stays.
-    expect(screen.getAllByRole("table")).toHaveLength(4);
+    expect(screen.getAllByRole("table")).toHaveLength(5);
   });
 
   it("masks its amounts in privacy mode", () => {

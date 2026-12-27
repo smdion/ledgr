@@ -34,6 +34,7 @@ import {
   isHighIncomeHousehold,
   type SavingsRatePerson,
 } from "@/lib/pure/contributions/savings-rate";
+import { yearEndMoney } from "./balance-milestones";
 import type {
   CustomGoal,
   MilestoneDebt,
@@ -101,8 +102,7 @@ export function milestoneYearFromHistory(row: {
     year: row.year,
     isCurrent: row.isCurrent,
     age: row.averageAge,
-    netWorth: row.netWorthMarket,
-    liquid: row.portfolioTotal + row.cash,
+    ...yearEndMoney(row),
     cash: row.cash,
     retirement,
     brokerage:

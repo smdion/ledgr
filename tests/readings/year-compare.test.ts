@@ -18,6 +18,13 @@ import {
   savingsRateSays,
   YEAR_COMPARE_ROWS,
 } from "@/lib/config/display-labels/year-compare-rows";
+import {
+  MORE_MILESTONES,
+  noVerdictSays,
+  targetIsTodaysSays,
+  targetsDifferSays,
+  verdictNowSays,
+} from "@/lib/config/display-labels/year-compare-outlook";
 import * as schema from "@/lib/db/schema-sqlite";
 import { roundToCents as cents, sumBy } from "@/lib/utils/math";
 import type { Envelope } from "@/server/readings/envelope";
@@ -367,6 +374,120 @@ describe("compare_years meets the reading contract", () => {
     expect(sections!.savingsRate.rows).toEqual([
       expect.objectContaining({ earlier: null, later: null, change: null }),
     ]);
+  });
+
+  it("shows each year's own FI target, its milestones and the verdict its close recorded", async () => {
+    const caller = await household(async (db) => {
+      await coupleWithRecords(db);
+      for (const [year, fiTarget, fiSpending] of [
+        [YEAR_BEFORE, "1000000.00", "todays_budget"],
+        [LAST_YEAR, "1280000.00", "retirement_budget"],
+      ] as const)
+        db.update(schema.netWorthAnnual)
+          .set({ fiTarget, fiSpending })
+          .where(eq(schema.netWorthAnnual.yearEndDate, `${year}-12-31`))
+          .run();
+      db.insert(schema.yearCloseRecords)
+        .values({
+          year: LAST_YEAR,
+          recordedOn: `${LAST_YEAR}-12-30`,
+          record: {
+            profiles: null,
+            verdict: {
+              status: "recorded",
+              kind: "onTrack",
+              leads: "simulated",
+              notes: [],
+              projection: {
+                firstYear: LAST_YEAR,
+                endYear: 2070,
+                holds: true,
+                failure: null,
+              },
+              simulation: {
+                successRate: 0.934,
+                bar: 0.9,
+                ranAt: null,
+                preset: null,
+                failure: null,
+              },
+            },
+            targetMix: { status: "notRecorded", reason: "failed" },
+            matchTerms: { status: "notRecorded", reason: "failed" },
+            takeHome: { status: "notRecorded", reason: "failed" },
+          },
+        })
+        .run();
+      db.insert(schema.appSettings)
+        .values({
+          key: "milestone_first_reached",
+          value: {
+            since: `${LAST_YEAR}-01-01`,
+            reached: { lowCost: `${LAST_YEAR}-03-01`, zero: "" },
+          },
+        })
+        .run();
+    });
+    const { years: history } = await caller.netWorth.computeDetailedHistory();
+    const reading = await caller.projection.readings.getYearCompare();
+    const { rows, about } = reading.sections!.outlook;
+    const progressIn = (year: number) =>
+      history.find((h) => h.year === year)!.fiProgress;
+    expect(rows).toMatchObject([
+      { name: "fiTarget", earlier: 1_000_000, later: 1_280_000 },
+      {
+        name: "fiProgress",
+        earlier: progressIn(YEAR_BEFORE),
+        later: progressIn(LAST_YEAR),
+      },
+    ]);
+    // $300,000 invested and $20,000 cash.
+    expect(rows[1]!.later).toBe(0.25);
+    expect(about).toEqual([
+      targetsDifferSays(
+        { year: YEAR_BEFORE, covers: "todays_budget" },
+        { year: LAST_YEAR, covers: "retirement_budget" },
+      ),
+      `Milestones first reached in ${LAST_YEAR}: Low cost.`,
+      MORE_MILESTONES,
+      noVerdictSays([YEAR_BEFORE]),
+      `When ${LAST_YEAR} was closed on Dec 30, ${LAST_YEAR}, the plan was on track. The Simulation's success rate was 93%, and on track needs 90%.`,
+    ]);
+    const envelope = (await shapedBy(compare, reading)) as Envelope;
+    expect(valuesOf(envelope, "fiTarget")).toEqual([
+      [String(YEAR_BEFORE), 1_000_000],
+      [String(LAST_YEAR), 1_280_000],
+    ]);
+  });
+
+  it("never shows today's FI target for a closed year that recorded none", async () => {
+    const caller = await household(coupleWithRecords);
+    const { history } = await caller.historical.computeSummary();
+    const { year } = history.find((h) => h.isCurrent)!;
+    const { sections } = await caller.projection.readings.getYearCompare({
+      yearA: LAST_YEAR,
+      yearB: year,
+    });
+    const [target] = sections!.outlook.rows;
+    expect(target).toMatchObject({ earlier: null, change: null });
+    expect(target!.later).toBeGreaterThan(0);
+    expect(sections!.outlook.about).toEqual([
+      noVerdictSays([LAST_YEAR]),
+      verdictNowSays(year),
+    ]);
+  });
+
+  it("says this year's FI target is still today's when it is closed in December", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date(LAST_YEAR, 11, 30, 12),
+    });
+    const caller = await household(coupleWithRecords);
+    const { pair, sections } =
+      await caller.projection.readings.getYearCompare();
+    expect(pair!.later).toEqual({ year: LAST_YEAR, state: "closed" });
+    expect(sections!.outlook.rows[0]!.later).toBeGreaterThan(0);
+    expect(sections!.outlook.about).toContain(targetIsTodaysSays(LAST_YEAR));
   });
 
   it("says so when Performance has no records, with no figure made up", async () => {

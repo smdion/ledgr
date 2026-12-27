@@ -1,1 +1,1 @@
-{"pair":{"earlier":{"year":2025},"later":{"year":2026}},"recorded":[{"year":2026}],"sections":{"netWorth":{"rows":[{"later":2000000},null,null,null,null]},"taxes":{"rows":[{"later":0},null,null,null,{"later":2000000},{"later":0},{"later":0}]}}}
+{"pair":{"earlier":{"year":2025},"later":{"year":2026}},"recorded":[{"year":2026}],"sections":{"netWorth":{"rows":[{"later":2000000},null,null,null,null]},"outlook":{"rows":[{"later":999999},{"later":2.000002}]},"taxes":{"rows":[{"later":0},null,null,null,{"later":2000000},{"later":0},{"later":0}]}}}
