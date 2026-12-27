@@ -145,9 +145,9 @@ export function milestoneProjectionYears(
 type LimitAccount = {
   categoryKey: string;
   accountType: string;
-  /** The account's own parent category (Retirement / Portfolio). */
-  parentCategory: string;
+  parentCategory: string; // the account's own (Retirement / Portfolio)
   limit: number;
+  householdLimit?: number; // a joint account's: its limit group's household limit
   employeeContrib: number;
   totalContrib: number;
   /** A year's contributions through payroll (`bonusContrib` of it from bonus checks only), and outside it. */
@@ -204,12 +204,12 @@ export function milestoneLimits(
       ? a.totalContrib
       : a.employeeContrib;
     const retirement = isRetirementMoney(a.parentCategory);
+    const limit = a.householdLimit ?? a.limit;
     const existing = rows.get(key);
     if (existing) {
       existing.contributed += contributed;
       // A joint account (added last) brings the household's limit, whatever a person's reads.
-      if (joint.includes(a) || a.limit > existing.limit)
-        existing.limit = a.limit;
+      if (joint.includes(a) || limit > existing.limit) existing.limit = limit;
       existing.retirement ||= retirement;
       existing.payroll = existing.payroll ?? route(a);
     } else {
@@ -219,7 +219,7 @@ export function milestoneLimits(
         owner: who,
         label: config.displayLabel,
         contributed,
-        limit: a.limit,
+        limit,
         payroll: route(a),
         // A household-wide group has no one person's paychecks.
         checksLeft: who === owner ? (checks.checksLeft ?? null) : null,

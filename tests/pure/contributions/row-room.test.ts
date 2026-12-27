@@ -1,15 +1,15 @@
 /** A row's room after the cap pass: money already in is counted once. Invented figures. */
 import { describe, expect, it } from "vitest";
-import { limitHolder } from "@/lib/pure/contributions/joint-caps";
 import { rowRooms } from "@/lib/pure/contributions/row-room";
 
 // One person's 401k group: an ended job's row put in 20,000 (already in); two rows still paid
 // ask 6,000 and 3,000. The pass's most for the paid rows, net of the 20,000: 4,500.
+const own = { personId: 1, performanceAccountId: null };
 const rows = [
-  { id: 1, personId: 1, accountType: "401k" },
-  { id: 2, personId: 1, accountType: "401k" },
-  { id: 3, personId: 1, accountType: "401k" },
-  { id: 4, personId: 1, accountType: "brokerage" },
+  { id: 1, ...own, accountType: "401k" },
+  { id: 2, ...own, accountType: "401k" },
+  { id: 3, ...own, accountType: "401k" },
+  { id: 4, ...own, accountType: "brokerage" },
 ];
 const byRow = new Map([
   [1, { annual: 20_000, maxEmployee: null }],
@@ -50,9 +50,31 @@ describe("rowRooms", () => {
     });
   });
 
-  it("counts a joint row's room apart from a person's (limitHolder)", () => {
-    expect(limitHolder({ personId: 1 })).toBe("person:1");
-    expect(limitHolder({ personId: null })).toBe("joint");
+  it("takes off a joint account's own other rows, not another joint account's", () => {
+    // Two joint IRAs, each held to 7,500: account 7 holds 3,000 and 2,000, account 8 holds 7,500.
+    const joint = (id: number, performanceAccountId: number) => ({
+      id,
+      personId: null,
+      performanceAccountId,
+      accountType: "ira",
+    });
+    const jointRows = [joint(1, 7), joint(2, 7), joint(3, 8)];
+    const verdicts = new Map(
+      [3_000, 2_000, 7_500].map((annual, k) => [
+        k + 1,
+        { annual, maxEmployee: 7_500 },
+      ]),
+    );
+    const of = rowRooms(
+      jointRows,
+      verdicts,
+      () => 1,
+      () => false,
+    );
+    expect(jointRows.map((r) => of(r).maxValue)).toEqual([5_500, 4_500, 7_500]);
+    expect(jointRows.map((r) => of(r).othersInGroup)).toEqual([
+      2_000, 3_000, 0,
+    ]);
   });
 
   it("gives nothing to a row with no bound", () => {

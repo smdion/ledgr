@@ -54,7 +54,7 @@ export type CoverageRow = Pick<
 /**
  * The coverage `accountType`'s limit group reads from `rows` (others are skipped): each person's
  * own, the joint rows', and whether `spouses` (returnSpouses) share one family limit. `limitFor` is
- * the coverage a limit is sized at; joint rows (null) are held to a household sum, Family if shared.
+ * the coverage a limit is sized at; a joint row's (null) is its one owner's, Family if shared.
  */
 export function limitCoverage(
   accountType: AccountCategory,

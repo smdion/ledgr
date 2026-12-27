@@ -256,7 +256,8 @@ describe("capContributionsByLimitGroup — HSA", () => {
         [4000, 2000, 4000, 4000, 0, "over-limit"],
         [3000, 0, 9000, 8000, 0, null],
         [1000, 0, 9000, 8000, 0, null],
-        [2000, 0, 13000, 4000, 0, "no-owner"],
+        // Person 2's: 9,000 less the 5,000 in their own rows leaves 4,000.
+        [2000, 0, 9000, 4000, 0, "no-owner"],
       ],
       13000,
     ],
@@ -301,6 +302,8 @@ describe("capContributionsByLimitGroup — HSA", () => {
             maxEmployee,
             othersShare,
             reason,
+            // The joint row also names the group's household limit.
+            ...(rows[k]!.personId === null && { householdLimit: groupLimit }),
           }),
         ),
       );
@@ -819,7 +822,7 @@ describe("capContributionsByLimitGroup — spousal IRA and compensation", () => 
 });
 
 describe("capContributionsByLimitGroup — joint rows", () => {
-  it("holds a joint row to the room the household's limits leave, flagged for an owner", () => {
+  it("holds a joint row to the most room one owner has left, flagged for an owner", () => {
     const own = row({
       personId: 1,
       accountType: "401k",
@@ -831,11 +834,13 @@ describe("capContributionsByLimitGroup — joint rows", () => {
       employeeAnnual: 99000,
     });
     const out = cap([own, joint], [person(1, 40), person(2, 50)], "MFJ");
-    // Household 20,000 + 27,000 = 47,000, less person 1's own 15,000.
+    // Person 1 has 20,000 − 15,000 = 5,000 left, person 2 (50) all 27,000: the most one owner can.
+    // The household's is 20,000 + 27,000.
     expect(out.get(joint.id)!).toMatchObject({
-      cappedAnnual: 32000,
-      limit: 47000,
-      maxEmployee: 32000,
+      cappedAnnual: 27000,
+      limit: 27000,
+      householdLimit: 47000,
+      maxEmployee: 27000,
       reason: "no-owner",
     });
     expect(out.get(own.id)!.cappedAnnual).toBe(15000);
@@ -863,7 +868,7 @@ describe("capContributionsByLimitGroup — joint rows", () => {
     });
   });
 
-  it("a joint family HSA, married: the family limit plus each spouse's catch-up, less employer money", () => {
+  it("a joint family HSA, married: the family limit plus one owner's catch-up, less employer money", () => {
     const joint = row({
       personId: null,
       accountType: "hsa",

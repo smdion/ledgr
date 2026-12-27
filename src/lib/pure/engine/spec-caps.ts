@@ -17,6 +17,7 @@ import type {
   CapContext,
   CapRow,
 } from "../contributions/contribution-caps.types";
+import { limitHolder } from "../contributions/joint-caps";
 
 /** What the IRS-limit caps run on for one projected year. */
 export type YearCapInput = {
@@ -39,6 +40,20 @@ export type CappedSpecs = {
   groupLimits: Map<string, number>;
 };
 
+/** The tracked account a spec pays into, if any. */
+const trackedAccountOf = ({ account }: ContributionSpec) =>
+  account.kind === "performance" ? account.performanceAccountId : null;
+
+/** Whose room each spec counts against (limitHolder), in spec order. */
+export const specHolders = (specs: readonly ContributionSpec[]) =>
+  specs.map((spec, id) =>
+    limitHolder({
+      id,
+      personId: spec.personId ?? null,
+      performanceAccountId: trackedAccountOf(spec),
+    }),
+  );
+
 /** A spec's cap-pass row with `money` of employee money and its share of the year's employer money. */
 const capRowOf = (
   spec: ContributionSpec,
@@ -48,6 +63,7 @@ const capRowOf = (
 ): CapRow => ({
   id,
   personId: spec.personId ?? null,
+  account: trackedAccountOf(spec),
   accountType: spec.category,
   hsaCoverageType: spec.hsaCoverageType ?? null,
   employeeAnnual: roundToCents(money),
@@ -93,10 +109,18 @@ export function capAfterHeld(
   wanted: readonly number[],
   year: YearCapInput,
 ): number[] {
-  const rows = specs.flatMap((spec, i) => [
-    { ...capRowOf(spec, 2 * i, held[i]!, year), alreadyIn: true as const },
-    { ...capRowOf(spec, 2 * i + 1, wanted[i]!, year), employerAnnual: 0 },
-  ]);
+  const rows = specs.flatMap((spec, i) => {
+    // A spec's two rows are one account, tracked or not (no tracked id is below 0).
+    const account = trackedAccountOf(spec) ?? -1 - i;
+    const row = (id: number, money: number) => ({
+      ...capRowOf(spec, id, money, year),
+      account,
+    });
+    return [
+      { ...row(2 * i, held[i]!), alreadyIn: true as const },
+      { ...row(2 * i + 1, wanted[i]!), employerAnnual: 0 },
+    ];
+  });
   const { byRow } = capContributionsByLimitGroup(rows, capContext(year));
   return specs.map((_, i) => byRow.get(2 * i + 1)!.cappedAnnual);
 }

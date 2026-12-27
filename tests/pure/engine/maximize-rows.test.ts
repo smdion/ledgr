@@ -231,8 +231,8 @@ describe("maximizedMoney", () => {
     expect(money[1]).toBeCloseTo(5_000, 2);
   });
 
-  // A joint row's room is what the household's limit leaves after the owned rows:
-  // the owned row takes the 7,000, so the joint row has none.
+  // A joint row's room is what one owner has left after their own rows: the
+  // household's one person takes the 7,000, so the joint row has none.
   it("counts one room once for an owned and a joint maximize row: 7,000 and 0", () => {
     const money = maximizedMoney(
       [row(1, 1_000), row(2, 1_000, { personId: null })],
@@ -241,6 +241,31 @@ describe("maximizedMoney", () => {
     );
     expect(money[0]).toBeCloseTo(7_000, 2);
     expect(money[1]).toBeCloseTo(0, 2);
+  });
+});
+
+describe("a joint maximize row beside another joint account", () => {
+  it("takes its own account's 7,000, not what the other account leaves of it", () => {
+    // Two people, 7,000 each: two joint IRAs can be one of each one's. The set one holds 7,000.
+    const other = withAccountId(acct("Shared IRA", "ira", 0, 1));
+    const joint = { personId: null };
+    const set = { maximize: undefined, account: { kind: "unlinked" } } as const;
+    const money = maximizedMoney(
+      [
+        row(1, 1_000, { ...joint, account: paysInto(other) }),
+        row(2, 7_000, { ...joint, ...set }),
+      ],
+      [1_000, 7_000],
+      {
+        ...YEAR,
+        people: [
+          { id: 1, birthYear: 1990 },
+          { id: 2, birthYear: 1990 },
+        ],
+      },
+    );
+    expect(money[0]).toBeCloseTo(7_000, 2);
+    expect(money[1]).toBeCloseTo(7_000, 2);
   });
 });
 

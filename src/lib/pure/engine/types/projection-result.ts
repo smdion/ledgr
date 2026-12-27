@@ -139,10 +139,10 @@ export type ProjectionInput = {
       personId: number | null;
       accountType: string;
       hsaCoverageType: string | null;
+      account?: number | null; // a joint row's tracked account
     }[];
   };
-  /** How fast IRS limits grow annually (e.g. 0.02 = 2%/year). */
-  limitGrowthRate: number;
+  limitGrowthRate: number; // how fast IRS limits grow a year (0.02 = 2%)
 
   // --- Employer match ---
   /** Employer match as rate of salary per category (for salary-linked growth). */
