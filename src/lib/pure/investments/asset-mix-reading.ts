@@ -8,6 +8,7 @@ import { investing } from "@/lib/pure/advice/milestones/investing";
 import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { MixIssue } from "@/lib/pure/simulation/growth-model";
 import type { MixSource } from "@/lib/config/published-mix";
+import type { FundMix } from "@/lib/pure/investments/fund-facts";
 import {
   outsideClasses,
   outsideRebalanceBand,
@@ -60,7 +61,7 @@ export type AssetMixOverview = Pick<HoldingsOverview, "cost"> & {
       value?: number;
       facts: {
         expenseRatio: { value: number } | null;
-        composition: { buckets: Record<CompositionBucket, number> } | null;
+        composition: FundMix | null;
       };
       valuedOn: string;
     }[];

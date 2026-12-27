@@ -23,7 +23,7 @@ import {
   recordedVerdict,
   yearGetsCloseRecord,
 } from "@/lib/pure/net-worth/year-close-record";
-import { CloseYearBalances } from "./close-year-balances";
+import { CloseYearBalances, useYearEndSnapshot } from "./close-year-balances";
 import {
   CloseYearFigures,
   readFigures,
@@ -134,7 +134,7 @@ export function CloseYearWindow({
   const yearEnd = `${year}-12-31`;
   const over = today >= yearEnd;
 
-  const last = trpc.netWorth.portfolioSnapshots.getLatest.useQuery({ year });
+  const last = useYearEndSnapshot(year);
   // Not kept between openings: a loan or a debt can change in between.
   const found = trpc.performance.getYearCloseFigures.useQuery(
     { year },

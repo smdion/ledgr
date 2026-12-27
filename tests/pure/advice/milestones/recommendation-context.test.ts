@@ -338,31 +338,58 @@ describe("input builders: the context recommendations use", () => {
     ]);
   });
 
-  it("holdings: each class's dollars by taxable vs tax-advantaged, and which funds can switch", () => {
-    const fund = (symbol: string, value: number) => ({
-      securityId: null,
-      name: symbol,
-      symbol,
-      value,
-      facts: {
-        expenseRatio: { value: 0.004 },
-        composition: { buckets: { us_equity: 1 } as Record<string, number> },
+  /** A fund whose known part is all US stocks. */
+  const fund = (symbol: string, value: number, coverage = 1) => ({
+    securityId: null,
+    name: symbol,
+    symbol,
+    value,
+    facts: {
+      expenseRatio: { value: 0.004 },
+      composition: {
+        coverage,
+        buckets: { us_equity: 1 } as Record<string, number>,
       },
-    });
-    const h = milestoneHoldings({
+    },
+  });
+  const holdingsOf = (accounts: object[], total: number, known = total) =>
+    milestoneHoldings({
       allocation: {
-        total: 300,
-        unknown: 0,
+        total,
+        unknown: total - known,
         rows: [
-          { name: "US", value: 300, targetPct: 1, buckets: ["us_equity"] },
+          { name: "US", value: known, targetPct: 1, buckets: ["us_equity"] },
         ],
       },
       cost: { expenseRatio: 0.004, coveredShare: 1 },
-      accounts: [
+      accounts,
+    } as never)!;
+
+  it("holdings: a partly known fund counts for its known part of the whole", () => {
+    const h = holdingsOf(
+      [
+        {
+          accountType: "brokerage",
+          holdings: [fund("SEVEN", 100, 0.07), fund("MOST", 100, 0.65)],
+        },
+      ],
+      200,
+      72,
+    );
+    // The class's dollars by place add up to the class's own value.
+    expect(h.classes[0]!.taxableValue).toBeCloseTo(72);
+    // A fund 7% known has no main category, so it isn't judged or swapped.
+    expect(h.funds.map((f) => f.name)).toEqual(["MOST"]);
+  });
+
+  it("holdings: each class's dollars by taxable vs tax-advantaged, and which funds can switch", () => {
+    const h = holdingsOf(
+      [
         { accountType: "brokerage", holdings: [fund("TAX", 100)] },
         { accountType: "401k", holdings: [fund("PLAN", 200)] },
       ],
-    } as never)!;
+      300,
+    );
     expect(h.classes[0]).toMatchObject({
       taxableValue: 100,
       shelteredValue: 200,

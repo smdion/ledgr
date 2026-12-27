@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
-import { zId, zYear } from "@/lib/utils/zod-fields";
+import { zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { protectedProcedure, portfolioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { portfolioSnapshotInput } from "./portfolio-snapshot-input";
@@ -11,11 +11,11 @@ import {
 } from "@/server/data/snapshot-rows";
 
 export const portfolioSnapshotProcedures = {
-  /** The latest snapshot with its accounts, to fill in a form; with a year, the last one on or before its Dec 31. */
+  /** The latest snapshot with its accounts, to fill in a form; with a day, the last one on or before it. */
   getLatest: protectedProcedure
-    .input(z.object({ year: zYear }).optional())
+    .input(z.object({ onOrBefore: zCalendarDate }).optional())
     .query(async ({ ctx, input }) => {
-      const latest = await getLastSnapshotRow(ctx.db, input?.year);
+      const latest = await getLastSnapshotRow(ctx.db, input?.onOrBefore);
       if (!latest) return null;
       const accounts = await getSnapshotRows(ctx.db, latest.id);
       return { snapshot: latest, accounts };

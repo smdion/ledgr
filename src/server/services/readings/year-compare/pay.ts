@@ -36,14 +36,8 @@ async function loadPay(
   live: YearEnd["inputs"]["gross"],
   thisYear: boolean,
 ) {
-  const [salaries, closes, gross] = await Promise.all([
+  const [salaries, gross] = await Promise.all([
     db.select().from(schema.historicalSalaries),
-    db
-      .select({
-        year: schema.yearCloseRecords.year,
-        record: schema.yearCloseRecords.record,
-      })
-      .from(schema.yearCloseRecords),
     thisYear && !live
       ? loadEffectiveSalaryProfile(db, null).then((active) =>
           loadYearGross({ db, load: scope.load }, active, scope.asOf),
@@ -63,7 +57,6 @@ async function loadPay(
     onRate: perPerson.some(
       ({ person, income }) => income?.recorded && !typed.has(person.id),
     ),
-    closes,
   };
 }
 // Kept 5 s, as the comparison's other builds are, and dropped by any write.
@@ -92,6 +85,7 @@ export async function paySection(
   ctx: Ctx,
   { earlier, later }: Years,
   { people, gross }: YearEnd["inputs"],
+  closes: readonly { year: number; record: unknown }[],
 ): Promise<CompareSection<"takeHome">> {
   const currentYear = ctx.scope.asOf.getFullYear();
   const shown = [earlier, later].filter((row) => row !== null);
@@ -104,7 +98,7 @@ export async function paySection(
   );
 
   const reads = shown.map((row) => {
-    const close = pay.closes.find(({ year }) => year === row.year);
+    const close = closes.find(({ year }) => year === row.year);
     const closed = !row.isCurrent && !row.notClosed;
     return {
       row,

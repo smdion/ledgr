@@ -47,7 +47,7 @@ export function CompareContent() {
       />
     );
 
-  const { recorded, pair, sections, today } = reading.data;
+  const { recorded, pair, sections, ahead, today } = reading.data;
   if (!pair || !sections)
     return (
       <>
@@ -109,6 +109,8 @@ export function CompareContent() {
       <SectionCard section={sections.taxes} pair={pair} />
       <SectionCard section={sections.savingsRate} pair={pair} />
       <SpendingCard query={spending} />
+      <SectionCard section={sections.outlook} pair={pair} />
+      {ahead && <SectionCard section={ahead} pair={pair} />}
       <Disclaimer className="hidden print:block" />
     </div>
   );

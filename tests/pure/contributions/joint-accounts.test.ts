@@ -176,6 +176,50 @@ function snapshots(
   return out;
 }
 
+describe("jointGroupSnapshot: the card's limit is each of its accounts' own", () => {
+  // The cap pass holds each joint IRA to one owner's 7,500, and a couple's to 15,000 in all.
+  const ira = (
+    id: number,
+    performanceAccountId: number | null,
+    householdLimit = 15_000,
+  ): ContributionAccountRow =>
+    row(id, 5_000, {
+      accountType: "ira",
+      performanceAccountId,
+      cap: {
+        group: "ira",
+        annual: 5_000,
+        cappedAnnual: 5_000,
+        overBy: 0,
+        limit: 7_500,
+        householdLimit,
+        maxEmployee: 7_500,
+        othersShare: 0,
+        reason: null,
+      },
+    });
+  const limitOf = (...rows: ContributionAccountRow[]) => {
+    const first = rows[0]!;
+    const group = contributionGroup(first, null);
+    const entry = newGroupEntry(group, first, null, true);
+    return jointGroupSnapshot(group.groupKey, { entry, rows }, () => null)
+      .limit;
+  };
+
+  it("one account's Traditional and Roth rows share 7,500", () => {
+    expect(limitOf(ira(1, 7), ira(2, 7))).toBe(7_500);
+  });
+
+  it("two accounts, tracked or not, on one card: 15,000", () => {
+    expect(limitOf(ira(1, 7), ira(2, 8))).toBe(15_000);
+    expect(limitOf(ira(1, null), ira(2, null))).toBe(15_000);
+  });
+
+  it("three accounts stay within the household's 15,000", () => {
+    expect(limitOf(ira(1, 7), ira(2, 8), ira(3, 9))).toBe(15_000);
+  });
+});
+
 describe("jointAccountRows: joint rows that share a group are one card", () => {
   const a = row(1, 3000, { targetAnnual: "6000", allocationPriority: 2 });
   const b = row(2, 2000, { targetAnnual: "9000", allocationPriority: 5 });

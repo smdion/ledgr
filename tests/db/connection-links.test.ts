@@ -21,6 +21,10 @@ function targets(over: Partial<TargetRows> = {}): TargetRows {
     loan: rows([[7, { name: "House" }]]),
     debt: rows([[3, { name: "Car loan" }]]),
     performance: rows([[5, { account_label: "401k" }]]),
+    person: rows([
+      [1, { name: "Alex" }],
+      [2, { name: "Sam" }],
+    ]),
     profile: new Map(),
     ...over,
   };
@@ -93,6 +97,26 @@ describe("matchedLinks", () => {
       restored,
     );
     expect(account_mappings).toEqual([ours.account_mappings[2]]);
+  });
+
+  it("a part of a shared account holds only while its owner is the same person; none of the backup's links to that account is taken beside it", () => {
+    const part = (remote: string, ownerPersonId: number) =>
+      mapping(remote, { performanceAccountId: 5, ownerPersonId });
+    const ours = { account_mappings: [part("alex", 1), part("sam", 2)] };
+    const theirs = { account_mappings: [part("alex-old", 1), part("pat", 2)] };
+    const restored = targets({
+      person: rows([
+        [1, { name: "Alex" }],
+        [2, { name: "Pat" }],
+      ]),
+    });
+    const { account_mappings } = matchedLinks(
+      ours,
+      theirs,
+      targets(),
+      restored,
+    );
+    expect(account_mappings).toEqual([part("alex", 1)]);
   });
 
   it("keeps SQLite's JSON text form", () => {

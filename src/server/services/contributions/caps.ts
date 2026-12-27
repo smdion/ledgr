@@ -1,4 +1,5 @@
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
+import { limitHolder } from "@/lib/pure/contributions/joint-caps";
 import { TRPCError } from "@trpc/server";
 import { listCountingContributionAccounts } from "@/server/data/contribution-accounts";
 import { getAllPeople, listJobs } from "@/server/data/people";
@@ -97,8 +98,7 @@ export type ContribRowPatch = Partial<
 
 /** What a contribution save changes, before and after. */
 type ContribSaveCheck = {
-  /** The Contribution Profile the fields belong to; null = an account edit,
-   *  judged under the active profile. */
+  /** The Contribution Profile the fields belong to; null: an account edit, under the active one. */
   profileId: number | null;
   /** The profile's account fields before and after (absent: unchanged). */
   before?: AccountFields;
@@ -164,7 +164,7 @@ async function irsLimitJudge(
     const before = passFor(check.before ?? profileFields);
     const after = passFor(check.after ?? profileFields, check.rowsAfter);
     const keyOf = (c: (typeof after)[number]) =>
-      `${c.personId ?? "joint"}:${getLimitGroup(c.accountType)}`;
+      `${limitHolder(c)}:${getLimitGroup(c.accountType)}`;
     const overBy = (rows: typeof after) => {
       const m = new Map<string, number>();
       for (const c of rows)

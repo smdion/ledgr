@@ -11,6 +11,7 @@ import {
 } from "@/lib/config/account-types";
 import type { AccountOwnership } from "@/lib/config/enum-values";
 import { type CapPassed, computeValue } from "./contribution-caps";
+import { specEmployer } from "./annual-additions";
 import { fractionFromPercent } from "./contribution-amount";
 import { toNumber } from "@/lib/utils/numbers";
 import { resolveOwnerName } from "@/lib/utils/resolve-owner";
@@ -98,6 +99,7 @@ export function buildProfileContribData(
     salary: number;
     bonusGross?: number;
     totalComp: number;
+    limitPay?: number;
     ownRowsOnly?: true;
   }[],
   ctx: ProfileContributionContext,
@@ -189,23 +191,21 @@ export function buildProfileContribData(
       }
       let salaryFraction = 1;
       const js = jobPayFor(c, jobSalaries);
+      const personTotal = sumBy(
+        followed.filter((x) => x.job.personId === js?.job.personId),
+        (x) => x.totalComp,
+      );
       let personPayShare: number | undefined;
       if (method === "percent_of_salary") {
         value = fractionFromPercent(cv);
-        // The pay this rate applies to — base salary, plus the bonus when
-        // its check carries this contribution (annualContributionWithBonus)
-        // — as a share of total pay, so it grows with salary in the engine.
+        // The pay this rate applies to (salary, plus the bonus when its check carries this
+        // contribution) as a share of total pay, so it grows with salary in the engine.
         const pay = js
           ? safeDivide(annualContributionWithBonus(c, js, 1), value, js.salary)
           : 0;
         baseAnnual = roundToCents(pay * value);
         salaryFraction = safeDivide(pay, totalCompensation, 1);
-        // The same pay as a share of this person's total pay — what the
-        // engine re-applies each year when it tracks salary per person.
-        const personTotal = sumBy(
-          followed.filter((x) => x.job.personId === js?.job.personId),
-          (x) => x.totalComp,
-        );
+        // As a share of this person's pay: re-applied yearly when salary is tracked per person.
         personPayShare = safeDivide(pay, personTotal, 1);
       } else if (method === "fixed_per_period") {
         value = cv;
@@ -217,8 +217,7 @@ export function buildProfileContribData(
             : cv * periodsPerYear,
         );
       } else {
-        // fixed_monthly / fixed_annual — the shared yearly amount (a bonus
-        // check carrying contributions takes one more pay period's share).
+        // fixed_monthly / fixed_annual: a bonus check carrying it takes one more period's share.
         value = cv;
         baseAnnual = roundToCents(
           annualContributionWithBonus(
@@ -249,6 +248,7 @@ export function buildProfileContribData(
         taxTreatment: (c.taxTreatment ??
           "pre_tax") as ContributionSpec["taxTreatment"],
         personId: c.personId,
+        ...specEmployer(c.jobId, js, personTotal),
         ownerName: contribOwner,
         contributionAccountId: c.id,
         account: specAccountOf(c.performanceAccountId),

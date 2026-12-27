@@ -4,7 +4,7 @@
 > reading the calculator code or running the app.
 
 This glossary defines the finance terms and acronyms that show up in
-the codebase + UI. For canonical definitions, follow the linked
+the codebase + UI. For canonical definitions, see the
 IRS / SSA / CMS publications.
 
 ## Ledgr terms

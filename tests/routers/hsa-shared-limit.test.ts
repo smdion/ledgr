@@ -100,11 +100,11 @@ describe("a joint HSA row's limit", () => {
 
   it.each([
     {
-      // One family limit, and $1,000 more in each spouse's own HSA from 55 (Pub 969).
+      // $8,750, and its one owner's $1,000 from 55: the other's goes in an HSA of their own.
       who: "spouses on Family, both 55 or over",
       coverage: "family" as const,
       born: ["1969-03-02", "1970-07-20"] as const,
-      limit: 10_750,
+      limit: 9_750,
     },
     {
       who: "spouses on Family, one 55 or over",
@@ -113,14 +113,14 @@ describe("a joint HSA row's limit", () => {
       limit: 9_750,
     },
     {
-      // Nothing is shared: each spouse has their own $4,400.
+      // Nothing is shared: its one owner has their own $4,400.
       who: "spouses on Self Only",
       coverage: "self_only" as const,
       born: ["1984-03-02", "1985-07-20"] as const,
-      limit: 8_800,
+      limit: 4_400,
     },
   ])(
-    "is the household's, as the cap holds it: $who",
+    "is one owner's, as the cap holds it: $who",
     async ({ coverage, born, limit }) => {
       await withCaller(createTestCaller, async (t) => {
         const result = await summaryOf(
@@ -141,14 +141,14 @@ describe("a joint HSA row's limit", () => {
 
   it("keeps the row's own coverage when no one shares a family limit", async () => {
     await withCaller(createTestCaller, async (t) => {
-      // Two single filers share nothing: each has their own $8,750 on Family.
+      // Two single filers share nothing: its one owner has their own $8,750 on Family.
       const result = await summaryOf(t, "Single", () => [
         { personId: null, coverage: "family", ownership: "joint" },
       ]);
       const joint = result.jointAccountTypes.find(
         (a) => a.categoryKey === "hsa",
       )!;
-      expect(joint.limit).toBe(17_500);
+      expect(joint.limit).toBe(8_750);
       expect(joint.limitCoverage).toBe("family");
     });
   });

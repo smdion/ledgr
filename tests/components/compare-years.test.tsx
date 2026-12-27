@@ -9,6 +9,8 @@ import {
 } from "@testing-library/react";
 import { CompareContent } from "@/app/(dashboard)/historical/compare/compare-content";
 import { YEAR_COMPARE_WORDS } from "@/lib/config/display-labels/year-compare";
+import { YEAR_COMPARE_AHEAD_TITLE } from "@/lib/config/display-labels/year-compare-ahead";
+import { limitRows as nextYearLimitRows } from "@/lib/pure/net-worth/year-compare-ahead";
 import { setPrivacyMode } from "@/lib/utils/privacy-mode";
 import { investmentRows } from "@/lib/pure/investments/year-compare-investments";
 import {
@@ -165,6 +167,24 @@ function serve(recorded: CompareYear[]) {
             notes: [],
             about: [],
           },
+          outlook: {
+            title: "Retirement Outlook",
+            rows: [
+              compareMoney("fiTarget", "FI target", {
+                earlier: null,
+                later: 900_000,
+              }),
+            ],
+            notes: [],
+            about: ["Milestones first reached in 2025: Your first $100k."],
+          },
+        },
+        ahead: pair && {
+          title: YEAR_COMPARE_AHEAD_TITLE,
+          columns: { earlier: "2026", later: "2027" },
+          rows: nextYearLimitRows({ ira_limit: 7_500 }, { ira_limit: 7_650 }),
+          notes: [],
+          about: [],
         },
         today: "2026-06-15",
       };
@@ -272,12 +292,23 @@ describe("Compare Years", () => {
     expect(link.parentElement?.textContent).toContain("It is elsewhere.");
   });
 
+  it("looks ahead from this year to the next, whichever years are compared", () => {
+    serve(YEARS);
+    render(<CompareContent />);
+    const card = screen.getAllByRole("table").at(-1);
+    expect(cells(card)).toEqual([
+      ["Figure", "2026", "2027", "Change", "Change %"],
+      ["IRA: Annual limit", "$7,500.00", "$7,650.00", "+$150.00", "+2.0%"],
+    ]);
+  });
+
   it("masks every amount in privacy mode", () => {
     serve(YEARS);
     setPrivacyMode(true);
     render(<CompareContent />);
     setPrivacyMode(false);
-    expect(document.body.textContent).not.toMatch(/\$[\d,]+\.\d/);
+    expect(document.body.textContent).toContain("Milestones first reached");
+    expect(document.body.textContent).not.toMatch(/\$\d/);
   });
 
   it("compares the year in progress, labelled so far", () => {
@@ -462,7 +493,7 @@ describe("Compare Years' spending", () => {
     render(<CompareContent />);
     expect(screen.getByText(/No budget app .* is connected/)).toBeTruthy();
     // Every other card's table stays.
-    expect(screen.getAllByRole("table")).toHaveLength(6);
+    expect(screen.getAllByRole("table")).toHaveLength(8);
   });
 
   it("masks its amounts in privacy mode", () => {

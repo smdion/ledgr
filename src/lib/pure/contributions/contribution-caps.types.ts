@@ -4,8 +4,8 @@ export type PlanEmployer = { key: number; pay: number | null };
 
 export type CapRow = {
   id: number;
-  /** null = a joint row with no single owner. */
-  personId: number | null;
+  personId: number | null; // null = a joint row with no single owner
+  account?: number | null; // the tracked account it pays into: a joint one has one owner's limit
   accountType: string;
   hsaCoverageType: string | null;
   /** Employee money over the tax year, regular and bonus checks together. */

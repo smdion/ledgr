@@ -391,8 +391,9 @@ describe("answer key: the year's overflow by parent", () => {
 // catch-up of 7,500, or 11,250 at 60-63 in its place (IRC § 414(v)(2)(E)),
 // with 0% limit growth. Ages 60-63 (2026-2029): 23,500 + 11,250 = 34,750,
 // so all of it fits. At 64 (2030) the limit is 23,500 + 7,500 = 31,000, and
-// 3,750 overflows to the brokerage. So 2030 is the first overflow year, at
-// 64, for 3,750.
+// 3,750 is over. It is wages, taxed at this household's flat 20% (it states
+// no income tax brackets): 750, so 3,000 overflows to the brokerage. So 2030
+// is the first overflow year, at 64, for 3,000.
 function catchUpRun() {
   const own401k = withAccountId(acct("A 401k", "401k", 0, 1));
   const spec: ContributionSpec = {
@@ -445,7 +446,7 @@ function catchUpRun() {
 }
 
 describe("answer key through the engine: the 60-63 catch-up and the first overflow year", () => {
-  it("limits/LIM04-ENG [LIM-04] 60-63 holds 34,750 in the 401(k); at 64 it holds 31,000 and 3,750 overflows", () => {
+  it("limits/LIM04-ENG [LIM-04] 60-63 holds 34,750 in the 401(k); at 64 it holds 31,000 and 3,750 less its tax overflows", () => {
     const { year } = catchUpRun();
     cents(
       { ...year(2026), ...year(2029), ...year(2030), ...year(2031) },
@@ -455,14 +456,14 @@ describe("answer key through the engine: the 60-63 catch-up and the first overfl
         contribution2029: 34_750,
         overflow2029: 0,
         contribution2030: 31_000,
-        overflow2030: 3_750,
+        overflow2030: 3_000,
         contribution2031: 31_000,
-        overflow2031: 3_750,
+        overflow2031: 3_000,
       },
     );
   });
 
-  it("eng/OF-8 [ENG-12] the first overflow year is 2030, at 64, for 3,750", () => {
+  it("eng/OF-8 [ENG-12] the first overflow year is 2030, at 64, for 3,750 less its tax", () => {
     const { result } = catchUpRun();
     cents(
       {
@@ -470,7 +471,7 @@ describe("answer key through the engine: the 60-63 catch-up and the first overfl
         age: result.firstOverflowAge ?? NaN,
         amount: result.firstOverflowAmount ?? NaN,
       },
-      { year: 2030, age: 64, amount: 3_750 },
+      { year: 2030, age: 64, amount: 3_000 },
     );
   });
 });

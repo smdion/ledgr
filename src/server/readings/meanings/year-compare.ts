@@ -1,5 +1,6 @@
 /** What each figure of the chat's year comparison means, in the Compare Years page's words. */
 import { YEAR_COMPARE_CONTRIBUTION_ROWS as CONTRIBUTIONS } from "@/lib/config/display-labels/year-compare-contributions";
+import { YEAR_COMPARE_OUTLOOK_ROWS as OUTLOOK } from "@/lib/config/display-labels/year-compare-outlook";
 import { YEAR_COMPARE_PAY_ROWS as PAY } from "@/lib/config/display-labels/year-compare-pay";
 import {
   SAVINGS_RATE_ROW,
@@ -166,6 +167,16 @@ export const YEAR_COMPARE_MEANINGS = {
     label: SAVINGS_RATE_ROW,
     means: `Money put into the investment accounts during the year, the employer's included, divided by the year's gross pay. The year in progress counts both so far. It is not the Contributions page's savings rate. Absent: the year has no contribution total or no known pay. ${OWN_YEAR}`,
     calculation: "HH-77",
+  },
+  fiTarget: {
+    label: OUTLOOK.fiTarget,
+    means: `The savings that make work optional at the FI rate, as recorded when the year was closed. This calendar year's is today's, even once closed. Absent: none was recorded, or a note says why there is none. ${OWN_YEAR}`,
+    calculation: "HH-74",
+  },
+  fiProgress: {
+    label: OUTLOOK.fiProgress,
+    means: `The year end's investments and cash as a share of that year's FI target. ${OWN_YEAR}`,
+    calculation: "HH-74",
   },
   changePoints: {
     label: "Change between the two years, in points",

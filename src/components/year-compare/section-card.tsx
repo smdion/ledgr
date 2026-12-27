@@ -68,10 +68,12 @@ export function SectionCard({
     <Card title={section.title} titleAs="h2" className="mb-6">
       <StoredDataNotes notes={section.notes} />
       <CompareTable
-        columns={{
-          earlier: compareYearLabel(pair.earlier),
-          later: compareYearLabel(pair.later),
-        }}
+        columns={
+          section.columns ?? {
+            earlier: compareYearLabel(pair.earlier),
+            later: compareYearLabel(pair.later),
+          }
+        }
         rows={section.rows}
         groups={section.groups}
       />

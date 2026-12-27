@@ -14,7 +14,10 @@ import {
 import { BUCKET_INDEX_PROXIES } from "@/lib/config/benchmarks";
 import { LOW_COST_EXPENSE_RATIO } from "@/lib/config/milestones";
 import { CHEAPER_FUND, TAX_LOSS_HARVEST } from "@/lib/config/recommendations";
-import type { EffectiveFacts } from "@/lib/pure/investments/fund-facts";
+import {
+  wholeFundShare,
+  type EffectiveFacts,
+} from "@/lib/pure/investments/fund-facts";
 
 export type FundAccountInput = {
   simplefinAccountId: number;
@@ -75,12 +78,13 @@ export type CheaperFundFinding = {
   sale: { taxable: false } | { taxable: true; gain: number | null };
 };
 
-/** The bucket a fund is (nearly) all in, or null for a mixed fund. */
+/** The bucket known to hold (nearly) all of a fund, or null for a mixed or
+ *  mostly unknown one. */
 function singleClass(facts: EffectiveFacts): CompositionBucket | null {
   const c = facts.composition;
-  if (!c || c.coverage <= 0) return null;
+  if (!c) return null;
   for (const b of COMPOSITION_BUCKET_VALUES)
-    if (c.buckets[b] >= CHEAPER_FUND.singleClassMinShare) return b;
+    if (wholeFundShare(c, b) >= CHEAPER_FUND.singleClassMinShare) return b;
   return null;
 }
 

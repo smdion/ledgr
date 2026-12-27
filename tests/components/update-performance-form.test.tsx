@@ -299,7 +299,7 @@ describe("UpdatePerformanceForm", () => {
       />,
     );
     expect(queryCalls("netWorth.portfolioSnapshots.getLatest")).toContainEqual({
-      year: 2026,
+      onOrBefore: "2026-12-31",
     });
     expect(screen.getByLabelText(/From 2026's last snapshot/)).toBeChecked();
     expect(endingSaved()).toBe("115000.00");

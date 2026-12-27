@@ -227,7 +227,6 @@ async function computeYearEndHistory(
     }
   }
 
-  // Performance by year and each account_performance row's own parentCategory.
   const { perfByParentCategoryByYear, perfSummaryByYear } =
     yearEndPerformanceSummary(
       accountPerfRows,
@@ -415,7 +414,7 @@ async function computeYearEndHistory(
   }
 
   yearEndWealthMetrics(history, settings, people, mortgageLoans, fiBasis);
-  applyRecordedFiTargets(history, nwRows, asOfDate.getFullYear());
+  const fiCovers = applyRecordedFiTargets(history, nwRows, currentYear);
   return {
     rows: history,
     fi: fiFigures(fiBasis),
@@ -433,6 +432,7 @@ async function computeYearEndHistory(
       mortgageLoans,
       extraPayments,
       fiBasis,
+      fiCovers,
     },
   };
 }

@@ -17,6 +17,7 @@ import type {
   CapContext,
   CapRow,
 } from "../contributions/contribution-caps.types";
+import { limitHolder } from "../contributions/joint-caps";
 
 /** What the IRS-limit caps run on for one projected year. */
 export type YearCapInput = {
@@ -28,8 +29,8 @@ export type YearCapInput = {
    *  `employerShare`, in year 0 by its share of the year: partYearMatchShares). */
   employerMatch: Record<AccountCategory, number>;
   employerWeight?: (spec: ContributionSpec) => number | undefined;
-  /** Each person's projected pay for the year (bounds an IRA); null when
-   *  the engine doesn't track pay per person. */
+  /** Each earner's projected pay for the year (bounds an IRA and a job's plan); null when the
+   *  input names no one's. */
   wagesByPerson: ReadonlyMap<number, number> | null;
 };
 
@@ -38,6 +39,25 @@ export type CappedSpecs = {
   capped: CappedContribution[];
   groupLimits: Map<string, number>;
 };
+
+/** The tracked account a spec pays into, if any. */
+const trackedAccountOf = ({ account }: ContributionSpec) =>
+  account.kind === "performance" ? account.performanceAccountId : null;
+
+/** Whose room each spec counts against (limitHolder), in spec order. */
+export const specHolders = (specs: readonly ContributionSpec[]) =>
+  specs.map((spec, id) =>
+    limitHolder({
+      id,
+      personId: spec.personId ?? null,
+      performanceAccountId: trackedAccountOf(spec),
+    }),
+  );
+
+/** Whether income tax skips a spec's money: pre-tax and HSA payroll money, which W-2 wages leave out. */
+export const skipsIncomeTax = ({ category, taxTreatment }: ContributionSpec) =>
+  getAccountTypeConfig(category).isPayrollDeductible &&
+  (isPreTaxTreatment(taxTreatment) || isHsaTreatment(taxTreatment));
 
 /** A spec's cap-pass row with `money` of employee money and its share of the year's employer money. */
 const capRowOf = (
@@ -48,16 +68,14 @@ const capRowOf = (
 ): CapRow => ({
   id,
   personId: spec.personId ?? null,
+  account: trackedAccountOf(spec),
   accountType: spec.category,
   hsaCoverageType: spec.hsaCoverageType ?? null,
   employeeAnnual: roundToCents(money),
   employerAnnual:
     (year.employerWeight?.(spec) ?? spec.employerShare ?? 0) *
     year.employerMatch[spec.category],
-  // Pre-tax and HSA payroll money is left out of W-2 wages.
-  reducesCompensation:
-    getAccountTypeConfig(spec.category).isPayrollDeductible &&
-    (isPreTaxTreatment(spec.taxTreatment) || isHsaTreatment(spec.taxTreatment)),
+  reducesCompensation: skipsIncomeTax(spec),
 });
 
 const capContext = (year: YearCapInput): CapContext => ({
@@ -68,13 +86,30 @@ const capContext = (year: YearCapInput): CapContext => ({
   })),
 });
 
-/** Cap one year's specs at their yearly money as configured (`money`, in spec order). */
+/** A spec's employer plan with its job's pay in the year: its share of the person's; null (only the
+ *  415(c) dollar limit holds) when either isn't known. */
+function planOf(
+  { employer, personId }: ContributionSpec,
+  { wagesByPerson }: YearCapInput,
+): Pick<CapRow, "employer"> {
+  if (!employer) return {};
+  const { jobId, payShare } = employer;
+  const wages = personId == null ? undefined : wagesByPerson?.get(personId);
+  const known = wages !== undefined && payShare !== undefined;
+  return { employer: { key: jobId, pay: known ? wages * payShare : null } };
+}
+
+/** Cap one year's specs at their yearly money as configured (`money`, in spec order), each job's
+ *  plan at its annual-additions limit too (415(c)). */
 export function capSpecMoney(
   specs: readonly ContributionSpec[],
   money: readonly number[],
   year: YearCapInput,
 ): CappedSpecs {
-  const rows = specs.map((spec, i) => capRowOf(spec, i, money[i]!, year));
+  const rows = specs.map((spec, i) => ({
+    ...capRowOf(spec, i, money[i]!, year),
+    ...planOf(spec, year),
+  }));
   const { byRow, groupLimits } = capContributionsByLimitGroup(
     rows,
     capContext(year),
@@ -85,7 +120,7 @@ export function capSpecMoney(
 /**
  * The part of each spec's `wanted` money (in spec order) the year's IRS limits leave after the
  * money already in (`held`, with the year's employer money): one cap pass. Held money is never cut
- * for the money wanted on top of it.
+ * for the money wanted on top of it. No 415(c) step: `held` has passed one, `wanted` hasn't.
  */
 export function capAfterHeld(
   specs: readonly ContributionSpec[],
@@ -93,10 +128,18 @@ export function capAfterHeld(
   wanted: readonly number[],
   year: YearCapInput,
 ): number[] {
-  const rows = specs.flatMap((spec, i) => [
-    { ...capRowOf(spec, 2 * i, held[i]!, year), alreadyIn: true as const },
-    { ...capRowOf(spec, 2 * i + 1, wanted[i]!, year), employerAnnual: 0 },
-  ]);
+  const rows = specs.flatMap((spec, i) => {
+    // A spec's two rows are one account, tracked or not (no tracked id is below 0).
+    const account = trackedAccountOf(spec) ?? -1 - i;
+    const row = (id: number, money: number) => ({
+      ...capRowOf(spec, id, money, year),
+      account,
+    });
+    return [
+      { ...row(2 * i, held[i]!), alreadyIn: true as const },
+      { ...row(2 * i + 1, wanted[i]!), employerAnnual: 0 },
+    ];
+  });
   const { byRow } = capContributionsByLimitGroup(rows, capContext(year));
   return specs.map((_, i) => byRow.get(2 * i + 1)!.cappedAnnual);
 }

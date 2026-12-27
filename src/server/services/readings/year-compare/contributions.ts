@@ -148,7 +148,7 @@ export async function contributionsSection(
   people: People,
 ): Promise<CompareSection<"ownMoney" | "employerMoney">> {
   const limits = await limitBuilds.share(ctx.db, ctx.scope.today, () =>
-    listContributionLimits(ctx.db),
+    ctx.scope.load(listContributionLimits),
   );
   const both = readYears(years, performance, limits);
   const thisYear = ctx.scope.asOf.getFullYear();

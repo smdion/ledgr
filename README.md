@@ -31,6 +31,7 @@ A self-hosted personal finance dashboard for tracking income, budgets, investmen
 - **Taxes** — This year's household tax, Roth IRA eligibility (MAGI), and a tax-optimization view of retirement withdrawals.
 - **Tools** — Relocation analysis: compare projected cost of living and net outcome across locations.
 - **Upkeep** — Track utility services and meter readings over time.
+- **Chat** (optional) — Ask questions about your own figures. It is off until an admin saves an Anthropic API key.
 
 ### Platform
 
@@ -40,7 +41,7 @@ A self-hosted personal finance dashboard for tracking income, budgets, investmen
 - **RBAC** — Role-based access control via Authentik OIDC with granular viewer permissions, plus a standalone local-admin table for deployments without an identity provider. Only an admin sets up an integration (YNAB, Actual Budget, SimpleFIN, Tiingo, SEC) and its account links and mappings; a viewer with the `sync` permission can run a sync from the header, push a portfolio snapshot again, and refresh SEC fund facts.
 - **Onboarding wizard & demo mode** — Guided first-run setup with demo profiles to explore before entering real data; a separate read-only `DEMO_ONLY` mode with a profile chooser and no login.
 - **Dark mode & accessibility** — Full dark/light theming with semantic design tokens and a CI-enforced theme audit. WCAG AA-aligned contrast, `prefers-reduced-motion` support, keyboard skip-to-content, focus trapping in dialogs, screen-reader error announcements, and ARIA coverage on inline icons and table semantics.
-- **Versioning & backup** — Automatic database snapshots on startup, plus a backup before each migration. Cross-version backup import transforms data from any older schema era (v0.2 onward) to the current shape. An import or restore by a viewer with the `version` permission keeps today's integration credentials and Server URLs, and takes each integration's account links and last sync time from the backup; an admin's carries them whole. `pnpm backup:export` / `pnpm backup:import` for headless use, and `scripts/encrypted-backup.sh` wraps `pg_dump` in AES-256 encryption for off-site backups.
+- **Versioning & backup** — Scheduled database snapshots (daily by default), plus a backup before an upgrade's migrations. Cross-version backup import transforms data from any older schema era (v0.2 onward) to the current shape. An import or restore by a viewer with the `version` permission keeps today's integration credentials and Server URLs, and takes each integration's account links and last sync time from the backup; an admin's carries them whole. `pnpm backup:export` / `pnpm backup:import` for headless use, and `scripts/encrypted-backup.sh` encrypts a `pnpm backup:export` file with `age`.
 - **Raw Data Browser** — Admin-only live database table viewer with row counts, column metadata, pagination, and JSON export.
 - **Help & Guide** — A walkthrough of every feature by section, plus an in-app glossary for finance jargon.
 - **Health checks** — `/api/health` for container orchestration; `/api/health/detailed` (gated by `CRON_SECRET`) exposes pool stats, integration status and each scheduled job's last result.
@@ -279,7 +280,7 @@ The integration layer hardens every outbound call: typed error classification, e
 
 ## Security
 
-Sign-in runs on `next-auth` **5.0.0-beta.32**, a pre-release of Auth.js v5, pinned exactly so an update never arrives unreviewed. A beta gets fixes on its own schedule, and a security fix reaches Ledgr only when the pin is raised in a release. The plan is to move sign-in to [Better Auth](https://www.better-auth.com/), a stable release line, in a release of its own after v0.11.0; until then the pin stays and its advisories are watched (`pnpm audit` runs in CI). Credential encryption, request-target checks and permissions are under **Features → Platform**.
+Sign-in runs on `next-auth` **5.0.0-beta.32**, a pre-release of Auth.js v5, pinned exactly so an update never arrives unreviewed. A beta gets fixes on its own schedule, and a security fix reaches Ledgr only when the pin is raised in a release. The plan is to move sign-in to [Better Auth](https://www.better-auth.com/), a stable release line, in a release of its own; until then the pin stays and its advisories are watched (`pnpm audit` runs in CI). Credential encryption, request-target checks and permissions are under **Features → Platform**.
 
 ## Testing
 
