@@ -19,14 +19,10 @@ import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
 import { resolveSyncTarget } from "@/lib/pure/budget/sync-target";
 import { profilesWithResolvedActive } from "@/lib/pure/budget/listed-profiles";
-import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
-import { listPerformanceAccounts } from "@/server/data/account-names";
 import { listBudgetProfiles } from "@/server/data/budget-rows";
 import { listAppSettings } from "@/server/data/settings";
-import {
-  getLastSnapshotRow,
-  getSnapshotRows,
-} from "@/server/data/snapshot-rows";
+import { getLastSnapshotRow } from "@/server/data/snapshot-rows";
+import { loadPortfolioParts } from "@/server/services/sync/portfolio-parts";
 import { loanMarketValue } from "@/lib/pure/net-worth/home-value";
 import {
   matchBudgetItems,
@@ -206,55 +202,13 @@ export async function computeSyncPreview(
       type: a.type,
     }));
 
-  // Get portfolio account labels (aggregated by performanceAccountId) from latest snapshot
-  let portfolioLocalAccounts: Array<{
-    label: string;
-    /** The name without the tracked account's label; a saved mapping can hold it. */
-    formerLabel?: string;
-    balance: number;
-    performanceAccountId: number;
-    ownerPersonId: number | null;
-  }> = [];
-  if (latestSnapshot) {
-    const [snapAccounts, allPeople, perfAccounts] = await Promise.all([
-      getSnapshotRows(ctx.db, latestSnapshot.id),
-      ctx.db.select().from(schema.people),
-      listPerformanceAccounts(ctx.db),
-    ]);
-    const peopleMap = new Map(allPeople.map((p) => [p.id, p.name]));
-    const perfMap = new Map(perfAccounts.map((p) => [p.id, p]));
-
-    // Aggregate by (performanceAccountId, ownerPersonId): two people can share an account, and
-    // the label alone isn't a safe identity (portfolio-section.tsx keys on the pair).
-    const perfOwnerMap = new Map<
-      string,
-      (typeof portfolioLocalAccounts)[number]
-    >();
-    for (const a of snapAccounts) {
-      if (!a.performanceAccountId) continue;
-      const perf = perfMap.get(a.performanceAccountId);
-      const name = (p: typeof perf) =>
-        portfolioAccountLabel(a, p, a.ownerPersonId, peopleMap);
-      const key = `${a.performanceAccountId}:${a.ownerPersonId ?? ""}`;
-      const existing = perfOwnerMap.get(key);
-      if (existing) {
-        existing.balance += Number(a.amount);
-      } else {
-        const label = name(perf);
-        const formerLabel = name(perf && { ...perf, label: null });
-        perfOwnerMap.set(key, {
-          performanceAccountId: a.performanceAccountId,
-          ownerPersonId: a.ownerPersonId,
-          label,
-          ...(formerLabel !== label && { formerLabel }),
-          balance: Number(a.amount),
-        });
-      }
-    }
-    portfolioLocalAccounts = Array.from(perfOwnerMap.values()).sort(
-      (a, b) => b.balance - a.balance,
-    );
-  }
+  // The latest snapshot's accounts, each owner's part on its own, as a push sends them.
+  const parts = latestSnapshot
+    ? await loadPortfolioParts(ctx.db, latestSnapshot.id)
+    : [];
+  const portfolioLocalAccounts = parts
+    .map(({ localId: _pickerId, ...part }) => part)
+    .sort((a, b) => b.balance - a.balance);
 
   // As stored: the page sends this list back on every save (mappedAccounts reads it).
   const existingMappings = conn.accountMappings ?? [];

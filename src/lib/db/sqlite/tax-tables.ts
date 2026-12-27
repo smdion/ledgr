@@ -163,4 +163,7 @@ export type AccountMapping = {
   loanMapType?: "propertyValue" | "loanBalance"; // What the mortgage mapping controls
   debtId?: number; // Direct reference to debts.id (its pulled balance)
   performanceAccountId?: number; // Direct reference to performanceAccounts.id
+  // Whose part of the performance account it links (null: the part with no owner).
+  // Absent on an older mapping: mappedAccounts reads the part from localName.
+  ownerPersonId?: number | null;
 };

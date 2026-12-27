@@ -101,9 +101,8 @@ export const irmaaBracketEntrySchema = z.object({
   partD: z.number().optional(),
 });
 
-/** irmaa_brackets.brackets — ordered list of IRMAA bracket entries (the
- *  surcharge applies above each threshold): thresholds and surcharges are
- *  non-negative and never go down. */
+/** irmaa_brackets.brackets — IRMAA entries in order (a surcharge applies above its
+ *  threshold): thresholds and surcharges are non-negative and never go down. */
 export const irmaaBracketsSchema = z
   .array(irmaaBracketEntrySchema)
   .min(1)
@@ -146,6 +145,7 @@ export const accountMappingSchema = z.looseObject({
   loanMapType: z.enum(["propertyValue", "loanBalance"]).optional(),
   debtId: z.number().int().optional(),
   performanceAccountId: z.number().int().optional(),
+  ownerPersonId: z.number().int().nullish(),
 });
 
 /** api_connections.account_mappings (nullable) */

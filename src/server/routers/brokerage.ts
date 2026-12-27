@@ -27,11 +27,10 @@ import { SK_BROKERAGE_CONTRIBUTION_INCREASE } from "@/lib/constants/settings-key
 import { writeAppSetting } from "@/server/data/settings";
 import { listPerformanceAccounts } from "@/server/data/account-names";
 import { listBrokerageGoals } from "@/server/data/brokerage-goals";
-import {
-  getLastSnapshotRow,
-  getSnapshotRows,
-} from "@/server/data/snapshot-rows";
+import { getLastSnapshotRow } from "@/server/data/snapshot-rows";
 import { writtenRow } from "@/server/data/written-row";
+import { loadPortfolioParts } from "@/server/services/sync/portfolio-parts";
+import { linkedByRemote } from "@/lib/utils/mapped-accounts";
 
 /** Positive decimal amount — brokerage goal targets must be > 0. */
 const zPositiveDecimal = zDecimal.refine((v) => Number(v) > 0);
@@ -167,8 +166,8 @@ export const brokerageRouter = createTRPCRouter({
           const latestSnapshot = await getLastSnapshotRow(ctx.db);
 
           if (latestSnapshot) {
-            const [snapshotAccounts, perfAccounts] = await Promise.all([
-              getSnapshotRows(ctx.db, latestSnapshot.id),
+            const [parts, perfAccounts] = await Promise.all([
+              loadPortfolioParts(ctx.db, latestSnapshot.id),
               listPerformanceAccounts(ctx.db),
             ]);
             const perfAccountMap = new Map(perfAccounts.map((p) => [p.id, p]));
@@ -177,18 +176,28 @@ export const brokerageRouter = createTRPCRouter({
 
             // Aggregate snapshot balances by performanceAccountId
             const balanceByPerfId = new Map<number, number>();
-            for (const account of snapshotAccounts) {
-              if (!account.performanceAccountId) continue;
+            for (const part of parts) {
               balanceByPerfId.set(
-                account.performanceAccountId,
-                (balanceByPerfId.get(account.performanceAccountId) ?? 0) +
-                  Number(account.amount),
+                part.performanceAccountId,
+                (balanceByPerfId.get(part.performanceAccountId) ?? 0) +
+                  part.balance,
               );
             }
 
-            // Build mapping lookup by performanceAccountId
+            // Each account's mapping, where its budget account is linked to all its parts:
+            // a balance that covers one part isn't the account's.
             const mappingByPerfId = new Map(
-              mappings.map((m) => [m.performanceAccountId!, m]),
+              [...linkedByRemote(mappings, parts).values()].flatMap((linked) =>
+                linked.mappings
+                  .filter((m) =>
+                    parts.every(
+                      (part) =>
+                        part.performanceAccountId !== m.performanceAccountId ||
+                        linked.accounts.includes(part),
+                    ),
+                  )
+                  .map((m) => [m.performanceAccountId!, m] as const),
+              ),
             );
 
             // Resolve each performance account's balance

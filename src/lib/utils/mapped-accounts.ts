@@ -7,12 +7,15 @@ export type LocalAccount = {
   /** Its name without the tracked account's label: a saved mapping can hold it. */
   formerLabel?: string;
   balance: number;
+  /** Whose part of a shared account it is; null for the part with no owner. */
+  ownerPersonId?: number | null;
 };
 
 type SavedMapping = {
   localId?: string;
   localName: string;
   performanceAccountId?: number;
+  ownerPersonId?: number | null;
   assetId?: number;
   debtId?: number;
   loanId?: number;
@@ -38,8 +41,8 @@ function accountsNamed<A extends LocalAccount>(name: string, accounts: A[]) {
 }
 
 /**
- * The accounts a mapping stands for, told by its id. Its name only picks one of several
- * owners' parts; a name that fits none keeps them all, so no part is offered twice.
+ * The accounts a mapping stands for, told by its ids. One saved without its part's owner
+ * has only its name to pick a part; a name that fits none keeps them all.
  */
 export function mappedAccounts<A extends LocalAccount>(
   m: SavedMapping,
@@ -48,6 +51,8 @@ export function mappedAccounts<A extends LocalAccount>(
   const id = mappingLocalId(m);
   if (id === undefined) return accountsNamed(m.localName, accounts);
   const own = accounts.filter((a) => a.localId === id);
+  if (m.ownerPersonId !== undefined)
+    return own.filter((a) => a.ownerPersonId === m.ownerPersonId);
   if (own.length > 1) {
     const named = accountsNamed(m.localName, own);
     return named.length > 0 ? named : own;
@@ -59,6 +64,28 @@ export function mappedAccounts<A extends LocalAccount>(
     m.localName,
     accounts.filter((a) => a.localId.startsWith("asset:")),
   );
+}
+
+/** Per budget account, its mappings and the Ledgr accounts they stand for: each account
+ *  once, since two mappings can stand for the same one. */
+export function linkedByRemote<
+  M extends SavedMapping & { remoteAccountId: string },
+  A extends LocalAccount,
+>(mappings: M[], accounts: A[]): Map<string, { mappings: M[]; accounts: A[] }> {
+  const byRemote = new Map<string, { mappings: M[]; accounts: A[] }>();
+  for (const m of mappings) {
+    const linked = byRemote.get(m.remoteAccountId);
+    byRemote.set(m.remoteAccountId, {
+      mappings: [...(linked?.mappings ?? []), m],
+      accounts: [
+        ...new Set([
+          ...(linked?.accounts ?? []),
+          ...mappedAccounts(m, accounts),
+        ]),
+      ],
+    });
+  }
+  return byRemote;
 }
 
 /** The name to show for a mapping: its account's name now, else the saved one. */

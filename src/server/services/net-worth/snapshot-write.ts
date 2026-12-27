@@ -8,7 +8,13 @@ import { eq, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import { roundToCents, safeDivide, toDecimalColumn } from "@/lib/utils/math";
+import { isPullMapping } from "@/lib/pure/sync/account-mapping";
+import { linkedByRemote } from "@/lib/utils/mapped-accounts";
 import { getPreviousRows, getSnapshotRows } from "@/server/data/snapshot-rows";
+import {
+  isInPart,
+  loadPortfolioParts,
+} from "@/server/services/sync/portfolio-parts";
 import {
   refreshSnapshotYearDerivatives,
   pushSnapshotIfConfigured,
@@ -168,30 +174,26 @@ export async function createPortfolioSnapshot(
     const activeForPull = pastYear ? "none" : await getActiveForPull(ctx.db);
     if (activeForPull !== "none") {
       const connForPull = await getConnForPull(ctx.db, activeForPull);
-      const pullMappings = (connForPull?.accountMappings ?? []).filter(
-        (m: { syncDirection: string; performanceAccountId?: number }) =>
-          m.performanceAccountId != null &&
-          (m.syncDirection === "pull" || m.syncDirection === "both"),
+      const mappings = (connForPull?.accountMappings ?? []).filter(
+        (m) => m.performanceAccountId != null,
       );
-      if (pullMappings.length > 0) {
+      if (mappings.some(isPullMapping)) {
         const pullBalanceMap = await getMapForPull(ctx.db, activeForPull);
         if (pullBalanceMap) {
           // Pulled amounts and the year's derivatives are refreshed together in one
           // transaction, so Performance and Net Worth agree about this save.
           const pulled = await ctx.db.transaction(async (tx) => {
             const pullSnapshotAccounts = await getSnapshotRows(tx, snapshot.id);
+            const parts = await loadPortfolioParts(tx, snapshot.id);
             let pulled = 0;
-            for (const mapping of pullMappings) {
-              const m = mapping as {
-                remoteAccountId: string;
-                performanceAccountId?: number;
-              };
-              const apiBalance = pullBalanceMap.get(m.remoteAccountId);
+            // The parts linked to a budget account share its balance, as a push sums them.
+            for (const [remote, linked] of linkedByRemote(mappings, parts)) {
+              if (!linked.mappings.some(isPullMapping)) continue;
+              const apiBalance = pullBalanceMap.get(remote);
               // The cache may hold no number where a figure was missing.
-              if (typeof apiBalance !== "number" || !m.performanceAccountId)
-                continue;
-              const matchingRows = pullSnapshotAccounts.filter(
-                (a) => a.performanceAccountId === m.performanceAccountId,
+              if (typeof apiBalance !== "number") continue;
+              const matchingRows = pullSnapshotAccounts.filter((a) =>
+                linked.accounts.some((part) => isInPart(a, part)),
               );
               if (matchingRows.length === 0) continue;
               const currentTotal = matchingRows.reduce(
@@ -226,14 +228,10 @@ export async function createPortfolioSnapshot(
               pulled++;
             }
             if (pulled > 0) {
-              const finalRows = await getSnapshotRows(tx, snapshot.id);
               await refreshSnapshotYearDerivatives(
                 tx,
                 input.snapshotDate,
-                finalRows.map((r) => ({
-                  performanceAccountId: r.performanceAccountId ?? null,
-                  amount: r.amount,
-                })),
+                await getSnapshotRows(tx, snapshot.id),
               );
             }
             return pulled;

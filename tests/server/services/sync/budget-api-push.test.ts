@@ -10,20 +10,22 @@ import type { BudgetTransaction } from "@/lib/budget-api/types";
 import { BudgetApiError, userMessageFor } from "@/lib/budget-api/errors";
 import type { Db } from "@/lib/db";
 
-/** Fake db exposing only the select().from().where().orderBy() chain the
- *  helper uses to load portfolioAccounts for a snapshot. */
+/** Fake db for the reads a push makes: a snapshot's rows (`where`), then no
+ *  people (`orderBy`) and no performance accounts (awaited as it is). */
 function makeFakeDb(
   accounts: { performanceAccountId: number | null; amount: string }[],
 ): Db {
   return {
     select: () => ({
-      from: () => ({
-        where: () => ({ orderBy: () => Promise.resolve(accounts) }),
-      }),
+      from: () =>
+        Object.assign(Promise.resolve([]), {
+          where: () => ({ orderBy: () => Promise.resolve(accounts) }),
+          orderBy: () => Promise.resolve([]),
+        }),
     }),
-    // Db is a full Drizzle instance; this test only exercises the
-    // select/from/where/orderBy chain used by pushSnapshotToBudgetApi, so a
-    // minimal stub cast is unavoidable.
+    // Db is a full Drizzle instance; this test only exercises the select
+    // chains used by pushSnapshotToBudgetApi, so a minimal stub cast is
+    // unavoidable.
     // eslint-disable-next-line no-restricted-syntax
   } as unknown as Db;
 }
