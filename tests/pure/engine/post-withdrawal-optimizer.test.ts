@@ -446,8 +446,17 @@ describe("checkIrmaa", () => {
       }),
     );
     expect(result.irmaaCost).toBeCloseTo(2884.8, 2); // tier 2 (>274000)
-    // Without conversion: 271000 → tier 1 (1148.40) < 2884.80 → should warn
-    expect(result.warnings.length).toBeGreaterThan(0);
+    // Without the conversion: 271000 → tier 1, 1148.40. So it added
+    // 2884.80 − 1148.40 = 1736.40 a person, over tier 2's 274000.
+    expect(result.warnings).toEqual([
+      {
+        kind: "irmaa-conversion-over-cliff",
+        magiYear: 2026,
+        conversion: 5000,
+        cliff: 274000,
+        surcharge: 1736.4,
+      },
+    ]);
   });
 
   it("no warning when conversion doesn't change IRMAA tier", () => {

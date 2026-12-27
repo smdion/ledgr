@@ -6,6 +6,7 @@ import {
 } from "../../config/irmaa-tables";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { ProjectionReason } from "../../config/projection-notes";
+import { roundToCents } from "../../utils/math";
 
 export interface IrmaaInput {
   filingStatus: ReturnFilingStatus | null | undefined;
@@ -48,9 +49,8 @@ export function checkIrmaa(input: IrmaaInput): IrmaaResult {
 
   const irmaaCost = getIrmaaCost(projectedMagi, filingStatus, irmaaBrackets);
 
-  // If a Roth conversion pushed MAGI over a cliff, check whether less would
-  // help. The conversion is the one in the year the MAGI was read from: two
-  // years back, or this year's when the MAGI is this year's.
+  // What the conversion added, when it pushed MAGI over a cliff. It's the one in the year the
+  // MAGI was read from: two years back, or this year's when the MAGI is this year's.
   if (rothConversionAmount > 0 && irmaaCost > 0) {
     const magiWithoutConversion = projectedMagi - rothConversionAmount;
     const irmaaCostWithout = getIrmaaCost(
@@ -73,7 +73,7 @@ export function checkIrmaa(input: IrmaaInput): IrmaaResult {
           magiYear: magiTaxYear,
           conversion: rothConversionAmount,
           cliff: nextCliff,
-          surcharge: irmaaCost,
+          surcharge: roundToCents(irmaaCost - irmaaCostWithout),
         });
     }
   }
