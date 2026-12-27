@@ -1,4 +1,7 @@
 /** What each figure of the chat's year comparison means, in the Compare Years page's words. */
+import { YEAR_COMPARE_CONTRIBUTION_ROWS as CONTRIBUTIONS } from "@/lib/config/display-labels/year-compare-contributions";
+import { YEAR_COMPARE_OUTLOOK_ROWS as OUTLOOK } from "@/lib/config/display-labels/year-compare-outlook";
+import { YEAR_COMPARE_PAY_ROWS as PAY } from "@/lib/config/display-labels/year-compare-pay";
 import {
   SAVINGS_RATE_ROW,
   taxTypeBalanceLabel,
@@ -100,6 +103,21 @@ export const YEAR_COMPARE_MEANINGS = {
     means: `The year's rate of return for all accounts, as the Performance page shows it: the growth over the year's average invested money. ${OWN_YEAR}`,
     calculation: "HH-07",
   },
+  ownMoney: {
+    label: CONTRIBUTIONS.ownMoney,
+    means: `Money the household put into all investment accounts during the year, without the employer's. With "${CONTRIBUTIONS.employerMoney}" it makes "${INVESTMENTS.moneyIn}". ${OWN_YEAR}`,
+    calculation: "LIM-30",
+  },
+  employerMoney: {
+    label: CONTRIBUTIONS.employerMoney,
+    means: `Money employers put into the investment accounts during the year, an employee stock plan's discount included. Zero can mean that only the total was recorded. Absent when neither year has any. ${OWN_YEAR}`,
+    calculation: "LIM-30",
+  },
+  takeHome: {
+    label: PAY.takeHome,
+    means: `The household's take-home for the whole year, regular checks and bonus, after federal taxes and paycheck deductions and before state and local income tax. It is Ledgr's estimate, not pay received: a closed year keeps the one made when it was closed. Absent: none was recorded, or the year is in progress, whose estimate the Dashboard shows. ${OWN_YEAR}`,
+    calculation: "HH-79",
+  },
   grossIncome: {
     label: TAXES.grossIncome,
     means: `The year's gross income, as the Historical page has it. For a year that isn't closed it is Ledgr's estimate for the whole year. ${OWN_YEAR}`,
@@ -149,6 +167,16 @@ export const YEAR_COMPARE_MEANINGS = {
     label: SAVINGS_RATE_ROW,
     means: `Money put into the investment accounts during the year, the employer's included, divided by the year's gross pay. The year in progress counts both so far. It is not the Contributions page's savings rate. Absent: the year has no contribution total or no known pay. ${OWN_YEAR}`,
     calculation: "HH-77",
+  },
+  fiTarget: {
+    label: OUTLOOK.fiTarget,
+    means: `The savings that make work optional at the FI rate, as recorded when the year was closed. This calendar year's is today's, even once closed. Absent: none was recorded, or a note says why there is none. ${OWN_YEAR}`,
+    calculation: "HH-74",
+  },
+  fiProgress: {
+    label: OUTLOOK.fiProgress,
+    means: `The year end's investments and cash as a share of that year's FI target. ${OWN_YEAR}`,
+    calculation: "HH-74",
   },
   changePoints: {
     label: "Change between the two years, in points",

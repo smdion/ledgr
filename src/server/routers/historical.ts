@@ -13,6 +13,7 @@ import { withYearJustEnded } from "@/server/services/net-worth/year-just-ended";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import {
+  personPayByYear,
   resolvePersonYearIncome,
   yearGrossIncome,
 } from "@/lib/pure/household/year-income";
@@ -67,24 +68,6 @@ export const historicalRouter = createTRPCRouter({
       const personIdByName: Record<string, number> = {};
       for (const person of people) personIdByName[person.name] = person.id;
 
-      const setSalary = (
-        year: number,
-        name: string,
-        base: number,
-        bonus: number,
-      ) => {
-        if (!salaryDetailsByYear.has(year))
-          salaryDetailsByYear.set(year, new Map());
-        salaryDetailsByYear
-          .get(year)!
-          .set(name, { base, bonus, total: base + bonus });
-      };
-      for (const row of historicalSalaryRows) {
-        const person = people.find((p) => p.id === row.personId);
-        if (!person || row.year === currentYear) continue;
-        const [base, bonus] = [toNumber(row.salary), toNumber(row.bonus)];
-        setSalary(row.year, person.name, base, bonus);
-      }
       const { perPerson } = yearGrossIncome(
         currentYear,
         currentYear,
@@ -99,9 +82,20 @@ export const historicalRouter = createTRPCRouter({
         ctx.scope.asOf,
         [],
       );
-      for (const { person, income } of perPerson)
-        if (income)
-          setSalary(currentYear, person.name, income.salary, income.bonus);
+      for (const pay of personPayByYear(
+        historicalSalaryRows,
+        currentYear,
+        perPerson,
+      )) {
+        const person = people.find((p) => p.id === pay.personId);
+        if (!person) continue;
+        const { year, salary: base, bonus } = pay;
+        if (!salaryDetailsByYear.has(year))
+          salaryDetailsByYear.set(year, new Map());
+        salaryDetailsByYear
+          .get(year)!
+          .set(person.name, { base, bonus, total: base + bonus });
+      }
 
       // Merge all data into year-end rows
       const history = years.map(({ row, assets }) => ({

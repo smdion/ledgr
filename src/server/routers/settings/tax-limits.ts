@@ -19,7 +19,11 @@ import { withContinuityWarning } from "@/lib/pure/tax/withholding-continuity";
 import { reconcileReferenceData } from "@/lib/db/migrate/reference-data";
 import { isTaxLimitKey, taxLimitKey } from "@/lib/config/tax-limit-keys";
 import * as filing from "@/lib/config/filing-status.schema";
-import { taxDataStatus, type CarriedFigure } from "@/lib/pure/tax/data-status";
+import {
+  isUnconfirmedCopy,
+  taxDataStatus,
+  type CarriedFigure,
+} from "@/lib/pure/tax/data-status";
 import { pendingUpdate } from "./tax-data-sync";
 import { adminTaxTableProcedure } from "./_shared";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
@@ -122,21 +126,15 @@ export const taxLimitsProcedures = {
       for (const [i, [name]] of tables.entries()) {
         const rows = tableRows[i] as Record<string, unknown>[];
         yearsByTable[name] = [...new Set(rows.map((r) => Number(r.taxYear)))];
-        for (const r of rows)
-          if (r.origin === "carried" && r.confirmedAt == null) {
-            const label = carriedName(name, r);
-            carried.push({
-              table: name,
-              taxYear: Number(r.taxYear),
-              name: label,
-            });
-            carriedRows.push({
-              table: name,
-              id: Number(r.id),
-              taxYear: Number(r.taxYear),
-              name: label,
-            });
-          }
+        for (const r of rows.filter(isUnconfirmedCopy)) {
+          const figure = {
+            table: name,
+            taxYear: Number(r.taxYear),
+            name: carriedName(name, r),
+          };
+          carried.push(figure);
+          carriedRows.push({ ...figure, id: Number(r.id) });
+        }
       }
       const base = taxDataStatus({ yearsByTable, carried }, ctx.scope.asOf);
       const status = pending

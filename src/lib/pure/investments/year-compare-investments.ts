@@ -62,6 +62,19 @@ type AccountRow = {
   ownerPersonId: number | null;
 };
 
+/** A year's account rows in the order Compare Years lists them. */
+export function accountsInYear<
+  Row extends { year: number; displayOrder: number; institution: string },
+>(rows: readonly Row[], year: number | undefined): Row[] {
+  return rows
+    .filter((r) => r.year === year)
+    .sort(
+      (a, b) =>
+        a.displayOrder - b.displayOrder ||
+        a.institution.localeCompare(b.institution),
+    );
+}
+
 const single = <Row>(rows: readonly Row[]) => rows.length <= 1;
 
 /** Each account's rows in the two years, in `earlier` then `later` order. An account with a row

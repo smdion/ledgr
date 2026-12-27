@@ -854,6 +854,15 @@
         "gaps": "The room is the cap pass's over every job held this year: money already in at an ended job, a second job held now, the person's own rows, a spouse's on a family HSA and 415(c)'s pay bound all count. The target is sized on the row's money this year, so a job started mid-year gets its room over its own checks ($4,500 left on $60,000 still paid: 7%). The card's money figures are what the value puts in this year: the row's value times the pass's unit. A percent target rounds down to a whole percent and names the room it leaves ($78,000 with $24,500 of room: 31%, $320 under the limit). Money at an employer not entered isn't counted. A stored target isn't re-sized until the toggle is set again"
       },
       {
+        "id": "LIM-30",
+        "section": "Limits",
+        "computes": "Compare Years' contributions: money in split into the household's and the employer's, and a past year's room left, the limit at that year's age less the person's own money in accounts sharing the limit",
+        "authority": "Ledgr's own rule",
+        "status": "Ledgr's own rule",
+        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "gaps": "Money counts in the year it went in, so an IRA deposit for the year before counts in the later year. The IRA limit isn't lowered for income. After-tax or rolled-over money recorded as a contribution counts against the limit, and a line names a year over it. An HSA's room isn't shown: no year stores its coverage"
+      },
+      {
         "id": "RET-01",
         "section": "Retirement rules",
         "computes": "Age RMDs start, by birth year",
@@ -2471,7 +2480,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "A year's contributions count the employer's money twice, so \"Investments save harder than you\" can read as reached late. Compare Years leaves that milestone out"
       },
       {
         "id": "HH-43",
@@ -2791,7 +2800,7 @@
       {
         "id": "HH-79",
         "section": "Household math",
-        "computes": "What closing a year records of that day's plan and pay: the plan verdict, the target mix, the employer match terms and the year's take-home",
+        "computes": "What closing a year records of that day's plan and pay: the plan verdict, the target mix, the employer match terms and the year's take-home, which Compare Years' Pay card sets beside each person's salary and bonus",
         "authority": "Ledgr's own rule: each figure is its own reading's",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
@@ -3405,7 +3414,7 @@
         "- A year of the plan: that year's balance, the Simulation's range and example runs, and the return, inflation and raise rates. Also the year's pay, saving, withdrawals, Social Security, required withdrawals, giving to charity and spending not covered.",
         "- Plan settings: retirement years, salary raises, inflation, the spending raise, growth rates, the withdrawal strategy, filing status, the first year's Retirement budget and the years retirement money and each account type run out. Also the Simulation's glide path, asset classes by name and share, return, spread, inflation and spending cuts, and what the budget buys in the plan's last year.",
         "- Net worth: every year's net worth, its change and taxes paid, and the day of the latest snapshot. For the year asked about: total assets and liabilities, all accounts together, cash, home, mortgage, other assets and debts, and gross income.",
-        "- Two years compared: each of the two years' net worth, what moved it (saving, investment gains, debt, home value and the rest), the mortgage balance and scheduled interest, and the changes between the years. For all investment accounts together: start, money in, growth, money out, transfers, fees, end and return. For taxes: gross income, AGI, taxes paid, effective tax rate, and the balances by tax type. Each year's savings rate. A note the page shows can name a loan or a job it leaves out, or an account.",
+        "- Two years compared: each of the two years' net worth, what moved it (saving, investment gains, debt, home value and the rest), the mortgage balance and scheduled interest, and the changes between the years. For all investment accounts together: start, money in, growth, money out, transfers, fees, end and return, and what the household and its employers added. The name of anyone whose room under an IRS limit isn't known, or who added more than the limit. The estimated take-home pay, and the name of anyone whose pay it leaves out. For taxes: gross income, AGI, taxes paid, effective tax rate, and the balances by tax type. Each year's savings rate, FI target and FI progress. A note the page shows can name a loan or a job it leaves out, an account, a milestone reached (your own goals' names included), or the plan's verdict when a year was closed.",
         "- Two years' spending compared: each budget category's name, what it spent in each of the two years and the change, and the totals. Also the budget app's name, the months compared, the day of the last sync and, when a year is partly covered, the day the app's transactions start.",
         "- Pay and tax: each person's name, salary, pay schedule, next payday, job start dates and employer names. A check's pay, taxes, take-home and each deduction by name. The year's pay and bonus, and the household's filing status, wages, taxable income, taxes and tax rates.",
         "- Contributions: for each person and the joint accounts, each account's name and the money going in: through payroll, outside it, from a bonus and from the employer.",
@@ -3481,7 +3490,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 310 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 311 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3495,7 +3504,7 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 163 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 164 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
         "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 595 pass and 10 are known to fail today."
       ]
@@ -3503,7 +3512,7 @@
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 99 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 100 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

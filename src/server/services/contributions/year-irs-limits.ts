@@ -18,15 +18,15 @@ import {
 type ActivePlan = Awaited<ReturnType<typeof loadActiveRetirementSettings>>;
 
 /**
- * The IRS limits `year` reads by the projection's picker and growth (`yearIrsLimits`): the newest
- * stored year's at or before it (else the oldest), grown at the limit growth rate (unset: the
- * active plan's inflation). No stored limits at all throws, as the paycheck and projection do.
+ * The IRS limits each of `years` reads by the projection's picker and growth (`yearIrsLimits`),
+ * and the stored year and rate they come from: the newest stored year's at or before it (else the
+ * oldest), grown at the limit growth rate (unset: the active plan's inflation). None stored throws.
  */
-export async function loadYearIrsLimits(
+export async function readYearsIrsLimits(
   reads: Reads,
-  year: number,
+  years: readonly number[],
   activePlan?: ActivePlan,
-): Promise<Record<string, number>> {
+) {
   const [rows, settings] = await Promise.all([
     reads.load(listContributionLimits),
     reads.load(listAppSettings),
@@ -40,27 +40,41 @@ export async function loadYearIrsLimits(
           getPrimaryPerson(await reads.load(getAllPeople))?.id ?? null,
         )
       : activePlan;
-  const stored = resolveTaxParams(
-    {
-      vintage: [],
-      contributionLimits: rows,
-      withholdingBrackets: [],
-      ltcgBrackets: [],
-      irmaaBrackets: [],
-      fpl: [],
-    },
-    year,
+  const { rate } = readIrsLimitGrowthRate(
+    growthRate?.value,
+    plan ? toNumber(plan.annualInflation) : null,
   );
-  return yearIrsLimits(
-    {
-      limits: stored.limits,
-      limitsYear: stored.resolvedYear,
-      held: HELD_LIMIT_KEYS,
-    },
-    year,
-    readIrsLimitGrowthRate(
-      growthRate?.value,
-      plan ? toNumber(plan.annualInflation) : null,
-    ).rate,
-  ).limits;
+  return years.map((year) => {
+    const stored = resolveTaxParams(
+      {
+        vintage: [],
+        contributionLimits: rows,
+        withholdingBrackets: [],
+        ltcgBrackets: [],
+        irmaaBrackets: [],
+        fpl: [],
+      },
+      year,
+    );
+    const { limits } = yearIrsLimits(
+      {
+        limits: stored.limits,
+        limitsYear: stored.resolvedYear,
+        held: HELD_LIMIT_KEYS,
+      },
+      year,
+      rate,
+    );
+    return { year, limits, storedYear: stored.resolvedYear, growthRate: rate };
+  });
+}
+
+/** One year's limits alone (`readYearsIrsLimits`). */
+export async function loadYearIrsLimits(
+  reads: Reads,
+  year: number,
+  activePlan?: ActivePlan,
+): Promise<Record<string, number>> {
+  const [read] = await readYearsIrsLimits(reads, [year], activePlan);
+  return read!.limits;
 }

@@ -46,6 +46,9 @@ const SPECS = {
   accountFees: recorded(M.accountFees),
   end: recorded(M.end),
   yearReturn: recorded(M.yearReturn),
+  ownMoney: recorded(M.ownMoney),
+  employerMoney: recorded(M.employerMoney),
+  takeHome: recorded(M.takeHome),
   grossIncome: recorded(M.grossIncome),
   agi: recorded(M.agi),
   taxesPaid: recorded(M.taxesPaid),
@@ -56,6 +59,8 @@ const SPECS = {
   afterTax: recorded(M.afterTax),
   otherTaxType: recorded(M.otherTaxType),
   savingsRate: recorded(M.savingsRate),
+  fiTarget: recorded(M.fiTarget),
+  fiProgress: recorded(M.fiProgress),
   change: recorded(M.change),
   changePoints: recorded(M.changePoints),
   changePercent: recorded(M.changePercent),
@@ -69,7 +74,13 @@ type RowName = Exclude<
 type Reading = {
   pair: ComparePair | null;
   sections: Record<
-    "netWorth" | "investments" | "taxes" | "savingsRate",
+    | "netWorth"
+    | "investments"
+    | "contributions"
+    | "pay"
+    | "taxes"
+    | "savingsRate"
+    | "outlook",
     CompareSection<RowName>
   > | null;
 };
@@ -137,9 +148,18 @@ function yearCompareParts(r: Reading, f: F): EnvelopeParts {
     answers:
       figures.length === 0 ? [] : [{ basis: "recorded", leads: true, figures }],
     missing: missingOf(r),
-    notes: shown.flatMap((s) => [...s.notes, ...s.about]),
+    notes: shown.flatMap((s) => [
+      ...s.notes,
+      ...s.about,
+      ...(s.see ? [s.see.says] : []),
+    ]),
     leavesOut: [
       ledgr("Each account's own figures: Compare Years shows them by account."),
+      ledgr("Each person's salary and bonus: Compare Years shows them."),
+      ledgr("Each person's IRS limits and room: Compare Years shows them."),
+      ledgr(
+        "Next year's IRS limits against this year's: Compare Years shows them.",
+      ),
     ],
   };
 }
@@ -152,7 +172,7 @@ export const yearCompare = defineReading({
   tool: {
     name: "compare_years",
     answers:
-      "Call this to compare two years the user names, or for the Compare Years page: each year's net worth, what moved it that year (saving, gains, debt, home value, the rest), the mortgage balance and scheduled interest, all investment accounts' start, money in, growth, fees, end and return, gross income, AGI, taxes paid, effective tax rate and the Roth, Traditional, HSA and after-tax balances, each year's savings rate, and the change from the earlier to the later. With no years given it compares the latest closed year with the closed one before it. The year in progress is marked so far.",
+      "Call this to compare two years the user names, or for the Compare Years page: each year's net worth, what moved it that year (saving, gains, debt, home value, the rest), the mortgage balance and scheduled interest, all investment accounts' start, money in, growth, fees, end and return, what the household and its employers added, the take-home pay estimated when a year was closed, gross income, AGI, taxes paid, effective tax rate and the Roth, Traditional, HSA and after-tax balances, each year's savings rate, FI target and FI progress, the milestones reached between them, the plan's verdict when each year was closed, and the change from the earlier to the later. With no years given it compares the latest closed year with the closed one before it. The year in progress is marked so far.",
     notFor:
       "It doesn't give every year's net worth, or its parts: net_worth_history does. It doesn't give spending: compare_spending_years does.",
     input: z.strictObject({

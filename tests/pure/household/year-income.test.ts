@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { salaryEntry } from "../../helpers/salary-entry";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
 import {
+  personPayByYear,
   resolvePersonYearIncome,
   yearGrossIncome,
 } from "@/lib/pure/household/year-income";
@@ -15,6 +16,38 @@ const job = {
   endDate: null,
   isSpeculative: false,
 };
+
+describe("personPayByYear", () => {
+  it("takes past years from typed rows, and this year from its incomes", () => {
+    const typed = (year: number, salary: string) => ({
+      personId: 1,
+      year,
+      salary,
+      bonus: "500",
+    });
+    const pay = personPayByYear(
+      [typed(2025, "90000"), typed(2026, "95000")],
+      2026,
+      [
+        {
+          person: { id: 1 },
+          income: { salary: 95_000, bonus: 500, recorded: true },
+        },
+        // A job with no pay recorded, and a person with no job.
+        { person: { id: 2 }, income: null },
+        {
+          person: { id: 3 },
+          income: { salary: 0, bonus: 0, recorded: false },
+        },
+      ],
+    );
+    expect(pay).toEqual([
+      { personId: 1, year: 2025, salary: 90_000, bonus: 500, recorded: true },
+      { personId: 1, year: 2026, salary: 95_000, bonus: 500, recorded: true },
+      { personId: 3, year: 2026, salary: 0, bonus: 0, recorded: false },
+    ]);
+  });
+});
 
 describe("resolvePersonYearIncome", () => {
   // 100,000 at 10% is a 10,000 formula bonus; the set 4,000 is this year's.
