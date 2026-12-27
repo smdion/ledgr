@@ -71,21 +71,19 @@ type PersonPaycheckInteraction =
 
 const NOOP = () => {};
 
-/** An account's name in the Bonus section: its own name, and — like the
- *  pay stub — which one it is when the stub has the same name before and
- *  after tax (splitLineLabel). */
+/** An account's name in the Bonus section: its own name, or its label and pay stub
+ *  line when the stub has that line before and after tax (splitLineLabel). */
 function bonusAccountName(
   raw: RawContrib,
   lines: Parameters<typeof splitLineLabel>[2],
 ): string {
-  const custom = raw.displayNameCustom;
-  if (custom) return custom;
+  if (raw.displayNameCustom) return raw.displayNameCustom;
   // The account's line on the pay stub is named this (buildContribAccounts).
   const lineName = raw.subType || raw.label || raw.accountType;
-  return (
-    splitLineLabel(lineName, isPreTax(raw.taxTreatment), lines) ??
-    accountDisplayName(raw)
-  );
+  const line = splitLineLabel(lineName, isPreTax(raw.taxTreatment), lines);
+  if (!line) return accountDisplayName(raw);
+  const label = raw.label || raw.trackedLabel;
+  return label && label !== lineName ? `${label} ${line}` : line;
 }
 
 export function PersonPaycheck({

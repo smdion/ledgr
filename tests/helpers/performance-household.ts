@@ -13,6 +13,7 @@ const masters = [
   ...m,
   institution: "Acme",
   accountLabel: `Acct ${m.id}`,
+  label: null,
   ownershipType: "individual" as const,
   subType: null,
   displayOrder: m.id,

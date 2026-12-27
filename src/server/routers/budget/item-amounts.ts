@@ -5,8 +5,11 @@ import { zId, zInt4, zMoneyNumber } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { applyContributionAccountEdit } from "@/server/services/contributions/account-edits";
-import { applyContributionAccountEditsBatch } from "@/server/services/contributions/account-edits";
+import type { SkippedAmountReason } from "@/lib/config/display-labels/budget-saves";
+import {
+  applyContributionAccountEdit,
+  applyContributionAccountEditsBatch,
+} from "@/server/services/contributions/account-edits";
 import type { DbOrTx } from "@/lib/db";
 import {
   payProfileSelectionSchema,
@@ -66,6 +69,12 @@ function editableColumns(
     throw new Error("A budget item's profile is missing under its lock");
   return Math.max(amounts.length, columnLabels.length);
 }
+
+type SkippedCell = {
+  id: number;
+  colIndex: number;
+  reason: SkippedAmountReason;
+};
 
 export const itemAmountProcedures = {
   /** Update a single amount cell for a budget item. */
@@ -147,7 +156,7 @@ export const itemAmountProcedures = {
       });
     }),
 
-  /** Batch update multiple amount cells. */
+  /** Batch update multiple amount cells. Returns the cells it skipped, each with why. */
   updateItemAmounts: budgetProcedure
     .input(
       z.object({
@@ -197,12 +206,10 @@ export const itemAmountProcedures = {
           .where(inArray(schema.budgetItems.id, ids));
         const itemById = new Map(items.map((it) => [it.id, it]));
 
-        // Sort the batch into "apply" and "skip": a deleted item or an out-of-range
-        // colIndex (stale client) is reported in `skipped`, not fatal. A non-finite
-        // amount throws, for direct server callers (the input schema rejects NaN).
-        type SkipReason = "deleted" | "column-out-of-range";
-        const skipped: { id: number; colIndex: number; reason: SkipReason }[] =
-          [];
+        // Sort the batch into "apply" and "skip": a deleted item, an out-of-range
+        // colIndex (stale client) or a linked amount that can't be saved is reported in
+        // `skipped`, not fatal. A non-finite amount throws, for direct server callers.
+        const skipped: SkippedCell[] = [];
         const toApply: {
           id: number;
           amounts: number[];
@@ -283,25 +290,33 @@ export const itemAmountProcedures = {
             .where(eq(schema.budgetItems.id, id));
         }
 
-        await applyContributionAccountEditsBatch(
+        const refused = await applyContributionAccountEditsBatch(
           tx,
           contributionEdits,
           (db, check) => assertContributionSave(db, check, ctx.scope.asOf),
           ctx.scope.asOf,
         );
+        const saved = toApply.filter(({ id, changes }) => {
+          const accountId = itemById.get(id)!.contributionAccountId;
+          const reason = accountId === null ? null : refused.get(accountId);
+          if (reason)
+            for (const { colIndex } of changes)
+              skipped.push({ id, colIndex, reason });
+          return !reason;
+        });
 
         // One paste resolves one Contribution Profile (input.selection) for every linked item.
         const linkedProfileId = contributionEdits[0]?.contributionProfileId;
-        return { skipped, toApply, linkedProfileId };
+        return { skipped, saved, linkedProfileId };
       });
-      const { skipped, toApply, linkedProfileId } = applied;
+      const { skipped, saved, linkedProfileId } = applied;
       if (linkedProfileId !== undefined)
         await netPayInputChanged(ctx, linkedProfileId);
-      const appliedCells = toApply.reduce((n, t) => n + t.changes.length, 0);
+      const savedCells = saved.reduce((n, t) => n + t.changes.length, 0);
       return {
         ok: true,
-        updated: appliedCells,
-        updatedItems: toApply.length,
+        updated: savedCells,
+        updatedItems: saved.length,
         skipped,
       };
     }),

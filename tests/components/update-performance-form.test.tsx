@@ -40,6 +40,7 @@ const accountRows: AccountRow[] = [
     id: 1,
     institution: "Fidelity",
     accountLabel: "401(k)",
+    label: null,
     ownerName: null,
     ownerPersonId: 1,
     partsOwner: null,
@@ -67,6 +68,7 @@ const accountRows: AccountRow[] = [
     id: 2,
     institution: "Vanguard",
     accountLabel: "Taxable Brokerage",
+    label: null,
     ownerName: null,
     ownerPersonId: 1,
     partsOwner: null,
@@ -498,7 +500,15 @@ describe("UpdatePerformanceForm", () => {
         accountRows={accountRows.map((r) => ({
           ...r,
           yearlyGainLoss: 1234.56,
-          checks: [{ kind: "unbalanced", amount: 10, accepted: false }],
+          checks: [
+            {
+              kind: "unbalanced",
+              amount: 10,
+              gain: 1234.56,
+              endingOn: null,
+              accepted: false,
+            },
+          ],
           acceptedChecks:
             r.id === 1
               ? {

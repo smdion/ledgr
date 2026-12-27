@@ -15,7 +15,12 @@ import type { StoredAccountType } from "@/lib/config/account-types.types";
 /** The stored facts of a snapshot row the breakdowns read. */
 type BreakdownRow = Pick<
   TaxBucketSnapshotAccount,
-  "taxType" | "subType" | "performanceAccountId" | "ownerPersonId"
+  | "taxType"
+  | "subType"
+  | "performanceAccountId"
+  | "ownerPersonId"
+  | "label"
+  | "trackedLabel"
 > & { accountType: StoredAccountType; institution: string; amount: string };
 
 /** The performance account facts the breakdowns read. */

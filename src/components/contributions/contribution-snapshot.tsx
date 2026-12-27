@@ -18,6 +18,7 @@ import {
   getPeriodSuffix,
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
+import { CapNote } from "./cap-note";
 import { showsMatch, shownPeople } from "./shown-people";
 import { FundingBar } from "../paycheck/funding-bar";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
@@ -341,12 +342,11 @@ export function ContributionSnapshot() {
                               show the capped amount), or a missing owner or
                               HSA coverage type. */}
                           {at.capMessages.map((m) => (
-                            <p
+                            <CapNote
                               key={m}
-                              className={`text-caption mt-0.5 ${at.overBy > 0 ? "text-red-600" : "text-amber-600"}`}
-                            >
-                              {m}
-                            </p>
+                              message={m}
+                              className={`mt-0.5 ${at.overBy > 0 ? "text-red-600" : "text-amber-600"}`}
+                            />
                           ))}
                           {/* Employer match IRS context */}
                           {at.employerMatch > 0 && (

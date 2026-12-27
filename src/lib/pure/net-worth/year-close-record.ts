@@ -25,6 +25,12 @@ import { toNumber } from "@/lib/utils/numbers";
 
 const NOT_SET_UP = { status: "notRecorded", reason: "notSetUp" } as const;
 
+/** Which closes keep a record: the year in progress and the one just ended. Today's plan and
+ *  pay say nothing about an older one. */
+export function yearGetsCloseRecord(year: number, thisYear: number): boolean {
+  return year === thisYear || year === thisYear - 1;
+}
+
 /** The plan verdict reading, with the preset its Simulation ran on. */
 export function recordedVerdict(
   reading: PlanVerdictReading,

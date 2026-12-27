@@ -17,7 +17,7 @@ import {
   seedContributionProfile,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { contributionRouter } from "@/server/routers/contribution";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
 import { settingsRouter } from "@/server/routers/settings";
@@ -1376,6 +1376,26 @@ describe("contributionProfiles coverage", () => {
         expect(profile.accountActiveFields).toEqual({});
       });
     });
+
+    it.each(["", "match_50"])(
+      'an account stored with the match type "%s" is read as no match',
+      async (stored) => {
+        await withCaller(createTestCaller, async ({ caller, db }) => {
+          const personId = await seedPerson(db, "Alex");
+          const id = seedContribAccount(db, { personId });
+          db.update(sqliteSchema.contributionAccounts)
+            .set({ employerMatchType: sql`${stored}` })
+            .where(eq(sqliteSchema.contributionAccounts.id, id))
+            .run();
+
+          const { accounts } =
+            await caller.contributionProfile.getComparisonData();
+          expect(
+            accounts.find((a) => a.id === id)!.live.employerMatchType,
+          ).toBe("none");
+        });
+      },
+    );
 
     it("disambiguates same-person/same-type sibling accounts by tax treatment", async () => {
       await withCaller(createTestCaller, async ({ caller, db }) => {

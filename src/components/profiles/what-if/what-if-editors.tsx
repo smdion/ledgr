@@ -17,28 +17,10 @@ import {
   type AccountCategory,
 } from "@/lib/config/account-types";
 import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
-
-/** A hand-added hypothetical deduction — `localId` is a client-only key
- *  (negative, never collides with a real DB id) for React list identity
- *  and removal; it is never sent to the server. */
-export type DeductionAddition = {
-  localId: number;
-  personId: number;
-  name: string;
-  amountPerPeriod: number;
-  isPretax: boolean;
-  ficaExempt: boolean;
-};
-
-/** A hand-added hypothetical contribution account — same localId contract
- *  as DeductionAddition. */
-export type ContributionAddition = {
-  localId: number;
-  personId: number;
-  accountType: AccountCategory;
-  contributionMethod: "percent_of_salary" | "fixed_annual";
-  contributionValue: string;
-};
+import type {
+  ContributionAddition,
+  DeductionAddition,
+} from "./what-if-additions";
 
 const AMBER_INPUT =
   "bg-surface-primary rounded border border-amber-400 px-1.5 py-0.5 text-xs font-medium text-amber-600";
@@ -114,13 +96,16 @@ function PersonTable({
   );
 }
 
-/** An added row's actions: "Make real" (when allowed) and remove. */
+/** An added row's actions: "Make real" (when allowed), "Save amount" once the row is stored,
+ *  and remove. */
 function AdditionActions({
+  stored,
   onMakeReal,
   makeRealTitle,
   pending,
   onRemove,
 }: {
+  stored: boolean;
   /** Absent = not offered (no access to save it, or no job to add it to). */
   onMakeReal?: () => void;
   makeRealTitle: string;
@@ -135,9 +120,9 @@ function AdditionActions({
             tone="link"
             disabled={pending}
             onClick={onMakeReal}
-            title={makeRealTitle}
+            title={stored ? "Added already, without its amount" : makeRealTitle}
           >
-            {pending ? "Saving…" : "Make real"}
+            {pending ? "Saving…" : stored ? "Save amount" : "Make real"}
           </TextAction>
         )}
         <IconButton
@@ -306,6 +291,7 @@ export function WhatIfDeductionsEditor({
                   <input
                     aria-label="New deduction name"
                     type="text"
+                    disabled={a.stored !== undefined}
                     value={a.name}
                     onChange={(e) =>
                       onUpdateAddition(a.localId, { name: e.target.value })
@@ -330,16 +316,13 @@ export function WhatIfDeductionsEditor({
                 <td className="px-3 py-1">
                   <select
                     aria-label="How your pay stub lists it"
+                    disabled={a.stored !== undefined}
                     value={deductionPresetFor(a).key}
                     onChange={(e) => {
-                      const p = DEDUCTION_PRESETS.find(
-                        (x) => x.key === e.target.value,
-                      );
-                      if (p)
-                        onUpdateAddition(a.localId, {
-                          isPretax: p.isPretax,
-                          ficaExempt: p.ficaExempt,
-                        });
+                      const { isPretax, ficaExempt } = DEDUCTION_PRESETS.find(
+                        (preset) => preset.key === e.target.value,
+                      )!;
+                      onUpdateAddition(a.localId, { isPretax, ficaExempt });
                     }}
                     className="bg-surface-primary rounded border px-1 py-0.5 text-xs"
                   >
@@ -351,6 +334,7 @@ export function WhatIfDeductionsEditor({
                   </select>
                 </td>
                 <AdditionActions
+                  stored={a.stored !== undefined}
                   onMakeReal={
                     onMakeReal && v.job
                       ? () => onMakeReal(a, v.job.id)
@@ -487,6 +471,7 @@ export function WhatIfContributionsEditor({
                     <div className="flex items-center gap-1">
                       <select
                         aria-label="New contribution account type"
+                        disabled={a.stored !== undefined}
                         value={a.accountType}
                         onChange={(e) =>
                           onUpdateAddition(a.localId, {
@@ -496,9 +481,7 @@ export function WhatIfContributionsEditor({
                         className="bg-surface-primary rounded border border-amber-400 px-1 py-0.5 text-xs font-medium text-amber-600"
                       >
                         {getAllCategories().map((t) => (
-                          <option key={t} value={t}>
-                            {t}
-                          </option>
+                          <option key={t}>{t}</option>
                         ))}
                       </select>
                       <select
@@ -535,6 +518,7 @@ export function WhatIfContributionsEditor({
                     )}
                   </td>
                   <AdditionActions
+                    stored={a.stored !== undefined}
                     onMakeReal={onMakeReal && (() => onMakeReal(a))}
                     makeRealTitle="Add this as a real contribution account"
                     pending={makeRealPendingId === a.localId}

@@ -20,13 +20,14 @@ export async function readContributionRows(db: DbOrTx) {
   const c = schema.contributionAccounts;
   const p = schema.performanceAccounts;
   const read = await db
-    .select({ row: c, accountOpen: p.isActive })
+    .select({ row: c, accountOpen: p.isActive, trackedLabel: p.label })
     .from(c)
     .leftJoin(p, eq(c.performanceAccountId, p.id))
     .orderBy(asc(c.id));
   const closed = read.filter((r) => r.accountOpen === false);
   return {
-    rows: read.map((r) => r.row),
+    // Each row carries its tracked account's label, which names it (accountDisplayName).
+    rows: read.map((r) => ({ ...r.row, trackedLabel: r.trackedLabel })),
     closedAccountIds: new Set(closed.map((r) => r.row.performanceAccountId!)),
   };
 }

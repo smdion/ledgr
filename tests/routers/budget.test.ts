@@ -1874,7 +1874,7 @@ describe("budget router", () => {
           amount: 100,
           selection: { contribution: contribProfileId },
         }),
-      ).rejects.toThrow(/percent_of_salary/);
+      ).rejects.toThrow(/set as a percent of pay/);
     });
 
     // -----------------------------------------------------------------------

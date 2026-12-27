@@ -17,7 +17,7 @@ import {
 } from "@/lib/config/account-types";
 import { openChecks } from "@/lib/pure/investments/performance-checks";
 import { CheckBadge } from "./check-badge";
-import { RowDifference } from "./row-difference";
+import { AccountDifference, GainsBehindLine } from "./row-difference";
 import { UncountedNote } from "./uncounted-note";
 import { ReturnFigure } from "./return-figure";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -61,10 +61,7 @@ export function YearRow({
         text={`${formatCurrency(
           combineCashBasisGainLoss(
             row.yearlyGainLoss,
-            discountAccountsForYear.reduce(
-              (s, a) => s + a.employerContributions,
-              0,
-            ),
+            sumBy(discountAccountsForYear, (a) => a.employerContributions),
           ),
         )} ${CASH_BASIS_HELP}`}
       />
@@ -137,6 +134,7 @@ export function YearRow({
             )}
             {!onlyBasis && <UncountedNote row={row} />}
           </span>
+          {!onlyBasis && <GainsBehindLine accounts={accounts} />}
         </td>
         {!onlyBasis && (
           <>
@@ -412,7 +410,7 @@ export function YearRow({
                       />
                     )}
                   </span>
-                  {!onlyBasis && <RowDifference checks={a.checks} />}
+                  {!onlyBasis && <AccountDifference account={a} />}
                 </td>
                 {!onlyBasis && (
                   <>

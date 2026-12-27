@@ -4,7 +4,10 @@ import React from "react";
 import { formatCurrency } from "@/lib/utils/format";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import { ReturnFigure } from "./return-figure";
+import { GainsBehindLine } from "./row-difference";
+import type { AccountRow } from "./types";
 import { rollupFlows } from "@/lib/pure/investments/return-capital";
+import type { ReturnTiming } from "@/lib/config/display-labels/performance-tips";
 
 type FilteredYearRow = {
   year: number;
@@ -17,6 +20,9 @@ type FilteredYearRow = {
   fees: number;
   rollovers: number;
   returnPct: number | null;
+  timing?: ReturnTiming | null;
+  /** The accounts it sums. */
+  accounts?: readonly Pick<AccountRow, "gainsBehind">[];
 };
 
 /**
@@ -48,7 +54,10 @@ export function FilteredAccountTable({ rows }: { rows: FilteredYearRow[] }) {
         <tbody>
           {[...rows].reverse().map((r) => (
             <tr key={r.year} className="border-subtle border-b">
-              <td className="text-primary py-1.5 pr-3 font-medium">{r.year}</td>
+              <td className="text-primary py-1.5 pr-3 font-medium">
+                {r.year}
+                {r.accounts && <GainsBehindLine accounts={r.accounts} />}
+              </td>
               <td className="text-secondary py-1.5 pr-3 text-right tabular-nums">
                 {formatCurrency(r.beginBal)}
               </td>
@@ -71,7 +80,11 @@ export function FilteredAccountTable({ rows }: { rows: FilteredYearRow[] }) {
                 }`}
               >
                 <ReturnFigure
-                  row={{ ...rollupFlows(r), annualReturnPct: r.returnPct }}
+                  row={{
+                    ...rollupFlows(r),
+                    annualReturnPct: r.returnPct,
+                    timing: r.timing,
+                  }}
                 />
               </td>
             </tr>

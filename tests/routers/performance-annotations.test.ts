@@ -71,7 +71,13 @@ describe("accepting a gap", () => {
     });
     let row = await checksOf(id);
     expect(row.checks).toEqual([
-      { kind: "unbalanced", amount: 50, accepted: true },
+      {
+        kind: "unbalanced",
+        amount: 50,
+        gain: 200,
+        endingOn: null,
+        accepted: true,
+      },
     ]);
     expect(row.acceptedChecks.unbalanced).toMatchObject({
       amount: 50,

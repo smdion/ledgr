@@ -1,10 +1,13 @@
 /** Help copy for entering Performance figures: what each field holds, tips by account type,
  *  and the reconciliation checks' wording. Kept here so the form, the table and the closing
  *  review say the same thing. */
-import type { PerfCheck } from "@/lib/pure/investments/performance-checks";
+import type {
+  GainsBehind,
+  PerfCheck,
+} from "@/lib/pure/investments/performance-checks";
 import type { PerfField } from "@/lib/pure/investments/performance-annotations";
 import { getDisplayConfig } from "@/lib/config/account-types";
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, formatDate } from "@/lib/utils/format";
 
 export const PERF_FIELD_HELP: Record<
   PerfField,
@@ -40,7 +43,7 @@ export const PERF_FIELD_HELP: Record<
   },
   yearlyGainLoss: {
     label: "Gain/loss",
-    help: "Worked out from the other figures. Enter the provider's figure only on purpose: the row then shows what it leaves unexplained.",
+    help: "Worked out from the balances and money in and out. Enter the provider's figure only on purpose: the row then shows both.",
   },
 };
 
@@ -98,8 +101,8 @@ export function describeCheck(c: PerfCheck): { title: string; help: string } {
   switch (c.kind) {
     case "unbalanced":
       return {
-        title: `The gain is ${money(c.amount)} ${c.amount > 0 ? "less" : "more"} than the other figures give`,
-        help: "The other figures give ending − beginning − added + paid out − moved in + fees. A difference is normal: balances and gains are often entered at different times, or the gain is the provider's own. Accept the difference to keep the gain as entered. Otherwise, Update Performance works it out again from the other figures.",
+        title: `Gain entered as ${formatCurrency(c.gain)}. Balances and money in and out give ${formatCurrency(c.gain + c.amount)}.`,
+        help: "Balances and money in and out give ending − beginning − added + paid out − moved in + fees. A difference is normal: balances and gains are often entered at different times, or the gain is the provider's own. Accept the difference to keep the gain as entered. Otherwise, Update Performance works it out again from the balances and money in and out.",
       };
     case "chain":
       return {
@@ -120,6 +123,13 @@ export function describeCheck(c: PerfCheck): { title: string; help: string } {
       };
   }
 }
+
+/** The line under a year whose gains and balances are from different days. */
+export const gainsBehindSays = ({ gainsOn, balancesOn }: GainsBehind) => ({
+  gains: `Gains as of ${formatDate(gainsOn, "monthDay")}`,
+  balances: `balances as of ${formatDate(balancesOn, "monthDay")}`,
+  tip: "Update Performance to bring the gains up to date.",
+});
 
 /** Labels for stored Performance figures (account and yearly rows), as an
  *  edit preview lists what moved. */

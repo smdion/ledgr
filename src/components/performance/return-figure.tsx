@@ -2,7 +2,11 @@
 
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatPercent } from "@/lib/utils/format";
-import { RETURN_CAPITAL_NOTES } from "@/lib/config/display-labels/performance-tips";
+import {
+  RETURN_CAPITAL_NOTES,
+  returnTimingSays,
+  type ReturnTiming,
+} from "@/lib/config/display-labels/performance-tips";
 import {
   returnCapitalState,
   type YearFlows,
@@ -10,13 +14,34 @@ import {
 
 const LEFT_OUT = " Linked returns leave this year out.";
 
-/** A row's return % (a dash for no figure), with a note when its capital
- *  isn't above zero; `linked` says whether linked returns read this row. */
+/** The small line under a return: timing matters, or isn't known. */
+function TimingLine({
+  timing,
+  shown,
+}: {
+  timing: ReturnTiming;
+  shown: number;
+}) {
+  const { label, figure, tip } = returnTimingSays(timing, shown);
+  return (
+    <span className="text-caption text-muted block font-normal whitespace-nowrap">
+      {label}
+      <HelpTip text={tip} />
+      {figure && <span className="block">{figure}</span>}
+    </span>
+  );
+}
+
+/** A row's return % (a dash for no figure), with a note when its capital isn't above zero,
+ *  and its timing line; `linked` says whether linked returns read this row. */
 export function ReturnFigure({
   row,
   linked = true,
 }: {
-  row: YearFlows & { annualReturnPct: number | null };
+  row: YearFlows & {
+    annualReturnPct: number | null;
+    timing?: ReturnTiming | null;
+  };
   linked?: boolean;
 }) {
   const state = returnCapitalState(row);
@@ -29,6 +54,9 @@ export function ReturnFigure({
         <HelpTip
           text={RETURN_CAPITAL_NOTES[state] + (linked ? LEFT_OUT : "")}
         />
+      )}
+      {row.timing && row.annualReturnPct !== null && (
+        <TimingLine timing={row.timing} shown={row.annualReturnPct} />
       )}
     </>
   );

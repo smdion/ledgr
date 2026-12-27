@@ -26,6 +26,7 @@ const row = (
   accountType,
   subType: null,
   label: null,
+  trackedLabel: null,
   parentCategory: "Retirement",
   taxTreatment: "pre_tax",
   contributionMethod: "fixed_annual",

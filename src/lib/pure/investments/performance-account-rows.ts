@@ -6,7 +6,7 @@ import type { AccountOwnership } from "@/lib/config/enum-values";
 import type { accountTypeToPerformanceCategory } from "@/lib/config/display-labels";
 import type { isRetirementParent } from "@/lib/config/account-types";
 import { toNumber } from "@/lib/utils/numbers";
-import { accountDisplayName } from "@/lib/utils/format";
+import { accountNameFields } from "@/lib/utils/account-name";
 import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
@@ -30,7 +30,7 @@ export function performanceAccountRows(
   })[],
   perfLookups: Map<
     number,
-    Parameters<typeof accountDisplayName>[0] & {
+    Parameters<typeof accountNameFields>[0] & {
       id: number;
       accountType: NonNullable<
         Parameters<typeof accountTypeToPerformanceCategory>[0]
@@ -116,7 +116,7 @@ export function performanceAccountRows(
       id: r.id,
       year: r.year,
       institution: r.institution,
-      accountLabel: accountDisplayName(master),
+      ...accountNameFields(master),
       ownerName: resolveOwnerName(r.ownerPersonId, peopleMap),
       ownerPersonId: r.ownerPersonId,
       partsOwner: master.partsOwner ?? null,

@@ -12,6 +12,7 @@ const row = (
   institution: "Fidelity",
   accountType: "401k",
   subType: null,
+  label: null,
   taxType: "preTax" as const,
   performanceAccountId: 1,
   ownerPersonId: 1,
