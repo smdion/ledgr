@@ -35,7 +35,11 @@ export function contributionCard(
       limitRows.map((c) => c.hsaCoverageType ?? null),
     ),
     overBy: roundToCents(sumBy(caps, (cap) => cap.overBy)),
-    capMessages: limitRows.map(capMessage).filter((m) => m !== null),
+    // Rows with the same thing to fix say it once.
+    capMessages: [...new Set(limitRows.map(capMessage))].filter(
+      (m) => m !== null,
+    ),
+    isLimitMissing: caps.some((cap) => cap.reason === "no-limit-data"),
     employeeContrib,
     employerMatch,
     // Never less than what is received.

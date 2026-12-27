@@ -161,6 +161,27 @@ describe("ContributionSnapshot", () => {
     expect(screen.getAllByText("$5,000.00").length).toBeGreaterThan(0);
   });
 
+  it("a limit the tax data lacks shows as missing, with its note and no bar", () => {
+    const msg = "The year's tax data lacks this IRS limit.";
+    summary(
+      makeData({
+        people: [
+          {
+            ...makeData().people[0]!,
+            accountTypes: [
+              makeAccountType({ limit: null, capMessages: [msg] }),
+            ],
+          },
+        ],
+      }),
+    );
+    renderWithApp(<ContributionSnapshot />, VIEWER);
+    expect(screen.getByText("Limit missing")).toBeInTheDocument();
+    expect(screen.getByText(msg)).toBeInTheDocument();
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.queryByText(/of \$/)).toBeNull();
+  });
+
   it("shows Over limit and what to fix from the cap pass", () => {
     const msg = "$11,500 over the IRS limit — set it to at most 20.41% of pay.";
     summary(

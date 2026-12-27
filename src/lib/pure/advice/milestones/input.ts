@@ -150,7 +150,7 @@ type LimitAccount = {
   categoryKey: string;
   accountType: string;
   parentCategory: string; // the account's own (Retirement / Portfolio)
-  limit: number;
+  limit: number | null; // null: the year's tax data lacks it
   householdLimit?: number; // a joint account's: its limit group's household limit
   employeeContrib: number;
   totalContrib: number;
@@ -158,8 +158,7 @@ type LimitAccount = {
   payrollDeductedContrib: number;
   bonusContrib: number;
   nonPayrollContrib: number;
-  /** HSA coverage behind the limit; null/absent when not set. */
-  hsaCoverageType?: string | null;
+  hsaCoverageType?: string | null; // behind the limit; null/absent when not set
 };
 
 /** Contributions vs IRS limits per limit group, a person's or the household's (`isHouseholds`). Only
@@ -200,7 +199,6 @@ export function milestoneLimits(
   type Checks = Pick<MilestoneLimit, "checksLeft" | "checkRoom">;
   const add = (owner: string, a: LimitAccount, checks: Checks = {}) => {
     const config = configOf(a.categoryKey);
-    // No limit found (IRS limits not entered yet): kept at 0, judged "not enough data".
     if (!config || !config.irsLimitGroup) return;
     const who = isHouseholds(a) ? "Household" : owner;
     const key = `${who}|${config.irsLimitGroup}`;
@@ -212,8 +210,10 @@ export function milestoneLimits(
     const existing = rows.get(key);
     if (existing) {
       existing.contributed += contributed;
-      // A joint account (added last) brings the household's limit, whatever a person's reads.
-      if (joint.includes(a) || limit > existing.limit) existing.limit = limit;
+      // One missing limit leaves the row's missing; else a joint account (added last) brings the household's.
+      if (limit === null || existing.limit === null) existing.limit = null;
+      else if (joint.includes(a) || limit > existing.limit)
+        existing.limit = limit;
       existing.retirement ||= retirement;
       existing.payroll = existing.payroll ?? route(a);
     } else {

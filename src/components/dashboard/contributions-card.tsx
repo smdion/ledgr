@@ -41,7 +41,7 @@ import type {
   SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import type { AccountCategory } from "@/lib/config/account-types";
-import { FundingBar } from "@/components/paycheck/funding-bar";
+import { LimitBar } from "../contributions/limit-bar";
 import { PaceStatusText } from "./pace-status";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
@@ -140,7 +140,8 @@ function ContributionsCardImpl() {
               </p>
               <div className="space-y-2.5">
                 {p.accountTypes.map((at) => {
-                  const hasLimit = at.limit > 0;
+                  // A missing limit (null) is still one: only 0 has none.
+                  const hasLimit = at.limit !== 0;
                   const own = at.views[viewMode].employeeContrib;
                   const { preTax, taxFree } = at.taxSides[viewMode];
                   const isKnownCategory = (
@@ -150,10 +151,6 @@ function ContributionsCardImpl() {
                     ? getAccountTypeConfig(at.categoryKey as AccountCategory)
                         .matchCountsTowardLimit
                     : false;
-                  const matchPercentOfLimit =
-                    hasLimit && at.views[viewMode].employerMatch > 0
-                      ? at.views[viewMode].employerMatch / at.limit
-                      : undefined;
 
                   return (
                     <div key={at.groupKey}>
@@ -183,42 +180,23 @@ function ContributionsCardImpl() {
 
                       {hasLimit && (
                         <div className="mt-1">
-                          <FundingBar
-                            pct={at.views[viewMode].fundingPct}
-                            matchPercent={matchPercentOfLimit}
+                          <LimitBar
+                            limit={at.limit}
+                            view={at.views[viewMode]}
+                            mult={mult}
                             matchCountsTowardLimit={matchCountsTowardLimit}
                             accountType={at.categoryKey}
                             limitMarker
-                          />
-                          <div className="text-caption mt-0.5 flex justify-between">
-                            <span
-                              className={
-                                at.views[viewMode].fundingPct >
-                                OVER_LIMIT_THRESHOLD
-                                  ? "font-medium text-red-600"
-                                  : at.views[viewMode].fundingPct >= 1
-                                    ? "font-medium text-green-600"
-                                    : "text-muted"
-                              }
-                            >
-                              {formatPercent(at.views[viewMode].fundingPct)} of{" "}
-                              {formatCurrency(at.limit)}
-                              {at.views[viewMode].fundingPct >
+                            className="text-caption"
+                            overBadge={
+                              at.views[viewMode].fundingPct >
                                 OVER_LIMIT_THRESHOLD && (
                                 <Badge color="red" className="ml-1">
                                   Over
                                 </Badge>
-                              )}
-                            </span>
-                            {at.views[viewMode].fundingMissing > 0 && (
-                              <span className="text-red-500">
-                                -
-                                {formatCurrency(
-                                  at.views[viewMode].fundingMissing * mult,
-                                )}
-                              </span>
-                            )}
-                          </div>
+                              )
+                            }
+                          />
                           {/* Employer match IRS context */}
                           {at.employerMatch > 0 && (
                             <p className="text-caption mt-0.5 text-blue-500">

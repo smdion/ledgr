@@ -214,7 +214,7 @@ export function othersOnLimit(
  *  of others that counts toward the limit, this tax year's and so far; only a type's room reads it. */
 export function groupViews(
   sums: ViewSums,
-  limit: number,
+  limit: number | null,
   salary: number,
   matchCountsTowardLimit: boolean,
   others = { thisYear: 0, soFar: 0 },

@@ -265,7 +265,7 @@ function whereToSaveFirst(input: MilestoneInput): string {
   if (shortfall)
     return ` — start with the employer match in ${shortfall.owner} ${shortfall.label}`;
   const room = (input.limits ?? [])
-    .map((r) => ({ r, room: r.limit - r.contributed }))
+    .map((r) => ({ r, room: r.limit === null ? 0 : r.limit - r.contributed }))
     .filter((x) => x.room >= 1)
     .sort((a, b) => b.room - a.room)[0];
   return room

@@ -72,19 +72,22 @@ function targetPreview(t: AutoMaxTarget): Preview {
 }
 
 /** The line under an auto-maxed contribution: its value, what it puts in this
- *  year, and the limit. */
+ *  year, and the limit when the year's tax data has it. */
 function autoMaxedLine(
   method: string,
   currentValue: number,
   currentThisYear: number | undefined,
-  annualLimit: number | undefined,
+  annualLimit: ContributionCardProps["annualLimit"],
 ): string {
-  const limit = formatCurrency(annualLimit!, 0);
+  const toward =
+    annualLimit == null
+      ? ""
+      : ` toward ${formatCurrency(annualLimit, 0)} limit`;
   // Without the cap pass's unit the money this year is unknown: the line names the value only.
   const thisYear =
     currentThisYear === undefined
       ? ""
-      : ` (${formatCurrency(currentThisYear, 0)} this year toward ${limit} limit)`;
+      : ` (${formatCurrency(currentThisYear, 0)} this year${toward})`;
   if (method === "percent_of_salary")
     return `Set to ${formatPercent(currentValue / 100)} of salary${thisYear}`;
   if (method === "fixed_per_period")
@@ -148,9 +151,11 @@ export function AutoMax({
               {automaxPreview.target}
             </span>
           </div>
-          <p className="text-faint mt-0.5">
-            IRS limit: {formatCurrency(annualLimit!)}/yr
-          </p>
+          {annualLimit != null && (
+            <p className="text-faint mt-0.5">
+              IRS limit: {formatCurrency(annualLimit)}/yr
+            </p>
+          )}
         </div>
       )}
       {!c.autoMaximize && automaxPreview && !automaxPreview.wouldChange && (

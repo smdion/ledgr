@@ -5,6 +5,7 @@ import { HSA_FAMILY_COVERAGE, type RothIraStep } from "../enum-values";
 import { NO_PAY_SCHEDULE } from "../contribution-resolution-labels";
 import { CONTRIBUTION_SETTINGS_PLACE } from "../contribution-settings-place";
 import { CONTRIBUTION_PROFILE_PLACE } from "../profile-tabs";
+import { settingsLocationLabel } from "../settings-sections";
 
 /** A contribution view's period: its option label and an amount's suffix. */
 export const CONTRIBUTION_PERIOD_TEXT = {
@@ -112,6 +113,17 @@ export const OWNERSHIP_REFUSED = {
   limitedType:
     "IRS contribution limits are per person — choose who owns this account.",
 } as const;
+
+/** The limit figure when the year's tax data lacks it (an account type with no limit says so). */
+export const LIMIT_MISSING_LABEL = "Limit missing";
+
+/** What a contribution needs before its IRS limit can be sized, by the cap pass's reason. */
+export const LIMIT_NOT_SIZED: Partial<Record<string, string>> = {
+  "no-owner": "IRS limits are per person — choose who owns this account.",
+  "no-coverage":
+    "Choose the HSA coverage (self-only or family) — sized at the self-only limit until then.",
+  "no-limit-data": `The year's tax data lacks this IRS limit, so the contribution isn't held to it. An admin can add the limit in ${settingsLocationLabel("taxdata", "limits")}.`,
+};
 
 /** Why a joint account with no job refuses a percent: it has no pay of its own. */
 export const JOINT_PERCENT_REFUSED = {
