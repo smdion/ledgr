@@ -205,7 +205,7 @@ describe("a working year's notes", () => {
         paycheckYearSpill([hsa(1, "Ann"), hsa(2)], [300.25, 200]).warnings,
       ),
     ).toEqual([
-      "HSA contributions over the IRS limit (Ann, joint) — $500.25 overflow → brokerage",
+      "HSA contributions over the IRS limit (Ann, joint) — $500.25 overflow → brokerage, less any income tax on pre-tax pay in it",
     ]);
   });
 
@@ -222,7 +222,7 @@ describe("a working year's notes", () => {
       makeAccumulationConfig({ accountCaps: caps({ "401k": 15_000 }) }),
     );
     expect(noteTexts(warnings)).toEqual([
-      "401K contributions exceed account limit $15,000 — $5,000 overflow → brokerage",
+      "401K contributions exceed account limit $15,000 — $5,000 overflow → brokerage, less any income tax on pre-tax pay in it",
     ]);
   });
 

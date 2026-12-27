@@ -54,6 +54,11 @@ export const specHolders = (specs: readonly ContributionSpec[]) =>
     }),
   );
 
+/** Whether income tax skips a spec's money: pre-tax and HSA payroll money, which W-2 wages leave out. */
+export const skipsIncomeTax = ({ category, taxTreatment }: ContributionSpec) =>
+  getAccountTypeConfig(category).isPayrollDeductible &&
+  (isPreTaxTreatment(taxTreatment) || isHsaTreatment(taxTreatment));
+
 /** A spec's cap-pass row with `money` of employee money and its share of the year's employer money. */
 const capRowOf = (
   spec: ContributionSpec,
@@ -70,10 +75,7 @@ const capRowOf = (
   employerAnnual:
     (year.employerWeight?.(spec) ?? spec.employerShare ?? 0) *
     year.employerMatch[spec.category],
-  // Pre-tax and HSA payroll money is left out of W-2 wages.
-  reducesCompensation:
-    getAccountTypeConfig(spec.category).isPayrollDeductible &&
-    (isPreTaxTreatment(spec.taxTreatment) || isHsaTreatment(spec.taxTreatment)),
+  reducesCompensation: skipsIncomeTax(spec),
 });
 
 const capContext = (year: YearCapInput): CapContext => ({

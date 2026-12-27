@@ -300,7 +300,7 @@ export type EngineAccumulationYear = YearRowBase & {
   totalTraditional: number;
   /** Scale factor applied by the contribution rate ceiling (1 = no cap, <1 = capped). null when no ceiling applied. */
   rateCeilingScale: number | null;
-  /** Amount that overflowed to brokerage (beyond tax-advantaged space). */
+  /** What overflowed to brokerage (beyond tax-advantaged space), after its income tax. */
   overflowToBrokerage: number;
   /** Additional brokerage contribution from annual ramp ($X × year index). */
   brokerageRampContribution: number;
