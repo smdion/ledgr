@@ -10,7 +10,6 @@ import { useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
 import { toast } from "@/lib/hooks/use-toast";
-import { accountDisplayName } from "@/lib/utils/format";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
@@ -18,17 +17,13 @@ import { PROJECTION_DEBOUNCE_MS } from "@/lib/constants";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePaycheckPersonViews } from "@/lib/hooks/use-paycheck-person-views";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
-import { type ContribAccountFormValues } from "@/components/contributions/contrib-account-form";
 import {
   useBudgetDerivedData,
   type SavingsGoalEntry,
 } from "../../../app/(dashboard)/budget/use-budget-derived-data";
-import {
-  type ContributionAddition,
-  type DeductionAddition,
-} from "./what-if-editors";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 import { useSandboxState } from "./use-what-if-sandbox";
+import { useWhatIfMakeReal } from "./use-what-if-make-real";
 import { WhatIfPickers } from "./what-if-pickers";
 import { TaxYearChips } from "@/components/paycheck/tax-year-chips";
 import { WhatIfSalaryStep } from "./what-if-salary-step";
@@ -274,126 +269,7 @@ export function WhatIfTab({
     onError: (err) => toast.error(err.message || "Failed to create Plan"),
   });
 
-  // ── "Make this real" — graduate a sandbox addition into a genuine row. Fields
-  // not given take the saves' defaults, edited later on Profiles and Paycheck.
-  const [deductionMakeRealPendingId, setDeductionMakeRealPendingId] = useState<
-    number | null
-  >(null);
-  const deductionMakeRealAdditionRef = useRef<DeductionAddition | null>(null);
-  const setDeductionActiveFields =
-    trpc.contributionProfile.setDeductionActiveFields.useMutation();
-  const createDeduction = trpc.paycheck.deductions.create.useMutation({
-    onSuccess: (created) => {
-      const addition = deductionMakeRealAdditionRef.current;
-      const finish = () => {
-        utils.paycheck.invalidate();
-        utils.contributionProfile.invalidate();
-        if (addition) sandbox.removeDeductionAddition(addition.localId);
-        setDeductionMakeRealPendingId(null);
-        toast.success(
-          `Added "${created?.deductionName ?? ""}" to the paycheck`,
-        );
-      };
-      // A deduction has no amount of its own: the previewed value goes into the
-      // effective Contribution Profile's deductions active field.
-      if (created && addition && contribId != null) {
-        setDeductionActiveFields.mutate(
-          {
-            profileId: contribId,
-            deductionId: created.id,
-            fields: { amountPerPeriod: addition.amountPerPeriod.toFixed(2) },
-          },
-          { onSuccess: finish, onError: finish },
-        );
-      } else {
-        finish();
-      }
-    },
-    onError: (err) => {
-      setDeductionMakeRealPendingId(null);
-      toast.error(err.message || "Failed to add deduction");
-    },
-  });
-  const handleMakeDeductionReal = (
-    addition: DeductionAddition,
-    jobId: number,
-  ) => {
-    deductionMakeRealAdditionRef.current = addition;
-    setDeductionMakeRealPendingId(addition.localId);
-    createDeduction.mutate({
-      jobId,
-      deductionName: addition.name,
-      isPretax: addition.isPretax,
-      ficaExempt: addition.ficaExempt,
-    });
-  };
-
-  const [contributionMakeRealPendingId, setContributionMakeRealPendingId] =
-    useState<number | null>(null);
-  // The addition being converted: its previewed value/method go into the new
-  // account's active field in the effective profile (contribId), since the
-  // account holds no value itself (see applyContribActiveFields).
-  const contributionMakeRealAdditionRef = useRef<ContributionAddition | null>(
-    null,
-  );
-  const [makeRealAddition, setMakeRealAddition] =
-    useState<ContributionAddition | null>(null);
-  const setContributionAccountActiveFields =
-    trpc.contributionProfile.setAccountActiveFields.useMutation();
-  const onMakeRealSettled = (created: { id: number } | undefined) => {
-    const addition = contributionMakeRealAdditionRef.current;
-    const finish = () => {
-      utils.contribution.invalidate();
-      utils.paycheck.invalidate();
-      utils.contributionProfile.invalidate();
-      if (addition) sandbox.removeContributionAddition(addition.localId);
-      setContributionMakeRealPendingId(null);
-      setMakeRealAddition(null);
-      toast.success(
-        `Added "${created ? accountDisplayName(created as Record<string, unknown>) : ""}" account to Contribution Profiles`,
-      );
-    };
-    if (created && addition && contribId != null) {
-      setContributionAccountActiveFields.mutate(
-        {
-          profileId: contribId,
-          accountId: created.id,
-          fields: {
-            contributionValue: addition.contributionValue,
-            contributionMethod: addition.contributionMethod,
-          },
-        },
-        { onSuccess: finish, onError: finish },
-      );
-    } else {
-      finish();
-    }
-  };
-  const onMakeRealError = (err: { message?: string }) => {
-    setContributionMakeRealPendingId(null);
-    toast.error(err.message || "Failed to add contribution account");
-  };
-  const createContributionAccount =
-    trpc.contribution.accounts.create.useMutation({
-      onSuccess: onMakeRealSettled,
-      onError: onMakeRealError,
-    });
-  const updateContributionAccount =
-    trpc.contribution.accounts.update.useMutation({
-      onSuccess: onMakeRealSettled,
-      onError: onMakeRealError,
-    });
-  const handleSaveMakeReal = (values: ContribAccountFormValues) => {
-    if (!makeRealAddition) return;
-    contributionMakeRealAdditionRef.current = makeRealAddition;
-    setContributionMakeRealPendingId(makeRealAddition.localId);
-    const { id, ...rest } = values;
-    if (id != null) {
-      updateContributionAccount.mutate({ id, ...rest });
-    } else {
-      createContributionAccount.mutate(rest);
-    }
-  };
+  const makeReal = useWhatIfMakeReal(sandbox, contribId);
 
   const budgetProfileName =
     budgetProfiles?.find((p) => p.id === budgetId)?.name ?? "";
@@ -470,18 +346,17 @@ export function WhatIfTab({
           the Contribution Profile now (paycheck_deductions carries no
           amount of its own, see DESIGN.md's Salary Profile layer section) ── */}
       <WhatIfContributionsStep
-        contributionMakeRealPendingId={contributionMakeRealPendingId}
         contributionProfileName={contributionProfileName}
         contribTotals={contributionTotals}
-        deductionMakeRealPendingId={deductionMakeRealPendingId}
-        handleMakeDeductionReal={
+        makeRealPendingId={makeReal.pendingId}
+        onMakeAccountReal={isAdmin(user) ? makeReal.startAccount : undefined}
+        onMakeDeductionReal={
           hasPermission(user, "contributionProfile")
-            ? handleMakeDeductionReal
+            ? makeReal.makeDeductionReal
             : undefined
         }
         paycheckLoading={isLoading}
         sandbox={sandbox}
-        setMakeRealAddition={isAdmin(user) ? setMakeRealAddition : undefined}
         views={views}
       />
 
@@ -538,13 +413,7 @@ export function WhatIfTab({
         setPlanName={setPlanName}
       />
 
-      <WhatIfMakeRealPanel
-        createContributionAccount={createContributionAccount}
-        handleSaveMakeReal={handleSaveMakeReal}
-        makeRealAddition={makeRealAddition}
-        setMakeRealAddition={setMakeRealAddition}
-        updateContributionAccount={updateContributionAccount}
-      />
+      <WhatIfMakeRealPanel makeReal={makeReal} />
     </div>
   );
 }

@@ -137,9 +137,6 @@
     }
   },
   "src/components/profiles/what-if/what-if-tab.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     },

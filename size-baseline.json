@@ -118,9 +118,9 @@
     "src/components/profiles/savings/savings-allocation-panel.tsx": 431,
     "src/components/profiles/what-if/use-what-if-sandbox.ts": 251,
     "src/components/profiles/what-if/what-if-budget-step.tsx": 161,
-    "src/components/profiles/what-if/what-if-contributions-step.tsx": 91,
-    "src/components/profiles/what-if/what-if-editors.tsx": 551,
-    "src/components/profiles/what-if/what-if-make-real-panel.tsx": 59,
+    "src/components/profiles/what-if/what-if-contributions-step.tsx": 90,
+    "src/components/profiles/what-if/what-if-editors.tsx": 535,
+    "src/components/profiles/what-if/what-if-make-real-panel.tsx": 38,
     "src/components/profiles/what-if/what-if-pickers.tsx": 75,
     "src/components/profiles/what-if/what-if-profile-picker.tsx": 36,
     "src/components/profiles/what-if/what-if-salary-editor.tsx": 109,
@@ -128,7 +128,7 @@
     "src/components/profiles/what-if/what-if-save-actions.tsx": 140,
     "src/components/profiles/what-if/what-if-savings-step.tsx": 46,
     "src/components/profiles/what-if/what-if-step.tsx": 58,
-    "src/components/profiles/what-if/what-if-tab.tsx": 550,
+    "src/components/profiles/what-if/what-if-tab.tsx": 419,
     "src/components/retirement-projection/coast-fire-card.tsx": 174,
     "src/components/retirement-projection/decumulation-config.tsx": 423,
     "src/components/retirement-projection/index.tsx": 131,
@@ -708,10 +708,10 @@
     },
     "src/components/profiles/what-if/what-if-editors.tsx": {
       "WhatIfContributionsEditor": 175,
-      "WhatIfDeductionsEditor": 153
+      "WhatIfDeductionsEditor": 152
     },
     "src/components/profiles/what-if/what-if-tab.tsx": {
-      "WhatIfTab": 510
+      "WhatIfTab": 384
     },
     "src/components/retirement-projection/decumulation-config.tsx": {
       "DecumulationConfig": 320
