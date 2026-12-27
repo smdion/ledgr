@@ -786,7 +786,7 @@ Portfolio Snapshots + Performance Data + Settings
 
 **Exceptions** (must be documented and justified):
 
-- `computeComparison` reads the snapshot nearest each date. Every other balance comes from the last year-end by that date, or from today (`balancesAsOf`)
+- `computeComparison` reads the snapshot nearest each date. Every other balance comes from the last year-end by that date, or from today (`balancesAsOf`). With a budget app, a past date's linked balances are worked back to the snapshot's day from the stored transactions (`linkedBalancesOn`). Cash and every debt must be known that day, else all of them stay at the year-end. So a debt paid from cash counts once
 - Retirement projection engine uses live data for forward projections
 - Contribution router uses live payroll data (not year-level)
 - Performance router is the source/editor — it writes to the tables that `buildYearEndHistory` reads

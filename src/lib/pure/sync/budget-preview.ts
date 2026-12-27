@@ -2,16 +2,14 @@ import type { ApiSyncDirection } from "@/lib/config/enum-values";
 import type { BudgetInput } from "@/lib/pure/budget/budget.types";
 import { budgetPushAmount } from "@/lib/pure/budget/item-amount";
 import type { PushAmountSource } from "@/lib/pure/budget/item-amount";
+import {
+  accountsCountedAs,
+  isCashAccount,
+} from "@/lib/pure/sync/account-mapping";
 
 export function previewCash(
   conn: {
-    accountMappings:
-      | {
-          localId?: string;
-          remoteAccountId: string;
-          syncDirection: ApiSyncDirection;
-        }[]
-      | null;
+    accountMappings: Parameters<typeof accountsCountedAs>[0] | null;
   },
   accounts: {
     id: string;
@@ -22,20 +20,10 @@ export function previewCash(
     balance: number;
   }[],
 ) {
-  const cashMappings = (conn.accountMappings ?? []).filter(
-    (m) =>
-      m.localId === "cash" &&
-      (m.syncDirection === "pull" || m.syncDirection === "both"),
+  const mapped = accountsCountedAs(conn.accountMappings ?? [], "cash");
+  const onBudgetCashAccounts = accounts.filter((a) =>
+    mapped.length > 0 ? mapped.includes(a.id) : !a.closed && isCashAccount(a),
   );
-  const cashTypes = new Set(["checking", "savings", "cash"]);
-  const onBudgetCashAccounts =
-    cashMappings.length > 0
-      ? accounts.filter((a) =>
-          cashMappings.some((m) => m.remoteAccountId === a.id),
-        )
-      : accounts.filter(
-          (a) => a.onBudget && !a.closed && cashTypes.has(a.type),
-        );
   const apiCash = onBudgetCashAccounts.reduce((sum, a) => sum + a.balance, 0);
   return { onBudgetCashAccounts, apiCash };
 }
