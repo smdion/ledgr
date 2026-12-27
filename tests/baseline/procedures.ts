@@ -298,6 +298,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "projection.readings.getPaycheck" },
   { path: "projection.readings.getEmergencyFund" },
   { path: "projection.readings.getNetWorthHistory" },
+  { path: "projection.readings.getYearCompare" },
   { path: "projection.readings.getBudget" },
   // The saved plan beside a what-if of each lever.
   {

@@ -1,5 +1,5 @@
 /** The year that just ended, until it is closed: the figures the Close window has for it. Historical
- *  alone shows them; every other page reads the years `buildYearEnd` gives. */
+ *  and Compare Years alone show them; every other page reads the years `buildYearEnd` gives. */
 import type { Db } from "@/lib/db";
 import { assembleNetWorthValues } from "@/lib/pure/investments/year-close";
 import {
