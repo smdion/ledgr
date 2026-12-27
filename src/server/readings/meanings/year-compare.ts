@@ -1,5 +1,6 @@
 /** What each figure of the chat's year comparison means, in the Compare Years page's words. */
 import {
+  SAVINGS_RATE_ROW,
   taxTypeBalanceLabel,
   YEAR_COMPARE_INVESTMENT_ROWS as INVESTMENTS,
   YEAR_COMPARE_ROWS as ROWS,
@@ -143,6 +144,11 @@ export const YEAR_COMPARE_MEANINGS = {
     label: TAXES.otherTaxType,
     means: `Money the year's record has under a tax type this version of Ledgr doesn't know. Absent when neither year has any. ${SPLIT}`,
     calculation: "HH-21",
+  },
+  savingsRate: {
+    label: SAVINGS_RATE_ROW,
+    means: `Money put into the investment accounts during the year, the employer's included, divided by the year's gross pay. The year in progress counts both so far. It is not the Contributions page's savings rate. Absent: the year has no contribution total or no known pay. ${OWN_YEAR}`,
+    calculation: "HH-77",
   },
   changePoints: {
     label: "Change between the two years, in points",

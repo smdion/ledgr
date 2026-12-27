@@ -13,6 +13,7 @@ import { setPrivacyMode } from "@/lib/utils/privacy-mode";
 import { investmentRows } from "@/lib/pure/investments/year-compare-investments";
 import {
   compareMoney,
+  compareRate,
   yearsToCompare,
   type CompareYear,
 } from "@/lib/pure/net-worth/year-compare";
@@ -100,6 +101,17 @@ function serve(recorded: CompareYear[]) {
             notes: [],
             about: [],
           },
+          savingsRate: {
+            title: "Savings Rate",
+            rows: [
+              compareRate("savingsRate", "Savings rate", {
+                earlier: 0.1,
+                later: 0.125,
+              }),
+            ],
+            notes: [],
+            about: [],
+          },
         },
         today: "2026-06-15",
       };
@@ -109,7 +121,7 @@ function serve(recorded: CompareYear[]) {
 
 const SPENDING = "projection.readings.getYearCompareSpending";
 
-/** The table at `place` on the page: Net Worth's, Investments', Taxes', then the spending's. */
+/** The table at `place`: Net Worth's, Investments', Taxes', Savings Rate's, then the spending's. */
 const tableAt = (place: number) => screen.getAllByRole("table")[place]!;
 const cells = (table = tableAt(0)) =>
   within(table)
@@ -155,6 +167,18 @@ describe("Compare Years", () => {
       ["Growth", "$0.00", "$100.00", "+$100.00", dash],
       ["End of year", "$0.00", "$2,100.00", "+$2,100.00", dash],
       ["Return", dash, "10.0%", dash, dash],
+    ]);
+  });
+
+  it("shows each year's savings rate, its change in points", () => {
+    serve(YEARS);
+    render(<CompareContent />);
+    expect(cells(tableAt(3))[1]).toEqual([
+      "Savings rate",
+      "10.0%",
+      "12.5%",
+      "+2.5 pts",
+      "\u2014",
     ]);
   });
 
@@ -233,7 +257,7 @@ describe("Compare Years", () => {
 });
 
 describe("Compare Years' spending", () => {
-  const spendingTable = () => tableAt(3);
+  const spendingTable = () => tableAt(4);
   const printButton = () =>
     screen.getByRole<HTMLButtonElement>("button", { name: "Print" });
   const serveSpending = () =>
@@ -347,8 +371,8 @@ describe("Compare Years' spending", () => {
     setQuery(SPENDING, noYearSpending(null));
     render(<CompareContent />);
     expect(screen.getByText(/No budget app .* is connected/)).toBeTruthy();
-    // Net Worth, Investments and Taxes stay.
-    expect(screen.getAllByRole("table")).toHaveLength(3);
+    // Every other card's table stays.
+    expect(screen.getAllByRole("table")).toHaveLength(4);
   });
 
   it("masks its amounts in privacy mode", () => {

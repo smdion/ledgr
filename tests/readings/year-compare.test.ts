@@ -15,6 +15,7 @@ import {
   noFlowsSays,
   notClosedSays,
   returnSays,
+  savingsRateSays,
   YEAR_COMPARE_ROWS,
 } from "@/lib/config/display-labels/year-compare-rows";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -308,6 +309,64 @@ describe("compare_years meets the reading contract", () => {
     );
     expect(later).toMatchObject({ grossIncome: live.grossIncome, agi: null });
     expect(sections!.taxes.about).toEqual([incomeEstimateSays(live.year)]);
+  });
+
+  it("divides each year's contributions by its gross pay, this year's by its pay so far", async () => {
+    const caller = await household(async (db) => {
+      await coupleWithRecords(db);
+      const [account] = db.select().from(schema.performanceAccounts).all();
+      db.insert(schema.accountPerformance)
+        .values(
+          [
+            { year: YEAR_BEFORE, totalContributions: "19000" },
+            { year: LAST_YEAR, totalContributions: "28500" },
+            { year: LAST_YEAR + 1, totalContributions: "9000" },
+          ].map((year) => ({
+            ...year,
+            performanceAccountId: account!.id,
+            institution: "Example Funds",
+            accountLabel: "Example",
+            parentCategory: "Retirement",
+            beginningBalance: "10000",
+            employerContributions: "2000",
+            yearlyGainLoss: "0",
+            endingBalance: "40000",
+          })),
+        )
+        .run();
+    });
+    // Each closed year's gross pay is $190,000, and the contributions hold the employer's.
+    const reading = await caller.projection.readings.getYearCompare();
+    const { rows, about } = reading.sections!.savingsRate;
+    expect(rows).toEqual([
+      expect.objectContaining({ unit: "rate", earlier: 0.1, later: 0.15 }),
+    ]);
+    expect(rows[0]!.change).toBeCloseTo(0.05, 12);
+    expect(about).toEqual(savingsRateSays(undefined));
+    const envelope = (await shapedBy(compare, reading)) as Envelope;
+    expect(valuesOf(envelope, "savingsRate")).toEqual([
+      [String(YEAR_BEFORE), 0.1],
+      [String(LAST_YEAR), 0.15],
+    ]);
+
+    const { history } = await caller.historical.computeSummary();
+    const { paySoFar, year } = history.find((h) => h.isCurrent)!;
+    const soFar = await caller.projection.readings.getYearCompare({
+      yearA: LAST_YEAR,
+      yearB: year,
+    });
+    expect(soFar.sections!.savingsRate).toMatchObject({
+      rows: [{ earlier: 0.15, later: 9000 / paySoFar! }],
+      about: savingsRateSays(year),
+    });
+  });
+
+  it("has no savings rate for a year with no contribution total, never 0%", async () => {
+    const caller = await household(coupleWithRecords);
+    const { sections } = await caller.projection.readings.getYearCompare();
+    expect(sections!.savingsRate.rows).toEqual([
+      expect.objectContaining({ earlier: null, later: null, change: null }),
+    ]);
   });
 
   it("says so when Performance has no records, with no figure made up", async () => {

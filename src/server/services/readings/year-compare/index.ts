@@ -13,6 +13,7 @@ import { withYearJustEnded } from "@/server/services/net-worth/year-just-ended";
 import { computePerformanceSummary } from "@/server/services/performance/summary";
 import { investmentsSection } from "./investments";
 import { netWorthSection, type HistoricalRow } from "./net-worth";
+import { savingsRateSection } from "./savings-rate";
 import { taxesSection } from "./taxes";
 
 type Ctx = { db: Db; scope: RequestScope };
@@ -51,6 +52,7 @@ export async function yearCompareReading(
         await computePerformanceSummary(ctx.db, ctx.scope),
       ),
       taxes: taxesSection(years, loaded.yearEnd.payNotes),
+      savingsRate: savingsRateSection(years),
     },
     /** The household's day the figures were read. */
     today: ctx.scope.today,

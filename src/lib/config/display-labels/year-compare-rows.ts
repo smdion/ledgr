@@ -71,6 +71,19 @@ export const YEAR_COMPARE_TAX_ROWS = {
 export const incomeEstimateSays = (year: number) =>
   `Gross income for ${year} is Ledgr's estimate for the whole year. Closing the year records it.`;
 
+export const SAVINGS_RATE_ROW = "Savings rate";
+
+/** What the savings rate divides, and why a year in progress can read high. */
+export const savingsRateSays = (yearSoFar: number | undefined) => [
+  "Savings rate is the money put into investment accounts, the employer's included, divided by gross pay. Net Worth calls it Portfolio Contribution Rate.",
+  ...(yearSoFar === undefined
+    ? []
+    : [
+        `${yearSoFar} so far is divided by the pay so far. A job that has ended, or money put in from outside pay, can make it read high.`,
+      ]),
+  "The Contributions page works out its savings rate from the accounts' settings, so it can differ.",
+];
+
 export const NO_INVESTMENT_YEARS =
   "Performance has no records for these two years.";
 
