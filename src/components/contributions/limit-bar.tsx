@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/contributions";
+import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/irs-limit-notes";
 import { OVER_LIMIT_THRESHOLD } from "@/lib/constants";
 import type { AccountViewMetrics } from "@/lib/pure/contributions/view-metrics";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";

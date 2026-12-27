@@ -8,7 +8,7 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { showsMatch } from "@/components/contributions/shown-people";
-import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/contributions";
+import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/irs-limit-notes";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 import type {
   AccountTypeSnapshot,

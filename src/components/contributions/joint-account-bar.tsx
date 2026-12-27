@@ -1,4 +1,4 @@
-import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/contributions";
+import { LIMIT_MISSING_LABEL } from "@/lib/config/display-labels/irs-limit-notes";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import {

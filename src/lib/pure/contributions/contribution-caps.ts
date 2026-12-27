@@ -6,7 +6,7 @@ import {
   getLimitGroup,
   type AccountCategory,
 } from "@/lib/config/account-types";
-import { LIMIT_NOT_SIZED } from "@/lib/config/display-labels";
+import { LIMIT_NOT_SIZED } from "@/lib/config/display-labels/irs-limit-notes";
 import { returnSpouses } from "@/lib/config/filing-status";
 import {
   irsLimitBaseKey,
