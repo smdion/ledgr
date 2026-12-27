@@ -8,6 +8,8 @@ import {
   PERF_YEAR_END_SNAPSHOT_DAYS,
 } from "@/lib/constants";
 import { computeGainLoss } from "@/lib/pure/investments/returns";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { parseLocalDateOnly } from "@/lib/utils/date";
 import { roundToCents } from "@/lib/utils/math";
 
 export const PERF_CHECK_KINDS = [
@@ -49,6 +51,45 @@ export const rowDifference = (
 
 /** The days a row's gain and its balances are from, where that explains its difference. */
 export type GainsBehind = { gainsOn: string; balancesOn: string };
+
+/** Whether `year` is in progress: not closed, and the page's `currentYear` (null until a year
+ *  is closed) or not over by `today`. */
+const yearInProgress = (
+  year: number,
+  closed: ReadonlySet<number>,
+  currentYear: number | null,
+  today: string,
+): boolean =>
+  !closed.has(year) && (year === currentYear || `${year}-12-31` >= today);
+
+/** The page's account rows, each row of a year in progress with the days that explain its
+ *  gain's difference (`gainsBehind`). */
+export function withGainsBehind<
+  A extends { year: number; checks: readonly PerfCheck[] },
+>(
+  page: {
+    accountRows: readonly A[];
+    annualRows: readonly { year: number; isFinalized: boolean }[];
+    currentYear: number | null;
+    performanceLastUpdated: string | null;
+  },
+  today: string,
+) {
+  const { currentYear, performanceLastUpdated } = page;
+  const updatedOn =
+    performanceLastUpdated === null
+      ? null
+      : calendarDateOf(parseLocalDateOnly(performanceLastUpdated));
+  const closed = new Set(
+    page.annualRows.filter((r) => r.isFinalized).map((r) => r.year),
+  );
+  return page.accountRows.map((r) => ({
+    ...r,
+    gainsBehind: yearInProgress(r.year, closed, currentYear, today)
+      ? gainsBehind(r.checks, updatedOn)
+      : null,
+  }));
+}
 
 /** A row of the year in progress whose ending is from a snapshot later than the last Performance
  *  update; null where the days don't explain its difference, or it has none. */

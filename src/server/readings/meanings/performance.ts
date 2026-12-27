@@ -56,11 +56,6 @@ export const PERFORMANCE_MEANINGS = {
     means: `The year's rate of return: Gain/Loss over the year's average invested money (the start balance plus half the year's net flows), Simple Dietz. ${OF_ROW}`,
     calculation: "HH-07",
   },
-  returnByDate: {
-    label: "Return by date",
-    means: `The year's return counting each amount from the day it arrived or left, under "Timing matters". Only where it differs from Return by a point or more and linked accounts' transactions give the dates. ${OF_ROW}`,
-    calculation: "HH-80",
-  },
   portfolioValue: {
     label: "Portfolio Value",
     means:

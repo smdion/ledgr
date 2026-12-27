@@ -7,6 +7,7 @@ import {
   ownerKey,
   performanceChecks,
   rowDifference,
+  withGainsBehind,
   type CheckRow,
   type YearEndSnapshot,
 } from "@/lib/pure/investments/performance-checks";
@@ -80,6 +81,31 @@ describe("openChecks, rowDifference and keepsEnteredGain", () => {
     const accepted = { ...dated, accepted: true };
     expect(gainsBehind([accepted, transfers], updated)).toBeNull();
     expect(gainsBehind([], updated)).toBeNull();
+  });
+
+  it("only a row of a year in progress says so: not closed, and current or not over", () => {
+    const checks = [{ ...difference, endingOn: "2030-12-12" }];
+    const behind = (
+      currentYear: number | null,
+      today: string,
+      isFinalized = false,
+    ) =>
+      withGainsBehind(
+        {
+          accountRows: [{ year: 2030, checks }],
+          annualRows: [{ year: 2030, isFinalized }],
+          currentYear,
+          performanceLastUpdated: "2030-10-24T18:00:00.000Z",
+        },
+        today,
+      )[0]!.gainsBehind;
+    // Before any year was ever closed, its last day included.
+    expect(behind(null, "2030-12-31")).not.toBeNull();
+    expect(behind(null, "2031-01-01")).toBeNull();
+    // Still open after its last day.
+    expect(behind(2030, "2031-01-09")).not.toBeNull();
+    // Closed before it is over.
+    expect(behind(2030, "2030-12-28", true)).toBeNull();
   });
 
   it("a difference names the snapshot its ending is from, per person where an account has two rows", () => {

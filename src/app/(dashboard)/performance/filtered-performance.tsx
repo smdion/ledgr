@@ -19,11 +19,7 @@ import type {
   AnnualRow,
   MasterAccount,
 } from "@/components/performance/types";
-import {
-  linkableRollupReturn,
-  rollupFlows,
-} from "@/lib/pure/investments/return-capital";
-import { addShifts, returnTiming } from "@/lib/pure/investments/return-timing";
+import { linkableRollupReturn } from "@/lib/pure/investments/return-capital";
 import {
   aggregateAccountsByYear,
   chainReturns,
@@ -113,24 +109,6 @@ function matchedCategoryForYear(
   return null;
 }
 
-/** A summed year's timing line, from its accounts' dated money. */
-function summedTiming(
-  row: ReturnType<typeof aggregateAccountsByYear>[number],
-  accounts: Summary["accountRows"],
-) {
-  const dated = accounts.map((r) => r.dated);
-  return returnTiming(
-    {
-      ...rollupFlows(row),
-      yearlyGainLoss: row.gainLoss,
-      annualReturnPct: row.returnPct,
-    },
-    addShifts(dated.map((d) => d.shift)),
-    // Every row of a year covers the same days.
-    dated[0]?.period ?? null,
-  );
-}
-
 /** A whole-category selection uses the stored annual row, which finalizing can set apart from
  *  its accounts' sum; anything else sums live. */
 function filteredYearRowsOf(
@@ -160,7 +138,7 @@ function filteredYearRowsOf(
           r.performanceAccountId !== null &&
           selectedAccountIds.has(r.performanceAccountId),
       );
-      return { ...row, accounts, timing: summedTiming(row, accounts) };
+      return { ...row, accounts };
     }
     return {
       year: row.year,
@@ -173,7 +151,6 @@ function filteredYearRowsOf(
       fees: stored.fees,
       rollovers: stored.rollovers,
       returnPct: stored.annualReturnPct,
-      timing: stored.timing,
     };
   });
 }

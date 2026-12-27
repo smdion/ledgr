@@ -14,7 +14,7 @@ import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { buildPerfAccountLookups } from "@/lib/pure/investments/annual-rollups";
 import { readablePerformanceRows } from "@/lib/pure/investments/gone-rows";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
-import { withReturnTiming } from "@/server/services/performance/return-timing";
+import { withGainsBehind } from "@/lib/pure/investments/performance-checks";
 import { withRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
 import { flagUncountedRows } from "@/lib/pure/investments/uncounted-rows";
 import {
@@ -94,7 +94,6 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
   const performanceLastUpdated =
     (await loadStoredStamp(db, "performance_last_updated")) ?? null;
   const page = { accountRows, annualRows, currentYear, performanceLastUpdated };
-  const timed = await withReturnTiming(db, reads, page);
 
   const masterAccounts = perfAccounts.map((pa) => ({
     id: pa.id,
@@ -125,8 +124,8 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
     accountTypeCategories,
     parentCategories,
     currentYear,
-    ...timed,
-    annualRows: flagUncountedRows(timed.annualRows, accounts, perfLookups),
+    annualRows: flagUncountedRows(annualRows, accounts, perfLookups),
+    accountRows: withGainsBehind(page, reads.today),
     retirementUnsplitYears: unsplitYears,
     masterAccounts,
     lastSnapshotDate,
