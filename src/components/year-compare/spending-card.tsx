@@ -8,12 +8,21 @@ import {
   type BoundaryQuery,
 } from "@/components/ui/query-boundary";
 import { SkeletonChart } from "@/components/ui/skeleton";
-import { YEAR_SPENDING_TITLE } from "@/lib/config/display-labels/year-compare-spending";
+import { SectionHeading } from "@/components/ui/section-heading";
+import {
+  YEAR_SPENDING_TABLES,
+  YEAR_SPENDING_TITLE,
+} from "@/lib/config/display-labels/year-compare-spending";
 import type { YearSpendingReading } from "@/lib/pure/budget/year-spend";
-import { SectionCard } from "./section-card";
+import { CompareTable } from "./section-card";
 
 const frame = (body: ReactNode) => (
-  <Card title={YEAR_SPENDING_TITLE} titleAs="h2" className="mb-6">
+  <Card
+    title={YEAR_SPENDING_TITLE}
+    titleAs="h2"
+    className="mb-6"
+    reading="yearCompareSpending"
+  >
     {body}
   </Card>
 );
@@ -39,15 +48,20 @@ export function SpendingCard({
     </p>
   ));
   if (!spending) return frame(said);
-  return (
-    <SectionCard
-      title={YEAR_SPENDING_TITLE}
-      reading="yearCompareSpending"
-      head="Category"
-      columns={spending.columns}
-      rows={[...spending.categories, spending.total]}
-    >
+  const { columns, total, ...tables } = spending;
+  const shown = { ...tables, categories: [...tables.categories, total] };
+  return frame(
+    <>
       {said}
-    </SectionCard>
+      {YEAR_SPENDING_TABLES.filter(({ rows }) => shown[rows].length > 0).map(
+        ({ rows, title, head, note }) => (
+          <section key={rows} className="mt-4" aria-label={title}>
+            <SectionHeading as="h3">{title}</SectionHeading>
+            {note && <p className="text-muted mt-1 text-xs">{note}</p>}
+            <CompareTable head={head} columns={columns} rows={shown[rows]} />
+          </section>
+        ),
+      )}
+    </>,
   );
 }

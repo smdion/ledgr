@@ -2350,7 +2350,7 @@
       {
         "id": "HH-29",
         "section": "Household math",
-        "computes": "Budget against actual spending; spending per category id in two periods (a split by its parts); spending at one merchant per calendar year, counted the same way (the synced years, older years fetched for the search and not kept); spending per category in two calendar years, over the same whole months of both (Compare Years, older years fetched the same way)",
+        "computes": "Budget against actual spending; spending per category id in two periods (a split by its parts); spending at one merchant per calendar year, counted the same way (the synced years, older years fetched for the search and not kept); spending per category in two calendar years, over the same whole months of both (Compare Years, older years fetched the same way), with its months, top merchants and biggest changes",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",

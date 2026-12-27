@@ -71,7 +71,7 @@ function yearSpendingParts(r: YearSpendingReading, f: F): EnvelopeParts {
     notes: r.notes,
     leavesOut: [
       ledgr(
-        "Every transaction, payee name, memo and account: only totals per category are sent.",
+        "Every transaction, payee name, memo and account: only totals per category are sent. The page's card also shows each month and the top merchants.",
       ),
     ],
   };

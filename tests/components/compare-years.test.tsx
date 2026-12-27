@@ -174,8 +174,32 @@ describe("Compare Years' spending", () => {
         categories: [
           compareMoney("c1", "Dining", { earlier: null, later: 1234.5 }),
         ],
+        movers: [],
+        months: [compareMoney("Jan", "Jan", { earlier: null, later: 70 })],
+        merchants: [
+          compareMoney("cafe", "Corner Cafe", { earlier: null, later: 60 }),
+        ],
       },
     });
+
+  it("shows each month and the top merchants, and no table with no rows", () => {
+    serve(YEARS);
+    serveSpending();
+    render(<CompareContent />);
+    const table = (name: string) =>
+      cells(
+        within(screen.getByRole("region", { name })).getByRole("table"),
+      ).map((row) => row.slice(0, 3));
+    expect(table("Month by Month")).toEqual([
+      ["Month", "2024 (no data)", "2025"],
+      ["Jan", "Not recorded", "$70.00"],
+    ]);
+    expect(table("Top Merchants")).toEqual([
+      ["Merchant", "2024 (no data)", "2025"],
+      ["Corner Cafe", "Not recorded", "$60.00"],
+    ]);
+    expect(screen.queryByText("Biggest Movers")).toBeNull();
+  });
 
   it("shows each category and the total, a missing year never as $0", () => {
     serve(YEARS);

@@ -8,6 +8,19 @@ import type { OlderFailure } from "./merchant-spending";
 /** The card's title. */
 export const YEAR_SPENDING_TITLE = "Spending and Budget";
 
+/** Its tables, in the order shown: each one's title, what a row is, and a note above it. */
+export const YEAR_SPENDING_TABLES = [
+  { rows: "movers", title: "Biggest Movers", head: "Category", note: null },
+  { rows: "categories", title: "By Category", head: "Category", note: null },
+  { rows: "months", title: "Month by Month", head: "Month", note: null },
+  {
+    rows: "merchants",
+    title: "Top Merchants",
+    head: "Merchant",
+    note: "The 10 payees with the most spent in either year. A name counts as the budget app spells it, so one store can have several rows. A transfer with a category shows under its transfer payee.",
+  },
+] as const;
+
 /** The months of a year that are compared, 1 to 12. */
 export type SpendMonths = { from: number; to: number };
 /** Why a year has no spending to show. */

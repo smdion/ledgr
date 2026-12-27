@@ -9,11 +9,7 @@ import {
   type SpendGap,
   type SpendMonths,
 } from "@/lib/config/display-labels/year-compare-spending";
-import {
-  compareMoney,
-  type CompareRow,
-} from "@/lib/pure/net-worth/year-compare";
-import { categorySpend } from "./category-spend";
+import type { CompareRow } from "@/lib/pure/net-worth/year-compare";
 import {
   bySide,
   SIDES,
@@ -21,6 +17,13 @@ import {
   type BySide,
   type SpendHistory,
 } from "./spend-window";
+import {
+  biggestMovers,
+  merchantRows,
+  monthRows,
+  spendIn,
+  spendRow,
+} from "./year-spend-rows";
 
 export type YearSpendingReading = {
   status: "compared" | "noBudgetApp" | "notSynced" | "noYear";
@@ -33,6 +36,12 @@ export type YearSpendingReading = {
     total: CompareRow;
     /** Largest in the later year first. */
     categories: CompareRow[];
+    /** The categories that changed most, up or down. */
+    movers: CompareRow[];
+    /** Each month compared. */
+    months: CompareRow[];
+    /** The payees with the most spent. The page shows them; the chat is never sent a payee. */
+    merchants: CompareRow[];
   } | null;
 };
 
@@ -46,13 +55,6 @@ export const noYearSpending = (
   notes: [],
   spending: null,
 });
-
-/** The days of `year` in the months compared; an empty range for a year not held. */
-const daysOf = (year: number, months: SpendMonths | null) => {
-  if (!months) return { start: "", end: "" };
-  const month = (m: number) => `${year}-${String(m).padStart(2, "0")}`;
-  return { start: `${month(months.from)}-01`, end: `${month(months.to)}-31` };
-};
 
 export function yearSpendingOf(
   h: SpendHistory,
@@ -76,26 +78,13 @@ export function yearSpendingOf(
       notes: gapNotes,
     };
 
-  /** A row of net amounts, null where a year isn't held. */
-  type Net = { prior: number; current: number };
-  const row = (name: string, label: string, net: Net) =>
-    compareMoney(name, label, {
-      earlier: months.earlier && 0 - net.prior,
-      later: months.later && 0 - net.current,
-    });
-  const { categories, total } = categorySpend(
-    read,
-    {
-      current: daysOf(years.later, months.later),
-      prior: daysOf(years.earlier, months.earlier),
-    },
-    h.groups,
-    h.excludedNames,
-  );
+  const counted = { ...h, read, months };
+  const { categories, total } = spendIn(counted);
   // categorySpend orders by the later year; with only the earlier one held, by that one.
   const ordered = months.later
     ? categories
     : categories.toSorted((a, b) => Math.abs(b.prior) - Math.abs(a.prior));
+  const rows = ordered.map((c) => spendRow(counted, c.id, c.name, c));
   const columns = bySide((side) =>
     spendYearLabel({
       year: years[side],
@@ -114,8 +103,11 @@ export function yearSpendingOf(
     ],
     spending: {
       columns,
-      total: row("total", "Total", total),
-      categories: ordered.map((c) => row(c.id, c.name, c)),
+      total: spendRow(counted, "total", "Total", total),
+      categories: rows,
+      movers: biggestMovers(rows),
+      months: monthRows(counted),
+      merchants: merchantRows(counted),
     },
   };
 }

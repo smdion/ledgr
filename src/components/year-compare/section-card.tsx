@@ -17,61 +17,67 @@ const signed = (value: number | null, format: (v: number) => string) =>
 const amount = (value: number | null) =>
   value === null ? YEAR_COMPARE_WORDS.notRecorded : formatCurrency(value);
 
-export function SectionCard({
-  title,
-  reading,
-  head = "Figure",
-  columns,
-  rows,
-  children,
-}: {
-  title: string;
-  /** The reading's key, where the section is a reading of its own. */
-  reading?: string;
+type TableProps = {
+  /** What each row is. */
   head?: string;
   columns: { earlier: string; later: string };
   rows: CompareRow[];
+};
+
+export function SectionCard({
+  title,
+  children,
+  ...table
+}: TableProps & {
+  title: string;
   /** Notes above the table. */
   children?: ReactNode;
 }) {
   return (
-    <Card title={title} titleAs="h2" className="mb-6" reading={reading}>
+    <Card title={title} titleAs="h2" className="mb-6">
       {children}
-      <ScrollEdges>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b">
-              <th
-                className={`text-muted py-2 pr-4 text-left font-medium ${TABLE_FIXED_CARD}`}
-              >
-                {head}
-              </th>
-              <th className={HEAD}>{columns.earlier}</th>
-              <th className={HEAD}>{columns.later}</th>
-              <th className={HEAD}>Change</th>
-              <th className={HEAD}>Change %</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.name} className="border-subtle border-b">
-                <th
-                  scope="row"
-                  className={`py-2 pr-4 text-left font-medium ${TABLE_FIXED_CARD}`}
-                >
-                  {row.label}
-                </th>
-                <td className={CELL}>{amount(row.earlier)}</td>
-                <td className={CELL}>{amount(row.later)}</td>
-                <td className={CELL}>{signed(row.change, formatCurrency)}</td>
-                <td className={CELL}>
-                  {signed(row.changePercent, (v) => formatPercent(v, 1))}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </ScrollEdges>
+      <CompareTable {...table} />
     </Card>
+  );
+}
+
+/** A row per figure, with both years and the change. */
+export function CompareTable({ head = "Figure", columns, rows }: TableProps) {
+  return (
+    <ScrollEdges>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b">
+            <th
+              className={`text-muted py-2 pr-4 text-left font-medium ${TABLE_FIXED_CARD}`}
+            >
+              {head}
+            </th>
+            <th className={HEAD}>{columns.earlier}</th>
+            <th className={HEAD}>{columns.later}</th>
+            <th className={HEAD}>Change</th>
+            <th className={HEAD}>Change %</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.name} className="border-subtle border-b">
+              <th
+                scope="row"
+                className={`py-2 pr-4 text-left font-medium ${TABLE_FIXED_CARD}`}
+              >
+                {row.label}
+              </th>
+              <td className={CELL}>{amount(row.earlier)}</td>
+              <td className={CELL}>{amount(row.later)}</td>
+              <td className={CELL}>{signed(row.change, formatCurrency)}</td>
+              <td className={CELL}>
+                {signed(row.changePercent, (v) => formatPercent(v, 1))}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollEdges>
   );
 }
