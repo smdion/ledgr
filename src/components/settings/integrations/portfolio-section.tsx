@@ -23,6 +23,7 @@ import {
 } from "./section-summary-badge";
 import {
   mappedLocalLabel,
+  pickedAccount,
   renderRollupSummary,
   renderUnmappedTracking,
   renderLocalAccountOptions,
@@ -256,27 +257,16 @@ export function PortfolioSection({ service, portfolio }: Props) {
           <button
             onClick={() => {
               if (!newPortfolioLocal || !newPortfolioRemote) return;
-              // Value format: "localId|localName"
-              const pipeIndex = newPortfolioLocal.indexOf("|");
-              const localId =
-                pipeIndex >= 0
-                  ? newPortfolioLocal.slice(0, pipeIndex)
-                  : newPortfolioLocal;
-              const localName =
-                pipeIndex >= 0
-                  ? newPortfolioLocal.slice(pipeIndex + 1)
-                  : newPortfolioLocal;
               const updated = [
                 ...portfolio.existingMappings,
                 {
-                  localId,
-                  localName,
+                  ...pickedAccount(newPortfolioLocal, portfolio),
                   remoteAccountId: newPortfolioRemote,
-                  syncDirection: allowedDirectionsForLocalId(localId).includes(
+                  syncDirection: newPortfolioAllowed.includes(
                     newPortfolioDirection,
                   )
                     ? newPortfolioDirection
-                    : allowedDirectionsForLocalId(localId)[0]!,
+                    : newPortfolioAllowed[0]!,
                 },
               ];
               updateMappingsMut.mutate({

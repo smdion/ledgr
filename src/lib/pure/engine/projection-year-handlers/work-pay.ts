@@ -20,6 +20,7 @@ import type { AccumulationSlot } from "../types/routing";
 import type { distributeYearContributions } from "./contribution-credits";
 import type {
   DecumulationYear,
+  PreYearSetup,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
@@ -55,8 +56,29 @@ function creditedTotals(
 }
 
 /** A retirement year's work months (UD-02) are paid each earner's share of their salary; wages are
- *  that pay and its other pay (`otherWagesOn`) less its pre-tax and HSA payroll money (W-2), plus
- *  year 0's `wagesBeforePlan`. Their own tax is the year's brackets and deduction on them alone. */
+ *  that pay and its other pay (`otherWagesOn`) less the pre-tax and HSA payroll money `skipped`
+ *  (W-2), plus year 0's `wagesBeforePlan`. */
+export function workMonthsWages(
+  ctx: ProjectionContext,
+  setup: PreYearSetup,
+  skipped: number,
+) {
+  const pay = workMonthsPay(ctx, setup);
+  const gross = roundToCents(pay.total);
+  const before = wagesBeforePlan(ctx, setup);
+  if (gross <= 0) return { pay, gross, wages: before };
+  const other = otherWagesOn(ctx.input, payByPerson(ctx.input, pay));
+  const monthsWages = roundToCents(gross + other.total - skipped);
+  const earned = {
+    total: gross + other.total,
+    ...(pay.byPerson && { byPerson: other.withOther }),
+  };
+  const worked = splitYearWages(ctx.input, setup, monthsWages, earned);
+  return { pay, gross, wages: roundToCents(worked + before) };
+}
+
+/** The work months' pay and wages (`workMonthsWages`); their own tax is the year's brackets and
+ *  deduction on them alone. */
 export function yearWorkPay(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -65,26 +87,19 @@ export function yearWorkPay(
 ): WorkPay {
   const { workShare } = thisYear.setup;
   const share = workShare > 0 ? { workShare } : {};
-  const pay = workMonthsPay(ctx, thisYear.setup);
-  const gross = roundToCents(pay.total);
-  const before = wagesBeforePlan(ctx, thisYear.setup);
+  const { pay, gross, wages } = workMonthsWages(
+    ctx,
+    thisYear.setup,
+    payrollTaxSkipped(saving.slots),
+  );
   if (gross <= 0) {
     const onRow = payLeftOut(ctx.input, thisYear.setup)
       ? { ...share, payLeftOut: true as const }
       : share;
-    if (before <= 0) return { ...NO_INCOME_BESIDE, gross: 0, onRow };
-    const taxAlone = taxAloneOn(ctx, state.balances, thisYear, before);
-    return { gross: 0, wages: before, portfolioRmd: 0, taxAlone, onRow };
+    if (wages <= 0) return { ...NO_INCOME_BESIDE, gross: 0, onRow };
+    const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
+    return { gross: 0, wages, portfolioRmd: 0, taxAlone, onRow };
   }
-  const pretaxSaved = payrollTaxSkipped(saving.slots);
-  const other = otherWagesOn(ctx.input, payByPerson(ctx.input, pay));
-  const monthsWages = roundToCents(gross + other.total - pretaxSaved);
-  const earned = {
-    total: gross + other.total,
-    ...(pay.byPerson && { byPerson: other.withOther }),
-  };
-  const worked = splitYearWages(ctx.input, thisYear.setup, monthsWages, earned);
-  const wages = roundToCents(worked + before);
   const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
   const saved = saving.credits && creditedTotals(saving.credits);
   const onRow = {
@@ -190,7 +205,7 @@ export function taxAloneOn(
  *  year's `workShare`. */
 function workMonthsPay(
   { hasPerPersonSalary }: Pick<ProjectionContext, "hasPerPersonSalary">,
-  setup: DecumulationYear["setup"],
+  setup: PreYearSetup,
 ): { total: number; byPerson?: Record<number, number> } {
   const { workMonths, effectiveSalaryByPerson } = setup;
   if (!hasPerPersonSalary || !workMonths)

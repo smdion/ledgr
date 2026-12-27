@@ -666,7 +666,7 @@ export function AccumulationRow({
         )}
         {yr.overflowToBrokerage > 0 && (
           <Tooltip
-            content={`Contributions exceeded tax-advantaged limits by ${formatCurrency(deflate(yr.overflowToBrokerage, yr.year))} — excess routed to brokerage`}
+            content={`Contributions exceeded tax-advantaged limits — ${formatCurrency(deflate(yr.overflowToBrokerage, yr.year))} routed to brokerage, after income tax on any pre-tax pay in it`}
             side="left"
             maxWidth={240}
           >

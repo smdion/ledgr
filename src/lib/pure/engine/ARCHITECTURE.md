@@ -25,6 +25,7 @@ projection-year-handlers/    one year of work
   contribution-target.ts     a working year's year-0 basis, contribution target and employer match
   contribution-slots.ts      the IRS limits per slot, then the slots routed
   rate-ceiling.ts            the retirement-rate ceiling on the spec slots
+  over-limit-tax.ts          the income tax on pre-tax pay over a limit, taken before the rest is invested
   contribution-credits.ts    the totals and overflow, the credits to the balances, the per-account spread
   goal-draws.ts              the brokerage goal draws and a working year's planned withdrawals
   retired-goal-draws.ts      a retirement year's goal draws, priced on its whole tax year
@@ -72,6 +73,7 @@ individual-accounts/         the per-account ledger: ledger, spec-accounts, cont
   own-part-credits.ts        a slot's money no contribution spec claims: the run's Retirement parts of its slice take it
   draw-parts.ts              a year's routed draw followed to each part: one path for the solver's trial and the real year
   debit-by-balance.ts        a debit taken from parts by balance: a Roth conversion's Traditional parts and tax, an owner's QCD
+  owner-parts.ts             money that is someone's: own parts, then joint, then the rest
 withdrawal-routing/          one year's withdrawal by mode: waterfall, percentage, bracket filling
   draw-start.ts              where bracket filling's discretionary draw starts
   split-shares.ts            percentage routing's shares: each account's split as its part of the year's resolved splits

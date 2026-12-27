@@ -11,12 +11,14 @@ import type {
   ContributionSpec,
 } from "@/lib/pure/engine/types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
+import { sumBy } from "@/lib/utils/math";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import {
   makeAccumulationDefaults,
   paysInto,
 } from "../fixtures/engine-fixtures";
+import { cents } from "../../fixtures/answer-key";
 import { onePerson } from "../../fixtures/engine-people";
 import {
   engineInput,
@@ -241,21 +243,18 @@ describe("R4 — decumulation Portfolio-continuing contributions land on each sp
     expect(alexAcct).toBeDefined();
     expect(samAcct).toBeDefined();
 
-    // Each person's own contribution landed on THEIR account, not the
-    // other's — allowing for limitGrowthRate's per-year growth factor
-    // (baseAnnual x (1+limitGrowthRate)^yearIndex), not asserting the exact
-    // un-grown baseAnnual. The two amounts are genuinely different (proving
-    // this isn't accidentally passing via both being equal/zero) and each
-    // is close to its OWN spec's baseAnnual, not the other spec's.
-    expect(alexAcct.contribution).toBeGreaterThan(5900);
-    expect(alexAcct.contribution).toBeLessThan(6300);
-    expect(samAcct.contribution).toBeGreaterThan(3500);
-    expect(samAcct.contribution).toBeLessThan(3800);
-
-    // Sanity: total attributed contribution equals the sum of both specs —
-    // nothing silently dropped, nothing double-counted onto one account.
-    expect(alexAcct.contribution + samAcct.contribution).toBeGreaterThan(9400);
-    expect(alexAcct.contribution + samAcct.contribution).toBeLessThan(10100);
+    // Worked by hand. A fixed dollar row grows with the IRS limits, 2% a
+    // year here, and 2026 is one year after 2025. Each owner's own row
+    // lands whole on their own account, and nothing else does.
+    // Alex: 500 × 12 = 6,000; 6,000 × 1.02 = 6,120.
+    // Sam:  300 × 12 = 3,600; 3,600 × 1.02 = 3,672.
+    cents(alexAcct.contribution, 6_120);
+    cents(samAcct.contribution, 3_672);
+    // Every account together: 6,120 + 3,672 = 9,792.
+    cents(
+      sumBy(firstDecumYear.individualAccountBalances, (a) => a.contribution),
+      9_792,
+    );
   });
 
   it("a contribution linked to an account with no balance row yet shows on that account's own part", () => {
@@ -266,7 +265,7 @@ describe("R4 — decumulation Portfolio-continuing contributions land on each sp
     const own = firstDecumYear.individualAccountBalances.find(
       (a) => a.accountKey === "acct:777:brokerage::afterTax::2",
     );
-    expect(own?.contribution).toBeGreaterThan(3500);
-    expect(own?.contribution).toBeLessThan(3800);
+    // Sam's 3,600 × 1.02, as above.
+    cents(own!.contribution, 3_672);
   });
 });

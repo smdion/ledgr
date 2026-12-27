@@ -8,6 +8,9 @@ import {
   type LimitGrowth,
   partOverLimit,
 } from "../contribution-projection";
+import { overflowByParent, scaleRetirementPart } from "../overflow-by-parent";
+import { untaxedOver, untaxedShares } from "../spec-routing";
+import { overflowAfterTax } from "./over-limit-tax";
 import { yearContributionTotals } from "./contribution-credits";
 import { roundToCents, sumBy } from "../../../utils/math";
 import { fundGapYearSaving } from "./gap-year-saving";
@@ -22,6 +25,7 @@ import {
   wagesBeforePlan,
   workingYearWages,
 } from "./working-year-wages";
+import { wagesByPersonOf } from "./salary-by-person";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import type {
   PreYearSetup,
@@ -82,7 +86,7 @@ export function sizeYearContributions(
       employeeContributions:
         roundToCents(sumBy(slots, (s) => s.employeeContrib)) + ramp,
       yearWages: workingYearWages(ctx, setup, sized, before),
-      saving: fullYearSkipped(slots, proRate, sized.lateYearCut),
+      saving: fullYearSkipped(sized),
       tables: (tables ??= growYearTaxTables(ctx, state, year, age)),
       balances: state.balances,
       gapYear: setup.gapYear,
@@ -109,6 +113,7 @@ export function sizeYearContributions(
     useRealContributions,
     proRate,
     lateYearCut,
+    skippedShare,
     targetContribution,
     contribution,
     slots,
@@ -152,6 +157,7 @@ export function sizeYearContributions(
     useRealContributions: Boolean(useRealContributions),
     proRate,
     lateYearCut,
+    skippedShare,
     targetContribution,
     contribution,
     slots,
@@ -197,7 +203,7 @@ export function routeYearContributions(
     effectiveSalary: projectedSalary,
     effectiveSalaryByPerson: projectedSalaryByPerson,
   } = setup;
-  const { input, hasPerPersonSalary, firstYearFraction } = ctx;
+  const { input, firstYearFraction } = ctx;
   const { currentSalary } = input;
   const { activeBaseYearContributions, activeBaseYearEmployerMatch } = state;
 
@@ -226,8 +232,7 @@ export function routeYearContributions(
     currentSalary,
     personPay,
     yearEmployerMatch,
-    hasPerPersonSalary,
-    projectedSalaryByPerson,
+    wagesByPersonOf(ctx, projectedSalary, projectedSalaryByPerson) ?? null,
     useRealContributions,
     activeBaseYearContributions,
     target.employerWeight,
@@ -253,27 +258,47 @@ export function routeYearContributions(
     ),
     held,
   );
-  const { slots, routeWarnings, specOverflow, rateCeilingScale } =
-    routeYearSlots(
-      useRealContributions,
-      activeBaseYearContributions,
-      yearEmployerMatch,
-      proRate,
-      lateYearCut,
-      yearLimits,
-      config,
-      contributionSpecs,
-      capped,
-      contribution,
-      projectedSalary,
-      targetContribution,
-      overLimit,
-    );
+  const { slots, routeWarnings, rateCeilingScale, ...routed } = routeYearSlots(
+    useRealContributions,
+    activeBaseYearContributions,
+    yearEmployerMatch,
+    proRate,
+    lateYearCut,
+    yearLimits,
+    config,
+    contributionSpecs,
+    capped,
+    contribution,
+    projectedSalary,
+    targetContribution,
+    overLimit,
+  );
+  const skippedShare = untaxedShares(
+    specs,
+    specs.map((s, i) =>
+      useRealContributions ? s.baseAnnual : cappedAmounts[i]!,
+    ),
+  );
+  // The rate ceiling scaled Retirement's overflow, so its untaxed part too.
+  const limitUntaxed = untaxedOver(specs, overLimit);
+  const untaxed = scaleRetirementPart(
+    overflowByParent((p) => limitUntaxed[p] + routed.capUntaxed[p]),
+    rateCeilingScale ?? 1,
+  );
+  const specOverflow = overflowAfterTax(
+    ctx,
+    state,
+    setup,
+    { slots, proRate, lateYearCut, skippedShare },
+    routed.specOverflow,
+    untaxed,
+  );
 
   return {
     useRealContributions,
     proRate,
     lateYearCut,
+    skippedShare,
     targetContribution,
     contribution,
     slots,

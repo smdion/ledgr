@@ -12,6 +12,7 @@ export type AccountTypeSnapshot = {
   categoryKey: string; // base config key for color and IRS limit (e.g. 'brokerage' for all brokerage sub-types, 'espp' for ESPP)
   parentCategory: string; // 'Retirement' or 'Portfolio' — from DB parentCategory column
   limit: number;
+  householdLimit?: number; // on a joint card: the limit group's household limit, which everyone's money counts against
   limitCoverage: string | null; // the HSA coverage `limit` is sized at (a person's: Family on a shared limit)
   /** The rows' own HSA coverage (family if any has it), not the limit's; null if none or not HSA. */
   hsaCoverageType: string | null;
@@ -43,8 +44,7 @@ export type AccountTypeSnapshot = {
   hasDiscountBar: boolean; // config-driven: ESPP-style discount bar rendering
   employerMatchLabel: string; // config-driven: 'match' or 'disc.' etc.
   targetAnnual: number | null; // user's self-imposed annual target (null = no target)
-  /** The tracked (Performance) accounts this row's contributions feed — joins it to live status. */
-  performanceAccountIds: number[];
+  performanceAccountIds: number[]; // the tracked accounts this row's contributions feed: joins it to live status
   allocationPriority: number; // overflow routing priority (lower = higher priority)
   /** Only on an ended job's line (addEndedJobLines), which plans $0. */
   endedJob?: true;

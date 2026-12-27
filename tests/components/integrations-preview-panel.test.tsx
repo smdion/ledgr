@@ -363,7 +363,7 @@ describe("PreviewPanel — portfolio section writes", () => {
       .getAllByDisplayValue("Link to existing...")
       .find((s) => s.textContent?.includes("Jordan IRA"))!;
     fireEvent.change(select, {
-      target: { value: "performance:5|Jordan IRA" },
+      target: { value: "performance:5|Jordan IRA|1" },
     });
     expect(mutationCalls("sync.updateAccountMappings")).toEqual([
       {
@@ -372,6 +372,7 @@ describe("PreviewPanel — portfolio section writes", () => {
           {
             localId: "performance:5",
             localName: "Jordan IRA",
+            ownerPersonId: 1,
             remoteAccountId: "remote-1",
             syncDirection: "push",
             performanceAccountId: 5,

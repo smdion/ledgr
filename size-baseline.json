@@ -86,10 +86,10 @@
     "src/components/onboarding/wizard-saves.ts": 144,
     "src/components/onboarding/wizard-state.ts": 32,
     "src/components/paycheck/person-paycheck.tsx": 426,
-    "src/components/performance/update-performance-form.tsx": 845,
+    "src/components/performance/update-performance-form.tsx": 844,
     "src/components/performance/year-row.tsx": 711,
     "src/components/portfolio/account-live-data.tsx": 287,
-    "src/components/portfolio/new-snapshot-form.tsx": 670,
+    "src/components/portfolio/new-snapshot-form.tsx": 605,
     "src/components/portfolio/portfolio-chart.tsx": 451,
     "src/components/profiles/contribution/contribution-profile-manager.tsx": 153,
     "src/components/profiles/contribution/inline-account-cells.tsx": 221,
@@ -222,8 +222,8 @@
     "src/components/settings/integrations-simplefin.tsx": 247,
     "src/components/settings/integrations.tsx": 667,
     "src/components/settings/integrations/budget-section.tsx": 659,
-    "src/components/settings/integrations/portfolio-mapping-lists.tsx": 291,
-    "src/components/settings/integrations/portfolio-section.tsx": 302,
+    "src/components/settings/integrations/portfolio-mapping-lists.tsx": 290,
+    "src/components/settings/integrations/portfolio-section.tsx": 292,
     "src/components/settings/simplefin-account-groups.ts": 14,
     "src/components/tools/relocation/large-purchase-fields.tsx": 214,
     "src/components/tools/relocation/projection-table.tsx": 380,
@@ -265,7 +265,7 @@
     "src/lib/pure/contributions/cap-pass.ts": 173,
     "src/lib/pure/contributions/category-totals.ts": 135,
     "src/lib/pure/contributions/contribution-amount.ts": 77,
-    "src/lib/pure/contributions/contribution-caps.ts": 503,
+    "src/lib/pure/contributions/contribution-caps.ts": 466,
     "src/lib/pure/contributions/contribution-caps.types.ts": 45,
     "src/lib/pure/contributions/contribution-order.ts": 83,
     "src/lib/pure/contributions/contribution-rows.ts": 105,
@@ -292,7 +292,7 @@
     "src/lib/pure/engine/irmaa-check.ts": 82,
     "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 134,
     "src/lib/pure/engine/projection-year-handlers/contribution-credits.ts": 140,
-    "src/lib/pure/engine/projection-year-handlers/contribution-slots.ts": 229,
+    "src/lib/pure/engine/projection-year-handlers/contribution-slots.ts": 222,
     "src/lib/pure/engine/projection-year-handlers/contribution-target.ts": 172,
     "src/lib/pure/engine/projection-year-handlers/decumulation-income.ts": 61,
     "src/lib/pure/engine/projection-year-handlers/decumulation-row.ts": 159,
@@ -416,7 +416,7 @@
     "src/server/services/investments/current-balances.ts": 455,
     "src/server/services/investments/sec-facts.ts": 443,
     "src/server/services/net-worth/other-assets.ts": 88,
-    "src/server/services/net-worth/snapshot-write.ts": 262,
+    "src/server/services/net-worth/snapshot-write.ts": 260,
     "src/server/services/net-worth/year-assets.ts": 203,
     "src/server/services/net-worth/year-end-history.ts": 438,
     "src/server/services/paycheck/household-totals.ts": 93,
@@ -441,8 +441,8 @@
     "src/server/services/simulation/monte-carlo-projection.ts": 238,
     "src/server/services/simulation/simulation-engine-input.ts": 18,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
-    "src/server/services/sync/budget-api-push.ts": 405,
-    "src/server/services/sync/preview.ts": 406,
+    "src/server/services/sync/budget-api-push.ts": 389,
+    "src/server/services/sync/preview.ts": 360,
     "src/server/services/sync/savings-goal-push.ts": 184,
     "src/server/services/sync/simplefin.ts": 282,
     "src/server/services/sync/simplefin/ingest.ts": 529,
@@ -677,7 +677,7 @@
     },
     "src/components/performance/update-performance-form.tsx": {
       "AccountFormRow": 307,
-      "UpdatePerformanceForm": 456
+      "UpdatePerformanceForm": 455
     },
     "src/components/performance/year-range-picker.tsx": {
       "YearRangePicker": 158
@@ -687,7 +687,7 @@
       "YearRow.map()": 362
     },
     "src/components/portfolio/new-snapshot-form.tsx": {
-      "NewSnapshotForm": 551
+      "NewSnapshotForm": 489
     },
     "src/components/portfolio/portfolio-chart.tsx": {
       "PortfolioChart": 253
@@ -855,7 +855,7 @@
       "BudgetSection.map().map()": 152
     },
     "src/components/settings/integrations/portfolio-section.tsx": {
-      "PortfolioSection": 266
+      "PortfolioSection": 255
     },
     "src/components/settings/integrations/savings-section.tsx": {
       "SavingsSection": 240
@@ -912,10 +912,10 @@
       "buildMilestoneInput": 188
     },
     "src/lib/pure/contributions/contribution-caps.ts": {
-      "capContributionsByLimitGroup": 185
+      "capContributionsByLimitGroup": 180
     },
     "src/lib/pure/contributions/profile-contrib-data.ts": {
-      "buildProfileContribData": 211
+      "buildProfileContribData": 210
     },
     "src/lib/pure/engine/contribution-routing.ts": {
       "routePercentage": 185
@@ -973,7 +973,7 @@
       "refreshOne": 196
     },
     "src/server/services/net-worth/snapshot-write.ts": {
-      "createPortfolioSnapshot": 240
+      "createPortfolioSnapshot": 232
     },
     "src/server/services/net-worth/year-end-history.ts": {
       "computeYearEndHistory": 337
@@ -1014,10 +1014,10 @@
       "computeMonteCarloProjection": 198
     },
     "src/server/services/sync/budget-api-push.ts": {
-      "pushSnapshotToBudgetApi": 234
+      "pushSnapshotToBudgetApi": 232
     },
     "src/server/services/sync/preview.ts": {
-      "computeSyncPreview": 368
+      "computeSyncPreview": 326
     },
     "src/server/services/sync/savings-goal-push.ts": {
       "pushContributionsToApi": 159

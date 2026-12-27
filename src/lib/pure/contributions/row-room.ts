@@ -1,10 +1,12 @@
 /** A limited row's room this year once the cap pass has run: what it can still take on its own. */
 import { getLimitGroup } from "@/lib/config/account-types";
 import type { CapRow } from "./contribution-caps.types";
+import { limitHolder } from "./joint-caps";
 
 /** A row's room fields after the cap pass (none for a row with no bound). */
 export type RowRoom = {
-  /** The person's other rows in the group, yearly, as configured (money already in included). */
+  /** Its holder's other rows in the group (limitHolder), yearly, as configured (money already in
+   *  included). */
   othersInGroup?: number;
   /** The money the row can still take this year: the person's most in the group, net of money
    *  already in, less their other rows still paid there. Below 0 when those ask more. */
@@ -16,7 +18,8 @@ export type RowRoom = {
   yearUnit?: number;
 };
 
-type RoomRow = Pick<CapRow, "id" | "personId" | "accountType">;
+type RoomRow = Pick<CapRow, "id" | "personId" | "accountType"> &
+  Parameters<typeof limitHolder>[0];
 
 /**
  * Each limited row's room fields, from the pass's verdicts (`byRow`). `unitOf`: one unit of the
@@ -29,8 +32,7 @@ export function rowRooms<R extends RoomRow>(
   unitOf: (id: number) => number,
   alreadyIn: (row: R) => boolean,
 ): (row: R) => RowRoom {
-  const key = (c: R) =>
-    `${c.personId ?? "joint"}:${getLimitGroup(c.accountType)}`;
+  const key = (c: R) => `${limitHolder(c)}:${getLimitGroup(c.accountType)}`;
   const all = new Map<string, number>();
   const paid = new Map<string, number>();
   const add = (sums: Map<string, number>, c: R) =>

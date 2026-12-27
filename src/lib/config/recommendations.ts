@@ -82,7 +82,7 @@ export const ROTH_RECOMMENDATION_WINDOWS = {
   contributionDeadline: "04-15",
 } as const;
 
-/** Cheaper equivalent fund: single-class when one bucket is `singleClassMinShare` of it, flagged
+/** Cheaper equivalent fund: single-class when one bucket is known to be `singleClassMinShare` of it, flagged
  *  when its expense ratio is `minExpenseGap` or more above LOW_COST_EXPENSE_RATIO. Only in IRAs
  *  and taxable accounts (workplace and HSA menus are fixed). */
 export const CHEAPER_FUND = {

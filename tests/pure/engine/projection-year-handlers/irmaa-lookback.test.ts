@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { irmaaLookbackYear } from "@/lib/pure/engine/projection-year-handlers/irmaa-lookback";
 import { recordTaxYear } from "@/lib/pure/engine/projection-year-handlers/whole-tax-year";
 import {
-  fullYearWages,
+  fullYearWages as fullYearWagesOf,
   payrollTaxSkipped,
   workedYearWages,
   workingYearIncome,
@@ -33,6 +33,15 @@ const cuts = (given: Partial<Record<AccumulationSlot["category"], number>>) =>
   Object.fromEntries(
     getAllCategories().map((c) => [c, given[c] ?? 0]),
   ) as Record<AccumulationSlot["category"], number>;
+
+/** The year's wages, its full-year money skipped by income tax at `skippedShare` per category. */
+const fullYearWages = (
+  pay: number,
+  slots: AccumulationSlot[],
+  proRate: number,
+  lateYearCut: ReturnType<typeof cuts>,
+  skippedShare = cuts({}),
+) => fullYearWagesOf(pay, { slots, proRate, lateYearCut, skippedShare });
 
 /** A projection's recorded tax years, empty. */
 const noYears = () => ({ taxYears: new Map<number, YearIncome>() });
@@ -98,6 +107,17 @@ describe("fullYearWages", () => {
     expect(fullYearWages(100_000, split, 0.5, cuts({ "401k": 6_000 }))).toBe(
       90_000,
     );
+  });
+
+  it("a cut that leaves the slot nothing splits as the full year does", () => {
+    // Limit 23,500, all paid before the last quarter: the slot holds 0 and
+    // the cut is 23,500 × 0.25 = 5,875. All Traditional: 76,500. Half Roth:
+    // 88,250.
+    const used = [slot("401k", 0)];
+    const cut = cuts({ "401k": 5_875 });
+    const wages = (share: number) =>
+      fullYearWages(100_000, used, 0.25, cut, cuts({ "401k": share }));
+    expect([wages(1), wages(0.5)]).toEqual([76_500, 88_250]);
   });
 
   // As of April 1 (9 months left, 3 before the plan). Ann is paid 120,000

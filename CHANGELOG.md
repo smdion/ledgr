@@ -6,6 +6,151 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+# v0.12
+
+## [0.12.0] - PENDING
+
+> Rollup of everything since v0.11.0. For patch-level detail, see the v0.11.x entries below.
+
+v0.11.1 to v0.11.4 corrected taxes, the retirement plan, loans, contributions and the Simulation. Each Retirement Profile got its own investment mix, returns and FI target. An optional chat arrived, and one window now closes a year.
+
+v0.12.0 compares any two recorded years and records what each closed year looked like. The chat can run a plan what-if. Withdrawal strategies and Roth conversions are now ranked by the after-tax value they leave. International stocks have a longer history, and contribution limits grow with your plan's inflation. Success rates and other figures move. **It upgrades from v0.11.3 or v0.11.4.** Read Upgrading, just below, before you update.
+
+### Upgrading
+
+**Before you upgrade:**
+
+1. **If you run a version older than v0.11.3, start v0.11.3 once first.** Coming from v0.11.3, also read v0.11.4's Upgrading notes, including the one about Authentik groups.
+2. **Back up the database itself.** On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it.
+
+**After you upgrade:**
+
+1. **Check your success rates.** International stocks and contribution limits change many retirement figures (Changed figures).
+2. **The first projection and Simulation take longer,** because Ledgr calculates them again.
+3. **If you use SEC fund facts, Ledgr reads your funds' filings again once.** Until it finishes, it lists no stand-in funds to confirm.
+4. **If your Auto Schedule is Custom, it now runs on its own line.** It ran daily before. You no longer need your own cron job to make versions.
+
+**What each step does.** On start, Ledgr runs tags 0009 and 0010, and from v0.11.3 also 0001 to 0008. If one fails, nothing is changed.
+
+- **Tag 0009: international stocks take a longer history.** A class or correlation still at Ledgr's earlier market-history figure takes the new one. Your own figures stay. If the new correlations contradict your own values, the correlations keep their old values. Restoring an older backup does the same.
+- **Tag 0010: adds a place to record each closed year.** It starts empty. Years you have already closed get no record. No figure changes.
+
+**To go back:** stop Ledgr, restore the dump or copy you made, then start your old version. On SQLite, first remove any `-wal` or `-shm` file the upgraded database left. Never run the old version on the upgraded database.
+
+### Security
+
+- **Every page now allows only Ledgr's own scripts.** Each page load gets a one-time code, and a script without it does not run.
+- **A signed-out visit to a look-alike of an API or file address now goes to sign-in.** Only the real ones skip it.
+
+### Changed figures
+
+**Returns and contribution limits**
+
+- **International stocks reach back to 1975 in market history.** They grew 2.4% a year above inflation, and now 4.3%. Volatility goes from 17.6% to 20.4%, and TIPS and some correlations move too. Spending $40,000 a year from $1,000,000 on Balanced, success goes from 89.5% to 91.5%. The median end balance goes from $628,096 to $773,061 in today's dollars.
+- **IRS limits now grow at your plan's inflation, unless you set a rate.** They grew 2% a year. At 3% inflation, the 2028 401(k) limit reads $26,265, not $26,010. A rate you set still wins.
+
+**Strategies and Roth conversions**
+
+- **Withdrawal strategies are ranked by the after-tax value they leave,** in today's dollars. They were ranked by lifetime tax, which ignored the money left. A plan paying $10,000 of tax now beat one paying $12,000 a year later, though the second left $400 more.
+- **Roth conversion choices are ranked the same way.** Converting $100,000 at 22% now or in 20 years left the same wealth, yet scored as a $63,133 saving. The recommended Bracket Ceiling can change.
+- **With Roth conversions off, RMD smoothing stays under its own limit.** A higher saved rate or Bracket Ceiling could lift it. In one case it converted $120,000, and now converts $83,000.
+
+**The retirement plan**
+
+- **After a switch in "Changes by year", each job counts only its part of each year.** A job that started or ended later counted whole years, so plans could look too good.
+- **In the year you retire, shared limits hold each person's part.** Two spouses on a family HSA could read $4,250 where their parts, $6,000, fit the limit.
+- **A contribution into a closed account counts as $0 from today.** It still counted. Money a current job already paid in this year no longer counts toward that limit. A job that ended earlier still counts. Contributions and Paycheck name each one.
+- **In a two-person household, each person's money stays in their own brokerage.** Reinvested RMD money and spare Social Security go there, and a conversion's tax is paid from there. The tax can differ with each account's cost basis.
+- **Tools → Relocation follows your planned move year.** It described a different move. With a $300,000 house dated 2029 and a 2028 move, it showed no cost for the house. It now counts the $60,000 down payment.
+- **Relocation's "Retire" years now come from your plan's projection.** A simple estimate could mark 2047, when the plan held $1,437,632 against a $2,173,623 target.
+- **The Dashboard's early-retirement bridge is in today's dollars.** It showed future dollars beside a nest egg in today's. One year's spare amount reads $487,000, not $654,000.
+
+**Pay, contributions and Net Worth**
+
+- **Cash other pay now counts in Total compensation and the savings rate.** With $500 a check on $78,000 and $15,620 saved, the rate reads 17.2%, not 20.0%.
+- **Total compensation and Net Worth count all 27 or 53 paydays.** A $78,000 job counts $81,000 in a 27-payday year, unless it divides its salary by paydays.
+- **Net Worth's gross income this year counts cash other pay and every payday.** The Wealth Score and AAW Score can move with it.
+- **Net Worth's contribution rates this year divide by pay so far.** $10,000 saved from a $125,000 job that began July 1 read 16% on September 30, not 32%. A bonus not yet paid no longer counts, and the year-to-date view matches.
+- **Year to date counts a bonus once it is paid.** It spread the bonus over every check.
+- **A job that works only part of the year takes FICA on its own checks.** A $240,000 job starting July 1 read take-home of $14,718.08 a check, and now reads $14,461.33. The false wage-base warning goes.
+- **A part-year job's HSA now lowers FICA over its own checks.** On a $60,000 July start with $300 a check, Social Security reads $291.40, not $297.60.
+- **Take-home per check now adds up from the lines shown.** It can move by a cent, from $1,694.21 to $1,694.20, and Budget and the plan follow.
+- **2027 withholding follows the final IRS tables.** A Single or Head of Household job with Step 2 checked moves by under $1 a year.
+- **If you typed your own withholding tables, line 1g is now the IRS's printed figure.**
+
+**Savings, spending and funds**
+
+- **A goal reads "On track" only if it reaches its target by its date.** Otherwise it reads how much it is short, or "Date past view". The Dashboard's Savings Goals card now uses the same rule.
+- **Expenses counts more spending as more.** $200 against $150 read "$50.00 less", and now reads $50 more. A refund larger than the spending reads below zero.
+- **A fund made of other funds now shows their mix.** One target-date fund was 45% known, and reads 99.96% known.
+
+### Added
+
+- **Compare Years, on Historical.** It puts two years' Net Worth side by side, prints, and marks a year with no record.
+- **Closing a year now keeps a record** of the active profiles, the plan's verdict, the target mix, the match and expected take-home. No page compares it yet.
+- **The chat answers plan what-ifs,** such as retiring two years sooner or spending $1,000 more a month. It sets your saved plan beside the what-if, at fixed returns.
+- **The chat reads more of Ledgr.** That includes the strategy comparison, Projection Health and Tax Buckets at retirement. It also reads peak balance, account balances, spending, Performance and two-year comparisons.
+- **The strategy comparison shows each strategy's after-tax value.**
+- **Portfolio explains seven terms with a "?" tip,** such as vs. Peak and Volatility.
+- **Methodology says which market-history figures sit outside the published range.**
+
+### Changed
+
+- **Buttons now show to the people who can save them.** Edit controls that would be refused are hidden.
+  - Budget access can pick the active column. Performance access manages accounts, and Portfolio access manages sub-accounts.
+  - Brokerage access can save the annual increase, which now refuses a negative amount.
+  - Your view choices stay in your own browser if you aren't an admin.
+- **Performance's year table has a "View only — unlock to edit" padlock** above it, and stays unlocked until you lock it.
+- **Methodology's validation page shows the cases the tests actually run.**
+- **The plan's "doesn't include" list names more,** including brokerage dividend tax, medical HSA use and the first year's senior deduction.
+- **Budget's "mode" is now called a "column" everywhere.**
+- **Delete and remove questions now name their action,** and open in Ledgr's own window.
+- **Help, tips and notes now say what Ledgr does today,** across Budget, Retirement, Profiles, Relocation and Settings.
+- **Summary figures on Expenses, Performance, Portfolio and Retirement show whole dollars.**
+
+### Improved
+
+- **Phones:** a two-row header, a stacked Budget summary and summary tables in one column. Wide tables keep their first column in place.
+- **Touch:** larger tap areas, and a "?" tip opens with one tap.
+- **Dark mode and readability:** stronger contrast, one chart style and a clearer Net Worth heading.
+- **A consistent look** for buttons, tabs, notes and panels. Tabs and side menus work with the arrow keys.
+
+### Removed
+
+- **Help's hand-written page sections.** Several were out of date. "What each page shows" covers every page instead.
+
+### Fixed
+
+- **Tax Buckets shows each locked account's real early-withdrawal penalty.** HSA money read 10%, and now reads 20%.
+- **A Custom backup schedule makes versions at its own times.** Ledgr refuses a line it can't read.
+- **VPW's end age reads as an age, and your pick saves.**
+- **The profile padlock also locks the Retirement tab's profile picks and tax year.**
+- **Projection Health's stress test always shows.**
+- **Two quick savings-rate switches both stick.**
+- **A version list, Raw Data table or relocation analysis that fails to load shows why,** with Retry.
+- **Tax Buckets says why it has no amounts,** and no longer shows $0 cards.
+- **The Expenses comparison says when your last sync is too old to compare.**
+- **Two paycheck deductions with the same name show as two lines on Budget.**
+- **On Performance and Paycheck's Bonus section, accounts that differ only by label keep their labels.** The retirement projection's tables don't show them yet.
+- **Settings → Integrations shows a renamed, linked account's current name,** and doesn't offer it again. A link saved by name alone is still offered.
+
+### If you run your own scripts
+
+This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists today's procedures.
+
+- `taxBuckets.computeBreakdown` and `projection.computeTaxBucketsAtRetirement` are gone. `projection.readings.getTaxBuckets` and `projection.readings.getTaxBucketsAtRetirement` replace them, with differently shaped answers.
+- `projection.computeWithdrawalStrategyComparison` adds `afterTaxValue` to each strategy, and `baselineLabel` names the best by that value.
+- `projection.computeWithdrawalBracketOptimizer` and `projection.computeRothConversionWhatIf` replace `netCost` with `afterTaxValue`. Each year's `cumulativeTaxWith` and `cumulativeTaxWithout` are now `valueWith` and `valueWithout`.
+- `projection.computeRelocationAnalysis` no longer takes `contributionOverrides`, or returns `projectionByYear` or `fiAgeDelay`.
+- It also no longer returns `fiAge` and `fiYear` under `current` and `relocation`, or `earliestRelocateAge`, `earliestRelocateYear`, `recommendedPortfolioToRelocate` and `totalLargePurchasePortfolioHit`.
+- `projection.computeRelocationFiProjection` adds `move`, `currentFiYear`, `relocationFiYear` and `purchaseHit`.
+- `sync.computeExpenseComparison` is gone. Use `projection.readings.getExpensesComparison`, with `month`, `quarter` or `ytd`.
+- `contribution.computeSummary` no longer returns `groupRates` or `groupRatesExMatch`.
+- The annual increase is saved by `brokerage.setContributionIncrease`. The general settings write now refuses it.
+- The active column is saved by `budget.setActiveColumn`. The general settings write now refuses it too.
+
+---
+
 # v0.11
 
 ## [0.11.4] - 2026-12-24

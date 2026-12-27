@@ -1,6 +1,7 @@
 /** A saved budget-app mapping stays its account's when the account's name changes. */
 import { describe, expect, it } from "vitest";
 import {
+  linkedByRemote,
   mappedAccounts,
   mappedName,
   mappingLocalId,
@@ -98,6 +99,38 @@ describe("mappedAccounts", () => {
       expect(labels(mapping, [alex, sam])).toEqual([alex.label, sam.label]);
       expect(mappedName(mapping, [alex, sam])).toBe("Sam Old IRA (Acme)");
     });
+
+    it("are told apart by the saved owner, whatever the name; an owner with no part has none", () => {
+      const parts = [
+        { ...alex, ownerPersonId: 1 },
+        { ...sam, ownerPersonId: null },
+      ];
+      const of = (ownerPersonId: number | null) =>
+        labels(
+          { localId: "performance:1", localName: alex.label, ownerPersonId },
+          parts,
+        );
+      expect([of(1), of(null), of(3)]).toEqual([[alex.label], [sam.label], []]);
+    });
+  });
+
+  it("linkedByRemote gives each budget account its accounts, each once", () => {
+    const link = (id: number, remoteAccountId: string) => ({
+      localId: `performance:${id}`,
+      localName: "x",
+      remoteAccountId,
+    });
+    const linked = linkedByRemote(
+      [link(1, "a"), link(2, "b"), link(1, "a"), link(2, "a"), link(9, "c")],
+      [one, two],
+    );
+    expect(
+      [...linked].map(([remote, l]) => [remote, l.mappings.length, l.accounts]),
+    ).toEqual([
+      ["a", 3, [one, two]],
+      ["b", 1, [two]],
+      ["c", 1, []],
+    ]);
   });
 
   it("finds nothing for an account no longer held, even under a name another has", () => {

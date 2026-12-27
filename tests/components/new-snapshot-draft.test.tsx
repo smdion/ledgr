@@ -3,7 +3,13 @@
  * clear-on-save. Shipped v0.8.2.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 
 const mockLatest = {
@@ -41,6 +47,7 @@ import {
   resetTrpcMock,
   setMutationResult,
   setQuery,
+  setQueryState,
   type MockOutput,
 } from "./trpc-mock";
 
@@ -131,6 +138,215 @@ describe("NewSnapshotForm fill from SimpleFIN", () => {
   });
 });
 
+describe("NewSnapshotForm start rows", () => {
+  const part = (performanceAccountId: number, amount: string) => ({
+    ...mockLatest.accounts[0]!,
+    performanceAccountId,
+    taxType: "preTax" as const,
+    amount,
+  });
+  const snapshots = [
+    // 11 and 12 in January; 12 is gone and 13 opened by March.
+    {
+      snapshot: { id: 1, snapshotDate: "2025-01-31" },
+      accounts: [part(11, "1000"), part(12, "500")],
+    },
+    {
+      snapshot: { id: 2, snapshotDate: "2025-03-31" },
+      accounts: [part(11, "3000"), part(13, "700")],
+    },
+  ];
+  const setDate = (value: string) =>
+    fireEvent.change(screen.getByLabelText(/Snapshot Date/), {
+      target: { value },
+    });
+  const amounts = () =>
+    screen
+      .getAllByRole("spinbutton")
+      .map((input) => (input as HTMLInputElement).value);
+  const saved = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Save Snapshot" }));
+    const calls = mutationCalls(CREATE) as {
+      accounts: { performanceAccountId: number; amount: string }[];
+    }[];
+    return calls
+      .at(-1)!
+      .accounts.map((a) => [a.performanceAccountId, a.amount]);
+  };
+
+  beforeEach(() => {
+    setQuery(
+      "performance.performanceAccounts.list",
+      [11, 12, 13].map((id) => ({
+        ...mockPerf[0]!,
+        id,
+        accountLabel: `Account ${id}`,
+      })),
+    );
+    setQuery(
+      "netWorth.portfolioSnapshots.getLatest",
+      (input: { onOrBefore?: string } | undefined) => {
+        const day = input?.onOrBefore;
+        return (
+          snapshots.findLast(
+            (s) => day === undefined || s.snapshot.snapshotDate <= day,
+          ) ?? null
+        );
+      },
+    );
+    render(<NewSnapshotForm onClose={vi.fn()} onSaved={vi.fn()} />);
+  });
+
+  it("a past date starts from the last snapshot on or before it", () => {
+    expect(amounts()).toEqual(["3000", "700"]);
+    setDate("2025-02-15");
+    // The account opened since is blank, and isn't saved while it is.
+    expect(amounts()).toEqual(["1000", "500", ""]);
+    expect(screen.getByText(/Starts from your Jan 31, 2025/)).toBeVisible();
+    expect(saved()).toEqual([
+      [11, "1000"],
+      [12, "500"],
+    ]);
+  });
+
+  it("a balance typed for an account opened since is saved", () => {
+    setDate("2025-02-15");
+    fireEvent.change(screen.getAllByRole("spinbutton")[2]!, {
+      target: { value: "0" },
+    });
+    expect(saved()).toEqual([
+      [11, "1000"],
+      [12, "500"],
+      [13, "0"],
+    ]);
+  });
+
+  it("a typed amount stays through a date change; an untouched one follows the date", () => {
+    fireEvent.change(screen.getByDisplayValue("3000"), {
+      target: { value: "2222" },
+    });
+    setDate("2025-02-15");
+    expect(amounts()).toEqual(["2222", "500", ""]);
+    // Typed for an account the latest snapshot no longer holds.
+    fireEvent.change(screen.getByDisplayValue("500"), {
+      target: { value: "555" },
+    });
+    setDate("2025-04-15");
+    expect(saved()).toEqual([
+      [11, "2222"],
+      [13, "700"],
+      [12, "555"],
+    ]);
+  });
+
+  const reopenWithDraft = (
+    rows: (ReturnType<typeof part> & { edited?: boolean })[],
+  ) => {
+    cleanup();
+    window.localStorage.setItem(
+      `pf-snapshot-draft:${TODAY}`,
+      JSON.stringify({
+        version: 1,
+        snapshotDate: TODAY,
+        notes: "",
+        sourceSnapshotId: 2,
+        savedAt: Date.now() - 60_000,
+        rows,
+      }),
+    );
+    render(<NewSnapshotForm onClose={vi.fn()} onSaved={vi.fn()} />);
+  };
+  const resume = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+
+  it.each([
+    ["marked", { edited: false }, { edited: true }],
+    ["from a version that marked no row", {}, {}],
+  ])(
+    "a draft (%s) resumed after a date change brings only its typed amounts",
+    (_, untouched, typed) => {
+      reopenWithDraft([
+        { ...part(11, "3000"), ...untouched },
+        { ...part(13, "777"), ...typed },
+      ]);
+      setDate("2025-02-15");
+      resume();
+      expect(amounts()).toEqual(["1000", "500", "777"]);
+    },
+  );
+
+  it("a resumed draft keeps an amount typed for an account its date's start lacks", () => {
+    reopenWithDraft([
+      { ...part(11, "3000"), edited: false },
+      { ...part(13, "700"), edited: false },
+      { ...part(12, "555"), edited: true },
+    ]);
+    resume();
+    expect(saved()).toEqual([
+      [11, "3000"],
+      [13, "700"],
+      [12, "555"],
+    ]);
+  });
+
+  it("offers no draft on another date when its own date's rows can't load", () => {
+    setQuery(
+      "netWorth.portfolioSnapshots.getLatest",
+      (input: { onOrBefore?: string } | undefined) =>
+        input?.onOrBefore === TODAY ? undefined : snapshots[0]!,
+    );
+    reopenWithDraft([part(11, "3000")]);
+    setDate("2025-02-15");
+    expect(amounts()).toEqual(["1000", "500"]);
+    expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
+  });
+
+  it("a closed account is listed only where the date's snapshot holds it, at $0", () => {
+    setQuery(
+      "performance.performanceAccounts.list",
+      [11, 12, 13].map((id) => ({ ...mockPerf[0]!, id, isActive: id === 11 })),
+    );
+    // Typed before account 12 closed.
+    reopenWithDraft([{ ...part(12, "555"), edited: true }]);
+    resume();
+    expect(saved()).toEqual([
+      [11, "3000"],
+      [13, "0"],
+    ]);
+    setDate("2025-02-15");
+    expect(saved()).toEqual([
+      [11, "1000"],
+      [12, "0"],
+    ]);
+  });
+
+  it("with no snapshot on or before the date, every amount starts blank", () => {
+    setDate("2024-06-30");
+    expect(amounts()).toEqual(["", ""]);
+    expect(screen.getByText(/no snapshot on or before/)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Save Snapshot" }),
+    ).toBeDisabled();
+    fireEvent.change(screen.getAllByRole("spinbutton")[0]!, {
+      target: { value: "40" },
+    });
+    expect(saved()).toEqual([[11, "40"]]);
+  });
+
+  it("saves nothing while a new date's rows are loading, or with no date", () => {
+    const save = () => screen.getByRole("button", { name: "Save Snapshot" });
+    expect(save()).toBeEnabled();
+    setQueryState("netWorth.portfolioSnapshots.getLatest", {
+      isPlaceholderData: true,
+    });
+    setDate("2025-02-15");
+    expect(save()).toBeDisabled();
+    setQueryState("netWorth.portfolioSnapshots.getLatest", {});
+    setDate("");
+    expect(save()).toBeDisabled();
+  });
+});
+
 describe("NewSnapshotForm local draft", () => {
   it("remembers which amounts SimpleFIN filled, so a resumed draft drops them for an earlier year too", () => {
     window.localStorage.setItem(
@@ -152,6 +368,7 @@ describe("NewSnapshotForm local draft", () => {
             ownerPersonId: 1,
             amount: "104321.50",
             filled: true,
+            edited: true,
           },
         ],
       }),
@@ -209,6 +426,7 @@ describe("NewSnapshotForm local draft", () => {
             label: null,
             ownerPersonId: 1,
             amount: "123456",
+            edited: true,
           },
         ],
       }),
@@ -320,6 +538,7 @@ describe("NewSnapshotForm local draft", () => {
             label: null,
             ownerPersonId: 1,
             amount: "9",
+            edited: true,
           },
         ],
       }),
@@ -355,6 +574,7 @@ describe("NewSnapshotForm local draft", () => {
             label: null,
             ownerPersonId: 1,
             amount: "5",
+            edited: true,
           },
         ],
       }),

@@ -766,7 +766,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 2
+      "count": 1
     },
     "ratchet/no-raw-input": {
       "count": 1
@@ -1518,9 +1518,6 @@
     }
   },
   "src/components/portfolio/snapshot-draft.ts": {
-    "ratchet/no-string-closed-set-field": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 1
     }
@@ -3082,7 +3079,7 @@
   },
   "src/lib/pure/advice/milestones/input.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
+      "count": 2
     },
     "max-lines-per-function": {
       "count": 1
@@ -3220,13 +3217,13 @@
       "count": 1
     },
     "ratchet/no-guarded-division": {
-      "count": 2
+      "count": 1
     },
     "ratchet/no-string-closed-set-field": {
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 3
+      "count": 2
     }
   },
   "src/lib/pure/contributions/contribution-caps.types.ts": {
@@ -4607,7 +4604,7 @@
   },
   "src/server/services/net-worth/snapshot-write.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1
@@ -4897,7 +4894,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 5
+      "count": 1
     }
   },
   "src/server/services/sync/savings-goal-push.ts": {

@@ -99,6 +99,7 @@ export function capContributions<
     .filter((c) => getAccountTypeConfig(c.accountType).hasIrsLimit)
     .map((c) => ({
       personId: c.personId,
+      ...(c.personId === null && { account: c.performanceAccountId }),
       accountType: c.accountType,
       hsaCoverageType: c.hsaCoverageType ?? null,
     }));

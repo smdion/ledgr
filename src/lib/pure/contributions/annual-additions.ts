@@ -6,7 +6,8 @@ import {
 } from "@/lib/config/account-types";
 import { irsLimitOrNull } from "./irs-limits";
 import { ageInYear } from "@/lib/utils/date";
-import { sumBy } from "@/lib/utils/math";
+import { safeDivide, sumBy } from "@/lib/utils/math";
+import type { ContributionSpec } from "@/lib/pure/engine/types";
 import { isAlreadyIn } from "./already-in";
 import type {
   CapContext,
@@ -39,6 +40,18 @@ export function planFields(
     employer: { key: jobId, pay: js ? jobPay(js) : null },
     ...(js?.ended ? { alreadyIn: true as const } : {}),
   };
+}
+
+/** A projected row's job and its pay (`jobPay`) as a share of its person's followed pay
+ *  (`personPay`), so the pay grows with theirs; no share when either isn't known. */
+export function specEmployer(
+  jobId: number | null,
+  js: JobPay | undefined,
+  personPay: number,
+): Pick<ContributionSpec, "employer"> {
+  if (jobId === null) return {};
+  const payShare = js ? safeDivide(jobPay(js), personPay, null) : null;
+  return { employer: { jobId, ...(payShare !== null && { payShare }) } };
 }
 
 /** The 415(c) keys of a plan type (its annual-additions limit), or undefined when it has none. */
