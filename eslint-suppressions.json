@@ -3096,7 +3096,7 @@
   },
   "src/lib/pure/advice/milestones/input.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
+      "count": 2
     },
     "max-lines-per-function": {
       "count": 1

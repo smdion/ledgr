@@ -110,6 +110,24 @@ describe("judgeCheaperFunds", () => {
   });
 });
 
+describe("judgeCheaperFunds on a partly known mix", () => {
+  const found = (coverage: number, cash: number) => {
+    const f = facts(0.008, { cash, us_bond: 1 - cash });
+    const fund = holding({
+      facts: { ...f, composition: { ...f.composition!, coverage } },
+    });
+    return judgeCheaperFunds([account("ira", [fund])]).length;
+  };
+  it("a fund 7% known, all of it cash, gives no suggestion", () => {
+    expect(found(0.07, 1)).toBe(0);
+  });
+  it("90% of the whole fund must be known to be in one class", () => {
+    expect(found(0.95, 0.96)).toBe(1); // 91.2%
+    expect(found(0.95, 0.93)).toBe(0); // 88.4%
+    expect(found(0.89, 1)).toBe(0);
+  });
+});
+
 describe("recommendationsFromFunds", () => {
   it("one harvest item per account, one cheaper-fund item per fund", () => {
     const r = recommendationsFromFunds({
