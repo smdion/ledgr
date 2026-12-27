@@ -1,0 +1,65 @@
+Tax buckets & basis
+What your Retirement money holds, where, and how much is accessible penalty-free if you retire early — not a target ratio, a real liquidity check.
+Update all basis
+Now
+At Retirement
+Sam IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page. Alex IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
+Total across these buckets
+$2,390,000.00
+Accessible now?
+$1,500,000.00
+Locked?
+$890,000.00
+Traditional
+$650,000.00
+accessible now$0.00locked$650,000.00
+Per-account detail (2)
+Sam IRA (Schwab)SamTraditional IRA
+$400,000.00
+Age 59.5: not yet?
+Traditional IRA$400,000.0010% penaltytaxable
+Alex IRA (Schwab)AlexTraditional IRA
+$250,000.00
+Age 59.5: not yet?
+Traditional IRA$250,000.0010% penaltytaxable
+Roth IRA?
+$200,000.00
+accessible now$0.00locked$200,000.00
+Per-account detail (2)
+Sam IRA (Schwab)SamRoth IRA
+$120,000.00
+Age 59.5: not yet?
+Contribution basis$0.00penalty-freetax-free
+Growth$120,000.0010% penaltytaxable
+Edit basis
+Basis (contributions — what you can pull out anytime, tax and penalty-free) []
+Conversion basis — each conversion locks for 5 years; your yearly entries date it (estimated when a year also had a withdrawal) []
+Most recent conversion year []
+Save
+Alex IRA (Schwab)AlexRoth IRA
+$80,000.00
+Age 59.5: not yet?
+Contribution basis$0.00penalty-freetax-free
+Growth$80,000.0010% penaltytaxable
+Edit basis
+Basis (contributions — what you can pull out anytime, tax and penalty-free) []
+Conversion basis — each conversion locks for 5 years; your yearly entries date it (estimated when a year also had a withdrawal) []
+Most recent conversion year []
+Save
+Brokerage
+$1,500,000.00
+accessible now$1,500,000.00locked$0.00
+Per-account detail (1)
+Joint Brokerage (Vanguard)Brokerage
+$1,500,000.00
+Cost basis$900,000.00penalty-freetax-free
+Growth$600,000.00penalty-freetaxable
+HSA
+$40,000.00
+accessible now$0.00locked$40,000.00
+Per-account detail (1)
+Sam HSA (Fidelity)SamHSA
+$40,000.00
+After age 65: not yet?
+HSA (non-medical spending in retirement)$40,000.0020% penaltytaxable
+Qualified medical expenses$40,000.00penalty-freetax-free

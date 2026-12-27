@@ -1,0 +1,49 @@
+Tax buckets & basis
+What your Retirement money holds, where, and how much is accessible penalty-free if you retire early — not a target ratio, a real liquidity check.
+Update all basis
+Now
+At Retirement
+Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
+Total across these buckets
+$478,000.00
+Accessible now?
+$0.00
+Locked?
+$478,000.00
+Traditional
+$405,000.00
+accessible now$0.00locked$405,000.00
+Per-account detail (2)
+Jordan 401k (Contoso 401(k) plan)JordanTraditional 401k
+$310,000.00
+Rule of 55: not yet?
+Traditional$310,000.0010% penaltytaxable
+Still employed there — a separation date becomes available once you actually leave.
+Riley 401k (Fabrikam 401(k) plan)RileyTraditional 401k
+$95,000.00
+Rule of 55: not yet?
+Traditional$95,000.0010% penaltytaxable
+Still employed there — a separation date becomes available once you actually leave.
+Roth IRA?
+$45,000.00
+accessible now$0.00locked$45,000.00
+Per-account detail (1)
+Riley IRA (Vanguard)RileyRoth IRA
+$45,000.00
+Age 59.5: not yet?
+Contribution basis$0.00penalty-freetax-free
+Growth$45,000.0010% penaltytaxable
+Edit basis
+Basis (contributions — what you can pull out anytime, tax and penalty-free) []
+Conversion basis — each conversion locks for 5 years; your yearly entries date it (estimated when a year also had a withdrawal) []
+Most recent conversion year []
+Save
+HSA
+$28,000.00
+accessible now$0.00locked$28,000.00
+Per-account detail (1)
+Jordan HSA (HealthEquity)JordanHSA
+$28,000.00
+After age 65: not yet?
+HSA (non-medical spending in retirement)$28,000.0020% penaltytaxable
+Qualified medical expenses$28,000.00penalty-freetax-free

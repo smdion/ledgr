@@ -26,8 +26,9 @@
  *   (Liabilities' other debts);
  * - e2e-d: an early-retired couple, one IRA held in four parts (accounts in
  *   parts on Portfolio and Net worth, a Retirement page already drawing).
- * No household has a budget API connection, a utility or a saved version,
- * so Expenses, Utilities and Versions are pinned in their empty states.
+ * No household has a budget API connection, a utility, a saved version or a
+ * year of performance, so Expenses, Utilities, Versions and Performance are
+ * pinned in their empty states.
  *
  * THE BASELINE RULE applies as for __baseline__/ (router-baseline.test.ts):
  * a structural commit leaves every file under __screens__/ byte-identical;
