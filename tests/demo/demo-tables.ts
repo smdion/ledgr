@@ -89,6 +89,8 @@ export const DEMO_EMPTY_TABLES: Readonly<Record<string, string>> = {
   market_closes: "Tiingo cache, re-fetchable",
   sync_request_log: "outbound-request ledger",
   projection_cache: "rebuilt on demand",
+  year_close_records:
+    "written when a year is closed in Ledgr; a demo's past years never were",
   change_log: "the audit trail of edits",
   state_versions: "saved versions; a demo is rebuilt, never versioned",
   state_version_tables: "saved versions; a demo is rebuilt, never versioned",

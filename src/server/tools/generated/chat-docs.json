@@ -2787,6 +2787,15 @@
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "The starting point is left out when the profile already runs that strategy. The glide path needs today's stock share, and the contribution order needs an order"
+      },
+      {
+        "id": "HH-79",
+        "section": "Household math",
+        "computes": "What closing a year records of that day's plan and pay: the plan verdict, the target mix, the employer match terms and the year's take-home",
+        "authority": "Ledgr's own rule: each figure is its own reading's",
+        "status": "Ledgr's own rule",
+        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "gaps": "A year closed more than a year late gets no record. The take-home leaves out state and local income tax. In a year closed after it ended, the pay and match terms are the ones saved on the day of the close"
       }
     ],
     "notModelled": [
@@ -3465,7 +3474,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 309 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 310 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3479,7 +3488,7 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 162 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 163 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
         "- 106 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 564 pass and 10 are known to fail today."
       ]
@@ -3487,7 +3496,7 @@
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 102 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 103 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

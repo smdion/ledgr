@@ -41,6 +41,7 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   { name: "portfolio_snapshots", tier: 0, scope: "household" },
   { name: "brokerage_goals", tier: 0, scope: "household" },
   { name: "net_worth_annual", tier: 0, scope: "household" },
+  { name: "year_close_records", tier: 0, scope: "household" },
   { name: "home_improvement_items", tier: 0, scope: "household" },
   { name: "other_asset_items", tier: 0, scope: "household" },
   { name: "historical_notes", tier: 0, scope: "household" },
