@@ -267,8 +267,8 @@ export function resolveTaxParams(
 }
 
 /** `contribution_limits` for one year as a `limitType -> value` map. */
-function limitsOf(
-  rows: TaxParamsRowSets,
+export function limitsOf(
+  rows: Pick<TaxParamsRowSets, "contributionLimits">,
   year: number,
 ): Record<string, number> {
   const limits: Record<string, number> = {};

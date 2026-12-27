@@ -42,14 +42,15 @@ export function recordedFiTarget(row: StoredFiTarget) {
     : null;
 }
 
-/** Each year finalized before the as-of year reads its recorded target and its
- *  progress; one with none keeps today's target, marked not recorded.
- *  The as-of year shows today's figures, finalized or not. */
+/** Each year finalized before the as-of year reads its recorded target and progress; one with none
+ *  keeps today's target, marked not recorded. The as-of year shows today's figures, finalized or
+ *  not. Returns the spending each recorded target it read covers, by year. */
 export function applyRecordedFiTargets(
   history: YearEndRow[],
   finalized: ({ yearEndDate: string } & StoredFiTarget)[],
   asOfYear: number,
-) {
+): Map<number, FiSpendingMode> {
+  const covers = new Map<number, FiSpendingMode>();
   const byYear = new Map(
     finalized.map((r) => [calendarYear(r.yearEndDate), recordedFiTarget(r)]),
   );
@@ -58,10 +59,12 @@ export function applyRecordedFiTargets(
     const recorded = byYear.get(row.year) ?? null;
     row.fiTargetNotRecorded = recorded === null;
     if (recorded === null) continue;
+    covers.set(row.year, recorded.fiSpending);
     row.fiTarget = recorded.fiTarget;
     row.fiProgress = fiProgressAgainst(
       recorded.fiTarget,
       row.portfolioTotal + row.cash,
     );
   }
+  return covers;
 }

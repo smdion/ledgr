@@ -72,6 +72,37 @@ Not recorded
 —
 —
 Performance has no records for these two years.
+Contributions
+Figure
+2025 (no record)
+2026 so far
+Change
+Change %
+You added
+Not recorded
+Not recorded
+—
+—
+Pay
+Figure
+2025 (no record)
+2026 so far
+Change
+Change %
+Take-home pay (estimate)
+Not recorded
+—
+—
+—
+Taylor
+Salary
+Not recorded
+$72,000.00
+—
+—
+Take-home pay is Ledgr's estimate for the whole year, after federal taxes and paycheck deductions. State and local income taxes aren't taken out. Closing a year keeps that day's estimate. Gross income is under Taxes.
+2026's salary is the current job's yearly rate, with its expected bonus. Pay from a job that has ended isn't in it.
+2026's take-home pay is on the Dashboard's Household Income card, in the Projected view. Open the Dashboard
 Taxes
 Figure
 2025 (no record)
@@ -129,4 +160,72 @@ Savings rate is the money put into investment accounts, the employer's included,
 2026 so far is divided by the pay so far. A job that has ended, or money put in from outside pay, can make it read high.
 The Contributions page works out its savings rate from the accounts' settings, so it can differ.
 Spending and Budget
+Retirement Outlook
+Figure
+2025 (no record)
+2026 so far
+Change
+Change %
+FI target
+Not recorded
+$1,095,000.00
+—
+—
+FI progress
+Not recorded
+8.3%
+—
+—
+The Retirement page has the plan's verdict for 2026 so far.
+Looking Ahead to January 1
+Figure
+2026
+2027
+Change
+Change %
+401k: Annual limit
+$24,500.00
+$25,500.00
++$1,000.00
++4.1%
+401k: Catch-up (50+)
+$8,000.00
+$8,500.00
++$500.00
++6.3%
+401k: Super catch-up (60–63)
+$11,250.00
+$11,750.00
++$500.00
++4.4%
+401k: Total additions (employee + employer)
+$72,000.00
+$75,000.00
++$3,000.00
++4.2%
+IRA: Annual limit
+$7,500.00
+$7,500.00
++$0.00
++0.0%
+IRA: Catch-up (50+)
+$1,100.00
+$1,100.00
++$0.00
++0.0%
+HSA: Self-only
+$4,400.00
+$4,500.00
++$100.00
++2.3%
+HSA: Family
+$8,750.00
+$9,000.00
++$250.00
++2.9%
+HSA: Catch-up (55+)
+$1,000.00
+$1,000.00
++$0.00
++0.0%
 Estimates from the figures and assumptions you entered. Not financial, tax or legal advice.

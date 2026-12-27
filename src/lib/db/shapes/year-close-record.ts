@@ -74,12 +74,14 @@ export type RecordedMatchTerms = {
 };
 
 /** Why a person's pay is missing from the estimate or counts only part of their year. */
-export type TakeHomeGap =
-  | "payNotSetUp"
-  | "startedThisYear"
-  | "bonusNotCounted"
-  | "otherJobNotPriced"
-  | "contributionNotSet";
+export const TAKE_HOME_GAPS = [
+  "payNotSetUp",
+  "startedThisYear",
+  "bonusNotCounted",
+  "otherJobNotPriced",
+  "contributionNotSet",
+] as const;
+export type TakeHomeGap = (typeof TAKE_HOME_GAPS)[number];
 
 /** The year's take-home, estimated from the active profiles for `pricedFor`'s year. */
 export type RecordedTakeHome = {

@@ -9,8 +9,15 @@ import {
 } from "@testing-library/react";
 import { CompareContent } from "@/app/(dashboard)/historical/compare/compare-content";
 import { YEAR_COMPARE_WORDS } from "@/lib/config/display-labels/year-compare";
+import { YEAR_COMPARE_AHEAD_TITLE } from "@/lib/config/display-labels/year-compare-ahead";
+import { limitRows as nextYearLimitRows } from "@/lib/pure/net-worth/year-compare-ahead";
 import { setPrivacyMode } from "@/lib/utils/privacy-mode";
 import { investmentRows } from "@/lib/pure/investments/year-compare-investments";
+import {
+  contributionRows,
+  limitRows,
+} from "@/lib/pure/contributions/year-compare-contributions";
+import { personPayRows } from "@/lib/pure/household/year-compare-pay";
 import {
   compareMoney,
   compareRate,
@@ -95,6 +102,54 @@ function serve(recorded: CompareYear[]) {
             notes: [],
             about: [],
           },
+          contributions: {
+            title: "Contributions",
+            rows: contributionRows({
+              earlier: null,
+              later: {
+                totalContributions: 9_000,
+                employerContributions: 2_000,
+              },
+            }),
+            groups: [
+              {
+                id: "limit-1",
+                title: "Alex: IRA limit",
+                rows: limitRows(
+                  {
+                    earlier: { limit: 7_000, room: 1_000, issue: null },
+                    later: { limit: 7_500, room: null, issue: null },
+                  },
+                  { earlier: false, later: true },
+                  { earlier: false, later: false },
+                ),
+              },
+            ],
+            notes: [],
+            about: [],
+          },
+          pay: {
+            title: "Pay",
+            rows: [
+              compareMoney("takeHome", "Take-home pay (estimate)", {
+                earlier: null,
+                later: 90_000,
+              }),
+            ],
+            groups: [
+              {
+                id: "person-1",
+                title: "Alex",
+                rows: personPayRows({
+                  earlier: { salary: 100_000, bonus: 0 },
+                  later: { salary: 110_000, bonus: 5_000 },
+                }),
+              },
+            ],
+            notes: [],
+            about: ["Noted when 2025 was closed: $1,234.00 isn't counted."],
+            see: { says: "It is elsewhere.", page: "Dashboard", href: "/" },
+          },
           taxes: {
             title: "Taxes",
             rows: [compareMoney("agi", "AGI", { earlier: null, later: 1_000 })],
@@ -112,6 +167,24 @@ function serve(recorded: CompareYear[]) {
             notes: [],
             about: [],
           },
+          outlook: {
+            title: "Retirement Outlook",
+            rows: [
+              compareMoney("fiTarget", "FI target", {
+                earlier: null,
+                later: 900_000,
+              }),
+            ],
+            notes: [],
+            about: ["Milestones first reached in 2025: Your first $100k."],
+          },
+        },
+        ahead: pair && {
+          title: YEAR_COMPARE_AHEAD_TITLE,
+          columns: { earlier: "2026", later: "2027" },
+          rows: nextYearLimitRows({ ira_limit: 7_500 }, { ira_limit: 7_650 }),
+          notes: [],
+          about: [],
         },
         today: "2026-06-15",
       };
@@ -121,9 +194,18 @@ function serve(recorded: CompareYear[]) {
 
 const SPENDING = "projection.readings.getYearCompareSpending";
 
-/** The table at `place`: Net Worth's, Investments', Taxes', Savings Rate's, then the spending's. */
-const tableAt = (place: number) => screen.getAllByRole("table")[place]!;
-const cells = (table = tableAt(0)) =>
+/** The first table under the card heading `title`. */
+const tableOf = (title: string) => {
+  const heading = screen.getByRole("heading", { level: 2, name: title });
+  return screen
+    .getAllByRole("table")
+    .find(
+      (table) =>
+        heading.compareDocumentPosition(table) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    )!;
+};
+const cells = (table = tableOf("Net Worth")) =>
   within(table)
     .getAllByRole("row")
     .map((row) =>
@@ -151,7 +233,7 @@ describe("Compare Years", () => {
   it("shows each account under the household, its return's change in points", () => {
     serve(YEARS);
     render(<CompareContent />);
-    const rows = cells(tableAt(1));
+    const rows = cells(tableOf("Investments"));
     const dash = "\u2014";
     expect(rows.find(([name]) => name === "End of year")).toEqual([
       "End of year",
@@ -182,7 +264,7 @@ describe("Compare Years", () => {
   it("shows each year's savings rate, its change in points", () => {
     serve(YEARS);
     render(<CompareContent />);
-    expect(cells(tableAt(3))[1]).toEqual([
+    expect(cells(tableOf("Savings Rate"))[1]).toEqual([
       "Savings rate",
       "10.0%",
       "12.5%",
@@ -191,12 +273,51 @@ describe("Compare Years", () => {
     ]);
   });
 
+  it("shows whose money went in, then each person's limit and room", () => {
+    serve(YEARS);
+    render(<CompareContent />);
+    const dash = "\u2014";
+    expect(cells(tableOf("Contributions")).slice(1)).toEqual([
+      ["You added", "Not recorded", "$7,000.00", dash, dash],
+      ["Employer added", "Not recorded", "$2,000.00", dash, dash],
+      ["Alex: IRA limit"],
+      ["IRS limit", "$7,000.00", "$7,500.00", "+$500.00", "+7.1%"],
+      ["Room left", "$1,000.00", dash, dash, dash],
+    ]);
+  });
+
+  it("shows the household's take-home, then each person's pay", () => {
+    serve(YEARS);
+    render(<CompareContent />);
+    const dash = "\u2014";
+    expect(cells(tableOf("Pay")).slice(1)).toEqual([
+      ["Take-home pay (estimate)", "Not recorded", "$90,000.00", dash, dash],
+      ["Alex"],
+      ["Salary", "$100,000.00", "$110,000.00", "+$10,000.00", "+10.0%"],
+      ["Bonus", "$0.00", "$5,000.00", "+$5,000.00", dash],
+    ]);
+    const link = screen.getByRole("link", { name: "Open the Dashboard" });
+    expect(link.getAttribute("href")).toBe("/");
+    expect(link.parentElement?.textContent).toContain("It is elsewhere.");
+  });
+
+  it("looks ahead from this year to the next, whichever years are compared", () => {
+    serve(YEARS);
+    render(<CompareContent />);
+    const card = screen.getAllByRole("table").at(-1);
+    expect(cells(card)).toEqual([
+      ["Figure", "2026", "2027", "Change", "Change %"],
+      ["IRA: Annual limit", "$7,500.00", "$7,650.00", "+$150.00", "+2.0%"],
+    ]);
+  });
+
   it("masks every amount in privacy mode", () => {
     serve(YEARS);
     setPrivacyMode(true);
     render(<CompareContent />);
     setPrivacyMode(false);
-    expect(document.body.textContent).not.toMatch(/\$[\d,]+\.\d/);
+    expect(document.body.textContent).toContain("Milestones first reached");
+    expect(document.body.textContent).not.toMatch(/\$\d/);
   });
 
   it("compares the year in progress, labelled so far", () => {
@@ -266,7 +387,7 @@ describe("Compare Years", () => {
 });
 
 describe("Compare Years' spending", () => {
-  const spendingTable = () => tableAt(4);
+  const spendingTable = () => tableOf("Spending and Budget");
   const printButton = () =>
     screen.getByRole<HTMLButtonElement>("button", { name: "Print" });
   const serveSpending = () =>
@@ -381,7 +502,7 @@ describe("Compare Years' spending", () => {
     render(<CompareContent />);
     expect(screen.getByText(/No budget app .* is connected/)).toBeTruthy();
     // Every other card's table stays.
-    expect(screen.getAllByRole("table")).toHaveLength(4);
+    expect(screen.getAllByRole("table")).toHaveLength(8);
   });
 
   it("masks its amounts in privacy mode", () => {

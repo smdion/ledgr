@@ -23,7 +23,7 @@ export type HistoricalRow = Omit<YearEndRow, "combinedAgi"> & {
   combinedAgi: number | null;
   notClosed?: true;
 };
-type YearEnd = Awaited<ReturnType<typeof buildYearEnd>>;
+export type YearEnd = Awaited<ReturnType<typeof buildYearEnd>>;
 type NetWorthRow =
   | "netWorth"
   | keyof ReturnType<typeof yearDrivers>

@@ -43,6 +43,12 @@ export type CarriedFigure = {
   name: string;
 };
 
+/** A row copied from an earlier year that the household hasn't confirmed or edited. */
+export const isUnconfirmedCopy = (row: {
+  origin?: unknown;
+  confirmedAt?: unknown;
+}) => row.origin === "carried" && row.confirmedAt == null;
+
 type TaxDataStatus = {
   sections: TaxDataSectionStatus[];
   /** Copied forward from an earlier year and not yet confirmed or edited. */
