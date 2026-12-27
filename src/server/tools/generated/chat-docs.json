@@ -599,7 +599,7 @@
         "authority": "IRC § 6654(e)(1) (the $1,000); Form W-4 (2026) Steps 2 and 4(c); Arithmetic on PAY-19, PAY-24 and TAX-01",
         "status": "Verified",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "It counts today's pay and W-4 settings on every check since January. So a W-4 changed during the year reads as if it held all year. Tax credits aren't counted, nor W-4 Steps 3, 4(a) and 4(b) (PAY-06). The note says \"before any tax credits\". Income other than pay isn't counted. The law's other tests for a penalty (90% of this year's tax, or last year's tax) aren't worked out: the note says what is short, not whether a penalty is due. Additional Medicare has its own note (TAX-10). Nothing is said when someone with pay isn't on the return, or when another tax year is picked"
+        "gaps": "It counts today's pay and W-4 settings on every check since January. So a W-4 changed during the year reads as if it held all year. Tax credits aren't counted, nor W-4 Steps 3, 4(a) and 4(b) (PAY-06). The note says \"before any tax credits\". Income other than pay isn't counted. The law's other tests for a penalty (90% of this year's tax, or last year's tax) aren't worked out: the note says what is short, not whether a penalty is due. Additional Medicare has its own note (TAX-10). A job Ledgr can't price is left out of both amounts, so the gap can read too small; that job has its own note. Nothing is said when someone with pay isn't on the return, or when another tax year is picked"
       },
       {
         "id": "LIM-01",
