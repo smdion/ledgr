@@ -12,6 +12,7 @@ import type { Envelope } from "@/server/readings/envelope";
 import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import { taxBucketsAtRetirementReadingOf } from "@/lib/pure/accounts/tax-buckets/at-retirement-reading";
 import { viewDeflator } from "@/lib/pure/simulation/dollars";
+import { PROJECTION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import { formatCurrency } from "@/lib/utils/format";
 import { taxBucketBreakdown } from "@/server/services/tax/tax-bucket-breakdown";
 import { taxBucketsAtRetirement } from "@/server/services/tax/tax-buckets-at-retirement";
@@ -123,6 +124,7 @@ describe("tax_buckets_at_retirement meets the reading contract", () => {
         planStart: { year: 2026, yearShareLeft: 1 },
       },
       notConfigured: null,
+      hasSnapshot: true,
       people: [{ name: "Alex Example", birthYear: 1966 }],
       notes: [],
     });
@@ -146,6 +148,7 @@ describe("tax_buckets_at_retirement meets the reading contract", () => {
       },
       prices: null,
       notConfigured: null,
+      hasSnapshot: true,
       people: [],
       notes: [],
     });
@@ -154,6 +157,45 @@ describe("tax_buckets_at_retirement meets the reading contract", () => {
     expect(envelope.pageSays?.text).toBe(reading.sentence);
     expect(envelope.figures).toEqual([]);
     expect(envelope.missing).toEqual([]);
+  });
+
+  it("says why it isn't set up, never that there is no year ahead", () => {
+    const sentence = (notConfigured: "no_return_rate" | null) =>
+      taxBucketsAtRetirementReadingOf({
+        projection: null,
+        prices: null,
+        notConfigured,
+        hasSnapshot: true,
+        people: [],
+        notes: [],
+      }).sentence;
+    expect(sentence("no_return_rate")).toBe(
+      PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate,
+    );
+    expect(sentence(null)).toBe("No retirement data available.");
+  });
+
+  it("with a plan but no snapshot, names the snapshot and sends no figures", async () => {
+    const reading = taxBucketsAtRetirementReadingOf({
+      projection: {
+        transitionYear: 2040,
+        retirementStartsThisYear: false,
+        entries: [],
+        unmatchedAccountNames: [],
+        staleBasisAccountNames: [],
+      },
+      prices: null,
+      notConfigured: null,
+      hasSnapshot: false,
+      people: [],
+      notes: [],
+    });
+    expect(reading.verdict.kind).toBe("noSnapshot");
+    const envelope = (await shapedBy(tool, reading)) as Envelope;
+    expect(envelope.figures).toEqual([]);
+    expect(envelope.missing).toMatchObject([
+      { key: "snapshot", status: "notEntered" },
+    ]);
   });
 
   it("names the Projection as not set up when it has no run", async () => {

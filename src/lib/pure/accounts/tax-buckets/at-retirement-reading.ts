@@ -7,7 +7,11 @@ import {
   type BucketKey,
 } from "@/lib/config/display-labels/tax-buckets";
 import { viewDeflator, type PlanPrices } from "@/lib/pure/simulation/dollars";
-import type { ProjectionNotConfigured } from "@/lib/pure/simulation/not-configured";
+import {
+  PROJECTION_NOT_CONFIGURED_MESSAGE,
+  type ProjectionNotConfigured,
+} from "@/lib/pure/simulation/not-configured";
+import { NO_RETIREMENT_DATA } from "@/lib/config/profile-tabs";
 import {
   planYear,
   type PlanPerson,
@@ -38,10 +42,10 @@ export type TaxBucketsAtRetirementReading = {
       leads: "none";
       verdict: { kind: "notSetUp"; why: ProjectionNotConfigured | null };
     }
-  /** No transition left: the reading has no amounts. */
+  /** No transition left, or no portfolio snapshot saved: the reading has no amounts. */
   | {
       leads: "none";
-      verdict: { kind: "noTransition" };
+      verdict: { kind: "noTransition" | "noSnapshot" };
     }
   | {
       leads: "baseline";
@@ -65,13 +69,15 @@ export function taxBucketsAtRetirementReadingOf(input: {
   projection: Projection | null;
   prices: PlanPrices | null;
   notConfigured: ProjectionNotConfigured | null;
+  /** Whether a portfolio snapshot is saved at all. */
+  hasSnapshot: boolean;
   people: readonly PlanPerson[];
   notes: readonly string[];
 }): TaxBucketsAtRetirementReading {
   const { projection } = input;
   const base = { topic: "taxBucketsAtRetirement", when: null } as const;
   const none = {
-    sentence: `${SAYS.noTransition.message}. ${SAYS.noTransition.hint}`,
+    sentence: `${SAYS.noTransition.message} ${SAYS.noTransition.hint}`,
     header: SAYS.noYear,
     notes: [],
     nowNotes: [...input.notes],
@@ -80,6 +86,10 @@ export function taxBucketsAtRetirementReadingOf(input: {
     return {
       ...base,
       ...none,
+      // Why it can't run, never "no year ahead".
+      sentence: input.notConfigured
+        ? PROJECTION_NOT_CONFIGURED_MESSAGE[input.notConfigured]
+        : NO_RETIREMENT_DATA,
       leads: "none",
       verdict: { kind: "notSetUp", why: input.notConfigured },
     };
@@ -92,6 +102,16 @@ export function taxBucketsAtRetirementReadingOf(input: {
       verdict: { kind: "noTransition" },
     };
   const starts = projection.retirementStartsThisYear;
+  const sentence = starts ? SAYS.startsThisYear(year) : SAYS.projected(year);
+  if (!input.hasSnapshot)
+    return {
+      ...base,
+      ...none,
+      sentence,
+      header: sentence,
+      leads: "none",
+      verdict: { kind: "noSnapshot" },
+    };
   // As the page's Dollars toggle: the last working year's closing balances, deflated; today's
   // balances when retirement starts this year.
   const deflate = viewDeflator("real", starts ? null : input.prices);
@@ -105,7 +125,6 @@ export function taxBucketsAtRetirementReadingOf(input: {
     nominal: a,
   });
   const grouped = groupedBuckets(projection.entries);
-  const sentence = starts ? SAYS.startsThisYear(year) : SAYS.projected(year);
   return {
     ...base,
     leads: "baseline",

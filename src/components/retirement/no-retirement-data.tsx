@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
+  NO_RETIREMENT_DATA,
   RETIREMENT_PROFILE_PLACE,
   profilesHref,
 } from "@/lib/config/profile-tabs";
@@ -11,7 +12,7 @@ import {
 export function NoRetirementData() {
   return (
     <EmptyState
-      message="No retirement data available."
+      message={NO_RETIREMENT_DATA}
       hint={
         <>
           Set up retirement settings on{" "}
