@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import { getAllCategories } from "@/lib/config/account-types";
 import { type SandboxSalaryEntries } from "@/lib/hooks/use-paycheck-person-views";
-import {
-  type ContributionAddition,
-  type DeductionAddition,
-} from "./what-if-editors";
+import type {
+  ContributionAddition,
+  DeductionAddition,
+} from "./what-if-additions";
 import { type SandboxSalaryEntry } from "./what-if-salary-editor";
 
 /**

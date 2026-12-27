@@ -65,7 +65,7 @@ export function ContributionProfileManager({
   // Warn before a swap silently drops an account's active value.
   const handleActivate = async (id: number) => {
     const outgoing = compareData?.profiles.find(
-      (p) => p.id === effectiveSelectedId,
+      (p) => p.id === activeContributionId,
     );
     const incoming = compareData?.profiles.find((p) => p.id === id);
     if (compareData && outgoing) {

@@ -1,6 +1,7 @@
 // The Performance page's tips and its category tabs' hover text, apart from the display-labels
 // index so the other pages don't bundle them.
 import { COST_KINDS } from "@/lib/config/performance-help";
+import { formatDate, formatPercent } from "@/lib/utils/format";
 import {
   PERF_CATEGORY_ALL,
   PERF_CATEGORY_BROKERAGE,
@@ -41,7 +42,7 @@ export const PERFORMANCE_TABLE_TIPS = {
   unrealized:
     "Ending balance minus cost basis — the portion subject to capital gains tax if sold.",
   return:
-    "Annual rate of return calculated from gains relative to average invested balance",
+    "Gain/Loss divided by the money invested on average: the start balance plus half of what moved in or out. That fits when money moves evenly through the year. A line under the figure says when timing matters or isn't known.",
 };
 
 /** The Performance page's other tips. */
@@ -65,6 +66,48 @@ export const RETURN_CAPITAL_NOTES = {
   zeroCapital: `No return: ${AVERAGE_CAPITAL} is zero.`,
   belowZeroCapital: `Large withdrawals make this % unreliable: ${AVERAGE_CAPITAL} is below zero.`,
 } as const;
+
+/** What a row's return leaves unsaid about timing. `through` is the last day
+ *  of the year in progress; null for a whole year. */
+export type ReturnTiming = { through: string | null } & (
+  | { kind: "matters"; byDate: number }
+  /** No dates: the return had all the net money moved on the first or the last
+   *  day; null where that leaves no average invested money. */
+  | { kind: "unknown"; firstDay: number | null; lastDay: number | null }
+);
+
+/** The line under a year's return about timing: its label, its figure (null when the dates aren't
+ *  known) and its tip. `shown` is the return the line is under. */
+export function returnTimingSays(
+  timing: ReturnTiming,
+  shown: number,
+): { label: string; figure: string | null; tip: string } {
+  const rate = (value: number) => formatPercent(value, 1);
+  const { through } = timing;
+  if (timing.kind === "matters")
+    return {
+      label: "Timing matters",
+      figure: `${rate(timing.byDate)} by date${through ? " so far" : ""}`,
+      tip: `Money ${through ? "hasn't moved evenly so far" : "didn't move evenly"} this year, so the ${rate(shown)} is off. Counting each amount from the day it arrived or left, the return ${through ? `through ${formatDate(through, "longMonthDay")} ` : ""}is ${rate(timing.byDate)}.`,
+    };
+  const ends = [
+    { day: "January 1", value: timing.firstDay },
+    {
+      day: through ? formatDate(through, "longMonthDay") : "December 31",
+      value: timing.lastDay,
+    },
+  ].flatMap(({ day, value }) => (value === null ? [] : [{ day, value }]));
+  const says = ends.map(({ day, value }, i) =>
+    i === 0
+      ? ` If it had all moved on ${day}, the return would be ${rate(value)}.`
+      : ` If on ${day}, ${rate(value)}.`,
+  );
+  return {
+    label: "Timing not known",
+    figure: null,
+    tip: `Ledgr has this year's totals but not the dates, so the ${rate(shown)} assumes money moved evenly.${says.join("")}`,
+  };
+}
 
 /** The Performance page's warning when its account totals and the snapshot's differ; each
  *  amount as the page writes it. */

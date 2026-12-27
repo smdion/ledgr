@@ -1,10 +1,18 @@
 // The budget's linked-item badge text and tooltip, per how its contribution resolved,
 // and the no-pay clause the push and Relocation wording share.
 // Components import from here — never define local label maps.
+import { CONTRIBUTION_SETTINGS_PLACE } from "./contribution-settings-place";
+import { CONTRIBUTION_PROFILE_PLACE } from "./profile-tabs";
 
 /** Why an account has no pay to count this year (noPayThisYear), for every tooltip that flags it. */
 export const NO_PAY_THIS_YEAR =
   "no pay to count this year (no current job or Salary Profile entry, jobs on different pay schedules, or a joint account with no job)";
+
+/** An amount per paycheck with no one pay schedule (rowPaySchedule's 0), and what sets it right. */
+export const NO_PAY_SCHEDULE = {
+  why: "is set per paycheck, but no single pay schedule applies to it. It has no current job, its job has no salary in the Salary Profile, or its jobs pay on different schedules",
+  fix: `Tie it to a current job on ${CONTRIBUTION_SETTINGS_PLACE}, add the job's salary in Profiles → Salary, or set a monthly or yearly amount on ${CONTRIBUTION_PROFILE_PLACE}.`,
+} as const;
 
 /**
  * Why a linked budget item's contribution account resolved to $0 for a column:

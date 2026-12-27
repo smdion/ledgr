@@ -27,8 +27,9 @@ type CheckBase = {
 
 export type PerfCheck = CheckBase &
   (
-    | /** what the row's own figures leave unexplained (computeGainLoss − gain) */
-      { kind: "unbalanced" }
+    | /** what the row's other figures give for the gain, less the `gain` entered; `endingOn` is
+       *  the day of the snapshot its ending is from, null when it isn't one's */
+      { kind: "unbalanced"; gain: number; endingOn: string | null }
       /** beginning − the same account's (part's) ending the year before */
     | { kind: "chain"; previousYear: number; previousEnding: number }
     /** what the year's open rollovers across tracked accounts net to */
@@ -37,12 +38,29 @@ export type PerfCheck = CheckBase &
     | { kind: "snapshot"; snapshotDate: string; snapshotBalance: number }
   );
 
+type Unbalanced = Extract<PerfCheck, { kind: "unbalanced" }>;
+
 /** A row's own gain against its other figures. A difference is normal (they are entered at
  *  different times), so pages state it quietly until the household accepts it. */
 export const rowDifference = (
   checks: readonly PerfCheck[] = [],
-): PerfCheck | undefined =>
-  checks.find((c) => c.kind === "unbalanced" && !c.accepted);
+): Unbalanced | undefined =>
+  checks.find((c): c is Unbalanced => c.kind === "unbalanced" && !c.accepted);
+
+/** The days a row's gain and its balances are from, where that explains its difference. */
+export type GainsBehind = { gainsOn: string; balancesOn: string };
+
+/** A row of the year in progress whose ending is from a snapshot later than the last Performance
+ *  update; null where the days don't explain its difference, or it has none. */
+export const gainsBehind = (
+  checks: readonly PerfCheck[],
+  updatedOn: string | null,
+): GainsBehind | null => {
+  const balancesOn = rowDifference(checks)?.endingOn;
+  return updatedOn && balancesOn && updatedOn < balancesOn
+    ? { gainsOn: updatedOn, balancesOn }
+    : null;
+};
 
 /** Whether the row's gain is as entered on purpose: the household accepted a difference, which the
  *  row still has. Its size can move since: a new snapshot moves the ending. */
@@ -147,6 +165,18 @@ export function performanceChecks(
   const snapshotFor = new Map(
     snapshots.filter(atYearEnd).map((s) => [s.year, s]),
   );
+  /** The row's balance in its year's snapshot; null where none speaks for it. */
+  const inSnapshot = (r: CheckRow) => {
+    const snap = snapshotFor.get(r.year);
+    const account = r.performanceAccountId;
+    if (!snap || account === null) return null;
+    const own = ownerKey(account, r.ownerPersonId);
+    if (count.get(`${own}|${r.year}`) !== 1) return null;
+    const balance = inParts(account, r.year)
+      ? snap.byAccountOwner.get(own)
+      : snap.byAccount.get(account);
+    return balance === undefined ? null : { date: snap.date, balance };
+  };
   // Transfers net over the rollovers nobody has accepted as one-sided.
   const openNet = new Map<number, number>();
   const isOpenTransfer = (r: CheckRow) =>
@@ -156,8 +186,16 @@ export function performanceChecks(
       openNet.set(r.year, (openNet.get(r.year) ?? 0) + r.rollovers);
 
   for (const r of rows) {
+    const snap = inSnapshot(r);
+    const offSnapshot = snap !== null && isGap(r.endingBalance - snap.balance);
     const gap = computeGainLoss(r) - r.yearlyGainLoss;
-    if (isGap(gap)) add(r, { kind: "unbalanced", amount: cents(gap) });
+    if (isGap(gap))
+      add(r, {
+        kind: "unbalanced",
+        amount: cents(gap),
+        gain: cents(r.yearlyGainLoss),
+        endingOn: snap && !offSnapshot ? snap.date : null,
+      });
 
     if (r.performanceAccountId != null) {
       const prev = counterpart(r, r.year - 1);
@@ -169,26 +207,12 @@ export function performanceChecks(
           previousEnding: cents(prev.endingBalance),
         });
 
-      const snap = snapshotFor.get(r.year);
-      const own = `${ownerKey(r.performanceAccountId, r.ownerPersonId)}|${r.year}`;
-      const snapBalance =
-        !snap || count.get(own) !== 1
-          ? undefined
-          : inParts(r.performanceAccountId, r.year)
-            ? snap.byAccountOwner.get(
-                ownerKey(r.performanceAccountId, r.ownerPersonId),
-              )
-            : snap.byAccount.get(r.performanceAccountId);
-      if (
-        snap &&
-        snapBalance !== undefined &&
-        isGap(r.endingBalance - snapBalance)
-      )
+      if (offSnapshot)
         add(r, {
           kind: "snapshot",
-          amount: cents(r.endingBalance - snapBalance),
+          amount: cents(r.endingBalance - snap.balance),
           snapshotDate: snap.date,
-          snapshotBalance: cents(snapBalance),
+          snapshotBalance: cents(snap.balance),
         });
     }
 

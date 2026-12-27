@@ -137,9 +137,6 @@
     }
   },
   "src/components/profiles/what-if/what-if-tab.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     },
@@ -4495,7 +4492,7 @@
   },
   "src/server/services/contributions/account-edits.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     }
   },
   "src/server/services/contributions/caps.ts": {

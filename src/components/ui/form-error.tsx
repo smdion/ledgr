@@ -5,6 +5,7 @@
  * error; shows a tRPC error's `data.userMessage` when present (errorText), else its message.
  */
 
+import { maskAmountsInText } from "@/lib/utils/format";
 import { errorText } from "@/lib/utils/mutation-error";
 
 type FormErrorProps = {
@@ -31,7 +32,7 @@ export function FormError({
 
   return (
     <p role="alert" className={`mt-1 text-xs text-red-600 ${className ?? ""}`}>
-      {display}
+      {maskAmountsInText(display)}
     </p>
   );
 }

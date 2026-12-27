@@ -3,6 +3,7 @@
 /** Closing a year, step 4: everything the close records, read over before it is saved. */
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { accountDisplayName, formatCurrency } from "@/lib/utils/format";
 import { describeCheck, PERF_FIELD_HELP } from "@/lib/config/performance-help";
 import {
@@ -15,6 +16,7 @@ import { openChecks } from "@/lib/pure/investments/performance-checks";
 import { netWorthOf } from "@/lib/pure/net-worth/net-worth";
 import { sumBy } from "@/lib/utils/math";
 import { Button } from "@/components/ui/button";
+import { LINK_CLASS } from "@/components/ui/settings-link";
 import { WarningBox } from "@/components/ui/warning-lines";
 import type { AccountRow, AnnualRow, CategoryAnnualRow } from "./types";
 import { RowDifferences } from "./row-difference";
@@ -188,6 +190,7 @@ export function CloseYearReview({
   accounts,
   figures,
   warnings,
+  simulationNotRun,
   isPending,
   refusal,
   back,
@@ -208,6 +211,8 @@ export function CloseYearReview({
   };
   /** Each loan and linked account the figures leave out. */
   warnings: readonly string[];
+  /** The year's record would say the Simulation wasn't run. */
+  simulationNotRun?: boolean;
   isPending: boolean;
   /** Why the server refused the last try. Shown here, because the window covers messages. */
   refusal: string | null;
@@ -222,6 +227,16 @@ export function CloseYearReview({
         Check these figures, then close {year}. To change one, go back to its
         step.
       </p>
+      {simulationNotRun && (
+        // A new tab: this window and what was typed in it stay as they are.
+        <p className="text-sm">
+          The Simulation hasn&apos;t run on these balances and settings, so{" "}
+          {year}&apos;s record will say it wasn&apos;t run.{" "}
+          <Link href="/retirement" target="_blank" className={LINK_CLASS}>
+            Run it on the Retirement page (opens in a new tab)
+          </Link>
+        </p>
+      )}
       <WarningBox warnings={warnings} />
       <RowDifferences accounts={accounts} />
       <FiguresToLookAt accounts={accounts} year={year} />

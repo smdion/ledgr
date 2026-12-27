@@ -9,6 +9,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { AccountBadge } from "@/components/ui/account-badge";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { SectionHeader } from "../paycheck/section-header";
+import { CapNote } from "./cap-note";
 import { ContributionCard } from "./contrib-card";
 import {
   ContributionAccountForm,
@@ -306,11 +307,10 @@ export function ContributionsSection({
                         <p className="text-caption text-faint mt-1">
                           Joint household contribution
                         </p>
-                        {capMessage(jc) && (
-                          <p className="text-caption mt-1 text-amber-600">
-                            {capMessage(jc)}
-                          </p>
-                        )}
+                        <CapNote
+                          message={capMessage(jc)}
+                          className="mt-1 text-amber-600"
+                        />
                       </div>
                     );
                   })}

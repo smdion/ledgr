@@ -182,7 +182,7 @@ export const investmentSuggestionsRouter = createTRPCRouter({
               ),
             ),
           getTransactionCoverageStart(ctx.db),
-          loadFeedContext(ctx.db),
+          ctx.scope.load(loadFeedContext),
           loadContributionMix(ctx.db, ctx.scope.asOf),
           loadFillRecord(ctx.db, "basis", input.year),
           loadYearRows(ctx.db, input.year, ctx.scope),

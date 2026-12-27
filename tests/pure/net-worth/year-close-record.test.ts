@@ -8,6 +8,7 @@ import {
   recordedTakeHome,
   recordedTargetMix,
   recordedVerdict,
+  yearGetsCloseRecord,
   type MatchRow,
   type YearPay,
 } from "@/lib/pure/net-worth/year-close-record";
@@ -16,6 +17,17 @@ import { planVerdictReadingFor } from "../../fixtures/plan-verdict-reading";
 
 const NOT_RUN = { status: "notRun" } as const;
 const NOT_SET_UP = { status: "notRecorded", reason: "notSetUp" };
+
+describe("yearGetsCloseRecord", () => {
+  it.each([
+    [2027, true],
+    [2026, true],
+    [2025, false],
+    [2028, false],
+  ])("a close of %i in 2027: %s", (year, kept) => {
+    expect(yearGetsCloseRecord(year, 2027)).toBe(kept);
+  });
+});
 
 describe("recordedVerdict", () => {
   it("keeps both halves, with the run's preset and each failure's year and reason", () => {

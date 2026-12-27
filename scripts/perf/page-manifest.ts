@@ -324,6 +324,7 @@ export const PAGES: ManifestPage[] = [
       "performance.performanceAccounts.list": ON_DEMAND,
       "netWorth.listSnapshotTotals": ON_DEMAND,
       "investments.listSnapshotSuggestions": ON_DEMAND,
+      "projection.readings.getPlanVerdict": ON_DEMAND,
     },
   },
   {

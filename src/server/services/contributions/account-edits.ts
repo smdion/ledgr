@@ -1,6 +1,10 @@
+import { TRPCError } from "@trpc/server";
 import { inArray } from "drizzle-orm";
+import {
+  SKIPPED_AMOUNT_REASONS,
+  type LinkedEditRefusal,
+} from "@/lib/config/display-labels/budget-saves";
 import * as schema from "@/lib/db/schema";
-import { roundToCents } from "@/lib/utils/math";
 import {
   cannotChangeEntry,
   mergeActiveFieldsIfPresent,
@@ -9,30 +13,10 @@ import type { ContribSaveChecker } from "@/server/services/contributions/caps";
 import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import type { DbOrTx, Db } from "@/lib/db";
+import { mergeContributionAccountEdit } from "@/lib/pure/contributions/budget-line-edit";
 import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { listJobs } from "@/server/data/people";
-
-/** Inverse of computeAnnualContribution for flat-dollar methods (budget-linked accounts have
- *  jobId === null, so percent_of_salary is rejected loudly rather than written as $0). */
-function computeContributionValueFromMonthly(
-  method: string,
-  monthlyAmount: number,
-  periodsPerYear: number,
-): number {
-  switch (method) {
-    case "fixed_monthly":
-      return monthlyAmount;
-    case "fixed_per_period":
-      return (monthlyAmount * 12) / periodsPerYear;
-    case "fixed_annual":
-      return monthlyAmount * 12;
-    default:
-      throw new Error(
-        `Cannot edit a "${method}" contribution account from a flat monthly amount`,
-      );
-  }
-}
 
 /**
  * Each edited account's pay periods per year (rowPaySchedule; 0 = no schedule applies), from the
@@ -61,59 +45,12 @@ async function resolvePeriodsPerYearByAccount(
   );
 }
 
-type Entries = Record<string, Record<string, unknown>>;
 const BUCKET = "contributionAccounts";
-
-/**
- * Pure merge of one edit into a profile's read account entries: the next entries, or
- * `null` when nothing changes (same rounded value, or no active job supplies the pay
- * schedule the method needs). No DB access, so a batch folds through one snapshot.
- */
-function mergeContributionAccountEdit(
-  accounts: Entries,
-  contributionAccountId: number,
-  monthlyAmount: number,
-  /** Undefined: the account is gone, nothing to update. */
-  periodsPerYear: number | undefined,
-): Entries | null {
-  if (periodsPerYear === undefined) return null;
-  const accountFields = accounts[String(contributionAccountId)] ?? {};
-
-  // No account-level method to fall back to — a not-yet-valued account
-  // defaults to fixed_monthly, the exact unit this edit is already in.
-  const method =
-    (accountFields.contributionMethod as string | undefined) ?? "fixed_monthly";
-
-  // No active job supplies a pay schedule and this isn't a user-facing save that can
-  // reject: keep the value rather than write a fabricated number.
-  if (periodsPerYear === 0 && method === "fixed_per_period") return null;
-
-  const newValue = roundToCents(
-    computeContributionValueFromMonthly(method, monthlyAmount, periodsPerYear),
-  );
-
-  const currentValue = accountFields.contributionValue;
-  if (
-    currentValue != null &&
-    Math.abs(newValue - Number(currentValue)) < 0.005
-  ) {
-    return null;
-  }
-
-  return {
-    ...accounts,
-    [String(contributionAccountId)]: {
-      ...accountFields,
-      contributionValue: String(newValue),
-      contributionMethod: method,
-    },
-  };
-}
 
 /**
  * Write-through for a budget-linked account edited as a monthly amount: converts to the
  * account's unit into `contributionProfileId`'s active fields (caller-resolved), skipping
- * same-value writes. For several accounts use `applyContributionAccountEditsBatch`.
+ * same-value writes. BAD_REQUEST, with the reason, when it can't be saved.
  */
 export async function applyContributionAccountEdit(
   db: DbOrTx,
@@ -126,13 +63,24 @@ export async function applyContributionAccountEdit(
   asOf: Date,
 ): Promise<void> {
   const edit = { contributionAccountId, monthlyAmount, contributionProfileId };
-  await applyContributionAccountEditsBatch(db, [edit], check, asOf);
+  const refused = await applyContributionAccountEditsBatch(
+    db,
+    [edit],
+    check,
+    asOf,
+  );
+  const reason = refused.get(contributionAccountId);
+  if (reason)
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: SKIPPED_AMOUNT_REASONS[reason],
+    });
 }
 
 /**
- * Budget-linked edits as monthly amounts: one SELECT + one UPDATE per distinct profile,
- * however many edits it gets. `db` should be a transaction when the caller writes other
- * rows in the same request.
+ * Budget-linked edits as monthly amounts: one SELECT + one UPDATE per distinct profile. `db` is
+ * a transaction when the caller writes other rows in the same request. Returns the accounts
+ * whose edit wasn't saved, each with why (one reason an account: a request edits one profile).
  */
 export async function applyContributionAccountEditsBatch(
   db: DbOrTx,
@@ -144,8 +92,9 @@ export async function applyContributionAccountEditsBatch(
   /** The save check (assertContributionSave) — required. */
   check: ContribSaveChecker,
   asOf: Date,
-): Promise<void> {
-  if (edits.length === 0) return;
+): Promise<Map<number, LinkedEditRefusal>> {
+  const refused = new Map<number, LinkedEditRefusal>();
+  if (edits.length === 0) return refused;
 
   const periodsByAccount = await resolvePeriodsPerYearByAccount(
     db,
@@ -161,27 +110,39 @@ export async function applyContributionAccountEditsBatch(
   }
 
   for (const [profileId, profileEdits] of byProfile) {
-    // A profile gone meanwhile (stale FK) has nothing to update.
-    await mergeActiveFieldsIfPresent(db, profileId, async (read, tx) => {
-      const before = read.contributionAccounts;
-      // Left as stored: an edit can't keep what this version can't read there.
-      const edits = profileEdits.filter(
-        (e) =>
-          !cannotChangeEntry(read, BUCKET, String(e.contributionAccountId)),
-      );
-      let after = before;
-      for (const e of edits)
-        after =
-          mergeContributionAccountEdit(
-            after,
-            e.contributionAccountId,
-            e.monthlyAmount,
-            periodsByAccount.get(e.contributionAccountId),
-          ) ?? after;
-      if (after === before) return null;
-      const touched = edits.map((e) => e.contributionAccountId);
-      await check(tx as Db, { profileId, before, after, touched });
-      return { contributionAccounts: after, deductions: read.deductions };
-    });
+    const row = await mergeActiveFieldsIfPresent(
+      db,
+      profileId,
+      async (read, tx) => {
+        const before = read.contributionAccounts;
+        let after = before;
+        const touched: number[] = [];
+        for (const edit of profileEdits) {
+          const id = edit.contributionAccountId;
+          // An edit can't keep what this version can't read there.
+          const next = cannotChangeEntry(read, BUCKET, String(id))
+            ? "unreadable-entry"
+            : mergeContributionAccountEdit(
+                after,
+                id,
+                edit.monthlyAmount,
+                periodsByAccount.get(id),
+              );
+          if (typeof next === "string") {
+            refused.set(id, next);
+            continue;
+          }
+          after = next;
+          touched.push(id);
+        }
+        if (after === before) return null;
+        await check(tx as Db, { profileId, before, after, touched });
+        return { contributionAccounts: after, deductions: read.deductions };
+      },
+    );
+    if (!row)
+      for (const e of profileEdits)
+        refused.set(e.contributionAccountId, "deleted");
   }
+  return refused;
 }

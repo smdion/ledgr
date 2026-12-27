@@ -2,6 +2,7 @@
 // unnamed brokerage contributions, the Roth IRA step and joint-account refusals.
 
 import { HSA_FAMILY_COVERAGE, type RothIraStep } from "../enum-values";
+import { NO_PAY_SCHEDULE } from "../contribution-resolution-labels";
 import { CONTRIBUTION_SETTINGS_PLACE } from "../contribution-settings-place";
 import { CONTRIBUTION_PROFILE_PLACE } from "../profile-tabs";
 
@@ -132,7 +133,7 @@ export function jointPayrollReadNote(account: string): string {
 
 /** The note on an account set per paycheck that no single pay schedule applies to: it counts as $0. */
 export function noPayScheduleNote(account: string): string {
-  return `${account} is set per paycheck, but no single pay schedule applies to it. It has no current job, or its jobs pay on different schedules, so it counts as $0. Tie it to a current job on ${CONTRIBUTION_SETTINGS_PLACE}, or set a monthly or yearly amount on ${CONTRIBUTION_PROFILE_PLACE}.`;
+  return `${account} ${NO_PAY_SCHEDULE.why}, so it counts as $0. ${NO_PAY_SCHEDULE.fix}`;
 }
 
 /** The note on a person's account set as a percent with no job's pay this year: $0 this year. */

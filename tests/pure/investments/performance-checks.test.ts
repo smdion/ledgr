@@ -1,6 +1,7 @@
 /** Performance reconciliation checks — what fails to fit, per account (part). */
 import { describe, it, expect } from "vitest";
 import {
+  gainsBehind,
   keepsEnteredGain,
   openChecks,
   ownerKey,
@@ -32,6 +33,8 @@ describe("openChecks, rowDifference and keepsEnteredGain", () => {
   const difference = {
     kind: "unbalanced",
     amount: 10,
+    gain: 40,
+    endingOn: null,
     accepted: false,
   } as const;
   const transfers = { kind: "transfers", amount: 5, accepted: false } as const;
@@ -61,6 +64,55 @@ describe("openChecks, rowDifference and keepsEnteredGain", () => {
     expect(rowDifference([accepted])).toBeUndefined();
   });
 
+  it("a snapshot later than the last update explains a difference; nothing else does", () => {
+    const updated = "2030-10-24";
+    const dated = { ...difference, endingOn: "2030-12-12" };
+    expect(gainsBehind([dated], updated)).toEqual({
+      gainsOn: "2030-10-24",
+      balancesOn: "2030-12-12",
+    });
+    // Updated on or after the snapshot, never updated, an ending no snapshot gave.
+    expect(gainsBehind([dated], "2030-12-12")).toBeNull();
+    expect(gainsBehind([dated], "2030-12-13")).toBeNull();
+    expect(gainsBehind([dated], null)).toBeNull();
+    expect(gainsBehind([difference], updated)).toBeNull();
+    // An accepted difference, another check, or none.
+    const accepted = { ...dated, accepted: true };
+    expect(gainsBehind([accepted, transfers], updated)).toBeNull();
+    expect(gainsBehind([], updated)).toBeNull();
+  });
+
+  it("a difference names the snapshot its ending is from, per person where an account has two rows", () => {
+    const snap: YearEndSnapshot = {
+      year: 2030,
+      date: "2030-12-12",
+      byAccount: new Map([
+        [1, 300],
+        [2, 300],
+      ]),
+      byAccountOwner: new Map([
+        [ownerKey(2, 7), 100],
+        [ownerKey(2, 8), 200],
+      ]),
+    };
+    const endingOn = (o: Partial<CheckRow>, ...others: CheckRow[]) => {
+      const r = row({ yearlyGainLoss: 1, ...o });
+      const found = performanceChecks([r, ...others], [snap]).get(r.id);
+      return rowDifference(found)?.endingOn;
+    };
+    expect(endingOn({ endingBalance: 300 })).toBe("2030-12-12");
+    // Edited since, not in the snapshot, another year.
+    expect(endingOn({ endingBalance: 310 })).toBeNull();
+    expect(
+      endingOn({ endingBalance: 300, performanceAccountId: 3 }),
+    ).toBeNull();
+    expect(endingOn({ endingBalance: 300, year: 2029 })).toBeNull();
+    const hers = { performanceAccountId: 2, ownerPersonId: 7 };
+    const his = row({ performanceAccountId: 2, ownerPersonId: 8 });
+    expect(endingOn({ ...hers, endingBalance: 100 }, his)).toBe("2030-12-12");
+    expect(endingOn({ ...hers, endingBalance: 150 }, his)).toBeNull();
+  });
+
   it("a row with no checks has neither", () => {
     expect(openChecks()).toEqual([]);
     expect(rowDifference()).toBeUndefined();
@@ -82,7 +134,13 @@ describe("unbalanced", () => {
     });
     const m = performanceChecks([off, fine], []);
     expect(m.get(off.id)).toEqual([
-      { kind: "unbalanced", amount: 10, accepted: false },
+      {
+        kind: "unbalanced",
+        amount: 10,
+        gain: 40,
+        endingOn: null,
+        accepted: false,
+      },
     ]);
     expect(m.get(fine.id)).toBeUndefined();
   });

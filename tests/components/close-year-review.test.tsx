@@ -159,13 +159,23 @@ describe("CloseYearReview", () => {
       accounts: [
         {
           ...account,
-          checks: [{ kind: "unbalanced", amount: 50, accepted: false }],
+          checks: [
+            {
+              kind: "unbalanced",
+              amount: 50,
+              gain: 200,
+              endingOn: "2026-12-12",
+              accepted: false,
+            },
+          ],
+          // The review shows each account's gap, whatever explains it.
+          gainsBehind: { gainsOn: "2026-10-24", balancesOn: "2026-12-12" },
         },
       ],
     });
     expect(container).not.toHaveTextContent("figures to look at");
     expect(container).toHaveTextContent(
-      "The gain is $50.00 less than the other figures give",
+      "Gain entered as $200.00. Balances and money in and out give $250.00.",
     );
   });
 

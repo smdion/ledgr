@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "./button";
 import { Callout } from "./callout";
 import { Modal } from "./modal";
+import { maskAmountsInText } from "@/lib/utils/format";
 
 // ---------------------------------------------------------------------------
 // State types
@@ -184,14 +185,14 @@ export function ConfirmDialog() {
         <p className="text-primary mb-1.5 text-base font-semibold">{action}</p>
       )}
       <p id="confirm-dialog-message" className="text-secondary mb-4 text-sm">
-        {state.message}
+        {maskAmountsInText(state.message)}
       </p>
 
       {state.mode === "confirmDiff" && (
         <Callout tone="warn" className="mb-4 max-h-64 overflow-y-auto">
           <ul className="list-inside list-disc space-y-0.5">
             {state.lines.map((line) => (
-              <li key={line}>{line}</li>
+              <li key={line}>{maskAmountsInText(line)}</li>
             ))}
           </ul>
         </Callout>

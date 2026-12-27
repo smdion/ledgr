@@ -41,7 +41,17 @@ const account: AccountRow = {
   contributionBasis: null,
   conversionBasis: null,
   latestConversionYear: null,
-  checks: [{ kind: "unbalanced", amount: 12.34, accepted: false }],
+  checks: [
+    {
+      kind: "unbalanced",
+      amount: 12.34,
+      gain: 100,
+      endingOn: "2025-12-12",
+      accepted: false,
+    },
+  ],
+  // The window shows the exact gap, whatever explains it.
+  gainsBehind: { gainsOn: "2025-10-24", balancesOn: "2025-12-12" },
   note: "From the December statement",
   estimatedFields: ["fees"],
   acceptedChecks: {},
@@ -62,7 +72,9 @@ describe("AccountNotesDialog", () => {
       /2025: notes and checks$/,
     );
     expect(
-      screen.getByText("The gain is $12.34 less than the other figures give"),
+      screen.getByText(
+        "Gain entered as $100.00. Balances and money in and out give $112.34.",
+      ),
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Fees & taxes withheld" }),
@@ -82,7 +94,7 @@ describe("AccountNotesDialog", () => {
     );
     fireEvent.change(
       screen.getByLabelText(
-        "Reason to accept: The gain is $12.34 less than the other figures give",
+        "Reason to accept: Gain entered as $100.00. Balances and money in and out give $112.34.",
       ),
       { target: { value: "Provider's reported gain" } },
     );

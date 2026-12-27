@@ -171,6 +171,24 @@ describe("SimulationAssumptions — the Spending raise in the Stochastic Inflati
     );
     expect(screen.getByTitle(text)).toBeInTheDocument();
   });
+
+  it.each([
+    ["can edit it", vi.fn(), true],
+    ["can't", undefined, false],
+  ])("says where the spread is set to a reader who %s", (_who, edit, says) => {
+    render(
+      <InflationRiskRow
+        draftInflationStdDev=""
+        editingInflation={false}
+        inputs={baseInputs()}
+        onInflationRiskChange={edit}
+        setDraftInflationStdDev={vi.fn()}
+        setEditingInflation={vi.fn()}
+      />,
+    );
+    const tip = screen.getByTitle(/Set the rates themselves on Profiles/);
+    expect(/Here you set only the spread/.test(tip.title)).toBe(says);
+  });
 });
 
 describe("SimulationAssumptions — Scenario Inputs years", () => {

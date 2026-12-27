@@ -9,9 +9,11 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import {
   WhatIfContributionsEditor,
   WhatIfDeductionsEditor,
-  type ContributionAddition,
-  type DeductionAddition,
 } from "@/components/profiles/what-if/what-if-editors";
+import type {
+  ContributionAddition,
+  DeductionAddition,
+} from "@/components/profiles/what-if/what-if-additions";
 import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
 
 function view(
