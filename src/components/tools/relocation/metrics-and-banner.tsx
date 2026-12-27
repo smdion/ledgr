@@ -103,65 +103,7 @@ export function RelocationMetricsAndBanner({
           </div>
         </div>
 
-        {blended && engineResult ? (
-          <div className="bg-surface-sunken rounded-lg p-3">
-            <div className="text-muted text-xs uppercase">
-              Balance at Retirement (Move {moveYear})
-              <HelpTip text={RELOCATION_METRIC_TIPS.balanceAtRetirementMove} />
-            </div>
-            <div
-              className={`text-lg font-bold ${gainLossTextColor(
-                blended.balanceAtRetirement -
-                  engineResult.currentBalanceAtRetirement,
-                "good",
-              )}`}
-            >
-              {blended.balanceAtRetirement >=
-              engineResult.currentBalanceAtRetirement
-                ? "+"
-                : ""}
-              {formatCurrency(
-                blended.balanceAtRetirement -
-                  engineResult.currentBalanceAtRetirement,
-              )}
-            </div>
-            <div className="text-faint text-xs">
-              {formatCurrency(engineResult.currentBalanceAtRetirement)} →{" "}
-              {formatCurrency(blended.balanceAtRetirement)}
-            </div>
-          </div>
-        ) : (
-          <div className="bg-surface-sunken rounded-lg p-3">
-            <div className="text-muted text-xs uppercase">
-              Portfolio at Retirement
-              <HelpTip text={RELOCATION_METRIC_TIPS.portfolioAtRetirement} />
-            </div>
-            {engineResult === undefined ? (
-              <div className="bg-surface-elevated mt-1 h-7 w-24 animate-pulse rounded" />
-            ) : engineResult === null ? (
-              <div className="text-muted text-lg font-bold">—</div>
-            ) : (
-              <>
-                <div
-                  className={`text-lg font-bold ${gainLossTextColor(engineResult.relocationBalanceAtRetirement - engineResult.currentBalanceAtRetirement, "good")}`}
-                >
-                  {engineResult.relocationBalanceAtRetirement >=
-                  engineResult.currentBalanceAtRetirement
-                    ? "+"
-                    : ""}
-                  {formatCurrency(
-                    engineResult.relocationBalanceAtRetirement -
-                      engineResult.currentBalanceAtRetirement,
-                  )}
-                </div>
-                <div className="text-faint text-xs">
-                  {formatCurrency(engineResult.currentBalanceAtRetirement)} →{" "}
-                  {formatCurrency(engineResult.relocationBalanceAtRetirement)}
-                </div>
-              </>
-            )}
-          </div>
-        )}
+        <BalanceCard engineResult={engineResult} />
       </div>
 
       {blended && engineResult ? (
@@ -335,6 +277,54 @@ function EarliestViableHint({
       {formatCurrency(engineResult.recommendedPortfolioToRelocate)} lasts
       through retirement on the relocation budget.
     </div>
+  );
+}
+
+/** Retirement money at retirement: staying beside the shown move, or a move now when none works. */
+function BalanceCard({ engineResult }: Pick<Props, "engineResult">) {
+  const planned = engineResult?.move?.source === "planned";
+  return (
+    <div className="bg-surface-sunken rounded-lg p-3">
+      <div className="text-muted text-xs uppercase">
+        {planned
+          ? `Balance at Retirement (Move ${engineResult.move?.year})`
+          : "Portfolio at Retirement"}
+        <HelpTip
+          text={
+            planned
+              ? RELOCATION_METRIC_TIPS.balanceAtRetirementMove
+              : RELOCATION_METRIC_TIPS.portfolioAtRetirement
+          }
+        />
+      </div>
+      {engineResult === undefined ? (
+        <Skeleton className="mt-1 h-7 w-24" />
+      ) : engineResult === null ? (
+        <div className="text-muted text-lg font-bold">—</div>
+      ) : (
+        <BalanceFigures engineResult={engineResult} />
+      )}
+    </div>
+  );
+}
+
+function BalanceFigures(props: { engineResult: RelocationEngineResult }) {
+  const { blended, currentBalanceAtRetirement: stay } = props.engineResult;
+  const moved =
+    blended?.balanceAtRetirement ??
+    props.engineResult.relocationBalanceAtRetirement;
+  return (
+    <>
+      <div
+        className={`text-lg font-bold ${gainLossTextColor(moved - stay, "good")}`}
+      >
+        {moved >= stay ? "+" : ""}
+        {formatCurrency(moved - stay)}
+      </div>
+      <div className="text-faint text-xs">
+        {formatCurrency(stay)} → {formatCurrency(moved)}
+      </div>
+    </>
   );
 }
 

@@ -162,7 +162,7 @@ export const RELOCATION_METRIC_TIPS = {
   balanceAtRetirementMove:
     "Projected portfolio balance at your configured retirement age on the blended path: current budget until the move year, then relocation budget.",
   portfolioAtRetirement:
-    "Projected portfolio balance at your configured retirement age under each budget scenario",
+    "Projected portfolio balance at your configured retirement age: staying, then moving in the earliest year that works. When no year works, moving now.",
   additionalNestEgg:
     "Extra savings required to maintain the same retirement readiness with higher expenses",
 };
