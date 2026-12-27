@@ -1,4 +1,5 @@
 /** What each figure of the chat's year comparison means, in the Compare Years page's words. */
+import { YEAR_COMPARE_PAY_ROWS as PAY } from "@/lib/config/display-labels/year-compare-pay";
 import {
   SAVINGS_RATE_ROW,
   taxTypeBalanceLabel,
@@ -99,6 +100,11 @@ export const YEAR_COMPARE_MEANINGS = {
     label: INVESTMENTS.yearReturn,
     means: `The year's rate of return for all accounts, as the Performance page shows it: the growth over the year's average invested money. ${OWN_YEAR}`,
     calculation: "HH-07",
+  },
+  takeHome: {
+    label: PAY.takeHome,
+    means: `The household's take-home for the whole year, regular checks and bonus, after federal taxes and paycheck deductions and before state and local income tax. It is Ledgr's estimate, not pay received: a closed year keeps the one made when it was closed. Absent: none was recorded, or the year is in progress, whose estimate the Dashboard shows. ${OWN_YEAR}`,
+    calculation: "HH-79",
   },
   grossIncome: {
     label: TAXES.grossIncome,

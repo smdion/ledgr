@@ -94,6 +94,40 @@ export function resolvePersonYearIncome(
   return { ...income, salaryPaid, earnings, recorded: true };
 }
 
+/** Each person's salary and bonus in every year, as Historical shows them: a past year's typed row,
+ *  then `currentYear`'s incomes (`yearGrossIncome`). `recorded` is false for one with no job or row. */
+export function personPayByYear(
+  rows: readonly {
+    personId: number;
+    year: number;
+    salary: string;
+    bonus: string;
+  }[],
+  currentYear: number,
+  perPerson: readonly {
+    person: { id: number };
+    income: Pick<PersonYearIncome, "salary" | "bonus" | "recorded"> | null;
+  }[],
+) {
+  const past = rows
+    .filter((row) => row.year !== currentYear)
+    .map(({ personId, year, salary, bonus }) => ({
+      personId,
+      year,
+      salary: toNumber(salary),
+      bonus: toNumber(bonus),
+      recorded: true,
+    }));
+  const current = perPerson.flatMap(({ person, income }) => {
+    if (!income) return [];
+    const { salary, bonus, recorded } = income;
+    return [
+      { personId: person.id, year: currentYear, salary, bonus, recorded },
+    ];
+  });
+  return [...past, ...current];
+}
+
 /** The household's gross income for the year (yearIncomeTotal), and each person's
  *  (`resolvePersonYearIncome`; null adds nothing). */
 export function yearGrossIncome<P extends { id: number }>(

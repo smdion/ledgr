@@ -11,6 +11,7 @@ import { CompareContent } from "@/app/(dashboard)/historical/compare/compare-con
 import { YEAR_COMPARE_WORDS } from "@/lib/config/display-labels/year-compare";
 import { setPrivacyMode } from "@/lib/utils/privacy-mode";
 import { investmentRows } from "@/lib/pure/investments/year-compare-investments";
+import { personPayRows } from "@/lib/pure/household/year-compare-pay";
 import {
   compareMoney,
   compareRate,
@@ -95,6 +96,28 @@ function serve(recorded: CompareYear[]) {
             notes: [],
             about: [],
           },
+          pay: {
+            title: "Pay",
+            rows: [
+              compareMoney("takeHome", "Take-home pay (estimate)", {
+                earlier: null,
+                later: 90_000,
+              }),
+            ],
+            groups: [
+              {
+                id: "person-1",
+                title: "Alex",
+                rows: personPayRows({
+                  earlier: { salary: 100_000, bonus: 0 },
+                  later: { salary: 110_000, bonus: 5_000 },
+                }),
+              },
+            ],
+            notes: [],
+            about: ["Noted when 2025 was closed: $1,234.00 isn't counted."],
+            see: { says: "It is elsewhere.", page: "Dashboard", href: "/" },
+          },
           taxes: {
             title: "Taxes",
             rows: [compareMoney("agi", "AGI", { earlier: null, later: 1_000 })],
@@ -121,9 +144,18 @@ function serve(recorded: CompareYear[]) {
 
 const SPENDING = "projection.readings.getYearCompareSpending";
 
-/** The table at `place`: Net Worth's, Investments', Taxes', Savings Rate's, then the spending's. */
-const tableAt = (place: number) => screen.getAllByRole("table")[place]!;
-const cells = (table = tableAt(0)) =>
+/** The first table under the card heading `title`. */
+const tableOf = (title: string) => {
+  const heading = screen.getByRole("heading", { level: 2, name: title });
+  return screen
+    .getAllByRole("table")
+    .find(
+      (table) =>
+        heading.compareDocumentPosition(table) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    )!;
+};
+const cells = (table = tableOf("Net Worth")) =>
   within(table)
     .getAllByRole("row")
     .map((row) =>
@@ -151,7 +183,7 @@ describe("Compare Years", () => {
   it("shows each account under the household, its return's change in points", () => {
     serve(YEARS);
     render(<CompareContent />);
-    const rows = cells(tableAt(1));
+    const rows = cells(tableOf("Investments"));
     const dash = "\u2014";
     expect(rows.find(([name]) => name === "End of year")).toEqual([
       "End of year",
@@ -173,13 +205,28 @@ describe("Compare Years", () => {
   it("shows each year's savings rate, its change in points", () => {
     serve(YEARS);
     render(<CompareContent />);
-    expect(cells(tableAt(3))[1]).toEqual([
+    expect(cells(tableOf("Savings Rate"))[1]).toEqual([
       "Savings rate",
       "10.0%",
       "12.5%",
       "+2.5 pts",
       "\u2014",
     ]);
+  });
+
+  it("shows the household's take-home, then each person's pay", () => {
+    serve(YEARS);
+    render(<CompareContent />);
+    const dash = "\u2014";
+    expect(cells(tableOf("Pay")).slice(1)).toEqual([
+      ["Take-home pay (estimate)", "Not recorded", "$90,000.00", dash, dash],
+      ["Alex"],
+      ["Salary", "$100,000.00", "$110,000.00", "+$10,000.00", "+10.0%"],
+      ["Bonus", "$0.00", "$5,000.00", "+$5,000.00", dash],
+    ]);
+    const link = screen.getByRole("link", { name: "Open the Dashboard" });
+    expect(link.getAttribute("href")).toBe("/");
+    expect(link.parentElement?.textContent).toContain("It is elsewhere.");
   });
 
   it("masks every amount in privacy mode", () => {
@@ -257,7 +304,7 @@ describe("Compare Years", () => {
 });
 
 describe("Compare Years' spending", () => {
-  const spendingTable = () => tableAt(4);
+  const spendingTable = () => tableOf("Spending and Budget");
   const printButton = () =>
     screen.getByRole<HTMLButtonElement>("button", { name: "Print" });
   const serveSpending = () =>
@@ -372,7 +419,7 @@ describe("Compare Years' spending", () => {
     render(<CompareContent />);
     expect(screen.getByText(/No budget app .* is connected/)).toBeTruthy();
     // Every other card's table stays.
-    expect(screen.getAllByRole("table")).toHaveLength(4);
+    expect(screen.getAllByRole("table")).toHaveLength(5);
   });
 
   it("masks its amounts in privacy mode", () => {

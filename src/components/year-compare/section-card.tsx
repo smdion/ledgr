@@ -1,4 +1,5 @@
 /** One section of Compare Years: a card with a row per figure, both years and the change. */
+import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
@@ -12,7 +13,11 @@ import type {
   CompareRow,
   CompareSection,
 } from "@/lib/pure/net-worth/year-compare";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import {
+  formatCurrency,
+  formatPercent,
+  maskAmountsInText,
+} from "@/lib/utils/format";
 import { formatPoints } from "@/lib/utils/percent";
 
 const HEAD = "text-muted px-3 py-2 text-right font-medium";
@@ -72,9 +77,20 @@ export function SectionCard({
       />
       {section.about.map((line) => (
         <p key={line} className="text-muted mt-1 text-xs">
-          {line}
+          {maskAmountsInText(line)}
         </p>
       ))}
+      {section.see && (
+        <p className="text-muted mt-1 text-xs">
+          {section.see.says}{" "}
+          <Link
+            href={section.see.href}
+            className="text-blue-600 hover:underline print:hidden"
+          >
+            Open the {section.see.page}
+          </Link>
+        </p>
+      )}
     </Card>
   );
 }

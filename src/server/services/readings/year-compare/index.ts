@@ -14,6 +14,7 @@ import { computePerformanceSummary } from "@/server/services/performance/summary
 import { sharedBuilds } from "@/server/services/shared-builds";
 import { investmentsSection } from "./investments";
 import { netWorthSection, type HistoricalRow } from "./net-worth";
+import { paySection } from "./pay";
 import { savingsRateSection } from "./savings-rate";
 import { taxesSection } from "./taxes";
 
@@ -57,6 +58,7 @@ export async function yearCompareReading(
           computePerformanceSummary(ctx.db, ctx.scope),
         ),
       ),
+      pay: await paySection(ctx, years, loaded.yearEnd.inputs),
       taxes: taxesSection(years, loaded.yearEnd.payNotes),
       savingsRate: savingsRateSection(years),
     },

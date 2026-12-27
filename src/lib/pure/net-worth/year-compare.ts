@@ -21,13 +21,15 @@ export type CompareRow<Name extends string = string> = {
   noFigure?: Record<"earlier" | "later", boolean>;
 };
 /** One card of the comparison. `groups` are its accounts, each with rows of its own. `notes`
- *  names what its figures leave out; `about` says where some of them come from. */
+ *  names what its figures leave out; `about` says where some of them come from; `see` is the page
+ *  that has a figure this card doesn't. */
 export type CompareSection<Name extends string = string> = {
   title: string;
   rows: CompareRow<Name>[];
   groups?: { id: string; title: string; rows: CompareRow[] }[];
   notes: string[];
   about: string[];
+  see?: { says: string; page: string; href: string };
 };
 
 /** The years to compare: the ones picked, else the latest closed year and the closed one before

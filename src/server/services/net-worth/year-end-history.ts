@@ -157,6 +157,7 @@ async function computeYearEndHistory(
   const salaryProfile = await fetchSalaryProfile(db, salaryProfileId);
   const salaryProfileActiveMap = applySalaryProfileRow(salaryProfile);
   let payNotes: string[] = [];
+  let gross: Awaited<ReturnType<typeof loadYearGross>> | null = null;
   const currentYear = asOfDate.getFullYear();
 
   // Cumulative home improvements by year from the items (the stored column is per-year).
@@ -266,7 +267,6 @@ async function computeYearEndHistory(
 
     const perfStamp = findStoredStamp(settings, "performance_last_updated");
     const { cash } = await getEffectiveCash(db, settings);
-    const otherAssets = await getEffectiveOtherAssets(db, settings, asOfDate);
     // Typed figure, debts list and mapped cards; a finalized year stores its own.
     const otherLiabilities = (
       await getEffectiveOtherLiabilities(db, { asOf: asOfDate })
@@ -276,14 +276,13 @@ async function computeYearEndHistory(
       extraPayments,
       asOfDate,
     );
-    const houseValue = homeMarketValue(mortgageLoans);
 
     // Each person's one counted job (`findActiveJob`), as this year's gross counts it.
     const paidJobs = mergeSalaryProfileJobFields(
       countedJobs(jobs, asOfDate),
       salaryProfileActiveMap,
     );
-    const gross = await loadYearGross(reads, salaryProfileActiveMap, asOfDate);
+    gross = await loadYearGross(reads, salaryProfileActiveMap, asOfDate);
     // Pay so far: on the day performance data was recorded, not today.
     const payDay = payCalendarDay(perfStamp ? new Date(perfStamp) : asOfDate);
     payNotes = salaryProfileNotes(salaryProfile, gross.unpaid, gross.unpaid);
@@ -291,8 +290,8 @@ async function computeYearEndHistory(
     const balances = {
       portfolioTotal,
       cash,
-      houseValue,
-      otherAssets,
+      houseValue: homeMarketValue(mortgageLoans),
+      otherAssets: await getEffectiveOtherAssets(db, settings, asOfDate),
       mortgageBalance,
       otherLiabilities,
     };
@@ -430,6 +429,7 @@ async function computeYearEndHistory(
       annualRows: annualPerfRows,
       settings,
       people,
+      gross, // the live row's; null with no live row
       mortgageLoans,
       extraPayments,
       fiBasis,

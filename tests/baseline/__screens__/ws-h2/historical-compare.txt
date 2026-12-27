@@ -72,6 +72,26 @@ Not recorded
 —
 —
 Performance has no records for these two years.
+Pay
+Figure
+2025 (no record)
+2026 so far
+Change
+Change %
+Take-home pay (estimate)
+Not recorded
+—
+—
+—
+Taylor
+Salary
+Not recorded
+$72,000.00
+—
+—
+Take-home pay is Ledgr's estimate for the whole year, after federal taxes and paycheck deductions. State and local income taxes aren't taken out. Closing a year keeps that day's estimate. Gross income is under Taxes.
+2026's salary is the current job's yearly rate, with its expected bonus. Pay from a job that has ended isn't in it.
+2026's take-home pay is on the Dashboard's Household Income card, in the Projected view. Open the Dashboard
 Taxes
 Figure
 2025 (no record)
