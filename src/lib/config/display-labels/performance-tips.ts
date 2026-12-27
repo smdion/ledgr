@@ -76,6 +76,27 @@ export const balanceMismatchSays = (
 ) =>
   `Performance account totals (${performanceTotal}) differ from portfolio snapshot (${snapshotTotal}) by ${gap}. Check that ending balances and snapshot values are consistent.`;
 
-/** Why the Retirement rollup has no figure for `years`, as its tab's note says. */
-export const retirementUnsplitSays = (years: readonly number[]) =>
-  `No Retirement figure for ${years.join(", ")}: a category total there can hold an account outside Retirement, and the year has no account rows to split it by.`;
+const UNSPLIT_REASONS = {
+  noAccounts: "the year has no account rows to split it by",
+  accountsDiffer: "the year's accounts don't add up to its category totals",
+} as const;
+/** A year the Retirement rollup leaves out, and why. */
+export type UnsplitYear = {
+  year: number;
+  reason: keyof typeof UNSPLIT_REASONS;
+};
+
+/** Why the Retirement rollup has no figure for `years`, as its tab's note says:
+ *  one sentence per reason. */
+export const retirementUnsplitSays = (years: readonly UnsplitYear[]) =>
+  Object.entries(UNSPLIT_REASONS)
+    .map(([reason, why]) => ({
+      why,
+      named: years.filter((y) => y.reason === reason).map((y) => y.year),
+    }))
+    .filter(({ named }) => named.length > 0)
+    .map(
+      ({ why, named }) =>
+        `No Retirement figure for ${named.join(", ")}: a category total there can hold an account outside Retirement, and ${why}.`,
+    )
+    .join(" ");

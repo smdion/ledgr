@@ -5,6 +5,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import {
   PERFORMANCE_CATEGORY_HELP as CATEGORY_HELP,
   PERFORMANCE_TIPS,
+  type UnsplitYear,
 } from "@/lib/config/display-labels/performance-tips";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { RetirementUnsplitNote } from "./retirement-unsplit-note";
@@ -120,7 +121,7 @@ type CategoryTabsProps = {
   onlyBasis: boolean;
   onToggleOnlyBasis: () => void;
   /** Years the Retirement rollup can't split (named while its tab is open). */
-  retirementUnsplitYears: readonly number[];
+  retirementUnsplitYears: readonly UnsplitYear[];
 };
 
 export function CategoryTabs({

@@ -226,17 +226,21 @@ describe("investment_performance's years without a return", () => {
   });
 
   it("names the Retirement years the rollup can't split, as the tab's note does", async () => {
+    const unsplit = [
+      { year: 2023, reason: "noAccounts" as const },
+      { year: 2024, reason: "accountsDiffer" as const },
+    ];
     const envelope = await envelopeOf(
       reading([year({ year: 2025 })], {
         category: PERF_CATEGORY_RETIREMENT,
-        retirementUnsplitYears: [2023, 2024],
+        retirementUnsplitYears: unsplit,
       }),
       { category: PERF_CATEGORY_RETIREMENT },
     );
     expect(envelope.missing).toMatchObject([
       {
         key: "retirementUnsplit",
-        says: retirementUnsplitSays([2023, 2024]),
+        says: retirementUnsplitSays(unsplit),
       },
     ]);
   });
@@ -246,7 +250,7 @@ describe("investment_performance's years without a return", () => {
       reading([], {
         category: PERF_CATEGORY_RETIREMENT,
         categories: [PERF_CATEGORY_ALL, PERF_CATEGORY_DEFAULT],
-        retirementUnsplitYears: [2025],
+        retirementUnsplitYears: [{ year: 2025, reason: "noAccounts" }],
       }),
       { category: PERF_CATEGORY_RETIREMENT },
     );

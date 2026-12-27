@@ -2,7 +2,10 @@
 
 /** The Retirement rollup's missing years, named while its tab is open. */
 import { PERF_CATEGORY_RETIREMENT } from "@/lib/config/display-labels";
-import { retirementUnsplitSays } from "@/lib/config/display-labels/performance-tips";
+import {
+  retirementUnsplitSays,
+  type UnsplitYear,
+} from "@/lib/config/display-labels/performance-tips";
 import { Callout } from "@/components/ui/callout";
 
 export function RetirementUnsplitNote({
@@ -11,7 +14,7 @@ export function RetirementUnsplitNote({
 }: {
   activeCategory: string;
   /** The summary's retirementUnsplitYears. */
-  years: readonly number[];
+  years: readonly UnsplitYear[];
 }) {
   if (activeCategory !== PERF_CATEGORY_RETIREMENT || years.length === 0)
     return null;
