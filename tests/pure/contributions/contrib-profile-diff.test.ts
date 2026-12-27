@@ -4,128 +4,194 @@ import {
   type DiffAccount,
 } from "@/lib/pure/contributions/contrib-profile-diff";
 
+/** An account's own row holds its match, never a value or method. */
 const account = (overrides: Partial<DiffAccount> = {}): DiffAccount => ({
   id: 1,
   accountName: "Alex 401k",
-  live: { contributionValue: "0", contributionMethod: "percent_of_salary" },
+  live: { employerMatchType: "none", autoMaximize: false, isActive: true },
   ...overrides,
 });
 
+const percent = (contributionValue: string) => ({
+  contributionValue,
+  contributionMethod: "percent_of_salary",
+});
+
+const DIFFERENT_TERMS =
+  "with a different method, match or auto-maximize setting";
+
 describe("diffContributionProfileSwap", () => {
   it("produces no lines when neither profile touches the account", () => {
-    const lines = diffContributionProfileSwap({}, {}, [account()]);
-    expect(lines).toEqual([]);
+    expect(diffContributionProfileSwap({}, {}, [account()])).toEqual([]);
   });
 
-  it("produces no lines when both profiles set the same value", () => {
-    const outgoing = { "1": { contributionValue: "14" } };
-    const incoming = { "1": { contributionValue: "14" } };
+  it.each([
+    ["the same value", { contributionValue: "14" }],
+    ["the same value written differently", percent("14.00")],
+    [
+      "only another custom display name (cosmetic)",
+      { contributionValue: "14", displayNameCustom: "My 401k" },
+    ],
+  ])("produces no lines when both profiles set %s", (_what, outgoing) => {
     expect(
-      diffContributionProfileSwap(outgoing, incoming, [account()]),
+      diffContributionProfileSwap(
+        { "1": outgoing },
+        { "1": { contributionValue: "14" } },
+        [account()],
+      ),
     ).toEqual([]);
-  });
-
-  it("a displayNameCustom-only difference produces no line (cosmetic)", () => {
-    const outgoing = {
-      "1": { contributionValue: "14", displayNameCustom: "My 401k" },
-    };
-    const incoming = { "1": { contributionValue: "14" } };
-    expect(
-      diffContributionProfileSwap(outgoing, incoming, [account()]),
-    ).toEqual([]);
-  });
-
-  it("falls back to the live value when incoming doesn't touch the account", () => {
-    const outgoing = {
-      "1": { contributionValue: "14", contributionMethod: "percent_of_salary" },
-    };
-    const lines = diffContributionProfileSwap(outgoing, {}, [
-      account({
-        live: {
-          contributionValue: "0",
-          contributionMethod: "percent_of_salary",
-        },
-      }),
-    ]);
-    expect(lines).toEqual([
-      "Alex 401k: 14% → using account's own value (currently 0%)",
-    ]);
   });
 
   it("shows a direct value change when both profiles touch the account", () => {
-    const outgoing = {
-      "1": { contributionValue: "14", contributionMethod: "percent_of_salary" },
-    };
-    const incoming = {
-      "1": { contributionValue: "20", contributionMethod: "percent_of_salary" },
-    };
-    const lines = diffContributionProfileSwap(outgoing, incoming, [account()]);
-    expect(lines).toEqual(["Alex 401k: 14% → 20%"]);
+    expect(
+      diffContributionProfileSwap(
+        { "1": percent("14") },
+        { "1": percent("20") },
+        [account()],
+      ),
+    ).toEqual(["Alex 401k: 14% → 20%"]);
   });
 
-  it("isActive: false gets the 'excluded' phrasing, distinct from a rate change", () => {
-    const outgoing = { "1": { isActive: false } };
-    const lines = diffContributionProfileSwap(outgoing, {}, [
-      account({ live: { contributionValue: "10", isActive: true } }),
-    ]);
-    expect(lines).toEqual([
-      "Alex 401k: excluded → using account's own value (currently 10%)",
-    ]);
-  });
-
-  it("multiple affected accounts produce multiple lines in stable order", () => {
-    const outgoing = {
-      "1": { contributionValue: "14", contributionMethod: "percent_of_salary" },
-      "2": { contributionValue: "500", contributionMethod: "fixed_annual" },
-    };
-    const lines = diffContributionProfileSwap(outgoing, {}, [
-      account({
-        id: 1,
-        accountName: "Alex 401k",
-        live: {
-          contributionValue: "0",
-          contributionMethod: "percent_of_salary",
+  it("a value the incoming profile doesn't set reads as not set, account by account", () => {
+    expect(
+      diffContributionProfileSwap(
+        {
+          "1": percent("14"),
+          "2": { contributionValue: "500", contributionMethod: "fixed_annual" },
         },
-      }),
-      account({
-        id: 2,
-        accountName: "Alex IRA",
-        live: { contributionValue: "0", contributionMethod: "fixed_annual" },
-      }),
-    ]);
-    expect(lines).toEqual([
-      "Alex 401k: 14% → using account's own value (currently 0%)",
-      "Alex IRA: $500.00 → using account's own value (currently $0.00)",
-    ]);
+        {},
+        [account(), account({ id: 2, accountName: "Alex IRA" })],
+      ),
+    ).toEqual(["Alex 401k: 14% → not set", "Alex IRA: $500.00 → not set"]);
   });
 
   it("does not fire for an account neither profile's map even mentions", () => {
-    const lines = diffContributionProfileSwap(
-      { "2": { contributionValue: "500" } },
-      {},
-      [account({ id: 1 })],
-    );
-    expect(lines).toEqual([]);
+    expect(
+      diffContributionProfileSwap({ "2": { contributionValue: "500" } }, {}, [
+        account({ id: 1 }),
+      ]),
+    ).toEqual([]);
+  });
+});
+
+describe("diffContributionProfileSwap — an account that contributes nothing", () => {
+  const disabled = { ...percent("10"), isActive: false };
+
+  it("excluded in the active profile, and set in the incoming one", () => {
+    expect(
+      diffContributionProfileSwap({ "1": disabled }, { "1": percent("10") }, [
+        account(),
+      ]),
+    ).toEqual(["Alex 401k: excluded → 10%"]);
+  });
+
+  it("excluded by the incoming profile", () => {
+    expect(
+      diffContributionProfileSwap({ "1": percent("10") }, { "1": disabled }, [
+        account(),
+      ]),
+    ).toEqual(["Alex 401k: 10% → excluded"]);
+  });
+
+  it.each([
+    ["excluded, then not set", disabled, undefined],
+    ["excluded in both", disabled, { ...disabled, contributionValue: "4" }],
+    [
+      "a match with no value, then no entry",
+      { employerMatchValue: "75" },
+      undefined,
+    ],
+  ])("no line for nothing on both sides: %s", (_what, outgoing, incoming) => {
+    expect(
+      diffContributionProfileSwap(
+        { "1": outgoing },
+        incoming ? { "1": incoming } : {},
+        [account()],
+      ),
+    ).toEqual([]);
+  });
+
+  it("no line for an account that is itself inactive", () => {
+    expect(
+      diffContributionProfileSwap(
+        { "1": percent("14") },
+        { "1": percent("20") },
+        [account({ live: { isActive: false } })],
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("diffContributionProfileSwap — the employer match", () => {
+  const matched = account({
+    live: {
+      employerMatchType: "percent_of_contribution",
+      employerMatchValue: "50.00",
+      employerMatchRate: "0.500000",
+      autoMaximize: false,
+      isActive: true,
+    },
+  });
+
+  it.each([
+    ["its value alone", { employerMatchValue: "50" }],
+    ["its rate alone", { employerMatchRate: "0.5" }],
+    [
+      "every setting",
+      {
+        employerMatchType: "percent_of_contribution" as const,
+        employerMatchValue: "50",
+        employerMaxMatchPct: "0",
+        autoMaximize: false,
+      },
+    ],
+  ])("an entry that repeats the account's own is no change: %s", (_, own) => {
+    expect(
+      diffContributionProfileSwap(
+        { "1": { ...percent("8"), ...own } },
+        { "1": percent("8") },
+        [matched],
+      ),
+    ).toEqual([]);
+  });
+
+  it("the same value, written differently, with another match says what differs", () => {
+    expect(
+      diffContributionProfileSwap(
+        { "1": percent("8") },
+        { "1": { ...percent("8.00"), employerMatchValue: "100" } },
+        [matched],
+      ),
+    ).toEqual([`Alex 401k: 8% → 8%, ${DIFFERENT_TERMS}`]);
+  });
+
+  it("the same dollars by another method says what differs", () => {
+    const dollars = (contributionMethod: string) => ({
+      "1": { contributionValue: "100", contributionMethod },
+    });
+    expect(
+      diffContributionProfileSwap(
+        dollars("fixed_monthly"),
+        dollars("fixed_annual"),
+        [matched],
+      ),
+    ).toEqual([`Alex 401k: $100.00 → $100.00, ${DIFFERENT_TERMS}`]);
   });
 });
 
 describe("diffContributionProfileSwap — taken from bonus checks", () => {
   it("a fromBonus difference is a line; absent and false are the same", () => {
-    const value = {
-      contributionValue: "8",
-      contributionMethod: "percent_of_salary",
-    };
     expect(
       diffContributionProfileSwap(
-        { "1": { ...value, fromBonus: true } },
-        { "1": value },
+        { "1": { ...percent("8"), fromBonus: true } },
+        { "1": percent("8") },
         [account()],
       ),
     ).toEqual(["Alex 401k: 8% + bonus checks → 8%"]);
     expect(
       diffContributionProfileSwap(
-        { "1": { ...value, fromBonus: false } },
-        { "1": value },
+        { "1": { ...percent("8"), fromBonus: false } },
+        { "1": percent("8") },
         [account()],
       ),
     ).toEqual([]);

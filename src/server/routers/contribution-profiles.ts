@@ -18,6 +18,7 @@ import { taxTreatmentToShortLabel } from "@/lib/config/display-labels";
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
+import { readStoredMatchType } from "@/lib/db/stored-match-type";
 import {
   mergeActiveFields,
   patchActiveFieldEntry,
@@ -169,11 +170,10 @@ export const contributionProfileRouter = createTRPCRouter({
         id: row.id,
         accountName:
           sameName.length > 0 ? `${accountName} — ${taxLabel}` : accountName,
-        /** Only a payroll account can be taken from bonus checks. */
         isPayroll: isPaidThroughPayroll(row),
         live: {
           // No contribution value or method: only a profile's entry has one.
-          employerMatchType: row.employerMatchType,
+          employerMatchType: readStoredMatchType(row, {}).employerMatchType,
           employerMatchValue: row.employerMatchValue,
           employerMatchRate: row.employerMatchRate,
           employerMaxMatchPct: row.employerMaxMatchPct,
