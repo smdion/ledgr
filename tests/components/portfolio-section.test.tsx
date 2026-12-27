@@ -91,10 +91,55 @@ describe("PortfolioSection — shared performanceAccountId across owners", () =>
 
     expect(mutationCalls("sync.updateAccountMappings")).toHaveLength(1);
     const call = mutationCalls("sync.updateAccountMappings")[0] as {
-      mappings: { localName: string }[];
+      mappings: { localName: string; ownerPersonId?: number }[];
     };
     const newMapping = call.mappings[call.mappings.length - 1]!;
     expect(newMapping.localName).toBe("Traditional IRA — Bob");
+    expect(newMapping.ownerPersonId).toBe(2);
+  });
+
+  it("a part whose name the other part shares is added with its own owner, and the other stays on offer", () => {
+    const part = { label: "Our IRA", performanceAccountId: 5 };
+    const portfolio = makePortfolio({
+      localAccounts: [
+        { ...part, balance: 50000, ownerPersonId: 1 },
+        { ...part, balance: 30000, ownerPersonId: 2 },
+      ],
+    });
+    const { rerender } = render(
+      <PortfolioSection service="actual" portfolio={portfolio} />,
+    );
+    const options = () =>
+      Array.from(
+        screen.getByLabelText<HTMLSelectElement>("Ledgr Account").options,
+      ).filter((o) => o.textContent?.startsWith("Our IRA"));
+    fireEvent.change(screen.getByLabelText("Ledgr Account"), {
+      target: { value: options()[1]!.value },
+    });
+    fireEvent.change(screen.getByLabelText("Tracking Account"), {
+      target: { value: "remote-1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add", hidden: true }));
+    const saved = {
+      localId: "performance:5",
+      localName: "Our IRA",
+      remoteAccountId: "remote-1",
+      syncDirection: "push" as const,
+      performanceAccountId: 5,
+      ownerPersonId: 2,
+    };
+    expect(mutationCalls("sync.updateAccountMappings")).toEqual([
+      { service: "actual", mappings: [saved] },
+    ]);
+    rerender(
+      <PortfolioSection
+        service="actual"
+        portfolio={{ ...portfolio, existingMappings: [saved] }}
+      />,
+    );
+    expect(options().map((o) => o.textContent)).toEqual([
+      "Our IRA ($50,000.00)",
+    ]);
   });
 });
 
@@ -298,7 +343,7 @@ describe.each(["ynab", "actual"] as const)(
       });
       expect(sentMappings()).toEqual([
         ...existingMappings,
-        saved(3, "Sam 401k (Acme)", "remote-2"),
+        { ...saved(3, "Sam 401k (Acme)", "remote-2"), ownerPersonId: null },
       ]);
 
       fireEvent.click(screen.getAllByText("×")[2]!);

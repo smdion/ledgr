@@ -7,6 +7,7 @@ import {
   mappingsWithTypedIds,
 } from "@/lib/pure/sync/account-mapping";
 import {
+  linkedByRemote,
   mappedAccounts,
   mappedName,
   mappingLocalId,
@@ -17,11 +18,7 @@ import type { IntegrationPortfolioMutations } from "./use-integration-portfolio-
 
 type Portfolio = NonNullable<PreviewData["portfolio"]>;
 
-type LocalOption = LocalAccount & {
-  /** Tells apart two owners' parts of one account, which share a `localId`. */
-  ownerPersonId?: number | null;
-  fedBySimplefin?: boolean;
-};
+type LocalOption = LocalAccount & { fedBySimplefin?: boolean };
 
 /** The Ledgr accounts a mapping can name, in the pickers' groups. */
 function localOptionGroups(
@@ -81,9 +78,25 @@ function unmappedOptionGroups(portfolio: Portfolio) {
   }));
 }
 
-/** A picker's value. The name is part of it: two owners' parts share a `localId`. */
-const optionValue = (a: LocalOption) => `${a.localId}|${a.label}`;
-const optionKey = (a: LocalOption) => `${a.localId}:${a.ownerPersonId ?? ""}`;
+/** A picker's value and key: two owners' parts share a `localId`, and can share a name. */
+const optionValue = (a: LocalOption) =>
+  [a.localId, a.label, ...(a.ownerPersonId ? [a.ownerPersonId] : [])].join("|");
+
+/** The Ledgr side of a new mapping to the picked option: a portfolio account's part
+ *  with its owner, null when it has none. */
+export function pickedAccount(value: string, portfolio: Portfolio) {
+  const picked = localOptions(portfolio).find((a) => optionValue(a) === value);
+  if (!picked) {
+    const [localId = "", localName = ""] = value.split("|"); // Cash, Credit Card
+    return { localId, localName };
+  }
+  const { localId, label: localName, ownerPersonId } = picked;
+  return {
+    localId,
+    localName,
+    ...(ownerPersonId !== undefined && { ownerPersonId }),
+  };
+}
 
 /** A mapping's Ledgr-side label: its account's name now, or the saved one. */
 export function mappedLocalLabel(
@@ -96,26 +109,16 @@ export function mappedLocalLabel(
 /** Which Ledgr accounts roll up into each tracking account. */
 export function renderRollupSummary(portfolio: Portfolio) {
   const all = localOptions(portfolio);
-  const rollups = new Map<string, Portfolio["existingMappings"]>();
-  for (const m of portfolio.existingMappings)
-    rollups.set(m.remoteAccountId, [
-      ...(rollups.get(m.remoteAccountId) ?? []),
-      m,
-    ]);
-  const multiRollups = Array.from(rollups.entries()).filter(
-    ([, mappings]) => mappings.length > 1,
-  );
+  const multiRollups = [
+    ...linkedByRemote(portfolio.existingMappings, all),
+  ].filter(([, { mappings }]) => mappings.length > 1);
   if (multiRollups.length === 0) return null;
   return (
     <div className="text-caption text-faint space-y-0.5">
-      {multiRollups.map(([remoteId, mappings]) => {
+      {multiRollups.map(([remoteId, { mappings, accounts }]) => {
         const tracking = portfolio.trackingAccounts.find(
           (a) => a.id === remoteId,
         );
-        // Each account once: two mappings can stand for the same ones.
-        const accounts = [
-          ...new Set(mappings.flatMap((m) => mappedAccounts(m, all))),
-        ];
         const localTotal = accounts.reduce((sum, a) => sum + a.balance, 0);
         return (
           <div key={remoteId}>
@@ -192,18 +195,14 @@ export function renderUnmappedTracking(
                   defaultValue=""
                   onChange={(e) => {
                     if (!e.target.value) return;
-                    const opt = availableLocal.find(
-                      (o) => optionValue(o) === e.target.value,
-                    );
-                    if (!opt) return;
+                    const picked = pickedAccount(e.target.value, portfolio);
                     const updated = [
                       ...portfolio.existingMappings,
                       {
-                        localId: opt.localId,
-                        localName: opt.label,
+                        ...picked,
                         remoteAccountId: t.id,
                         syncDirection: allowedDirectionsForLocalId(
-                          opt.localId,
+                          picked.localId,
                         ).includes("pull")
                           ? ("pull" as const)
                           : ("push" as const),
@@ -218,7 +217,7 @@ export function renderUnmappedTracking(
                 >
                   <option value="">Link to existing...</option>
                   {availableLocal.map((l) => (
-                    <option key={optionKey(l)} value={optionValue(l)}>
+                    <option key={optionValue(l)} value={optionValue(l)}>
                       {l.label}
                     </option>
                   ))}
@@ -241,7 +240,7 @@ export function renderLocalAccountOptions(portfolio: Portfolio) {
         .map((g) => (
           <optgroup key={g.title} label={g.title}>
             {g.accounts.map((a) => (
-              <option key={optionKey(a)} value={optionValue(a)}>
+              <option key={optionValue(a)} value={optionValue(a)}>
                 {a.label} ({formatCurrency(a.balance)})
               </option>
             ))}

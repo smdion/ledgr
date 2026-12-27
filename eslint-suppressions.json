@@ -4607,7 +4607,7 @@
   },
   "src/server/services/net-worth/snapshot-write.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1
@@ -4897,7 +4897,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 5
+      "count": 1
     }
   },
   "src/server/services/sync/savings-goal-push.ts": {

@@ -40,8 +40,8 @@
  *   - budget.ts `getEffectiveOtherAssetsDetailed` (otherAssetItems.value),
  *     `resolveLinkedBudgetItemAmounts` (contribution_limits.value) — db-select
  *     helpers; exercised by tests/routers/budget*.
- *   - budget-api-push.ts `loadSnapshotBalancesByPerformanceAccountId` — private,
- *     already uses toNumber(); exercised by tests/routers/sync*.
+ *   - portfolio-parts.ts `loadPortfolioParts` (portfolio_accounts.amount) — uses
+ *     toNumber(); exercised by tests/routers/sync-part-links.test.ts.
  */
 // Routes @/lib/db/schema → schema-sqlite and stubs the db/dialect/budget-api
 // modules the helpers import transitively. The parity fixtures below are all
