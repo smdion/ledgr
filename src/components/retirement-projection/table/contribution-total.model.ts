@@ -42,8 +42,8 @@ export function ownTotalLabel(
 }
 
 /** A row's savings rate: the shown own saving, with the match when the rate
- *  counts it, against the shown salary (salaryShown), pro-rated in a part
- *  year. A salary the year doesn't attribute rates nothing (the cell: ---). */
+ *  counts it, against the shown salary (salaryShown) over the months left. A
+ *  salary the year doesn't attribute, or no months left, rates nothing (---). */
 export function savingsRateShown(
   yearRow: EngineAccumulationYear,
   personFilter: ProjectionState["personFilter"],
@@ -51,9 +51,7 @@ export function savingsRateShown(
 ): SavingsRateShown {
   const saved = contributionShown(yearRow, personFilter);
   const fullSalary = salaryShown(yearRow, personFilter) ?? 0;
-  const fraction = yearRow.proRateFraction;
-  const salary =
-    fraction != null && fraction > 0 ? fullSalary * fraction : fullSalary;
+  const salary = fullSalary * (yearRow.proRateFraction ?? 1);
   const amount = saved.ownSaving + (rateIncludesMatch ? saved.match : 0);
   return {
     ofHousehold: personFilter === "all",

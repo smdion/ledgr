@@ -6,7 +6,7 @@ import { BalanceCell } from "./balance-cell";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
 import { taxTypeLabel, unmetBasisNote } from "@/lib/config/display-labels";
 import type { Worded } from "@/lib/config/display-labels/projection-notes";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatCurrency, formatPercent, returnText } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
@@ -537,7 +537,7 @@ export function DecumulationRow({
                   tooltip={renderTooltip({
                     kind: "money",
                     header: `${col.label}: ${pct}% of portfolio`,
-                    meta: `${yearRow.year} · BoY: ${formatCurrency(decumulationBoyBalance)} → EoY: ${formatCurrency(decumulationDeflatedBalance)} · ${formatPercent(yearRow.returnRate, 1)} return`,
+                    meta: `${yearRow.year} · BoY: ${formatCurrency(decumulationBoyBalance)} → EoY: ${formatCurrency(decumulationDeflatedBalance)} · ${returnText(yearRow)}`,
                     items:
                       decumulationAccountItems.length > 0
                         ? decumulationAccountItems

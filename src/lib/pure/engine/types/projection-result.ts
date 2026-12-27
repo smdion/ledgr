@@ -449,9 +449,9 @@ export type EngineDecumulationYear = YearRowBase & {
   balanceByTaxType: TaxBuckets;
   /** Balance breakdown by account category (401k/IRA split tracked separately). */
   balanceByAccount: AccountBalances;
-  /** The return rate applied this year. */
+  /** What the year grew by: a part year's share of its return. */
   returnRate: number;
-  /** The annualized return rate (same as returnRate in decumulation — no pro-rating). */
+  /** The year's return as a rate a year, whatever part of year 0 is left. */
   annualizedReturnRate: number;
   // --- RMD fields ---
   /** Required Minimum Distribution amount for this year (0 if not applicable). */

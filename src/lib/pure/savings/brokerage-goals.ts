@@ -76,6 +76,8 @@ export type BrokerageGoalYear = {
   proRateFraction: number | null;
   /** Return rate applied this year. */
   returnRate: number;
+  /** The same return as a rate a year. */
+  annualizedReturnRate: number;
   /** Per-account breakdown for Portfolio-filtered accounts. */
   individualAccounts: BrokerageIndividualAccount[];
 };
@@ -241,6 +243,7 @@ export function calculateBrokerageGoals(
       unrealizedGain: roundToCents(afterTax - afterTaxBasis),
       proRateFraction,
       returnRate: yearRow.returnRate,
+      annualizedReturnRate: yearRow.annualizedReturnRate,
       individualAccounts: filteredAccounts.map((ia) => ({
         name: ia.name,
         category: ia.category,

@@ -564,6 +564,12 @@ describe("the salary and savings rate a row shows", () => {
     expect(savingsRateShown(year(null), "all", false).ofHousehold).toBe(true);
   });
 
+  it("rates against no salary when the year has no months left", () => {
+    const rate = savingsRateShown(year(0), "all", false);
+    expect(rate.salary).toBe(0);
+    expect(rate.fullSalary).toBe(200000);
+  });
+
   it("compares only the household's rate with the household's target", () => {
     const targetYear = {
       ...year(null),

@@ -6,7 +6,7 @@ import { BalanceCell } from "./balance-cell";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { Worded } from "@/lib/config/display-labels/projection-notes";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatCurrency, formatPercent, returnText } from "@/lib/utils/format";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
   EngineAccumulationYear,
@@ -235,7 +235,7 @@ export function AccumulationRow({
       </Tooltip>
       <Tooltip
         content={
-          rate.fullSalary > 0
+          rate.salary > 0
             ? savingsRateTooltip(
                 yr,
                 rate,
@@ -251,7 +251,7 @@ export function AccumulationRow({
         side="top"
       >
         <td className="text-faint px-2 py-1.5 text-right">
-          {rate.fullSalary > 0 ? formatPercent(rate.rate, 1) : "---"}
+          {rate.salary > 0 ? formatPercent(rate.rate, 1) : "---"}
         </td>
       </Tooltip>
       {contributionView === "account" ? (
@@ -510,7 +510,7 @@ export function AccumulationRow({
                 ? renderTooltip({
                     kind: "money",
                     header: `${taxTypeLabel(bucket)}: ${pct}% of portfolio`,
-                    meta: `${yr.year} · ${formatPercent(yr.returnRate, 1)} return${yr.proRateFraction != null ? ` (${formatPercent(yr.annualizedReturnRate, 1)} annual)` : ""}`,
+                    meta: `${yr.year} · ${returnText(yr)}`,
                     meta2: `BoY: ${formatCurrency(boyBalance)} → EoY: ${formatCurrency(deflatedBalance)}`,
                     items: accountItems,
                     yearChange: {
