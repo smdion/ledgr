@@ -57,6 +57,53 @@ describe("NetWorthCompare", () => {
     expect(screen.queryByText("preTax")).toBeNull();
   });
 
+  it("names the budget app's day, what stays at the year-end, and days that differ", () => {
+    const from = {
+      date: "2025-06-30",
+      snapshotDate: "2025-06-28",
+      netWorth: 100_000,
+      balancesFrom: {
+        from: "budgetApp" as const,
+        day: "2025-06-28",
+        year: 2024,
+        yearEndParts: ["homeValue" as const, "otherAssets" as const],
+      },
+      daysDiffer: true,
+    };
+    const result = {
+      from,
+      to,
+      absoluteChange: 20_000,
+      percentChange: 0.2,
+      categories: [],
+      portfolioBreakdown: [],
+    };
+    setQuery("netWorth.computeComparison", result);
+    const { unmount } = render(
+      <NetWorthCompare availableYears={[2024, 2025]} />,
+    );
+    fireEvent.click(screen.getByText(/Net Worth Comparison/));
+    expect(
+      screen.getByText(
+        "Other balances: Jun 28, 2025. Home value and Other assets: end of 2024",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/are from different days/)).toBeTruthy();
+    unmount();
+
+    setQuery("netWorth.computeComparison", {
+      ...result,
+      from: {
+        ...from,
+        balancesFrom: { ...from.balancesFrom, yearEndParts: [] },
+        daysDiffer: false,
+      },
+    });
+    open();
+    expect(screen.getByText("Other balances: Jun 28, 2025")).toBeTruthy();
+    expect(screen.queryByText(/are from different days/)).toBeNull();
+  });
+
   it("asks for today with no end date", () => {
     open();
     expect(queryCalls("netWorth.computeComparison").at(-1)).toMatchObject({

@@ -642,7 +642,7 @@
       "AssetsLiabilitiesCards": 219
     },
     "src/components/net-worth/net-worth-compare.tsx": {
-      "NetWorthCompare": 233
+      "NetWorthCompare": 231
     },
     "src/components/net-worth/spreadsheet/spreadsheet-view.tsx": {
       "SpreadsheetView": 184

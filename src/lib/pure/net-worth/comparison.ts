@@ -1,11 +1,13 @@
 /** Net worth at two dates, and the change between them. A figure not recorded
  *  by a date is null there, and so are that date's net worth and the change. */
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
+import { calendarYear } from "@/lib/utils/date";
 import { safeDivide, sumBy } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
 import { balancesAsOf } from "./as-of-year";
 import { computeHomeImpCumulative } from "./historical";
 import { homeMarketValue, homeValueAtCostBasis } from "./home-value";
+import { linkedBalancesOn, type LinkedAccounts } from "./linked-balances";
 import { netWorthOf } from "./net-worth";
 import { mortgageBalanceByYearFrom } from "./year-end-rows";
 
@@ -29,6 +31,8 @@ type ComparisonInputs = {
     otherAssets: number;
     otherLiabilities: number;
   };
+  /** The budget app's stored history; null with no app, or before its sync. */
+  linked: LinkedAccounts | null;
   useMarketValue: boolean;
   /** The request's instant, and its household day. */
   asOf: Date;
@@ -41,14 +45,22 @@ type SnapshotFigures = {
   snapshotDate: string;
 };
 
-/** The balances beside the investments at one date. All come from one day, so
- *  money that moved between them (a loan paid off from cash) counts once. */
-function balancesAt(date: string, inputs: ComparisonInputs) {
+/** The balances beside the investments: today's, the snapshot day's from the
+ *  budget app, or the last year-end's. Cash and debts share one day, so a loan
+ *  paid from cash counts once; `daysDiffer`: some aren't from the snapshot's. */
+function balancesAt(
+  date: string,
+  snapshotDate: string | undefined,
+  inputs: ComparisonInputs,
+) {
   const { mortgageLoans, extraPayments, asOf } = inputs;
   const source = balancesAsOf(inputs.yearEnds, date, inputs.today);
+  const isFromAnotherDay = (day: string) =>
+    snapshotDate !== undefined && snapshotDate !== day;
   if (source === null)
     return {
       balancesFrom: null,
+      daysDiffer: false,
       homeValue: null,
       cash: null,
       otherAssets: null,
@@ -66,6 +78,7 @@ function balancesAt(date: string, inputs: ComparisonInputs) {
   if (source.from === "today")
     return {
       balancesFrom: source,
+      daysDiffer: isFromAnotherDay(inputs.today),
       ...inputs.todayBalances,
       homeValue: home(homeMarketValue(mortgageLoans), asOf.getFullYear()),
       mortgageBalance: computeMortgageBalance(
@@ -75,6 +88,39 @@ function balancesAt(date: string, inputs: ComparisonInputs) {
       ),
     };
   const { from, year, row } = source;
+  // A year-end's own day keeps its recorded row, as the year-end history shows it.
+  const isYearEndDay =
+    row.yearEndDate === date || row.yearEndDate === snapshotDate;
+  if (inputs.linked && snapshotDate !== undefined && !isYearEndDay) {
+    const onDay = linkedBalancesOn(
+      inputs.linked,
+      {
+        mortgageLoans,
+        extraPayments,
+        todayOtherAssets: inputs.todayBalances.otherAssets,
+        today: inputs.today,
+      },
+      row,
+      snapshotDate,
+    );
+    if (onDay) {
+      const { home: homeOnDay, yearEndParts, ...balances } = onDay;
+      return {
+        balancesFrom: {
+          from: "budgetApp" as const,
+          day: snapshotDate,
+          year,
+          yearEndParts,
+        },
+        daysDiffer: yearEndParts.length > 0,
+        ...balances,
+        homeValue: home(
+          homeOnDay.value,
+          homeOnDay.isLinked ? calendarYear(snapshotDate) : year,
+        ),
+      };
+    }
+  }
   const { mortgageBalanceByYear } = mortgageBalanceByYearFrom(
     mortgageLoans,
     [row],
@@ -83,6 +129,7 @@ function balancesAt(date: string, inputs: ComparisonInputs) {
   );
   return {
     balancesFrom: { from, year },
+    daysDiffer: isFromAnotherDay(row.yearEndDate),
     homeValue: home(toNumber(row.houseValue), year),
     cash: toNumber(row.cash),
     otherAssets: toNumber(row.otherAssets),
@@ -99,7 +146,7 @@ export function comparisonPoint(
   snapshot: SnapshotFigures | undefined,
   inputs: ComparisonInputs,
 ) {
-  const balances = balancesAt(date, inputs);
+  const balances = balancesAt(date, snapshot?.snapshotDate, inputs);
   return {
     date,
     snapshotDate: snapshot?.snapshotDate ?? null,
