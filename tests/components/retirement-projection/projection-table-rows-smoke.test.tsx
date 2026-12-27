@@ -187,6 +187,33 @@ describe("AccumulationRow smoke", () => {
     expect(yr.projectedSalary).toBeLessThan(90000);
   });
 
+  it("a first year with no months left names its yearly return, and no yearly money", () => {
+    projection = wordedRun(
+      calculateProjection(annAndBo({ asOfDate: new Date(2026, 11, 20) })),
+    );
+    state = stateFor(projection);
+    try {
+      const { yr, row } = renderAccum(2026);
+      expect(yr.proRateFraction).toBe(0);
+      const tips = within(row)
+        .getAllByRole("cell")
+        .map((cell) => {
+          fireEvent.focus(cell);
+          return screen.queryAllByRole("tooltip").map((t) => t.textContent);
+        })
+        .flat()
+        .filter((tip) => tip?.includes("of portfolio"));
+      expect(tips.length).toBeGreaterThan(0);
+      for (const tip of tips) {
+        expect(tip).toMatch(/0\.0% return \([1-9][\d.]*% annual\)/);
+        expect(tip).not.toMatch(/Pro-rated|\/yr/);
+      }
+    } finally {
+      projection = wordedRun(calculateProjection(annAndBo()));
+      state = stateFor(projection);
+    }
+  });
+
   it("a gap year that stops saving reads HOLD", () => {
     projection = wordedRun(
       calculateProjection(annAndBo({ gapYearStopSaving: true })),
