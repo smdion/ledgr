@@ -7,7 +7,6 @@ import { ReturnFigure } from "./return-figure";
 import { GainsBehindLine } from "./row-difference";
 import type { AccountRow } from "./types";
 import { rollupFlows } from "@/lib/pure/investments/return-capital";
-import type { ReturnTiming } from "@/lib/config/display-labels/performance-tips";
 
 type FilteredYearRow = {
   year: number;
@@ -20,7 +19,6 @@ type FilteredYearRow = {
   fees: number;
   rollovers: number;
   returnPct: number | null;
-  timing?: ReturnTiming | null;
   /** The accounts it sums. */
   accounts?: readonly Pick<AccountRow, "gainsBehind">[];
 };
@@ -80,11 +78,7 @@ export function FilteredAccountTable({ rows }: { rows: FilteredYearRow[] }) {
                 }`}
               >
                 <ReturnFigure
-                  row={{
-                    ...rollupFlows(r),
-                    annualReturnPct: r.returnPct,
-                    timing: r.timing,
-                  }}
+                  row={{ ...rollupFlows(r), annualReturnPct: r.returnPct }}
                 />
               </td>
             </tr>
