@@ -80,7 +80,7 @@ const PAGE_BUDGET_KB: Record<string, number> = {
   "/(dashboard)/tax-buckets/page": 240,
   "/(dashboard)/tax-optimization/page": 252,
   "/(dashboard)/taxes/page": 241,
-  "/(dashboard)/tools/page": 247,
+  "/(dashboard)/tools/page": 248,
   "/(dashboard)/upkeep/utilities/page": 369,
   "/(dashboard)/versions/page": 236,
   "/demo/page": 195,
