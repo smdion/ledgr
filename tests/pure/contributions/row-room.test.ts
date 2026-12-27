@@ -1,5 +1,6 @@
 /** A row's room after the cap pass: money already in is counted once. Invented figures. */
 import { describe, expect, it } from "vitest";
+import { limitHolder } from "@/lib/pure/contributions/joint-caps";
 import { rowRooms } from "@/lib/pure/contributions/row-room";
 
 // One person's 401k group: an ended job's row put in 20,000 (already in); two rows still paid
@@ -47,6 +48,11 @@ describe("rowRooms", () => {
       room: -1_500,
       yearUnit: 0,
     });
+  });
+
+  it("counts a joint row's room apart from a person's (limitHolder)", () => {
+    expect(limitHolder({ personId: 1 })).toBe("person:1");
+    expect(limitHolder({ personId: null })).toBe("joint");
   });
 
   it("gives nothing to a row with no bound", () => {
