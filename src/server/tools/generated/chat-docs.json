@@ -2480,7 +2480,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "A year's contributions count the employer's money twice, so \"Investments save harder than you\" can read as reached late. Compare Years leaves that milestone out"
+        "gaps": "The year recorded for \"Investments save harder than you\" can be late. Older versions of Ledgr counted the employer's money twice in a past year, and a recorded year never changes. Compare Years leaves that milestone out"
       },
       {
         "id": "HH-43",

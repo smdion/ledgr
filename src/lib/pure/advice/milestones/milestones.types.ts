@@ -50,7 +50,7 @@ export type MilestoneYear = {
   brokerage: number | null;
   /** Gross pretax income — see wealthFormulaIncome; null: not known. */
   grossIncome: number | null;
-  /** A finalized year's contributions incl. employer money; null while accruing or with either unknown. */
+  /** A finalized year's contributions incl. employer money; null while accruing or when unknown. */
   contributions: number | null;
   /** The year's recorded investment gain (Performance, all accounts), finalized years only. */
   gain: number | null;
