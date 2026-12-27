@@ -90,6 +90,8 @@ export const actualSchemas = {
   categoryGroups: z.looseObject({ data: z.array(categoryGroup) }),
   categories: z.looseObject({ data: z.array(category) }),
   month: z.looseObject({ data: month }),
+  /** The months the budget holds, as "YYYY-MM". */
+  months: z.looseObject({ data: z.array(z.string()) }),
   /** No note answers `""`. */
   note: z.looseObject({ data: z.string() }),
   payees: z.looseObject({ data: z.array(payee) }),

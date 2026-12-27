@@ -227,7 +227,7 @@
     "src/components/settings/simplefin-account-groups.ts": 14,
     "src/components/tools/relocation/large-purchase-fields.tsx": 214,
     "src/components/tools/relocation/projection-table.tsx": 380,
-    "src/lib/budget-api/actual-client.ts": 537,
+    "src/lib/budget-api/actual-client.ts": 532,
     "src/lib/budget-api/actual-mappers.ts": 162,
     "src/lib/budget-api/ynab-client.ts": 292,
     "src/lib/budget-api/ynab-mappers.ts": 132,
