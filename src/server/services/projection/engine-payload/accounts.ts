@@ -15,6 +15,7 @@ import {
   unlinkedRowsWarning,
 } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 import { rebookedRowsWarning } from "@/lib/pure/accounts/tax-buckets/rebooked-rows";
+import { typeMismatchNotes } from "@/lib/pure/accounts/tax-buckets/type-mismatch";
 import {
   unknownTypeContributionNote,
   unknownTypeNote,
@@ -146,12 +147,12 @@ export function startingAccounts(
     for (const note of notes) accountNoteAt.push(inputWarnings.push(note) - 1);
   };
   addAccountNotes(unlinkedRowsWarning(accountBreakdownByCategory));
+  const snapshotRows = snapshotData?.accounts ?? [];
+  addAccountNotes(typeMismatchNotes(snapshotRows, perfAccounts, people));
   inputWarnings.push(
     ...(snapshotData?.askedIdGone ? [GONE_SNAPSHOT_NOTE] : []),
-    ...(snapshotData ? rebookedRowsWarning(snapshotData.accounts, people) : []),
-    ...unknownTypeRows(snapshotData?.accounts ?? [], people).map(
-      unknownTypeNote,
-    ),
+    ...rebookedRowsWarning(snapshotRows, people),
+    ...unknownTypeRows(snapshotRows, people).map(unknownTypeNote),
   );
   if (data.salaryProfileRow)
     inputWarnings.push(

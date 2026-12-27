@@ -1,7 +1,7 @@
 /**
  * Savings tracker: active goals' shares of the monthly savings pool (budget income minus
- * expenses), warning when allocations don't sum to 100%; months to each target (null at $0), and
- * months of essential expenses covered for the `isEmergencyFund` goal.
+ * expenses), warning when allocations don't sum to 100%, and months of essential expenses covered
+ * for the `isEmergencyFund` goal.
  */
 import type { SavingsInput, SavingsResult } from "./savings.types";
 import { formatPercent } from "../../utils/format";
@@ -40,16 +40,6 @@ export function calculateSavings(input: SavingsInput): SavingsResult {
     const monthlyAllocation = roundToCents(
       monthlySavingsPool * g.allocationPercent,
     );
-    const remaining = Math.max(0, g.targetBalance - g.currentBalance);
-    // Months to target: simple linear projection (no interest/growth assumed for savings goals)
-    // Returns null if monthly allocation is $0 (goal won't be reached at current rate)
-    // Returns 0 if already at or above target
-    const monthsToTarget =
-      remaining <= 0
-        ? 0
-        : monthlyAllocation > 0
-          ? Math.ceil(remaining / monthlyAllocation)
-          : null;
 
     return {
       goalId: g.id,
@@ -58,7 +48,6 @@ export function calculateSavings(input: SavingsInput): SavingsResult {
       target: g.targetBalance,
       monthlyAllocation,
       progress: Number(safeDivide(g.currentBalance, g.targetBalance)),
-      monthsToTarget,
     };
   });
 

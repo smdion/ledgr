@@ -139,7 +139,7 @@ function workMonthsContributions(
     false,
     totals.overflow,
     0,
-    state.activeEmployerMatchByParentCat,
+    sized.matchByParent,
     state.indBasis,
   );
   settle(ctx, state, "decumulation.workMonthsContributions");

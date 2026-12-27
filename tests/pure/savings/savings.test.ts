@@ -74,26 +74,6 @@ describe("calculateSavings", () => {
     expect(efund.monthlyAllocation).toBe(750);
   });
 
-  it("computes months to target", () => {
-    const result = calculateSavings(input);
-    const efund = result.goals.find((g) => g.name === "Emergency Fund")!;
-    // Remaining: $25,000 - $15,000 = $10,000
-    // At $750/month = ceil(13.33) = 14 months
-    expect(efund.monthsToTarget).toBe(14);
-  });
-
-  it("returns 0 months when already at target", () => {
-    const atTarget: SavingsInput = {
-      ...input,
-      goals: [
-        { ...input.goals[0]!, currentBalance: 25000 }, // at target
-        ...input.goals.slice(1),
-      ],
-    };
-    const result = calculateSavings(atTarget);
-    expect(result.goals[0]!.monthsToTarget).toBe(0);
-  });
-
   it("validates allocation percentages sum to 100%", () => {
     const bad: SavingsInput = {
       ...input,
@@ -137,15 +117,6 @@ describe("calculateSavings", () => {
     const result = calculateSavings(withInactive);
     // Should only have 3 active goals
     expect(result.goals).toHaveLength(3);
-  });
-
-  it("returns null months-to-target when allocation is zero", () => {
-    const zeroAlloc: SavingsInput = {
-      ...input,
-      goals: [{ ...input.goals[0]!, allocationPercent: 0 }],
-    };
-    const result = calculateSavings(zeroAlloc);
-    expect(result.goals[0]!.monthsToTarget).toBeNull();
   });
 });
 
@@ -260,62 +231,6 @@ describe("calculateSavings — branch coverage", () => {
     expect(result.efundMonthsCovered).toBeNull();
   });
 
-  it("returns monthsToTarget = 0 when goal is at or above target", () => {
-    const input: SavingsInput = {
-      goals: [makeGoal({ currentBalance: 15000, targetBalance: 10000 })],
-      monthlySavingsPool: 500,
-      essentialMonthlyExpenses: 3000,
-      asOfDate: AS_OF_DATE,
-    };
-
-    const result = calculateSavings(input);
-    expect(result.goals[0]!.monthsToTarget).toBe(0);
-  });
-
-  it("returns monthsToTarget = null when allocation is $0", () => {
-    const input: SavingsInput = {
-      goals: [makeGoal({ allocationPercent: 0 })],
-      monthlySavingsPool: 1000,
-      essentialMonthlyExpenses: 3000,
-      asOfDate: AS_OF_DATE,
-    };
-
-    const result = calculateSavings(input);
-    expect(result.goals[0]!.monthsToTarget).toBeNull();
-  });
-
-  it("returns monthsToTarget = null when savings pool is $0", () => {
-    const input: SavingsInput = {
-      goals: [makeGoal({ currentBalance: 5000, targetBalance: 10000 })],
-      monthlySavingsPool: 0,
-      essentialMonthlyExpenses: 3000,
-      asOfDate: AS_OF_DATE,
-    };
-
-    const result = calculateSavings(input);
-    expect(result.goals[0]!.monthsToTarget).toBeNull();
-  });
-
-  it("computes correct monthsToTarget", () => {
-    const input: SavingsInput = {
-      goals: [
-        makeGoal({
-          currentBalance: 5000,
-          targetBalance: 10000,
-          allocationPercent: 1.0,
-        }),
-      ],
-      monthlySavingsPool: 1000,
-      essentialMonthlyExpenses: 3000,
-      asOfDate: AS_OF_DATE,
-    };
-
-    const result = calculateSavings(input);
-    // remaining = 5000, monthly allocation = 1000 * 1.0 = 1000
-    // months = ceil(5000 / 1000) = 5
-    expect(result.goals[0]!.monthsToTarget).toBe(5);
-  });
-
   it("computes progress as currentBalance / targetBalance", () => {
     const input: SavingsInput = {
       goals: [makeGoal({ currentBalance: 3000, targetBalance: 10000 })],
@@ -364,20 +279,17 @@ describe("calculateSavings — branch coverage", () => {
     expect(result.goals).toHaveLength(3);
     expect(result.totalSaved).toBe(9000); // 6000 + 1000 + 2000
 
-    // E-Fund: 2000 * 0.5 = $1000/mo, remaining = 6000, ceil(6000/1000) = 6
+    // E-Fund: 2000 * 0.5 = $1000/mo
     const efund = result.goals.find((g) => g.name === "E-Fund")!;
     expect(efund.monthlyAllocation).toBe(1000);
-    expect(efund.monthsToTarget).toBe(6);
 
-    // Vacation: 2000 * 0.3 = $600/mo, remaining = 4000, ceil(4000/600) = 7
+    // Vacation: 2000 * 0.3 = $600/mo
     const vacation = result.goals.find((g) => g.name === "Vacation")!;
     expect(vacation.monthlyAllocation).toBe(600);
-    expect(vacation.monthsToTarget).toBe(7);
 
-    // Car: 2000 * 0.2 = $400/mo, remaining = 18000, ceil(18000/400) = 45
+    // Car: 2000 * 0.2 = $400/mo
     const car = result.goals.find((g) => g.name === "Car")!;
     expect(car.monthlyAllocation).toBe(400);
-    expect(car.monthsToTarget).toBe(45);
 
     // efundMonthsCovered = 6000 / 4000 = 1.5
     expect(result.efundMonthsCovered).toBe(1.5);
@@ -437,7 +349,5 @@ describe("calculateSavings — branch coverage", () => {
     const result = calculateSavings(input);
     // safeDivide(5000, 0) returns null → Number(null ?? 0) = 0
     expect(result.goals[0]!.progress).toBe(0);
-    // remaining = max(0, 0 - 5000) = 0, so monthsToTarget = 0
-    expect(result.goals[0]!.monthsToTarget).toBe(0);
   });
 });

@@ -12,9 +12,13 @@ import { medicareLiabilityKey } from "@/lib/config/tax-params";
 import { returnDeductionTerms } from "@/lib/pure/tax/return-deductions";
 import { returnPersonIds } from "@/lib/pure/tax/return-people";
 import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
+import { withholdingShortfallNote } from "@/lib/pure/paycheck/withholding-shortfall";
+import { sumBy } from "@/lib/utils/math";
 import { liabilityBracketInput } from "@/server/services/paycheck/liability-bracket-input";
 
-type Earnings = Parameters<typeof calculateHouseholdTax>[0]["people"][number];
+type Earnings = Parameters<
+  typeof calculateHouseholdTax
+>[0]["people"][number] & { federalWithheld: number };
 
 /** Federal tax on the earners' combined wages under the return's filing status, with the 65+
  *  deductions of the people on it (ages and the senior deduction's window in the year being
@@ -35,7 +39,8 @@ export function householdReturnTax(
   allBrackets: (typeof schema.taxBrackets.$inferSelect)[],
   limitsMap: Map<string, number>,
   limitsRecord: Record<string, number>,
-  pricedYear: number,
+  /** The year being priced, and the one the earners' checks are in. */
+  { pricedYear, asOfYear }: { pricedYear: number; asOfYear: number },
   /** Collects the withholding table it prices the return on. */
   priced: Set<typeof schema.taxBrackets.$inferSelect>,
 ) {
@@ -59,8 +64,11 @@ export function householdReturnTax(
       onReturn.includes(p.id) &&
       reachesAgeRule(calendarYear(p.dateOfBirth), "taxAge65", pricedYear),
   ).length;
-  return calculateHouseholdTax({
-    people: results.flatMap((r) => (r.earnings ? [r.earnings] : [])),
+  const earners = results.flatMap(({ person, earnings }) =>
+    earnings ? [{ personId: person.id, earnings }] : [],
+  );
+  const tax = calculateHouseholdTax({
+    people: earners.map((e) => e.earnings),
     taxBrackets: liabilityBracketInput(bracketRow, limitsMap),
     medicareLiabilityThreshold:
       limitsRecord[medicareLiabilityKey(status)] ?? null,
@@ -70,4 +78,15 @@ export function householdReturnTax(
       year: pricedYear,
     },
   });
+  // Withholding compares only with this year's tax, on a return every earner is on.
+  const comparable =
+    pricedYear === asOfYear &&
+    earners.every((e) => onReturn.includes(e.personId));
+  const shortfall = comparable
+    ? withholdingShortfallNote(
+        sumBy(earners, (e) => e.earnings.federalWithheld),
+        tax.federalTax,
+      )
+    : null;
+  return shortfall ? { ...tax, warnings: [...tax.warnings, shortfall] } : tax;
 }

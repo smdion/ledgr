@@ -35,6 +35,28 @@ describe("rowBasisOf", () => {
     expect(rowBasisOf([linked], [brokerage(null)])(linked)).toBeNull();
   });
 
+  // $17,000 of purchases on record, $2,550 of it the discount: $14,450 paid.
+  // Shares that cost $8,500 were worth 8,500 × 17,000 ÷ 14,450 = $10,000.
+  it("raises a stock plan's price paid to market value at purchase", () => {
+    const purchases = { marketValue: 17_000, discount: 2_550 };
+    const rows = [row("brokerage", 9000), row("brokerage", 3000)];
+    const basis = rowBasisOf(rows, [{ ...brokerage("8500"), purchases }]);
+    expect(rows.map(basis)).toEqual([7500, 2500]);
+  });
+
+  it("keeps the price paid with no discount on record, or nothing paid", () => {
+    const own = row("brokerage", 9000);
+    const basisWith = (marketValue: number, discount: number, paid = "8500") =>
+      rowBasisOf(
+        [own],
+        [{ ...brokerage(paid), purchases: { marketValue, discount } }],
+      )(own);
+    expect(basisWith(17_000, 2_550, "0")).toBe(0);
+    expect(basisWith(17_000, 0)).toBe(8500);
+    expect(basisWith(0, 0)).toBe(8500);
+    expect(basisWith(1000, 1000)).toBe(8500);
+  });
+
   it("is a known $0 when the account's rows hold no money", () => {
     const empty = row("brokerage", 0);
     expect(rowBasisOf([empty], [brokerage("2000")])(empty)).toBe(0);

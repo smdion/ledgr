@@ -42,7 +42,6 @@ export function runWorkingYearFlows(
     firstYearFraction,
   } = ctx;
   const {
-    activeEmployerMatchByParentCat: activeEmployerMatchByParentCategory,
     indBalance: individualBalance,
     indBasis: individualBasis,
     brokBasis: brokerageBasis,
@@ -75,7 +74,7 @@ export function runWorkingYearFlows(
     sized.useRealContributions,
     overflow,
     rampAmount,
-    activeEmployerMatchByParentCategory,
+    sized.matchByParent,
     individualBasis,
   );
   settle(ctx, state, "accumulation.contributions");

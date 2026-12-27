@@ -2302,11 +2302,6 @@
       "count": 2
     }
   },
-  "src/components/savings/savings-projections.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
-    }
-  },
   "src/components/savings/savings-trajectory-chart.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
@@ -3532,7 +3527,7 @@
       "count": 6
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 7
+      "count": 4
     }
   },
   "src/lib/pure/engine/projection-year-handlers/decumulation-row.ts": {
@@ -4045,11 +4040,6 @@
   "src/lib/pure/savings/savings-pace.ts": {
     "ratchet/no-unregistered-fallback": {
       "count": 3
-    }
-  },
-  "src/lib/pure/savings/savings.ts": {
-    "ratchet/no-guarded-division": {
-      "count": 1
     }
   },
   "src/lib/pure/simulation/random.ts": {

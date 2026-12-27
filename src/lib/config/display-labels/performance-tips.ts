@@ -33,13 +33,13 @@ export const PERFORMANCE_TABLE_TIPS = {
   ending:
     "Balance based on tracked performance data. For in-progress years this may lag behind the Portfolio Value (which uses the latest snapshot).",
   costBasis:
-    "Cumulative contributions — your original invested dollars. Only gains above basis are taxable on withdrawal. Blank for accounts that don't track cost basis (Retirement, HSA).",
+    "What you paid for the holdings. Only gains above it are taxed as capital gains when you sell. For an ESPP, enter the discounted price you paid, not the market value: the discount is taxed as pay. Blank for accounts that don't track cost basis (Retirement, HSA).",
   contributionBasis:
     "Roth contribution/rollover basis, per (account, owner, year) — always penalty-free and tax-free. Blank for accounts that don't track Roth basis (HSA, brokerage). Edit on the current year to update Tax buckets & basis too — same underlying figure.",
   conversionBasis:
     "Roth conversion basis — tax-free, but penalty-free only once its own 5-year clock has passed. See Tax buckets & basis for the accessible-now/locked split.",
   unrealized:
-    "Ending balance minus cost basis — the portion subject to capital gains tax if sold.",
+    "Ending balance minus cost basis: the capital gain if sold. For an ESPP, this includes the discount, which is taxed as pay, so the capital gain is smaller.",
   return:
     "Gain/Loss divided by the money invested on average: the start balance plus half of what moved in or out. That fits when money moves evenly through the year. It can be off when a large amount moved early or late in the year.",
 };

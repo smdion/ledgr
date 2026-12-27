@@ -20,12 +20,13 @@ import {
   storedSet,
   storeSet,
 } from "@/server/services/projection/saved-override-store";
-import { personForSave } from "@/server/services/household/person-for-save";
-import { personForUpdate } from "@/server/services/household/person-for-update";
+import {
+  createSalaryChange,
+  updateSalaryChange,
+} from "@/server/services/profiles/salary-changes";
 
 const salaryBounds = fitsColumnsOf(schema.retirementSalaryOverrides);
 const budgetBounds = fitsColumnsOf(schema.retirementBudgetChanges);
-const savedSalary = "this salary change";
 
 type NamedTarget = {
   targetAccountName?: string;
@@ -116,14 +117,9 @@ export const overrideProcedures = {
           })
           .superRefine(salaryBounds),
       )
-      .mutation(async ({ ctx, input }) => {
-        await personForSave(ctx.db, { sent: input.personId }, savedSalary);
-        return ctx.db
-          .insert(schema.retirementSalaryOverrides)
-          .values({ ...input, createdBy: getSessionUserLabel(ctx.session) })
-          .returning()
-          .then(firstRow);
-      }),
+      .mutation(({ ctx, input }) =>
+        createSalaryChange(ctx.db, input, getSessionUserLabel(ctx.session)),
+      ),
     update: adminProcedure
       .input(
         z
@@ -138,21 +134,14 @@ export const overrideProcedures = {
           })
           .superRefine(salaryBounds),
       )
-      .mutation(async ({ ctx, input: { id, ...data } }) => {
-        await personForUpdate(
+      .mutation(({ ctx, input: { id, ...change } }) =>
+        updateSalaryChange(
           ctx.db,
-          schema.retirementSalaryOverrides,
           id,
-          data.personId,
-          savedSalary,
-        );
-        return ctx.db
-          .update(schema.retirementSalaryOverrides)
-          .set({ ...data, updatedBy: getSessionUserLabel(ctx.session) })
-          .where(eq(schema.retirementSalaryOverrides.id, id))
-          .returning()
-          .then(writtenRow("Salary change"));
-      }),
+          change,
+          getSessionUserLabel(ctx.session),
+        ),
+      ),
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
