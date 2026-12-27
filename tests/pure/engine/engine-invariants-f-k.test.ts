@@ -7,7 +7,7 @@ import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { calculateProjection } from "@/lib/pure/engine";
-import { reachesAgeRule } from "@/lib/pure/household/age";
+import { medicareShareOfYear } from "@/lib/pure/household/medicare";
 import type {
   ProjectionInput,
   EngineDecumulationYear,
@@ -233,9 +233,9 @@ describe("engine invariants", () => {
     });
 
     // Medicare ends the credit only for the person on it, so the check is
-    // skipped only when everyone is 65+ (answer-key ret/A32,
+    // skipped once everyone is on it all year (answer-key ret/A32,
     // `tests/pure/engine/answer-key-aca.test.ts`).
-    it("13 — ACA isn't checked, and has no headroom, once everyone is 65+", () => {
+    it("13 — ACA isn't checked, and has no headroom, once everyone is on Medicare all year", () => {
       fc.assert(
         fc.property(arbitraryRetiredInput(), (input) => {
           const inputWithAca: ProjectionInput = {
@@ -245,14 +245,10 @@ describe("engine invariants", () => {
           const result = calculateProjection(inputWithAca);
           for (const year of result.projectionByYear) {
             if (year.phase !== "decumulation") continue;
-            const birthYears = input.perPersonBirthYears ?? [];
-            const everyone65 =
-              birthYears.length > 0
-                ? birthYears.every((by) =>
-                    reachesAgeRule(by, "medicare", year.year),
-                  )
-                : year.age >= 65;
-            if (everyone65) {
+            const everyoneOnMedicare = input.people.every(
+              (p) => medicareShareOfYear(p, year.year) === 1,
+            );
+            if (everyoneOnMedicare) {
               expect(year.acaStatus).toBe("not_checked");
               expect(year.acaMagiHeadroom).toBe(0);
             }

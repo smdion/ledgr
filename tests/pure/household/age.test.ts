@@ -49,11 +49,6 @@ describe("reachesAgeRule (age at Dec 31)", () => {
     expect(() => reachesAgeRule(1956, "qcd", 2026)).toThrow(/birth month/);
   });
 
-  it("Medicare from the year the person turns 65", () => {
-    expect(reachesAgeRule(1962, "medicare", 2026)).toBe(false);
-    expect(reachesAgeRule(1961, "medicare", 2026)).toBe(true);
-  });
-
   it("a return's 65+ deductions from the year the person turns 65", () => {
     // Ledgr reads the birth year; tax/D6 (a January 1 birthday) waits on
     // the full date.
@@ -64,13 +59,13 @@ describe("reachesAgeRule (age at Dec 31)", () => {
 
 describe("countReachingAgeRule", () => {
   it("counts each person from their birth year", () => {
-    expect(countReachingAgeRule([1958, 1963], 68, "medicare", 2026)).toBe(1);
-    expect(countReachingAgeRule([1958, 1960], 0, "medicare", 2026)).toBe(2);
+    expect(countReachingAgeRule([1958, 1963], 68, "taxAge65", 2026)).toBe(1);
+    expect(countReachingAgeRule([1958, 1960], 0, "taxAge65", 2026)).toBe(2);
   });
 
   it("without birth years, the representative age stands for one person", () => {
-    expect(countReachingAgeRule(undefined, 65, "medicare", 2026)).toBe(1);
-    expect(countReachingAgeRule([], 64, "medicare", 2026)).toBe(0);
+    expect(countReachingAgeRule(undefined, 65, "taxAge65", 2026)).toBe(1);
+    expect(countReachingAgeRule([], 64, "taxAge65", 2026)).toBe(0);
   });
 });
 

@@ -143,17 +143,13 @@ function retiredTaxYear(
  *  conversion, its whole tax year. */
 export function irmaaCapTerms(
   ctx: Pick<ProjectionContext, "input">,
-  thisYear: Pick<
-    DecumulationYear,
-    "setup" | "ssIncome" | "age" | "year" | "tables"
-  >,
+  thisYear: Pick<DecumulationYear, "setup" | "ssIncome" | "year" | "tables">,
   flow: PricedFlow,
 ) {
   const { input } = ctx;
-  const { age, year } = thisYear;
   const on =
     (input.irmaaAwareRothConversions ?? input.enableIrmaaAwareness) &&
-    premiumYearHasEnrollee(input, age, year);
+    premiumYearHasEnrollee(input, thisYear.year);
   if (!on) return undefined;
   const brackets = thisYear.tables.grownIrmaaBracketsForCap;
   return { brackets, year: irmaaCapYear(ctx, thisYear, flow) };

@@ -29,8 +29,8 @@ const household = {
 describe("the engine's return people", () => {
   it("a joint return counts the stored pair, not the parent", () => {
     expect(returnPeople(household).map((p) => p.personId)).toEqual([1, 2]);
-    expect(countOnReturn(household, 60, "medicare", 2026)).toBe(0);
-    expect(countOnReturn(household, 60, "medicare", 2031)).toBe(2);
+    expect(countOnReturn(household, 60, "taxAge65", 2026)).toBe(0);
+    expect(countOnReturn(household, 60, "taxAge65", 2031)).toBe(2);
   });
 
   it("no pair stored among three: nobody counts", () => {
@@ -60,8 +60,8 @@ describe("the engine's return people", () => {
   });
 
   it("the IRMAA cap's enrollee is someone on the return", () => {
-    expect(premiumYearHasEnrollee(household, 60, 2026)).toBe(false);
-    expect(premiumYearHasEnrollee(household, 63, 2029)).toBe(true);
+    expect(premiumYearHasEnrollee(household, 2028)).toBe(false);
+    expect(premiumYearHasEnrollee(household, 2029)).toBe(true);
   });
 
   it("one input asked again reads its fields as they are now", () => {

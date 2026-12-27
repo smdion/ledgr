@@ -1,5 +1,5 @@
 /** When a person's Medicare starts, and how much of a year it covers. */
-import { AGE_RULES } from "@/lib/config/age-rules";
+import { MEDICARE_AGE } from "@/lib/config/age-rules";
 import {
   shareOfYearOwed,
   type CalendarMonth,
@@ -11,7 +11,7 @@ type Person = { birthYear: number; birthMonth: number };
 /** The first month a person's Medicare covers: the month they turn 65 (42 USC 426(a), 1395q(a)).
  *  A birthday on the 1st starts it a month sooner; the day isn't read. */
 const medicareStartMonth = (person: Person): CalendarMonth => ({
-  year: person.birthYear + AGE_RULES.medicare.age,
+  year: person.birthYear + MEDICARE_AGE,
   month: person.birthMonth,
 });
 
