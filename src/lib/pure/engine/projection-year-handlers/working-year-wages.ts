@@ -45,36 +45,40 @@ export function payrollTaxSkipped(slots: readonly AccumulationSlot[]): number {
   return roundToCents(sumBy(slots, skippedIn));
 }
 
+/** What a working year saves: its slots, each holding `proRate` of a year less its category's
+ *  `lateYearCut`, and the share of each category's full-year money income tax skips. */
+export type SavedPart = {
+  slots: readonly AccumulationSlot[];
+  proRate: number;
+  lateYearCut: Readonly<Record<AccountCategory, number>>;
+  skippedShare: Readonly<Record<AccountCategory, number>>;
+};
+
 /** A working year's full-year W-2 wages: its full-year pay less a full
- *  year's skipped payroll money. A year-0 slot holds `proRate` of a year less
- *  its category's `lateYearCut`, so its skipped share of both is grossed up. */
-export function fullYearWages(
-  pay: number,
-  slots: readonly AccumulationSlot[],
-  proRate: number,
-  lateYearCut: Readonly<Record<AccountCategory, number>>,
-): number {
-  const skipped = sumBy(slots, fullYearSkippedIn(proRate, lateYearCut));
-  return roundToCents(pay - skipped);
+ *  year's skipped payroll money (`fullYearSkippedIn`). */
+export function fullYearWages(pay: number, saved: SavedPart): number {
+  return roundToCents(pay - sumBy(saved.slots, fullYearSkippedIn(saved)));
 }
 
-/** A slot's skipped payroll money, grossed up to a full year (as `fullYearWages`). */
+/** A slot's skipped payroll money and its cut's, grossed up to a full year. The cut splits as the
+ *  slot does, or as the full year does when it leaves the slot nothing. */
 const fullYearSkippedIn =
-  (proRate: number, lateYearCut: Readonly<Record<AccountCategory, number>>) =>
+  ({ proRate, lateYearCut, skippedShare }: SavedPart) =>
   (slot: AccumulationSlot) => {
-    const share = safeDivide(skippedIn(slot), slot.employeeContrib);
-    const cut = lateYearCut[slot.category] * share;
-    return safeDivide(skippedIn(slot) + cut, proRate);
+    const { category, employeeContrib } = slot;
+    const skipped = skippedIn(slot);
+    const share = safeDivide(skipped, employeeContrib, skippedShare[category]);
+    return safeDivide(skipped + lateYearCut[category] * share, proRate);
   };
 
 /** A full year's skipped payroll money by kind: the HSA's, which FICA wages leave out
  *  too, and the rest, pre-tax (as `fullYearWages`). */
-export function fullYearSkipped(
-  slots: readonly AccumulationSlot[],
-  proRate: number,
-  lateYearCut: Readonly<Record<AccountCategory, number>>,
-): { preTax: number; hsa: number } {
-  const of = fullYearSkippedIn(proRate, lateYearCut);
+export function fullYearSkipped(saved: SavedPart): {
+  preTax: number;
+  hsa: number;
+} {
+  const { slots } = saved;
+  const of = fullYearSkippedIn(saved);
   const hsaSlots = slots.filter((s) =>
     isHsaTaxType(getAccountTypeConfig(s.category).taxBucketKey),
   );
@@ -135,21 +139,16 @@ export function workedYearWages(
 export function workingYearWages(
   ctx: Pick<ProjectionContext, "input" | "hasPerPersonSalary">,
   setup: YearZeroSetup,
-  saved: {
-    slots: readonly AccumulationSlot[];
-    proRate: number;
-    lateYearCut: Readonly<Record<AccountCategory, number>>;
-  },
+  saved: SavedPart,
   before: number,
 ): number {
-  const { slots, proRate, lateYearCut } = saved;
   const salary = setup.effectiveSalary;
   const salaries = salaryByPersonOf(ctx, salary, setup.effectiveSalaryByPerson);
   const other = otherWagesOn(ctx.input, salaries);
   const worked = workedYearWages(
     ctx.input,
-    fullYearWages(salary + other.total, slots, proRate, lateYearCut),
-    proRate,
+    fullYearWages(salary + other.total, saved),
+    saved.proRate,
     other.withOther,
   );
   return roundToCents(worked + before);

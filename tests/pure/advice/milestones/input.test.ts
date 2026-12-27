@@ -292,8 +292,10 @@ describe("input builders", () => {
       { name: "Pat", spouse: true, accountTypes: [ira(7_500, 7_500)] },
       { name: "Sam", spouse: true, accountTypes: [ira(2_000, 7_500)] },
     ];
-    // A joint IRA's limit is both people's: $15,000, with Pat's and Sam's money in it.
-    expect(milestoneLimits(people, [ira(1_000, 15_000)], "MFJ")).toMatchObject([
+    // A joint IRA holds one owner's $7,500. The group's household limit is both people's:
+    // $15,000, with Pat's and Sam's money in it.
+    const joint = { ...ira(1_000, 7_500), householdLimit: 15_000 };
+    expect(milestoneLimits(people, [joint], "MFJ")).toMatchObject([
       { owner: "Household", contributed: 10_500, limit: 15_000 },
     ]);
     // The joint card's limit stands where a person's reads higher: $0 (not known) when a limit

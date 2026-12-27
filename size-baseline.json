@@ -265,7 +265,7 @@
     "src/lib/pure/contributions/cap-pass.ts": 173,
     "src/lib/pure/contributions/category-totals.ts": 135,
     "src/lib/pure/contributions/contribution-amount.ts": 77,
-    "src/lib/pure/contributions/contribution-caps.ts": 503,
+    "src/lib/pure/contributions/contribution-caps.ts": 466,
     "src/lib/pure/contributions/contribution-caps.types.ts": 45,
     "src/lib/pure/contributions/contribution-order.ts": 83,
     "src/lib/pure/contributions/contribution-rows.ts": 105,
@@ -292,7 +292,7 @@
     "src/lib/pure/engine/irmaa-check.ts": 82,
     "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 134,
     "src/lib/pure/engine/projection-year-handlers/contribution-credits.ts": 140,
-    "src/lib/pure/engine/projection-year-handlers/contribution-slots.ts": 229,
+    "src/lib/pure/engine/projection-year-handlers/contribution-slots.ts": 222,
     "src/lib/pure/engine/projection-year-handlers/contribution-target.ts": 172,
     "src/lib/pure/engine/projection-year-handlers/decumulation-income.ts": 61,
     "src/lib/pure/engine/projection-year-handlers/decumulation-row.ts": 159,
@@ -912,10 +912,10 @@
       "buildMilestoneInput": 188
     },
     "src/lib/pure/contributions/contribution-caps.ts": {
-      "capContributionsByLimitGroup": 185
+      "capContributionsByLimitGroup": 180
     },
     "src/lib/pure/contributions/profile-contrib-data.ts": {
-      "buildProfileContribData": 211
+      "buildProfileContribData": 210
     },
     "src/lib/pure/engine/contribution-routing.ts": {
       "routePercentage": 185

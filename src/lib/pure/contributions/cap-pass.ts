@@ -83,8 +83,7 @@ export function capEffectiveContribs<R extends CapPassRow>(
   return capPassWithYearMoney(rows, ctx).rows;
 }
 
-/** capEffectiveContribs, with each row's money in the pass's year after the cut (rowYearMoney),
- *  figured when asked. */
+/** capEffectiveContribs, with each row's money that year after the cut (rowYearMoney), when asked. */
 export function capPassWithYearMoney<R extends CapPassRow>(
   rows: readonly R[],
   ctx: CapPassContext,
@@ -109,6 +108,7 @@ export function capPassWithYearMoney<R extends CapPassRow>(
     configured.map((c) => ({
       id: c.id,
       personId: c.personId,
+      account: c.performanceAccountId,
       accountType: c.accountType,
       hsaCoverageType: c.hsaCoverageType ?? null,
       employeeAnnual: annualById.get(c.id)!,
