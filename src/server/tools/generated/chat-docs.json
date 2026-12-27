@@ -1508,7 +1508,7 @@
         "authority": "Ledgr's own rule. Bengen 1994's 4% holds for 30 years, 50-75% stocks, his data; the default makes no safety claim",
         "status": "Ledgr's own rule",
         "tests": "No test holds it.",
-        "gaps": "FI and the engine's rate reference read each Retirement Profile's own FI rate (default 4%). it stays stored"
+        "gaps": "FI and the engine's rate reference read each Retirement Profile's own FI rate (default 4%). tag 0004 dropped it (spending terms decision)"
       },
       {
         "id": "ENG-39",
