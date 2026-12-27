@@ -16,7 +16,6 @@ import type {
   BrokerageGoalDraw,
   BudgetYearOverride,
   OneTimeExpense,
-  PlannedBrokerageDraw,
   PlannedBrokerageWithdrawal,
   RetirementYearOverride,
   LumpSum,
@@ -176,8 +175,8 @@ export type ProjectionInput = {
   /** Annual increase to brokerage contributions ($X/year). Year N gets +ramp×N added. */
   brokerageContributionRamp?: number;
 
-  // --- Brokerage goals (pre-retirement withdrawals) ---
-  /** Brokerage goals with planned withdrawal years — processed during accumulation. */
+  // --- Brokerage goals and planned withdrawals ---
+  /** Brokerage goals, each drawn in its target year, working or retired. */
   brokerageGoals?: {
     id: number;
     name: string;
@@ -308,8 +307,6 @@ export type EngineAccumulationYear = YearRowBase & {
   totalTaxAdvSpace: number;
   /** Brokerage goal withdrawals processed this year (during accumulation). */
   brokerageGoalWithdrawals: BrokerageGoalDraw[];
-  /** This year's planned brokerage withdrawals (absent with none). */
-  brokerageWithdrawals?: PlannedBrokerageDraw[];
   /** Set when a paycheck is gone and pay didn't cover the budget: what came
    *  out of the accounts (gap-year-draw.ts). */
   gapDraw?: GapYearDraw;
@@ -553,7 +550,7 @@ export type ProjectionResult = RunAccountFacts & {
     depletionYear: number;
     depletionAge: number;
   }[];
-  undrawnBrokerageWithdrawals?: PlannedBrokerageWithdrawal[]; // no working year
+  undrawnBrokerageWithdrawals?: PlannedBrokerageWithdrawal[]; // no projected year
   unchargedOneTimeExpenses?: UnchargedOneTimeExpense[];
   warnings: ProjectionNote[];
 };

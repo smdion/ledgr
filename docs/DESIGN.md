@@ -495,15 +495,15 @@ Monthly-contribution goals for near-term purchases. Managed via `savings` calcul
 
 Yearly brokerage-funded goals (e.g., new car in 2030). Unlike sinking funds held in cash, these are invested and subject to capital gains tax on the gains portion.
 
-**Engine-integrated:** long-term goals are drawn inside the engine's accumulation years, not by a separate calculator, so:
+**Engine-integrated:** long-term goals and planned withdrawals are drawn inside the engine's years, working or retired, not by a separate calculator, so:
 
-- goal draws come only from **Portfolio** brokerages and reduce them before retirement sees anything (holistic rule);
+- these draws come only from **Portfolio** brokerages, never from Retirement money (holistic rule);
 - cost basis is tracked **per brokerage account** (`brokerage-basis.ts`): it starts at the account's entered cost basis; money the projection adds (contributions, match, overflow, reinvested RMD and Social Security money, lump sums) adds basis 1:1, growth doesn't, and draws take basis in proportion (average cost). A lump sum is cash in: its basis equals its amount. A lump sum into a Roth part adds no tracked Roth basis. A rollover is not a contribution (§ ESPP Accounting), and its own basis can't be entered yet (decision H6);
 - tax is on the gain only, at the brokerage distribution rate. A goal's target is after tax, so its draw is the target ÷ (1 − gain share × rate), and the tax leaves the brokerage with it.
 
 ```
 brokerage_goals → engine input (brokerageGoals)
-  → accumulation years draw by target year + priority (Portfolio brokerages)
+  → each year draws its planned withdrawals, then its goals by priority (Portfolio brokerages)
   → brokerageGoalWithdrawals per year
   → brokerage-goals calculator (view enricher) → per-goal status
 ```

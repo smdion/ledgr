@@ -51,24 +51,22 @@ const named = (label: string | undefined) =>
   label ? `Planned withdrawal "${label}"` : "A planned withdrawal";
 
 /** The page's notes on its planned withdrawals: each one the projection drew
- *  only in part, and each one it didn't draw (it has no working year then). */
+ *  only in part, and each one it didn't draw (it has no such year). */
 export function plannedWithdrawalNotes(result: {
   projectionByYear: readonly EngineYearProjection[];
   undrawnBrokerageWithdrawals?: readonly PlannedBrokerageWithdrawal[];
 }): string[] {
   const partial = result.projectionByYear.flatMap((y) =>
-    y.phase === "accumulation"
-      ? (y.brokerageWithdrawals ?? [])
-          .filter((w) => w.amount < roundToCents(w.requested))
-          .map(
-            (w) =>
-              `${named(w.label)} in ${y.year}: ${formatCurrency(w.amount)} of ${formatCurrency(w.requested)} drawn, all the Portfolio brokerages hold.`,
-          )
-      : [],
+    (y.brokerageWithdrawals ?? [])
+      .filter((w) => w.amount < roundToCents(w.requested))
+      .map(
+        (w) =>
+          `${named(w.label)} in ${y.year}: ${formatCurrency(w.amount)} of ${formatCurrency(w.requested)} drawn, all the Portfolio brokerages hold.`,
+      ),
   );
   const undrawn = (result.undrawnBrokerageWithdrawals ?? []).map(
     (w) =>
-      `${named(w.label)} of ${formatCurrency(w.amount)} in ${w.year} isn't drawn: only a projected year before retirement draws one.`,
+      `${named(w.label)} of ${formatCurrency(w.amount)} in ${w.year} isn't drawn: the projection doesn't cover that year.`,
   );
   return [...partial, ...undrawn];
 }

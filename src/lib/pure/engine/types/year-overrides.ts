@@ -37,7 +37,7 @@ export type LumpSum = {
 };
 
 /**
- * A one-time withdrawal from the Portfolio brokerages in a working year (the
+ * A one-time withdrawal from the Portfolio brokerages in a projected year (the
  * Brokerage page's planned events, above $0). It is drawn as a brokerage goal
  * is, before the year's goals.
  */

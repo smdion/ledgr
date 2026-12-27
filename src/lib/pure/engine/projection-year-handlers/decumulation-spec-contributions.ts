@@ -21,7 +21,12 @@ import { creditOverflow } from "../individual-accounts/overflow-credits";
 import { specKeyOf } from "../individual-accounts/ledger";
 import { creditSpecParts } from "../individual-accounts/spec-accounts";
 import { carriedPayGrowth } from "./last-paid-year";
-import type { ProjectionContext, ProjectionLoopState } from "./types";
+import { retirementYearWages, type YearZeroSetup } from "./working-year-wages";
+import type {
+  PreYearSetup,
+  ProjectionContext,
+  ProjectionLoopState,
+} from "./types";
 
 /** A split year's work part as its retired months read it: its specs, what it held of each one's
  *  capped money (`held`, in spec order) and the year's cap run. */
@@ -31,11 +36,11 @@ export type WorkPartCaps = {
   capRun: YearCapRun;
 };
 
-/** A retirement year's retired months: the plan's year index, the share of the year they are
- *  (`spendingShare`) and the year's work part, when it has work months. */
+/** A retirement year's retired months: the plan's year index, the year's setup (its
+ *  `spendingShare` is their share of it) and its work part, when it has work months. */
 export type RetiredMonths = {
   yearIndex: number;
-  spendingShare: number;
+  setup: Pick<PreYearSetup, "spendingShare"> & YearZeroSetup;
   workPart?: WorkPartCaps;
 };
 
@@ -58,11 +63,11 @@ const retiredYearMoney =
 
 /** The year's rows, their yearly money as configured and what the work part held of each: its
  *  rows, each continuing spec whole at its money in retirement (an earner away has theirs zeroed
- *  there); with no work months, the continuing specs alone. No compensation bar holds them. */
+ *  there), at the work months' yearly pay; with none, the continuing specs alone, no wages in `year`. */
 function yearRows(
   ctx: ProjectionContext,
   reported: readonly ContributionSpec[],
-  { yearIndex, workPart }: RetiredMonths,
+  { yearIndex, setup, workPart }: RetiredMonths,
   yearlyMoney: RetiredYearMoney,
 ) {
   // Year 0 keeps a maximize row's stored amount; after it the row's money is its room.
@@ -76,24 +81,22 @@ function yearRows(
     );
     const configured = configuredMoney(rows, amounts);
     const worked = maximizedMoney(rows, configured, cap);
-    const year = { ...cap, wagesByPerson: null };
     const money = maximizedMoney(
       rows,
       rows.map((s, i) =>
         whole.has(s.contributionAccountId) ? yearlyMoney(s) : configured[i]!,
       ),
-      year,
+      cap,
     );
     // What the work part held, in the money the retired months size the row in.
     const held = workPart.held.map(
       (h, i) => h * safeDivide(money[i]!, worked[i]!, 0),
     );
-    return { rows, money, held, year };
+    return { rows, money, held, year: cap };
   }
-  const { irsLimitCaps, asOfDate } = ctx.input;
   const year = {
-    ctx: yearCapContext(ctx.input, asOfDate.getFullYear() + yearIndex),
-    people: irsLimitCaps.people,
+    ctx: yearCapContext(ctx.input, setup.year),
+    people: ctx.input.irsLimitCaps.people,
     employerMatch: buildCategoryRecord(() => 0),
     wagesByPerson: null,
   };
@@ -125,8 +128,8 @@ function retiredMoney(
   months: RetiredMonths,
   yearlyMoney: RetiredYearMoney,
 ) {
-  const { yearIndex, spendingShare: share } = months;
-  const year = ctx.input.asOfDate.getFullYear() + yearIndex;
+  const { yearIndex } = months;
+  const { year, spendingShare: share } = months.setup;
   const rows = yearRows(ctx, reported, months, yearlyMoney);
   const caps = capAtRoom(rows.rows, rows.money, rows.year).capped;
   const continuing = rows.rows.map((r) =>
@@ -141,7 +144,10 @@ function retiredMoney(
   const wanted = rows.rows.map((_, i) =>
     continuing[i]! ? caps[i]!.annual * share : 0,
   );
-  const room = capAfterHeld(rows.rows, heldBefore, wanted, rows.year);
+  // What is left for an IRA is at most the pay the year had.
+  const wagesByPerson = retirementYearWages(ctx, months.setup);
+  const paid = { ...rows.year, wagesByPerson };
+  const room = capAfterHeld(rows.rows, heldBefore, wanted, paid);
   return reported.map((spec) => {
     const i = rows.rows.findIndex(
       (r) => r.contributionAccountId === spec.contributionAccountId,

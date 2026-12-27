@@ -225,18 +225,102 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
     );
   });
 
-  // Retired since 2013, seen as of April 1 (9 months left). The 3 months
-  // before the plan held min(7,000, 10,000 × 3/12) = 2,500 of the year's
-  // limit, so the 9 months report min(10,000 × 9/12, 7,000 − 2,500) = 4,500
-  // to the IRA and 7,500 − 4,500 = 3,000 over. A working year 0 as of
-  // April 1 saves the same row the same: 4,500 and 3,000.
-  it("engine/C4-decum-y0 [ENG-05] a retired year 0 as of April 1 reports 4,500 to the IRA and 3,000 over, as a working year 0 saves", () => {
+  // A working year 0 as of April 1 (9 months left): the 3 months before the
+  // plan held min(7,000, 10,000 × 3/12) = 2,500 of the year's limit, so the 9
+  // months save min(10,000 × 9/12, 7,000 − 2,500) = 4,500 to the IRA and
+  // 7,500 − 4,500 = 3,000 is over. Retired since 2013, Bo has no pay in 2026,
+  // so his IRA takes nothing (IRC § 219(b)(1)(B)) and all 7,500 is over.
+  it("engine/C4-decum-y0 [ENG-05] year 0 as of April 1 saves 4,500 to the IRA and 3,000 over at work, 0 and 7,500 retired since 2013", () => {
     const asOf = { asOfDate: new Date(2026, 3, 1) };
-    cents(recorded(asOf, 2026), { ira: 4_500, brokerage: 3_000 });
+    cents(recorded(asOf, 2026), { ira: 0, brokerage: 7_500 });
     cents(recorded({ ...asOf, ...WORKING }, 2026), {
       ira: 4_500,
       brokerage: 3_000,
     });
+  });
+
+  // Bo earns 12,000 a year and retires in 2027 after 3 work months: 3,000 of
+  // pay in the year. The work months save min(7,000, 10,000 × 3/12) = 2,500.
+  // An IRA takes at most the year's pay (IRC § 219(b)(1)(B)), so the 9 retired
+  // months take 3,000 − 2,500 = 500, and 7,500 − 500 = 7,000 is over. 2028 has
+  // no pay: 0 to the IRA, 10,000 over.
+  it("engine/IRA-retired-pay [LIM-11] a retirement year's IRA takes at most its 3,000 of pay, and the year after takes nothing", () => {
+    const retiring = {
+      ...WORKING,
+      currentSalary: 12_000,
+      salaryByPerson: { 2: 12_000 },
+      retirementYear: 2027,
+      retirementYearWorkMonths: { 2: 3 },
+    };
+    cents(recorded(retiring, 2027), { ira: 3_000, brokerage: 7_000 });
+    cents(recorded(retiring, 2028), { ira: 0, brokerage: 10_000 });
+    // His job's 12,000 of other pay is wages, not IRA pay, as in a working year.
+    cents(recorded({ ...retiring, otherWagesByPerson: { 2: 12_000 } }, 2027), {
+      ira: 3_000,
+      brokerage: 7_000,
+    });
+  });
+
+  // Bo's job ended before the plan starts on April 1, 2026, after paying him
+  // 6,000 this year, and he has no other. The months before the plan held
+  // min(7,000, 10,000 × 3/12) = 2,500 of the IRA's room, which is his pay, so
+  // the 9 retired months take 6,000 − 2,500 = 3,500 and 4,000 is over.
+  it("engine/IRA-ended-pay [LIM-11] an ended job's 6,000 this year leaves a retired year 0's IRA 3,500", () => {
+    cents(
+      recorded(
+        {
+          asOfDate: new Date(2026, 3, 1),
+          firstYearWagesBefore: { 2: 6_000 },
+        },
+        2026,
+      ),
+      { ira: 3_500, brokerage: 4_000 },
+    );
+  });
+
+  // Bo's Portfolio 401(k) row at a job: 30,000 a year against a 23,500 limit
+  // (no catch-up). Year 0 as of April 1 is retired, with no pay in it. The 3
+  // months before the plan held min(23,500, 30,000 × 3/12) = 7,500 of the
+  // limit, so the 9 months report min(22,500, 23,500 − 7,500) = 16,000 and
+  // 6,500 is over: 23,500 to the 401(k) for the year.
+  it("engine/C4-decum-401k [ENG-05] a retired year 0's 401(k) row keeps the 7,500 it held before the plan: 16,000 and 6,500 over", () => {
+    const k401 = withAccountId({
+      ...acct("Bo Portfolio 401k", "401k", 0, 2, "taxFree"),
+      parentCategory: "Portfolio",
+    });
+    const brokerage = boPortfolio("brokerage");
+    const y = retiredRow(
+      years(
+        {
+          asOfDate: new Date(2026, 3, 1),
+          decumulationAnnualExpenses: 40_000,
+          irsLimitCaps: noCatchUp,
+          contributionSpecs: [
+            iraRow(boPortfolio("ira"), {
+              category: "401k",
+              name: "Bo Portfolio 401k",
+              value: 23_500,
+              baseAnnual: 23_500,
+              configured: { value: 30_000, baseAnnual: 30_000 },
+              employer: { jobId: 30, payShare: 1 },
+              account: paysInto(k401),
+            }),
+          ],
+        },
+        [acct("Bo IRA", "ira", 1_000_000, 2), k401, brokerage],
+      ),
+      2026,
+    );
+    const part = (name: string) =>
+      y.individualAccountBalances.find((r) => r.name === name)?.contribution ??
+      0;
+    cents(
+      {
+        k401: part("Bo Portfolio 401k"),
+        brokerage: part("Bo Portfolio brokerage"),
+      },
+      { k401: 16_000, brokerage: 6_500 },
+    );
   });
 
   // Limits grow 3% a year; the row keeps its dollars (fixed_dollars). Bo
