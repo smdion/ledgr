@@ -94,7 +94,7 @@ export function DecumulationMethodologyContent() {
           <li>
             <strong>IRMAA/ACA cliff checks</strong> — IRMAA warns only when a
             Roth conversion crossed a tier (SSA-44 noted for a working year);
-            ACA warns past its cliff while anyone is under 65 (awareness on).
+            ACA (if on) warns in years with retired months before Medicare.
           </li>
           <li>
             <strong>Balance deduction</strong> — withdrawals are subtracted from
@@ -799,11 +799,11 @@ export function DecumulationMethodologyContent() {
           IRMAA and ACA awareness
         </h4>
         <p>
-          <strong>IRMAA</strong> (Income-Related Monthly Adjustment Amount) adds
-          Medicare Part B and Part D surcharges at age 65+ based on modified AGI
-          from two years prior. The engine works out the surcharge (not in
-          Simple tax mode: no filing status), awareness on or off; on, it also
-          caps a Roth conversion to stay under the next tier. In Healthcare you
+          <strong>IRMAA</strong> (Income-Related Monthly Adjustment Amount) is a
+          Medicare Part B and D surcharge, set by MAGI two years prior. The
+          engine charges it for retired months from the month someone turns 65,
+          awareness on or off (not in Simple tax mode: no filing status). On, it
+          also caps a Roth conversion under the next tier. In Healthcare you
           choose whether the surcharge is in your budget (nothing more is
           withdrawn) or on top of it (it&apos;s added to what the year needs).
           The first two retirement years read the last working years&apos;
@@ -814,10 +814,10 @@ export function DecumulationMethodologyContent() {
           <strong>ACA</strong> (Affordable Care Act) subsidy cliffs apply before
           age 65 for buyers of marketplace insurance. Income above 400% of the
           Federal Poverty Level eliminates premium tax credits entirely. With
-          ACA awareness on, the engine warns when income crosses this cliff
-          while anyone in the household is under 65, but — unlike IRMAA — never
-          caps a conversion or withdrawal to avoid it; it&apos;s reporting-only.
-          Use the warning to adjust by hand with a change by year.
+          ACA awareness on, the engine warns when income crosses this cliff in a
+          year when anyone has a retired month before Medicare. Unlike IRMAA, it
+          never caps a conversion or withdrawal; it&apos;s reporting-only. Use
+          the warning to adjust by hand with a change by year.
         </p>
         <p className="text-faint mt-1 text-xs">
           IRMAA&apos;s cliff is looked up two years ahead of the income that
