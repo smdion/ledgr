@@ -43,7 +43,7 @@ const engineResult: NonNullable<Props["engineResult"]> = {
   earliestRelocateYear: 2036,
   recommendedPortfolioToRelocate: 900000,
   projectionRows: [],
-  blended: null,
+  blended: { rows: [], balanceAtRetirement: 1300000, succeeds: true },
   move: { year: 2036, source: "earliest" },
   currentFiYear: null,
   relocationFiYear: null,
@@ -70,6 +70,18 @@ describe("RelocationMetricsAndBanner", () => {
       screen.getByText(/Target: \$1,000,000\.00 → \$1,200,000\.00/),
     ).toBeInTheDocument();
     expect(screen.getByText("Portfolio at Retirement")).toBeInTheDocument();
+  });
+
+  it("with no planned year, recommends the earliest move instead of judging a typed one", () => {
+    render(
+      <RelocationMetricsAndBanner
+        result={result}
+        engineResult={engineResult}
+        moveYear={null}
+      />,
+    );
+    expect(screen.getByText("Recommendation:")).toBeInTheDocument();
+    expect(screen.queryByText(/^Move in /)).toBeNull();
   });
 
   it("never mixes the two sources: the engine's covered side stays with no target", () => {

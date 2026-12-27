@@ -25,6 +25,7 @@ import type { ContribRowWithActiveFields } from "@/server/services/contributions
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
+import { isCountedRow } from "@/lib/pure/contributions/row-pay";
 import {
   isRetirementParent,
   type AccountCategory,
@@ -150,10 +151,8 @@ export async function computeRelocationAnalysis(
     ...projectedJobPay(salaryMap, j.id, year),
     resolvedBonusOverride: null,
   }));
-  const activeContributions = allContributions.filter(
-    (c) =>
-      activeJobs.some((j) => j.id === c.jobId) ||
-      (c.jobId === null && people.some((p) => p.id === c.personId)),
+  const activeContributions = allContributions.filter((c) =>
+    isCountedRow(c, activeJobs, people),
   );
 
   // One arm's yearly contributions and match via the one summary path (aggregateContributionsByCategory);

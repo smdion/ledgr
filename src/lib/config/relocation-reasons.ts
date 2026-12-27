@@ -29,7 +29,7 @@ export type RelocationReason =
       monthly: number;
     }
   | { kind: "year-adjustment-gap"; year: number; gap: YearAdjustmentGap }
-  /** The move path never meets its FI target before retirement: the planned move's, else move now (null). */
+  /** The shown move's path never meets its FI target before retirement (null: no move works, so moving now). */
   | { kind: "fi-not-reached-by-retirement"; moveYear: number | null }
   /** A planned move year after retirement starts: the run keeps today's Retirement budget. */
   | { kind: "move-after-retirement"; moveYear: number }
