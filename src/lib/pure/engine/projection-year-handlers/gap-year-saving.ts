@@ -34,6 +34,11 @@ function scaledSpec(spec: ContributionSpec, share: number): ContributionSpec {
     ...(spec.targetAnnual != null && {
       targetAnnual: spec.targetAnnual * share,
     }),
+    // Employer money that needs the contribution (a stock plan's discount) is cut with it.
+    ...(spec.employerShare !== undefined &&
+      spec.matchNeedsContribution !== false && {
+        employerShare: spec.employerShare * share,
+      }),
     // A maximize row takes this share of its room; its weight among its peers stays.
     ...(spec.maximize && {
       maximize: { ...spec.maximize, part: spec.maximize.part * share },

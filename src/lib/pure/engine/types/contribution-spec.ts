@@ -64,8 +64,8 @@ export type ContributionSpec = {
       { share: number; paid?: number; left?: number; over?: number }
     >
   >;
-  /** This row's share of its category's base-year employer money: the year's employer money held
-   *  against the IRS limit is this share of what the engine credits (yearEmployerMatch). Absent = 0. */
+  /** This row's share of its category's base-year employer money: sizes its match (specMatchOf) and
+   *  what it holds against the IRS limit. Absent = 0; a gap year's cut scales it, unless flat. */
   employerShare?: number;
   /** False for flat employer money (a set yearly amount, kept while contributions pause); absent = it depends on contributing. */
   matchNeedsContribution?: boolean;
