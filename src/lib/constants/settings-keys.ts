@@ -44,6 +44,8 @@ export const SK_BROKERAGE_CONTRIBUTION_INCREASE =
   "brokerage_contribution_increase";
 export const SK_EFUND_BUDGET_COLUMN = "efund_budget_column";
 export const SK_SAVINGS_PROJECTION_YEARS = "savings_projection_years";
+/** The years the Savings page projects when none are chosen. */
+export const DEFAULT_SAVINGS_PROJECTION_YEARS = 3;
 
 // ── Paycheck ────────────────────────────────────────────────────────
 export const SK_PAYCHECK_TAX_YEAR = "paycheck_tax_year";

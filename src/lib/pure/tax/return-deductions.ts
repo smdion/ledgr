@@ -1,7 +1,7 @@
 /**
  * OBBBA senior deduction: $6,000/person 65+, 2025-2028, each phased out 6% of MAGI over $75k/$150k MFJ,
- * on top of §63(f). Folded into the standard deduction before routing, with last year's MAGI as
- * the phaseout basis (this year's isn't known yet), so the plan's first year gets $0.
+ * on top of §63(f). The projection reads the plan's first year on its own MAGI, and each later year
+ * on the year before's.
  */
 
 import {
@@ -15,9 +15,8 @@ import { requireLimit } from "@/lib/pure/tax/tax-limits";
 type ObbbaSeniorDeductionInput = {
   /** Household members 65+ in the projection year this deduction applies to. */
   seniorCount: number;
-  /** Prior year's MAGI — the phaseout basis. Unknown in the plan's first year
-   *  (no MAGI history exists yet) ⇒ $0 deduction that year only. */
-  magi: { kind: "known"; value: number } | { kind: "unknown" };
+  /** The MAGI it phases out on (by law the same return's AGI, Schedule 1-A line 1). */
+  magi: number;
   /** $6,000/person per the statute — from `contribution_limits`
    *  (`obbba_senior_deduction_per_person`). Undefined ⇒ not seeded for this
    *  tax year ⇒ $0 (same convention as every other deduction figure here). */
@@ -57,13 +56,12 @@ export function computeObbbaSeniorDeduction(
     perPerson == null ||
     phaseoutStart == null ||
     phaseoutRate == null ||
-    magi.kind === "unknown" ||
     sunsetYear == null ||
     year > sunsetYear
   ) {
     return 0;
   }
-  const reduction = phaseoutRate * Math.max(0, magi.value - phaseoutStart);
+  const reduction = phaseoutRate * Math.max(0, magi - phaseoutStart);
   return Math.max(0, perPerson - reduction) * seniorCount;
 }
 

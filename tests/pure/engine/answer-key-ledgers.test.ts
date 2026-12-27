@@ -54,7 +54,6 @@ import {
 } from "../../fixtures/engine-ledgers/load";
 import { noteTexts } from "../../helpers/note-texts";
 
-const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
 const GAP_YEARS = `v0.11 Engine "Gap years use the one solver and the one deduction function"`;
 const CAUTIOUS_59_HALF_MONTH = `v0.11.1 RR8 "Clocks: 59½ by date": the 59½ month counts as before 59½ while birth day is unknown`;
 
@@ -347,10 +346,9 @@ describe("answer key: engine ledger H3 (retired couple, Social Security and RMDs
   // MFJ, A born 1954-01-15 (72), B 1960-01-15 (66), no jobs. A: 401(k)
   // 2,400,000 and Roth IRA 200,000; B: Traditional IRA 450,000. SS 34,000
   // (A, from 67) and 22,000 (B, from 62), both already claimed; 5%, 3%
-  // inflation; spending 110,000. Every difference from the ledger is K1:
-  // the engine gives no senior deduction in the first retired year.
+  // inflation; spending 110,000.
 
-  describe("engine/H3-2026", () => {
+  it("engine/H3-2026 [TAX-22] the first year takes the whole senior deduction: W 60,272.49, tax 6,272.49", () => {
     // Spec § 16. Need 110,000 − 56,000 SS = 54,000. Provisional income W +
     // 28,000; taxable SS = 0.85 × (W + 28,000 − 44,000) + 6,000 = 0.85W −
     // 7,600 (Pub 915 Worksheet 1, MFJ 32,000/44,000; under 85% of SS).
@@ -358,22 +356,16 @@ describe("answer key: engine ledger H3 (retired couple, Social Security and RMDs
     // under 150,000; Schedule 1-A) = 47,500. TI = 1.85W − 55,100; tax =
     // 2,480 + 12% × (TI − 24,800) = 0.222W − 7,108 (Rev. Proc. 2025-32 §
     // 4.01 Table 1). W − tax = 54,000 → 0.778W = 46,892 → W = 60,272.49,
-    // tax 6,272.49. Today, no senior amount in year 1: tax = 0.222W −
-    // 5,668, W = 48,332 / 0.778 = 62,123.39, tax 8,123.39.
-    xfail({
-      id: "engine/H3-2026 [TAX-22]",
-      todo: `${SAME_YEAR_MAGI} (K1: the year-1 senior deduction, with "One returnDeductions()")`,
-      run: () => {
-        const r = retired("H3", 2026);
-        return { withdrawal: r.totalWithdrawal, tax: r.taxCost };
-      },
-      expected: { withdrawal: 60_272.49, tax: 6_272.49 },
-      today: { withdrawal: 62_123.39, tax: 8_123.39 },
-      tolerance: 1,
-    });
+    // tax 6,272.49.
+    const r = retired("H3", 2026);
+    cents(
+      { withdrawal: r.totalWithdrawal, tax: r.taxCost },
+      { withdrawal: 60_272.49, tax: 6_272.49 },
+      1,
+    );
   });
 
-  describe("engine/H3-2027", () => {
+  it("engine/H3-2027 [RET-06] the first RMD, 92,706.18, and what it reinvests", () => {
     // Spec § 16. A is 73: RMD = 2,456,713.89 (A's 401(k) end of 2026,
     // `H3.accounts.csv`) ÷ 26.5 (Pub 590-B Table III, age 73) = 92,706.18,
     // above the need, so W = the RMD. SS 56,000 × 1.03 = 57,680; taxable
@@ -382,45 +374,32 @@ describe("answer key: engine ledger H3 (retired couple, Social Security and RMDs
     // 48,565 (C1: indexed figures grown unrounded). TI 93,169.18; tax =
     // 2,554.40 + 12% × (93,169.18 − 25,544) = 10,669.42. Need 113,300 −
     // 57,680 = 55,620; reinvested 92,706.18 − 10,669.42 − 55,620 =
-    // 26,416.76, all basis. Today 2026 over-draws by 1,850.90 (H3-2026),
-    // so A's 401(k) ends 2026 at 2,454,770.44: RMD 92,632.85, tax
-    // 10,660.62, reinvested 26,352.23 (key § Re-run).
-    xfail({
-      id: "engine/H3-2027 [RET-06]",
-      todo: `${SAME_YEAR_MAGI} (K1's knock-on: 2026's over-draw moves the 2027 balance)`,
-      run: () => {
-        const r = retired("H3", 2027);
-        const reinvestedTo = r.individualAccountBalances.find(
-          (a) => a.name === "projection-brokerage",
-        );
-        return {
-          rmd: r.rmdAmount,
-          tax: r.taxCost,
-          reinvested: r.rmdExcessAmount,
-          basis: reinvestedTo?.costBasis ?? NaN,
-        };
+    // 26,416.76, all basis.
+    const r = retired("H3", 2027);
+    const reinvestedTo = r.individualAccountBalances.find(
+      (a) => a.name === "projection-brokerage",
+    );
+    cents(
+      {
+        rmd: r.rmdAmount,
+        tax: r.taxCost,
+        reinvested: r.rmdExcessAmount,
+        basis: reinvestedTo?.costBasis ?? NaN,
       },
-      expected: {
+      {
         rmd: 92_706.18,
         tax: 10_669.42,
         reinvested: 26_416.76,
         basis: 26_416.76,
       },
-      today: { rmd: 92_632.85, tax: 10_660.62, reinvested: 26_352.23 },
       // The RMD reads 2026's balance: ±$1 a row, row 1.
-      tolerance: 2,
-    });
+      2,
+    );
   });
 
-  describe("engine/H3", () => {
-    // Every row of `H3.ledger.csv` and `H3.accounts.csv`, 2026–2037. Each
-    // row differs only through K1 (verdict).
-    xfail({
-      id: "engine/H3 [ENG-01]",
-      todo: `${SAME_YEAR_MAGI} (K1)`,
-      run: () => ({ rowsOff: rowsOff("H3") }),
-      expected: { rowsOff: 0 },
-    });
+  // Every row of `H3.ledger.csv` and `H3.accounts.csv`, 2026–2037.
+  it("engine/H3 [ENG-01] every ledger row 2026–2037", () => {
+    cents({ rowsOff: rowsOff("H3") }, { rowsOff: 0 });
   });
 });
 
@@ -429,24 +408,19 @@ describe("answer key: engine ledger H7 (a plan that fails)", () => {
   // 20,000 from 67 (claimed); 5%, 3% inflation; spending 50,000. First RMD
   // 2029 (age 73) inside the draw; money runs out in 2034; 2036 unmet =
   // 50,000 × 1.03^10 − 20,000 × 1.03^10 = 67,195.82 − 26,878.33 =
-  // 40,317.49. Born 1956, 70 in 2026, so K1 (no year-1 senior deduction)
-  // moves 2026's tax and every balance after; 2036 is the end year.
-  describe("engine/H7", () => {
-    xfail({
-      id: "engine/H7 [ENG-27]",
-      todo: `${SAME_YEAR_MAGI} (K1)`,
-      run: () => {
-        const { result } = project("H7");
-        const last = result.projectionByYear.find((y) => y.year === 2036);
-        return {
-          rowsOff: rowsOff("H7"),
-          depletionYear: result.retirementDepletionYear ?? NaN,
-          unmet2036:
-            last?.phase === "decumulation" ? (last.unmetNeed ?? 0) : NaN,
-        };
+  // 40,317.49. Born 1956, 70 in 2026, so 2026 takes the senior deduction;
+  // 2036 is the end year.
+  it("engine/H7 [ENG-27] every ledger row 2026–2036: out of money in 2034, 40,317.49 unmet in 2036", () => {
+    const { result } = project("H7");
+    const last = result.projectionByYear.find((y) => y.year === 2036);
+    cents(
+      {
+        rowsOff: rowsOff("H7"),
+        depletionYear: result.retirementDepletionYear ?? NaN,
+        unmet2036: last?.phase === "decumulation" ? (last.unmetNeed ?? 0) : NaN,
       },
-      expected: { rowsOff: 0, depletionYear: 2034, unmet2036: 40_317.49 },
-    });
+      { rowsOff: 0, depletionYear: 2034, unmet2036: 40_317.49 },
+    );
   });
 });
 

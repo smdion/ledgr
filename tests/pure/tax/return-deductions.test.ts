@@ -22,7 +22,7 @@ describe("computeObbbaSeniorDeduction", () => {
       computeObbbaSeniorDeduction({
         ...BASE,
         seniorCount: 1,
-        magi: { kind: "known", value: 100000 },
+        magi: 100000,
         year: 2026,
       }),
     ).toBe(6000);
@@ -33,7 +33,7 @@ describe("computeObbbaSeniorDeduction", () => {
       computeObbbaSeniorDeduction({
         ...BASE,
         seniorCount: 2,
-        magi: { kind: "known", value: 100000 },
+        magi: 100000,
         year: 2026,
       }),
     ).toBe(12000);
@@ -45,7 +45,7 @@ describe("computeObbbaSeniorDeduction", () => {
       computeObbbaSeniorDeduction({
         ...BASE,
         seniorCount: 1,
-        magi: { kind: "known", value: 200000 },
+        magi: 200000,
         year: 2026,
       }),
     ).toBe(3000);
@@ -56,7 +56,7 @@ describe("computeObbbaSeniorDeduction", () => {
       computeObbbaSeniorDeduction({
         ...BASE,
         seniorCount: 1,
-        magi: { kind: "known", value: 250000 },
+        magi: 250000,
         year: 2026,
       }),
     ).toBe(0);
@@ -67,7 +67,7 @@ describe("computeObbbaSeniorDeduction", () => {
       computeObbbaSeniorDeduction({
         ...BASE,
         seniorCount: 1,
-        magi: { kind: "known", value: 1000000 },
+        magi: 1000000,
         year: 2026,
       }),
     ).toBe(0);
@@ -80,7 +80,7 @@ describe("computeObbbaSeniorDeduction", () => {
       computeObbbaSeniorDeduction({
         ...BASE,
         seniorCount: 2,
-        magi: { kind: "known", value: 200000 },
+        magi: 200000,
         year: 2026,
       }),
     ).toBe(6000);
@@ -88,7 +88,7 @@ describe("computeObbbaSeniorDeduction", () => {
       computeObbbaSeniorDeduction({
         ...BASE,
         seniorCount: 2,
-        magi: { kind: "known", value: 250000 },
+        magi: 250000,
         year: 2026,
       }),
     ).toBe(0);
@@ -99,7 +99,7 @@ describe("computeObbbaSeniorDeduction", () => {
       computeObbbaSeniorDeduction({
         ...BASE,
         seniorCount: 1,
-        magi: { kind: "known", value: 100000 },
+        magi: 100000,
         year: 2029,
       }),
     ).toBe(0);
@@ -110,7 +110,7 @@ describe("computeObbbaSeniorDeduction", () => {
       computeObbbaSeniorDeduction({
         ...BASE,
         seniorCount: 1,
-        magi: { kind: "known", value: 100000 },
+        magi: 100000,
         year: 2028,
       }),
     ).toBe(6000);
@@ -121,39 +121,28 @@ describe("computeObbbaSeniorDeduction", () => {
       computeObbbaSeniorDeduction({
         ...BASE,
         seniorCount: 0,
-        magi: { kind: "known", value: 100000 },
+        magi: 100000,
         year: 2026,
       }),
     ).toBe(0);
   });
 
-  it("gives the full deduction for a known MAGI of $0 (known, not missing)", () => {
+  it("gives the full deduction for a MAGI of $0", () => {
     expect(
       computeObbbaSeniorDeduction({
         ...BASE,
         seniorCount: 2,
-        magi: { kind: "known", value: 0 },
+        magi: 0,
         year: 2026,
       }),
     ).toBe(12000);
-  });
-
-  it("is $0 when MAGI is unknown (no prior-year MAGI — the plan's first year)", () => {
-    expect(
-      computeObbbaSeniorDeduction({
-        ...BASE,
-        seniorCount: 1,
-        magi: { kind: "unknown" },
-        year: 2026,
-      }),
-    ).toBe(0);
   });
 
   it("is $0 when any config figure is undefined (not seeded)", () => {
     expect(
       computeObbbaSeniorDeduction({
         seniorCount: 1,
-        magi: { kind: "known", value: 100000 },
+        magi: 100000,
         perPerson: undefined,
         phaseoutStart: 150000,
         phaseoutRate: 0.06,
@@ -164,7 +153,7 @@ describe("computeObbbaSeniorDeduction", () => {
     expect(
       computeObbbaSeniorDeduction({
         seniorCount: 1,
-        magi: { kind: "known", value: 100000 },
+        magi: 100000,
         perPerson: 6000,
         phaseoutStart: 150000,
         phaseoutRate: 0.06,

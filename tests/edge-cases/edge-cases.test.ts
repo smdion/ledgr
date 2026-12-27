@@ -574,7 +574,6 @@ describe("savings edge cases", () => {
       asOfDate: JAN_1,
     });
     expect(result.goals[0]!.monthlyAllocation).toBe(0);
-    expect(result.goals[0]!.monthsToTarget).toBeNull();
   });
 
   it("handles zero essential expenses (efund coverage)", () => {
@@ -615,7 +614,6 @@ describe("savings edge cases", () => {
       essentialMonthlyExpenses: 5000,
       asOfDate: JAN_1,
     });
-    expect(result.goals[0]!.monthsToTarget).toBe(0);
     expect(result.goals[0]!.progress).toBeGreaterThan(1.0);
   });
 

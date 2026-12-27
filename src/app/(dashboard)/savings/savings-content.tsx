@@ -30,7 +30,7 @@ import { ProjectionViewToggle } from "./projection-view-toggle";
 import {
   goalProjectionsOf,
   poolByYearOf,
-} from "@/components/savings/savings-projections";
+} from "@/lib/pure/savings/goal-projections";
 import { useNewFund } from "./use-new-fund";
 import { usePoolInputs } from "@/lib/hooks/use-pool-inputs";
 import { BudgetCapacityBar } from "@/components/savings/budget-capacity-bar";

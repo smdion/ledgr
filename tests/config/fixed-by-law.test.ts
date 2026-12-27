@@ -15,6 +15,7 @@ import {
   RULE_OF_55_AGE,
 } from "@/lib/constants";
 import { AGE_RULES } from "@/lib/config/age-rules";
+import { ESTIMATED_TAX_OWED_THRESHOLD } from "@/lib/config/estimated-tax";
 import { NIIT_RATE, NIIT_THRESHOLDS } from "@/lib/config/niit";
 import {
   SS_TAX_THRESHOLDS,
@@ -56,6 +57,7 @@ describe("fixed by law", () => {
     expect(EARLY_WITHDRAWAL_PENALTY_RATE).toBe(0.1);
     expect(HSA_NON_MEDICAL_PENALTY_RATE).toBe(0.2);
     expect(RMD_EXCISE_TAX_RATE).toBe(0.25);
+    expect(ESTIMATED_TAX_OWED_THRESHOLD).toBe(1_000);
     expect(ROTH_CONVERSION_SEASONING_YEARS).toBe(5);
     expect([
       ROTH_IRA_REDUCED_LIMIT_ROUNDING,

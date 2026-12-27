@@ -49,7 +49,7 @@ interface MonthEventOut {
   description: string;
 }
 
-interface SavingsProjectionResult {
+export interface SavingsProjectionResult {
   monthDates: Date[];
   balances: number[];
   monthEvents: (MonthEventOut[] | null)[];
@@ -136,7 +136,7 @@ function expandPlannedTransactions(
   return txByGoalMonth;
 }
 
-interface ProjectGoalBalancesOptions {
+export interface ProjectGoalBalancesOptions {
   now: Date;
   projectionMonths: number;
   plannedTransactions: PlannedTransaction[];

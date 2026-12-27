@@ -36,10 +36,8 @@ export function growYearTaxTables(
     : undefined;
   const { grownStandardDeduction } = yearStandardDeduction(
     ctx.input,
-    year,
-    age,
-    taxRates,
-    state.taxYears,
+    { year, age, taxRates },
+    state,
     taxGrowth,
   );
   // LTCG brackets, grown from their own year.

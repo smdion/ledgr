@@ -11,7 +11,7 @@ import { TAX_TREATMENT_TO_TAX_TYPE } from "@/lib/config/tax-treatment-buckets";
 import type { IncomeBesideWages, YearIncome } from "@/lib/pure/tax/year-income";
 import type { AccumulationSlot } from "../types/routing";
 import type { ProjectionInput } from "../types/projection-result";
-import { salaryByPersonOf } from "./salary-by-person";
+import { salaryByPersonOf, wagesByPersonOf } from "./salary-by-person";
 import { otherWagesOn } from "./other-wages";
 import type { PreYearSetup, ProjectionContext } from "./types";
 
@@ -154,7 +154,7 @@ export function workingYearWages(
   return roundToCents(worked + before);
 }
 
-type YearZeroSetup = Pick<
+export type YearZeroSetup = Pick<
   PreYearSetup,
   | "year"
   | "planShare"
@@ -162,6 +162,42 @@ type YearZeroSetup = Pick<
   | "effectiveSalary"
   | "effectiveSalaryByPerson"
 >;
+
+/** Each person's pay in a retirement year as an IRA's limit reads it (IRC § 219(b)(1)(B)), by person
+ *  id: their salary (as a working year's limit) for their work months and year 0's worked before
+ *  the plan, plus ended jobs' wages. $0 with none; null when work months name no one's pay. */
+export function retirementYearWages(
+  ctx: Pick<ProjectionContext, "input" | "hasPerPersonSalary">,
+  setup: YearZeroSetup,
+): ReadonlyMap<number, number> | null {
+  const { input } = ctx;
+  const wages = new Map(input.irsLimitCaps.people.map(({ id }) => [id, 0]));
+  const add = (id: number, pay: number) => {
+    const own = wages.get(id);
+    if (own !== undefined) wages.set(id, own + pay);
+  };
+  const isYear0 = setup.year === input.asOfDate.getFullYear();
+  if (isYear0)
+    for (const [id, pay] of Object.entries(input.firstYearWagesBefore ?? {}))
+      add(Number(id), pay);
+  const { workMonths } = setup;
+  if (!workMonths) return wages;
+  const salaries = wagesByPersonOf(
+    ctx,
+    setup.effectiveSalary,
+    setup.effectiveSalaryByPerson,
+  );
+  if (!salaries) return null;
+  const planStart = Math.round(MONTHS_PER_YEAR * (1 - setup.planShare));
+  for (const [id, salary] of salaries) {
+    const months = workMonths[id];
+    if (months === undefined) continue;
+    const idle = input.firstYearJobStarts?.[id];
+    const worked = months + (isYear0 ? monthsBeforePlan(planStart, idle) : 0);
+    add(id, (salary * worked) / MONTHS_PER_YEAR);
+  }
+  return wages;
+}
 
 /** Year 0's wages before the plan that no pay in the plan carries: each earner with 0 work months
  *  at their salary and other pay for the months before the plan they worked (gross), and the

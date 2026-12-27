@@ -46,7 +46,7 @@ import { describe, expect, it } from "vitest";
 import { cents, present } from "../../fixtures/answer-key";
 import { calculateNetWorth } from "@/lib/pure/net-worth/net-worth";
 import { calculateEFund } from "@/lib/pure/savings/efund";
-import { calculateSavings } from "@/lib/pure/savings/savings";
+import { monthsToTarget } from "@/lib/pure/savings/goal-status";
 import { fillSavingsPool } from "@/lib/pure/savings/savings-capacity";
 import {
   plannedWithdrawals,
@@ -472,32 +472,34 @@ describe("household: sinking funds and brokerage goals", () => {
     expect(r.balances).toEqual([1_200, 1_400, 1_600, 300, 500]);
   });
 
-  const goal = (current: number, target: number, monthly: number) =>
-    calculateSavings({
-      goals: [
-        {
-          id: 1,
-          name: "Goal",
-          currentBalance: current,
-          targetBalance: target,
-          allocationPercent: 1,
-          isEmergencyFund: false,
-          isActive: true,
-        },
-      ],
-      monthlySavingsPool: monthly,
-      essentialMonthlyExpenses: 0,
-      asOfDate: AS_OF,
-    }).goals[0];
+  const months = (
+    current: number,
+    target: number,
+    monthlyAllocation: number,
+  ) => {
+    const walk = projectGoalBalances(
+      { id: 1, current, monthlyAllocation },
+      { now: AS_OF, projectionMonths: 36, plannedTransactions: [] },
+    );
+    return monthsToTarget({
+      ...walk,
+      current,
+      target,
+      targetMode: "fixed",
+      targetDate: null,
+      efundNeeded: null,
+      monthlyAllocation,
+    });
+  };
 
-  it("household/C88 [HH-32] 1,000 of 5,000 at 300 a month: 14 months", () => {
+  it("household/C88 [HH-34] 1,000 of 5,000 at 300 a month: 14 months", () => {
     // (5,000 − 1,000) / 300 = 13.33, rounded up to 14 (S93).
-    expect(goal(1_000, 5_000, 300)?.monthsToTarget).toBe(14);
+    expect(months(1_000, 5_000, 300)).toBe(14);
   });
 
-  it("household/C89 [HH-32] 5,000 of 5,000: met, 0 months", () => {
+  it("household/C89 [HH-34] 5,000 of 5,000: met, 0 months", () => {
     // A goal is met when balance ≥ target (S93).
-    expect(goal(5_000, 5_000, 300)?.monthsToTarget).toBe(0);
+    expect(months(5_000, 5_000, 300)).toBe(0);
   });
 
   it("household/C90 [ENG-20] 20,000 drawn from 100,000 with 60,000 basis at 15%: 1,200 tax", () => {

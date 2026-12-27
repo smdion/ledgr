@@ -40,6 +40,8 @@ type AnnualEarnings = {
   /** Social Security / Medicare wages: gross less Section 125 deductions
    *  and FICA-exempt payroll contributions (within their cap). */
   ficaWages: number;
+  /** Federal income tax withheld on the same checks, the bonus check's included. */
+  federalWithheld: number;
   /** Take-home from the regular checks for the year. */
   netRegular: number;
   /** Take-home from the bonus check, as the year schedule pays it. */
@@ -124,6 +126,7 @@ export function computeAnnualEarnings(args: {
         yearCut((c) => c.ficaExempt) +
         (bonusPaid ? bonusEstimate.bonusFicaWages : 0),
     ),
+    federalWithheld: roundToCents(year.federal + year.bonusFederal),
     // The year schedule's own checks (Social Security stops at the wage
     // base, Additional Medicare starts above its threshold) — this job's,
     // from its first check this year; the bonus as its check pays it.
@@ -161,6 +164,7 @@ export function sumHouseholdIncome(people: AnnualEarnings[]): AnnualEarnings {
     federalWages: total((e) => e.federalWages),
     preTaxFederal: total((e) => e.preTaxFederal),
     ficaWages: total((e) => e.ficaWages),
+    federalWithheld: total((e) => e.federalWithheld),
     netRegular: total((e) => e.netRegular),
     netBonus: total((e) => e.netBonus),
     hsaOutsidePayroll: total((e) => e.hsaOutsidePayroll),

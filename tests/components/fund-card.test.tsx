@@ -94,7 +94,6 @@ function makeSavingsGoal(overrides: Record<string, unknown> = {}) {
     current: 3000,
     target: 10000,
     progress: 0.3,
-    monthsToTarget: 14,
     ...overrides,
   };
 }

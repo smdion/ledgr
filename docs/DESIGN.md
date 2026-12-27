@@ -465,6 +465,8 @@ Employers withhold the Additional Medicare Tax per employee above a separate **w
 
 The effective rate is federal ÷ wage AGI, the tax-return definition; FICA is its own line. Actual-YTD withholding is summed from the year schedule (`withheldThroughPeriod`). The schedule charges full Social Security until the wage base, and Additional Medicare once this employer's Medicare wages pass the withholding threshold. The per-check figure is the year's Social Security averaged over the job's checks this year. A bonus check is withheld at the supplemental rate on its federal taxable wages (gross less the pre-tax money it takes).
 
+The model also holds the year's income tax withheld (`federalWithheld`), on the same checks as the wages. `householdReturnTax` compares it with the tax owed. A gap of $1,000 or more adds a note to the tax's `warnings` (`withholdingShortfallNote`), which the Taxes page and the chat show.
+
 Roth IRA MAGI (`buildRothIraView`, `lib/pure/contributions/roth-ira.ts`) = wage AGI (already less HSA money paid outside payroll, an above-the-line deduction that `calculateHouseholdTax` takes off each earner's wages) + taxable investment income (`lib/pure/investments/investment-income.ts`: dividends and interest in taxable account types, this year so far plus last year's rest-of-year per feed, annualized where a feed's history is shorter; a tax year that hasn't started uses this year's estimate). Roth conversions are left out of both sides; the traditional IRA deduction isn't modelled. The verdict needs a safety margin below the phase-out start (default the range width, `roth_ira_direct_margin` setting). The detail lives on the Taxes page (Planning → Taxes: `TaxBreakdown` + `RothIraSection`); the dashboard's Household Income card stays light — two tax lines and one Roth IRA line (`RothIraLine`) linking there.
 
 ## Holding history
@@ -495,15 +497,15 @@ Monthly-contribution goals for near-term purchases. Managed via `savings` calcul
 
 Yearly brokerage-funded goals (e.g., new car in 2030). Unlike sinking funds held in cash, these are invested and subject to capital gains tax on the gains portion.
 
-**Engine-integrated:** long-term goals are drawn inside the engine's accumulation years, not by a separate calculator, so:
+**Engine-integrated:** long-term goals and planned withdrawals are drawn inside the engine's years, working or retired, not by a separate calculator, so:
 
-- goal draws come only from **Portfolio** brokerages and reduce them before retirement sees anything (holistic rule);
+- these draws come only from **Portfolio** brokerages, never from Retirement money (holistic rule);
 - cost basis is tracked **per brokerage account** (`brokerage-basis.ts`): it starts at the account's entered cost basis, a stock plan's raised to market value at purchase (§ ESPP Accounting, rule 9); money the projection adds (contributions, match, overflow, reinvested RMD and Social Security money, lump sums) adds basis 1:1, growth doesn't, and draws take basis in proportion (average cost). A lump sum is cash in: its basis equals its amount. A lump sum into a Roth part adds no tracked Roth basis. A rollover is not a contribution (§ ESPP Accounting), and its own basis can't be entered yet (decision H6);
 - tax is on the gain only, at the brokerage distribution rate. A goal's target is after tax, so its draw is the target ÷ (1 − gain share × rate), and the tax leaves the brokerage with it.
 
 ```
 brokerage_goals → engine input (brokerageGoals)
-  → accumulation years draw by target year + priority (Portfolio brokerages)
+  → each year draws its planned withdrawals, then its goals by priority (Portfolio brokerages)
   → brokerageGoalWithdrawals per year
   → brokerage-goals calculator (view enricher) → per-goal status
 ```
@@ -599,6 +601,9 @@ every page then use that set.
 - Deleting a profile any Plan uses is **refused** for all four kinds
   (`assertNoPlanUses`, message from `planInUseMessage`), because the FK is
   `set null` and would otherwise silently empty that slot of the Plan.
+- Deleting a Contribution or Salary Profile that a Changes by year row switches
+  to is **refused** too, naming the years (`assertNoYearUses`). Those columns
+  are also `set null`.
 - Never add a value to a Plan — make a profile.
 
 **What-If** (Profiles page tab) is the only unsaved sandbox: its pickers and
