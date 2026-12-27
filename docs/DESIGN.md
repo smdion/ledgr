@@ -498,7 +498,7 @@ Yearly brokerage-funded goals (e.g., new car in 2030). Unlike sinking funds held
 **Engine-integrated:** long-term goals are drawn inside the engine's accumulation years, not by a separate calculator, so:
 
 - goal draws come only from **Portfolio** brokerages and reduce them before retirement sees anything (holistic rule);
-- cost basis is tracked **per brokerage account** (`brokerage-basis.ts`): it starts at the account's entered cost basis; money the projection adds (contributions, match, overflow, reinvested RMD and Social Security money, lump sums) adds basis 1:1, growth doesn't, and draws take basis in proportion (average cost). A lump sum is cash in: its basis equals its amount. A lump sum into a Roth part adds no tracked Roth basis. A rollover is not a contribution (§ ESPP Accounting), and its own basis can't be entered yet (decision H6);
+- cost basis is tracked **per brokerage account** (`brokerage-basis.ts`): it starts at the account's entered cost basis, a stock plan's raised to market value at purchase (§ ESPP Accounting, rule 9); money the projection adds (contributions, match, overflow, reinvested RMD and Social Security money, lump sums) adds basis 1:1, growth doesn't, and draws take basis in proportion (average cost). A lump sum is cash in: its basis equals its amount. A lump sum into a Roth part adds no tracked Roth basis. A rollover is not a contribution (§ ESPP Accounting), and its own basis can't be entered yet (decision H6);
 - tax is on the gain only, at the brokerage distribution rate. A goal's target is after tax, so its draw is the target ÷ (1 − gain share × rate), and the tax leaves the brokerage with it.
 
 ```
@@ -1289,7 +1289,7 @@ Each page owns its domain data. A user never leaves a page to configure its beha
 
 8. **Brokerage commissions = `fees`.** Foreign withholding tax on dividends also goes in `fees`.
 
-9. **Two basis figures, by name.** `cost_basis` records the price paid (as on Form 3922). The Projection's tax basis for a sale is the market value at purchase, since the discount is already taxed as pay. Shares the projection buys get it: contributions and match (here the discount, rule 3) both add basis 1:1 (§ Savings Page Architecture). Shares held today start from the entered cost basis, the price paid.
+9. **Two basis figures, by name.** `cost_basis` records the price paid (as on Form 3922). The Projection's tax basis for a sale is the market value at purchase, since the discount is taxed as pay, not as gain. Shares the projection buys get it: contributions and match (here the discount, rule 3) both add basis 1:1 (§ Savings Page Architecture). Shares held today start from the entered cost basis raised to market value (`rowBasisOf`): × recorded contributions ÷ (recorded contributions − employer part), over every recorded year. With no recorded discount, they start from the price paid. The Performance page's Unrealized counts from the price paid, and its help says so.
 
 ### Source documents
 

@@ -12,7 +12,7 @@ import { getAllPeople, listJobs } from "@/server/data/people";
 import { listAccountBasis } from "@/server/data/performance-rows";
 import { listAppSettings } from "@/server/data/settings";
 import { getRunSnapshot } from "@/server/data/run-snapshot";
-import { listTrackedAccounts } from "@/server/data/account-names";
+import { listAccountsWithPurchases } from "@/server/data/account-names";
 import { readsOf, type Reads } from "@/server/data/request-scope";
 import {
   listActiveContributionRowsByType,
@@ -56,7 +56,7 @@ export async function fetchRetirementData(
       .orderBy(asc(schema.retirementBudgetChanges.projectionYear)),
     allBudgetProfiles: listBudgetProfiles(db),
     allBudgetItems: listBudgetItems(db),
-    perfAccounts: listTrackedAccounts(shared),
+    perfAccounts: listAccountsWithPurchases(db, shared),
     allTaxBrackets: db.select().from(schema.taxBrackets),
     allLtcgBrackets: db.select().from(schema.ltcgBrackets),
     allIrmaaBrackets: db.select().from(schema.irmaaBrackets),

@@ -1099,11 +1099,11 @@
       {
         "id": "RET-27",
         "section": "Retirement rules",
-        "computes": "Tax buckets today: pre-tax, Roth, after-tax, HSA. A row with no parent counts as Retirement money. A brokerage row's known basis is its active account's entered cost basis, shared by amount over the account's rows",
+        "computes": "Tax buckets today: pre-tax, Roth, after-tax, HSA. A row with no parent counts as Retirement money. A brokerage row's known basis is its active account's entered cost basis, shared by amount over the account's rows. A stock plan's is raised to market value at purchase: × recorded contributions ÷ (recorded contributions − discount)",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "3 test cases worked out by hand pass.",
-        "gaps": "A row whose tax type doesn't fit its account type counts as its account type's, so after-tax money inside a Roth-capable account (a 401(k)'s after-tax subaccount) counts as Traditional: its tax is overstated and its basis dropped; a row of an account type this version doesn't know is left out of the projection and Tax Buckets, with a note naming it and its amount, while Net Worth counts it under its stored tax type"
+        "gaps": "A stock plan's basis reads every recorded purchase's average discount, so it is an estimate when the shares still held were bought at another discount; with none recorded it is the price paid. Dividends reinvested inside the entered basis are raised with it, so it can read slightly high. The tax a § 423 plan's discount owes as pay when the shares are sold (IRC § 423(c)) is not counted, so the tax on a sale reads low. A row whose tax type doesn't fit its account type counts as its account type's, so after-tax money inside a Roth-capable account (a 401(k)'s after-tax subaccount) counts as Traditional: its tax is overstated and its basis dropped; a row of an account type this version doesn't know is left out of the projection and Tax Buckets, with a note naming it and its amount, while Net Worth counts it under its stored tax type"
       },
       {
         "id": "RET-28",

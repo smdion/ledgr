@@ -23,7 +23,10 @@ import { resolveOwner } from "@/lib/utils/resolve-owner";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import { bookedTaxType } from "@/lib/config/tax-treatment-buckets";
 import { roundToCents, sumBy } from "@/lib/utils/math";
-import { rowBasisOf } from "@/lib/pure/accounts/tax-buckets/row-basis";
+import {
+  rowBasisOf,
+  type PlanPurchases,
+} from "@/lib/pure/accounts/tax-buckets/row-basis";
 import { entryKeyOf } from "@/lib/pure/accounts/account-part";
 import { withRowCategories } from "@/lib/pure/accounts/tax-buckets/snapshot-row-category";
 
@@ -75,6 +78,7 @@ type TaxBucketPerfAccount = {
   isActive: boolean;
   accountType: string;
   costBasis: string | null;
+  purchases?: PlanPurchases;
 };
 
 /** Per-account-part rollup that lets the Tax Buckets tool attach `rothBasis` rows
@@ -124,7 +128,7 @@ export type TaxBucketBreakdown = {
 
 /**
  * A snapshot as tax buckets, per-account balances and its total.
- * `perfAccounts` (filtered `isActive`) supplies the brokerage bucket's cost basis.
+ * `perfAccounts` (filtered `isActive`) supplies the brokerage bucket's basis (`rowBasisOf`).
  */
 export function computeTaxBucketBreakdown(
   snapshotData: { accounts: TaxBucketSnapshotAccount[] } | null,

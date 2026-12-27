@@ -4,6 +4,7 @@ import * as schema from "@/lib/db/schema";
 import { accountDisplayName } from "@/lib/utils/account-name";
 import { ownerFromParts } from "@/lib/utils/part-owners";
 import { getAllPeople } from "@/server/data/people";
+import { withPlanPurchases } from "@/server/data/performance-rows";
 import { getLatestSnapshotHead } from "@/server/data/snapshots";
 import type { Reads } from "@/server/data/request-scope";
 import type { DbOrTx } from "@/lib/db";
@@ -63,6 +64,14 @@ export async function withPartsOwner<A extends TrackedAccount>(
 /** Every tracked (performance) account in display order, with `partsOwner`. */
 export async function listTrackedAccounts(reads: Reads) {
   return withPartsOwner(reads, await reads.load(readTrackedAccounts));
+}
+
+/** listTrackedAccounts, each stock plan with its recorded purchases. */
+export async function listAccountsWithPurchases(db: DbOrTx, reads: Reads) {
+  const accounts = await listTrackedAccounts(reads);
+  return reads.share("accounts-with-purchases", () =>
+    withPlanPurchases(db, accounts),
+  );
 }
 
 /** Each tracked (Ledgr) account's name, as every page shows it

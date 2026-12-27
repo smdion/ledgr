@@ -10,15 +10,29 @@ type BasisRow = {
   row: { performanceAccountId?: number | null; amount: number };
   category: AccountCategory;
 };
+/** A stock plan's recorded purchases: their market value, and the employer's discount in it. */
+export type PlanPurchases = { marketValue: number; discount: number };
 type BasisAccount = {
   id: number;
   isActive: boolean;
   accountType: Parameters<typeof tracksCostBasis>[0];
   costBasis: string | null;
+  /** A discount plan's recorded purchases; absent for any other account, or with none recorded. */
+  purchases?: PlanPurchases;
 };
 
-/** Each row's known basis: its account's cost_basis shared by amount over the
- *  account's rows. null when the row's category or its account's type keeps
+/** The price paid at its market value at purchase, by the recorded purchases' average discount. */
+function atMarketValue(paid: number, purchases: PlanPurchases | undefined) {
+  if (!purchases) return paid;
+  const { marketValue, discount } = purchases;
+  const paidOfRecorded = marketValue - discount;
+  return discount > 0 && paidOfRecorded > 0
+    ? paid * (marketValue / paidOfRecorded)
+    : paid;
+}
+
+/** Each row's known basis: its account's cost_basis (a stock plan's at market value)
+ *  shared by amount over the account's rows. null when the row's category or its account's type keeps
  *  no basis, or none is entered; 0 is a real zero basis. */
 export function rowBasisOf(
   rows: readonly BasisRow[],
@@ -39,7 +53,8 @@ export function rowBasisOf(
     // No positive money in the account's rows: none of the basis is this row's.
     if (!(total > 0)) return 0;
     return roundToCents(
-      toNumber(String(account.costBasis)) * (row.amount / total),
+      atMarketValue(toNumber(String(account.costBasis)), account.purchases) *
+        (row.amount / total),
     );
   };
 }
