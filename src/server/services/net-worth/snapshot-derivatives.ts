@@ -6,6 +6,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { log } from "@/lib/logger";
 import { userMessageFor } from "@/lib/budget-api/errors";
+import type { NotSentPart } from "@/lib/config/snapshot-sync-labels";
 import { NO_READER } from "@/lib/config/display-labels";
 import { computeSnapshotEndingBalances } from "@/lib/pure/accounts/portfolio";
 import {
@@ -161,6 +162,7 @@ type SnapshotPushResult = {
   accountsPushed: number;
   accountsSkipped?: number;
   error?: string;
+  notSent?: NotSentPart[];
 };
 
 /**
@@ -207,6 +209,7 @@ export async function pushSnapshotIfConfigured(
       pushed: true,
       accountsPushed: result.groupsPosted,
       accountsSkipped: result.groupsSkipped,
+      notSent: result.notSent,
     };
   } catch (e) {
     return {

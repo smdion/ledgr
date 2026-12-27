@@ -8,7 +8,7 @@ import { eq, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import { getPreviousRows } from "@/server/data/snapshot-rows";
-import { pullSnapshotBalances } from "@/server/services/net-worth/snapshot-pull";
+import { pullSnapshotIfConfigured } from "@/server/services/net-worth/snapshot-pull";
 import {
   refreshSnapshotYearDerivatives,
   pushSnapshotIfConfigured,
@@ -162,15 +162,7 @@ export async function createPortfolioSnapshot(
       apiSyncResult: { pushed: false, accountsPushed: 0 },
       apiPullResult: { pulled: 0 },
     };
-  let apiPullResult: { pulled: number; error?: string };
-  try {
-    apiPullResult = await pullSnapshotBalances(ctx.db, snapshot);
-  } catch (e) {
-    apiPullResult = {
-      pulled: 0,
-      error: e instanceof Error ? e.message : "Unknown error",
-    };
-  }
+  const apiPullResult = await pullSnapshotIfConfigured(ctx.db, snapshot);
   const apiSyncResult = await pushSnapshotIfConfigured(ctx.db, {
     snapshotId: snapshot.id,
     snapshotDate: input.snapshotDate,

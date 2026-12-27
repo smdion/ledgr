@@ -115,6 +115,11 @@ export function isPullMapping<M extends MappingFields>(m: M): boolean {
   return m.syncDirection === "pull" || m.syncDirection === "both";
 }
 
+/** A snapshot sends its balance: a push or both link to a portfolio account. */
+export function isPushedMapping<M extends MappingFields>(m: M): boolean {
+  return m.syncDirection !== "pull" && m.performanceAccountId != null;
+}
+
 /**
  * Budget accounts whose pulled balance would land in more than one place —
  * two pulled mappings on one remote account count it twice (say, as a

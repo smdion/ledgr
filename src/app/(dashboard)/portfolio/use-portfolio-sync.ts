@@ -4,6 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { useUser, hasPermission } from "@/lib/context/user-context";
 import { errorText } from "@/lib/utils/mutation-error";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
+import { snapshotResyncedToast } from "@/lib/config/snapshot-sync-labels";
 import { toast } from "@/lib/hooks/use-toast";
 import { useSnapshotSyncPending } from "@/components/portfolio/use-snapshot-sync-pending";
 
@@ -76,9 +77,7 @@ export function usePortfolioSync(
           confirmNonLatest: false,
         });
         clearSyncPending();
-        toast.success(
-          `Synced to ${syncServiceLabel} — posted ${r.posted}, cleaned ${r.cleaned}.`,
-        );
+        toast.success(...snapshotResyncedToast(r, syncServiceLabel));
       } catch (e) {
         toast.error(
           `Sync failed: ${errorText(e, "unknown error").replace(/\.$/, "")}. Your edits are saved — the "Sync to ${syncServiceLabel}" button is still there to retry.`,
