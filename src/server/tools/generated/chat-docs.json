@@ -2579,7 +2579,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Which step is current when one is skipped isn't defined. A custom goal in today's dollars meets a projected year at that December's prices. A recorded year meets it at whole years from the year it was set, because the day isn't stored"
+        "gaps": "Which step is current when one is skipped isn't defined. An amount this December's projected balance meets is expected this year. A custom goal in today's dollars meets a projected year at that December's prices. A recorded year meets it at whole years from the year it was set, because the day isn't stored"
       },
       {
         "id": "HH-54",

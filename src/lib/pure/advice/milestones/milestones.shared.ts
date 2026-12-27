@@ -97,13 +97,13 @@ export function firstYearAtLeast(
   });
 }
 
-/** First projected year after `asOfYear` that meets a test. */
+/** First projected year from `fromYear` on that meets a test: this year's December is still ahead. */
 export function firstProjectedYear<Y extends { year: number; age: number }>(
   years: readonly Y[],
-  asOfYear: number,
+  fromYear: number,
   test: (y: Y) => boolean,
 ): { year: number; age: number } | null {
-  const hit = years.find((y) => y.year > asOfYear && test(y));
+  const hit = years.find((y) => y.year >= fromYear && test(y));
   return hit ? { year: hit.year, age: hit.age } : null;
 }
 
@@ -319,7 +319,8 @@ export function growthMilestone(
   const expected =
     reached || onPace || !input.projection
       ? null
-      : firstProjectedYear(input.projection.years, input.asOfYear, (y) =>
+      : // This year is judged above, on its own pace.
+        firstProjectedYear(input.projection.years, input.asOfYear + 1, (y) =>
           beats(y.liquid * MONEY_GUY_NAPKIN_RETURN, opts.projected(y)),
         );
   // The latest finalized year when there is one (what happened), else
