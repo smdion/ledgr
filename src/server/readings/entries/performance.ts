@@ -14,6 +14,7 @@ import {
   PERFORMANCE_CATEGORY_HELP,
   RETURN_CAPITAL_NOTES,
   retirementUnsplitSays,
+  returnTimingSays,
 } from "@/lib/config/display-labels/performance-tips";
 import type { Missing } from "@/lib/pure/readings/reading-state";
 import { defineReading } from "@/server/readings/define";
@@ -64,6 +65,7 @@ const SPECS = {
   yearlyGainLoss: annual(M.yearlyGainLoss),
   endingBalance: annual(M.endingBalance),
   annualReturnPct: annual(M.annualReturnPct),
+  returnByDate: annual(M.returnByDate),
 };
 type F = FigureBuilder<keyof typeof SPECS>;
 type Reading = QueryOutput<"projection.readings.getPerformance">;
@@ -112,13 +114,22 @@ function lifetimeAnswer(r: Reading, f: F): Answer[] {
   ];
 }
 
-/** What a year's state says: in progress, or why its return is missing or unreliable. */
+/** The line under a year's return and its tip, as the page says them. */
+function timingSays({ timing, annualReturnPct }: Year): string[] {
+  if (!timing || annualReturnPct === null) return [];
+  const { label, tip } = returnTimingSays(timing, annualReturnPct);
+  return [`${label}. ${tip}`];
+}
+
+/** What a year's state says: in progress, why its return is missing or unreliable, or when its
+ *  money's timing matters. */
 function yearSays(y: Year): LedgrText | undefined {
   const parts = [
     ...(y.isFinalized ? [] : [CURRENT_YEAR_SAYS]),
     ...(y.returnState === "measured"
       ? []
       : [RETURN_CAPITAL_NOTES[y.returnState]]),
+    ...timingSays(y),
     ...(y.uncountedByAccounts ? [UNCOUNTED_ROW_HELP] : []),
   ];
   return parts.length ? ledgr(parts.join(" ")) : undefined;
@@ -148,6 +159,9 @@ function yearAnswers(r: Reading, f: F): Answer[] {
         ...(y.annualReturnPct === null
           ? []
           : [f.rateTenths("annualReturnPct", y.annualReturnPct, own)]),
+        ...(y.timing?.kind === "matters"
+          ? [f.rateTenths("returnByDate", y.timing.byDate, own)]
+          : []),
       ],
     };
   });
@@ -218,7 +232,7 @@ export const performance = defineReading({
   tool: {
     name: "investment_performance",
     answers:
-      "Call this for how the investments did: each recorded year's return, gain or loss, contributions, employer match, distributions, fees and start and end balance, for all accounts or one category, and the lifetime gains, contributions, match and fees. Each year figure's `row` is its year; the current year is in progress.",
+      "Call this for how the investments did: each recorded year's return (and its return by date, when the timing of money in or out matters), gain or loss, contributions, employer match, distributions, fees and start and end balance, for all accounts or one category, and the lifetime gains, contributions, match and fees. Each year figure's `row` is its year; the current year is in progress.",
     notFor:
       "It doesn't give net worth: net_worth_history does. It doesn't give a balance per account.",
     input: z.strictObject({

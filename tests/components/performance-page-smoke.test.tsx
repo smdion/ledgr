@@ -151,10 +151,31 @@ describe("Performance page", () => {
     await page
       .household()
       .caller.settings.appSettings.upsert({ key, value: true });
+    // A year of totals with no dates: the filter's row says so.
+    const { db } = page.household();
+    const account = db.select().from(schema.performanceAccounts).limit(1).get();
+    db.insert(schema.accountPerformance)
+      .values({
+        year: 2021,
+        beginningBalance: "40000",
+        totalContributions: "40000",
+        yearlyGainLoss: "6000",
+        endingBalance: "86000",
+        performanceAccountId: account!.id,
+        institution: "Example Bank",
+        accountLabel: "Undated",
+        parentCategory: account!.parentCategory,
+      })
+      .run();
     page.fresh();
     cleanup();
     await page.mount();
     expect(screen.getByTitle("Choose the years to include")).toBeTruthy();
+    expect(
+      within(screen.getByRole("row", { name: /^2021/ })).getByText(
+        "Timing not known",
+      ),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Brokerage" }));
     expect(saved()).toEqual({
       key: "performance_selected_account_ids",

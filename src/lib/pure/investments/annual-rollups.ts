@@ -1,8 +1,11 @@
 /** Performance rollups' pure parts: which category an account row rolls up
  *  into, and a category's sums as annual_performance columns and back. */
 
+import { isRetirementMoney } from "@/lib/config/account-types";
 import {
   accountTypeToPerformanceCategory,
+  PERF_CATEGORY_ALL,
+  PERF_CATEGORY_RETIREMENT,
   type PerfCategory,
 } from "@/lib/config/display-labels";
 import { type Rollup, computeReturn, rebaseLockedReturn } from "./returns";
@@ -80,6 +83,21 @@ export function getEffectiveCategory(
   return accountTypeToPerformanceCategory(
     resolveMaster(a, byId).accountType,
   ) as PerfCategory;
+}
+
+/** Whether an account's row counts in a Performance category's row, the
+ *  Retirement and Portfolio rollups included. */
+export function inPerformanceCategory(
+  account: {
+    accountType: string | null;
+    parentCategory: Parameters<typeof isRetirementMoney>[0];
+  },
+  category: AnnualCategory,
+): boolean {
+  if (category === PERF_CATEGORY_ALL) return true;
+  if (category === PERF_CATEGORY_RETIREMENT)
+    return isRetirementMoney(account.parentCategory);
+  return accountTypeToPerformanceCategory(account.accountType) === category;
 }
 
 export const money = (n: number) => n.toFixed(2);

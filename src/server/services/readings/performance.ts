@@ -9,13 +9,13 @@ import {
   type PerfCategory,
 } from "@/lib/config/display-labels";
 import { returnCapitalState } from "@/lib/pure/investments/return-capital";
-import type { Reads } from "@/server/data/request-scope";
+import type { RequestScope } from "@/server/data/request-scope";
 import { computePerformanceSummary } from "@/server/services/performance/summary";
 
-/** The category's years, newest first, with what each year's capital says about its return;
+/** The category's years, newest first, with what each year's capital and timing say about its return;
  *  the lifetime totals and the categories the page has a tab for. */
 export async function performanceReading(
-  ctx: { db: Db; scope: Reads },
+  ctx: { db: Db; scope: RequestScope },
   input?: { category?: PerfCategory },
 ) {
   const summary = await computePerformanceSummary(ctx.db, ctx.scope);
@@ -35,6 +35,7 @@ export async function performanceReading(
       endingBalance: r.endingBalance,
       annualReturnPct: r.annualReturnPct,
       returnState: returnCapitalState(r),
+      timing: r.timing,
       isFinalized: r.isFinalized,
       uncountedByAccounts: r.uncountedByAccounts,
     }));

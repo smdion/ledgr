@@ -10,12 +10,7 @@ import type {
   MasterAccount,
   EditingCell,
 } from "./types";
-import {
-  accountTypeToPerformanceCategory,
-  PERF_CATEGORY_ALL,
-  PERF_CATEGORY_RETIREMENT,
-} from "@/lib/config/display-labels";
-import { isRetirementMoney } from "@/lib/config/account-types";
+import { inPerformanceCategory } from "@/lib/pure/investments/annual-rollups";
 
 type PerformanceTableProps = {
   filtered: AnnualRow[];
@@ -145,16 +140,10 @@ export function PerformanceTable({
             if (!row) return null;
             const isExpanded = expandedYears.has(year);
             const yearAccountsAll = accountRows
-              .filter((a) => {
-                if (a.year !== year) return false;
-                if (activeCategory === PERF_CATEGORY_ALL) return true;
-                if (activeCategory === PERF_CATEGORY_RETIREMENT)
-                  return isRetirementMoney(a.parentCategory);
-                return (
-                  accountTypeToPerformanceCategory(a.accountType) ===
-                  activeCategory
-                );
-              })
+              .filter(
+                (a) =>
+                  a.year === year && inPerformanceCategory(a, activeCategory),
+              )
               .sort(
                 (a, b) =>
                   a.displayOrder - b.displayOrder ||

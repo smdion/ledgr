@@ -2,7 +2,7 @@ import type { Db } from "@/lib/db";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { listTrackedAccounts } from "@/server/data/account-names";
-import type { Reads } from "@/server/data/request-scope";
+import type { RequestScope } from "@/server/data/request-scope";
 import { getAllPeople } from "@/server/data/people";
 import {
   getAccountPerformance,
@@ -14,6 +14,7 @@ import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { buildPerfAccountLookups } from "@/lib/pure/investments/annual-rollups";
 import { readablePerformanceRows } from "@/lib/pure/investments/gone-rows";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
+import { withReturnTiming } from "@/server/services/performance/return-timing";
 import { withRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
 import { flagUncountedRows } from "@/lib/pure/investments/uncounted-rows";
 import {
@@ -26,7 +27,7 @@ import {
   performanceBalanceMismatch,
 } from "@/lib/pure/investments/performance-account-rows";
 
-export async function computePerformanceSummary(db: Db, reads: Reads) {
+export async function computePerformanceSummary(db: Db, reads: RequestScope) {
   const [annual, stored, perfAccounts, people, basisRows] = await Promise.all([
     getAnnualPerformance(db),
     getAccountPerformance(db),
@@ -42,8 +43,7 @@ export async function computePerformanceSummary(db: Db, reads: Reads) {
     peopleMap,
   );
   const perfLookups = buildPerfAccountLookups(perfAccounts);
-  // Exact (account, owner, year) match, not the current-row fallback: each
-  // year's column shows that year's own finalized value; no row = blank.
+  // Exact (account, owner, year) match: each year shows its own; no row = blank.
   const basisByKey = new Map(
     basisRows.map((b) => [
       `${b.performanceAccountId}|${b.ownerPersonId}|${b.year}`,
@@ -80,20 +80,21 @@ export async function computePerformanceSummary(db: Db, reads: Reads) {
     checksByRow,
   );
 
-  // Lifetime totals: use most recent Portfolio row (lifetime fields are now always computed)
+  // Lifetime totals: the most recent Portfolio row's
   const portfolioRows = categoryRows
     .filter((r) => r.category === PERF_CATEGORY_ALL)
     .sort((a, b) => b.year - a.year);
   const latestPortfolio = portfolioRows[0] ?? null;
 
-  // Latest portfolio snapshot total (most accurate current value)
   const snapshotData = await getLatestSnapshot(db);
   const currentPortfolioValue = snapshotData?.total ?? null;
   const lastSnapshotDate = snapshotData?.snapshot.snapshotDate ?? null;
 
-  // Last-updated timestamp: null until a performance write stamps it
+  // Null until a performance write stamps it
   const performanceLastUpdated =
     (await loadStoredStamp(db, "performance_last_updated")) ?? null;
+  const page = { accountRows, annualRows, currentYear, performanceLastUpdated };
+  const timed = await withReturnTiming(db, reads, page);
 
   const masterAccounts = perfAccounts.map((pa) => ({
     id: pa.id,
@@ -111,8 +112,7 @@ export async function computePerformanceSummary(db: Db, reads: Reads) {
   const { lifetimeFees, lifetimeDistributions } =
     performanceLifetimeFlows(categoryRows);
 
-  // The accounts' current-year ending balances against the latest snapshot total;
-  // only when both share a date (a different date means expected staleness).
+  // Only when both share a date: a different date means expected staleness.
   const { balanceMismatch } = performanceBalanceMismatch(
     snapshotData,
     performanceLastUpdated,
@@ -125,9 +125,9 @@ export async function computePerformanceSummary(db: Db, reads: Reads) {
     accountTypeCategories,
     parentCategories,
     currentYear,
-    annualRows: flagUncountedRows(annualRows, accounts, perfLookups),
+    ...timed,
+    annualRows: flagUncountedRows(timed.annualRows, accounts, perfLookups),
     retirementUnsplitYears: unsplitYears,
-    accountRows,
     masterAccounts,
     lastSnapshotDate,
     performanceLastUpdated,

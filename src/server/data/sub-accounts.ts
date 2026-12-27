@@ -11,7 +11,7 @@ import { taxTypeLabel } from "@/lib/config/display-labels";
 import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
-import type { Db } from "@/lib/db";
+import type { DbOrTx } from "@/lib/db";
 import { listPersonNames } from "@/server/data/people";
 import { getLatestSnapshotHead } from "@/server/data/snapshots";
 
@@ -40,7 +40,7 @@ export type SubAccount = {
   amount: number;
 };
 
-export async function loadLatestSubAccounts(db: Db): Promise<SubAccount[]> {
+export async function loadLatestSubAccounts(db: DbOrTx): Promise<SubAccount[]> {
   const latest = await getLatestSnapshotHead(db);
   if (!latest) return [];
   const [rows, people] = await Promise.all([
@@ -104,7 +104,7 @@ export async function loadLatestSubAccounts(db: Db): Promise<SubAccount[]> {
  * per-snapshot amounts ascending by date and each part's latest label.
  */
 export async function loadAccountPartHistory(
-  db: Db,
+  db: DbOrTx,
   performanceAccountIds: readonly number[],
 ): Promise<
   Map<number, { snapshots: SnapshotParts[]; labels: Map<string, string> }>

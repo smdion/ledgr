@@ -1,5 +1,6 @@
 /** Quiet text beside a row's figures: how its gain differs from them, and what a figure was. */
-import { describeCheck } from "@/lib/config/performance-help";
+import { HelpTip } from "@/components/ui/help-tip";
+import { describeCheck, gainsBehindSays } from "@/lib/config/performance-help";
 import {
   rowDifference,
   type PerfCheck,
@@ -8,8 +9,8 @@ import { accountDisplayName, formatCurrency } from "@/lib/utils/format";
 import { roundToCents } from "@/lib/utils/math";
 import type { AccountRow } from "./types";
 
-/** The difference between a row's gain and its other figures; nothing without one. `of` names
- *  the row where the line stands apart from it. */
+/** A row's gain and what its balances and money in and out give; nothing when they agree. `of`
+ *  names the row where the line stands apart from it. */
 export function RowDifference({
   checks,
   of,
@@ -24,6 +25,31 @@ export function RowDifference({
     <span className="text-caption text-faint block font-normal" title={help}>
       {of && `${of}: `}
       {title}
+    </span>
+  );
+}
+
+/** An account row's own difference, unless its year's line explains it (GainsBehindLine). */
+export function AccountDifference({ account }: { account: AccountRow }) {
+  return account.gainsBehind ? null : <RowDifference checks={account.checks} />;
+}
+
+/** One line under a year for its accounts whose gains are from an earlier day than its balances. */
+export function GainsBehindLine({
+  accounts,
+}: {
+  accounts: readonly Pick<AccountRow, "gainsBehind">[];
+}) {
+  const behind = accounts.find((a) => a.gainsBehind)?.gainsBehind;
+  if (!behind) return null;
+  const { gains, balances, tip } = gainsBehindSays(behind);
+  return (
+    <span className="text-caption text-muted block font-normal">
+      <span className="whitespace-nowrap">{gains} ·</span>{" "}
+      <span className="whitespace-nowrap">
+        {balances}
+        <HelpTip text={tip} />
+      </span>
     </span>
   );
 }
