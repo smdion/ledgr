@@ -333,17 +333,9 @@ describe("monte carlo integration", () => {
     expect(extractSummary(result)).toMatchSnapshot();
   });
 
-  it("fixture 4 (R47): rmdSmoothingEnabled — each trial reads its own returnRates schedule, not a shared/leaked one", () => {
-    // monte-carlo.ts builds a fresh trialInput (with that trial's own
-    // trialReturnRates) and calls calculateProjection(trialInput) per
-    // trial -- calculateProjection's context.ts builds returnRateMap fresh
-    // from input.returnRates on every call, with no module-level state, so
-    // rmd-smoothing.ts's forward projection (which reads ctx.returnRateMap)
-    // cannot see another trial's schedule. This is a black-box proof of
-    // that architectural guarantee: same seed -> byte-identical results
-    // (nothing leaking IN from a prior run), different seed -> different
-    // results (each trial's own randomized schedule genuinely drives the
-    // smoothing computation, it isn't ignored/short-circuited).
+  it("fixture 4 (R47): rmdSmoothingEnabled — a run repeats exactly at one seed, and another seed moves it", () => {
+    // Each trial grows at its own returns and sizes its conversions with the run's forecast.
+    // No state is kept between runs, so one seed gives identical results.
     const engineInput = makeInput({
       currentAge: 65,
       retirementYear: AS_OF.getFullYear() + 0,

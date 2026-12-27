@@ -17,20 +17,22 @@ function person(
   };
 }
 
+/** A draw of `need` this year on a 2% raise, and a flat 5% return. */
+const laterYears = (need = 80000) => ({
+  needIn: (yearsOn: number) => need * 1.02 ** yearsOn,
+  returnIn: () => 0.05,
+});
+
 function baseInput(
   overrides: Partial<RmdSmoothingInput> = {},
 ): RmdSmoothingInput {
-  const need = overrides.currentProjectedAnnualSpendingNeed ?? 80000;
   return {
     enabled: true,
     people: [person()],
     spouses: new Map(),
     householdTraditionalBalance: 500000,
-    householdAge: 60,
-    returnRateMap: new Map([[0, 0.05]]), // flat 5% for every age (fallback)
     traditionalShare: 0.5, // half the Retirement money is Traditional
-    currentProjectedAnnualSpendingNeed: need,
-    laterNeed: (yearsOn) => need * 1.02 ** (yearsOn - 1), // a 2% raise
+    laterYears: laterYears(),
     ...overrides,
   };
 }
@@ -64,38 +66,18 @@ describe("computeRmdSmoothingTargets", () => {
     expect(at(new Map([[1, 60]]))).toEqual(uniform);
   });
 
-  it("reads a younger spouse's years at the household's ages, the keys the rate map uses", () => {
-    // The household (primary) is 55; the spouse is 48. The map is keyed by the
-    // household's age and starts at 55, as a Simulation trial's map does. The
-    // spouse's next year is the household's 56, never age 49 (which threw
-    // "No return rate configured for age 49").
-    const spouse = person({
-      personId: 2,
-      currentAge: 48,
-      personTraditionalBalance: 5_000_000,
-    });
-    const input = baseInput({
-      people: [spouse],
-      householdAge: 55,
-      householdTraditionalBalance: 5_000_000,
-    });
-    const flat = computeRmdSmoothingTargets({
-      ...input,
-      returnRateMap: new Map([[55, 0.05]]),
-    });
-    expect(flat.householdSmoothingTarget).toBeGreaterThan(0);
-    expect(flat).toEqual(computeRmdSmoothingTargets(input));
-    // A rate change at household age 60 applies to the spouse's year at 53.
-    const stepped = computeRmdSmoothingTargets({
-      ...input,
-      returnRateMap: new Map([
-        [55, 0.05],
-        [60, 0.0],
-      ]),
-    });
-    expect(stepped.householdSmoothingTarget).toBeLessThan(
-      flat.householdSmoothingTarget,
+  it("reads each year's own return, by years from now", () => {
+    // 2,000,000, three years, nothing drawn or allowed: × 1.1 × 1.2 × 1.0 ÷ 3 = 880,000. The
+    // RMD year's own return (the fourth) comes after its RMD.
+    const returns = [0.1, 0.2, 0, 9];
+    const { householdSmoothingTarget } = computeRmdSmoothingTargets(
+      baseInput({
+        people: [person({ currentAge: 70, personTraditionalBalance: 2e6 })],
+        householdTraditionalBalance: 2e6,
+        laterYears: { needIn: () => 0, returnIn: (n) => returns[n]! },
+      }),
     );
+    expect(householdSmoothingTarget).toBe(880_000);
   });
 
   it("returns an all-zero result when disabled", () => {
@@ -181,7 +163,7 @@ describe("computeRmdSmoothingTargets", () => {
         ],
         householdTraditionalBalance: 50000,
         traditionalShare: 1, // all Traditional -- aggressive drawdown
-        currentProjectedAnnualSpendingNeed: 100000,
+        laterYears: laterYears(100000),
       }),
     );
     expect(result.byPerson).toEqual([]);
@@ -229,9 +211,8 @@ describe("computeRmdSmoothingTargets", () => {
     // structural Traditional share of its Retirement money, not this
     // year's draw mix, so a $0.00 vs $0.01 Traditional draw can't switch
     // the target between 0 and about balance ÷ years left. At share 0
-    // nothing is drawn or tolerated: 5,000,000 × 1.05² = 5,512,500 at RMD
-    // age, ÷ 3 years = 1,837,500.00. A share near 0 lands on the same
-    // cent; it was a cliff when the share came from the draw.
+    // nothing is drawn or tolerated: 5,000,000 × 1.05³ = 5,788,125 at RMD
+    // age, ÷ 3 years = 1,929,375.00. A share near 0 lands on the same cent.
     const at = (traditionalShare: number) =>
       computeRmdSmoothingTargets(
         baseInput({
@@ -246,35 +227,18 @@ describe("computeRmdSmoothingTargets", () => {
           traditionalShare,
         }),
       ).householdSmoothingTarget;
-    expect(at(0)).toBe(1_837_500);
-    expect(at(1e-9)).toBe(1_837_500);
+    expect(at(0)).toBe(1_929_375);
+    expect(at(1e-9)).toBe(1_929_375);
   });
 
-  // Hand-computed dollar assertion -- every
-  // other test in this file only checks direction (>0, not-equal), which
-  // is exactly why two real math bugs (targetBalanceAtRmdAge missing the
-  // traditionalShare/personShare scale factors, and the
-  // forward loop running one year past the prior-year-end balance the
-  // RMD formula actually uses) shipped past a fully green suite. This
-  // test hand-computes the exact expected value against the documented
-  // formula so a regression of either bug fails loudly.
   it("matches a hand-computed dollar target for a single person, single-share household", () => {
-    // currentAge=70, rmdStartAge=73 -> loop runs ages 71,72 ONLY (stops
-    // one year short of rmdStartAge -- prior-year-end balance).
-    // personShare = 1 (household balance == person balance).
-    // traditionalShare = 0.5.
-    // personAvgAnnualTraditionalWithdrawal = 80000 * 0.5 * 1 = 40000.
-    //
-    // balance: 5,000,000
-    //   age 71: 5,000,000*1.05 - 40000 = 5,210,000
-    //   age 72: 5,210,000*1.05 - 40000 = 5,430,500  <- projectedBalanceAtRmdAge
-    // futureSpendingNeed: 80000
-    //   age 71: 80000*1.02 = 81,600
-    //   age 72: 81,600*1.02 = 83,232
-    // factor(73) = 26.5 (UNIFORM_LIFETIME_TABLE)
-    // targetBalanceAtRmdAge = 83,232 * 0.5 * 1 * 26.5 = 1,102,824
-    // excessToConvert = 5,430,500 - 1,102,824 = 4,327,676
-    // thisYearSmoothingTarget = 4,327,676 / 3 years = 1,442,558.666... -> 1,442,558.67
+    // Three years from 70 to the RMD at 73: three growths (70, 71, 72) and two draws (71, 72)
+    // before the prior year-end balance. Her Traditional part of each draw is half of it.
+    //   70: 5,000,000 × 1.05 = 5,250,000
+    //   71: (5,250,000 − 81,600 × 0.5) × 1.05 = 5,469,660
+    //   72: (5,469,660 − 83,232 × 0.5) × 1.05 = 5,699,446.20
+    // Allowed at 73: 84,896.64 × 0.5 × 26.5 = 1,124,880.48.
+    // Excess 4,574,565.72 ÷ 3 = 1,524,855.24.
     const result = computeRmdSmoothingTargets(
       baseInput({
         people: [
@@ -289,31 +253,19 @@ describe("computeRmdSmoothingTargets", () => {
     );
     expect(result.byPerson).toHaveLength(1);
     expect(result.byPerson[0]!.thisYearSmoothingTarget).toBeCloseTo(
-      1442558.67,
+      1524855.24,
       2,
     );
-    expect(result.householdSmoothingTarget).toBeCloseTo(1442558.67, 2);
+    expect(result.householdSmoothingTarget).toBeCloseTo(1524855.24, 2);
   });
 
   it("scales down correctly for a person who is only a fraction of the household's Traditional balance (personShare regression guard)", () => {
-    // Same household-level inputs as the hand-computed test above, but
-    // this person is only 40% of the household's Traditional balance
-    // (personTraditionalBalance=2,000,000 vs householdTraditionalBalance=
-    // 5,000,000) -- personShare=0.4. Both the withdrawal-estimate term AND
-    // targetBalanceAtRmdAge must scale by the SAME personShare, or the
-    // two sides of the excess-to-convert subtraction stop being
-    // comparable (the bug this guards against: targetBalanceAtRmdAge
-    // omitted personShare entirely, comparing this person's balance
-    // against the WHOLE household's tolerable RMD).
-    //
-    // personAvgAnnualTraditionalWithdrawal = 80000*0.5*0.4 = 16,000
-    // balance: 2,000,000
-    //   age 71: 2,000,000*1.05 - 16000 = 2,084,000
-    //   age 72: 2,084,000*1.05 - 16000 = 2,172,200 <- projectedBalanceAtRmdAge
-    // futureSpendingNeed same as above: 83,232
-    // targetBalanceAtRmdAge = 83,232 * 0.5 * 0.4 * 26.5 = 441,129.6
-    // excessToConvert = 2,172,200 - 441,129.6 = 1,731,070.4
-    // thisYearSmoothingTarget = 1,731,070.4 / 3 = 577,023.4666... -> 577,023.47
+    // As above, with 40% of the household's Traditional money (2,000,000 of 5,000,000): their
+    // part of each draw, and of the draw the RMD is held to, is 0.5 × 0.4 = 0.2.
+    //   70: 2,000,000 × 1.05 = 2,100,000
+    //   71: (2,100,000 − 16,320) × 1.05 = 2,187,864
+    //   72: (2,187,864 − 16,646.40) × 1.05 = 2,279,778.48
+    // Allowed at 73: 16,979.328 × 26.5 = 449,952.19. Excess 1,829,826.29 ÷ 3 = 609,942.10.
     const result = computeRmdSmoothingTargets(
       baseInput({
         people: [
@@ -328,7 +280,7 @@ describe("computeRmdSmoothingTargets", () => {
     );
     expect(result.byPerson).toHaveLength(1);
     expect(result.byPerson[0]!.thisYearSmoothingTarget).toBeCloseTo(
-      577023.47,
+      609942.1,
       2,
     );
   });

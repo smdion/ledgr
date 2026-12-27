@@ -18,7 +18,7 @@ vi.mock("@/lib/pure/engine/rmd-smoothing", async (importOriginal) => {
     ) => {
       calls.push({
         annAge: input.people.find((p) => p.personId === 1)?.currentAge ?? -1,
-        need: input.currentProjectedAnnualSpendingNeed,
+        need: input.laterYears.needIn(1),
       });
       return actual.computeRmdSmoothingTargets(input);
     },
