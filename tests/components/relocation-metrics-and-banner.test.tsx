@@ -48,6 +48,7 @@ const engineResult: NonNullable<Props["engineResult"]> = {
   currentFiYear: null,
   relocationFiYear: null,
   purchaseHit: 0,
+  purchaseMonthlyCost: 0,
   annualInflation: 0.03,
   planStart: { year: 2026, yearShareLeft: 1 },
   notes: [],
@@ -94,6 +95,59 @@ describe("RelocationMetricsAndBanner", () => {
     );
     expect(screen.getByText("+$1,200,000.00")).toBeInTheDocument();
     expect(screen.queryByText(/Target: \$1,000,000/)).toBeNull();
+  });
+
+  it("the nest egg card waits for the projection; with none, it reads the calculator's targets", () => {
+    const card = (engine: Props["engineResult"]) => (
+      <RelocationMetricsAndBanner
+        result={result}
+        engineResult={engine}
+        moveYear={null}
+      />
+    );
+    const { rerender } = render(card(undefined));
+    expect(screen.queryByText(/^Target: /)).toBeNull();
+    rerender(card(null));
+    expect(
+      screen.getByText(/Target: \$1,000,000\.00 → \$1,150,000\.00/),
+    ).toBeInTheDocument();
+  });
+
+  it("the balance card follows the move shown: the planned year's, else the earliest, else a move now", () => {
+    // Staying ends at $1,500,000, a move now at $1,200,000 and the shown move at $1,300,000.
+    const card = (
+      engine: Partial<typeof engineResult>,
+      year: number | null,
+    ) => (
+      <RelocationMetricsAndBanner
+        result={result}
+        engineResult={{ ...engineResult, ...engine }}
+        moveYear={year}
+      />
+    );
+    const shown = () => ({
+      earliest: screen.queryByText("Portfolio at Retirement") !== null,
+      planned: screen.queryByText("Balance at Retirement (Move 2030)") !== null,
+      balances: screen.getByText(/^\$1,500,000\.00 → /).textContent,
+    });
+    const { rerender } = render(card({}, null));
+    expect(shown()).toEqual({
+      earliest: true,
+      planned: false,
+      balances: "$1,500,000.00 → $1,300,000.00",
+    });
+    rerender(card({ move: { year: 2030, source: "planned" } }, 2030));
+    expect(shown()).toEqual({
+      earliest: false,
+      planned: true,
+      balances: "$1,500,000.00 → $1,300,000.00",
+    });
+    rerender(card({ move: null, blended: null }, null));
+    expect(shown()).toEqual({
+      earliest: true,
+      planned: false,
+      balances: "$1,500,000.00 → $1,200,000.00",
+    });
   });
 
   it("shows each calculator warning", () => {

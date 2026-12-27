@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
+import { Skeleton } from "@/components/ui/skeleton";
 import { LARGE_PURCHASE_TIPS } from "@/lib/config/display-labels/relocation";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
@@ -15,7 +16,11 @@ import {
   DEFAULT_LOAN_RATE,
   DEFAULT_LOAN_TERM_YEARS,
 } from "@/lib/constants";
-import type { LargePurchaseRow, RelocationResult } from "./types";
+import type {
+  LargePurchaseRow,
+  RelocationEngineResult,
+  RelocationResult,
+} from "./types";
 import {
   PurchaseBasicsFields,
   PurchaseCostFields,
@@ -26,8 +31,8 @@ export type { PurchaseFormState } from "./large-purchase-fields";
 
 type Props = {
   result: RelocationResult;
-  /** The move path's purchases' net cash out (RelocationEngineResult); null with no projection. */
-  purchaseHit: number | null;
+  /** undefined = still loading; null = no projection. */
+  engineResult: RelocationEngineResult | null | undefined;
   relocLargePurchases: LargePurchaseRow[];
   setRelocLargePurchases: React.Dispatch<
     React.SetStateAction<LargePurchaseRow[]>
@@ -46,49 +51,72 @@ function typedRate(typed: string, defaultPercent: number): number {
 const hitText = (hit: number | null) =>
   hit === null ? "—" : `${hit > 0 ? "−" : "+"}${formatCurrency(Math.abs(hit))}`;
 
+/** The purchases' figures; none while the projection loads. With no projection there is no move to
+ *  skip a purchase, so the cost is the calculator's, which counts every one. */
+function purchaseFigures(
+  { steadyStateMonthlyFromPurchases }: RelocationResult,
+  engineResult: Props["engineResult"],
+) {
+  if (engineResult === undefined) return null;
+  const monthly =
+    engineResult?.purchaseMonthlyCost ?? steadyStateMonthlyFromPurchases;
+  return {
+    hit: hitText(engineResult?.purchaseHit ?? null),
+    monthly: `+${formatCurrency(monthly)}/mo`,
+    annual: `+${formatCurrency(monthly * 12)}/yr`,
+  };
+}
+
+function PurchaseCard(props: {
+  title: string;
+  tip: string;
+  figure: string | undefined;
+  note?: string;
+}) {
+  return (
+    <div className="rounded-lg bg-orange-50 p-3">
+      <div className="text-muted text-xs uppercase">
+        {props.title}
+        <HelpTip text={props.tip} />
+      </div>
+      <div className="text-lg font-bold text-orange-700">
+        {props.figure ?? <Skeleton className="h-7 w-24" />}
+      </div>
+      {props.note && <div className="text-faint text-xs">{props.note}</div>}
+    </div>
+  );
+}
+
 export function RelocationLargePurchases({
-  result: r,
-  purchaseHit,
+  result,
+  engineResult,
   relocLargePurchases,
   setRelocLargePurchases,
   purchaseForm,
   setPurchaseForm,
 }: Props) {
   const [showPurchaseForm, setShowPurchaseForm] = useState(false);
+  const figures = purchaseFigures(result, engineResult);
   return (
     <>
       {relocLargePurchases.length > 0 && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-          <div className="rounded-lg bg-orange-50 p-3">
-            <div className="text-muted text-xs uppercase">
-              Portfolio Hit from Purchases
-              <HelpTip text={LARGE_PURCHASE_TIPS.portfolioHit} />
-            </div>
-            <div className="text-lg font-bold text-orange-700">
-              {hitText(purchaseHit)}
-            </div>
-          </div>
-          <div className="rounded-lg bg-orange-50 p-3">
-            <div className="text-muted text-xs uppercase">
-              Monthly Cost from Purchases
-              <HelpTip text={LARGE_PURCHASE_TIPS.monthlyCost} />
-            </div>
-            <div className="text-lg font-bold text-orange-700">
-              +{formatCurrency(r.steadyStateMonthlyFromPurchases)}/mo
-            </div>
-          </div>
-          <div className="rounded-lg bg-orange-50 p-3">
-            <div className="text-muted text-xs uppercase">
-              Annual from Purchases
-              <HelpTip text={LARGE_PURCHASE_TIPS.annualCost} />
-            </div>
-            <div className="text-lg font-bold text-orange-700">
-              +{formatCurrency(r.steadyStateMonthlyFromPurchases * 12)}/yr
-            </div>
-            <div className="text-faint text-xs">
-              added to relocation expenses
-            </div>
-          </div>
+          <PurchaseCard
+            title="Portfolio Hit from Purchases"
+            tip={LARGE_PURCHASE_TIPS.portfolioHit}
+            figure={figures?.hit}
+          />
+          <PurchaseCard
+            title="Monthly Cost from Purchases"
+            tip={LARGE_PURCHASE_TIPS.monthlyCost}
+            figure={figures?.monthly}
+          />
+          <PurchaseCard
+            title="Annual from Purchases"
+            tip={LARGE_PURCHASE_TIPS.annualCost}
+            figure={figures?.annual}
+            note="added to relocation expenses"
+          />
         </div>
       )}
 

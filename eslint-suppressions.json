@@ -2564,11 +2564,6 @@
       "count": 2
     }
   },
-  "src/components/tools/relocation/metrics-and-banner.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/components/tools/relocation/projection-table.tsx": {
     "max-lines-per-function": {
       "count": 1

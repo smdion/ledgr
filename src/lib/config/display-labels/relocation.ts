@@ -146,7 +146,7 @@ export const LARGE_PURCHASE_TIPS = {
   portfolioHit:
     "The one-time cash the move's large purchases take from retirement money before retirement, less any sale proceeds. A purchase the move skips isn't counted.",
   monthlyCost:
-    "Steady-state monthly loan payments + ongoing costs from all purchases",
+    "Steady-state monthly loan payments + ongoing costs. A purchase the move skips isn't counted.",
   annualCost:
     "Total annualized cost from loan payments + ongoing costs, added to relocation expenses",
   largePurchases:
@@ -162,7 +162,7 @@ export const RELOCATION_METRIC_TIPS = {
   balanceAtRetirementMove:
     "Projected portfolio balance at your configured retirement age on the blended path: current budget until the move year, then relocation budget.",
   portfolioAtRetirement:
-    "Projected portfolio balance at your configured retirement age under each budget scenario",
+    "Projected portfolio balance at your configured retirement age: staying, then moving in the earliest year that works. When no year works, moving now.",
   additionalNestEgg:
     "Extra savings required to maintain the same retirement readiness with higher expenses",
 };

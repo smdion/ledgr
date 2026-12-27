@@ -349,6 +349,18 @@ export const PROCEDURES: BaselineProcedure[] = [
       moveYear: 2028,
     }),
   },
+  // No planned year and a house a move now can't always afford: some households' earliest move
+  // comes after it, so that move skips it.
+  {
+    path: "projection.computeRelocationFiProjection",
+    variant: "earliest-move",
+    input: (ctx) => ({
+      ...relocationWithPurchases(ctx),
+      largePurchases: relocationWithPurchases(ctx).largePurchases.slice(0, 1),
+      salaryProfileId: ctx.ids.salaryProfile,
+      moveYear: null,
+    }),
+  },
   { path: "projection.relocationScenarios.list" },
   { path: "projection.computeTaxProjection", input: activeSelection },
   {

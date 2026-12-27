@@ -47,8 +47,8 @@ Contributions (today's $)
 Current Balance (today's $)
 Move 2026 Contributions (today's $)
 Move 2026 Balance (today's $)
-Gap
-Reloc Expenses
+Gap (today's $)
+Reloc Expenses (today's $)
 2026
 38MOVE
 $2,850.00
@@ -64,7 +64,7 @@ $105,526.65
 $3,600.00
 $105,526.65
 $0.00
-$3,872.29/mo
+$3,650.00/mo
 2033
 45
 $3,600.00
@@ -72,7 +72,7 @@ $147,980.48
 $3,600.00
 $147,980.48
 $0.00
-$4,489.04/mo
+$3,650.00/mo
 2038
 50
 $3,600.00
@@ -80,7 +80,7 @@ $199,343.38
 $3,600.00
 $199,343.38
 $0.00
-$5,204.03/mo
+$3,650.00/mo
 2043
 55
 $3,600.00
@@ -88,7 +88,7 @@ $261,484.96
 $3,600.00
 $261,484.96
 $0.00
-$6,032.89/mo
+$3,650.00/mo
 2048
 60
 $3,600.00
@@ -96,7 +96,7 @@ $336,667.17
 $3,600.00
 $336,667.17
 $0.00
-$6,993.78/mo
+$3,650.00/mo
 2052
 64No retire date
 $3,600.00
@@ -104,5 +104,5 @@ $408,022.80
 $3,600.00
 $408,022.80
 $0.00
-$7,871.56/mo
+$3,650.00/mo
 RetirePortfolio meets current expense target?Retire (reloc)Portfolio meets relocation expense target?MOVEEarliest year to relocate and still retire on budget?*Custom expense amount applies this year?$A large purchase hits this year?
