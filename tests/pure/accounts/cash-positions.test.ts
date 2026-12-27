@@ -303,6 +303,22 @@ describe("judgeHsaCash", () => {
     ]);
   });
 
+  it("a fund with no known mix counts in the value the smallest move is measured on", () => {
+    const unknownFund: ValuedHolding = {
+      value: 194_000,
+      facts: { expenseRatio: null, composition: null, stale: false },
+    };
+    // $6,000 cash is $500 over the buffer: 5% of the known $10,000, 0.25% of $200,000.
+    const judge = (holdings: ValuedHolding[]) =>
+      judgeHsaCash({
+        accounts: [{ ...hsa, holdings }],
+        bufferSetting: 5_500,
+        defaultBuffers: [],
+      });
+    expect(judge([fund(4_000, { us_equity: 1 })])).toHaveLength(1);
+    expect(judge([unknownFund])).toEqual([]);
+  });
+
   it("the household setting wins; no coverage and no setting → nothing", () => {
     expect(
       judgeHsaCash({
