@@ -11,12 +11,16 @@ import type { RequestScope } from "@/server/data/request-scope";
 import { loadYearAssets } from "@/server/services/net-worth/year-assets";
 import { withYearJustEnded } from "@/server/services/net-worth/year-just-ended";
 import { computePerformanceSummary } from "@/server/services/performance/summary";
+import { sharedBuilds } from "@/server/services/shared-builds";
 import { investmentsSection } from "./investments";
 import { netWorthSection, type HistoricalRow } from "./net-worth";
 import { savingsRateSection } from "./savings-rate";
 import { taxesSection } from "./taxes";
 
 type Ctx = { db: Db; scope: RequestScope };
+// Picking other years reads the same summary: kept 5 s, as the year ends are, dropped by any write.
+const performanceBuilds =
+  sharedBuilds<Awaited<ReturnType<typeof computePerformanceSummary>>>(5_000);
 
 /** The comparison of the years picked, or of the default two. `pair` and `sections` are null
  *  when no year is recorded. */
@@ -49,7 +53,9 @@ export async function yearCompareReading(
       netWorth: netWorthSection(years, rows, loaded.yearEnd, ctx.scope.asOf),
       investments: investmentsSection(
         years,
-        await computePerformanceSummary(ctx.db, ctx.scope),
+        await performanceBuilds.share(ctx.db, ctx.scope.today, () =>
+          computePerformanceSummary(ctx.db, ctx.scope),
+        ),
       ),
       taxes: taxesSection(years, loaded.yearEnd.payNotes),
       savingsRate: savingsRateSection(years),
