@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 v0.11.1 to v0.11.4 corrected taxes, the retirement plan, loans, contributions and the Simulation. Each Retirement Profile got its own investment mix, returns and FI target. An optional chat arrived, and one window now closes a year.
 
-v0.12.0 compares any two recorded years and records what each closed year looked like. The chat can run a plan what-if. Withdrawal strategies and Roth conversions are now ranked by the after-tax value they leave. International stocks have a longer history, and contribution limits grow with your plan's inflation. Success rates and other figures move. **It upgrades from v0.11.3 or v0.11.4.** Read Upgrading, just below, before you update.
+v0.12.0 compares any two recorded years, and keeps the plan and pay of each year you close. The chat can run a plan what-if. Withdrawal strategies and Roth conversions are now ranked by the after-tax value they leave. International stocks have a longer history, and contribution limits grow with your plan's inflation. Success rates and other figures move. **It upgrades from v0.11.3 or v0.11.4.** Read Upgrading, just below, before you update.
 
 ### Upgrading
 
@@ -29,17 +29,18 @@ v0.12.0 compares any two recorded years and records what each closed year looked
 2. **The first projection and Simulation take longer,** because Ledgr calculates them again.
 3. **If you use SEC fund facts, Ledgr reads your funds' filings again once.** Until it finishes, it lists no stand-in funds to confirm.
 4. **If your Auto Schedule is Custom, it now runs on its own line.** It ran daily before. You no longer need your own cron job to make versions.
+5. **If Ledgr pushes a shared account to your budget app, check the app after the next push.** Where each part was linked, Ledgr sent the full balance for each. The next push corrects it.
 
 **What each step does.** On start, Ledgr runs tags 0009 and 0010, and from v0.11.3 also 0001 to 0008. If one fails, nothing is changed.
 
 - **Tag 0009: international stocks take a longer history.** A class or correlation still at Ledgr's earlier market-history figure takes the new one. Your own figures stay. If the new correlations contradict your own values, the correlations keep their old values. Restoring an older backup does the same.
-- **Tag 0010: adds a place to record each closed year.** It starts empty. Years you have already closed get no record. No figure changes.
+- **Tag 0010: adds a place to keep each closed year's plan and pay.** It starts empty, so years you have already closed have none. No figure changes.
 
 **To go back:** stop Ledgr, restore the dump or copy you made, then start your old version. On SQLite, first remove any `-wal` or `-shm` file the upgraded database left. Never run the old version on the upgraded database.
 
 ### Security
 
-- **Every page now allows only Ledgr's own scripts.** Each page load gets a one-time code, and a script without it does not run.
+- **Every page now allows only Ledgr's own scripts.** Each page load gets a one-time code, and an inline script without it does not run.
 - **A signed-out visit to a look-alike of an API or file address now goes to sign-in.** Only the real ones skip it.
 
 ### Changed figures
@@ -48,6 +49,9 @@ v0.12.0 compares any two recorded years and records what each closed year looked
 
 - **International stocks reach back to 1975 in market history.** They grew 2.4% a year above inflation, and now 4.3%. Volatility goes from 17.6% to 20.4%, and TIPS and some correlations move too. Spending $40,000 a year from $1,000,000 on Balanced, success goes from 89.5% to 91.5%. The median end balance goes from $628,096 to $773,061 in today's dollars.
 - **IRS limits now grow at your plan's inflation, unless you set a rate.** They grew 2% a year. At 3% inflation, the 2028 401(k) limit reads $26,265, not $26,010. A rate you set still wins.
+- **A joint HSA, IRA or 401(k) now holds one owner's limit, not the couple's.** For 2026, a joint family HSA with both spouses 55 reads $9,750. v0.11.4 said it read $10,750. This touches only old or restored accounts with no owner.
+- **In later years, the Projection stops a job's 401(k) or 403(b) at that job's pay.** It also stops at the yearly total for employee and employer money. A $24,500 contribution on $12,000 of pay now puts in $12,000. In a one-person household, an IRA stops at that person's pay too. Two jobs at one employer still get two yearly totals.
+- **Pre-tax 401(k) and payroll HSA money over a limit now reaches brokerage less its federal income tax.** $10,000 over at 30% invests $7,000. Roth and IRA money doesn't move.
 
 **Strategies and Roth conversions**
 
@@ -59,7 +63,7 @@ v0.12.0 compares any two recorded years and records what each closed year looked
 
 - **After a switch in "Changes by year", each job counts only its part of each year.** A job that started or ended later counted whole years, so plans could look too good.
 - **In the year you retire, shared limits hold each person's part.** Two spouses on a family HSA could read $4,250 where their parts, $6,000, fit the limit.
-- **A contribution into a closed account counts as $0 from today.** It still counted. Money a current job already paid in this year no longer counts toward that limit. A job that ended earlier still counts. Contributions and Paycheck name each one.
+- **From today, a contribution into a closed account counts as $0.** It still counted. What a current job already paid into it this year no longer counts toward the limit. What a job that ended earlier paid in still counts. Contributions and Paycheck name each closed account.
 - **In a two-person household, each person's money stays in their own brokerage.** Reinvested RMD money and spare Social Security go there, and a conversion's tax is paid from there. The tax can differ with each account's cost basis.
 - **Tools → Relocation follows your planned move year.** It described a different move. With a $300,000 house dated 2029 and a 2028 move, it showed no cost for the house. It now counts the $60,000 down payment.
 - **Relocation's "Retire" years now come from your plan's projection.** A simple estimate could mark 2047, when the plan held $1,437,632 against a $2,173,623 target.
@@ -80,16 +84,27 @@ v0.12.0 compares any two recorded years and records what each closed year looked
 
 **Savings, spending and funds**
 
-- **A goal reads "On track" only if it reaches its target by its date.** Otherwise it reads how much it is short, or "Date past view". The Dashboard's Savings Goals card now uses the same rule.
+- **A goal reads "On track" only if it reaches its target by its date.** Otherwise it reads how much it is short, "Not funded" or "Date past view". The Dashboard's Savings Goals card now uses the same rule.
 - **Expenses counts more spending as more.** $200 against $150 read "$50.00 less", and now reads $50 more. A refund larger than the spending reads below zero.
 - **A fund made of other funds now shows their mix.** One target-date fund was 45% known, and reads 99.96% known.
+- **"Cheaper fund" now needs 90% of the whole fund known to be in one class.** A fund 7% known, all of that cash, read as a cash fund. The "Fund costs" milestone also reads the whole fund.
 
 ### Added
 
-- **Compare Years, on Historical.** It puts two years' Net Worth side by side, prints, and marks a year with no record.
-- **Closing a year now keeps a record** of the active profiles, the plan's verdict, the target mix, the match and expected take-home. No page compares it yet.
+- **Compare Years, on Historical.** It puts two years side by side, one card for each subject, and prints as you see it. The year in progress reads "so far", and a year with nothing recorded reads "(no record)".
+  - **Net Worth:** what moved it in each year, with the mortgage balance and scheduled interest.
+  - **Investments:** each account's year, from start to end, with its return.
+  - **Taxes:** gross income, AGI, taxes paid, the effective rate and balances by tax type.
+  - **Savings Rate:** what went into investment accounts, divided by gross pay.
+  - **Spending and Budget,** from YNAB or Actual Budget: the biggest movers, categories, months and merchants, and budgeted beside spent.
+  - **Pay:** salary, bonus and estimated take-home. A closed year shows the take-home saved when you closed it, so years closed before v0.12.0 show none.
+  - **Contributions:** what you and employers added, and each person's IRS limit and room left for a past year. HSA limits aren't shown.
+  - **Retirement Outlook:** each year's FI target and progress, the milestones reached and the plan's verdict saved at each close.
+  - **Looking Ahead to January 1:** this calendar year's IRS limits against next year's. It stays the same when you pick other years. Once you close this year, it adds the starting balances.
+- **Closing a year now keeps that day's plan and pay:** the active profiles, the plan's verdict, the target mix, the match and expected take-home. Compare Years shows the verdict and take-home. No page shows the rest yet.
+- **The close-year window says when the Simulation hasn't run on the balances and settings you are closing,** with a link to run it. It never blocks the close.
 - **The chat answers plan what-ifs,** such as retiring two years sooner or spending $1,000 more a month. It sets your saved plan beside the what-if, at fixed returns.
-- **The chat reads more of Ledgr.** That includes the strategy comparison, Projection Health and Tax Buckets at retirement. It also reads peak balance, account balances, spending, Performance and two-year comparisons.
+- **The chat reads more of Ledgr.** That includes the strategy comparison, Projection Health and Tax Buckets at retirement. It also reads peak balance, account balances, spending, Performance and two-year comparisons, including spending by category.
 - **The strategy comparison shows each strategy's after-tax value.**
 - **Portfolio explains seven terms with a "?" tip,** such as vs. Peak and Volatility.
 - **Methodology says which market-history figures sit outside the published range.**
@@ -107,6 +122,9 @@ v0.12.0 compares any two recorded years and records what each closed year looked
 - **Delete and remove questions now name their action,** and open in Ledgr's own window.
 - **Help, tips and notes now say what Ledgr does today,** across Budget, Retirement, Profiles, Relocation and Settings.
 - **Summary figures on Expenses, Performance, Portfolio and Retirement show whole dollars.**
+- **Make active now asks before a profile switch that changes or drops an account's contribution.** A value the new profile doesn't set reads "not set".
+- **An account's gain note on Performance now gives both figures:** "Gain entered as $A. Balances and money in and out give $B." In the year in progress, a later snapshot can explain the gap. Then one line under the year says when the gains and balances are from.
+- **A push to your budget app now stops when Ledgr can't tell which budget account gets an account's money.** It says how to link it again.
 
 ### Improved
 
@@ -114,6 +132,7 @@ v0.12.0 compares any two recorded years and records what each closed year looked
 - **Touch:** larger tap areas, and a "?" tip opens with one tap.
 - **Dark mode and readability:** stronger contrast, one chart style and a clearer Net Worth heading.
 - **A consistent look** for buttons, tabs, notes and panels. Tabs and side menus work with the arrow keys.
+- **The Basis buttons on Performance** look like the By Account and Rollup choices.
 
 ### Removed
 
@@ -133,6 +152,13 @@ v0.12.0 compares any two recorded years and records what each closed year looked
 - **Two paycheck deductions with the same name show as two lines on Budget.**
 - **On Performance and Paycheck's Bonus section, accounts that differ only by label keep their labels.** The retirement projection's tables don't show them yet.
 - **Settings → Integrations shows a renamed, linked account's current name,** and doesn't offer it again. A link saved by name alone is still offered.
+- **A push sends each budget account only the parts linked to it.** A $50,000 shared IRA linked as two parts sent $50,000 to each, and now sends $30,000 and $20,000.
+- **Privacy mode hides dollar amounts written inside sentences,** such as over-limit messages and the profile-switch question.
+- **Saving budget amounts says how many weren't saved, and why.**
+- **When a what-if's amount isn't saved, Make real says so.** It keeps the draft, with "Save amount" to try again.
+- **The Stochastic Inflation tip no longer tells readers without Scenario access that they set the spread.**
+- **Performance → Retirement no longer leaves out a year whose accounts add up to its rows together.** The note gives the true reason for any year still left out.
+- **A New Snapshot with a past date starts from the last snapshot on or before that date.** An open account that snapshot lacks starts blank, and isn't saved until you fill it.
 
 ### If you run your own scripts
 
@@ -148,6 +174,7 @@ This is only for scripts that call `/api/trpc`. `docs/API_ROUTERS.md` lists toda
 - `contribution.computeSummary` no longer returns `groupRates` or `groupRatesExMatch`.
 - The annual increase is saved by `brokerage.setContributionIncrease`. The general settings write now refuses it.
 - The active column is saved by `budget.setActiveColumn`. The general settings write now refuses it too.
+- `version.setSchedule` now refuses a schedule line it can't read.
 
 ---
 
