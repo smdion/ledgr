@@ -28,25 +28,53 @@ const CARD = {
   card: ledgr(SHOWN_ON.card),
 };
 
+/** The holdings' amounts, in today's dollars. */
 const today = { today: true } as const;
+const PERIOD = "at the latest prices";
 const SPECS = {
   glidePath: { meaning: M.glidePath, basis: "setting" },
   glidePathUsable: { meaning: M.glidePathUsable, basis: "setting" },
-  total: { meaning: M.total, basis: "recorded", dollars: today },
-  known: { meaning: M.known, basis: "recorded", dollars: today },
-  unknown: { meaning: M.unknown, basis: "recorded", dollars: today },
+  total: {
+    meaning: M.total,
+    basis: "recorded",
+    dollars: today,
+    period: PERIOD,
+  },
+  known: {
+    meaning: M.known,
+    basis: "recorded",
+    dollars: today,
+    period: PERIOD,
+  },
+  unknown: {
+    meaning: M.unknown,
+    basis: "recorded",
+    dollars: today,
+    period: PERIOD,
+  },
   knownShare: { meaning: M.knownShare, basis: "recorded" },
   inNoAssetClass: {
     meaning: M.inNoAssetClass,
     basis: "recorded",
     dollars: today,
+    period: PERIOD,
   },
-  moveTotal: { meaning: M.moveTotal, basis: "recorded", dollars: today },
+  moveTotal: {
+    meaning: M.moveTotal,
+    basis: "recorded",
+    dollars: today,
+    period: PERIOD,
+  },
   unvalued: { meaning: M.unvalued, basis: "recorded" },
   valuedFrom: { meaning: M.valuedFrom, basis: "recorded" },
   valuedTo: { meaning: M.valuedTo, basis: "recorded" },
   row: { meaning: M.row, basis: "recorded" },
-  rowValue: { meaning: M.rowValue, basis: "recorded", dollars: today },
+  rowValue: {
+    meaning: M.rowValue,
+    basis: "recorded",
+    dollars: today,
+    period: PERIOD,
+  },
   rowShare: { meaning: M.rowShare, basis: "recorded" },
   rowTarget: { meaning: M.rowTarget, basis: "setting" },
   rowDrift: { meaning: M.rowDrift, basis: "recorded" },

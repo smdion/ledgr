@@ -94,7 +94,15 @@ function yearAnswers(r: MerchantSpendingReading, f: F): Answer[] {
       leads: i === 0,
       figures: [
         year,
-        f.moneyIn("spent", y.spent, y.year),
+        // A year the search stopped part way through is still running.
+        f.moneyIn(
+          "spent",
+          y.spent,
+          y.year,
+          r.through?.startsWith(String(y.year)) && !r.through.endsWith("-12-31")
+            ? `in ${y.year} so far`
+            : `in ${y.year}`,
+        ),
         f.count("count", y.count),
       ],
     };

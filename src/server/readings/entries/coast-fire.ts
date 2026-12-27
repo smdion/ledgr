@@ -34,25 +34,38 @@ const SHOWN_ON = { page: "Retirement", card: "Coast FIRE" };
 const today = { today: true } as const;
 const spec =
   (basis: Basis) =>
-  (meaning: Meaning, dollars: Dollars = null): FigureSpec => ({
+  (meaning: Meaning, dollars: Dollars = null, period?: string): FigureSpec => ({
     meaning,
     basis,
     dollars,
+    period,
   });
 const [fixed, simulation] = [spec("fixedReturns"), spec("simulation")];
 const SPECS = {
   fixedStopYear: fixed(C.stopYear),
   fixedToday: fixed(C.todayYear),
-  sustainableWithdrawal: fixed(C.sustainableWithdrawal, today),
-  spendingAtRetirement: fixed(C.spending, today),
-  retirementBalanceAtEnd: fixed(C.balanceAtEnd, today),
+  sustainableWithdrawal: fixed(
+    C.sustainableWithdrawal,
+    today,
+    "in the first retirement year",
+  ),
+  spendingAtRetirement: fixed(
+    C.spending,
+    today,
+    "in the first retirement year",
+  ),
+  retirementBalanceAtEnd: fixed(C.balanceAtEnd, today, "at the plan's end"),
   simulatedStopYear: simulation(C.stopYear),
   simulatedToday: simulation(C.todayYear),
   successRate: simulation(C.successRate),
   stopNowSuccessRate: simulation(C.stopNowSuccessRate),
   bar: simulation(S.bar),
   stopTodayShortRate: simulation(C.stopTodayShortRate),
-  stopTodayShortfall: simulation(C.stopTodayShortfall, today),
+  stopTodayShortfall: simulation(
+    C.stopTodayShortfall,
+    today,
+    "in total before age 59½",
+  ),
 };
 
 type F = FigureBuilder<keyof typeof SPECS>;

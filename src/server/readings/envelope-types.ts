@@ -31,6 +31,8 @@ export type Figure = {
   means: LedgrText;
   basis: Basis;
   dollars: Dollars;
+  /** When an amount is for ("a month"); without it, `dollars` says the day recorded. */
+  period?: LedgrText;
   /** What money it covers, when the reading weighs more than one scope. */
   scope?: LedgrText;
   /** Whose and which, outermost first: a person, then an account or a deduction. */

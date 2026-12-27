@@ -25,6 +25,7 @@ const SPECS = {
     meaning: meaning("Balance"),
     basis: "fixedReturns",
     dollars: { today: true },
+    period: "at retirement",
   },
 } as const;
 const people = [

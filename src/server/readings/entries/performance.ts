@@ -96,17 +96,21 @@ function lifetimeAnswer(r: Reading, f: F): Answer[] {
           ? f.money("portfolioValue", t.endingBalance, {
               dollars: { recordedOn: r.lastSnapshotDate },
             })
-          : f.money("portfolioValueFromRecords", t.endingBalance),
+          : f.money("portfolioValueFromRecords", t.endingBalance, {
+              period: "at the last Performance update",
+            }),
         ...(mismatch
-          ? [
+          ? f.during("on the day of the latest snapshot", () => [
               f.money("mismatchPerformanceTotal", mismatch.perfTotal),
               f.money("mismatchSnapshotTotal", mismatch.snapTotal),
-            ]
+            ])
           : []),
-        f.money("lifetimeGains", t.gains),
-        f.money("lifetimeContributions", t.contributions),
-        f.money("lifetimeMatch", t.match),
-        f.money("lifetimeFees", t.fees),
+        ...f.during("over all recorded years", () => [
+          f.money("lifetimeGains", t.gains),
+          f.money("lifetimeContributions", t.contributions),
+          f.money("lifetimeMatch", t.match),
+          f.money("lifetimeFees", t.fees),
+        ]),
       ],
     },
   ];
@@ -128,8 +132,12 @@ function yearSays(y: Year): LedgrText | undefined {
 function yearAnswers(r: Reading, f: F): Answer[] {
   return r.years.map((y, i) => {
     const own = { row: ledgr(String(y.year)), dollars: { yearOf: y.year } };
-    const money = (name: keyof typeof SPECS, value: number) =>
-      f.money(name, value, own);
+    const flow = y.isFinalized ? `in ${y.year}` : `in ${y.year} so far`;
+    const money = (
+      name: keyof typeof SPECS,
+      value: number,
+      period: string = flow,
+    ) => f.money(name, value, { ...own, period });
     const verdict = yearSays(y);
     return {
       basis: "recorded",
@@ -137,14 +145,24 @@ function yearAnswers(r: Reading, f: F): Answer[] {
       ...(verdict && { verdict }),
       figures: [
         f.text("year", ledgr(String(y.year)), { row: own.row }),
-        money("beginningBalance", y.beginningBalance),
+        money(
+          "beginningBalance",
+          y.beginningBalance,
+          `at the start of ${y.year}`,
+        ),
         money("totalContributions", y.totalContributions),
         money("employerContributions", y.employerContributions),
         money("distributions", y.distributions),
         money("rollovers", y.rollovers),
         money("fees", y.fees),
         money("yearlyGainLoss", y.yearlyGainLoss),
-        money("endingBalance", y.endingBalance),
+        money(
+          "endingBalance",
+          y.endingBalance,
+          y.isFinalized
+            ? `at the end of ${y.year}`
+            : `at the last update in ${y.year}`,
+        ),
         ...(y.annualReturnPct === null
           ? []
           : [f.rateTenths("annualReturnPct", y.annualReturnPct, own)]),

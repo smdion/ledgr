@@ -17,6 +17,7 @@ const SPECS = {
     meaning: meaning("Balance"),
     basis: "fixedReturns",
     dollars: { today: true },
+    period: "at retirement",
   },
 } as const;
 const people = [
@@ -109,6 +110,19 @@ describe("envelopeOf", () => {
         };
       }),
     ).toThrow(/cites/);
+  });
+
+  it("refuses an amount that says neither its period nor its recorded day", () => {
+    const bare = {
+      balance: { meaning: meaning("Balance"), basis: "recorded" },
+    } as const;
+    const amount = (dollars?: { recordedOn: string }) =>
+      envelopeOf("bare", bare, { shownOn: where }, (f) => {
+        f.money("balance", 1, { dollars });
+        return { asOf: null, answers: [] };
+      });
+    expect(() => amount()).toThrow(/no period/);
+    expect(() => amount({ recordedOn: "2025-01-15" })).not.toThrow();
   });
 });
 

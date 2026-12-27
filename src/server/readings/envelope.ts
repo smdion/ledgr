@@ -60,6 +60,8 @@ export type FigureSpec = {
   meaning: Meaning;
   basis: Basis;
   dollars?: Dollars;
+  /** An amount's period, when it is the same for every call. */
+  period?: string;
   scope?: string;
   /** Its page and card, when not the reading's. */
   shownOn?: ShownOn;
@@ -71,6 +73,7 @@ type FigureExtra = {
   ages?: PersonAge[];
   row?: Figure["row"];
   dollars?: Dollars;
+  period?: string;
 };
 
 /** A plan year a reading sent: every person's age, and its first figure's basis and card. */
@@ -144,7 +147,8 @@ function lastRunFigure(
   };
 }
 
-/** The plan's own year, then each person's age in every plan year sent. */
+/** The plan's own year, which it adds to `planYears`, then each person's age in every plan
+ *  year sent. */
 function planYearFiguresOf(
   topic: string,
   asOf: PlanYear | null,
@@ -210,11 +214,15 @@ function figureBuilder<Name extends string>(
   const remember = (year: number, sent: PlanYearSent) =>
     rememberYear(planYears, year, sent);
   let of: Of[] = [];
+  let period: string | undefined;
   const add =
     <V extends Figure["value"]>(kind: Kind, display: (value: V) => string) =>
     (name: Name, value: V, extra: FigureExtra = {}): FigureId => {
       const { meaning, basis, scope, shownOn: own } = specs[name];
       const { ages, row, dollars = specs[name].dollars ?? null } = extra;
+      const when = extra.period ?? specs[name].period ?? period;
+      if (kind === "money" && !when && !(dollars && "recordedOn" in dollars))
+        throw new Error(`amount ${topic}.${name} has no period`);
       return push({
         key: `${topic}.${name}`,
         label: ledgr(meaning.label),
@@ -224,6 +232,7 @@ function figureBuilder<Name extends string>(
         means: ledgr(meaning.means),
         basis,
         dollars,
+        ...(kind === "money" && when && { period: ledgr(when) }),
         ...(scope !== undefined && { scope: ledgr(scope) }),
         ...(of.length > 0 && { of }),
         ...(ages && { ages }),
@@ -257,10 +266,20 @@ function figureBuilder<Name extends string>(
         of = outer;
       }
     },
+    /** The amounts `build` adds are for `when`, unless one declares its own. */
+    during<T>(when: string, build: () => T): T {
+      const outer = period;
+      period = when;
+      try {
+        return build();
+      } finally {
+        period = outer;
+      }
+    },
     money,
     /** Money in `inYear`'s dollars, where the spec can't name the year. */
-    moneyIn: (name: Name, value: number, inYear: number) =>
-      money(name, value, { dollars: { yearOf: inYear } }),
+    moneyIn: (name: Name, value: number, inYear: number, when?: string) =>
+      money(name, value, { period: when, dollars: { yearOf: inYear } }),
     /** Months of spending, one decimal as the Savings page writes them. */
     months: add<number>("count", (v) => formatNumber(v, 1)),
     /** A success rate, rounded down as every page writes it. */

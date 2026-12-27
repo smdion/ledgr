@@ -30,6 +30,7 @@ const setting = (meaning: Meaning, money = false): FigureSpec => ({
 });
 const side = (s: (typeof SAVINGS_RATE_SIDES)["withMatch"], key: string) => ({
   [`${key}Rate`]: setting(s.rate),
+  // The builder's `during` gives the tax year.
   [`${key}Saved`]: setting(s.saved, true),
   [`${key}RetirementShare`]: setting(s.retirementShare),
   [`${key}PortfolioShare`]: setting(s.portfolioShare),
@@ -40,7 +41,7 @@ const SPECS = {
   pay: setting(M.pay, true),
   matchCounted: setting(M.matchLeads),
   portfolioCounted: setting(M.portfolio),
-  highIncomeLine: setting(M.highIncomeLine, true),
+  highIncomeLine: { ...setting(M.highIncomeLine, true), period: "a year" },
   payAtOrAboveLine: setting(M.atOrAboveLine),
   checkupLight: setting(M.checkupLight),
   greenBar: setting(M.greenBar),
@@ -103,9 +104,10 @@ function savingsRateParts(r: Reading, f: F): EnvelopeParts {
       notes,
     };
   const { switches, verdict } = r;
+  const forYear = `for ${r.year}`;
   const shared = [
     f.year("taxYear", planYear(r.year, [])),
-    f.money("pay", r.withMatch.counted.compensation),
+    f.money("pay", r.withMatch.counted.compensation, { period: forYear }),
     f.yesNo("matchCounted", !switches.excludeMatch),
     f.yesNo("portfolioCounted", switches.includePortfolio),
     f.money("highIncomeLine", switches.highIncomeLine),
@@ -117,7 +119,10 @@ function savingsRateParts(r: Reading, f: F): EnvelopeParts {
   const answerOf = (key: Side): Answer => ({
     basis: "setting",
     leads: r.leads === key,
-    figures: [...sideFigures(f, key, r[key]), ...shared],
+    figures: [
+      ...f.during(forYear, () => sideFigures(f, key, r[key])),
+      ...shared,
+    ],
   });
   const answers = [answerOf("withMatch"), answerOf("withoutMatch")];
   answers.sort((a, b) => Number(b.leads) - Number(a.leads));

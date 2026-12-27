@@ -23,19 +23,27 @@ const SHOWN_ON = { page: "Budget", card: "Budget" };
 const SCOPE = "The active Budget profile's spending";
 const spec = (
   meaning: Meaning,
+  period: string = "a month",
   dollars: FigureSpec["dollars"] = { today: true },
-) => ({ meaning, basis: "budget", dollars, scope: SCOPE }) satisfies FigureSpec;
+) =>
+  ({
+    meaning,
+    basis: "budget",
+    dollars,
+    period,
+    scope: SCOPE,
+  }) satisfies FigureSpec;
 const SPECS = {
   activeMonthlyTotal: spec(M.activeMonthlyTotal),
   otherMonthlyTotal: spec(M.otherMonthlyTotal),
-  columnMonths: spec(M.columnMonths, null),
+  columnMonths: spec(M.columnMonths, "a year", null),
   essentialTotal: spec(M.essentialTotal),
   discretionaryTotal: spec(M.discretionaryTotal),
   categoryTotal: spec(M.categoryTotal),
   itemAmount: spec(M.itemAmount),
   essentialItemAmount: spec(M.essentialItemAmount),
-  annualTotal: spec(M.annualTotal),
-  annualTotalByMonths: spec(M.annualTotalByMonths),
+  annualTotal: spec(M.annualTotal, "a year"),
+  annualTotalByMonths: spec(M.annualTotalByMonths, "a year"),
   netMonthlyIncome: {
     ...spec(M.netMonthlyIncome),
     scope: "The household's take-home pay from regular checks, a month",

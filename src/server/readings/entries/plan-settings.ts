@@ -72,8 +72,11 @@ const SPECS = {
   accountEmptied: fixed(M.accountEmptied),
   budgetYearOne: fixed(M.retirementBudgetYear1, {
     dollars: { today: true },
+    period: "a year at the start of retirement",
   }),
-  budgetYearOneNominal: fixed(M.retirementBudgetYear1Nominal),
+  budgetYearOneNominal: fixed(M.retirementBudgetYear1Nominal, {
+    period: "a year at the start of retirement",
+  }),
   glidePath: simulated(M.glidePath),
   simulationCentre: simulated(M.simulationCentre),
   mixWeight: simulated(M.mixWeight),

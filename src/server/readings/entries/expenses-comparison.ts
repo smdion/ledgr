@@ -51,14 +51,29 @@ function missingOf(r: ExpensesComparisonReading): Missing<LedgrText>[] {
   ];
 }
 
+/** The time each of the reading's amounts is for: this period, the same one a year before,
+ *  and the difference between them. */
+function periodsOf({ periods: p }: ExpensesComparisonReading) {
+  const now =
+    p.period === "ytd"
+      ? `in ${p.year} to date`
+      : `in ${comparisonPeriodLabel(p)} so far`;
+  const before =
+    p.period === "ytd"
+      ? `in the same months of ${p.priorYear}`
+      : `in ${comparisonPeriodLabel({ ...p, year: p.priorYear })}`;
+  return { now, before, against: `${now}, against a year before` };
+}
+
 /** Each category's figures, its row the category's name as the app has it. */
 function categoryFigures(r: ExpensesComparisonReading, f: F): FigureId[] {
+  const when = periodsOf(r);
   return r.categories.flatMap((c) => {
     const row = untrusted(c.name, LABEL_LIMIT);
     return [
-      f.money("spent", c.spent, { row }),
-      f.money("spentBefore", c.spentBefore, { row }),
-      f.money("spentMore", c.spentMore, { row }),
+      f.money("spent", c.spent, { row, period: when.now }),
+      f.money("spentBefore", c.spentBefore, { row, period: when.before }),
+      f.money("spentMore", c.spentMore, { row, period: when.against }),
       ...(c.spentMorePercent === null
         ? []
         : [f.change("spentMorePercent", c.spentMorePercent / 100, { row })]),
@@ -73,8 +88,10 @@ function expensesComparisonParts(
   const figures = r.total
     ? [
         ...categoryFigures(r, f),
-        f.money("totalSpent", r.total.spent),
-        f.money("totalSpentBefore", r.total.spentBefore),
+        f.money("totalSpent", r.total.spent, { period: periodsOf(r).now }),
+        f.money("totalSpentBefore", r.total.spentBefore, {
+          period: periodsOf(r).before,
+        }),
       ]
     : [];
   return {
