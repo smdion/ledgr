@@ -29,6 +29,8 @@ type Row = {
   /** Its job's place in the list, or the person whose own row it is. */
   paidBy: number | Person;
   isActive?: boolean;
+  /** A flat employer amount a year. */
+  employer?: string;
 } & ({ percent: string } | { monthly: string } | { perCheck: string });
 type Known = {
   updated?: string;
@@ -122,7 +124,7 @@ async function household(
       .run();
   }
   const amounts: Record<string, Record<string, string>> = {};
-  for (const { account, paidBy, isActive, ...amount } of rows) {
+  for (const { account, paidBy, isActive, employer, ...amount } of rows) {
     const jobId = typeof paidBy === "number" ? jobIds[paidBy]! : null;
     const who = typeof paidBy === "number" ? jobs[paidBy]!.who : paidBy;
     const { id } = db
@@ -133,7 +135,8 @@ async function household(
         accountType: "brokerage",
         parentCategory: "Retirement",
         taxTreatment: "after_tax",
-        employerMatchType: "none",
+        employerMatchType: employer ? "fixed_annual" : "none",
+        employerMatchValue: employer ?? null,
         performanceAccountId: accounts.get(account)!,
         isActive: isActive ?? true,
       })
@@ -247,6 +250,29 @@ describe("the estimate for an account with nothing recorded", () => {
     });
     expect(accounts[0]!.suggested.employeeContrib).toBe(9_000);
   });
+
+  it.each([
+    // $6,000 a year × the 184 days from Jun 30 to Dec 31 ÷ 365.
+    { end: "2027-01-10", fill: 6_024.66 },
+    { end: "2026-11-30", fill: 3_000 },
+  ])(
+    "fills last year with the monthly amount of a job held to its end (ended $end)",
+    async ({ end, fill }) => {
+      const caller = await household(
+        new Date(2027, 0, 20, 12),
+        [{ who: "Ben", startDate: "2020-01-01", endDate: end }],
+        [{ account: "Plan", paidBy: 0, monthly: "500" }],
+        { Plan: "3000" },
+        2026,
+        [],
+        { updated: "2026-06-30T12:00:00Z" },
+      );
+      const { accounts } = await caller.investments.listPerformanceSuggestions({
+        year: 2026,
+      });
+      expect(accounts[0]!.suggested.employeeContrib).toBeCloseTo(fill, 2);
+    },
+  );
 
   it("counts each person's part of one account from their own job's first day", async () => {
     const r = await savedSoFar(
@@ -470,6 +496,30 @@ describe("the plan since an account's money was last known", () => {
         { updated },
       );
       expect(p.unposted).toBeCloseTo(unposted, 1);
+      // Nothing more is planned: the year ends with what went in.
+      expect(p.yearEnd).toBeCloseTo(1_000 + unposted, 1);
+      expect(p.planYear).toBe(0);
+    },
+  );
+
+  it.each([
+    { name: "a monthly amount", row: { monthly: "500" } },
+    {
+      name: "a flat employer amount",
+      row: { percent: "10", employer: "1200" },
+    },
+  ])(
+    "plans nothing more once the job has ended, with no feed: $name",
+    async ({ row }) => {
+      const p = await plan(
+        DEC_4,
+        { ...ana, endDate: "2026-06-30" },
+        { account: "Plan", paidBy: 0, ...row },
+        "3000",
+        { updated: "2026-06-30T12:00:00Z" },
+        true,
+      );
+      expect(p).toMatchObject({ saved: 3_000, yearEnd: 3_000, planYear: 0 });
     },
   );
 
