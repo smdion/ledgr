@@ -1,6 +1,6 @@
 {
   "v0.8.15": {
-    "paycheck.computeSummary": "71206349bd2466e5",
+    "paycheck.computeSummary": "0e9a59294b037e03",
     "contribution.computeSummary": "a0a7326f21747976",
     "budget.computeActiveSummary": "fac3f1d46173ed3d",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -10,7 +10,7 @@
     "projection.computeProjection": "052d45a294ec0eb4"
   },
   "v0.9.0": {
-    "paycheck.computeSummary": "71206349bd2466e5",
+    "paycheck.computeSummary": "0e9a59294b037e03",
     "contribution.computeSummary": "a0a7326f21747976",
     "budget.computeActiveSummary": "fac3f1d46173ed3d",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -20,7 +20,7 @@
     "projection.computeProjection": "052d45a294ec0eb4"
   },
   "v0.9.1": {
-    "paycheck.computeSummary": "71206349bd2466e5",
+    "paycheck.computeSummary": "0e9a59294b037e03",
     "contribution.computeSummary": "a0a7326f21747976",
     "budget.computeActiveSummary": "fac3f1d46173ed3d",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -30,7 +30,7 @@
     "projection.computeProjection": "052d45a294ec0eb4"
   },
   "v0.9.2": {
-    "paycheck.computeSummary": "71206349bd2466e5",
+    "paycheck.computeSummary": "0e9a59294b037e03",
     "contribution.computeSummary": "a0a7326f21747976",
     "budget.computeActiveSummary": "fac3f1d46173ed3d",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -40,7 +40,7 @@
     "projection.computeProjection": "052d45a294ec0eb4"
   },
   "v0.9.3": {
-    "paycheck.computeSummary": "71206349bd2466e5",
+    "paycheck.computeSummary": "0e9a59294b037e03",
     "contribution.computeSummary": "a0a7326f21747976",
     "budget.computeActiveSummary": "fac3f1d46173ed3d",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -50,7 +50,7 @@
     "projection.computeProjection": "052d45a294ec0eb4"
   },
   "v0.9.4": {
-    "paycheck.computeSummary": "71206349bd2466e5",
+    "paycheck.computeSummary": "0e9a59294b037e03",
     "contribution.computeSummary": "a0a7326f21747976",
     "budget.computeActiveSummary": "fac3f1d46173ed3d",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -60,7 +60,7 @@
     "projection.computeProjection": "052d45a294ec0eb4"
   },
   "v0.9.5": {
-    "paycheck.computeSummary": "71206349bd2466e5",
+    "paycheck.computeSummary": "0e9a59294b037e03",
     "contribution.computeSummary": "a0a7326f21747976",
     "budget.computeActiveSummary": "fac3f1d46173ed3d",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -70,7 +70,7 @@
     "projection.computeProjection": "052d45a294ec0eb4"
   },
   "v0.9.6": {
-    "paycheck.computeSummary": "71206349bd2466e5",
+    "paycheck.computeSummary": "0e9a59294b037e03",
     "contribution.computeSummary": "a0a7326f21747976",
     "budget.computeActiveSummary": "fac3f1d46173ed3d",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -80,7 +80,7 @@
     "projection.computeProjection": "052d45a294ec0eb4"
   },
   "v0.9.7": {
-    "paycheck.computeSummary": "71206349bd2466e5",
+    "paycheck.computeSummary": "0e9a59294b037e03",
     "contribution.computeSummary": "a0a7326f21747976",
     "budget.computeActiveSummary": "fac3f1d46173ed3d",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -90,7 +90,7 @@
     "projection.computeProjection": "052d45a294ec0eb4"
   },
   "v0.9.8": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -100,7 +100,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.9.9": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -110,7 +110,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.9.10": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -120,7 +120,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.10.0": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -130,7 +130,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.10.1": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -140,7 +140,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.10.2": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -150,7 +150,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.10.3": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -160,7 +160,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.10.4": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -170,7 +170,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.11.0": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -180,7 +180,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.11.1": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -190,7 +190,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.11.2": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -200,7 +200,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.11.3": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -210,7 +210,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.11.4": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",
@@ -220,7 +220,7 @@
     "projection.computeProjection": "c38c10f7e5086485"
   },
   "v0.12.0": {
-    "paycheck.computeSummary": "89f09d254bf4ed3b",
+    "paycheck.computeSummary": "3c37edf61f06ae5c",
     "contribution.computeSummary": "6131a3f761bf4f33",
     "budget.computeActiveSummary": "88d2e4fc9fdac1b9",
     "savings.computeSummary": "c7dad243a2ee8536",

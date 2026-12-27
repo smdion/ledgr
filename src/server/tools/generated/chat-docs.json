@@ -593,6 +593,15 @@
         "gaps": "The Paycheck page's panels leave the bonus to its own panel"
       },
       {
+        "id": "PAY-34",
+        "section": "Paycheck",
+        "computes": "Taxes' note when the year's withholding falls at least $1,000 short of the income tax owed",
+        "authority": "IRC § 6654(e)(1) (the $1,000); Form W-4 (2026) Steps 2 and 4(c); Arithmetic on PAY-19, PAY-24 and TAX-01",
+        "status": "Verified",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "It counts today's pay and W-4 settings on every check since January. So a W-4 changed during the year reads as if it held all year. Tax credits aren't counted, nor W-4 Steps 3, 4(a) and 4(b) (PAY-06). The note says \"before any tax credits\". Income other than pay isn't counted. The law's other tests for a penalty (90% of this year's tax, or last year's tax) aren't worked out: the note says what is short, not whether a penalty is due. Additional Medicare has its own note (TAX-10). Nothing is said when someone with pay isn't on the return, or when another tax year is picked"
+      },
+      {
         "id": "LIM-01",
         "section": "Limits",
         "computes": "Base IRS limit for an account type and year; for the caps, 415(c), the payroll FICA cap and prior-year room, a limit row the year lacks (the base or the age's catch-up) leaves the limit absent, never $0",
@@ -3490,13 +3499,13 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 311 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 312 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
       "heading": "Tested against outside sources",
       "text": [
-        "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
+        "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
         "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 672 pass and 7 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
