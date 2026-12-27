@@ -11,6 +11,7 @@ import {
 
 const h = (over: Partial<NportHolding>): NportHolding => ({
   name: "Example Corp",
+  title: null,
   lei: null,
   pctVal: 10,
   assetCat: "EC",

@@ -56,6 +56,7 @@ export const portfolioAccounts = active.portfolioAccounts;
 export const annualPerformance = active.annualPerformance;
 export const accountPerformance = active.accountPerformance;
 export const netWorthAnnual = active.netWorthAnnual;
+export const yearCloseRecords = active.yearCloseRecords;
 export const homeImprovementItems = active.homeImprovementItems;
 export const historicalSalaries = active.historicalSalaries;
 export const otherAssetItems = active.otherAssetItems;

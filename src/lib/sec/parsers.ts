@@ -14,18 +14,24 @@ const local = (name: string) => name.slice(name.indexOf(":") + 1);
 
 type NportFiling = {
   seriesLei: string | null;
+  registrantLei: string | null;
   /** Date the holdings are as of (repPdDate). */
   periodDate: string | null;
   holdings: Partial<NportHolding>[];
 };
 
-export function createNportParser(): Chunked<NportFiling> {
+/** `header`: what is read so far, once the filing's general section has ended. */
+export function createNportParser(): Chunked<NportFiling> & {
+  header(): NportFiling | null;
+} {
   const p = new SaxesParser();
   const result: NportFiling = {
     seriesLei: null,
+    registrantLei: null,
     periodDate: null,
     holdings: [],
   };
+  let headerRead = false;
   const path: string[] = [];
   let text = "";
   let current: Partial<NportHolding> | null = null;
@@ -35,6 +41,7 @@ export function createNportParser(): Chunked<NportFiling> {
     text = "";
     if (name === "invstOrSec") {
       current = {
+        title: null,
         lei: null,
         assetCat: null,
         invCountry: null,
@@ -62,6 +69,7 @@ export function createNportParser(): Chunked<NportFiling> {
         current = null;
       } else if (parent === "invstOrSec") {
         if (name === "name") current.name = value;
+        else if (name === "title") current.title = value || null;
         else if (name === "lei")
           current.lei = value && value !== "N/A" ? value : null;
         else if (name === "pctVal")
@@ -73,11 +81,14 @@ export function createNportParser(): Chunked<NportFiling> {
         else if (name === "issuerCat") current.issuerCat = value || null;
       }
     } else if (name === "seriesLei") result.seriesLei = value || null;
+    else if (name === "regLei") result.registrantLei = value || null;
     else if (name === "repPdDate") result.periodDate = value || null;
+    else if (name === "genInfo") headerRead = true;
     path.pop();
     text = "";
   });
   return {
+    header: () => (headerRead ? result : null),
     write: (chunk) => void p.write(chunk),
     close: () => {
       p.close();

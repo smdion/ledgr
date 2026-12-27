@@ -18,6 +18,7 @@ export async function taxBucketsAtRetirementReading(
   return taxBucketsAtRetirementReadingOf({
     ...atRetirementView(now, run),
     notConfigured: ("notConfigured" in run && run.notConfigured) || null,
+    hasSnapshot: now.hasSnapshot,
     people: now.people,
     notes: [...now.unknownTypeNotes, ...now.ownerNotes, ...now.basisNotes],
   });

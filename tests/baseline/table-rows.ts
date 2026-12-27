@@ -19,8 +19,10 @@ export type Rows = Map<string, string[]>;
 export const NOT_PINNED = /At$|^config$/;
 /** Not a write under test: the change log's audit row for the call itself
  *  (logMutation, trpc.ts), which reaches the test db since setup-mocks
- *  forwards the top-level db to it. Pinned before that, so left out. */
-const NOT_PINNED_TABLES = new Set(["change_log"]);
+ *  forwards the top-level db to it. Pinned before that, so left out. Nor the
+ *  engine's result cache: closing a year reads the plan's verdict, which fills
+ *  it under a key that names the code's own hash. */
+const NOT_PINNED_TABLES = new Set(["change_log", "projection_cache"]);
 
 /** A table's rows as sorted JSON strings, without the unpinned columns. */
 function pinnedRows(rows: Record<string, unknown>[]): string[] {

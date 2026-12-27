@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import {
   buildRegistryIndex,
+  nearestSeries,
   suggestStandIn,
   type RegistryRow,
 } from "@/lib/pure/investments/sec-identity";
@@ -55,5 +56,32 @@ describe("suggestStandIn", () => {
   });
   it("needs real overlap", () => {
     expect(suggestStandIn("Something Else Entirely", index)).toBeNull();
+  });
+});
+
+describe("nearestSeries", () => {
+  it("lists every series near a changed name, the closest first", () => {
+    const near = buildRegistryIndex(
+      [
+        row({ seriesId: "S6", seriesName: "Acme World Stock Index Fund" }),
+        row({ seriesId: "S7", seriesName: "Acme Total Stock Index Fund" }),
+      ],
+      new Map(),
+    );
+    // Of 5 words, S7 shares 4 (acme, total, stock, index) and S6 shares 3.
+    expect(
+      nearestSeries("Acme Beacon Total Stock Index Fund", near).map((s) => [
+        s.seriesId,
+        s.score,
+      ]),
+    ).toEqual([
+      ["S7", 0.8],
+      ["S6", 0.6],
+    ]);
+  });
+  it("lists series that share one name, for the caller to tell apart", () => {
+    expect(
+      nearestSeries("Duplicate Name Fund", index).map((s) => s.seriesId),
+    ).toEqual(["S4", "S5"]);
   });
 });

@@ -25,6 +25,7 @@ import { taxBuckets } from "./entries/tax-buckets";
 import { taxBucketsAtRetirement } from "./entries/tax-buckets-at-retirement";
 import { withdrawal } from "./entries/withdrawal";
 import { year } from "./entries/year";
+import { yearCompare } from "./entries/year-compare";
 
 export const READINGS: readonly ReadingEntry[] = [
   planVerdict,
@@ -37,6 +38,7 @@ export const READINGS: readonly ReadingEntry[] = [
   paycheck,
   emergencyFund,
   netWorthHistory,
+  yearCompare,
   budget,
   merchantSpending,
   expensesComparison,

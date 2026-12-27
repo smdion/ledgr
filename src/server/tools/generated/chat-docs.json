@@ -2551,8 +2551,8 @@
         "computes": "What a fund holds",
         "authority": "SEC Form N-PORT (not fetched)",
         "status": "Unverified",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "tests": "18 test cases worked out by hand pass.",
+        "gaps": "A fund that holds other funds reads their own SEC reports, four levels down, or deeper where a held fund was already read whole. When a report can't be read, a fuller mix up to six months older is kept. A held fund counts as unknown when its report is missing, over six months apart, or gives no matching identifier. Inflation-protected bonds count as bonds of their country, because the SEC report doesn't tag them. A derivative counts at its gain only, so a commodity fund can read mostly as cash."
       },
       {
         "id": "HH-52",
@@ -2787,6 +2787,15 @@
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "The starting point is left out when the profile already runs that strategy. The glide path needs today's stock share, and the contribution order needs an order"
+      },
+      {
+        "id": "HH-79",
+        "section": "Household math",
+        "computes": "What closing a year records of that day's plan and pay: the plan verdict, the target mix, the employer match terms and the year's take-home",
+        "authority": "Ledgr's own rule: each figure is its own reading's",
+        "status": "Ledgr's own rule",
+        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+        "gaps": "A year closed more than a year late gets no record. The take-home leaves out state and local income tax. In a year closed after it ended, the pay and match terms are the ones saved on the day of the close"
       }
     ],
     "notModelled": [
@@ -3391,6 +3400,7 @@
         "- A year of the plan: that year's balance, the Simulation's range and example runs, and the return, inflation and raise rates. Also the year's pay, saving, withdrawals, Social Security, required withdrawals, giving to charity and spending not covered.",
         "- Plan settings: retirement years, salary raises, inflation, the spending raise, growth rates, the withdrawal strategy, filing status, the first year's Retirement budget and the years retirement money and each account type run out. Also the Simulation's glide path, asset classes by name and share, return, spread, inflation and spending cuts, and what the budget buys in the plan's last year.",
         "- Net worth: every year's net worth, its change and taxes paid, and the day of the latest snapshot. For the year asked about: total assets and liabilities, all accounts together, cash, home, mortgage, other assets and debts, and gross income.",
+        "- Two years compared: each of the two years' net worth and the change between them. A note the page shows about a loan it leaves out can name that loan.",
         "- Pay and tax: each person's name, salary, pay schedule, next payday, job start dates and employer names. A check's pay, taxes, take-home and each deduction by name. The year's pay and bonus, and the household's filing status, wages, taxable income, taxes and tax rates.",
         "- Contributions: for each person and the joint accounts, each account's name and the money going in: through payroll, outside it, from a bonus and from the employer.",
         "- Savings rate: the household's gross pay, the amount saved and the rate, with and without the employer match, and the shares going to Retirement and Portfolio accounts. Also the savings rate settings and the Financial Checkup's light.",
@@ -3465,21 +3475,21 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 309 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 310 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
       "heading": "Tested against outside sources",
       "text": [
         "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 623 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 641 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 162 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 163 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
         "- 106 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 564 pass and 10 are known to fail today."
       ]
