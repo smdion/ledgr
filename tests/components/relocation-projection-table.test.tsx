@@ -191,16 +191,23 @@ describe("RelocationProjectionTable", () => {
     const shown = () => ({
       expenses: within(homeRow()).getAllByRole("cell")[7]!.textContent,
       cash: screen.getByTitle(/^Portfolio: /).title,
+      // Contributions on: every money column's heading names its dollars.
+      labelled: screen
+        .getAllByRole("columnheader")
+        .slice(2)
+        .map((h) => h.textContent.endsWith(" (today's $)")),
     });
     // 2029 is 3 years on: $4,000 and $60,000, each ÷ 1.03^3.
     expect(shown()).toEqual({
       expenses: "$3,660.57/mo$",
-      cash: "Portfolio: -$54,908.50",
+      cash: "Portfolio: -$54,908.50 (today's $)",
+      labelled: Array(6).fill(true),
     });
     fireEvent.click(screen.getByRole("switch", { name: "Today's $" }));
     expect(shown()).toEqual({
       expenses: "$4,000.00/mo$",
       cash: "Portfolio: -$60,000.00",
+      labelled: Array(6).fill(false),
     });
   });
 

@@ -107,7 +107,7 @@ export function RelocationProjectionTable({
   );
 }
 
-/** The table's headings: the move and dollars its columns show. */
+/** The table's headings: each money column names the move it shows and its dollars. */
 function ComparisonHead({
   isAverageAge,
   move,
@@ -123,17 +123,17 @@ function ComparisonHead({
         <th className={YEAR_COLUMN}>Year</th>
         <th className="py-1 pr-3 text-left">Age{isAverageAge && " (avg)"}</th>
         {[
-          `Contributions${dollars}`,
-          `Current Balance${dollars}`,
-          `${move} Contributions${dollars}`,
-          `${move} Balance${dollars}`,
+          "Contributions",
+          "Current Balance",
+          `${move} Contributions`,
+          `${move} Balance`,
           "Gap",
         ].map((heading) => (
           <th key={heading} className="py-1 pr-3 text-right">
-            {heading}
+            {heading + dollars}
           </th>
         ))}
-        <th className="py-1 text-right">Reloc Expenses</th>
+        <th className="py-1 text-right">{`Reloc Expenses${dollars}`}</th>
       </tr>
     </thead>
   );
@@ -288,7 +288,7 @@ function ComparisonTable({
                 {largePurchaseImpact !== 0 && (
                   <span
                     className="ml-1 text-orange-500"
-                    title={`Portfolio: ${largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(deflate(largePurchaseImpact, row.year))}`}
+                    title={`Portfolio: ${largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(deflate(largePurchaseImpact, row.year))}${dollars}`}
                   >
                     $
                   </span>
@@ -361,8 +361,8 @@ function Legend({ isBlended }: { isBlended: boolean }) {
         <span>A large purchase hits this year</span>
         <HelpTip
           lines={[
-            "The down payment (cash outlay) is subtracted from the Move Path Balance in the purchase year.",
-            "Loan payments are modeled in the Move Path Balance only through the loan term. Ongoing costs (maintenance, HOA, etc.) continue permanently from the purchase year forward via the relocation expense budget.",
+            "The down payment (cash outlay) is subtracted from the Move balance in the purchase year.",
+            "Loan payments are modeled in the Move balance only through the loan term. Ongoing costs (maintenance, HOA, etc.) continue permanently from the purchase year forward via the relocation expense budget.",
           ]}
         />
       </span>

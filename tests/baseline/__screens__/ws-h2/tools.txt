@@ -47,8 +47,8 @@ Contributions (today's $)
 Current Balance (today's $)
 Move 2026 Contributions (today's $)
 Move 2026 Balance (today's $)
-Gap
-Reloc Expenses
+Gap (today's $)
+Reloc Expenses (today's $)
 2026
 38MOVE
 $2,850.00
