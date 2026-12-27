@@ -209,16 +209,24 @@ describe("recordedMatchTerms", () => {
   });
 
   it.each([
-    ["a percent", { employerMatchValue: "-50" }],
-    ["a cap", { employerMaxMatchPct: "-0.06" }],
+    ["a percent below zero", { employerMatchValue: "-50" }],
+    ["a cap below zero", { employerMaxMatchPct: "-0.06" }],
     [
-      "a yearly amount",
+      "a yearly amount below zero",
       {
         employerMatchType: "fixed_annual" as const,
         employerMatchValue: "-300",
       },
     ],
-  ])("says %s stored below zero is unreadable, not no match", (_, stored) => {
+    [
+      "a rate but no yearly amount",
+      {
+        employerMatchType: "fixed_annual" as const,
+        employerMatchValue: null,
+        employerMatchRate: "0.5",
+      },
+    ],
+  ])("says a match with %s is unreadable, not no match", (_, stored) => {
     expect(termsOf(matchRow(stored))).toEqual([{ kind: "unreadable" }]);
   });
 

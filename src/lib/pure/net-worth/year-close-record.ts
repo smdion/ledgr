@@ -108,7 +108,8 @@ function termsOf(
     toNumber(row.employerMaxMatchPct),
     rate,
   );
-  const hasNoAmount = rate === null && row.employerMatchValue === null;
+  const hasNoAmount =
+    row.employerMatchValue === null && (rate === null || match.kind === "flat");
   if (match.kind === "none" || hasNoAmount) return { kind: "unreadable" };
   if (match.kind === "flat")
     return { kind: "flat", perYear: roundToCents(match.perYear) };
