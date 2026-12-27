@@ -170,6 +170,7 @@ const MACHINE_TRAILERS = new Set([
   "Perf-raise",
   "Known-renamed",
   "Baseline-rerecord",
+  "Rerecord-count",
   "Layers-renamed",
   "Concept",
   "Advisor",

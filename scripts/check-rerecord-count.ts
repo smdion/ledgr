@@ -9,6 +9,10 @@
  *   - a commit whose every `Baseline-rerecord:` item is `none` must move
  *     no figure.
  *
+ * A later commit in the range can state one commit's true count with
+ * `Rerecord-count: <full sha> N figure(s), <reason>`. That number is then
+ * the one checked, so a false one still fails.
+ *
  * check-commit owns the trailer's form and when a count line is required;
  * a merge is not checked (its branch's commits are).
  *
@@ -23,8 +27,19 @@ import {
   BASELINE_COUNT,
   parseMessage,
   rerecordItems,
+  trailerValues,
   type Git,
 } from "./check-commit";
+
+const CORRECTED_COUNT = /^([0-9a-f]{40}) (\d+) figure\(s\), \S/;
+
+/** The counts a message states for other commits: each full sha and its N. */
+export function correctedCounts(raw: string): { sha: string; count: number }[] {
+  return trailerValues(raw, "Rerecord-count").flatMap((value) => {
+    const [, sha, count] = CORRECTED_COUNT.exec(value) ?? [];
+    return sha ? [{ sha, count: Number(count) }] : [];
+  });
+}
 
 /** The figure counts a commit body states, in order. */
 export function statedCounts(raw: string): number[] {
@@ -32,11 +47,25 @@ export function statedCounts(raw: string): number[] {
   return [...raw.matchAll(every)].map((m) => Number(m[1]));
 }
 
-/** What is wrong with one commit's stated count, given what it moved. */
-export function countProblems(raw: string, moved: Measure): string[] {
+/**
+ * What is wrong with one commit's stated count, given what it moved.
+ * `corrected`: the counts later commits state for it, read in place of its own.
+ */
+export function countProblems(
+  raw: string,
+  moved: Measure,
+  corrected: number[] = [],
+): string[] {
   const items = rerecordItems(parseMessage(raw));
   if (items.length === 0) return [];
   const n = moved.changes.length;
+  if (corrected.length > 0)
+    return corrected
+      .filter((count) => count !== n)
+      .map(
+        (count) =>
+          `a later Rerecord-count: says ${count} figure(s), but the commit moves ${n} (${countLine(moved, "its parent")})`,
+      );
   const problems: string[] = [];
   if (items.every((id) => id === "none") && n > 0)
     problems.push(
@@ -57,8 +86,13 @@ const SELF = "scripts/check-rerecord-count.ts";
  * Every problem in the range's non-merge figure commits, by short sha.
  * Skipped: the commit that adds this file, its ancestors, and any commit
  * authored at or before it (a replay with `commit -C` keeps that date).
+ * `note` gets a line for each commit that passes on a later commit's count.
  */
-export function checkRange(git: Git, range: string): string[] {
+export function checkRange(
+  git: Git,
+  range: string,
+  note: (line: string) => void = () => {},
+): string[] {
   const head = range.split("..").pop() || "HEAD";
   const [start, startDate] = git(
     "log",
@@ -87,11 +121,23 @@ export function checkRange(git: Git, range: string): string[] {
     .map((line) => line.split(" "))
     .filter(([, date]) => !startDate || Number(date) > Number(startDate))
     .map(([sha]) => sha!);
-  return shas.flatMap((sha) => {
-    const raw = git("log", "-1", "--format=%B", sha);
+  const commits = shas.map((sha) => ({
+    sha,
+    raw: git("log", "-1", "--format=%B", sha),
+  }));
+  const corrections = commits.flatMap(({ raw }) => correctedCounts(raw));
+  return commits.flatMap(({ sha, raw }) => {
     if (rerecordItems(parseMessage(raw)).length === 0) return [];
     const moved = measure(git, `${sha}^`, sha);
-    return countProblems(raw, moved).map((p) => `${sha.slice(0, 12)}: ${p}`);
+    const corrected = corrections
+      .filter((c) => c.sha === sha)
+      .map((c) => c.count);
+    const problems = countProblems(raw, moved, corrected);
+    if (corrected.length > 0 && problems.length === 0)
+      note(
+        `${sha.slice(0, 12)}: moves ${moved.changes.length} figure(s), as a later Rerecord-count: says`,
+      );
+    return problems.map((p) => `${sha.slice(0, 12)}: ${p}`);
   });
 }
 
@@ -110,7 +156,7 @@ function main(argv: string[]): number {
       maxBuffer: 1 << 30,
       stdio: ["ignore", "pipe", "pipe"],
     });
-  const problems = checkRange(git, range);
+  const problems = checkRange(git, range, (line) => console.log(line));
   for (const p of problems) console.error(p);
   if (problems.length > 0) {
     console.error(

@@ -122,6 +122,42 @@ describe("checkRange", () => {
     ]);
   });
 
+  it("checks a later commit's Rerecord-count: in place of the commit's own", () => {
+    git("checkout", "-q", "-B", "corrected", base);
+    write(SCREEN, "Take-Home Pay\n$4,700.00\n");
+    const first = commit(message("none, new rows only"));
+    write(SCREEN, "Take-Home Pay\n$4,800.00\n");
+    const second = commit(message("none, new rows only"));
+    const correct = (line: string) => {
+      git("checkout", "-q", "-B", "correcting", second);
+      write("notes.txt", line);
+      commit(`docs: a count\n\nBecause.\n\nRerecord-count: ${line}`);
+      return checkRange(git, `${base}..HEAD`, (note) => notes.push(note));
+    };
+    const notes: string[] = [];
+    const saysNone = (sha: string) =>
+      `${sha.slice(0, 12)}: Baseline-rerecord: says none, but the commit moves 1 figure(s) in 1 baseline file(s)`;
+
+    // Only the named commit is corrected.
+    expect(correct(`${first} 1 figure(s), a changed amount`)).toEqual([
+      saysNone(second),
+    ]);
+    const passed = `${first.slice(0, 12)}: moves 1 figure(s), as a later Rerecord-count: says`;
+    expect(notes).toEqual([passed]);
+    // A false count fails.
+    expect(correct(`${first} 2 figure(s), a changed amount`)).toEqual([
+      `${first.slice(0, 12)}: a later Rerecord-count: says 2 figure(s), but the commit moves 1 (1 figure(s) moved in 1 baseline file(s) since its parent.)`,
+      saysNone(second),
+    ]);
+    // A short sha, or a line with no reason, corrects nothing.
+    for (const line of [
+      `${first.slice(0, 12)} 1 figure(s), a changed amount`,
+      `${first} 1 figure(s)`,
+    ])
+      expect(correct(line)).toEqual([saysNone(first), saysNone(second)]);
+    expect(notes).toEqual([passed]);
+  });
+
   it("reads a renamed file as one removed and one added", () => {
     git("checkout", "-q", "-B", "rename", base);
     const renamed = "tests/baseline/__screens__/h1/spending.txt";
