@@ -52,7 +52,6 @@ export type {
   Envelope,
   Figure,
   FigureId,
-  Of,
   PersonAge,
 } from "./envelope-types";
 
