@@ -6,7 +6,7 @@ import { loadCapHousehold } from "@/server/services/contributions/caps";
 import {
   capForRequest,
   heldInYear,
-  partYearJob,
+  yearLeft,
 } from "@/lib/pure/contributions/cap-request";
 import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
 import {
@@ -31,7 +31,7 @@ import {
   contribStepFraction,
   monthsDoneYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { jobChecksLeft, rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
+import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import {
   NO_YEAR_PAY,
@@ -177,10 +177,10 @@ export async function loadContributionMix(
     const matchPay =
       salary + (bonusGroups.has(matchGroupKey(c)) ? pay.bonusGross : 0);
     // Where the year stands on this contribution's schedule, as the engine and
-    // the Contributions page's Year-end estimate count it (partYearJob).
+    // the Contributions page's Year-end estimate count it (yearLeft).
     const payPeriods = periodsPerYear || DEFAULT_PAY_PERIODS_PER_YEAR;
     const elapsed = {
-      ...rowYearLeft(partYearJob(c, jobs, year), asOf, payPeriods),
+      ...yearLeft(c, jobs, asOf, payPeriods),
       monthsElapsed: monthsDoneYtd(
         asOf,
         contributedThrough?.get(c.performanceAccountId!),
@@ -205,7 +205,7 @@ export async function loadContributionMix(
       regularShare,
       bonusLeft: bonusDate === null ? null : bonusDate > asOf ? 1 : 0,
       remaining: contribRemainingFraction(c.contributionMethod, elapsed),
-      step: contribStepFraction(c.contributionMethod, payPeriods),
+      step: contribStepFraction(c.contributionMethod, elapsed.periods),
     };
   });
 

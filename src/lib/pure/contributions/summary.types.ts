@@ -3,7 +3,7 @@ import type {
   AccountViewMetrics,
   ViewAwareTotals,
 } from "@/lib/pure/contributions/view-metrics";
-import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import type { ExtraPayday, ViewMode } from "./view-mode";
 import type { TaxSideMoney } from "./tax-side-money";
 
 export type AccountTypeSnapshot = {
@@ -16,9 +16,7 @@ export type AccountTypeSnapshot = {
   limitCoverage: string | null; // the HSA coverage `limit` is sized at (a person's: Family on a shared limit)
   /** The rows' own HSA coverage (family if any has it), not the limit's; null if none or not HSA. */
   hsaCoverageType: string | null;
-  /** How much the configured contributions are over the IRS limit (the
-   *  figures above already show the capped amounts). */
-  overBy: number;
+  overBy: number; // how much the configured contributions are over the IRS limit (the figures show the capped amounts)
   /** What to fix on this type's contributions (capMessage), if anything. */
   capMessages: string[];
   employeeContrib: number;
@@ -27,6 +25,7 @@ export type AccountTypeSnapshot = {
   employerMatchAvailable: number;
   totalContrib: number; // employee + employer (toward limit where applicable)
   views: Record<ViewMode, AccountViewMetrics>;
+  extraPayday?: ExtraPayday; // the part of `views` an extra payday adds; absent when none does
   ytdDataStale: boolean; // true when YTD actual < expected — performance data may be behind
   /** The percent-of-pay election (whole number, e.g. 15); null for fixed-amount contributions. */
   currentPctOfSalary: number | null;
@@ -78,7 +77,7 @@ export type PersonSnapshot = {
   totalCompensation: number | null;
   bonusGross: number;
   periodsPerYear: number;
-  checksThisYear: number; // the checks the job pays this tax year: the per-paycheck divisor
+  checksThisYear: number; // the job's regular checks this tax year (no extra payday): the per-paycheck divisor
   checksLeft: number;
   accountTypes: AccountTypeSnapshot[];
   perContribData: PerContributionData[];

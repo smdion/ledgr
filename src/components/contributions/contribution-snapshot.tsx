@@ -19,7 +19,7 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { CapNote } from "./cap-note";
-import { showsMatch, shownPeople } from "./shown-people";
+import { savedIn, showsMatch, shownPeople } from "./shown-people";
 import { FundingBar } from "../paycheck/funding-bar";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import {
@@ -45,8 +45,7 @@ export function ContributionSnapshot() {
     useContributionSummaryInput(),
   );
   const { data } = summary;
-  const [contributionPeriod, setContributionPeriod] =
-    useState<ContributionPeriod>("annual");
+  const [period, setPeriod] = useState<ContributionPeriod>("annual");
   const { reading } = useSavingsRateReading();
 
   if (queryPending([summary, reading]) || !reading.data)
@@ -65,6 +64,7 @@ export function ContributionSnapshot() {
   const { people: activePeople, avgPeriodsPerYear } = shownPeople(
     people,
     viewMode,
+    period,
   );
   if (activePeople.length === 0 && jointAccountTypes.length === 0) return null;
 
@@ -77,13 +77,10 @@ export function ContributionSnapshot() {
     if (!allTypes.some((a) => a.groupKey === at.groupKey)) allTypes.push(at);
   }
 
-  const householdMult = getContributionMultiplier(
-    contributionPeriod,
-    avgPeriodsPerYear,
-  );
+  const householdMult = getContributionMultiplier(period, avgPeriodsPerYear);
 
   // Household totals: the savings rate reading's, with and without the match.
-  const { withMatch, withoutMatch, switches } = reading.data;
+  const { withMatch, withoutMatch, switches } = savedIn(reading.data, period);
   const { excludeMatch, includePortfolio } = switches;
   const groupTotal = (sv: HouseholdSavings, g: SavingsGroup) =>
     sv.groups.find((x) => x.group === g)?.total ?? 0;
@@ -113,7 +110,7 @@ export function ContributionSnapshot() {
     },
   ];
 
-  const periodSuffix = getPeriodSuffix(contributionPeriod);
+  const periodSuffix = getPeriodSuffix(period);
 
   return (
     <div className="mt-10 border-t-2 pt-8">
@@ -124,10 +121,7 @@ export function ContributionSnapshot() {
             Household Contribution Snapshot
           </h2>
         </div>
-        <ContributionPeriodToggle
-          value={contributionPeriod}
-          onChange={setContributionPeriod}
-        />
+        <ContributionPeriodToggle value={period} onChange={setPeriod} />
       </div>
 
       {/* Color legend */}
@@ -213,7 +207,7 @@ export function ContributionSnapshot() {
                 activePeople.map((p) => {
                   const at = p.accountTypes.find((a) => a.groupKey === type);
                   const mult = getContributionMultiplier(
-                    contributionPeriod,
+                    period,
                     p.checksThisYear,
                   );
                   if (!at) {

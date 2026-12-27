@@ -16,7 +16,7 @@ import { bonusCheckNumber } from "@/lib/pure/paycheck/bonus-check";
 import { jobPaySoFar, payOnChecks } from "@/lib/pure/paycheck/ended-job-pay";
 import type { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 import type { EarningLine } from "@/lib/pure/paycheck/paycheck.types";
-import { salaryDivisor } from "@/lib/pure/paycheck/year-paydays";
+import { checkShare, salaryDivisor } from "@/lib/pure/paycheck/year-paydays";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import type { PayCalendarDay } from "@/lib/utils/date";
 
@@ -88,8 +88,10 @@ export function payOnYearChecks(
     bonusDayOfMonth: job.bonusDayOfMonth ?? null,
     ...jobScheduleDates(job),
   };
-  const { share } = jobCheckShare(job, job.payPeriod, asOf);
+  const { share, total: regular } = jobCheckShare(job, job.payPeriod, asOf);
   const { total } = jobChecksThisYear(input);
+  // A job whose only check is the extra payday has no regular check to show it apart from.
+  const hasExtra = regular > 0 && regular < total;
   const divisor = salaryDivisor({
     ...input,
     ...(job.salaryDivisor ? { salaryDivisor: job.salaryDivisor } : {}),
@@ -99,6 +101,8 @@ export function payOnYearChecks(
     ...pay,
     bonusGross: check !== null ? pay.bonusGross : 0,
     share,
+    salaryShare: checkShare(total, divisor),
+    ...(hasExtra && { regularPart: regular / total }),
     ...payFields(pay, total, divisor, check !== null),
     ...(hasJobEnded(job, asOf) ? { ended: true as const } : {}),
   };

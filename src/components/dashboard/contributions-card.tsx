@@ -26,7 +26,11 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { JointAccountBar } from "../contributions/joint-account-bar";
-import { showsMatch, shownPeople } from "../contributions/shown-people";
+import {
+  savedIn,
+  showsMatch,
+  shownPeople,
+} from "../contributions/shown-people";
 import {
   getAllCategories,
   getAccountTypeConfig,
@@ -65,8 +69,7 @@ function ContributionsCardImpl() {
       </span>
     ) : null;
   };
-  const [contributionPeriod, setContributionPeriod] =
-    useState<ContributionPeriod>("annual");
+  const [period, setPeriod] = useState<ContributionPeriod>("annual");
   const { reading } = useSavingsRateReading();
   const queries = [summary, reading];
   if (queryPending(queries) || !reading.data)
@@ -75,6 +78,7 @@ function ContributionsCardImpl() {
   const { people, avgPeriodsPerYear } = shownPeople(
     data?.people ?? [],
     viewMode,
+    period,
   );
 
   // The joint accounts with the view's money in place of the planned year's.
@@ -83,7 +87,7 @@ function ContributionsCardImpl() {
     ...a.views[viewMode],
   }));
   // Footer totals: the savings rate reading's, with and without the match.
-  const { withMatch, withoutMatch, switches } = reading.data;
+  const { withMatch, withoutMatch, switches } = savedIn(reading.data, period);
   const { excludeMatch, includePortfolio } = switches;
   const groupTotal = (sv: HouseholdSavings, g: SavingsGroup) =>
     sv.groups.find((x) => x.group === g)?.total ?? 0;
@@ -110,11 +114,8 @@ function ContributionsCardImpl() {
     },
   ];
 
-  const householdMult = getContributionMultiplier(
-    contributionPeriod,
-    avgPeriodsPerYear,
-  );
-  const suffix = getPeriodSuffix(contributionPeriod);
+  const householdMult = getContributionMultiplier(period, avgPeriodsPerYear);
+  const suffix = getPeriodSuffix(period);
   // A year-to-date amount isn't a rate.
   const jointSuffix = viewMode === "ytd" ? "" : suffix;
 
@@ -123,18 +124,12 @@ function ContributionsCardImpl() {
       title="Contributions"
       href={focusHref({ topic: "contributionElections" })}
       headerRight={
-        <ContributionPeriodToggle
-          value={contributionPeriod}
-          onChange={setContributionPeriod}
-        />
+        <ContributionPeriodToggle value={period} onChange={setPeriod} />
       }
     >
       <div className="space-y-3">
         {people.map((p, personIndex) => {
-          const mult = getContributionMultiplier(
-            contributionPeriod,
-            p.checksThisYear,
-          );
+          const mult = getContributionMultiplier(period, p.checksThisYear);
           return (
             <div
               key={p.person.id}
