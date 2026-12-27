@@ -327,7 +327,7 @@ export type EngineAccumulationYear = YearRowBase & {
   balanceByAccount: AccountBalances;
   /** The return rate applied this year (effective, after pro-rating for year 0). */
   returnRate: number;
-  /** The annualized return rate (compound-derived from partial-year return for year 0, otherwise same as returnRate). */
+  /** The year's return as a rate a year, whatever part of year 0 is left (`returnRate` grows that part). */
   annualizedReturnRate: number;
   /** Per-year warnings (cap hits, overflow, redistribution). */
   warnings: ProjectionNote[];
