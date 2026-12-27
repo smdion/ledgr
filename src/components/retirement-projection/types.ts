@@ -106,6 +106,7 @@ export type TooltipData =
       budget?: { profile: string; amount: number };
       proRate?: {
         months: number;
+        /** A whole year's, from the plan: never the part year's over its months. */
         annualAmount: number;
         proRatedAmount: number;
       };

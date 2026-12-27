@@ -539,6 +539,7 @@ describe("input builders", () => {
           },
         ],
         jointAccountTypes: [],
+        afterTaxPlans: [],
         spouses: [],
       },
       efund: efundOf(20_000, 4_000, 4),
@@ -716,6 +717,7 @@ describe("input builders", () => {
       contributions: {
         people: [earner("Sam", {})],
         jointAccountTypes: [account],
+        afterTaxPlans: [],
         spouses: [],
       },
     });

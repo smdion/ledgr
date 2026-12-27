@@ -62,6 +62,25 @@ describe("previewCash", () => {
     );
     expect(apiCash).toBe(500);
   });
+
+  it("leaves out an account also pulled into a debt, as today's cash does", () => {
+    const pull = (localId: string, remoteAccountId: string) => ({
+      localId,
+      remoteAccountId,
+      syncDirection: "pull" as const,
+    });
+    const { apiCash } = previewCash(
+      {
+        accountMappings: [
+          pull("cash", "sav"),
+          pull("cash", "chk"),
+          { ...pull("debt:3", "chk"), debtId: 3 },
+        ],
+      },
+      accounts,
+    );
+    expect(apiCash).toBe(500);
+  });
 });
 
 const groups: BudgetCategoryGroup[] = [

@@ -26,6 +26,7 @@ import {
   type MilestoneChecklistItem,
 } from "@/lib/config/milestone-checklist";
 import type { BudgetFit } from "@/lib/pure/advice/budget-fit";
+import type { AfterTaxPlan } from "@/lib/pure/contributions/after-tax-room";
 import type { HouseholdSavings } from "@/lib/pure/contributions/savings-rate";
 import type { RaiseYear } from "@/lib/pure/household/raise-history";
 import type {
@@ -194,10 +195,8 @@ export function parseMilestoneSettings(raw: {
   };
 }
 
-/** Room left under 415(c) (capped at pay); room and limit null when pay or a limit row isn't known. */
-export type MegaBackdoorRow =
-  | { owner: string; room: number; limit: number }
-  | { owner: string; room: null; limit: null };
+/** A workplace plan's after-tax money and the room left for it, with its owner's name. */
+export type MegaBackdoorRow = { owner: string } & AfterTaxPlan;
 
 /** A debt from the Liabilities list, as milestones judge it. */
 export type MilestoneDebt = {
@@ -340,7 +339,7 @@ export type MilestoneInput = {
   checkpointSource: CheckpointSource;
   /** Which savings-rate rule the household follows. */
   savingsTargetSource: SavingsTargetSource;
-  /** After-tax ("mega backdoor") room per person with a total-additions plan. */
+  /** After-tax ("mega backdoor") room per person and employer with a total-additions plan. */
   megaBackdoor: MegaBackdoorRow[] | null;
   /** Active brokerage goals (money held in the brokerage account). */
   brokerageGoals: { name: string; targetYear: number }[] | null;

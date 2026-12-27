@@ -7,7 +7,6 @@ import { type BrokerageGoalYear } from "@/lib/pure/savings/brokerage-goals";
 import type { TooltipData } from "@/components/retirement-projection/types";
 import { renderTooltip } from "@/components/retirement-projection/tooltip-renderer";
 import type { Deflate } from "@/lib/pure/simulation/dollars";
-import { safeDivide } from "@/lib/utils/math";
 import { yearInDollars } from "./brokerage-year-dollars";
 import { YearTableHead } from "./brokerage-year-table-head";
 
@@ -30,17 +29,6 @@ function contributionTooltip(yearRow: BrokerageGoalYear): TooltipData {
       match: yearRow.employerMatch > 0 ? yearRow.employerMatch : undefined,
       matchLabel: "match",
     },
-    ...(yearRow.proRateFraction != null
-      ? {
-          proRate: {
-            months: Math.round(yearRow.proRateFraction * 12),
-            annualAmount: Math.round(
-              safeDivide(yearRow.contribution, yearRow.proRateFraction!),
-            ),
-            proRatedAmount: yearRow.contribution,
-          },
-        }
-      : {}),
   };
 }
 

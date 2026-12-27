@@ -94,7 +94,7 @@ export function blendedPath(
 type Year = { year: number; age: number };
 
 /** The first working year whose closing balance meets a target in today's dollars, at that
- *  December's prices; year 0 counts, so the search starts after the year before it. */
+ *  December's prices; year 0 counts. */
 function yearAtTarget(
   years: readonly (Year & { balance: number })[],
   target: number | null,
@@ -104,7 +104,7 @@ function yearAtTarget(
   return (
     firstProjectedYear(
       years,
-      prices.planStart.year - 1,
+      prices.planStart.year,
       (y) => y.balance >= need * pricesAt(prices, y.year, "end"),
     )?.year ?? null
   );
