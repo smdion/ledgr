@@ -45,6 +45,7 @@ import {
   type ActualTemplateShape,
 } from "./actual-goal-notes";
 import { LinkedCategories } from "./linked-categories";
+import { inBatches, monthBudgetsBy } from "./month-budgets";
 import { transactionIdempotencyKey } from "./idempotency";
 import { log } from "@/lib/logger";
 
@@ -54,10 +55,6 @@ import { log } from "@/lib/logger";
  *  YYYYMMDD dates can hold. Otherwise the wrapper's lists end at its own
  *  today and drop later-dated transactions (e.g. snapshot adjustments). */
 const ACTUAL_LIST_UNTIL = "9999-12-31";
-
-/** At most this many requests to the wrapper at once: it reloads the
- *  budget per request and struggles when many run together. */
-const WRAPPER_BATCH_SIZE = 10;
 
 /** The import id Ledgr writes to `imported_id`, prefixed so it's
  *  recognizable in the Actual UI; createTransaction finds its new
@@ -72,16 +69,6 @@ function actualImportedId(tx: NewBudgetTransaction): string {
     memo: tx.memo ?? null,
   });
   return `ledgr:${idempotencyKey.slice(0, 30)}`;
-}
-
-/** Runs `fn` over `items`, `size` at a time. */
-async function inBatches<T>(
-  items: readonly T[],
-  size: number,
-  fn: (item: T) => Promise<void>,
-): Promise<void> {
-  for (let i = 0; i < items.length; i += size)
-    await Promise.all(items.slice(i, i + size).map(fn));
 }
 
 /** Actual's month id. The wrapper's `/months/:id` wants `YYYY-MM`; callers pass
@@ -235,7 +222,7 @@ export class ActualClient implements BudgetAPIClient {
     // wrapper struggles under concurrency). Still failing, the sync stops: a
     // missing balance would be written as $0 over the good cache.
     const failed: BudgetAccount[] = [];
-    await inBatches(accounts, WRAPPER_BATCH_SIZE, async (account) => {
+    await inBatches(accounts, async (account) => {
       try {
         // Same endpoint/shape as getAccountBalance below.
         const balance = await this.getAccountBalance(account.id);
@@ -330,14 +317,22 @@ export class ActualClient implements BudgetAPIClient {
   }
 
   async getMonthDetail(month: string): Promise<BudgetMonthDetail> {
-    const res = await this.request(
-      pathOf`/months/${toActualMonthId(month)}`,
-      actualSchemas.month,
-    );
-    const detail = mapMonthDetail(res.data);
+    const detail = await this.readMonth(month);
     await this.overlayNoteGoals(detail.categories);
     return detail;
   }
+
+  /** A month as the wrapper sends it, without the goals its category notes hold. */
+  private async readMonth(month: string): Promise<BudgetMonthDetail> {
+    const path = pathOf`/months/${toActualMonthId(month)}`;
+    return mapMonthDetail((await this.request(path, actualSchemas.month)).data);
+  }
+
+  readonly getMonthBudgets = monthBudgetsBy(
+    async () =>
+      (await this.request(pathOf`/months`, actualSchemas.months)).data,
+    (month) => this.readMonth(month),
+  );
 
   /** Reads each category's goal from its note's `#template` (Actual sends
    *  no goal field). A note still failing after its second try stops the
@@ -356,7 +351,7 @@ export class ActualClient implements BudgetAPIClient {
     // A few at a time; a note that fails transiently gets one more try on
     // its own, as account balances do.
     const failed: BudgetCategory[] = [];
-    await inBatches(categories, WRAPPER_BATCH_SIZE, async (cat) => {
+    await inBatches(categories, async (cat) => {
       try {
         await readNote(cat);
       } catch (err) {

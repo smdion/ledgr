@@ -15,12 +15,19 @@ export type CompareRow<Name extends string = string> = {
   later: number | null;
   change: number | null;
   changePercent: number | null;
+  /** A rate is a fraction, and so is its change. Absent: dollars. */
+  unit?: "rate";
+  /** A year that is recorded and has no such figure: a dash, not "Not recorded". */
+  noFigure?: Record<"earlier" | "later", boolean>;
 };
-/** One card of the comparison. `notes` names what its figures leave out. */
+/** One card of the comparison. `groups` are its accounts, each with rows of its own. `notes`
+ *  names what its figures leave out; `about` says where some of them come from. */
 export type CompareSection<Name extends string = string> = {
   title: string;
   rows: CompareRow<Name>[];
+  groups?: { id: string; title: string; rows: CompareRow[] }[];
   notes: string[];
+  about: string[];
 };
 
 /** The years to compare: the ones picked, else the latest closed year and the closed one before
@@ -57,3 +64,24 @@ export function compareMoney<Name extends string>(
       : netWorthChangeBetween(earlier, later);
   return { name, label, earlier, later, ...change };
 }
+
+/** A row of amounts that can fall on either side of zero (a gain, a change). Its change has no
+ *  percent, which would mislead there. */
+export const compareSigned = <Name extends string>(
+  ...row: Parameters<typeof compareMoney<Name>>
+): CompareRow<Name> => ({ ...compareMoney(...row), changePercent: null });
+
+/** A row of rates (fractions). Its change is the gap between them, in percentage points. */
+export const compareRate = <Name extends string>(
+  name: Name,
+  label: string,
+  { earlier, later }: { earlier: number | null; later: number | null },
+): CompareRow<Name> => ({
+  name,
+  label,
+  unit: "rate",
+  earlier,
+  later,
+  change: earlier === null || later === null ? null : later - earlier,
+  changePercent: null,
+});

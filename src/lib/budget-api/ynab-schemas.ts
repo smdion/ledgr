@@ -106,6 +106,12 @@ export const ynabSchemas = {
     category_groups: z.array(categoryGroup).transform(live),
   }),
   month: data({ month: monthSummary.extend({ categories }) }),
+  /** The first day of each month the budget holds. */
+  months: data({
+    months: z
+      .array(z.looseObject({ month: isoDate, deleted: z.boolean() }))
+      .transform((months) => live(months).map((m) => m.month)),
+  }),
   transactions: data({ transactions: z.array(transaction) }),
   /** A duplicate import_id comes back without `transaction`. */
   created: data({

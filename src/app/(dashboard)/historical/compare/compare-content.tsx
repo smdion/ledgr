@@ -3,6 +3,7 @@
 /** Two of Historical's years side by side, one card per section. The same page prints. */
 import { useState } from "react";
 import Link from "next/link";
+import { skipToken } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -10,6 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { SkeletonChart } from "@/components/ui/skeleton";
 import { SectionCard } from "@/components/year-compare/section-card";
+import { SpendingCard } from "@/components/year-compare/spending-card";
 import {
   YearPickers,
   type PickedYears,
@@ -26,6 +28,16 @@ export function CompareContent() {
   const reading = trpc.projection.readings.getYearCompare.useQuery(picked, {
     placeholderData: (prev) => prev,
   });
+  const shown = reading.data?.pair;
+  const spending = trpc.projection.readings.getYearCompareSpending.useQuery(
+    shown
+      ? {
+          yearA: shown.earlier.year,
+          yearB: shown.later.year,
+          withBudget: true,
+        }
+      : skipToken,
+  );
   if (queryPending(reading) || !reading.data)
     return (
       <QueryBoundary
@@ -78,7 +90,7 @@ export function CompareContent() {
           <Button
             variant="secondary"
             size="sm"
-            disabled={reading.isPlaceholderData}
+            disabled={reading.isPlaceholderData || spending.isLoading}
             onClick={() => window.print()}
           >
             Print
@@ -91,6 +103,10 @@ export function CompareContent() {
         </p>
       )}
       <SectionCard section={sections.netWorth} pair={pair} />
+      <SectionCard section={sections.investments} pair={pair} />
+      <SectionCard section={sections.taxes} pair={pair} />
+      <SectionCard section={sections.savingsRate} pair={pair} />
+      <SpendingCard query={spending} />
       <Disclaimer className="hidden print:block" />
     </div>
   );

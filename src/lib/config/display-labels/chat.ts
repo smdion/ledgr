@@ -28,6 +28,7 @@ export const CHAT_TOPICS = [
       "budget",
       "merchant_spending",
       "spending_by_category",
+      "compare_spending_years",
       "emergency_fund",
     ],
   },

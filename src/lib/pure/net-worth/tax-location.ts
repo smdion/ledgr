@@ -41,6 +41,18 @@ export function portfolioByTaxTypeFrom<C extends string>(
   return byTaxType;
 }
 
+/** A year's split added up by tax type, both locations together. Empty: none recorded. */
+export function totalsByTaxType(
+  split: TaxLocationBreakdown | null | undefined,
+): Map<string, number> {
+  const totals = new Map<string, number>();
+  if (!split) return totals;
+  for (const bucket of [split.retirement, split.portfolio])
+    for (const [taxType, amount] of Object.entries(bucket))
+      totals.set(taxType, (totals.get(taxType) ?? 0) + amount);
+  return totals;
+}
+
 /** A snapshot's rows summed by booked tax type, Portfolio-parented apart
  *  from the rest (Retirement). */
 export function portfolioByTaxLocationFrom<C extends string>(

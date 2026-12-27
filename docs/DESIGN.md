@@ -795,9 +795,17 @@ Portfolio Snapshots + Performance Data + Settings
 - Retirement projection engine uses live data for forward projections
 - Contribution router uses live payroll data (not year-level)
 - Performance router is the source/editor — it writes to the tables that `buildYearEndHistory` reads
+- Compare Years' Investments section reads `computePerformanceSummary`, because its figures must be the Performance page's
 - Historical and its Compare Years page alone add the year that just ended while it isn't closed (`withYearJustEnded`). That row has the year's account rows and `loadYearCloseFigures`, as the close does. No other page reads it
 
 **Compare Years** (`/historical/compare`) puts two of Historical's years side by side, one card per section. `yearCompareReading` (`server/services/readings/year-compare/`) builds each section in its own file. The page prints itself: its Print button opens the browser's print dialog, and `print:` classes hide the controls. So the screen and the printout have one source.
+
+- **Net Worth** shows each year end and what moved it since the year end before: saving, gains, debt paid down, home value and everything else. "Everything else" is the rest, so the parts add up to the change (`yearDrivers`). A year with no record of the year before has no change
+- The mortgage balance is Historical's own figure. Its row says when every balance comes from the loan schedule. Otherwise a line under the table names each year's source, because a new source reads as debt paid down. Interest is the mortgage schedule's only (`mortgageYear`)
+- **Investments** shows each year for all accounts, and then for each account, from the Performance page's own summary. A line under the table says why a figure there differs from Net Worth's
+- **Taxes** shows each year's gross income, AGI, taxes paid and effective tax rate as Historical has them. An AGI of $0 means none was entered, so it shows as not recorded. Below them are each year end's balances by tax type, from the row's own split (`taxRows`). A year with no split shows none. Ledgr doesn't track tax forms, so the card names none
+- **Savings Rate** shows each year's money into investment accounts over its gross pay (`contributionRate`), the figure Net Worth calls Portfolio Contribution Rate. A year with no contribution total has none
+- **Spending and Budget** has its own query, `getYearCompareSpending`. A year Ledgr hasn't synced is read from the budget app and never stored (`olderTransactions`). That read can be slow or fail, so it holds up no other card. Print waits for it. Both years count the same whole months, through the last synced one (`spendWindow`). Budgeted amounts come from the app's month records, one request per month compared (`monthBudgets`). Only the page asks for them (`withBudget`), so a chat can't use up the app's request limit
 
 ### Shared State Sources
 

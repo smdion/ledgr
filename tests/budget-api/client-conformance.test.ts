@@ -346,6 +346,29 @@ const actual: World = {
         },
       },
     ],
+    getMonthBudgets: [
+      {
+        answers: [endpoint("months"), endpoint("month")],
+        run: (c) => c.getMonthBudgets(["2025-08", "2026-11"]),
+        check: (r, sent) => {
+          const months = r as Awaited<
+            ReturnType<BudgetAPIClient["getMonthBudgets"]>
+          >;
+          // The budget starts in 2025-09: the month before it is left out.
+          expect(months.map((m) => m.month)).toEqual(["2026-11"]);
+          const groceries = months[0]!.categories.find((x) => x.id === C.groc);
+          expect(groceries).toMatchObject({
+            groupName: "Test Expenses",
+            budgeted: 400,
+          });
+          // No category note is read.
+          expect(sent.map((s) => s.path)).toEqual([
+            "/months",
+            "/months/2026-11",
+          ]);
+        },
+      },
+    ],
     prepareGoalWrite: [
       {
         answers: recording("budget-push-with-orphan-link"),
@@ -815,6 +838,47 @@ const ynab: World = {
           expect(m.categories.map((x) => x.id)).toEqual(["cat-groc"]);
           expect(m.categories.map((x) => x.groupName)).toEqual(["Expenses"]);
         },
+      },
+    ],
+    getMonthBudgets: [
+      {
+        answers: [
+          ok("GET", `/budgets/${YNAB_BUDGET}/months`, {
+            data: {
+              months: [
+                ynabMonth({ month: "2026-11-01" }),
+                ynabMonth({ month: "2026-10-01", deleted: true }),
+              ],
+              server_knowledge: 1,
+            },
+          }),
+          ok("GET", `/budgets/${YNAB_BUDGET}/months/2026-11-01`, {
+            data: {
+              month: ynabMonth({
+                month: "2026-11-01",
+                categories: [
+                  { ...groceries, category_group_name: "Expenses" },
+                  { ...deletedCategory, category_group_name: "Expenses" },
+                ],
+              }),
+            },
+          }),
+        ],
+        run: (c) => c.getMonthBudgets(["2025-08", "2026-10", "2026-11"]),
+        check: (r) =>
+          expect(r).toEqual([
+            {
+              month: "2026-11",
+              categories: [
+                {
+                  id: "cat-groc",
+                  name: "Groceries",
+                  groupName: "Expenses",
+                  budgeted: 400,
+                },
+              ],
+            },
+          ]),
       },
     ],
     prepareGoalWrite: [

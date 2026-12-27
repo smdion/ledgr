@@ -339,7 +339,14 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/historical/compare",
     file: "historical/compare/page.tsx",
-    calls: [call("projection.readings.getYearCompare")],
+    calls: [
+      call("projection.readings.getYearCompare"),
+      call("projection.readings.getYearCompareSpending", ({ year }) => ({
+        yearA: year - 2,
+        yearB: year - 1,
+        withBudget: true,
+      })),
+    ],
   },
   {
     route: "/brokerage",
