@@ -1,7 +1,7 @@
 /**
- * A savings goal's standing, judged on its own projection (`projectGoalBalances`): the one rule
- * the Savings page's fund cards and Fund Tracker and the Dashboard's Savings Goals card word. A fixed goal is on track only when the money in
- * its target month, before that month's own spending, reaches the target.
+ * A savings goal's standing, judged on its own projection (`projectGoalBalances`): the one rule the
+ * Savings page, the Dashboard's Savings Goals card and the chat word. A fixed goal is on track only
+ * when the money in its target month, before that month's own spending, reaches the target.
  */
 import { efundNeedKind } from "@/lib/config/display-labels/savings";
 import type { GoalStatus } from "@/lib/config/display-labels/goal-status";
@@ -46,6 +46,20 @@ export function reachesTarget(p: MonthsAhead, month: number): boolean {
 /** The first month that reaches the target; -1 when none does. */
 export function firstMonthReached(p: MonthsAhead): number {
   return p.balances.findIndex((_, month) => reachesTarget(p, month));
+}
+
+/** The months until a month index's close: index 0 closes this month, about a month away. */
+export const monthsUntil = (monthIndex: number) => monthIndex + 1;
+
+/** Months until the projection first reaches the goal's target: 0 once it is met, null when no
+ *  projected month reaches it or the goal has no target to reach. */
+export function monthsToTarget(p: GoalStatusProjection): number | null {
+  const hasTarget = p.targetMode === "fixed" || p.efundNeeded !== null;
+  if (!hasTarget || p.target <= 0) return null;
+  if (p.current >= p.target || efundNeedKind(p.efundNeeded) === "funded")
+    return 0;
+  const reached = firstMonthReached(p);
+  return reached === -1 ? null : monthsUntil(reached);
 }
 
 function fixedGoalStatus(

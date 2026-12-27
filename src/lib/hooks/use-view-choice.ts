@@ -13,7 +13,7 @@ function useViewChoiceBrowserOnly(): boolean {
 
 /** A pure view choice (a tab, a column toggle): an admin's is saved for the
  *  household, anyone else's stays in their browser. A choice that moves
- *  figures or that the server reads is not one. */
+ *  figures is not one. A server that reads one gets the household's. */
 export function useViewChoice<T extends string | number | boolean | null>(
   key: string,
   defaultValue: T,

@@ -2,6 +2,7 @@
  *  Checkup count them, the savings goals, cash, and Retirement and Portfolio money kept apart. */
 import { z } from "zod/v4";
 import { BUDGET_SERVICES } from "@/lib/config/budget-apps";
+import { goalStatusLabel } from "@/lib/config/display-labels/goal-status";
 import { PORTFOLIO_TAX_TYPE_VALUES } from "@/lib/config/enum-values";
 import type { Dollars, Missing } from "@/lib/pure/readings/reading-state";
 import type {
@@ -71,7 +72,8 @@ const SPECS = {
   emergencyGoalBalance: goals(M.emergencyGoalBalance, today),
   goalTarget: goals(M.goalTarget, today),
   goalMonthly: spec("budget", GOALS)(M.goalMonthly, today),
-  goalMonthsToTarget: goals(M.goalMonthsToTarget),
+  goalStatus: spec("budget", GOALS)(M.goalStatus),
+  goalMonthsToTarget: spec("budget", GOALS)(M.goalMonthsToTarget),
   cash: cash(M.cash, today),
   cashSource: cash(M.cashSource),
   cacheAgeDays: cash(M.cacheAgeDays),
@@ -162,6 +164,7 @@ function goalFigures(r: Reading, f: F): FigureId[] {
       ),
       f.money("goalTarget", g.target, { row }),
       f.money("goalMonthly", g.monthlyAllocation, { row }),
+      f.text("goalStatus", ledgr(goalStatusLabel(g.status)), { row }),
       ...(g.monthsToTarget === null
         ? []
         : [f.months("goalMonthsToTarget", g.monthsToTarget, { row })]),

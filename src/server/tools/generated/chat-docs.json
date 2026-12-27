@@ -2389,7 +2389,7 @@
         "computes": "Savings page summary",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "2 test cases worked out by hand pass.",
+        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "none known"
       },
       {
@@ -2404,11 +2404,11 @@
       {
         "id": "HH-34",
         "section": "Household math",
-        "computes": "Sinking fund projection, its upcoming planned spending, and each goal's status on it",
+        "computes": "Sinking fund projection, its upcoming planned spending, and each goal's status and months to target on it",
         "authority": "Ledgr's own rule. Upcoming: each unsettled occurrence from today through the Savings page's chosen years, a recurring row once per occurrence; a transfer between funds isn't spending. Status: a fixed goal is on track only when its target month's balance, before that month's own planned spending, reaches the target; otherwise it is short by the rest",
         "status": "Ledgr's own rule",
-        "tests": "4 test cases worked out by hand pass.",
-        "gaps": "The status judges whole months: a target date anywhere in a month counts that month's whole allocation. A target date past the page's chosen years is judged on the last month shown (\"Date past view\" when it falls short there). The Dashboard's Savings Goals card reads the same projections, pay growth and status. Until the pay and budget load, both pages judge with no pay growth"
+        "tests": "6 test cases worked out by hand pass.",
+        "gaps": "The status judges whole months: a target date anywhere in a month counts that month's whole allocation. A target date past the page's chosen years is judged on the last month shown (\"Date past view\" when it falls short there). The Dashboard's Savings Goals card and the chat read the same projections, pay growth and status. Until the pay and budget load, both pages judge with no pay growth. The chat looks 30 years ahead for the months to a target. It judges the status over the household's saved years, not the years a viewer chose in their own browser"
       },
       {
         "id": "HH-35",
@@ -3506,13 +3506,13 @@
       "text": [
         "- 164 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 42 more are plain arithmetic on the other figures, such as a total.",
-        "- 110 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 613 pass and 7 are known to fail today."
+        "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 613 pass and 7 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 99 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 100 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },
