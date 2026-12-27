@@ -32,7 +32,7 @@ Portfolio at Retirement?
 +$0.00
 $901,882.51 → $901,882.51
 Ready to relocate: With your current portfolio of $85,000.00 and the relocation budget, your money lasts through retirement, from age 65.
-Moving now, the portfolio doesn't reach the relocation FI target by retirement.
+Moving in 2026, the portfolio doesn't reach the relocation FI target by retirement.
 Large Purchases?
 + Add Purchase
 Year-by-Year Expense Adjustments
@@ -45,8 +45,8 @@ Year
 Age
 Contributions (today's $)
 Current Balance (today's $)
-Move Path Contributions (today's $)
-Move Path Balance (today's $)
+Move 2026 Contributions (today's $)
+Move 2026 Balance (today's $)
 Gap
 Reloc Expenses
 2026

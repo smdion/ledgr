@@ -23,8 +23,8 @@ export const relocationProjectionRouter = createTRPCRouter({
   ...relocationAnalysisProcedures,
   /**
    * Runs the full projection engine for current vs relocation scenarios to find the earliest
-   * year the user can move and still retire at retirementAge; returns comparison rows and,
-   * with moveYear, a blended projection switching paths at that year.
+   * year the user can move and still retire at retirementAge; returns comparison rows and
+   * the path that switches in moveYear, else in that earliest year (null when none works).
    */
   computeRelocationFiProjection: protectedProcedure
     .input(relocationQuerySchema)

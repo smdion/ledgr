@@ -7,6 +7,7 @@ import {
   blendedPath,
   comparisonRows,
   relocationMoveFigures,
+  shownMove,
 } from "@/lib/pure/retirement/relocation-move";
 
 // 10% a year from the end of 2026, so a $1,000 target is $1,000, $1,100, $1,210 at the
@@ -40,9 +41,10 @@ const blendedRow = (
   largePurchaseImpact,
 });
 
+const planned = (year: number) => shownMove(year, null);
+
 const base = {
-  plannedYear: null,
-  earliestYear: null,
+  move: null,
   run,
   rows: [row(2026, 900, 900), row(2027, 1100, 1000), row(2028, 1300, 1250)],
   blendedRows: null,
@@ -52,14 +54,9 @@ const base = {
 
 describe("relocationMoveFigures", () => {
   it("the move is the planned year when set, else the earliest safe move, else none", () => {
-    expect(
-      relocationMoveFigures({ ...base, plannedYear: 2029, earliestYear: 2027 })
-        .move,
-    ).toEqual({ year: 2029, source: "planned" });
-    expect(relocationMoveFigures({ ...base, earliestYear: 2027 }).move).toEqual(
-      { year: 2027, source: "earliest" },
-    );
-    expect(relocationMoveFigures(base).move).toBeNull();
+    expect(shownMove(2029, 2027)).toEqual({ year: 2029, source: "planned" });
+    expect(shownMove(null, 2027)).toEqual({ year: 2027, source: "earliest" });
+    expect(shownMove(null, null)).toBeNull();
   });
 
   it("each side's FI year is its first closing balance at the target in that December's prices", () => {
@@ -93,21 +90,23 @@ describe("relocationMoveFigures", () => {
     ]);
   });
 
-  it("with a planned year, the relocation side reads the planned move's path, not the move-now run", () => {
-    // The planned path stays on today's budget longer and meets $1,100 in 2027.
-    const figures = relocationMoveFigures({
-      ...base,
-      plannedYear: 2028,
-      earliestYear: 2026,
-      blendedRows: [
-        blendedRow(2026, 900),
-        blendedRow(2027, 1100),
-        blendedRow(2028, 1250),
-      ],
-    });
-    expect(figures.relocationFiYear).toBe(2027);
-    expect(figures.currentFiYear).toBe(2027);
-  });
+  it.each([shownMove(2028, 2026), shownMove(null, 2028)])(
+    "the relocation side reads the path of the move %j, not the move-now run",
+    (move) => {
+      // The move's path stays on today's budget longer and meets $1,100 in 2027.
+      const figures = relocationMoveFigures({
+        ...base,
+        move,
+        blendedRows: [
+          blendedRow(2026, 900),
+          blendedRow(2027, 1100),
+          blendedRow(2028, 1250),
+        ],
+      });
+      expect(figures.relocationFiYear).toBe(2027);
+      expect(figures.currentFiYear).toBe(2027);
+    },
+  );
 
   it("the purchases' figure is the move path's net cash over the working years", () => {
     // Move now: a $60,000 home in 2027 and a $25,000 net sale gain in 2028.
@@ -125,7 +124,7 @@ describe("relocationMoveFigures", () => {
     expect(
       relocationMoveFigures({
         ...base,
-        plannedYear: 2028,
+        move: planned(2028),
         blendedRows: [
           blendedRow(2026, 0),
           blendedRow(2027, 0),
@@ -141,18 +140,18 @@ describe("relocationMoveFigures", () => {
       fiTargets: { current: 1000, relocation: 5000 },
     });
     expect(figures.relocationFiYear).toBeNull();
-    // It names the move it judges: here move now; a planned move by its year.
+    // It names the move it judges: move now when no move works, else the move by its year.
     expect(figures.reasons).toEqual([
       { kind: "fi-not-reached-by-retirement", moveYear: null },
     ]);
-    const planned = relocationMoveFigures({
-      ...base,
-      plannedYear: 2028,
-      blendedRows: base.rows.map((r) => blendedRow(r.year, 0)),
-    });
-    expect(planned.reasons).toEqual([
-      { kind: "fi-not-reached-by-retirement", moveYear: 2028 },
-    ]);
+    for (const move of [planned(2028), shownMove(null, 2028)])
+      expect(
+        relocationMoveFigures({
+          ...base,
+          move,
+          blendedRows: base.rows.map((r) => blendedRow(r.year, 0)),
+        }).reasons,
+      ).toEqual([{ kind: "fi-not-reached-by-retirement", moveYear: 2028 }]);
     expect(relocationMoveFigures({ ...base, rows: [] }).reasons).toEqual([]);
   });
 
@@ -160,7 +159,7 @@ describe("relocationMoveFigures", () => {
     const reasons = (plannedYear: number, yearZero = 2026) =>
       relocationMoveFigures({
         ...base,
-        plannedYear,
+        move: planned(plannedYear),
         run: { ...run, yearZero },
         blendedRows: base.rows.map((r) => blendedRow(r.year, r.currentBalance)),
       }).reasons;

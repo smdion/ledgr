@@ -27,6 +27,18 @@ export function isHouseholdJointRow(row: {
   return row.ownership === "joint" && row.jobId === null;
 }
 
+/** A row a plan's totals count: one an active job pays, or one with no job whose person is in the
+ *  household. One with no job and no person counts too: the household pays it, as a joint account's. */
+export function isCountedRow(
+  row: { jobId: number | null; personId: number | null },
+  activeJobs: readonly { id: number }[],
+  people: readonly { id: number }[],
+): boolean {
+  return row.jobId === null
+    ? row.personId === null || people.some((p) => p.id === row.personId)
+    : activeJobs.some((j) => j.id === row.jobId);
+}
+
 /** A row on a person's own cards: one their current job pays, a joint row tied to it included, or
  *  their own with no job, which counts with no current job too. A current job with no Salary
  *  Profile entry has unknown pay, not $0: none of its person's rows are on a card. */

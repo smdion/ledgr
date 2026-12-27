@@ -89,7 +89,7 @@
     "src/components/performance/update-performance-form.tsx": 844,
     "src/components/performance/year-row.tsx": 711,
     "src/components/portfolio/account-live-data.tsx": 287,
-    "src/components/portfolio/new-snapshot-form.tsx": 605,
+    "src/components/portfolio/new-snapshot-form.tsx": 603,
     "src/components/portfolio/portfolio-chart.tsx": 451,
     "src/components/profiles/contribution/contribution-profile-manager.tsx": 153,
     "src/components/profiles/contribution/inline-account-cells.tsx": 221,
@@ -226,7 +226,7 @@
     "src/components/settings/integrations/portfolio-section.tsx": 292,
     "src/components/settings/simplefin-account-groups.ts": 14,
     "src/components/tools/relocation/large-purchase-fields.tsx": 214,
-    "src/components/tools/relocation/projection-table.tsx": 380,
+    "src/components/tools/relocation/projection-table.tsx": 378,
     "src/lib/budget-api/actual-client.ts": 532,
     "src/lib/budget-api/actual-mappers.ts": 162,
     "src/lib/budget-api/ynab-client.ts": 292,
@@ -302,7 +302,7 @@
     "src/lib/pure/engine/projection-year-handlers/portfolio-contributions.ts": 58,
     "src/lib/pure/engine/projection-year-handlers/rate-ceiling.ts": 60,
     "src/lib/pure/engine/projection-year-handlers/rmd-step.ts": 96,
-    "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 220,
+    "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 215,
     "src/lib/pure/engine/projection-year-handlers/year-cliffs.ts": 40,
     "src/lib/pure/engine/projection-year-handlers/year-deduction.ts": 47,
     "src/lib/pure/engine/projection-year-handlers/year-draws.ts": 125,
@@ -416,7 +416,7 @@
     "src/server/services/investments/current-balances.ts": 455,
     "src/server/services/investments/sec-facts.ts": 443,
     "src/server/services/net-worth/other-assets.ts": 88,
-    "src/server/services/net-worth/snapshot-write.ts": 260,
+    "src/server/services/net-worth/snapshot-write.ts": 181,
     "src/server/services/net-worth/year-assets.ts": 203,
     "src/server/services/net-worth/year-end-history.ts": 438,
     "src/server/services/paycheck/household-totals.ts": 93,
@@ -433,7 +433,7 @@
     "src/server/services/projection/engine-payload/load.ts": 120,
     "src/server/services/projection/engine-payload/profile-switches.ts": 295,
     "src/server/services/projection/projection-cache.ts": 183,
-    "src/server/services/projection/relocation-analysis.ts": 296,
+    "src/server/services/projection/relocation-analysis.ts": 295,
     "src/server/services/projection/relocation-projection.ts": 314,
     "src/server/services/projection/strategy-analysis.ts": 507,
     "src/server/services/savings/summary.ts": 327,
@@ -441,7 +441,7 @@
     "src/server/services/simulation/monte-carlo-projection.ts": 238,
     "src/server/services/simulation/simulation-engine-input.ts": 18,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
-    "src/server/services/sync/budget-api-push.ts": 389,
+    "src/server/services/sync/budget-api-push.ts": 373,
     "src/server/services/sync/preview.ts": 360,
     "src/server/services/sync/savings-goal-push.ts": 184,
     "src/server/services/sync/simplefin.ts": 282,
@@ -687,7 +687,7 @@
       "YearRow.map()": 362
     },
     "src/components/portfolio/new-snapshot-form.tsx": {
-      "NewSnapshotForm": 489
+      "NewSnapshotForm": 488
     },
     "src/components/portfolio/portfolio-chart.tsx": {
       "PortfolioChart": 253
@@ -945,7 +945,7 @@
       "calculatePaycheck": 193
     },
     "src/lib/pure/simulation/trial-run.ts": {
-      "runTrials": 214
+      "runTrials": 213
     },
     "src/lib/tax-data/validate.ts": {
       "validateTaxDataFile": 156
@@ -973,7 +973,7 @@
       "refreshOne": 196
     },
     "src/server/services/net-worth/snapshot-write.ts": {
-      "createPortfolioSnapshot": 232
+      "createPortfolioSnapshot": 158
     },
     "src/server/services/net-worth/year-end-history.ts": {
       "computeYearEndHistory": 337
@@ -999,7 +999,7 @@
       "buildProfileSwitches": 212
     },
     "src/server/services/projection/relocation-analysis.ts": {
-      "computeRelocationAnalysis": 245
+      "computeRelocationAnalysis": 243
     },
     "src/server/services/projection/relocation-projection.ts": {
       "computeRelocationFiProjection": 276

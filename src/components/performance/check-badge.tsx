@@ -3,6 +3,7 @@
 import { Tooltip } from "@/components/ui/tooltip";
 import { describeCheck, PERF_FIELD_HELP } from "@/lib/config/performance-help";
 import {
+  listedChecks,
   openChecks,
   type PerfCheck,
 } from "@/lib/pure/investments/performance-checks";
@@ -10,7 +11,7 @@ import type { PerfField } from "@/lib/pure/investments/performance-annotations";
 
 /**
  * A Performance row's checks, note and estimates at a glance: amber with the count while any
- * check is open, else a quiet mark. Hover for details; editors click to open notes and checks.
+ * check is open, else a quiet mark. A row's gain difference is stated beside the row, not here.
  */
 export function CheckBadge({
   checks,
@@ -24,7 +25,8 @@ export function CheckBadge({
   onOpen?: () => void;
 }) {
   const open = openChecks(checks);
-  const hasAnything = checks.length > 0 || !!note || estimatedFields.length > 0;
+  const listed = listedChecks(checks);
+  const hasAnything = listed.length > 0 || !!note || estimatedFields.length > 0;
   if (!hasAnything && !onOpen) return null;
 
   const label = open.length > 0 ? `⚠ ${open.length}` : hasAnything ? "✎" : "+";
@@ -46,7 +48,7 @@ export function CheckBadge({
 
   const content = hasAnything ? (
     <div className="flex flex-col gap-2">
-      {checks.map((c) => {
+      {listed.map((c) => {
         const d = describeCheck(c);
         return (
           <div key={c.kind}>
@@ -66,7 +68,11 @@ export function CheckBadge({
       )}
       {note && <div className="whitespace-pre-wrap italic">{note}</div>}
       {onOpen && (
-        <div className="opacity-70">Click to add notes or accept a gap.</div>
+        <div className="opacity-70">
+          {listed.length > 0
+            ? "Click to add notes or accept a gap."
+            : "Click to add or edit notes."}
+        </div>
       )}
     </div>
   ) : (

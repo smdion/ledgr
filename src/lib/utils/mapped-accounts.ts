@@ -88,6 +88,26 @@ export function linkedByRemote<
   return byRemote;
 }
 
+/**
+ * The mappings that leave it unclear whose money a budget account holds. Two budget accounts
+ * share one of the mapping's accounts, so it would count twice. Or its owner has no part while
+ * the account holds one that nothing links: that part can be this mapping's, under a new owner.
+ */
+export function unclearLinks<
+  M extends SavedMapping & { remoteAccountId: string },
+  A extends LocalAccount,
+>(mappings: M[], accounts: A[]): M[] {
+  const byRemote = [...linkedByRemote(mappings, accounts).values()];
+  const remotesOf = (account: A) =>
+    byRemote.filter((linked) => linked.accounts.includes(account)).length;
+  return mappings.filter((m) => {
+    const linked = mappedAccounts(m, accounts);
+    if (linked.length > 0) return linked.some((a) => remotesOf(a) > 1);
+    const id = mappingLocalId(m);
+    return accounts.some((a) => a.localId === id && remotesOf(a) === 0);
+  });
+}
+
 /** The name to show for a mapping: its account's name now, else the saved one. */
 export function mappedName(m: SavedMapping, accounts: LocalAccount[]): string {
   const names = new Set(mappedAccounts(m, accounts).map((a) => a.label));

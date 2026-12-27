@@ -1,109 +1,159 @@
-/** What a later year draws, for RMD smoothing: the plan's own spending rule, stepped forward. */
+/** What later years draw and grow by, for RMD smoothing: the plan's own spending rule, stepped forward. */
 import { safeDivide } from "../../../utils/math";
 import { getStrategyMeta } from "@/lib/config/withdrawal-strategies";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import { spendingGrowsByRaise } from "@/lib/pure/retirement/strategy-spending";
+import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { scopedBalances } from "../balance-utils";
 import { resolveReturnRateForAge } from "../growth-application";
 import { retirementSpendingGrowth } from "../inflation-path";
-import type { SpendingCrossYearState } from "../types/spending-strategy";
+import { socialSecurityForYear } from "../social-security-income";
+import type { LaterYears } from "../rmd-smoothing";
+import { shareOfYearReturn } from "./stated-need";
 import { sizeStrategyYear } from "./strategy-year";
+import type { yearNeed } from "./year-need";
 import type {
   DecumulationYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
 
-/** The household's draw `yearsOn` years after this one, from this year's whole-year `draw` once the
- *  year's draws have settled. A strategy on the raise grows it by the raise, its guardrails aside.
- *  Any other is stepped forward by its own rule, on a copy of its state. */
-export function laterNeedOf(
+const WHOLE_YEAR = { spendingShare: 1, planShare: 1 };
+
+/** The household's draw and return in each year after this one, once this year's draws have
+ *  settled and before it grows. A strategy on the raise grows this year's spending by the raise,
+ *  its guardrails aside. Any other is stepped forward by its own rule, on a copy of its state. */
+export function laterYearsOf(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
-  draw: number,
+  recurring: Pick<
+    ReturnType<typeof yearNeed>,
+    "targetWithdrawal" | "ssSurplus"
+  >,
   nonRetirement: NonRetirementExclusion,
-): (yearsOn: number) => number {
-  const { input, activeStrategy, activeStrategyParams: params } = ctx;
-  const inflation = ctx.planInflationRate;
-  if (spendingGrowsByRaise(getStrategyMeta(activeStrategy).spendingRule)) {
-    const growth = retirementSpendingGrowth({
-      inflationRate: inflation,
-      postRetirementRaise: ctx.validatedPostRetirementRaise,
-    });
-    return (yearsOn) => {
-      let need = draw;
-      for (let n = 1; n < yearsOn; n++) need *= 1 + growth;
-      return need;
-    };
-  }
-
+): LaterYears {
+  const { input } = ctx;
   const { year, age, setup } = thisYear;
   const yearIndex = year - input.asOfDate.getFullYear();
-  const today = state.projectedExpenses;
   // A trial's prices to this year, then the plan's rate: its later inflation isn't known yet.
   const pricesNow = ctx.inflation.growth(yearIndex);
+  const pricesIn = (yearsOn: number) =>
+    pricesNow * Math.pow(1 + ctx.planInflationRate, yearsOn);
+
+  // A trial's own returns aren't known yet either, this year's included.
+  const rates = input.forecastReturns ?? ctx.returnRateMap;
+  const rateIn = (yearsOn: number) =>
+    resolveReturnRateForAge(rates, age + yearsOn);
+  const returnIn = (yearsOn: number) =>
+    yearsOn === 0
+      ? shareOfYearReturn(rateIn(0), setup.planShare)
+      : rateIn(yearsOn);
+
+  // This year's draw and the Social Security that paid beside it, at a whole year's rate.
+  const funded = yearlyRate(
+    recurring.targetWithdrawal + thisYear.ssIncome - recurring.ssSurplus,
+    setup.spendingShare,
+  );
+  /** The draw when spending is `growth` times this year's: what Social Security leaves of it. */
+  const drawBesideSs = (yearsOn: number, growth: number) => {
+    const prices = pricesIn(yearsOn);
+    const later = socialSecurityForYear(
+      input,
+      year + yearsOn,
+      prices,
+      WHOLE_YEAR,
+    );
+    return Math.max(0, funded * growth - later.ssIncome);
+  };
+
+  const { spendingRule } = getStrategyMeta(ctx.activeStrategy);
+  const nextNeed = spendingGrowsByRaise(spendingRule)
+    ? raisedNeed(ctx, drawBesideSs)
+    : steppedNeed(ctx, state, thisYear, {
+        balance: scopedBalances(state.balances, nonRetirement)
+          .retirementBalance,
+        pricesIn,
+        rateIn,
+        returnIn,
+        drawBesideSs,
+      });
+  // Each year's need once, in order: a later one is stepped from those before it.
+  const needs: number[] = [];
+  const needIn = (yearsOn: number) => {
+    while (needs.length < yearsOn) needs.push(nextNeed(needs.length + 1));
+    return needs[yearsOn - 1]!;
+  };
+  return { needIn, returnIn };
+}
+
+type DrawBesideSs = (yearsOn: number, growth: number) => number;
+
+/** Each year's draw with spending on the raise. */
+function raisedNeed(ctx: ProjectionContext, drawBesideSs: DrawBesideSs) {
+  const raise = retirementSpendingGrowth({
+    inflationRate: ctx.planInflationRate,
+    postRetirementRaise: ctx.validatedPostRetirementRaise,
+  });
+  return (yearsOn: number) =>
+    drawBesideSs(yearsOn, Math.pow(1 + raise, yearsOn));
+}
+
+/** Each year's draw by the strategy's own rule. Asked in order: each call steps the retirement
+ *  money (`balance`, this year's after its draw) and the rule's state on by a year. */
+function steppedNeed(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  { year }: DecumulationYear,
+  ahead: Record<"pricesIn" | "rateIn" | "returnIn", (n: number) => number> & {
+    balance: number;
+    drawBesideSs: DrawBesideSs;
+  },
+) {
+  const inflation = ctx.planInflationRate;
+  const yearIndex = year - ctx.input.asOfDate.getFullYear();
+  const today = state.projectedExpenses;
   const grownSinceStart = ctx.inflation.shockedGrowthBetween(
     yearIndex - state.spendingState.decumulationYearCount + 1,
     yearIndex,
   );
+  let { balance } = ahead;
+  let crossYearState = { ...state.spendingState, priorYearSpending: today };
 
-  const sizeYear = (
-    yearsOn: number,
-    balance: number,
-    crossYearState: SpendingCrossYearState,
-  ) => {
-    const grown = Math.pow(1 + inflation, yearsOn);
-    const at = { year: year + yearsOn, balance, prices: pricesNow * grown };
-    const result = sizeStrategyYear(ctx, state, at, {
+  return (yearsOn: number) => {
+    balance *= 1 + ahead.returnIn(yearsOn - 1);
+    crossYearState.priorYearReturn = ahead.rateIn(yearsOn - 1);
+    const at = {
+      year: year + yearsOn,
+      balance,
+      prices: ahead.pricesIn(yearsOn),
+    };
+    const sized = sizeStrategyYear(ctx, state, at, {
       projectedExpenses: today,
       effectiveInflation: inflation,
       cpiInflation: inflation,
       cpiGrowthSinceStart:
-        grownSinceStart === null ? null : grownSinceStart * grown,
+        grownSinceStart === null
+          ? null
+          : grownSinceStart * Math.pow(1 + inflation, yearsOn),
       hasBudgetOverride: false,
       expenseEndingFactor: 1,
       crossYearState,
     });
-    const amount = result.projectedExpenses;
-    // A withdrawal-sized amount is the draw. Spending is drawn in this year's proportion.
+    const amount = sized.projectedExpenses;
+    // A withdrawal-sized amount is the draw, Social Security on top of it.
     const need =
-      result.amountKind === "portfolio_withdrawal" && params.ssInAmount !== true
+      sized.amountKind === "portfolio_withdrawal" &&
+      ctx.activeStrategyParams.ssInAmount !== true
         ? amount
-        : draw * safeDivide(amount, today, 0);
-    return { amount, need, updatedState: result.updatedState };
-  };
-
-  // Each year's balance after its draw, and the rule's state then, from this year on.
-  const after = [
-    {
-      balance: scopedBalances(state.balances, nonRetirement).retirementBalance,
-      crossYearState: {
-        ...state.spendingState,
-        priorYearSpending: today,
-        priorYearReturn: setup.returnRate,
-      },
-    },
-  ];
-  return (yearsOn) => {
-    for (let n = after.length; n < yearsOn; n++) {
-      const last = after[n - 1]!;
-      const rate = resolveReturnRateForAge(ctx.returnRateMap, age + n);
-      const balance = last.balance * (1 + rate);
-      const sized = sizeYear(n, balance, last.crossYearState);
-      after.push({
-        balance: Math.max(0, balance - sized.need),
-        crossYearState: {
-          ...last.crossYearState,
-          ...sized.updatedState,
-          priorYearSpending: sized.amount,
-          priorYearReturn: rate,
-          decumulationYearCount: last.crossYearState.decumulationYearCount + 1,
-        },
-      });
-    }
-    // The balance smoothing sizes the RMD on: the prior year's, with no growth since its draw.
-    const prior = after[yearsOn - 1]!;
-    return sizeYear(yearsOn, prior.balance, prior.crossYearState).need;
+        : ahead.drawBesideSs(yearsOn, safeDivide(amount, today, 0));
+    balance = Math.max(0, balance - need);
+    crossYearState = {
+      ...crossYearState,
+      ...sized.updatedState,
+      priorYearSpending: amount,
+      decumulationYearCount: crossYearState.decumulationYearCount + 1,
+    };
+    return need;
   };
 }

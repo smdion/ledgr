@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.12
 
-## [0.12.0] - PENDING
+## [0.12.0] - 2026-12-27
 
 > Rollup of everything since v0.11.0. For patch-level detail, see the v0.11.x entries below.
 
@@ -154,6 +154,7 @@ v0.12.0 compares any two recorded years, and keeps the plan and pay of each year
 - **Settings → Integrations shows a renamed, linked account's current name,** and doesn't offer it again. A link saved by name alone is still offered.
 - **A push sends each budget account only the parts linked to it.** A $50,000 shared IRA linked as two parts sent $50,000 to each, and now sends $30,000 and $20,000.
 - **Privacy mode hides dollar amounts written inside sentences,** such as over-limit messages and the profile-switch question.
+- **A page printed from the dark theme now prints in light colors.** It printed pale text on white paper.
 - **Saving budget amounts says how many weren't saved, and why.**
 - **When a what-if's amount isn't saved, Make real says so.** It keeps the draft, with "Save amount" to try again.
 - **The Stochastic Inflation tip no longer tells readers without Scenario access that they set the spread.**
