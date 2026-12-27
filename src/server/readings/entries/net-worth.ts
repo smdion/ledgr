@@ -7,12 +7,13 @@ import {
   NO_SUCH_YEAR,
 } from "@/server/readings/meanings/net-worth";
 import type { Meaning } from "@/server/tools/figures";
-import type {
-  Answer,
-  EnvelopeParts,
-  FigureBuilder,
-  FigureId,
-  FigureSpec,
+import {
+  inDollarYear,
+  type Answer,
+  type EnvelopeParts,
+  type FigureBuilder,
+  type FigureId,
+  type FigureSpec,
 } from "@/server/readings/envelope";
 import { defineReading } from "@/server/readings/define";
 import { ledgr, type LedgrText } from "@/server/readings/ledgr-text";
@@ -94,7 +95,9 @@ function headlines(years: readonly Year[], f: F): FigureId[] {
           : [
               f.money("change", y.change, {
                 ...own,
-                period: y.isCurrent ? `in ${y.year} so far` : `in ${y.year}`,
+                period: inDollarYear(
+                  y.isCurrent ? `in ${y.year} so far` : `in ${y.year}`,
+                ),
               }),
             ]),
         ...(y.changePercent === null
@@ -102,14 +105,14 @@ function headlines(years: readonly Year[], f: F): FigureId[] {
           : [f.change("changePercent", y.changePercent, { row: own.row })]),
         f.money("changeToLatest", y.changeToLatest, {
           ...own,
-          period: `from ${y.year} to the latest year`,
+          period: inDollarYear(`from ${y.year} to the latest year`),
         }),
         ...(y.taxesPaid === null
           ? []
           : [
               f.money("taxesPaid", y.taxesPaid, {
                 ...own,
-                period: `for ${y.year}`,
+                period: inDollarYear(`for ${y.year}`),
               }),
             ]),
         ...(y.isCurrent && y.snapshotDate
@@ -123,7 +126,9 @@ const dollarsOf = (y: Year): Dollars => ({ yearOf: y.year });
 
 /** When a year's balance stands: the current year isn't at its end yet. */
 const balanceAt = (y: Year) =>
-  y.isCurrent ? `as it stands in ${y.year}` : `at the end of ${y.year}`;
+  inDollarYear(
+    y.isCurrent ? `as it stands in ${y.year}` : `at the end of ${y.year}`,
+  );
 
 /** One year's every part. */
 function detail(y: Year, f: F): FigureId[] {
@@ -148,7 +153,7 @@ function detail(y: Year, f: F): FigureId[] {
       : [
           f.money("grossIncome", y.grossIncome, {
             ...own,
-            period: `for ${y.year}`,
+            period: inDollarYear(`for ${y.year}`),
           }),
         ]),
   ];

@@ -17,11 +17,12 @@ import {
 } from "@/lib/config/display-labels/performance-tips";
 import type { Missing } from "@/lib/pure/readings/reading-state";
 import { defineReading } from "@/server/readings/define";
-import type {
-  Answer,
-  EnvelopeParts,
-  FigureBuilder,
-  FigureSpec,
+import {
+  inDollarYear,
+  type Answer,
+  type EnvelopeParts,
+  type FigureBuilder,
+  type FigureSpec,
 } from "@/server/readings/envelope";
 import { ledgr, type LedgrText } from "@/server/readings/ledgr-text";
 import {
@@ -137,7 +138,7 @@ function yearAnswers(r: Reading, f: F): Answer[] {
       name: keyof typeof SPECS,
       value: number,
       period: string = flow,
-    ) => f.money(name, value, { ...own, period });
+    ) => f.money(name, value, { ...own, period: inDollarYear(period) });
     const verdict = yearSays(y);
     return {
       basis: "recorded",

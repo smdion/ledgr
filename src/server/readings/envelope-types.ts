@@ -17,6 +17,13 @@ export type Where = { page: LedgrText; card: LedgrText };
 export type ShownOn = { page: string; card: string };
 export type Kind =
   "money" | "rate" | "year" | "age" | "count" | "date" | "yesNo" | "text";
+export type Recurrence = "month" | "year" | "paycheck";
+/** When an amount is for, in words. One that recurs says how often; a past amount's words can
+ *  name the year its dollars are of ("in 2025"). */
+export type Period =
+  | string
+  | { every: Recurrence; said?: string }
+  | { said: string; namesDollarYear: true };
 
 export type Figure = {
   id: FigureId;
@@ -33,6 +40,10 @@ export type Figure = {
   dollars: Dollars;
   /** When an amount is for ("a month"); without it, `dollars` says the day recorded. */
   period?: LedgrText;
+  /** How often an amount recurs, where it does. */
+  every?: Recurrence;
+  /** `period` names the year of `dollars`, so the dollars aren't written again. */
+  namesDollarYear?: true;
   /** What money it covers, when the reading weighs more than one scope. */
   scope?: LedgrText;
   /** Whose and which, outermost first: a person, then an account or a deduction. */

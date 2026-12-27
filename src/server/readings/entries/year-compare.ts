@@ -13,11 +13,12 @@ import type {
 } from "@/lib/pure/net-worth/year-compare";
 import type { Missing } from "@/lib/pure/readings/reading-state";
 import { defineReading } from "@/server/readings/define";
-import type {
-  EnvelopeParts,
-  FigureBuilder,
-  FigureId,
-  FigureSpec,
+import {
+  inDollarYear,
+  type EnvelopeParts,
+  type FigureBuilder,
+  type FigureId,
+  type FigureSpec,
 } from "@/server/readings/envelope";
 import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
 import { YEAR_COMPARE_MEANINGS as M } from "@/server/readings/meanings/year-compare";
@@ -125,7 +126,7 @@ function rowFigures(
           f.money(name, value, {
             ...own,
             dollars: { yearOf: y.year },
-            period: periodOf(name, y),
+            period: inDollarYear(periodOf(name, y)),
           }),
         ];
   };

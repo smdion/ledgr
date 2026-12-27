@@ -1,10 +1,12 @@
 /** The chat's answer renderer: a cite ("{f4}", "{f4:short}") as its page writes it. A first
  *  mention adds the ages the answer lacks to a plan year; an amount adds its dollars when they
- *  change within a paragraph. cite.ts checks what the model wrote itself. */
+ *  change within a paragraph, and always its period. cite.ts checks what the model wrote. */
 import type { Dollars } from "@/lib/pure/readings/reading-state";
 import { formatDate } from "@/lib/utils/format";
 import { planYearOf, type PlanYear } from "@/lib/utils/plan-year";
 import type { Basis, Figure } from "@/server/readings/envelope";
+import type { Recurrence } from "@/server/readings/envelope-types";
+import { inSentence, saidNext } from "./cite-period";
 
 /** A figure the model can cite: its page string, its page's rounding, and what its first
  *  mention adds. */
@@ -23,13 +25,20 @@ export type CitableFigure = {
   /** One person's age in a plan year: the year's cite writes it too. */
   age?: { year: number; person: string };
   dollars?: Dollars;
+  /** The time an amount is for ("a month"). */
+  period?: string;
+  /** How often it recurs, where it does. */
+  every?: Recurrence;
+  /** `period` names the year of `dollars`. */
+  namesDollarYear?: true;
   /** Its page and card, when the figure names them. */
   shownOn?: { page: string; card: string };
 };
 
 /** A figure as the renderer writes it: a year with every person's age is a plan year. */
 export function citable(figure: Figure): CitableFigure {
-  const { id, key, label, display, dollars, kind, value, ages, row } = figure;
+  const { id, key, label, display, dollars, period, kind, value, ages, row } =
+    figure;
   const text = (name: string | { untrusted: string }) =>
     typeof name === "string" ? name : name.untrusted;
   const names = [
@@ -54,6 +63,8 @@ export function citable(figure: Figure): CitableFigure {
     label,
     display,
     dollars,
+    ...(period && { period, every: figure.every }),
+    ...(figure.namesDollarYear && { namesDollarYear: true as const }),
     shownOn: figure.shownOn,
     ...(names.length > 0 && { of: names }),
     ...(planYear && { planYear }),
@@ -61,11 +72,17 @@ export function citable(figure: Figure): CitableFigure {
   };
 }
 
-/** An amount as a cite's first mention writes it: the page string and its dollars. */
-export const withDollars = (
-  { display, dollars }: CitableFigure,
-  written = display,
-): string => (dollars ? `${written} ${dollarsOf(dollars)}` : written);
+/** An amount as a cite's first mention writes it: the page string, its period and its
+ *  dollars. */
+export const inFull = ({
+  display,
+  period,
+  dollars,
+  namesDollarYear,
+}: CitableFigure): string =>
+  [display, period, dollars && !namesDollarYear && dollarsOf(dollars)]
+    .filter(Boolean)
+    .join(" ");
 
 /** A reading's answers by figure id; the leading one is cited first. */
 export type CitableReading = {
@@ -175,12 +192,15 @@ type Mentioned = {
   /** A person's age in a plan year, "year person", written by an age cite. */
   ages: Set<string>;
   lastDollars?: string;
+  /** The page sentences' templates: a copy of one words its amounts already. */
+  sentences: readonly string[];
 };
 const ageKey = ({ year, person }: { year: number; person: string }) =>
   `${year} ${person}`;
-export const newMentioned = (): Mentioned => ({
+export const newMentioned = (sentences: readonly string[] = []): Mentioned => ({
   years: new Set(),
   ages: new Set(),
+  sentences,
 });
 
 /** A paragraph break: a dollar basis is said again after one. */
@@ -220,17 +240,27 @@ function agesLater(
   return final ? later : null;
 }
 
-/** A cite as written, or null while a plan year's sentence is still open. */
+/** A cite as written, or null while what follows it decides how: a plan year's ages, or
+ *  an amount's period. */
 function renderCite(
   text: string,
   c: Cite,
   byId: ReadonlyMap<string, CitableFigure>,
   mentioned: Mentioned,
   ahead: (from: number) => Set<string> | null,
+  next: string,
+  final: boolean,
 ): string | null {
   const figure = byId.get(c.id);
   if (!figure || !c.valid) return text.slice(c.start, c.end);
   let written = c.short && figure.short ? figure.short : figure.display;
+  const { period, every } = figure;
+  const copy = inSentence(text, c, next, mentioned.sentences, final);
+  if (copy === "wait") return null;
+  const said =
+    copy || (period ? saidNext(next, { period, every }, final) : true);
+  if (said === "wait") return null;
+  if (!said) written = `${written} ${period}`;
   const plan = figure.planYear;
   const later =
     plan && !mentioned.years.has(plan.year) ? ahead(c.end) : new Set<string>();
@@ -251,7 +281,7 @@ function renderCite(
   // An amount's dollars are said when they change, on a repeat too: a bare amount reads as
   // the dollars just written.
   const dollars = figure.dollars && dollarsOf(figure.dollars);
-  if (dollars && dollars !== mentioned.lastDollars) {
+  if (dollars && !figure.namesDollarYear && dollars !== mentioned.lastDollars) {
     written = `${written} ${dollars}`;
     mentioned.lastDollars = dollars;
   }
@@ -285,8 +315,17 @@ export function render(
       if (PARAGRAPH_BREAK.test(own)) mentioned.lastDollars = undefined;
       pieces.push(own);
     } else if (part.kind === "cite") {
-      const written = renderCite(text, part, byId, mentioned, ahead);
-      // A year's cite waits for its sentence's end; what follows waits with it.
+      const next = text.slice(part.end, cut);
+      const written = renderCite(
+        text,
+        part,
+        byId,
+        mentioned,
+        ahead,
+        next,
+        final,
+      );
+      // A cite what follows still decides isn't written; what follows waits with it.
       if (written === null) break;
       pieces.push(written);
     } else {
@@ -294,7 +333,16 @@ export function render(
       let at = part.start + ESTIMATE.length;
       let inner = "";
       for (const c of part.cites) {
-        const written = renderCite(text, c, byId, mentioned, ahead);
+        const next = text.slice(c.end, Math.min(innerEnd, cut));
+        const written = renderCite(
+          text,
+          c,
+          byId,
+          mentioned,
+          ahead,
+          next,
+          final || !part.open,
+        );
         if (written === null) return pieces.join("");
         inner += text.slice(at, c.start) + written;
         at = c.end;

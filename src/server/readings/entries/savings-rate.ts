@@ -41,7 +41,10 @@ const SPECS = {
   pay: setting(M.pay, true),
   matchCounted: setting(M.matchLeads),
   portfolioCounted: setting(M.portfolio),
-  highIncomeLine: { ...setting(M.highIncomeLine, true), period: "a year" },
+  highIncomeLine: {
+    ...setting(M.highIncomeLine, true),
+    period: { every: "year" as const },
+  },
   payAtOrAboveLine: setting(M.atOrAboveLine),
   checkupLight: setting(M.checkupLight),
   greenBar: setting(M.greenBar),

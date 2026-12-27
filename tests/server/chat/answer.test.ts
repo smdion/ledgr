@@ -76,7 +76,7 @@ describe("citeContext", () => {
       ),
     ).toMatchObject({
       ok: true,
-      text: "Contributions could stop in 2033 (Alex 46, Sam 42); at fixed returns $1,240,000.00 in today's dollars.",
+      text: "Contributions could stop in 2033 (Alex 46, Sam 42); at fixed returns $1,240,000.00 at retirement in today's dollars.",
     });
   });
 

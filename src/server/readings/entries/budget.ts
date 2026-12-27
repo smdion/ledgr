@@ -15,6 +15,7 @@ import type {
   FigureId,
   FigureSpec,
 } from "@/server/readings/envelope";
+import type { Recurrence } from "@/server/readings/envelope-types";
 import { defineReading } from "@/server/readings/define";
 import { ledgr, type LedgrText } from "@/server/readings/ledgr-text";
 
@@ -23,27 +24,27 @@ const SHOWN_ON = { page: "Budget", card: "Budget" };
 const SCOPE = "The active Budget profile's spending";
 const spec = (
   meaning: Meaning,
-  period: string = "a month",
+  every: Recurrence = "month",
   dollars: FigureSpec["dollars"] = { today: true },
 ) =>
   ({
     meaning,
     basis: "budget",
     dollars,
-    period,
+    period: { every },
     scope: SCOPE,
   }) satisfies FigureSpec;
 const SPECS = {
   activeMonthlyTotal: spec(M.activeMonthlyTotal),
   otherMonthlyTotal: spec(M.otherMonthlyTotal),
-  columnMonths: spec(M.columnMonths, "a year", null),
+  columnMonths: spec(M.columnMonths, "year", null),
   essentialTotal: spec(M.essentialTotal),
   discretionaryTotal: spec(M.discretionaryTotal),
   categoryTotal: spec(M.categoryTotal),
   itemAmount: spec(M.itemAmount),
   essentialItemAmount: spec(M.essentialItemAmount),
-  annualTotal: spec(M.annualTotal, "a year"),
-  annualTotalByMonths: spec(M.annualTotalByMonths, "a year"),
+  annualTotal: spec(M.annualTotal, "year"),
+  annualTotalByMonths: spec(M.annualTotalByMonths, "year"),
   netMonthlyIncome: {
     ...spec(M.netMonthlyIncome),
     scope: "The household's take-home pay from regular checks, a month",

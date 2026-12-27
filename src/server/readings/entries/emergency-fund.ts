@@ -21,6 +21,7 @@ import type {
   FigureSpec,
 } from "@/server/readings/envelope";
 import { defineReading } from "@/server/readings/define";
+import type { Period } from "@/server/readings/envelope-types";
 import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
 
 const SHOWN_ON = { page: "Savings", card: "Emergency Fund" };
@@ -35,7 +36,7 @@ const PORTFOLIO = "Portfolio money only (Retirement money and cash left out)";
 const today = { today: true } as const;
 const spec =
   (basis: Basis, scope: string) =>
-  (meaning: Meaning, dollars: Dollars = null, period?: string): FigureSpec => ({
+  (meaning: Meaning, dollars: Dollars = null, period?: Period): FigureSpec => ({
     meaning,
     basis,
     dollars,
@@ -65,7 +66,7 @@ const SPECS = {
   balanceWithRepay: fund(M.balanceWithRepay, today, "once loans are repaid"),
   currentMonths: fund(M.currentMonths),
   repaidMonths: fund(M.repaidMonths),
-  essentialMonthly: budgetBased(M.essentialMonthly, today, "a month"),
+  essentialMonthly: budgetBased(M.essentialMonthly, today, { every: "month" }),
   targetMonths: setting(M.targetMonths),
   targetAmount: fund(M.targetAmount, today, "to reach"),
   neededAfterRepay: fund(M.neededAfterRepay, today, "still to save"),
@@ -73,7 +74,7 @@ const SPECS = {
   goalBalance: goals(M.goalBalance, today, NOW),
   emergencyGoalBalance: goals(M.emergencyGoalBalance, today, NOW),
   goalTarget: goals(M.goalTarget, today, "to reach"),
-  goalMonthly: spec("budget", GOALS)(M.goalMonthly, today, "a month"),
+  goalMonthly: spec("budget", GOALS)(M.goalMonthly, today, { every: "month" }),
   goalMonthsToTarget: goals(M.goalMonthsToTarget),
   cash: cash(M.cash, today, NOW),
   cashSource: cash(M.cashSource),

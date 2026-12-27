@@ -28,7 +28,10 @@ const fixed = { basis: "fixedReturns" } as const;
 const today = { ...fixed, dollars: { today: true } } as const;
 const simulated = { basis: "simulation" } as const;
 const FIRST = "in the first retirement year";
-const AVERAGE = "a year on average in retirement";
+const AVERAGE = {
+  every: "year",
+  said: "a year on average in retirement",
+} as const;
 const SPECS = {
   fallsShort: { meaning: M.fallsShort, ...fixed },
   fallsShortYear: { meaning: M.fallsShortYear, ...fixed },

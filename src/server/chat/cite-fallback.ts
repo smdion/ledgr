@@ -34,7 +34,9 @@ export function fallbackAnswer(
   cited: readonly string[] = [],
 ): string {
   const byId = new Map(context.figures.map((f) => [f.id, f]));
-  const mentioned = newMentioned();
+  const mentioned = newMentioned(
+    context.readings.flatMap((r) => r.pageSays?.template ?? []),
+  );
   const say = (template: string) =>
     render(
       template,

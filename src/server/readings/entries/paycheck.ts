@@ -55,7 +55,7 @@ const SPECS = {
   federalAndFicaTax: taxCard(money(P.federalAndFicaTax)),
   federalEffectiveRate: taxCard(setting(P.federalEffectiveRate)),
   marginalRate: taxCard(setting(P.marginalRate)),
-  salary: { ...money(M.salary), period: "a year" },
+  salary: { ...money(M.salary), period: { every: "year" as const } },
   payFrequency: setting(M.payFrequency),
   checksPerYear: setting(M.checksPerYear),
   budgetChecksPerMonth: setting(M.budgetChecksPerMonth),
@@ -179,7 +179,7 @@ function paycheckParts(r: Reading, f: F): EnvelopeParts {
     return f.within("person", untrusted(p.person.name, LABEL_LIMIT), () => [
       ...(p.salary === null ? [] : [f.money("salary", p.salary)]),
       ...(p.paycheck
-        ? f.during("a paycheck", () =>
+        ? f.during({ every: "paycheck" }, () =>
             perCheck(f, p.paycheck!, p.budgetPerMonth),
           )
         : []),

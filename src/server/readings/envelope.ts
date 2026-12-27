@@ -39,6 +39,7 @@ import type {
   FigureId,
   Kind,
   Of,
+  Period,
   PersonAge,
   ShownOn,
   Where,
@@ -61,7 +62,7 @@ export type FigureSpec = {
   basis: Basis;
   dollars?: Dollars;
   /** An amount's period, when it is the same for every call. */
-  period?: string;
+  period?: Period;
   scope?: string;
   /** Its page and card, when not the reading's. */
   shownOn?: ShownOn;
@@ -73,7 +74,7 @@ type FigureExtra = {
   ages?: PersonAge[];
   row?: Figure["row"];
   dollars?: Dollars;
-  period?: string;
+  period?: Period;
 };
 
 /** A plan year a reading sent: every person's age, and its first figure's basis and card. */
@@ -196,6 +197,20 @@ function planYearFiguresOf(
   return added;
 }
 
+/** A past amount's period, whose words name the year its dollars are of. */
+export const inDollarYear = (said: string): Period => ({
+  said,
+  namesDollarYear: true,
+});
+
+/** An amount's period as its figure carries it. */
+function periodFields(when: Period) {
+  if (typeof when === "string") return { period: ledgr(when) };
+  if ("every" in when)
+    return { period: ledgr(when.said ?? `a ${when.every}`), every: when.every };
+  return { period: ledgr(when.said), namesDollarYear: when.namesDollarYear };
+}
+
 /** The builder a mapper gets: each call adds one declared figure and returns its id. */
 function figureBuilder<Name extends string>(
   topic: string,
@@ -214,7 +229,7 @@ function figureBuilder<Name extends string>(
   const remember = (year: number, sent: PlanYearSent) =>
     rememberYear(planYears, year, sent);
   let of: Of[] = [];
-  let period: string | undefined;
+  let period: Period | undefined;
   const add =
     <V extends Figure["value"]>(kind: Kind, display: (value: V) => string) =>
     (name: Name, value: V, extra: FigureExtra = {}): FigureId => {
@@ -232,7 +247,7 @@ function figureBuilder<Name extends string>(
         means: ledgr(meaning.means),
         basis,
         dollars,
-        ...(kind === "money" && when && { period: ledgr(when) }),
+        ...(kind === "money" && when && periodFields(when)),
         ...(scope !== undefined && { scope: ledgr(scope) }),
         ...(of.length > 0 && { of }),
         ...(ages && { ages }),
@@ -267,7 +282,7 @@ function figureBuilder<Name extends string>(
       }
     },
     /** The amounts `build` adds are for `when`, unless one declares its own. */
-    during<T>(when: string, build: () => T): T {
+    during<T>(when: Period, build: () => T): T {
       const outer = period;
       period = when;
       try {
@@ -278,7 +293,7 @@ function figureBuilder<Name extends string>(
     },
     money,
     /** Money in `inYear`'s dollars, where the spec can't name the year. */
-    moneyIn: (name: Name, value: number, inYear: number, when?: string) =>
+    moneyIn: (name: Name, value: number, inYear: number, when?: Period) =>
       money(name, value, { period: when, dollars: { yearOf: inYear } }),
     /** Months of spending, one decimal as the Savings page writes them. */
     months: add<number>("count", (v) => formatNumber(v, 1)),

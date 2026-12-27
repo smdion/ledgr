@@ -204,7 +204,9 @@ describe("the gate", () => {
     const table = questionFigures();
     const model = forModel(gated(sample(), table)) as Envelope;
     const [stop, rate, balance] = model.figures;
-    expect(balance?.display).toBe("$1,240,000.00 in today's dollars");
+    expect(balance?.display).toBe(
+      "$1,240,000.00 at retirement in today's dollars",
+    );
     expect(rate?.display).toBe("91%");
     // A plan year's ages stay typed text, under its typed key, not inside Ledgr's string.
     expect(stop?.display).toBe("2033");

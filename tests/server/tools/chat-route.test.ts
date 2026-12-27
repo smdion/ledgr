@@ -586,7 +586,7 @@ describe("POST /api/chat answers", () => {
 
 describe("POST /api/chat streams the reply as it is written", () => {
   it("in pieces, before the answer that replaces them", async () => {
-    const reply = "You spend the most each month on Rent, then on food.";
+    const reply = "You spend each month on Rent, then on food, then on fuel.";
     const { model } = scriptedModel(text(reply));
     const { send } = await route(model);
     const response = await send(question);
@@ -623,7 +623,7 @@ describe("POST /api/chat streams the reply as it is written", () => {
     };
     const { model, requests } = scriptedModel(
       preamble,
-      text("The budget comes to {f1} a year."),
+      text("The budget comes to {f1} for the household."),
     );
     const { send } = await route(model);
     const events = await eventsOf(await send(question));
