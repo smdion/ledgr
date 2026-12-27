@@ -80,7 +80,7 @@ export type CheaperFundFinding = {
 
 /** The bucket known to hold (nearly) all of a fund, or null for a mixed or
  *  mostly unknown one. */
-function singleClass(facts: EffectiveFacts): CompositionBucket | null {
+export function singleClass(facts: EffectiveFacts): CompositionBucket | null {
   const c = facts.composition;
   if (!c) return null;
   for (const b of COMPOSITION_BUCKET_VALUES)

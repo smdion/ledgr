@@ -125,6 +125,113 @@ describe("judgeCashDrag", () => {
   });
 });
 
+describe("judgeCashDrag — the whole portfolio against the target", () => {
+  const stocks = (value: number) => fund(value, { us_equity: 1 });
+  const unknownFund = (value: number): ValuedHolding => ({
+    value,
+    facts: { expenseRatio: null, composition: null, stale: false },
+  });
+  const judge = (
+    accounts: CashAccountInput[],
+    over: Partial<Parameters<typeof judgeCashDrag>[0]> = {},
+  ) =>
+    judgeCashDrag({
+      accounts,
+      cashClass: { targetShare: 0.1, buckets: ["cash"] },
+      excludeTraditionalIra: false,
+      ...over,
+    }).map((f) => [f.simplefinAccountId, Math.round(f.excess), f.value]);
+
+  it("the target cash held in one account is on target", () => {
+    expect(
+      judge([
+        account({ simplefinAccountId: 1, uninvestedCash: 10_000 }),
+        account({ simplefinAccountId: 2, holdings: [stocks(90_000)] }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("a fund with no known mix counts in the portfolio's value", () => {
+    expect(
+      judge([
+        account({ holdings: [unknownFund(90_000)], uninvestedCash: 10_000 }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("names the account with the most cash first, then the next for the rest", () => {
+    // 50k cash of 200k, target 20k: 30k to invest.
+    const small = account({
+      simplefinAccountId: 1,
+      holdings: [stocks(80_000)],
+      uninvestedCash: 20_000,
+    });
+    const large = (cash: number) =>
+      account({
+        simplefinAccountId: 2,
+        holdings: [stocks(100_000 - cash)],
+        uninvestedCash: cash,
+      });
+    expect(judge([small, large(30_000)])).toEqual([[2, 30_000, 100_000]]);
+    // At a 5% target (10k), 40k: 30k from the larger, 10k from the next.
+    expect(
+      judge([small, large(30_000)], {
+        cashClass: { targetShare: 0.05, buckets: ["cash"] },
+      }),
+    ).toEqual([
+      [2, 30_000, 100_000],
+      [1, 10_000, 100_000],
+    ]);
+  });
+
+  it("cash inside a mixed fund counts in the share, but is never named as idle", () => {
+    // 130k cash of 2M is 6.5%, so 110k is over a 1% target; only 100k can be moved.
+    const targetDate = account({
+      simplefinAccountId: 1,
+      accountType: "401k",
+      holdings: [fund(1_000_000, { us_equity: 0.97, cash: 0.03 })],
+    });
+    const brokerage = account({
+      simplefinAccountId: 2,
+      holdings: [stocks(900_000), fund(60_000, { cash: 1 })],
+      uninvestedCash: 40_000,
+    });
+    expect(
+      judge([targetDate, brokerage], {
+        cashClass: { targetShare: 0.01, buckets: ["cash"] },
+      }),
+    ).toEqual([[2, 100_000, 1_000_000]]);
+  });
+
+  it("an HSA's cash is judged by its own buffer: it counts in the value, not as cash", () => {
+    const hsa = account({
+      simplefinAccountId: 3,
+      accountType: "hsa",
+      holdings: [stocks(16_000)],
+      uninvestedCash: 4_000,
+    });
+    const taxable = (cash: number) =>
+      account({ holdings: [stocks(80_000 - cash)], uninvestedCash: cash });
+    expect(judge([hsa, taxable(10_000)])).toEqual([]);
+    expect(judge([hsa, taxable(30_000)])).toEqual([[1, 20_000, 80_000]]);
+  });
+
+  it("cash waiting in a traditional IRA for a backdoor isn't counted as cash", () => {
+    const ira = account({
+      simplefinAccountId: 4,
+      accountType: "ira",
+      taxType: "preTax",
+      uninvestedCash: 7_000,
+    });
+    const taxable = account({
+      holdings: [stocks(83_000)],
+      uninvestedCash: 10_000,
+    });
+    expect(judge([ira, taxable], { excludeTraditionalIra: true })).toEqual([]);
+    expect(judge([ira, taxable])).toEqual([[1, 7_000, 93_000]]);
+  });
+});
+
 describe("judgeCashDrag — dollar floor", () => {
   it("a near-empty all-cash account (an emptied IRA) is not worth an item", () => {
     const judge = (cash: number) =>

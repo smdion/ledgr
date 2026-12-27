@@ -28,7 +28,7 @@ export function recommendationsFromCash(args: {
       urgency: "soon",
       title: `Uninvested cash in ${f.label}`,
       action: `Invest about ${formatCurrency(f.excess, 0)} of idle cash in ${f.label}`,
-      context: `More cash than your target mix holds, out of ${formatCurrency(f.value, 0)} in the account — skip it if the cash is set aside for something.${rebalanceNote}${pacingNote(f.excess, args.investedAssets)}`,
+      context: `Your accounts together hold more cash than your glide path's target, and this one holds ${formatCurrency(f.value, 0)} in all. Skip it if the cash is set aside for something.${rebalanceNote}${pacingNote(f.excess, args.investedAssets)}`,
       impact: { kind: "oneTime", amount: f.excess },
       focus: { topic: "holdings" },
       source: "ledgr",
