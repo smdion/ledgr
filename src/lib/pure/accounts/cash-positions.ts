@@ -1,7 +1,7 @@
 /**
- * Uninvested cash per account (holdings' cash plus money outside any position), judged for
- * cash drag against the target mix's cash target, or for HSAs against a cash buffer.
- * Only accounts that report holdings are judged.
+ * Uninvested cash (holdings' cash plus money outside any position): the whole portfolio's
+ * judged against the target mix's cash target, and each HSA's against a cash buffer.
+ * Only accounts that report holdings are counted.
  */
 import {
   isPreTaxType,
@@ -17,7 +17,9 @@ import {
   portfolioBuckets,
   type ValuedHolding,
 } from "@/lib/pure/investments/fund-facts";
+import { singleClass } from "@/lib/pure/investments/fund-findings";
 import { outsideRebalanceBand } from "@/lib/pure/investments/rebalance-words";
+import { safeDivide, sumBy } from "@/lib/utils/math";
 
 export type CashAccountInput = {
   simplefinAccountId: number;
@@ -34,19 +36,29 @@ export type CashFinding = {
   label: string;
   /** Dollars to invest. */
   excess: number;
-  /** The account's value counted (known mix + uninvested cash). */
+  /** The account's value: its holdings and its uninvested cash. */
   value: number;
 };
 
-/** Dollars in the given buckets and the value whose mix is known, incl. uninvested cash. */
+/** Dollars known to be in the given buckets, and the account's whole value, both incl.
+ *  uninvested cash. A fund with no known mix counts in the value only. `idle` leaves out
+ *  the cash inside a mixed fund, which the household can't invest on its own. */
 function cashIn(a: CashAccountInput, buckets: ReadonlySet<CompositionBucket>) {
-  const { buckets: dollars, unknown, total } = portfolioBuckets(a.holdings);
+  const { buckets: dollars, total } = portfolioBuckets(a.holdings);
   const outside = a.uninvestedCash ?? 0;
   let inClass = outside;
   for (const b of buckets) inClass += dollars[b];
-  return { inClass, known: total - unknown + outside };
+  const cashFunds = a.holdings.filter((h) => {
+    const bucket = singleClass(h.facts);
+    return bucket !== null && buckets.has(bucket);
+  });
+  const idle = outside + sumBy(cashFunds, (h) => h.value);
+  return { inClass, idle, value: total + outside };
 }
 
+/** The cash the whole portfolio holds over its target, named in the accounts that hold it:
+ *  the one with the most idle cash first, then the next for what is left. Cash kept for a
+ *  purpose (an HSA's, a planned backdoor's) counts in the value but not as cash. */
 export function judgeCashDrag(args: {
   accounts: readonly CashAccountInput[];
   /** The target mix's target for the class cash counts toward, and the
@@ -62,33 +74,43 @@ export function judgeCashDrag(args: {
   const cls = args.cashClass;
   if (!cls) return [];
   const buckets = new Set(cls.buckets);
-  const out: CashFinding[] = [];
-  for (const a of args.accounts) {
-    if (a.accountType !== null && paysMedical(a.accountType)) continue;
+  const positions = args.accounts.map((account) => ({
+    account,
+    ...cashIn(account, buckets),
+  }));
+  const judged = positions.filter(({ account: { accountType, taxType } }) => {
+    if (accountType === null) return true;
+    if (paysMedical(accountType)) return false;
     // A whole-account link has no tax type; while a backdoor is the plan,
     // treat an IRA of unknown type like a traditional one (its cash may be
     // the contribution waiting to convert).
-    if (
+    return !(
       args.excludeTraditionalIra &&
-      a.accountType !== null &&
-      isRothIncomeLimited(a.accountType) &&
-      (a.taxType === null || isPreTaxType(a.taxType))
-    )
-      continue;
-    const { inClass, known } = cashIn(a, buckets);
-    if (known <= 0) continue;
-    const share = inClass / known;
-    if (share <= cls.targetShare) continue;
-    if (!outsideRebalanceBand(share, cls.targetShare)) continue;
-    if (share - cls.targetShare < REBALANCE_BANDS.minMove) continue;
-    const excess = (share - cls.targetShare) * known;
-    if (excess < CASH_DRAG_MIN_EXCESS) continue;
+      isRothIncomeLimited(accountType) &&
+      (taxType === null || isPreTaxType(taxType))
+    );
+  });
+  const portfolio = sumBy(positions, (p) => p.value);
+  const cash = sumBy(judged, (p) => p.inClass);
+  const share = safeDivide(cash, portfolio, 0);
+  const over = share - cls.targetShare;
+  if (over < REBALANCE_BANDS.minMove) return [];
+  if (!outsideRebalanceBand(share, cls.targetShare)) return [];
+
+  let left = over * portfolio;
+  const out: CashFinding[] = [];
+  for (const { account, idle, value } of judged.sort(
+    (x, y) => y.idle - x.idle,
+  )) {
+    const excess = Math.min(left, idle);
+    if (excess < CASH_DRAG_MIN_EXCESS) break;
     out.push({
-      simplefinAccountId: a.simplefinAccountId,
-      label: a.label,
+      simplefinAccountId: account.simplefinAccountId,
+      label: account.label,
       excess,
-      value: known,
+      value,
     });
+    left -= excess;
   }
   return out;
 }
@@ -166,15 +188,15 @@ export function judgeHsaCash(args: {
       a.ownerPersonId,
     );
     if (buffer === null) continue;
-    const { inClass, known } = cashIn(a, cash);
+    const { inClass, value } = cashIn(a, cash);
     const excess = inClass - buffer;
     // Same minimum move as rebalancing, relative to the account.
-    if (known <= 0 || excess < REBALANCE_BANDS.minMove * known) continue;
+    if (value <= 0 || excess < REBALANCE_BANDS.minMove * value) continue;
     out.push({
       simplefinAccountId: a.simplefinAccountId,
       label: a.label,
       excess,
-      value: known,
+      value,
       buffer,
     });
   }

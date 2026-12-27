@@ -266,6 +266,46 @@ describe.each(BUDGET_API_SERVICE_VALUES)(
       ).toBe(21000);
     });
 
+    it("the Brokerage summary shares a budget account's balance out over the accounts linked to it", async () => {
+      const pulled = { syncDirection: "both" } as const;
+      const resolved = async (mappings: AccountMapping[]) => {
+        app.mappings = mappings;
+        const { apiBalances } = await test.caller.brokerage.computeSummary();
+        return [shared, own].map((id) => {
+          const row = apiBalances.find((a) => a.performanceAccountId === id);
+          return [row?.resolvedBalance, row?.source];
+        });
+      };
+      // The snapshot holds $50,000 and $7,000.
+      app.balances = [
+        { id: "r-one", balance: 28500 },
+        { id: "r-two", balance: 26000 },
+      ];
+      const both = [
+        link(shared, ALEX, "r-one", pulled),
+        link(shared, SAM, "r-one", pulled),
+      ];
+      const ownLink = link(own, "Alex 401k (Acme)", "r-one", pulled);
+      expect(await resolved([...both, ownLink])).toEqual([
+        [25000, "api"],
+        [3500, "api"],
+      ]);
+      // Two budget accounts pull into one account: neither balance is taken.
+      expect(
+        await resolved([ownLink, { ...ownLink, remoteAccountId: "r-two" }]),
+      ).toEqual([
+        [50000, "snapshot"],
+        [7000, "snapshot"],
+      ]);
+      // Each part from its own budget account: the account is their sum.
+      expect(
+        await resolved([both[0]!, { ...both[1]!, remoteAccountId: "r-two" }]),
+      ).toEqual([
+        [54500, "api"],
+        [7000, "snapshot"],
+      ]);
+    });
+
     it("an account whose only part has a new owner sends nothing until it's linked again", async () => {
       await expect(
         push([
@@ -305,13 +345,41 @@ describe.each(BUDGET_API_SERVICE_VALUES)(
         balance: 40000,
         expected: [24000, 16000],
       },
+      {
+        what: "a part two budget accounts pull into keeps the typed balance, and nothing is sent",
+        date: "2026-07-04",
+        links: () => [
+          link(shared, SAM, "r-one", pulls),
+          link(shared, SAM, "r-two", pulls),
+        ],
+        balance: 21000,
+        expected: [30000, 20000],
+        sent: {},
+      },
+      {
+        what: "a link whose owner has no part, beside a part linked nowhere, changes nothing",
+        date: "2026-07-05",
+        links: () => [
+          link(shared, ALEX, "r-one", { ...pulls, ownerPersonId: alex }),
+          link(shared, "Pat IRA (Acme)", "r-one", {
+            ...pulls,
+            ownerPersonId: 9999,
+          }),
+        ],
+        balance: 50000,
+        expected: [30000, 20000],
+        sent: {},
+      },
     ])(
       "a new snapshot with stored links that also pull: $what",
-      async ({ date: snapshotDate, links, balance, expected }) => {
+      async ({ date: snapshotDate, links, balance, expected, sent }) => {
         app.mappings = links();
-        app.balances = [{ id: "r-one", balance }];
+        app.balances = [
+          { id: "r-one", balance },
+          { id: "r-two", balance: 45000 },
+        ];
         vi.useFakeTimers({ toFake: ["Date"] });
-        vi.setSystemTime(new Date("2026-07-04T12:00:00"));
+        vi.setSystemTime(new Date(`${snapshotDate}T12:00:00`));
         try {
           const row = {
             institution: "Acme",
@@ -345,7 +413,9 @@ describe.each(BUDGET_API_SERVICE_VALUES)(
           [alex, expected[0]],
           [sam, expected[1]],
         ]);
-        expect(Object.fromEntries(app.posted)).toEqual({ "r-one": balance });
+        expect(Object.fromEntries(app.posted)).toEqual(
+          sent ?? { "r-one": balance },
+        );
       },
     );
   },

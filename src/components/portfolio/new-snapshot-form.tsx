@@ -13,7 +13,6 @@ import {
 } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { gainLossTextColor } from "@/lib/utils/colors";
-import { calendarYear } from "@/lib/utils/date";
 import { useToday } from "@/lib/hooks/use-today";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
 import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
@@ -171,13 +170,11 @@ export function NewSnapshotForm({
   const [pendingDraft, setPendingDraft] = useState<OfferedDraft | null>(null);
   const didInit = useRef(false);
 
-  // SimpleFIN knows only today's balances, so an earlier year's date drops its fill.
-  const pastYear = calendarYear(snapshotDate) < calendarYear(today);
   const { rows, edits, setEdits, start, isReady, ...form } = useSnapshotRows({
     date: snapshotDate,
     closing,
     accounts: perfAccounts,
-    dropFills: pastYear,
+    today,
   });
 
   // A local draft for the first date is offered once that date's rows load, not
@@ -315,7 +312,7 @@ export function NewSnapshotForm({
         </div>
       )}
 
-      {!pastYear && suggestions && suggestions.amounts.length > 0 && (
+      {form.takesLinked && suggestions && suggestions.amounts.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded bg-blue-50 p-2 text-xs text-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
           <span>
             {filled
@@ -333,7 +330,7 @@ export function NewSnapshotForm({
           )}
         </div>
       )}
-      {suggestions && suggestions.unplaced.length > 0 && (
+      {form.takesLinked && suggestions && suggestions.unplaced.length > 0 && (
         <div className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
           <p className="font-medium">
             SimpleFIN shows money no part of this snapshot holds:
@@ -381,6 +378,7 @@ export function NewSnapshotForm({
           start={start}
           latest={form.latest}
           hasBlankStarts={form.starts.some((r) => r.startsBlank)}
+          takesLinked={form.takesLinked}
         />
       )}
 

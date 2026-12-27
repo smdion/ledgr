@@ -11,6 +11,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { addDays } from "@/lib/utils/date";
 
 const mockLatest = {
   snapshot: { id: 7, snapshotDate: "2025-01-01" },
@@ -61,6 +62,7 @@ const { NewSnapshotForm } =
 // toISOString() (UTC), or the key mismatches in any timezone behind UTC
 // during the evening.
 const TODAY = calendarDateOf(new Date());
+const YESTERDAY = addDays(TODAY, -1);
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -106,34 +108,45 @@ describe("NewSnapshotForm fill from SimpleFIN", () => {
     expect(input.accounts[0]!.amount).toBe("104321.50");
   });
 
-  it("drops the fill while the date is in an earlier year", () => {
+  it("drops the fill while the date is before today", () => {
     setQuery("investments.listSnapshotSuggestions", {
       snapshotDate: "2025-01-01",
       amounts: [{ key: "11_preTax__1", amount: 104321.5 }],
       accounts: [],
-      unplaced: [],
+      unplaced: [
+        {
+          feedId: 5,
+          performanceAccountId: 11,
+          name: "Example IRA",
+          balance: 20,
+          reason: "no_part",
+        },
+      ],
     });
     render(<NewSnapshotForm onClose={vi.fn()} onSaved={vi.fn()} />);
     const date = screen.getByDisplayValue(TODAY);
-    const lastYear = `${Number(TODAY.slice(0, 4)) - 1}-12-31`;
     fireEvent.click(
       screen.getByRole("button", { name: "Fill from SimpleFIN" }),
     );
-    fireEvent.change(date, { target: { value: lastYear } });
+    fireEvent.change(date, { target: { value: YESTERDAY } });
     expect(screen.getByDisplayValue("100000")).toBeInTheDocument();
-    expect(screen.queryByText(/SimpleFIN/)).toBeNull();
+    expect(screen.queryByText(/Filled from SimpleFIN/)).toBeNull();
+    expect(screen.queryByText(/SimpleFIN shows money/)).toBeNull();
+    expect(screen.getByText(/^This date is before today\./)).toBeVisible();
 
-    // Back in this year, the fill is there again.
+    // Back on today, the fill is there again.
     fireEvent.change(date, { target: { value: TODAY } });
     expect(screen.getByDisplayValue("104321.50")).toBeInTheDocument();
+    expect(screen.getByText(/SimpleFIN shows money/)).toBeVisible();
+    expect(screen.queryByText(/^This date is before today\./)).toBeNull();
 
-    fireEvent.change(date, { target: { value: lastYear } });
+    fireEvent.change(date, { target: { value: YESTERDAY } });
     fireEvent.click(screen.getByRole("button", { name: "Save Snapshot" }));
     const input = mutationCalls(CREATE)[0] as {
       snapshotDate: string;
       accounts: { amount: string }[];
     };
-    expect(input.snapshotDate).toBe(lastYear);
+    expect(input.snapshotDate).toBe(YESTERDAY);
     expect(Number(input.accounts[0]!.amount)).toBe(100000);
   });
 });
@@ -348,7 +361,7 @@ describe("NewSnapshotForm start rows", () => {
 });
 
 describe("NewSnapshotForm local draft", () => {
-  it("remembers which amounts SimpleFIN filled, so a resumed draft drops them for an earlier year too", () => {
+  it("remembers which amounts SimpleFIN filled, so a resumed draft drops them for a past date too", () => {
     window.localStorage.setItem(
       `pf-snapshot-draft:${TODAY}`,
       JSON.stringify({
@@ -377,7 +390,7 @@ describe("NewSnapshotForm local draft", () => {
     fireEvent.click(screen.getByRole("button", { name: "Resume" }));
     expect(screen.getByDisplayValue("104321.50")).toBeInTheDocument();
     fireEvent.change(screen.getByDisplayValue(TODAY), {
-      target: { value: `${Number(TODAY.slice(0, 4)) - 1}-12-31` },
+      target: { value: YESTERDAY },
     });
     expect(screen.getByDisplayValue("100000")).toBeInTheDocument();
   });

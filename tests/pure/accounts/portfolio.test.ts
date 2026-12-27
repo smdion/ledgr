@@ -12,7 +12,19 @@ import {
   computeSnapshotEndingBalances,
   resolveSnapshotParentCategory,
   resolveSnapshotAccountAmounts,
+  takesLinkedBalances,
 } from "@/lib/pure/accounts/portfolio";
+
+describe("takesLinkedBalances", () => {
+  it.each([
+    ["2026-12-31", false],
+    ["2027-01-04", false],
+    ["2027-01-05", true],
+    ["2027-01-06", true],
+  ])("a snapshot dated %s, saved on 2027-01-05: %s", (day, takes) => {
+    expect(takesLinkedBalances(day, "2027-01-05")).toBe(takes);
+  });
+});
 
 describe("buildPrevInactiveKeys", () => {
   it("collects keys for inactive accounts", () => {

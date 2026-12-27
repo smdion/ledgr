@@ -5,6 +5,7 @@
 import { useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { isCalendarDate } from "@/lib/utils/date";
+import { takesLinkedBalances } from "@/lib/pure/accounts/portfolio";
 import {
   startRows,
   withEdits,
@@ -16,14 +17,14 @@ export function useSnapshotRows({
   date,
   closing,
   accounts,
-  dropFills,
+  today,
 }: {
   date: string;
   closing: { year: number } | undefined;
   accounts: readonly { id: number; isActive: boolean }[] | undefined;
-  /** The date is one SimpleFIN's balances aren't from: fills are set aside. */
-  dropFills: boolean;
+  today: string;
 }) {
+  const takesLinked = takesLinkedBalances(date, today);
   const { getLatest } = trpc.netWorth.portfolioSnapshots;
   const before = getLatest.useQuery(
     { onOrBefore: closing ? `${closing.year}-12-31` : date },
@@ -45,10 +46,10 @@ export function useSnapshotRows({
   );
   const edits = useMemo(
     () =>
-      dropFills
-        ? new Map([...allEdits].filter(([, edit]) => !edit.filled))
-        : allEdits,
-    [allEdits, dropFills],
+      takesLinked
+        ? allEdits
+        : new Map([...allEdits].filter(([, edit]) => !edit.filled)),
+    [allEdits, takesLinked],
   );
   const rows = useMemo(
     () => withEdits(starts, edits, closed),
@@ -60,6 +61,8 @@ export function useSnapshotRows({
     rows,
     edits,
     setEdits,
+    /** False on a date SimpleFIN's balances aren't from: its fills are set aside. */
+    takesLinked,
     /** A typed amount replaces a SimpleFIN fill. */
     typeAmount: (row: AccountRow, amount: string) =>
       setEdits((prev) =>

@@ -7,14 +7,8 @@ import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import { eq, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
-import { roundToCents, safeDivide, toDecimalColumn } from "@/lib/utils/math";
-import { isPullMapping } from "@/lib/pure/sync/account-mapping";
-import { linkedByRemote } from "@/lib/utils/mapped-accounts";
-import { getPreviousRows, getSnapshotRows } from "@/server/data/snapshot-rows";
-import {
-  isInPart,
-  loadPortfolioParts,
-} from "@/server/services/sync/portfolio-parts";
+import { getPreviousRows } from "@/server/data/snapshot-rows";
+import { pullSnapshotBalances } from "@/server/services/net-worth/snapshot-pull";
 import {
   refreshSnapshotYearDerivatives,
   pushSnapshotIfConfigured,
@@ -24,6 +18,7 @@ import {
   resolveAccountActiveStatus,
   resolveSnapshotParentCategory,
   resolveSnapshotAccountAmounts,
+  takesLinkedBalances,
 } from "@/lib/pure/accounts/portfolio";
 
 export async function createPortfolioSnapshot(
@@ -160,101 +155,27 @@ export async function createPortfolioSnapshot(
       throw e;
     });
 
-  // The budget app knows today's balances, so a snapshot from an earlier year
-  // neither pulls from it nor pushes to it. Any other pulls first, then pushes.
-  const pastYear = input.snapshotDate.slice(0, 4) < ctx.scope.today.slice(0, 4);
-  let apiPullResult: { pulled: number; error?: string } = { pulled: 0 };
+  // A snapshot that takes linked balances pulls first, then pushes.
+  if (!takesLinkedBalances(input.snapshotDate, ctx.scope.today))
+    return {
+      ...snapshot,
+      apiSyncResult: { pushed: false, accountsPushed: 0 },
+      apiPullResult: { pulled: 0 },
+    };
+  let apiPullResult: { pulled: number; error?: string };
   try {
-    const {
-      getActiveBudgetApi: getActiveForPull,
-      getApiConnection: getConnForPull,
-    } = await import("@/lib/budget-api");
-    const { getApiAccountBalanceMap: getMapForPull } =
-      await import("@/server/services/sync/api-balance-resolution");
-    const activeForPull = pastYear ? "none" : await getActiveForPull(ctx.db);
-    if (activeForPull !== "none") {
-      const connForPull = await getConnForPull(ctx.db, activeForPull);
-      const mappings = (connForPull?.accountMappings ?? []).filter(
-        (m) => m.performanceAccountId != null,
-      );
-      if (mappings.some(isPullMapping)) {
-        const pullBalanceMap = await getMapForPull(ctx.db, activeForPull);
-        if (pullBalanceMap) {
-          // Pulled amounts and the year's derivatives are refreshed together in one
-          // transaction, so Performance and Net Worth agree about this save.
-          const pulled = await ctx.db.transaction(async (tx) => {
-            const pullSnapshotAccounts = await getSnapshotRows(tx, snapshot.id);
-            const parts = await loadPortfolioParts(tx, snapshot.id);
-            let pulled = 0;
-            // The parts linked to a budget account share its balance, as a push sums them.
-            for (const [remote, linked] of linkedByRemote(mappings, parts)) {
-              if (!linked.mappings.some(isPullMapping)) continue;
-              const apiBalance = pullBalanceMap.get(remote);
-              // The cache may hold no number where a figure was missing.
-              if (typeof apiBalance !== "number") continue;
-              const matchingRows = pullSnapshotAccounts.filter((a) =>
-                linked.accounts.some((part) => isInPart(a, part)),
-              );
-              if (matchingRows.length === 0) continue;
-              const currentTotal = matchingRows.reduce(
-                (s, a) => s + Number(a.amount),
-                0,
-              );
-              if (matchingRows.length === 1) {
-                await tx
-                  .update(schema.portfolioAccounts)
-                  .set({
-                    amount: toDecimalColumn(
-                      apiBalance,
-                      "a balance from the budget app",
-                    ),
-                  })
-                  .where(eq(schema.portfolioAccounts.id, matchingRows[0]!.id));
-              } else {
-                const ratio = safeDivide(apiBalance, currentTotal, 0);
-                for (const row of matchingRows) {
-                  const scaled = Number(row.amount) * ratio;
-                  await tx
-                    .update(schema.portfolioAccounts)
-                    .set({
-                      amount: toDecimalColumn(
-                        roundToCents(scaled),
-                        "a balance from the budget app",
-                      ),
-                    })
-                    .where(eq(schema.portfolioAccounts.id, row.id));
-                }
-              }
-              pulled++;
-            }
-            if (pulled > 0) {
-              await refreshSnapshotYearDerivatives(
-                tx,
-                input.snapshotDate,
-                await getSnapshotRows(tx, snapshot.id),
-              );
-            }
-            return pulled;
-          });
-          apiPullResult = { pulled };
-        }
-      }
-    }
+    apiPullResult = await pullSnapshotBalances(ctx.db, snapshot);
   } catch (e) {
     apiPullResult = {
       pulled: 0,
       error: e instanceof Error ? e.message : "Unknown error",
     };
   }
-
-  const apiSyncResult = pastYear
-    ? { pushed: false, accountsPushed: 0 }
-    : await pushSnapshotIfConfigured(ctx.db, {
-        snapshotId: snapshot.id,
-        snapshotDate: input.snapshotDate,
-        mode: "create",
-        asOfDate: new Date(), // after the fetch
-      });
-
+  const apiSyncResult = await pushSnapshotIfConfigured(ctx.db, {
+    snapshotId: snapshot.id,
+    snapshotDate: input.snapshotDate,
+    mode: "create",
+    asOfDate: new Date(), // after the fetch
+  });
   return { ...snapshot, apiSyncResult, apiPullResult };
 }
