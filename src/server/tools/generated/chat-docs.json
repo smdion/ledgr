@@ -2844,6 +2844,11 @@
         "affects": "Parents"
       },
       {
+        "rule": "Senior deduction after the plan's first year: phased out on the year's own income, not the year before's (TAX-22)",
+        "authority": "P.L. 119-21 § 70103; IRC § 151(d)(5)(C)",
+        "affects": "People 65+ through 2028 whose income changes from one year to the next: the tax can read high the year after they stop work"
+      },
+      {
         "rule": "AMT",
         "authority": "IRC § 55",
         "affects": "High deductions, incentive stock options"
@@ -3514,7 +3519,7 @@
     {
       "heading": "What is left out",
       "text": [
-        "- Ledgr does not apply 22 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
+        "- Ledgr does not apply 23 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
         "- Each calculation lists its known gaps. When the chat is on, ask it how a figure is worked out to see them and how that figure is tested."
       ]
     },

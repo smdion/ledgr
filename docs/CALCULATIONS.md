@@ -437,6 +437,7 @@ Rules a law or publication sets that no function applies today. A household they
 | 403(b) 15-year special catch-up: up to $3,000 a year, $15,000 for life | IRC § 402(g)(7) | 403(b) savers with 15 years at a school, hospital, church or other qualified employer |
 | Traditional IRA deduction phase-outs | IRC § 219(g) | Workers covered by a plan who have an IRA |
 | Tax credits (child tax credit and others) | IRC § 24 and others | Parents |
+| Senior deduction after the plan's first year: phased out on the year's own income, not the year before's (TAX-22) | P.L. 119-21 § 70103; IRC § 151(d)(5)(C) | People 65+ through 2028 whose income changes from one year to the next: the tax can read high the year after they stop work |
 | AMT | IRC § 55 | High deductions, incentive stock options |
 | Itemized deductions | IRC § 63(d) | Itemizers |
 | State and local tax | State law | Everyone (roadmap) |
