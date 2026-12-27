@@ -18,6 +18,7 @@ const account: AccountRow = {
   id: 41,
   institution: "Example Brokerage",
   accountLabel: "Joint Brokerage (Example Brokerage)",
+  label: null,
   ownerName: null,
   ownerPersonId: null,
   partsOwner: "Joint",

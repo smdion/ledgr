@@ -16,6 +16,7 @@ const contrib: RawContrib = {
   accountType: "401k",
   subType: null,
   label: null,
+  trackedLabel: null,
   parentCategory: "Retirement",
   taxTreatment: "pre_tax",
   contributionMethod: "percent_of_salary",

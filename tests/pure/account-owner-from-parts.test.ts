@@ -83,6 +83,7 @@ describe("partOwnerIds", () => {
 describe("accountDisplayName with the owner from its parts", () => {
   const account = {
     accountType: "ira",
+    label: null,
     institution: "Acme Invest",
     accountLabel: "Joint IRA (Acme Invest)",
     ownershipType: "joint",

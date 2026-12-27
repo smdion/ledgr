@@ -44,13 +44,11 @@ type FormRowGroup = {
 
 function groupFormRows(
   rows: AccountRow[],
-  perfAccounts: {
+  perfAccounts: (Parameters<typeof accountDisplayName>[0] & {
     id: number;
-    accountLabel: string;
-    displayName: string | null;
     accountType: string;
     ownerPersonId: number | null;
-  }[],
+  })[],
   people: { id: number; name: string }[],
 ): FormRowGroup[] {
   const perfMap = new Map(perfAccounts.map((p) => [p.id, p]));
@@ -69,11 +67,11 @@ function groupFormRows(
     if (!group) {
       const perfName = accountDisplayName(
         pa ?? {
-          displayName: null,
           // null, so accountDisplayName builds the name with its own casing.
           accountLabel: null,
           accountType: row.accountType,
           institution: row.institution,
+          label: null,
         },
       );
       group = { key, perfName, institution: row.institution, rows: [] };
