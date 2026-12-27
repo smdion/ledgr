@@ -11,7 +11,6 @@ import { useUser, hasPermission } from "@/lib/context/user-context";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
 import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
-import { formatDate } from "@/lib/utils/format";
 import { parseBasisEditField } from "@/components/performance/basis-cell";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { PageHeader } from "@/components/ui/page-header";
@@ -25,6 +24,11 @@ import { RealizedVsAssumedCard } from "@/components/performance/realized-vs-assu
 import { LifetimeSummaryCards } from "@/components/performance/lifetime-summary-cards";
 import { CategoryTabs } from "@/components/performance/category-tabs";
 import { PerformanceTable } from "@/components/performance/performance-table";
+import {
+  EDIT_LOCK_KEYS,
+  EditLockToggle,
+  useEditLock,
+} from "@/components/ui/edit-lock-toggle";
 import { AccountNotesDialog } from "@/components/performance/account-notes-dialog";
 import { PastYearEditDialog } from "@/components/performance/past-year-edit-dialog";
 import { UpdatePerformanceForm } from "@/components/performance/update-performance-form";
@@ -40,6 +44,7 @@ import {
   FilteredPerformance,
   usePerformanceFilter,
 } from "./filtered-performance";
+import { PerformanceUpdated } from "./performance-updated";
 import { PerformanceWarnings } from "./performance-warnings";
 
 export function PerformanceContent() {
@@ -56,7 +61,9 @@ export function PerformanceContent() {
   const [closing, setClosing] = useState<number | null>(null);
   const [showUpdatePerformance, setShowUpdatePerformance] = useState(false);
   const [showUpdateBasis, setShowUpdateBasis] = useState(false);
-  const [tableLocked, setTableLocked] = useState(true);
+  const [tableLocked, toggleTableLock] = useEditLock(
+    EDIT_LOCK_KEYS.performanceTableEditLocked,
+  );
   // Hidden by default: most views don't need basis columns, which add width.
   const [showBasisColumn, setShowBasisColumn] = useViewChoice<boolean>(
     "performance_show_basis_column",
@@ -68,7 +75,6 @@ export function PerformanceContent() {
     "performance_only_basis_column",
     false,
   );
-
   const [useCustomFilter, setUseCustomFilter] = useViewChoice<boolean>(
     "performance_use_custom_filter",
     false,
@@ -88,7 +94,7 @@ export function PerformanceContent() {
   const updateRothBasis = trpc.taxBuckets.updateRothBasis.useMutation({
     onSuccess: () => {
       utils.performance.computeSummary.invalidate();
-      utils.taxBuckets.computeBreakdown.invalidate();
+      utils.projection.readings.getTaxBuckets.invalidate();
     },
   });
   const [notesAccountId, setNotesAccountId] = useState<number | null>(null);
@@ -205,22 +211,11 @@ export function PerformanceContent() {
       <PageHeader
         title="Annual Performance"
         subtitle={
-          <div className="flex items-center gap-3">
-            {performanceLastUpdated && (
-              <span>
-                Performance updated: {formatDate(performanceLastUpdated)}
-              </span>
-            )}
-            {performanceLastUpdated && lastSnapshotDate && <span>·</span>}
-            {lastSnapshotDate && (
-              <span>Last snapshot: {formatDate(lastSnapshotDate)}</span>
-            )}
-            {(performanceLastUpdated || lastSnapshotDate) &&
-              freshness?.basisDate && <span>·</span>}
-            {freshness?.basisDate && (
-              <span>Basis updated: {formatDate(freshness.basisDate)}</span>
-            )}
-          </div>
+          <PerformanceUpdated
+            performanceLastUpdated={performanceLastUpdated}
+            lastSnapshotDate={lastSnapshotDate}
+            basisDate={freshness?.basisDate}
+          />
         }
       >
         {canEdit && currentYear && (
@@ -291,7 +286,7 @@ export function PerformanceContent() {
             onSaved={() => {
               setShowUpdateBasis(false);
               utils.performance.computeSummary.invalidate();
-              utils.taxBuckets.computeBreakdown.invalidate();
+              utils.projection.readings.getTaxBuckets.invalidate();
               utils.settings.getDataFreshness.invalidate();
             }}
           />
@@ -316,6 +311,13 @@ export function PerformanceContent() {
               onToggleOnlyBasis={() => setOnlyBasisColumn(!onlyBasisColumn)}
               retirementUnsplitYears={data.retirementUnsplitYears}
             />
+            {canEdit && (
+              <EditLockToggle
+                locked={tableLocked}
+                onToggle={toggleTableLock}
+                className="mt-0.5 ml-auto"
+              />
+            )}
             <button
               onClick={() => setUseCustomFilter(true)}
               className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 whitespace-nowrap transition-colors"
@@ -350,8 +352,6 @@ export function PerformanceContent() {
             onKeyDown={handleKeyDown}
             canEdit={canEdit && !tableLocked}
             onOpenNotes={canEdit ? (a) => setNotesAccountId(a.id) : undefined}
-            locked={tableLocked}
-            onToggleLock={canEdit ? () => setTableLocked((l) => !l) : undefined}
           />
         </>
       )}

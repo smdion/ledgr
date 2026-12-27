@@ -5,7 +5,7 @@ import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-pr
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
 import type { FocusStateValue } from "@/lib/config/focus-topics";
 
-/** The At Retirement projection, its query and the basis mutations, in hook order. */
+/** The At Retirement reading, its query and the basis mutations, in hook order. */
 export function useTaxBucketsProjection(
   view: FocusStateValue<"taxBucketsView">,
   setShowBulkBasis: Dispatch<SetStateAction<boolean>>,
@@ -16,8 +16,8 @@ export function useTaxBucketsProjection(
   // Fetched only for "At Retirement", so "now" never pays for the projection.
   // Never stale: it reads what other pages write (a basis edit on
   // Performance), which invalidate only "now".
-  const projectionQuery =
-    trpc.projection.computeTaxBucketsAtRetirement.useQuery(
+  const atRetirementQuery =
+    trpc.projection.readings.getTaxBucketsAtRetirement.useQuery(
       {
         selection: profileSelectionFrom({ ...contributionPick, ...salaryPick }),
       },
@@ -26,8 +26,8 @@ export function useTaxBucketsProjection(
   // A basis or separation edit moves both views.
   const invalidate = () =>
     Promise.all([
-      utils.taxBuckets.computeBreakdown.invalidate(),
-      utils.projection.computeTaxBucketsAtRetirement.invalidate(),
+      utils.projection.readings.getTaxBuckets.invalidate(),
+      utils.projection.readings.getTaxBucketsAtRetirement.invalidate(),
     ]);
 
   const updateRothBasis = trpc.taxBuckets.updateRothBasis.useMutation({
@@ -46,10 +46,9 @@ export function useTaxBucketsProjection(
   );
 
   return {
-    projectionQuery,
+    atRetirementQuery,
     updateRothBasis,
     updateSeparationDate,
     batchUpdateRothBasis,
-    projection: projectionQuery.data?.projection ?? null,
   };
 }

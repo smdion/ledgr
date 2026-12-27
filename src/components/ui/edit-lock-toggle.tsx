@@ -88,6 +88,8 @@ export const EDIT_LOCK_KEYS = {
   /** Portfolio: fixing a balance in the latest snapshot. Separate from the profile lock, since it
    *  edits unrelated data. */
   portfolioSnapshotEditLocked: "ledgr:portfolio-snapshot:locked",
+  /** Performance: editing the year table's figures in place. */
+  performanceTableEditLocked: "ledgr:performance-table:locked",
   /** House: the Property Taxes card's records. */
   propertyTaxesEditLocked: "ledgr:property-taxes:locked",
   /** Upkeep → Utilities: one utility's card, by its service id. */

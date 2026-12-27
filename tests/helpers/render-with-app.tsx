@@ -1,5 +1,6 @@
 /**
- * Render a component or hook inside the app's real user provider.
+ * Render a component or hook inside the app's real user provider, and the
+ * tooltip provider the app's shell gives every page (a HelpTip needs it).
  *
  * The test names who is signed in: a role and the permissions they hold.
  * `useUser`, `isAdmin`, `hasPermission` and `canTakeStep` then run as in the
@@ -14,6 +15,7 @@ import {
   type RenderOptions,
 } from "@testing-library/react";
 import { UserProvider } from "@/lib/context/user-context";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Permission } from "@/lib/config/permissions";
 
 /** Who is signed in. An admin holds every permission. */
@@ -26,7 +28,11 @@ export type AppUser = {
 function appProviders({ role, permissions = [], name = "Test" }: AppUser) {
   const user = { name, role, permissions };
   return function AppProviders({ children }: { children: ReactNode }) {
-    return <UserProvider user={user}>{children}</UserProvider>;
+    return (
+      <UserProvider user={user}>
+        <TooltipProvider>{children}</TooltipProvider>
+      </UserProvider>
+    );
   };
 }
 

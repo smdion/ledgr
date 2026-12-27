@@ -12,11 +12,11 @@ import {
   seedPerson,
   seedSnapshot,
 } from "./setup";
-import { taxBucketsRouter } from "@/server/routers/tax-buckets";
+import { readingsRouter } from "@/server/routers/projection/readings";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { startingAccounts } from "@/server/services/projection/engine-payload/accounts";
 
-const createTestCaller = createTestCallerFor({ taxBuckets: taxBucketsRouter });
+const createTestCaller = createTestCallerFor({ projection: readingsRouter });
 
 const NOTE =
   "has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings.";
@@ -57,14 +57,14 @@ describe("a Roth part with no basis entered", () => {
         })
         .run();
 
-      const breakdown = await caller.taxBuckets.computeBreakdown();
+      const breakdown = await caller.projection.readings.getTaxBuckets();
       const name = (id: number) =>
         breakdown.accounts.find((a) => a.performanceAccountId === id)!
           .displayName;
-      expect(breakdown.basisNotes).toEqual([
+      expect(breakdown.notes.basis).toEqual([
         expect.stringContaining(`${name(noBasis)} ${NOTE}`),
       ]);
-      expect(breakdown.basisNotes[0]).not.toContain(name(withBasis));
+      expect(breakdown.notes.basis[0]).not.toContain(name(withBasis));
 
       // The projection's starting accounts, on a Retirement Profile that sets nothing.
       const data = await fetchRetirementData(rawDb);

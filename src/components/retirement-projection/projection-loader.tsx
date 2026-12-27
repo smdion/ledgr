@@ -7,6 +7,7 @@
  */
 
 import { SettingsLink } from "@/components/ui/settings-link";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 
 type Phase = "pending" | "active" | "done" | "disabled";
 
@@ -122,12 +123,12 @@ export function ProjectionLoader({
               <PhaseChip
                 phase={coastFireSimulationPhase}
                 label="The Coast FIRE Simulation"
-                activeColor="text-amber-700"
+                activeColor={STATUS_COLORS.amber.text}
               />
             ) : (
               <button
                 onClick={onRunCoastFireSimulation}
-                className="text-xs font-medium text-amber-400 hover:text-amber-300"
+                className={`text-xs font-medium hover:text-amber-700 ${STATUS_COLORS.amber.text}`}
               >
                 + Run the Coast FIRE Simulation
               </button>
@@ -161,7 +162,7 @@ export function ProjectionLoader({
             <PhaseChip
               phase={coastFireSimulationPhase}
               label="The Coast FIRE Simulation"
-              activeColor="text-amber-700"
+              activeColor={STATUS_COLORS.amber.text}
             />
           ) : null}
         </div>
@@ -192,7 +193,7 @@ function PhaseChip({
           phase === "active"
             ? activeColor
             : phase === "done"
-              ? "text-green-600"
+              ? STATUS_COLORS.green.text
               : "text-faint"
         }`}
       >
@@ -237,7 +238,7 @@ function PhaseIcon({
     return (
       <svg
         aria-hidden="true"
-        className="h-3 w-3 shrink-0 text-green-500"
+        className={`h-3 w-3 shrink-0 ${STATUS_COLORS.green.text}`}
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"

@@ -50,6 +50,7 @@ const TOOL_NAMES = [
   "asset_mix",
   "investment_performance",
   "portfolio_balances",
+  "tax_buckets",
   "tax_buckets_at_retirement",
   "stress_test",
   "projection_health",

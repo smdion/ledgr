@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SlidePanel } from "@/components/ui/slide-panel";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 import { buttonClasses } from "@/components/ui/button-looks";
 import {
   WITHDRAWAL_STRATEGY_CONFIG,
@@ -85,7 +86,9 @@ function StrategyGuidePanel({
 
               <div className="mb-3 grid grid-cols-2 gap-3">
                 <div>
-                  <h4 className="text-caption mb-1 font-semibold tracking-wider text-green-700 uppercase">
+                  <h4
+                    className={`text-caption mb-1 font-semibold tracking-wider uppercase ${STATUS_COLORS.green.text}`}
+                  >
                     Strengths
                   </h4>
                   <ul className="space-y-0.5">
@@ -94,14 +97,20 @@ function StrategyGuidePanel({
                         key={s}
                         className="text-label text-secondary flex gap-1"
                       >
-                        <span className="shrink-0 text-green-500">+</span>
+                        <span
+                          className={`shrink-0 ${STATUS_COLORS.green.text}`}
+                        >
+                          +
+                        </span>
                         {s}
                       </li>
                     ))}
                   </ul>
                 </div>
                 <div>
-                  <h4 className="text-caption mb-1 font-semibold tracking-wider text-red-400 uppercase">
+                  <h4
+                    className={`text-caption mb-1 font-semibold tracking-wider uppercase ${STATUS_COLORS.red.text}`}
+                  >
                     Weaknesses
                   </h4>
                   <ul className="space-y-0.5">
@@ -110,7 +119,9 @@ function StrategyGuidePanel({
                         key={w}
                         className="text-label text-secondary flex gap-1"
                       >
-                        <span className="shrink-0 text-red-500">-</span>
+                        <span className={`shrink-0 ${STATUS_COLORS.red.text}`}>
+                          -
+                        </span>
                         {w}
                       </li>
                     ))}

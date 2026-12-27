@@ -6,7 +6,11 @@ import {
 import React from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { METHODOLOGY_TIPS } from "@/lib/config/display-labels/projection-table-help";
-import { accountColor, taxTypeTextColor } from "@/lib/utils/colors";
+import {
+  STATUS_COLORS,
+  accountColor,
+  taxTypeTextColor,
+} from "@/lib/utils/colors";
 import {
   formatCurrency,
   formatPercent,
@@ -112,7 +116,7 @@ export function ContributionMethodologySection({
                 <button
                   type="button"
                   onClick={() => setShowDecumMethodology(true)}
-                  className="font-medium text-amber-600 underline hover:text-amber-700"
+                  className={`font-medium underline hover:text-amber-700 ${STATUS_COLORS.amber.text}`}
                 >
                   Full methodology &rarr;
                 </button>
@@ -132,7 +136,7 @@ export function ContributionMethodologySection({
                 <button
                   type="button"
                   onClick={() => setShowValidation(true)}
-                  className="font-medium text-green-600 underline hover:text-green-700"
+                  className={`font-medium underline hover:text-green-800 ${STATUS_COLORS.green.text}`}
                 >
                   Full validation evidence &rarr;
                 </button>
@@ -148,7 +152,7 @@ export function ContributionMethodologySection({
           {result.warnings.map((w) => (
             <div
               key={w}
-              className="rounded bg-amber-50 px-3 py-1.5 text-xs text-amber-600"
+              className={`rounded bg-amber-50 px-3 py-1.5 text-xs ${STATUS_COLORS.amber.text}`}
             >
               {maskAmountsInText(w)}
             </div>
@@ -224,7 +228,7 @@ function ContributionsCard({
                     ? `${formatPercent(spec.value, 1)} of salary`
                     : `${formatCurrency(spec.baseAnnual)}/yr`}
                 </td>
-                <td className="py-1 text-right whitespace-nowrap text-emerald-600">
+                <td className="py-1 text-right whitespace-nowrap text-emerald-700">
                   {(spec.matchAnnual ?? 0) > 0 ? (
                     `+${formatCurrency(spec.matchAnnual!)}`
                   ) : (
@@ -262,7 +266,9 @@ function ContributionsCard({
       </table>
       {realDefaults && renderMatchNote(realDefaults)}
       {result.firstOverflowYear && (
-        <div className="mt-1.5 border-t border-blue-100 pt-1.5 font-medium text-amber-600">
+        <div
+          className={`mt-1.5 border-t border-blue-100 pt-1.5 font-medium ${STATUS_COLORS.amber.text}`}
+        >
           Contributions exceed IRS limits starting {result.firstOverflowYear} —{" "}
           {formatCurrency(
             deflate(result.firstOverflowAmount ?? 0, result.firstOverflowYear),
@@ -313,8 +319,8 @@ function renderMatchNote(
   return (
     <div className="text-caption text-faint mt-2 border-t border-blue-100 pt-1.5">
       Match grows with salary. Look for{" "}
-      <span className="font-bold text-green-600">+m</span> in the table and
-      hover for breakdown.
+      <span className={`font-bold ${STATUS_COLORS.green.text}`}>+m</span> in the
+      table and hover for breakdown.
     </div>
   );
 }
@@ -326,7 +332,9 @@ function renderPlanFailure(
 ) {
   const outcome = assessPlan(result);
   return outcome.succeeded ? null : (
-    <div className="mt-2 border-t border-amber-100 pt-1.5 font-medium text-red-600">
+    <div
+      className={`mt-2 border-t border-amber-100 pt-1.5 font-medium ${STATUS_COLORS.red.text}`}
+    >
       The projection {describePlanFailure(outcome, yearText)}
     </div>
   );

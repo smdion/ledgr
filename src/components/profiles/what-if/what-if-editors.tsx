@@ -2,7 +2,7 @@
 
 /**
  * What-If per-person editors (deductions, contribution accounts): live rows
- * pin-editable, plus hypothetical rows. Only "Make real" writes (admin-gated).
+ * pin-editable, plus hypothetical rows. Only "Make real" writes.
  */
 import { useState, type ReactNode } from "react";
 import {
@@ -121,7 +121,7 @@ function AdditionActions({
   pending,
   onRemove,
 }: {
-  /** Absent = not offered (not an admin, or no job to add it to). */
+  /** Absent = not offered (no access to save it, or no job to add it to). */
   onMakeReal?: () => void;
   makeRealTitle: string;
   pending: boolean;
@@ -224,7 +224,6 @@ export function WhatIfDeductionsEditor({
   onAddDeduction,
   onUpdateAddition,
   onRemoveAddition,
-  canManagePaycheck,
   onMakeReal,
   makeRealPendingId,
 }: {
@@ -239,10 +238,8 @@ export function WhatIfDeductionsEditor({
     patch: Partial<Omit<DeductionAddition, "localId" | "personId">>,
   ) => void;
   onRemoveAddition: (localId: number) => void;
-  /** `paycheck.deductions.create` is admin-gated — only admins see the
-   *  "Make this real" affordance. */
-  canManagePaycheck: boolean;
-  onMakeReal: (addition: DeductionAddition, jobId: number) => void;
+  /** Absent without the permission `paycheck.deductions.create` asks for. */
+  onMakeReal?: (addition: DeductionAddition, jobId: number) => void;
   makeRealPendingId: number | null;
 }) {
   if (views.length === 0) return null;
@@ -355,7 +352,7 @@ export function WhatIfDeductionsEditor({
                 </td>
                 <AdditionActions
                   onMakeReal={
-                    canManagePaycheck && v.job
+                    onMakeReal && v.job
                       ? () => onMakeReal(a, v.job.id)
                       : undefined
                   }
@@ -386,7 +383,6 @@ export function WhatIfContributionsEditor({
   onAddAccount,
   onUpdateAddition,
   onRemoveAddition,
-  canManagePaycheck,
   onMakeReal,
   makeRealPendingId,
 }: {
@@ -401,10 +397,8 @@ export function WhatIfContributionsEditor({
     patch: Partial<Omit<ContributionAddition, "localId" | "personId">>,
   ) => void;
   onRemoveAddition: (localId: number) => void;
-  /** `contribution.accounts.create` is admin-gated — only admins
-   *  see the "Make this real" affordance. */
-  canManagePaycheck: boolean;
-  onMakeReal: (addition: ContributionAddition) => void;
+  /** Absent for a non-admin: `contribution.accounts.create` is admin-only. */
+  onMakeReal?: (addition: ContributionAddition) => void;
   makeRealPendingId: number | null;
 }) {
   if (views.length === 0) return null;
@@ -541,9 +535,7 @@ export function WhatIfContributionsEditor({
                     )}
                   </td>
                   <AdditionActions
-                    onMakeReal={
-                      canManagePaycheck ? () => onMakeReal(a) : undefined
-                    }
+                    onMakeReal={onMakeReal && (() => onMakeReal(a))}
                     makeRealTitle="Add this as a real contribution account"
                     pending={makeRealPendingId === a.localId}
                     onRemove={() => onRemoveAddition(a.localId)}

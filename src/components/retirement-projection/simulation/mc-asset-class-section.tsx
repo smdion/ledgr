@@ -50,7 +50,7 @@ export function AssetClassSection({
               <button
                 type="button"
                 onClick={resetOverrides}
-                className="text-caption text-amber-600 underline hover:text-amber-800"
+                className="text-caption text-amber-800 underline hover:text-amber-700"
               >
                 Reset
               </button>

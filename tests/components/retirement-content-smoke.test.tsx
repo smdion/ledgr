@@ -198,9 +198,7 @@ describe("RetirementContent smoke", () => {
     const { RetirementContent } =
       await import("@/app/(dashboard)/retirement/retirement-content");
     renderWithApp(<RetirementContent />, { role: "admin" });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Strategy Comparison" }),
-    );
+    fireEvent.click(screen.getByRole("tab", { name: "Strategy Comparison" }));
     expect(screen.getByText(/Set a growth rate first/)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Set growth rates" }),
@@ -272,19 +270,30 @@ describe("RetirementContent smoke", () => {
     }
   });
 
-  it("renders the 3 main tabs", async () => {
+  it("renders the 3 main tabs as one tab strip, Projection chosen", async () => {
     const { RetirementContent } =
       await import("@/app/(dashboard)/retirement/retirement-content");
     renderWithApp(<RetirementContent />, { role: "admin" });
+    const tabs = within(screen.getByRole("tablist")).getAllByRole("tab");
     expect(
-      screen.getByRole("button", { name: "Projection" }),
-    ).toBeInTheDocument();
+      tabs.map((t) => t.getAttribute("aria-label") ?? t.textContent),
+    ).toEqual(["Projection", "Strategy Comparison", "Projection Health"]);
+    expect(screen.getByRole("tab", { name: "Projection" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("moves to the next tab with the arrow key", async () => {
+    const { RetirementContent } =
+      await import("@/app/(dashboard)/retirement/retirement-content");
+    renderWithApp(<RetirementContent />, { role: "admin" });
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Projection" }), {
+      key: "ArrowRight",
+    });
     expect(
-      screen.getByRole("button", { name: "Strategy Comparison" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Projection Health" }),
-    ).toBeInTheDocument();
+      screen.getByRole("tab", { name: "Strategy Comparison" }),
+    ).toHaveAttribute("aria-selected", "true");
   });
 
   it("switches between tabs", async () => {
@@ -295,7 +304,7 @@ describe("RetirementContent smoke", () => {
     expect(screen.getByTestId("projection-card")).toBeInTheDocument();
 
     // Switch to Projection Health tab
-    fireEvent.click(screen.getByRole("button", { name: "Projection Health" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Projection Health" }));
     expect(screen.getByTestId("plan-health")).toBeInTheDocument();
     expect(screen.queryByTestId("projection-card")).toBeNull();
   });
@@ -307,7 +316,7 @@ describe("RetirementContent smoke", () => {
     const disclaimer =
       "Estimates from the figures and assumptions you entered. Not financial, tax or legal advice.";
     expect(screen.getByText(disclaimer)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Projection Health" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Projection Health" }));
     // The stubbed card stands in for the real one, which renders it.
     expect(screen.queryByText(disclaimer)).toBeNull();
   });

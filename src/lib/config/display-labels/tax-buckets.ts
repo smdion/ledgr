@@ -30,6 +30,14 @@ export const BUCKET_META: Record<
   hsa: { label: "HSA" },
 };
 
+/** The "Now" view's header line. */
+export const NOW_SAYS =
+  "What your Retirement money holds, where, and how much is accessible penalty-free if you retire early — not a target ratio, a real liquidity check.";
+
+/** The "Now" view's missing entry with no portfolio snapshot saved. */
+export const NOW_NO_SNAPSHOT =
+  "No portfolio snapshot is saved yet, so Ledgr has no Retirement balances to sort into tax buckets. Add one on the Portfolio page.";
+
 /** The "At Retirement" view's header line, its empty state and its notes. */
 export const AT_RETIREMENT_SAYS = {
   startsThisYear: (year: number) =>

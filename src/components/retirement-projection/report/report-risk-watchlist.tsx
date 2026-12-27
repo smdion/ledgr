@@ -3,6 +3,7 @@
  *  lib/pure/advice/report/aca-irmaa-narrative.ts. Presentational only. */
 import type { WatchlistSection } from "@/lib/pure/advice/report/aca-irmaa-narrative";
 import { maskAmountsInText } from "@/lib/utils/format";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 
 export function ReportRiskWatchlistSection({
   watchlist,
@@ -29,7 +30,9 @@ export function ReportRiskWatchlistSection({
               </span>
               <span
                 className={
-                  item.severity === "warning" ? "text-amber-700" : undefined
+                  item.severity === "warning"
+                    ? STATUS_COLORS.amber.text
+                    : undefined
                 }
               >
                 {maskAmountsInText(item.detail)}

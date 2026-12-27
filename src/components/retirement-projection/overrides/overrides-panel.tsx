@@ -25,6 +25,7 @@ import {
 } from "./override-items";
 import { LumpSumFields, ResetFields } from "./override-field-parts";
 import { OverridesHeader, OverrideList } from "./overrides-list";
+import { PANEL_BOX } from "@/components/ui/panel-box";
 import type { OverrideListProps } from "./overrides-list";
 import {
   WizardProgress,
@@ -59,7 +60,6 @@ export function OverridesPanel({
     initialValue?: string;
   } | null>(null);
 
-  // Determine if selected year is pre or post retirement
   const retirementAge = state.engineSettings?.retirementAge;
   const currentAge = state.result?.projectionByYear[0]?.age ?? 0;
   const retYear =
@@ -321,7 +321,7 @@ export function OverridesPanel({
   );
 
   return (
-    <div className="space-y-3 rounded-lg border p-4">
+    <div className={`${PANEL_BOX} space-y-3`}>
       <OverridesHeader
         onToggle={admin || canSaveSets ? toggleWizard : undefined}
         showWizard={showWizard}

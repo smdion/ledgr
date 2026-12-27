@@ -230,7 +230,7 @@
         "authority": "Ledgr's own rule (assembly of TAX-03, TAX-21, TAX-24)",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "Each stored year before the newest carries its own tables and deductions. A deduction or QCD limit such a year's data lacks reads the next newer stored year's figure, with a warning naming the year and key. That figure grows from the earlier year, so where that year's figures cover more than one year (a stored year left out or missing) it runs ahead of the newer year's figure. The flat fallback rates are estimated on the newest year only. A save takes a tax multiplier from 0 to 3. A stored one outside that range reads at the nearer end, with a note"
+        "gaps": "Each stored year before the newest carries its own tables and deductions. A deduction or QCD limit such a year's data lacks reads the next newer stored year's figure, with a warning naming the year and key. That figure grows from the earlier year, so where that year's figures cover more than one year (no data is stored for the year after it) it runs ahead of the newer year's figure. A stored year missing a table is still read: it borrows that table as TAX-24 says. With no complete copy of a table in any stored year, the projection stops with a \"Tax data is missing\" error. The flat fallback rates are estimated on the newest year only. A save takes a tax multiplier from 0 to 3. A stored one outside that range reads at the nearer end, with a note"
       },
       {
         "id": "TAX-26",
@@ -1643,7 +1643,7 @@
         "authority": "Guyton & Klinger, JFP Mar 2006",
         "status": "Verified",
         "tests": "14 test cases worked out by hand pass.",
-        "gaps": "The Guyton-Klinger portfolio management rule (which asset class a draw sells) isn't modelled. The typed-year rule is the owner's, not the paper's: after a loss year, the withdrawal rule never lowers a typed budget year's figure. The guardrail raises and cuts still apply to it"
+        "gaps": "The Guyton-Klinger portfolio management rule (which asset class a draw sells) isn't modelled. The typed-year rule is the owner's, not the paper's: after a loss year, a typed budget year skips the freeze that takes the inflation raise out. The guardrail raise or cut still applies to it, as to any other year"
       },
       {
         "id": "WDR-09",
@@ -1963,7 +1963,7 @@
       {
         "id": "SIM-22",
         "section": "Simulation",
-        "computes": "Figures on the methodology's validation page",
+        "computes": "Figures on the methodology's validation page; which class figures sit outside their published ranges",
         "authority": "Cooley, Hubbard & Walz, AAII Journal Feb 1998; cFIREsim",
         "status": "Verified",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
@@ -3402,6 +3402,7 @@
         "- Plan what-ifs: for the saved plan and the what-if, whether the plan holds, the year it fails, the retirement year, the nest egg and the end balance. Also the change asked about and the saved plan's success rate.",
         "- Investment returns: each recorded year's return, gain or loss, contributions, employer match, distributions, rollovers, fees and start and end balance, for all accounts or one category. Also the lifetime gains, contributions, match and fees, the portfolio's value and the day of the latest snapshot. When the Performance account totals and the snapshot's differ, both totals. A note the page shows about a record it can't read can name its account.",
         "- Account balances: the latest portfolio snapshot's day and total, and its balances by account type, institution, person, person and tax type, and tax bucket. Also each active account's balance by its name, and a note the page shows about an owner no longer in People.",
+        "- Tax buckets now: the latest snapshot's total, accessible and locked Retirement money, for the household and for each tax bucket, with any part no single person owns. Also the Tax Buckets page's notes, which can name an account.",
         "- Tax buckets at retirement: the retirement transition year with each person's name and age in it, and the total, accessible and locked amounts there, for the household and for each tax bucket, with any part no single person owns. Each is in today's dollars, and also in that year's own when that year is a later one. Also the Tax Buckets page's notes, which can name an account.",
         "- Stress test: for the plan as it runs and for its Weak markets and Strong markets rows: each row's lowest and highest growth rate, its first-year rate, and its nest egg at retirement in today's dollars. Also the notes on the plan's setup, which can name an account type.",
         "- Projection Health notes: each note the Projection Health card shows, under its heading: the contribution order, the glide path, the growth, inflation and salary growth assumptions, and a common starting point for the withdrawal strategy. A salary growth note names its person.",

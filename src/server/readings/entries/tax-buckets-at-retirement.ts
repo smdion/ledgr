@@ -101,6 +101,8 @@ function atRetirementParts(
   ];
   // The sentence quotes a year only, no name or amount: it is Ledgr's own.
   const pageSays = { template: ledgr(r.sentence), figures: [] };
+  // The envelope sends each note as untrusted: a note can quote an account name.
+  const notes = [...r.notes, ...r.nowNotes];
   if (r.leads === "none")
     return {
       asOf: null,
@@ -108,15 +110,14 @@ function atRetirementParts(
       answers: [],
       missing:
         r.verdict.kind === "notSetUp" ? [projectionMissing(r.verdict.why)] : [],
-      // The envelope sends each note as untrusted: a note can quote an account name.
-      notes: r.notes,
+      notes,
       leavesOut,
     };
   return {
     asOf: null,
     pageSays,
     answers: [{ basis: "fixedReturns", leads: true, figures: figuresOf(r, f) }],
-    notes: r.notes,
+    notes,
     leavesOut,
   };
 }
@@ -131,7 +132,7 @@ export const taxBucketsAtRetirement = defineReading({
     answers:
       "Call this for how much Retirement money the fixed-return plan holds at the household's retirement transition, how much of it can be taken out then with no early-withdrawal penalty and how much is locked, in total and per tax bucket, as the Tax Buckets page's At Retirement view shows them. Each bucket figure's `row` names its bucket.",
     notFor:
-      "It doesn't give today's balances: portfolio_balances does. It doesn't give the nest egg or the end balance: nest_egg does.",
+      "It doesn't give today's amounts: tax_buckets does. It doesn't give the nest egg or the end balance: nest_egg does.",
     input: z.strictObject({}),
     // No input: the server reads the active profiles.
     args: () => undefined,

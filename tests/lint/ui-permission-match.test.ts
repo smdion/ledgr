@@ -46,12 +46,7 @@ const REVIEWED_MATCHES: Record<string, string> = {
   ...reviewed(
     "src/components/contributions/use-contribution-accounts-mutations.ts",
     "contribution-accounts.tsx passes each handler only for an admin, who holds every permission",
-    [
-      "contributionProfile.setAccountActiveFields",
-      "performance.performanceAccounts.update",
-      "performance.performanceAccounts.create",
-      "performance.performanceAccounts.delete",
-    ],
+    ["contributionProfile.setAccountActiveFields"],
   ),
   ...reviewed(
     "src/components/profiles/contribution/inline-sections.tsx",

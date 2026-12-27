@@ -12,7 +12,11 @@ import {
   accountDisplayName,
 } from "@/lib/utils/format";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
-import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
+import {
+  COMPOSITION_BUCKET_LABELS,
+  TAX_BUCKET_DESCRIPTIONS,
+} from "@/lib/config/display-labels";
+import { HelpTip } from "@/components/ui/help-tip";
 import { accountColor } from "@/lib/utils/colors";
 import { portfolioBreakdowns } from "@/lib/pure/net-worth/portfolio-breakdowns";
 import { SummaryTable } from "./summary-table";
@@ -87,6 +91,7 @@ export function AccountBalanceOverview() {
         />
         <SummaryTable
           title="Tax Bucket"
+          tip={<HelpTip lines={Object.values(TAX_BUCKET_DESCRIPTIONS)} />}
           rows={taxRows}
           total={portfolioTotal}
           showPercent

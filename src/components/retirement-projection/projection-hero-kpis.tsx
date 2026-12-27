@@ -15,8 +15,12 @@ import { useNestEgg } from "./use-nest-egg";
 import { formatCurrency } from "@/lib/utils/format";
 import { LIFETIME_STABILITY_TIPS } from "@/lib/config/display-labels/simulation-results";
 import type { ProjectionState } from "./projection-table-types";
-import { KpiCard, KpiSkeleton } from "./kpi-card";
-import { CompactRing, PortfolioSurvivalCard } from "./portfolio-survival-card";
+import { FigureTile } from "@/components/ui/figure-tile";
+import {
+  CompactRing,
+  HeroSkeleton,
+  PortfolioSurvivalCard,
+} from "./portfolio-survival-card";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import {
@@ -119,7 +123,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   const fundingPending = !isPersonFiltered && !planBaseline;
 
   // A loading run shows the skeleton, never the fixed-return cards it will replace.
-  if (!simulation && simulationLoading) return <KpiSkeleton />;
+  if (!simulation && simulationLoading) return <HeroSkeleton />;
 
   if (simulation) {
     // The main view words the reading's Simulation half (none until it holds the run); the Coast
@@ -147,83 +151,85 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           lastYear={lastYear?.year}
         />
 
-        {/* Lifetime Stability */}
-        <KpiCard
-          label="Lifetime Stability"
-          tooltip={[...LIFETIME_STABILITY_TIPS]}
+        <FigureTile
+          boxed
+          centered
+          name="Lifetime Stability"
+          help={LIFETIME_STABILITY_TIPS}
+          note="vs budget"
         >
-          <div className="flex flex-1 flex-col items-center justify-center gap-1">
-            <CompactRing
-              rate={simulation.budgetStabilityRate}
-              tone={simulationRateTone(simulation.budgetStabilityRate)}
-              size={56}
-            />
-            <div className="text-micro text-faint">vs budget</div>
-          </div>
-        </KpiCard>
+          <CompactRing
+            rate={simulation.budgetStabilityRate}
+            tone={simulationRateTone(simulation.budgetStabilityRate)}
+            size={56}
+          />
+        </FigureTile>
 
-        {/* Nest Egg at Retirement */}
-        <KpiCard
+        <FigureTile
+          boxed
           reading="nestEgg"
-          label={
+          name={
             isPersonFiltered
               ? `${personFilterName}'s Nest Egg`
               : alreadyRetired
                 ? "Portfolio at Year End"
                 : "Nest Egg at Retirement"
           }
+          note={
+            nestEggDisplay.kind === "simulated" ? (
+              <>
+                <div>
+                  Range {formatCurrency(nestEggDisplay.low)} –{" "}
+                  {formatCurrency(nestEggDisplay.high)}
+                  {presetNote}
+                </div>
+                <div>
+                  {fixedReturnFigure(formatCurrency(nestEggDisplay.baseline))}
+                </div>
+              </>
+            ) : (
+              <>
+                {FIXED_RETURN_PLAN}
+                {isPersonFiltered ? " — the simulation is household-wide" : ""}
+              </>
+            )
+          }
         >
-          <div className="text-primary text-lg font-bold tabular-nums sm:text-xl">
-            {formatCurrency(
-              nestEggDisplay.kind === "simulated"
-                ? nestEggDisplay.median
-                : nestEggDisplay.baseline,
-            )}
-          </div>
-          {nestEggDisplay.kind === "simulated" ? (
-            <>
-              <div className="text-caption text-faint mt-1 leading-tight">
-                Range {formatCurrency(nestEggDisplay.low)} –{" "}
-                {formatCurrency(nestEggDisplay.high)}
-                {presetNote}
-              </div>
-              <div className="text-caption text-faint leading-tight">
-                {fixedReturnFigure(formatCurrency(nestEggDisplay.baseline))}
-              </div>
-            </>
-          ) : (
-            <div className="text-caption text-faint mt-1 leading-tight">
-              {FIXED_RETURN_PLAN}
-              {isPersonFiltered ? " — the simulation is household-wide" : ""}
-            </div>
+          {formatCurrency(
+            nestEggDisplay.kind === "simulated"
+              ? nestEggDisplay.median
+              : nestEggDisplay.baseline,
           )}
-        </KpiCard>
+        </FigureTile>
 
-        <KpiCard label="End Balance">
-          <div className="text-primary text-lg font-bold tabular-nums sm:text-xl">
-            {formatCurrency(
-              endDisplay.kind === "simulated"
-                ? endDisplay.median
-                : endDisplay.baseline,
-            )}
-          </div>
-          {endDisplay.kind === "simulated" ? (
-            <>
-              <div className="text-caption text-faint mt-1 leading-tight">
-                Range {formatCurrency(endDisplay.low)} –{" "}
-                {formatCurrency(endDisplay.high)} in {lastYear?.year ?? "?"}
-              </div>
-              <div className="text-caption text-faint leading-tight">
-                {fixedReturnFigure(formatCurrency(endDisplay.baseline))}
-              </div>
-            </>
-          ) : (
-            <div className="text-caption text-faint mt-1 leading-tight">
-              {FIXED_RETURN_PLAN} in {lastYear?.year ?? "?"}
-              {isPersonFiltered ? " — the simulation is household-wide" : ""}
-            </div>
+        <FigureTile
+          boxed
+          name="End Balance"
+          note={
+            endDisplay.kind === "simulated" ? (
+              <>
+                <div>
+                  Range {formatCurrency(endDisplay.low)} –{" "}
+                  {formatCurrency(endDisplay.high)} in {lastYear?.year ?? "?"}
+                </div>
+                <div>
+                  {fixedReturnFigure(formatCurrency(endDisplay.baseline))}
+                </div>
+              </>
+            ) : (
+              <>
+                {FIXED_RETURN_PLAN} in {lastYear?.year ?? "?"}
+                {isPersonFiltered ? " — the simulation is household-wide" : ""}
+              </>
+            )
+          }
+        >
+          {formatCurrency(
+            endDisplay.kind === "simulated"
+              ? endDisplay.median
+              : endDisplay.baseline,
           )}
-        </KpiCard>
+        </FigureTile>
 
         {/* Coast FIRE */}
         <CoastFireCard
@@ -238,62 +244,55 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   // Deterministic hero (no MC) — 4 cards including Coast FIRE
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <KpiCard
-        label={
+      <FigureTile
+        boxed
+        name={
           isPersonFiltered
             ? `${personFilterName}'s Nest Egg`
             : alreadyRetired
               ? "Portfolio at Year End"
               : "Nest Egg at Retirement"
         }
+        note={
+          <span title={retYear && state.yearText(retYear.year)}>
+            {`In ${yearOfAge(alreadyRetired ? currentAge : engineSettings.retirementAge)}`}
+          </span>
+        }
       >
-        <div className="text-primary text-lg font-bold tabular-nums sm:text-xl">
-          {formatCurrency(nestEggDisplay.baseline)}
-        </div>
-        <div
-          className="text-caption text-faint mt-1"
-          title={retYear && state.yearText(retYear.year)}
-        >
-          {`In ${yearOfAge(alreadyRetired ? currentAge : engineSettings.retirementAge)}`}
-        </div>
-      </KpiCard>
+        {formatCurrency(nestEggDisplay.baseline)}
+      </FigureTile>
 
-      <KpiCard
-        label={isPersonFiltered ? `${personFilterName}'s Peak` : "Peak Balance"}
+      <FigureTile
+        boxed
+        name={isPersonFiltered ? `${personFilterName}'s Peak` : "Peak Balance"}
+        note="Maximum projected balance"
       >
-        <div className="text-primary text-lg font-bold tabular-nums sm:text-xl">
-          {formatCurrency(peakBalance)}
-        </div>
-        <div className="text-caption text-faint mt-1">
-          Maximum projected balance
-        </div>
-      </KpiCard>
+        {formatCurrency(peakBalance)}
+      </FigureTile>
 
-      <KpiCard
-        label={
+      <FigureTile
+        boxed
+        name={
           isPersonFiltered
             ? `${personFilterName}'s Funding`
             : "Funding Duration"
         }
+        tone={depl ? "red" : "green"}
+        note={
+          !fundingPending &&
+          (depl
+            ? `${"reason" in depl && depl.reason !== "depleted" ? "Falls short" : "Runs out"} then`
+            : `Through ${lastYear?.year ?? "?"}`)
+        }
       >
         {fundingPending ? (
-          <div className="bg-surface-strong/20 mt-1 h-7 w-20 animate-pulse rounded" />
+          <div className="bg-surface-strong/20 h-7 w-20 animate-pulse rounded" />
         ) : (
-          <>
-            <div
-              className={`text-xl font-bold tabular-nums ${depl ? "text-red-500" : "text-green-500"}`}
-              title={depl ? state.yearText(depl.year) : undefined}
-            >
-              {depl ? String(depl.year) : "Lasts ✓"}
-            </div>
-            <div className="text-caption text-faint mt-1">
-              {depl
-                ? `${"reason" in depl && depl.reason !== "depleted" ? "Falls short" : "Runs out"} then`
-                : `Through ${lastYear?.year ?? "?"}`}
-            </div>
-          </>
+          <span title={depl ? state.yearText(depl.year) : undefined}>
+            {depl ? String(depl.year) : "Lasts ✓"}
+          </span>
         )}
-      </KpiCard>
+      </FigureTile>
 
       <CoastFireCard input={debouncedBaseInput} />
     </div>

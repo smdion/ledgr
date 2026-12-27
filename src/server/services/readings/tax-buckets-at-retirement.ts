@@ -1,5 +1,5 @@
-/** The Tax Buckets "At Retirement" reading's inputs: the page's own query (the "now" breakdown
- *  and the fixed-return run, composed by atRetirementView) and the notes the page shows. */
+/** The Tax Buckets "At Retirement" reading's inputs: the "now" breakdown and the fixed-return
+ *  run, composed by atRetirementView, and the "now" view's notes. */
 import { taxBucketsAtRetirementReadingOf } from "@/lib/pure/accounts/tax-buckets/at-retirement-reading";
 import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
 import {
