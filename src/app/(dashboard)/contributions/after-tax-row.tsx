@@ -2,7 +2,7 @@
  *  the room left for more, and the limit both count against. */
 import { FormInput } from "@/components/forms";
 import { HelpTip } from "@/components/ui/help-tip";
-import { AFTER_TAX_ROW_TEXT } from "@/lib/config/display-labels/contributions";
+import { AFTER_TAX_ROW_TEXT } from "@/lib/config/after-tax-row-text";
 import type { AfterTaxPlan } from "@/lib/pure/contributions/after-tax-room";
 import { trpc } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/utils/format";
