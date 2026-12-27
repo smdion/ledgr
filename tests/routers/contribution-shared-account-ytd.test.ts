@@ -1008,6 +1008,7 @@ describe("an account with an inactive Performance row", () => {
       rows: [payroll("Eve", "5"), joint("500")],
       jointCard: { ytd: [0, 0], yearEnd: [5000, 0] },
       household: [3000, 13076.92],
+      onItsWay: 230.77,
     },
   ])(
     "$who: every viewer reads the money in it, not the planned year",
@@ -1018,6 +1019,7 @@ describe("an account with an inactive Performance row", () => {
       jointCard,
       household: totals,
       live = { contributions: 2400, employerMatch: 600 },
+      onItsWay = 0,
     }) => {
       const read = async (session: typeof adminSession) => {
         const h = await household(rows, synced, session, performanceRows);
@@ -1031,7 +1033,7 @@ describe("an account with an inactive Performance row", () => {
       const expected = {
         joint: jointCard,
         household: totals,
-        live,
+        live: { ...live, contributions: live.contributions + onItsWay },
         paceRecorded: live.contributions + live.employerMatch,
       };
       const portfolio = createViewerSessionWithPermissions(["portfolio"]);

@@ -5,6 +5,7 @@
  */
 import type { InvestmentTransactionKind } from "@/lib/config/enum-values";
 import { roundToCents } from "@/lib/utils/math";
+import type { YearPart } from "./planned-since";
 
 export type FlowRow = {
   id: number;
@@ -359,6 +360,8 @@ export type AccountContributionMix = ContributionMix & {
   byPerson: Map<number, ContributionMix>;
   /** Of the year's plan (employee + employer), what's still to come after today. */
   remainingThisYear: number;
+  /** The year's plan contribution by contribution (plannedSince reads them). */
+  yearParts: YearPart[];
   /** One contribution's worth of the plan (a paycheck, or a month) — the pace allowance. */
   perContribution: number;
   /** A contribution paid by no job, or by one held this year (an ended one too), pays into it. */
