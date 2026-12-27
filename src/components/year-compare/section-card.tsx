@@ -122,7 +122,10 @@ export function CompareTable({
                 colSpan={5}
                 className="pt-4 pb-2 text-left font-semibold"
               >
-                {title}
+                {/* The cell spans every column, so the name itself stays put. */}
+                <span className="max-md:sticky max-md:left-0 max-md:inline-block max-md:max-w-[75vw]">
+                  {title}
+                </span>
               </th>
             </tr>
             {own.map((row) => (

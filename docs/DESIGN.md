@@ -1520,6 +1520,7 @@ A sideways scroller shows the scroll-edge cue (`ui/scroll-edges.tsx`): a fade on
 `TableFrame` and the scrolling `Tabs` strips read it; a strip also scrolls its chosen tab into view.
 A wide table's first column takes `TABLE_FIXED_CELL` below `md`: it stays put, 88px to 36vw wide, with a shadow once scrolled.
 In a Card, `TABLE_FIXED_CARD` adds the card's solid surface, so the scrolled cells pass under it.
+A group heading that spans every column can't stick, so its text does (`year-compare/section-card.tsx`).
 
 **Charts:** every Recharts chart renders in `ChartFrame`
 (`components/charts/chart-frame.tsx`), named as an image and described by an

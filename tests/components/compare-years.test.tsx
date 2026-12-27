@@ -170,6 +170,15 @@ describe("Compare Years", () => {
     ]);
   });
 
+  it("keeps an account's heading in view while its figures are swiped", () => {
+    serve(YEARS);
+    render(<CompareContent />);
+    const heading = screen.getByText("Example 401k");
+    expect([...heading.classList]).toEqual(
+      expect.arrayContaining(["max-md:sticky", "max-md:left-0"]),
+    );
+  });
+
   it("shows each year's savings rate, its change in points", () => {
     serve(YEARS);
     render(<CompareContent />);
