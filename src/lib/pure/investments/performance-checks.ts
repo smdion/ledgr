@@ -112,9 +112,13 @@ export const keepsEnteredGain = (row: {
   !!row.acceptedChecks?.unbalanced &&
   !!row.checks?.some((c) => c.kind === "unbalanced");
 
-/** The checks a page asks the household to look at: each gap not accepted, bar `rowDifference`. */
+/** The checks a row lists, accepted ones included: all but the gain difference. */
+export const listedChecks = (checks: readonly PerfCheck[] = []): PerfCheck[] =>
+  checks.filter((c) => c.kind !== "unbalanced");
+
+/** The checks a page asks the household to look at: each listed one not accepted. */
 export const openChecks = (checks: readonly PerfCheck[] = []): PerfCheck[] =>
-  checks.filter((c) => c.kind !== "unbalanced" && !c.accepted);
+  listedChecks(checks).filter((c) => !c.accepted);
 
 /** A check before it's matched against what the household accepted. */
 type FoundCheck = PerfCheck extends infer C
