@@ -82,7 +82,7 @@ export function ContributionCard({
           onClick={async () => {
             if (
               await confirm(
-                `Remove ${accountDisplayName({ accountType: c.accountType })} (${c.taxTreatment}) contribution account?`,
+                `Remove ${accountDisplayName(c)} (${c.taxTreatment}) contribution account?`,
               )
             )
               onDeleteContribution(c.id);

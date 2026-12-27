@@ -25,6 +25,8 @@ export type RawContrib = {
   accountType: AccountCategory;
   subType: string | null;
   label: string | null;
+  /** The tracked account's label, for a row with none of its own. */
+  trackedLabel: string | null;
   parentCategory: string;
   taxTreatment: string;
   contributionMethod: ContributionMethod;

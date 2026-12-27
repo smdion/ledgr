@@ -37,6 +37,7 @@ const account: AccountRow = {
   id: 5,
   institution: "Example Funds",
   accountLabel: "Alex 401k (Example Funds)",
+  label: null,
   ownerName: "Alex",
   ownerPersonId: 1,
   partsOwner: null,

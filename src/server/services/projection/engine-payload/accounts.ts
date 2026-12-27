@@ -57,6 +57,15 @@ function missingBasisWarnings(
 const GONE_SNAPSHOT_NOTE =
   "The chosen Portfolio Snapshot no longer exists, so this uses the latest snapshot. An admin can choose another on the Retirement page.";
 
+/** The snapshot's rows without their tracked account's label. The engine finds a saved
+ *  lump sum with no account id by its part's name, which never held that label. */
+function namedAsLumpSumsSave(
+  snapshot: NonNullable<RetirementData["snapshotData"]>,
+) {
+  const accounts = snapshot.accounts.map((a) => ({ ...a, trackedLabel: null }));
+  return { accounts };
+}
+
 /** The retirement profile a run names; omitted, the active one. */
 type RunProfileIds = { retirementProfileId?: number };
 
@@ -92,7 +101,7 @@ export function startingAccounts(
   // Portfolio by tax bucket + per-account balances (combined for engine).
   // Shared with the Tax Buckets analysis tool — see src/lib/pure/accounts/tax-buckets/tax-buckets.ts.
   const taxBucketBreakdown = computeTaxBucketBreakdown(
-    snapshotData,
+    snapshotData && namedAsLumpSumsSave(snapshotData),
     people,
     perfAccounts,
   );

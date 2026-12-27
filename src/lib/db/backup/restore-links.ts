@@ -65,6 +65,8 @@ function labelToPerformanceId(tables: Tables): Map<string, number> {
         institution: String(a["institution"]),
       },
       performance && {
+        // The match reads names as an older backup stored them: no label here.
+        label: null,
         displayName: text(performance["display_name"]),
         accountLabel: text(performance["account_label"]),
         ownershipType: text(performance["ownership_type"]),

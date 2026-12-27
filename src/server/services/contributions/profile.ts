@@ -94,8 +94,13 @@ type ContributionActiveFields = {
   displayNameCustom?: string;
 };
 
-export type ContribRowWithActiveFields =
-  typeof schema.contributionAccounts.$inferSelect & ContributionActiveFields;
+/** A contribution account row as readContributionRows reads it. */
+type ReadContributionRow = typeof schema.contributionAccounts.$inferSelect & {
+  trackedLabel: string | null;
+};
+
+export type ContribRowWithActiveFields = ReadContributionRow &
+  ContributionActiveFields;
 
 /** Account rows with a profile's active fields merged on; a row whose profile
  *  sets no value is left out, as is an `isActive=false` row. */
@@ -110,9 +115,8 @@ export function applyContribActiveFields<
   return rows
     .map((row): (R & ContributionActiveFields) | null => {
       const activeFields = allFields[String(row.id)];
-      // The first layer needs a value (there's no base value to fall back
-      // to); an overlay entry may change just another field (e.g. fromBonus)
-      // of a row the first layer already resolved.
+      // The first layer needs a value (there is no base value). An overlay entry
+      // can change only another field (e.g. fromBonus) of a resolved row.
       if (!activeFields) {
         return isOverlay ? (row as R & ContributionActiveFields) : null;
       }
@@ -142,7 +146,6 @@ export function buildSandboxContribRow(
   },
   syntheticId: number,
 ): ContribRowWithActiveFields {
-  const category = addition.accountType; // checked by zSandboxContribAdditions
   return {
     id: syntheticId,
     jobId: null,
@@ -150,8 +153,9 @@ export function buildSandboxContribRow(
     accountType: addition.accountType,
     subType: null,
     label: null,
-    parentCategory: getParentCategory(category),
-    taxTreatment: getDefaultTaxTreatment(category) as TaxTreatment,
+    trackedLabel: null,
+    parentCategory: getParentCategory(addition.accountType),
+    taxTreatment: getDefaultTaxTreatment(addition.accountType) as TaxTreatment,
     contributionMethod: addition.contributionMethod,
     contributionValue: addition.contributionValue,
     employerMatchType: "none",
@@ -215,15 +219,13 @@ export async function fetchContributionProfile(
   return profiles[0] ?? null;
 }
 
-/**
- * Load a profile by ID and apply its active fields: contribs (+ deductions when
- * `allDeductions` is passed) and jobs merged with the caller's `salaryProfileActiveMap`.
- * With none active (or the row gone) no contribution resolves.
- */
+/** Load a profile by ID and apply its active fields: contribs (+ deductions when
+ *  `allDeductions` is passed) and jobs merged with the caller's `salaryProfileActiveMap`.
+ *  With none active (or the row gone) no contribution resolves. */
 export async function loadAndApplyContribProfile(
   db: Db,
   profileId: number | undefined | null,
-  allContribs: (typeof schema.contributionAccounts.$inferSelect)[],
+  allContribs: ReadContributionRow[],
   allJobs: (typeof schema.jobs.$inferSelect)[],
   salaryProfileActiveMap: SalaryProfileActiveMap,
   allDeductions?: (typeof schema.paycheckDeductions.$inferSelect)[],
@@ -238,12 +240,10 @@ export async function loadAndApplyContribProfile(
   );
 }
 
-/**
- * Synchronous `loadAndApplyContribProfile` for an already-fetched profile row (no DB).
- */
+/** Synchronous `loadAndApplyContribProfile` for an already-fetched profile row (no DB). */
 export function applyContribProfileRow(
   profile: typeof schema.contributionProfiles.$inferSelect | null | undefined,
-  allContribs: (typeof schema.contributionAccounts.$inferSelect)[],
+  allContribs: ReadContributionRow[],
   allJobs: (typeof schema.jobs.$inferSelect)[],
   salaryProfileActiveMap: SalaryProfileActiveMap,
   allDeductions?: (typeof schema.paycheckDeductions.$inferSelect)[],

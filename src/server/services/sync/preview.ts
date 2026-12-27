@@ -209,8 +209,10 @@ export async function computeSyncPreview(
   // Get portfolio account labels (aggregated by performanceAccountId) from latest snapshot
   let portfolioLocalAccounts: Array<{
     label: string;
+    /** The name without the tracked account's label; a saved mapping can hold it. */
+    formerLabel?: string;
     balance: number;
-    performanceAccountId: number | null;
+    performanceAccountId: number;
     ownerPersonId: number | null;
   }> = [];
   if (latestSnapshot) {
@@ -226,40 +228,35 @@ export async function computeSyncPreview(
     // the label alone isn't a safe identity (portfolio-section.tsx keys on the pair).
     const perfOwnerMap = new Map<
       string,
-      {
-        perfId: number;
-        ownerPersonId: number | null;
-        label: string;
-        balance: number;
-      }
+      (typeof portfolioLocalAccounts)[number]
     >();
     for (const a of snapAccounts) {
       if (!a.performanceAccountId) continue;
       const perf = perfMap.get(a.performanceAccountId);
-      const label = portfolioAccountLabel(a, perf, a.ownerPersonId, peopleMap);
+      const name = (p: typeof perf) =>
+        portfolioAccountLabel(a, p, a.ownerPersonId, peopleMap);
       const key = `${a.performanceAccountId}:${a.ownerPersonId ?? ""}`;
       const existing = perfOwnerMap.get(key);
       if (existing) {
         existing.balance += Number(a.amount);
       } else {
+        const label = name(perf);
+        const formerLabel = name(perf && { ...perf, label: null });
         perfOwnerMap.set(key, {
-          perfId: a.performanceAccountId,
+          performanceAccountId: a.performanceAccountId,
           ownerPersonId: a.ownerPersonId,
           label,
+          ...(formerLabel !== label && { formerLabel }),
           balance: Number(a.amount),
         });
       }
     }
-    portfolioLocalAccounts = Array.from(perfOwnerMap.values())
-      .map(({ perfId, ownerPersonId, label, balance }) => ({
-        label,
-        balance,
-        performanceAccountId: perfId,
-        ownerPersonId,
-      }))
-      .sort((a, b) => b.balance - a.balance);
+    portfolioLocalAccounts = Array.from(perfOwnerMap.values()).sort(
+      (a, b) => b.balance - a.balance,
+    );
   }
 
+  // As stored: the page sends this list back on every save (mappedAccounts reads it).
   const existingMappings = conn.accountMappings ?? [];
 
   // Build asset items list (carry-forward: latest value per name where year <= currentYear)

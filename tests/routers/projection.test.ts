@@ -373,6 +373,48 @@ describe("projection router — computeProjection", () => {
     expect(none.result!.unresolvedLumpSums).toEqual([]);
   });
 
+  it("a lump sum saved by name alone keeps its account when that account gets a label", async () => {
+    const personId = db.select().from(schema.people).get()!.id;
+    const rows = () => db.update(schema.portfolioAccounts);
+    const accounts = () => db.update(schema.performanceAccounts);
+    rows().set({ ownerPersonId: personId }).run();
+    const run = async (targetAccountName?: string) =>
+      (await caller.projection.computeProjection({
+        accumulationOverrides: [],
+        decumulationOverrides: targetAccountName
+          ? [
+              {
+                year: new Date().getFullYear() + 40,
+                lumpSums: [
+                  {
+                    amount: 5_000,
+                    targetAccount: "401k",
+                    taxType: "traditional",
+                    targetAccountName,
+                    targetPerformanceAccountId: null,
+                  },
+                ],
+              },
+            ]
+          : [],
+      }))!.result!;
+    const { name } = (
+      await run()
+    ).projectionByYear[0]!.individualAccountBalances.find(
+      (a) => a.category === "401k" && a.taxType === "preTax" && a.ownerPersonId,
+    )!;
+    const before = await run(name);
+    expect(before.unresolvedLumpSums).toEqual([]);
+
+    accounts().set({ label: "Rollover" }).run();
+    const after = await run(name);
+    expect(after.unresolvedLumpSums).toEqual([]);
+    expect(after.projectionByYear).toEqual(before.projectionByYear);
+
+    accounts().set({ label: null }).run();
+    rows().set({ ownerPersonId: null }).run();
+  });
+
   it("omitted Changes by year = the saved rows; an explicit list replaces them", async () => {
     const endOf = async (input: Record<string, unknown>) =>
       (

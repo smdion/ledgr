@@ -56,6 +56,7 @@ const account: AccountRow = {
   id: 5,
   institution: "Example Funds",
   accountLabel: "Jordan 401k (Example Funds)",
+  label: null,
   ownerName: "Jordan",
   ownerPersonId: 1,
   partsOwner: null,

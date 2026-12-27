@@ -100,9 +100,7 @@ export function UpdatePerformanceForm({
         accountType: a.accountType,
         subType: a.subType,
         displayName: accountDisplayName({
-          institution: a.institution,
-          // lint-violation-ok: passing accountLabel into the blessed accountDisplayName helper, not rendering it directly
-          accountLabel: a.accountLabel,
+          ...a,
           accountType: a.accountType ?? undefined,
         }),
         institution: a.institution,
