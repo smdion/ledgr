@@ -160,7 +160,7 @@ export function accountBalanceTooltip(
   return renderTooltip({
     kind: "money",
     header: `${col.label}: ${pct}% of portfolio`,
-    meta: `${yearRow.year} · BoY: ${formatCurrency(colBoyBalance)} → EoY: ${formatCurrency(colDeflatedBalance)} · ${formatPercent(yearRow.returnRate, 1)} return${yearRow.proRateFraction != null && yearRow.proRateFraction > 0 ? ` (${formatPercent(yearRow.annualizedReturnRate, 1)} annual)` : ""}`,
+    meta: `${yearRow.year} · BoY: ${formatCurrency(colBoyBalance)} → EoY: ${formatCurrency(colDeflatedBalance)} · ${formatPercent(yearRow.returnRate, 1)} return${yearRow.proRateFraction != null ? ` (${formatPercent(yearRow.annualizedReturnRate, 1)} annual)` : ""}`,
     items: splitItems,
     yearChange: {
       total: colDeflatedBalance,
