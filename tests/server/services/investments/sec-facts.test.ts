@@ -37,6 +37,7 @@ vi.mock("@/lib/sec/client", async () => {
   });
   const holding = (name: string, pctVal: number, extra = {}) => ({
     name,
+    title: null,
     lei: null,
     pctVal,
     assetCat: "EC",
@@ -103,6 +104,11 @@ vi.mock("@/lib/sec/client", async () => {
         return [filing(sec.ncsrFails ? `ncsr-${id}-new` : `ncsr-${id}`)];
       return [];
     }),
+    fetchNportHeader: vi.fn(async (_c: string, f: { accession: string }) => ({
+      seriesLei: f.accession === "nport-S2" ? "LEI-BOND" : "LEI-OTHER",
+      registrantLei: "LEI-TRUST",
+      periodDate: "2026-06-30",
+    })),
     fetchNport: vi.fn(async (_c: string, f: { accession: string }) => {
       sec.nportCalls++;
       if (f.accession === "nport-S1")

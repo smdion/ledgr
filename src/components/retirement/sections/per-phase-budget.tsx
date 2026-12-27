@@ -13,6 +13,7 @@ import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategyBudgetUse } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatCurrency } from "@/lib/utils/format";
+import { STATUS_COLORS } from "@/lib/utils/colors";
 import type { Settings, BudgetProfileSummaries, IsEditable } from "./types";
 
 type Props = {
@@ -142,7 +143,7 @@ export function PerPhaseBudgetSection({
             {decumulationExpenseOverride && (
               <button
                 disabled={!isEditable}
-                className="text-caption text-red-400 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className={`text-caption hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-50 ${STATUS_COLORS.red.text}`}
                 onClick={() => setDecumulationExpenseOverride(null)}
               >
                 clear

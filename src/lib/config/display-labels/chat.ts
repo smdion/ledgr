@@ -13,6 +13,7 @@ export const CHAT_TOPICS = [
       "retirement_withdrawal",
       "year_detail",
       "coast_fire",
+      "tax_buckets",
       "tax_buckets_at_retirement",
       "stress_test",
       "projection_health",
@@ -30,7 +31,7 @@ export const CHAT_TOPICS = [
       "emergency_fund",
     ],
   },
-  { words: "net worth", tools: ["net_worth_history"] },
+  { words: "net worth", tools: ["net_worth_history", "compare_years"] },
   {
     words: "investments",
     tools: ["asset_mix", "investment_performance", "portfolio_balances"],

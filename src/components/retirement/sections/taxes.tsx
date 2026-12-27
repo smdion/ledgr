@@ -305,7 +305,7 @@ export function TaxesSection({
               <option value="brokerage_first">Brokerage 0% room first</option>
             </select>
             {settings.discretionaryWithdrawalOrder === "brokerage_first" && (
-              <div className="text-caption mt-1.5 text-amber-700">
+              <div className="text-caption mt-1.5 text-amber-800">
                 {BROKERAGE_FIRST_MAGI_NOTE}
               </div>
             )}

@@ -58,6 +58,13 @@ export const SCREEN_ROUTES: ScreenRoute[] = [
         .HistoricalContent,
   },
   {
+    route: "/historical/compare",
+    file: "historical-compare",
+    load: async () =>
+      (await import("@/app/(dashboard)/historical/compare/compare-content"))
+        .CompareContent,
+  },
+  {
     route: "/house",
     file: "house",
     load: async () =>

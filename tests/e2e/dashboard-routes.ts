@@ -1,4 +1,5 @@
-/** The dashboard routes that show household data, as the sidebar lists them:
+/** The dashboard routes that show household data, as the sidebar lists them,
+ *  with Compare Years after the Historical page that links to it:
  *  not Help or the methodology pages (static prose), nor /demo (the profile
  *  picker). */
 export const DASHBOARD_ROUTES = [
@@ -15,6 +16,7 @@ export const DASHBOARD_ROUTES = [
   "/liabilities",
   "/networth",
   "/historical",
+  "/historical/compare",
   "/upkeep/utilities",
   "/recommendations",
   "/milestones",

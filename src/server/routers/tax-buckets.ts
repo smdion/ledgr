@@ -1,22 +1,17 @@
 /**
- * Tax Buckets: current tax-bucket breakdown, Rule of 55 / Roth-basis early-access flags
- * (from real past separation only, never a planned date), and their manual-entry mutations.
+ * Tax Buckets' manual entries: each account's Roth basis, and the separation date Rule of 55
+ * reads. The breakdown itself is the `projection.readings.getTaxBuckets` reading.
  */
 import { z } from "zod/v4";
 import { isCalendarDate } from "@/lib/utils/date";
 import { eq, and } from "drizzle-orm";
-import {
-  createTRPCRouter,
-  protectedProcedure,
-  performanceProcedure,
-} from "../trpc";
+import { createTRPCRouter, performanceProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { writtenRow } from "@/server/data/written-row";
 import { toNumber } from "@/lib/utils/numbers";
 import { zId, zNonNegativeDecimal, zYear } from "@/lib/utils/zod-fields";
 import { recordFill, zFillRecord } from "@/server/services/sync/fill-ledger";
 import { selectCurrentRothBasisRow } from "@/lib/pure/accounts/roth-basis-rollover";
-import { taxBucketBreakdown } from "@/server/services/tax/tax-bucket-breakdown";
 import { saveRothBasisEntry } from "@/server/services/accounts/roth-basis";
 import type { DbOrTx } from "@/lib/db";
 import { upsertSetting } from "@/server/data/settings";
@@ -38,14 +33,8 @@ const enteredBasisFields = {
 };
 
 export const taxBucketsRouter = createTRPCRouter({
-  /** Real current-state tax-bucket breakdown from the latest snapshot, with
-   *  Rule of 55 / Roth-basis-driven penalty-free/tax-free flags per account. */
-  computeBreakdown: protectedProcedure.query(({ ctx }) =>
-    taxBucketBreakdown(ctx.db, ctx.scope.asOf),
-  ),
-
   /** Save Roth basis for one (account, owner). Without `year`, targets the pair's current
-   *  row (as computeBreakdown selects it); an explicit `year` may correct a finalized year
+   *  row (as the Tax Buckets reading selects it); an explicit `year` may correct a finalized year
    *  (no unfinalize exists). */
   updateRothBasis: performanceProcedure
     .input(
@@ -93,7 +82,7 @@ export const taxBucketsRouter = createTRPCRouter({
     }),
 
   /** Update every (account, owner) Roth basis entry in one save; each entry targets its
-   *  known current year (computeBreakdown's rothBasisMeta). */
+   *  known current year (the reading's `rothBasisMeta`). */
   batchUpdateRothBasis: performanceProcedure
     .input(
       z.object({

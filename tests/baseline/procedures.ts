@@ -298,6 +298,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "projection.readings.getPaycheck" },
   { path: "projection.readings.getEmergencyFund" },
   { path: "projection.readings.getNetWorthHistory" },
+  { path: "projection.readings.getYearCompare" },
   { path: "projection.readings.getBudget" },
   // The saved plan beside a what-if of each lever.
   {
@@ -312,6 +313,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   },
   { path: "projection.readings.getPerformance" },
   { path: "projection.readings.getPortfolio" },
+  { path: "projection.readings.getTaxBuckets" },
   { path: "projection.readings.getTaxBucketsAtRetirement" },
   { path: "projection.readings.getStressTest" },
   { path: "projection.readings.getProjectionHealth" },
@@ -465,7 +467,6 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "chat.getSettings" },
   { path: "chat.listModels" },
   { path: "demo.listProfiles" },
-  { path: "taxBuckets.computeBreakdown" },
 ];
 
 /** Queries the baseline doesn't call, and why. */
@@ -502,8 +503,6 @@ export const SKIPPED: Record<string, string> = {
     "new after the baseline was recorded (recording it would move every baseline file); routers/simplefin-readded.test.ts covers it",
   "retirement.projectionOverrides.listUnknownTypeNotes":
     "new after the baseline was recorded (recording it would move every baseline file); no household here saves an account type this version doesn't know, and routers/unknown-account-type.test.ts covers it",
-  "projection.computeTaxBucketsAtRetirement":
-    "taxBuckets.computeBreakdown and projection.computeProjection, both pinned, composed on the server; routers/tax-buckets-at-retirement.test.ts pins it equal to that composition for every household",
   "growthModel.get":
     "new after the baseline was recorded (recording it would move every baseline file); routers/growth-model-edit.test.ts covers it",
   "systemGlidePaths.list":

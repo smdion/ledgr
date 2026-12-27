@@ -21,9 +21,11 @@ import { savingsRate } from "./entries/savings-rate";
 import { stressTest } from "./entries/stress-test";
 import { projectionHealth } from "./entries/projection-health";
 import { strategyComparison } from "./entries/strategy-comparison";
+import { taxBuckets } from "./entries/tax-buckets";
 import { taxBucketsAtRetirement } from "./entries/tax-buckets-at-retirement";
 import { withdrawal } from "./entries/withdrawal";
 import { year } from "./entries/year";
+import { yearCompare } from "./entries/year-compare";
 
 export const READINGS: readonly ReadingEntry[] = [
   planVerdict,
@@ -36,12 +38,14 @@ export const READINGS: readonly ReadingEntry[] = [
   paycheck,
   emergencyFund,
   netWorthHistory,
+  yearCompare,
   budget,
   merchantSpending,
   expensesComparison,
   assetMix,
   performance,
   portfolio,
+  taxBuckets,
   taxBucketsAtRetirement,
   stressTest,
   projectionHealth,

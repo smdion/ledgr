@@ -30,6 +30,10 @@ export const BUCKET_META: Record<
   hsa: { label: "HSA" },
 };
 
+/** The "Now" view's header line. */
+export const NOW_SAYS =
+  "What your Retirement money holds, where, and how much is accessible penalty-free if you retire early — not a target ratio, a real liquidity check.";
+
 /** The "At Retirement" view's header line, its empty state and its notes. */
 export const AT_RETIREMENT_SAYS = {
   startsThisYear: (year: number) =>
@@ -39,8 +43,9 @@ export const AT_RETIREMENT_SAYS = {
   noYear:
     "Projected at your household's retirement transition — assumes contributions continue as configured. Never mixed with today's real numbers.",
   noTransition: {
-    message: "Already at or past your modeled retirement transition",
-    hint: "There's no future accumulation phase left to project — the current projection either has retirement already behind it or isn't configured yet.",
+    message:
+      "This plan has no retirement year ahead, so there is nothing to project.",
+    hint: "Retirement has started, or the plan has no retirement age yet. The Now tab shows today's buckets.",
   },
   unmatched: (names: string) =>
     `No projected data found for: ${names} — showing today's balance unchanged rather than guessing.`,

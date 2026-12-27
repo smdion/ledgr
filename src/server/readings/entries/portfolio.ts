@@ -7,6 +7,7 @@ import type {
   FigureBuilder,
   FigureId,
 } from "@/server/readings/envelope";
+import { snapshotMissing } from "@/server/readings/envelopes/missing";
 import { ledgr } from "@/server/readings/ledgr-text";
 import { PORTFOLIO_MEANINGS as M } from "@/server/readings/meanings/portfolio";
 import { LABEL_LIMIT, untrusted } from "@/server/tools/privacy";
@@ -58,20 +59,7 @@ function portfolioParts(r: PortfolioReading, f: F): EnvelopeParts {
     answers:
       figures.length > 0 ? [{ basis: "recorded", leads: true, figures }] : [],
     missing:
-      r.verdict.kind === "noSnapshot"
-        ? [
-            {
-              key: "snapshot",
-              label: ledgr("Portfolio snapshot"),
-              status: "notEntered",
-              says: ledgr(r.sentence),
-              enterOn: {
-                page: ledgr("Portfolio"),
-                card: ledgr("Account Balances"),
-              },
-            },
-          ]
-        : [],
+      r.verdict.kind === "noSnapshot" ? [snapshotMissing(r.sentence)] : [],
     // The envelope sends each note as untrusted: a note can quote an account name.
     notes: r.notes,
     leavesOut: [

@@ -8,7 +8,7 @@ import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { WITHDRAWAL_SPLITS_TIP } from "@/lib/config/display-labels/retirement-help";
 import { formatPercent } from "@/lib/utils/format";
-import { accountTextColor } from "@/lib/utils/colors";
+import { STATUS_COLORS, accountTextColor } from "@/lib/utils/colors";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
 import {
   getAllCategories,
@@ -77,7 +77,7 @@ export function WithdrawalSplitsEditor({
       </div>
       <div className="mt-1.5 flex items-center gap-2">
         {Math.abs(splitsTotal - 1) > 0.001 && (
-          <span className="text-caption text-amber-600">
+          <span className={`text-caption ${STATUS_COLORS.amber.text}`}>
             Splits total {formatPercent(splitsTotal)} — should be 100%.
           </span>
         )}

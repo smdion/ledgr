@@ -336,6 +336,11 @@ export const PAGES: ManifestPage[] = [
     ],
   },
   {
+    route: "/historical/compare",
+    file: "historical/compare/page.tsx",
+    calls: [call("projection.readings.getYearCompare")],
+  },
+  {
     route: "/brokerage",
     file: "brokerage/page.tsx",
     prefetch: [call("brokerage.computeSummary")],
@@ -418,9 +423,11 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/tax-buckets",
     file: "tax-buckets/page.tsx",
-    prefetch: [call("taxBuckets.computeBreakdown")],
-    calls: [call("taxBuckets.computeBreakdown")],
-    notOnLoad: { "projection.computeTaxBucketsAtRetirement": ON_DEMAND },
+    prefetch: [call("projection.readings.getTaxBuckets")],
+    calls: [call("projection.readings.getTaxBuckets")],
+    notOnLoad: {
+      "projection.readings.getTaxBucketsAtRetirement": ON_DEMAND,
+    },
   },
   {
     route: "/taxes",

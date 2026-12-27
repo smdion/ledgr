@@ -12,6 +12,7 @@ const NPORT = `<?xml version="1.0"?>
 <edgarSubmission xmlns="http://www.sec.gov/edgar/nport">
   <formData>
     <genInfo>
+      <regLei>LEI000000000000TRUST</regLei>
       <seriesName>EXAMPLE TARGET 2050 FUND</seriesName>
       <seriesId>S000000001</seriesId>
       <seriesLei>LEI0000000000000FUND</seriesLei>
@@ -21,6 +22,7 @@ const NPORT = `<?xml version="1.0"?>
       <invstOrSec>
         <name>Example Total Bond Fund</name>
         <lei>LEI0000000000000BOND</lei>
+        <title>EX TOT BD-INST</title>
         <pctVal>40.5</pctVal>
         <payoffProfile>Long</payoffProfile>
         <assetCat>EC</assetCat>
@@ -41,17 +43,33 @@ const NPORT = `<?xml version="1.0"?>
 </edgarSubmission>`;
 
 describe("createNportParser", () => {
-  it("reads the series LEI, the period and every holding, in any chunking", () => {
+  it("knows its header once the general section ends, before any holding", () => {
+    const p = createNportParser();
+    const end = NPORT.indexOf("</genInfo>");
+    p.write(NPORT.slice(0, end));
+    expect(p.header()).toBeNull();
+    p.write("</genInfo>");
+    expect(p.header()).toEqual({
+      seriesLei: "LEI0000000000000FUND",
+      registrantLei: "LEI000000000000TRUST",
+      periodDate: "2026-06-30",
+      holdings: [],
+    });
+  });
+
+  it("reads both LEIs, the period and every holding, in any chunking", () => {
     const p = createNportParser();
     for (let i = 0; i < NPORT.length; i += 7) p.write(NPORT.slice(i, i + 7));
     const f = p.close();
     expect(f).toMatchObject({
       seriesLei: "LEI0000000000000FUND",
+      registrantLei: "LEI000000000000TRUST",
       periodDate: "2026-06-30",
     });
     expect(f.holdings).toEqual([
       {
         name: "Example Total Bond Fund",
+        title: "EX TOT BD-INST",
         lei: "LEI0000000000000BOND",
         pctVal: 40.5,
         assetCat: "EC",
@@ -61,6 +79,7 @@ describe("createNportParser", () => {
       },
       {
         name: "N/A",
+        title: null,
         lei: null,
         pctVal: -0.2,
         assetCat: "DE",

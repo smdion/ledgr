@@ -7,19 +7,15 @@ import { DataSourcesSettings } from "./data-sources";
 import { HouseholdSettings } from "./household";
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import {
   RAMSEY_RANGES,
   DEFAULT_LIVING_COST_MAPPING,
 } from "@/lib/config/living-costs";
 import { formatPercent } from "@/lib/utils/format";
-import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
+import { useRetirementAutoRun } from "@/lib/hooks/use-retirement-auto-run";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
-import {
-  SK_RETIREMENT_SIMULATION_AUTOLOAD,
-  SK_RETIREMENT_MC_AUTOLOAD,
-  SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD,
-  SK_SETTINGS_GENERAL_SECTION,
-} from "@/lib/constants/settings-keys";
+import { SK_SETTINGS_GENERAL_SECTION } from "@/lib/constants/settings-keys";
 import { Button, IconButton } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
@@ -27,7 +23,6 @@ import { TextAction } from "@/components/ui/text-action";
 import { Tabs } from "@/components/ui/tabs";
 import { Toggle } from "@/components/ui/toggle";
 import { PeopleSettings } from "@/components/settings/people";
-
 import { useDeepLinkParam } from "@/components/settings/use-deep-link-param";
 import {
   GENERAL_SECTIONS,
@@ -75,32 +70,19 @@ export function GeneralSettings() {
 }
 
 export function RetirementSettings() {
-  const [engineAutoload, setEngineAutoload] = usePersistedToggle(
-    SK_RETIREMENT_SIMULATION_AUTOLOAD,
-    true,
-  );
-  const [simulationAutoload, setSimulationAutoload] = usePersistedToggle(
-    SK_RETIREMENT_MC_AUTOLOAD,
-    true,
-  );
-  const [coastFireSimulationAutoload, setCoastFireSimulationAutoload] =
-    usePersistedToggle(SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD, false); // as use-projection-queries.ts
+  const autoRun = useRetirementAutoRun();
   const labels = RETIREMENT_AUTO_RUN_LABELS;
   const { numTrials } = useSimulationRunSettings();
   const rows = [
-    [labels.projection, engineAutoload, setEngineAutoload],
-    [labels.simulation(numTrials), simulationAutoload, setSimulationAutoload],
-    [
-      labels.coastFireSimulation,
-      coastFireSimulationAutoload,
-      setCoastFireSimulationAutoload,
-    ],
+    [labels.projection, autoRun.projection],
+    [labels.simulation(numTrials), autoRun.simulation],
+    [labels.coastFireSimulation, autoRun.coastFireSimulation],
   ] as const;
 
   return (
     <Card title="Retirement" titleAs="h2" subtitle={labels.heading}>
       <div className="divide-subtle divide-y">
-        {rows.map(([{ name, help }, isChecked, onChange]) => (
+        {rows.map(([{ name, help }, [isChecked, onChange]]) => (
           <div key={name} className="flex items-center justify-between py-3">
             <div>
               <div className="text-primary text-sm font-medium">{name}</div>
@@ -120,6 +102,7 @@ export function RetirementSettings() {
 
 function LivingCostMappingEditor() {
   const utils = trpc.useUtils();
+  const canEdit = isAdmin(useUser()); // the mapping's save is admin-only
   const { data: appSettings, isLoading: settingsLoading } =
     trpc.settings.appSettings.list.useQuery();
   const { data: budgetData, isLoading: budgetLoading } =
@@ -128,7 +111,6 @@ function LivingCostMappingEditor() {
     onSuccess: () => utils.settings.appSettings.list.invalidate(),
   });
 
-  // Resolve saved mapping or default
   const savedEntry = appSettings?.find(
     (s: { key: string }) => s.key === "living_cost_mapping",
   );
@@ -136,11 +118,9 @@ function LivingCostMappingEditor() {
     Record<string, string[]> | undefined;
   const baseMapping = savedMapping ?? DEFAULT_LIVING_COST_MAPPING;
 
-  // Local draft state
   const [draft, setDraft] = useState<Record<string, string[]> | null>(null);
   const mapping = draft ?? baseMapping;
 
-  // Budget categories from active profile
   const budgetCategories = useMemo(() => {
     if (!budgetData?.result?.categories) return [];
     return budgetData.result.categories
@@ -148,7 +128,6 @@ function LivingCostMappingEditor() {
       .sort();
   }, [budgetData]);
 
-  // All categories currently assigned to any range
   const assignedCategories = useMemo(() => {
     const set = new Set<string>();
     for (const cats of Object.values(mapping)) {
@@ -157,7 +136,6 @@ function LivingCostMappingEditor() {
     return set;
   }, [mapping]);
 
-  // Categories not yet assigned to any guideline range
   const unassigned = useMemo(
     () => budgetCategories.filter((c: string) => !assignedCategories.has(c)),
     [budgetCategories, assignedCategories],
@@ -206,32 +184,34 @@ function LivingCostMappingEditor() {
       titleAs="h2"
       subtitle="Map your budget categories to Ledgr's guideline spending ranges. The dashboard Living Costs card uses this mapping."
       headerRight={
-        <div className="flex items-center gap-2">
-          {isDirty && (
-            <Button variant="ghost" size="xs" onClick={() => setDraft(null)}>
-              Discard
-            </Button>
-          )}
-          {savedMapping && (
+        canEdit && (
+          <div className="flex items-center gap-2">
+            {isDirty && (
+              <Button variant="ghost" size="xs" onClick={() => setDraft(null)}>
+                Discard
+              </Button>
+            )}
+            {savedMapping && (
+              <Button
+                variant="danger-ghost"
+                size="xs"
+                onClick={reset}
+                disabled={upsert.isPending}
+                title="Reset to defaults"
+              >
+                Reset to Defaults
+              </Button>
+            )}
             <Button
-              variant="danger-ghost"
+              variant="primary"
               size="xs"
-              onClick={reset}
-              disabled={upsert.isPending}
-              title="Reset to defaults"
+              onClick={save}
+              disabled={!isDirty || upsert.isPending}
             >
-              Reset to Defaults
+              {upsert.isPending ? "Saving..." : "Save"}
             </Button>
-          )}
-          <Button
-            variant="primary"
-            size="xs"
-            onClick={save}
-            disabled={!isDirty || upsert.isPending}
-          >
-            {upsert.isPending ? "Saving..." : "Save"}
-          </Button>
-        </div>
+          </div>
+        )
       }
     >
       <div className="space-y-2">
@@ -249,14 +229,16 @@ function LivingCostMappingEditor() {
                     of income
                   </span>
                 </div>
-                <TextAction
-                  tone="link"
-                  onClick={() =>
-                    setAddingTo(addingTo === range.name ? null : range.name)
-                  }
-                >
-                  + Add
-                </TextAction>
+                {canEdit && (
+                  <TextAction
+                    tone="link"
+                    onClick={() =>
+                      setAddingTo(addingTo === range.name ? null : range.name)
+                    }
+                  >
+                    + Add
+                  </TextAction>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-1.5">
@@ -271,22 +253,23 @@ function LivingCostMappingEditor() {
                     className="text-caption bg-surface-elevated text-secondary inline-flex items-center gap-1 rounded px-1.5 py-0.5"
                   >
                     {cat}
-                    <IconButton
-                      variant="danger-ghost"
-                      size="xs"
-                      className="-my-1 -mr-1"
-                      onClick={() => removeCategory(range.name, cat)}
-                      aria-label={`Remove ${cat}`}
-                    >
-                      &times;
-                    </IconButton>
+                    {canEdit && (
+                      <IconButton
+                        variant="danger-ghost"
+                        size="xs"
+                        className="-my-1 -mr-1"
+                        onClick={() => removeCategory(range.name, cat)}
+                        aria-label={`Remove ${cat}`}
+                      >
+                        &times;
+                      </IconButton>
+                    )}
                   </span>
                 ))}
               </div>
 
               {addingTo === range.name && (
                 <div className="border-subtle mt-2 flex flex-wrap items-center gap-1.5 border-t pt-2">
-                  {/* Quick-add from unassigned budget categories */}
                   {unassigned.map((cat: string) => (
                     <Button
                       key={cat}
@@ -297,7 +280,6 @@ function LivingCostMappingEditor() {
                       + {cat}
                     </Button>
                   ))}
-                  {/* Custom entry for categories not in the active budget */}
                   <span className="inline-flex items-center gap-1">
                     <input
                       aria-label={`Custom category for ${range.name}`}

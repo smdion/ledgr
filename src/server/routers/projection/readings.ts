@@ -3,7 +3,7 @@
  * Computation Path). Under `projection` so every save that invalidates projections refreshes them.
  */
 import { z } from "zod/v4";
-import { zInt4 } from "@/lib/utils/zod-fields";
+import { zInt4, zYear } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   portfolioProcedure,
@@ -26,6 +26,7 @@ import { paycheckReading } from "@/server/services/readings/paycheck";
 import { PERF_CATEGORY_DISPLAY_ORDER } from "@/lib/config/display-labels";
 import { performanceReading } from "@/server/services/readings/performance";
 import { portfolioReading } from "@/server/services/readings/portfolio";
+import { taxBucketsReading } from "@/server/services/readings/tax-buckets";
 import { taxBucketsAtRetirementReading } from "@/server/services/readings/tax-buckets-at-retirement";
 import { stressTestReading } from "@/server/services/readings/stress-test";
 import { projectionHealthReading } from "@/server/services/readings/projection-health";
@@ -39,6 +40,7 @@ import {
 } from "@/server/services/readings/savings-rate";
 import { withdrawalReading } from "@/server/services/readings/withdrawal";
 import { yearReading } from "@/server/services/readings/year";
+import { yearCompareReading } from "@/server/services/readings/year-compare";
 import { whatIfReading } from "@/server/services/readings/what-if";
 import { zWhatIf } from "@/lib/pure/retirement/what-if.schema";
 import { coastFireInputSchema } from "./coast-fire";
@@ -128,6 +130,18 @@ export const readingsRouter = createTRPCRouter({
     getNetWorthHistory: protectedProcedure
       .input(z.object({ year: zInt4.optional() }).optional())
       .query(({ ctx, input }) => netWorthHistoryReading(ctx, input)),
+    /** Two of Historical's years side by side, as Compare Years shows and prints them. With no
+     *  input, the latest closed year against the closed one before it. */
+    getYearCompare: protectedProcedure
+      .input(
+        z
+          .object({ yearA: zYear, yearB: zYear })
+          .refine(({ yearA, yearB }) => yearA !== yearB, {
+            message: "Pick two different years.",
+          })
+          .optional(),
+      )
+      .query(({ ctx, input }) => yearCompareReading(ctx, input)),
     /** Today's budget: the active Budget profile at the Budget page's saved column. */
     getBudget: protectedProcedure.query(({ ctx }) => budgetReading(ctx)),
     /** The saved plan beside a what-if of one lever, both at fixed returns; saves nothing and
@@ -147,7 +161,11 @@ export const readingsRouter = createTRPCRouter({
     /** The latest portfolio snapshot's balances, grouped as the Portfolio page's Account
      *  Balances card groups them (portfolioBreakdowns). */
     getPortfolio: protectedProcedure.query(({ ctx }) => portfolioReading(ctx)),
-    /** Tax Buckets' "At Retirement" totals and buckets, from the page's own query; with no
+    /** Tax Buckets' "Now" totals and buckets, from the latest snapshot. */
+    getTaxBuckets: protectedProcedure.query(({ ctx }) =>
+      taxBucketsReading(ctx),
+    ),
+    /** Tax Buckets' "At Retirement" totals and buckets, as the page shows them; with no
      *  selection, the active profiles'. */
     getTaxBucketsAtRetirement: protectedProcedure
       .input(

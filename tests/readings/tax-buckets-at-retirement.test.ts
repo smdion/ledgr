@@ -1,7 +1,8 @@
 /**
  * The tax_buckets_at_retirement envelope carries the Tax Buckets "At Retirement" view's figures:
- * the page's own query, grouped (buildBuckets) and put in Today's $ as the page does. With no
- * transition, or no Projection, it says so with no figures.
+ * the "now" breakdown carried over computeProjection's run (taxBucketsAtRetirement), grouped by
+ * buildBuckets and put in Today's $ by viewDeflator. With no transition, or no Projection, it
+ * says so with no figures.
  */
 import "../routers/setup-mocks";
 import "../baseline/mocks";
@@ -11,7 +12,10 @@ import type { Envelope } from "@/server/readings/envelope";
 import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import { taxBucketsAtRetirementReadingOf } from "@/lib/pure/accounts/tax-buckets/at-retirement-reading";
 import { viewDeflator } from "@/lib/pure/simulation/dollars";
+import { PROJECTION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import { formatCurrency } from "@/lib/utils/format";
+import { taxBucketBreakdown } from "@/server/services/tax/tax-bucket-breakdown";
+import { taxBucketsAtRetirement } from "@/server/services/tax/tax-buckets-at-retirement";
 import { createTestCaller } from "../routers/setup-app";
 import { seedHousehold } from "../baseline/seed";
 import { HOUSEHOLDS } from "../baseline/households";
@@ -36,9 +40,9 @@ afterAll(() => {
 });
 
 describe("tax_buckets_at_retirement meets the reading contract", () => {
-  it("serves the page's own query, grouped and in Today's $ as the page shows it", async () => {
+  it("serves the view's projection, grouped and in Today's $", async () => {
     const household = HOUSEHOLDS.find((h) => h.key === "el-h1")!;
-    const { caller, cleanup } = await createTestCaller();
+    const { caller, rawDb, cleanup } = await createTestCaller();
     try {
       const ids = await seedHousehold(caller, household);
       const selection = {
@@ -49,14 +53,21 @@ describe("tax_buckets_at_retirement meets the reading contract", () => {
         await caller.projection.readings.getTaxBucketsAtRetirement({
           selection,
         });
-      // The page's path: its query, buildBuckets, and its Today's $ toggle.
-      const page = asReceived(
-        await caller.projection.computeTaxBucketsAtRetirement({ selection }),
+      // The "now" breakdown over the projection query's run, grouped by buildBuckets
+      // and deflated by viewDeflator.
+      const now = asReceived(await taxBucketBreakdown(rawDb, new Date()));
+      const run = asReceived(
+        await caller.projection.computeProjection({ selection }),
       );
-      const year = page.projection!.transitionYear!;
-      expect(page.projection!.retirementStartsThisYear).toBe(false);
-      const grouped = buildBuckets(page.projection!.entries);
-      const deflate = viewDeflator("real", page.prices);
+      const projection = asReceived(taxBucketsAtRetirement(now, run))!;
+      if (!("settings" in run)) throw new Error("no projection run");
+      const year = projection.transitionYear!;
+      expect(projection.retirementStartsThisYear).toBe(false);
+      const grouped = buildBuckets(projection.entries);
+      const deflate = viewDeflator("real", {
+        annualInflation: run.settings.annualInflation,
+        planStart: run.settings.planStart,
+      });
       const shown = (v: number) => deflate(v, year, "end");
       if (reading.leads !== "baseline") throw new Error(reading.leads);
       expect(reading.verdict.kind).toBe("projected");
@@ -113,6 +124,7 @@ describe("tax_buckets_at_retirement meets the reading contract", () => {
         planStart: { year: 2026, yearShareLeft: 1 },
       },
       notConfigured: null,
+      hasSnapshot: true,
       people: [{ name: "Alex Example", birthYear: 1966 }],
       notes: [],
     });
@@ -136,6 +148,7 @@ describe("tax_buckets_at_retirement meets the reading contract", () => {
       },
       prices: null,
       notConfigured: null,
+      hasSnapshot: true,
       people: [],
       notes: [],
     });
@@ -144,6 +157,45 @@ describe("tax_buckets_at_retirement meets the reading contract", () => {
     expect(envelope.pageSays?.text).toBe(reading.sentence);
     expect(envelope.figures).toEqual([]);
     expect(envelope.missing).toEqual([]);
+  });
+
+  it("says why it isn't set up, never that there is no year ahead", () => {
+    const sentence = (notConfigured: "no_return_rate" | null) =>
+      taxBucketsAtRetirementReadingOf({
+        projection: null,
+        prices: null,
+        notConfigured,
+        hasSnapshot: true,
+        people: [],
+        notes: [],
+      }).sentence;
+    expect(sentence("no_return_rate")).toBe(
+      PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate,
+    );
+    expect(sentence(null)).toBe("No retirement data available.");
+  });
+
+  it("with a plan but no snapshot, names the snapshot and sends no figures", async () => {
+    const reading = taxBucketsAtRetirementReadingOf({
+      projection: {
+        transitionYear: 2040,
+        retirementStartsThisYear: false,
+        entries: [],
+        unmatchedAccountNames: [],
+        staleBasisAccountNames: [],
+      },
+      prices: null,
+      notConfigured: null,
+      hasSnapshot: false,
+      people: [],
+      notes: [],
+    });
+    expect(reading.verdict.kind).toBe("noSnapshot");
+    const envelope = (await shapedBy(tool, reading)) as Envelope;
+    expect(envelope.figures).toEqual([]);
+    expect(envelope.missing).toMatchObject([
+      { key: "snapshot", status: "notEntered" },
+    ]);
   });
 
   it("names the Projection as not set up when it has no run", async () => {

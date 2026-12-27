@@ -127,7 +127,13 @@ export function Tabs<T extends string | number>({
   look: TabsLook;
   value: T;
   onChange: (value: T) => void;
-  tabs: readonly { value: T; label: ReactNode; title?: string }[];
+  /** `ariaLabel`: the tab's name, when its label is shorter on phones. */
+  tabs: readonly {
+    value: T;
+    label: ReactNode;
+    title?: string;
+    ariaLabel?: string;
+  }[];
   ariaLabel?: string;
   ariaLabelledBy?: string;
   id?: string;
@@ -168,6 +174,7 @@ export function Tabs<T extends string | number>({
             }
             tabIndex={rovingTabIndex(chosen, i)}
             title={t.title}
+            aria-label={t.ariaLabel}
             onClick={() => onChange(t.value)}
             onKeyDown={(e) => moveChoice(e, values, i, onChange, { vertical })}
             className={tabsClasses(look, selected).tab + fill.tab}

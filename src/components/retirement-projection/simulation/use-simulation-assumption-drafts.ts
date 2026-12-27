@@ -67,10 +67,10 @@ export function useSimulationAssumptionDrafts(
     );
 
   const presetColors: Record<SimulationInputs["preset"], string> = {
-    aggressive: "text-red-600 bg-red-50 border-red-200",
+    aggressive: "text-red-700 bg-red-50 border-red-200",
     default: "text-blue-600 bg-blue-50 border-blue-200",
     conservative: "text-green-700 bg-green-50 border-green-200",
-    moneyGuy: "text-amber-700 bg-amber-50 border-amber-200",
+    moneyGuy: "text-amber-800 bg-amber-50 border-amber-200",
     custom: "text-purple-600 bg-purple-50 border-purple-200",
   };
 

@@ -9,6 +9,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { YearBadge } from "@/components/historical/year-badge";
 import { trpc } from "@/lib/trpc";
 import { isAdmin, useUser } from "@/lib/context/user-context";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Card, Metric } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
@@ -154,6 +155,9 @@ export function HistoricalContent() {
   return (
     <div>
       <PageHeader title="Historical">
+        <ButtonLink href="/historical/compare" variant="secondary" size="sm">
+          Compare Years
+        </ButtonLink>
         <button
           onClick={() => setShowJobHistory(!showJobHistory)}
           className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
@@ -173,7 +177,6 @@ export function HistoricalContent() {
       )}
 
       <WarningBox warnings={data.warnings} className="mb-6" />
-      {/* Summary cards */}
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card
           title={
@@ -214,8 +217,6 @@ export function HistoricalContent() {
           <Metric value={String(sorted.length)} label="Year-end snapshots" />
         </Card>
       </div>
-
-      {/* Historical data table */}
       <Card
         title="Year-End History"
         className="mb-6"
@@ -251,9 +252,7 @@ export function HistoricalContent() {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Historical Table
-// ---------------------------------------------------------------------------
 
 type HistoricalRow = {
   year: number;
