@@ -743,16 +743,16 @@
         "authority": "IRC § 415(c)(1)(A); Notice 2025-67, Notice 2026-66",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Enforced per employer in the cap pass (LIM-06); mega room here assumes one plan"
+        "gaps": "Enforced per employer in the cap pass (LIM-06), which doesn't count after-tax money: over the limit, that money goes back before a deferral (Rev. Proc. 2021-30 § 6.06(2))"
       },
       {
         "id": "LIM-17",
         "section": "Limits",
-        "computes": "Mega backdoor Roth room",
-        "authority": "IRC § 415(c); plan terms",
+        "computes": "Mega backdoor Roth room, per person and employer: the limit, or pay if less, minus deferrals up to the base limit, employer money and the after-tax money entered for this year; at most the pay left after every deferral",
+        "authority": "IRC § 415(c)(1), (c)(2), § 414(v)(3)(A); plan terms",
         "status": "Verified",
-        "tests": "7 test cases worked out by hand pass.",
-        "gaps": "After-tax money can't be entered"
+        "tests": "12 test cases worked out by hand pass.",
+        "gaps": "The after-tax money is one amount a job, entered by hand; none entered reads as \"Not entered\" and the room is before it. It counts as unmatched. The entered amount isn't added to the savings rate or the Projection; an account's recorded contributions can already include it. Profit sharing isn't modelled. Each employer counts as unrelated: two related ones share one limit (§ 415(h)). A 401(k) and a 403(b) at one job share one limit here and in the cap pass, though a 403(b) can have its own (Reg. 1.415(f)-1(f)), so the room can read low. From age 50, deferrals past § 415(c) can count as catch-up below the base limit (Reg. 1.414(v)-1(b)(1)(i)); here they don't, so the room can read low. An ended job's plan isn't listed"
       },
       {
         "id": "LIM-18",
@@ -3515,7 +3515,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 672 pass and 7 are known to fail today. Each failing case names the change that fixes it.",
+        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 677 pass and 7 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },

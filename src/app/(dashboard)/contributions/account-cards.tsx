@@ -16,6 +16,8 @@ import type {
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { categoryChartHex } from "@/lib/utils/colors";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import type { AfterTaxPlan } from "@/lib/pure/contributions/after-tax-room";
+import { AfterTaxRows } from "./after-tax-row";
 import {
   PriorYearRow,
   priorYearFieldName,
@@ -166,8 +168,11 @@ export function PersonAccountsCard({
   title,
   savingsRate,
   priorYear,
+  afterTaxPlans,
   ...shown
 }: Omit<View, "checks"> & {
+  /** Every person's; the card shows its own. */
+  afterTaxPlans: readonly AfterTaxPlan[];
   person: Pick<
     PersonSnapshot,
     "person" | "accountTypes" | "checksThisYear" | "totals"
@@ -202,6 +207,10 @@ export function PersonAccountsCard({
           />
         </React.Fragment>
       ))}
+      <AfterTaxRows
+        plans={afterTaxPlans.filter((p) => p.personId === person.person.id)}
+        canEdit={priorYear.canEditPriorYear}
+      />
     </AccountsCard>
   );
 }

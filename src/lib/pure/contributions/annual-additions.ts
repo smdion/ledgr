@@ -56,7 +56,7 @@ export function specEmployer(
 }
 
 /** The 415(c) keys of a plan type (its annual-additions limit), or undefined when it has none. */
-function additionsKeys(type: string) {
+export function additionsKeys(type: string) {
   const category = categoriesWithIrsLimit().find((c) => c === type);
   const keys = category && getAccountTypeConfig(category).irsLimitKeys;
   return keys?.totalAdditions

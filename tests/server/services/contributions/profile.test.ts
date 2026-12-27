@@ -198,6 +198,8 @@ describe("resolveProfile", () => {
     title: null,
     startDate: "2020-01-01",
     isSpeculative: false,
+    afterTaxContributionAmount: null,
+    afterTaxContributionYear: null,
   } as (typeof import("@/lib/db/schema").jobs)["$inferSelect"];
 
   const liveJobSalary = {

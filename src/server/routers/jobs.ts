@@ -5,6 +5,7 @@ import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { renewAndRebuild } from "@/server/services/paycheck/net-pay-renewal";
 import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
+import { zNonNegativeDecimalFor } from "@/lib/db/column-bounds";
 import { firstRow } from "@/lib/utils/first-row";
 import { writtenRow } from "@/server/data/written-row";
 import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
@@ -30,6 +31,9 @@ const jobInput = z
 // compensation at all until a Salary Profile gives it a complete entry
 // (see resolveCompensation's docblock in lib/pure/household/compensation.ts).
 const jobCreateInput = z.object(jobInput.shape);
+const zAfterTaxAmount = zNonNegativeDecimalFor(
+  schema.jobs.afterTaxContributionAmount,
+);
 
 export const jobsProcedures = {
   jobs: createTRPCRouter({
@@ -77,6 +81,23 @@ export const jobsProcedures = {
         await renewAndRebuild(ctx);
         return result;
       }),
+    /**
+     * Save the after-tax money put into a job's plan this tax year; null clears it (not entered).
+     */
+    setAfterTaxContribution: adminProcedure
+      .input(z.object({ id: zId, amount: zAfterTaxAmount.nullable() }))
+      .mutation(({ ctx, input: { id, amount } }) =>
+        ctx.db
+          .update(schema.jobs)
+          .set({
+            afterTaxContributionAmount: amount,
+            afterTaxContributionYear:
+              amount === null ? null : ctx.scope.asOf.getFullYear(),
+          })
+          .where(eq(schema.jobs.id, id))
+          .returning()
+          .then(writtenRow("Job")),
+      ),
     /**
      * Refused for the speculative job; deletes it with its Salary Profile entries, then rewrites
      * the extra-paycheck rows in Savings and the budget.
