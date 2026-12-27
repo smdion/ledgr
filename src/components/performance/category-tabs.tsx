@@ -6,7 +6,10 @@ import {
   PERFORMANCE_CATEGORY_HELP as CATEGORY_HELP,
   PERFORMANCE_TIPS,
 } from "@/lib/config/display-labels/performance-tips";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+  SegmentedControl,
+  segmentedClasses,
+} from "@/components/ui/segmented-control";
 import { RetirementUnsplitNote } from "./retirement-unsplit-note";
 import { PERFORMANCE_TAB_LABEL } from "@/lib/config/display-labels";
 
@@ -67,18 +70,14 @@ function BasisToggleGroup({
   onToggleOnlyBasis,
 }: BasisToggleGroupProps) {
   const toggleBtn = (pressed: boolean) =>
-    `px-4 py-1.5 text-sm rounded-md transition-colors ${
-      pressed
-        ? "bg-surface-primary text-primary shadow-sm font-medium"
-        : "text-muted hover:text-primary"
-    }`;
+    segmentedClasses("tray-md", pressed).option;
   return (
     <div className="flex items-center gap-2">
       <span className="text-muted inline-flex items-center gap-1 text-xs font-medium tracking-wide uppercase">
         Basis
         <HelpTip text={PERFORMANCE_TIPS.basisToggle} />
       </span>
-      <div className="bg-surface-elevated flex gap-1 rounded-lg p-1">
+      <div className={segmentedClasses("tray-md", false).group}>
         <button
           onClick={onToggleBasis}
           aria-pressed={showBasis}
