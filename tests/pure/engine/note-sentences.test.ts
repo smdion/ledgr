@@ -28,6 +28,7 @@ import { pastTargetWarning } from "@/lib/pure/engine/withdrawal-routing/caps";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
 import { routeWithdrawalsWaterfall } from "@/lib/pure/engine/withdrawal-routing/waterfall";
 import { buildCategoryRecord } from "@/lib/config/account-types";
+import { onePerson } from "../../fixtures/engine-people";
 import { noteTexts } from "../../helpers/note-texts";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import {
@@ -442,7 +443,7 @@ describe("a retired year's Medicare and ACA notes", () => {
 
   it("a conversion over a Medicare cliff", () => {
     expect(
-      noteTexts(checkIrmaa({ ...irmaa, anyPersonAge65: true }).warnings),
+      noteTexts(checkIrmaa({ ...irmaa, anyPayer: true }).warnings),
     ).toEqual([conversion]);
   });
 
@@ -458,8 +459,7 @@ describe("a retired year's Medicare and ACA notes", () => {
         checkHouseholdIrmaa({
           ...irmaa,
           irmaaBrackets: unsplit,
-          personsAge65Plus: 2,
-          personsAge65PlusWithoutPartD: off,
+          people: [0, 1].map((i) => ({ medicarePartD: i >= off, share: 1 })),
         }).warnings,
       ),
     ).toEqual([
@@ -471,12 +471,15 @@ describe("a retired year's Medicare and ACA notes", () => {
   it("a surcharge read from a working year", () => {
     const { warnings } = settleIrmaaCharge(
       {
-        input: { filingStatus: "Single", irmaaOnTopOfBudget: true, people: [] },
+        input: {
+          filingStatus: "Single",
+          irmaaOnTopOfBudget: true,
+          people: onePerson(1960),
+        },
       } as never,
       {
         year: 2028,
-        personsAge65Plus: 1,
-        setup: { spendingShare: 1 },
+        setup: { year: 2028, spendingShare: 1 },
         tables: { grownIrmaaBracketsForCheck: irmaa.irmaaBrackets },
       } as never,
       { year: 2026, magi: 300_000, rothConversion: 0, worked: true },
@@ -502,7 +505,7 @@ describe("a retired year's Medicare and ACA notes", () => {
     (traditionalDraws, realizedGains, sentence) => {
       const input: AcaInput = {
         enableAcaAwareness: true,
-        anyPersonUnder65: true,
+        monthBeforeMedicare: true,
         householdSize: 2,
         fplGrowthFactor: 1,
         fplByHousehold: shippedTaxTables().fplByHousehold,

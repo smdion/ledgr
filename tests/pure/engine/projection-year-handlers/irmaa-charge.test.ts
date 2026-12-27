@@ -12,6 +12,7 @@ import {
   settleIrmaaCharge,
   type IrmaaCharge,
 } from "@/lib/pure/engine/projection-year-handlers/irmaa-charge";
+import { onePerson } from "../../../fixtures/engine-people";
 import { noteTexts } from "../../../helpers/note-texts";
 import { shippedTaxTables } from "../../../helpers/tax-data";
 import { fundingShortfallForYear } from "@/lib/pure/engine/projection-year-handlers/funding-shortfall";
@@ -174,12 +175,15 @@ describe("fundingShortfallForYear: a withdrawal-sized year that runs out", () =>
 const settle = (worked: boolean, magi: number, spendingShare = 1) =>
   settleIrmaaCharge(
     {
-      input: { filingStatus: "Single", irmaaOnTopOfBudget: true, people: [] },
+      input: {
+        filingStatus: "Single",
+        irmaaOnTopOfBudget: true,
+        people: onePerson(1960),
+      },
     } as never,
     {
       year: 2028,
-      personsAge65Plus: 1,
-      setup: { spendingShare },
+      setup: { year: 2028, spendingShare },
       tables: {
         grownIrmaaBracketsForCheck: shippedTaxTables(2026).irmaaBrackets,
       },

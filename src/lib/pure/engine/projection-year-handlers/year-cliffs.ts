@@ -4,6 +4,7 @@ import { acaHouseholdSize } from "@/lib/config/aca-tables";
 import type { DecumulationYear, ProjectionContext } from "./types";
 import type { RepricedFlow } from "./conversion-year-reprice";
 import { settleIrmaaCharge, type IrmaaCharge } from "./irmaa-charge";
+import { retiredBeforeMedicare } from "./medicare-year";
 import type { recordRetiredTaxYear } from "./whole-tax-year";
 
 /** The year's IRMAA charge (the year-start one, else settled from the tax
@@ -16,16 +17,15 @@ export function yearCliffChecks(
   { income, taxYear }: ReturnType<typeof recordRetiredTaxYear>,
 ) {
   const { input } = ctx;
-  const { personsUnder65 } = thisYear;
   const { routeWarnings } = flow.route;
   const irmaa = yearStartIrmaa ?? settleIrmaaCharge(ctx, thisYear, taxYear);
   routeWarnings.push(...irmaa.warnings);
 
-  // ACA: checked while anyone is under 65 (AGE_RULES.medicare, as IRMAA), on
-  // the whole tax year, as the IRMAA tiers are.
+  // ACA: checked while anyone in the household has a retired month before
+  // Medicare, on the whole tax year, as the IRMAA tiers are.
   const acaResult = checkAca({
     enableAcaAwareness: input.enableAcaAwareness,
-    anyPersonUnder65: personsUnder65 > 0,
+    monthBeforeMedicare: retiredBeforeMedicare(input.people, thisYear.setup),
     householdSize:
       input.householdSize ??
       acaHouseholdSize(input.perPersonBirthYears?.length, input.filingStatus),

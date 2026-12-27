@@ -65,11 +65,11 @@ function cliff(opts: {
   familySize: number;
   ordinary: number;
   conversion?: number;
-  anyPersonUnder65?: boolean;
+  monthBeforeMedicare?: boolean;
 }): { preserved: number; headroom: number } {
   const r = checkAca({
     enableAcaAwareness: true,
-    anyPersonUnder65: opts.anyPersonUnder65 ?? true,
+    monthBeforeMedicare: opts.monthBeforeMedicare ?? true,
     householdSize: opts.familySize,
     income: {
       traditionalDraws: opts.ordinary,
@@ -192,10 +192,13 @@ describe("answer key: one spouse on Medicare", () => {
     // only (ACA-11); the 60-year-old can keep one, and household income
     // still counts both (ACA-12). Cliff 400% × 21,150 = 84,600; headroom
     // 84,600 − 50,000 = 34,600.
-    cents(cliff({ familySize: 2, ordinary: 50_000, anyPersonUnder65: true }), {
-      preserved: 1,
-      headroom: 34_600,
-    });
+    cents(
+      cliff({ familySize: 2, ordinary: 50_000, monthBeforeMedicare: true }),
+      {
+        preserved: 1,
+        headroom: 34_600,
+      },
+    );
   });
 
   it("ret/A32:engine [RET-17] the same couple through the engine: kept, headroom 34,600", () => {

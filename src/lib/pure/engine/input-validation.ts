@@ -41,7 +41,7 @@ export function validateEngineInputs(
         `Part "${ia.name}" (${ia.category}) has tax type "${ia.taxType}", which its account type books as "${booked}"`,
       );
   }
-  // A NaN age would read as "nobody 65+" and turn on the ACA logic.
+  // A NaN age would read as "nobody 65+".
   const ages = [input.currentAge, ...(input.perPersonBirthYears ?? [])];
   if (!ages.every(Number.isFinite))
     throw new Error("A person's age or birth year is not a number");

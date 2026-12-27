@@ -503,7 +503,7 @@ export type EngineDecumulationYear = YearRowBase & {
   /** The year's NIIT (3.8% × min(gains, MAGI − threshold)), in `taxCost` + `rothConversionTaxCost`. */
   niitAmount: number;
   // --- IRMAA fields ---
-  /** The IRMAA surcharge for everyone 65+ (times that count); 0 below tier 1 or with no filing status. */
+  /** The IRMAA surcharge, each person's for their retired months on Medicare; 0 below tier 1 or with no filing status. */
   irmaaCost: number;
   /** What of `irmaaCost` is charged on top of the budget (a part the year can't pay is in `unmetNeed`); absent when none. */
   irmaaPaid?: number;

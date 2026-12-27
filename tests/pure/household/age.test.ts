@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   ageInYearOf,
   ageOnDate,
-  countPeople,
   countReachingAgeRule,
   householdAverageAge,
   reachesAgeRule,
@@ -60,17 +59,6 @@ describe("reachesAgeRule (age at Dec 31)", () => {
     // the full date.
     expect(reachesAgeRule(1962, "taxAge65", 2026)).toBe(false);
     expect(reachesAgeRule(1961, "taxAge65", 2026)).toBe(true);
-  });
-});
-
-describe("countPeople", () => {
-  it("counts one person per birth year", () => {
-    expect(countPeople([1958, 1963])).toBe(2);
-  });
-
-  it("without birth years, the household is one person", () => {
-    expect(countPeople(undefined)).toBe(1);
-    expect(countPeople([])).toBe(1);
   });
 });
 

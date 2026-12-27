@@ -10,6 +10,7 @@ import { yearCliffChecks } from "@/lib/pure/engine/projection-year-handlers/year
 import { yearStartIrmaaCharge } from "@/lib/pure/engine/projection-year-handlers/irmaa-charge";
 import { recordRetiredTaxYear } from "@/lib/pure/engine/projection-year-handlers/whole-tax-year";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
+import { onePerson } from "../../fixtures/engine-people";
 import { noteTexts } from "../../helpers/note-texts";
 import { shippedTaxTables } from "../../helpers/tax-data";
 
@@ -43,16 +44,15 @@ function run2028(
       filingStatus: "MFJ",
       irmaaOnTopOfBudget: true,
       asOfDate: new Date(2026, 0, 1),
-      people: [],
+      // The spouse turns 65 after 2028.
+      people: [...onePerson(1960), ...onePerson(1970, 2)],
     },
   } as never;
   const state = { taxYears } as never;
   const thisYear = {
     year: 2028,
-    personsAge65Plus: 1,
-    personsUnder65: 0,
     ssIncome: 0,
-    setup: { spendingShare: 1, planShare: 1 },
+    setup: { year: 2028, spendingShare: 1, planShare: 1 },
     tables: {
       grownIrmaaBracketsForCheck: shippedTaxTables(2026).irmaaBrackets,
       fplGrowthFactor: 1,

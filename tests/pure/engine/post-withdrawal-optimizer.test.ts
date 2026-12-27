@@ -389,7 +389,7 @@ describe("performRothConversion", () => {
 function makeIrmaaInput(overrides: Partial<IrmaaInput> = {}): IrmaaInput {
   return {
     filingStatus: "MFJ",
-    anyPersonAge65: true,
+    anyPayer: true,
     irmaaBrackets: shippedTaxTables().irmaaBrackets,
     projectedMagi: 250000,
     magiTaxYear: 2026,
@@ -405,7 +405,7 @@ describe("checkIrmaa", () => {
   });
 
   it("returns zero when no one is 65+", () => {
-    const result = checkIrmaa(makeIrmaaInput({ anyPersonAge65: false }));
+    const result = checkIrmaa(makeIrmaaInput({ anyPayer: false }));
     expect(result.irmaaCost).toBe(0);
   });
 
@@ -466,53 +466,46 @@ describe("checkIrmaa", () => {
 });
 
 describe("checkHouseholdIrmaa", () => {
-  const { anyPersonAge65: _unused, ...input } = makeIrmaaInput({
+  const { anyPayer: _unused, ...input } = makeIrmaaInput({
     projectedMagi: 276000,
     rothConversionAmount: 5000,
   });
-  const base = { ...input, personsAge65PlusWithoutPartD: 0 };
+  const payer = (share: number, medicarePartD = true) => ({
+    share,
+    medicarePartD,
+  });
 
   it("charges a person not on Part D the tier's Part B part: 2884.80 + 2434.80", () => {
     // MFJ tier 2 (CMS 2026): Part B 202.90 a month, Part D 37.50.
-    const result = checkHouseholdIrmaa({
-      ...base,
-      personsAge65Plus: 2,
-      personsAge65PlusWithoutPartD: 1,
-    });
+    const people = [payer(1), payer(1, false)];
+    const result = checkHouseholdIrmaa({ ...input, people });
     expect(result.irmaaCost).toBeCloseTo(2884.8 + 2434.8, 2);
   });
 
-  it("refuses more people off Part D than people 65 or older", () => {
-    expect(() =>
-      checkHouseholdIrmaa({
-        ...base,
-        personsAge65Plus: 1,
-        personsAge65PlusWithoutPartD: 2,
-      }),
-    ).toThrow("only 1 people 65+");
-  });
-
-  it("charges each person 65 or older the per-person surcharge", () => {
+  it("charges each person on Medicare the per-person surcharge", () => {
     // MFJ tier 2 (> 274000; CMS 2026): 2884.80 a person, two people.
-    const result = checkHouseholdIrmaa({ ...base, personsAge65Plus: 2 });
+    const people = [payer(1), payer(1)];
+    const result = checkHouseholdIrmaa({ ...input, people });
     expect(result.irmaaCost).toBeCloseTo(2 * 2884.8, 2);
   });
 
-  it("one person 65 or older pays once", () => {
-    const result = checkHouseholdIrmaa({ ...base, personsAge65Plus: 1 });
+  it("someone with no month to pay for isn't charged", () => {
+    const people = [payer(1), payer(0)];
+    const result = checkHouseholdIrmaa({ ...input, people });
     expect(result.irmaaCost).toBeCloseTo(2884.8, 2);
   });
 
-  it("no one 65 or older pays nothing and gets no warning", () => {
-    const result = checkHouseholdIrmaa({ ...base, personsAge65Plus: 0 });
+  it("no one on Medicare pays nothing and gets no warning", () => {
+    const result = checkHouseholdIrmaa({ ...input, people: [payer(0)] });
     expect(result.irmaaCost).toBe(0);
     expect(result.warnings).toEqual([]);
   });
 
   it("passes checkIrmaa's warnings through once, not per person", () => {
-    const result = checkHouseholdIrmaa({ ...base, personsAge65Plus: 2 });
+    const people = [payer(1), payer(1)];
+    const result = checkHouseholdIrmaa({ ...input, people });
     expect(result.warnings).toEqual(
-      checkIrmaa({ ...base, anyPersonAge65: true }).warnings,
+      checkIrmaa({ ...input, anyPayer: true }).warnings,
     );
     expect(result.warnings).toHaveLength(1);
   });
@@ -541,7 +534,7 @@ function makeAcaInput(overrides: Partial<AcaFixture> = {}): AcaInput {
     ...rest
   }: AcaFixture = {
     enableAcaAwareness: true,
-    anyPersonUnder65: true,
+    monthBeforeMedicare: true,
     householdSize: 2,
     totalTraditionalWithdrawal: 30000,
     rothConversionAmount: 0,
@@ -586,7 +579,7 @@ describe("checkAca", () => {
   // ret/A32, `tests/pure/engine/answer-key-aca.test.ts`), so only a
   // household where everyone is 65+ goes unchecked.
   it("is not checked, with no headroom, when everyone is 65 or older", () => {
-    const result = checkAca(makeAcaInput({ anyPersonUnder65: false }));
+    const result = checkAca(makeAcaInput({ monthBeforeMedicare: false }));
     expect(result.acaStatus).toBe("not_checked");
     expect(result.acaMagiHeadroom).toBe(0);
   });

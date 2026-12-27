@@ -9,8 +9,8 @@ import type { ProjectionReason } from "../../config/projection-notes";
 
 export interface IrmaaInput {
   filingStatus: ReturnFilingStatus | null | undefined;
-  /** Whether ANY household member is ≥65. */
-  anyPersonAge65: boolean;
+  /** Whether anyone on the return has a month to pay the surcharge for. */
+  anyPayer: boolean;
   /** MAGI for IRMAA: year N reads tax year N−2's, or year N's own until recorded. */
   projectedMagi: number;
   /** The tax year `projectedMagi` is from (the warning names it). */
@@ -32,7 +32,7 @@ interface IrmaaResult {
 export function checkIrmaa(input: IrmaaInput): IrmaaResult {
   const {
     filingStatus,
-    anyPersonAge65,
+    anyPayer,
     projectedMagi,
     magiTaxYear,
     rothConversionAmount,
@@ -41,8 +41,8 @@ export function checkIrmaa(input: IrmaaInput): IrmaaResult {
 
   const warnings: ProjectionReason[] = [];
 
-  // Computed for anyone 65+ (awareness only caps conversions).
-  if (!filingStatus || !anyPersonAge65) {
+  // Computed for anyone who pays it (awareness only caps conversions).
+  if (!filingStatus || !anyPayer) {
     return { irmaaCost: 0, warnings };
   }
 
