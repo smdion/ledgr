@@ -416,7 +416,7 @@
     "src/server/services/investments/current-balances.ts": 455,
     "src/server/services/investments/sec-facts.ts": 443,
     "src/server/services/net-worth/other-assets.ts": 88,
-    "src/server/services/net-worth/snapshot-write.ts": 260,
+    "src/server/services/net-worth/snapshot-write.ts": 181,
     "src/server/services/net-worth/year-assets.ts": 203,
     "src/server/services/net-worth/year-end-history.ts": 438,
     "src/server/services/paycheck/household-totals.ts": 93,
@@ -441,7 +441,7 @@
     "src/server/services/simulation/monte-carlo-projection.ts": 238,
     "src/server/services/simulation/simulation-engine-input.ts": 18,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
-    "src/server/services/sync/budget-api-push.ts": 389,
+    "src/server/services/sync/budget-api-push.ts": 373,
     "src/server/services/sync/preview.ts": 360,
     "src/server/services/sync/savings-goal-push.ts": 184,
     "src/server/services/sync/simplefin.ts": 282,
@@ -973,7 +973,7 @@
       "refreshOne": 196
     },
     "src/server/services/net-worth/snapshot-write.ts": {
-      "createPortfolioSnapshot": 231
+      "createPortfolioSnapshot": 158
     },
     "src/server/services/net-worth/year-end-history.ts": {
       "computeYearEndHistory": 337

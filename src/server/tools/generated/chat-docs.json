@@ -2282,7 +2282,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "3 test cases worked out by hand pass.",
-        "gaps": "The brokerage summary pools accounts held in parts"
+        "gaps": "The brokerage summary pools accounts held in parts. An older link that pulls into a part with several rows that total $0 leaves them as they are in a new snapshot, while Brokerage shows the budget app's balance"
       },
       {
         "id": "HH-21",

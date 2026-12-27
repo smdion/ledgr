@@ -7,7 +7,11 @@
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { roundToCents } from "@/lib/utils/math";
-import { linkedByRemote, mappedAccounts } from "@/lib/utils/mapped-accounts";
+import {
+  linkedByRemote,
+  mappedAccounts,
+  unclearLinks,
+} from "@/lib/utils/mapped-accounts";
 import {
   loadPortfolioParts,
   type PortfolioPart,
@@ -63,16 +67,13 @@ function linkedTotals(
       (m.syncDirection === "push" || m.syncDirection === "both") &&
       m.performanceAccountId != null,
   );
-  const byRemote = [...linkedByRemote(pushed, parts)];
-  const remotesOf = (part: PortfolioPart) =>
-    byRemote.filter(([, linked]) => linked.accounts.includes(part)).length;
-  const unclear = pushed.find((m) => isUnclearLink(m, parts, remotesOf));
+  const [unclear] = unclearLinks(pushed, parts);
   if (unclear)
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
       message: `Nothing was sent. Ledgr can't tell which budget account gets the money in ${unclear.localName}. In Settings → Integrations, remove all of that account's links. Then link each owner's part again, to one budget account.`,
     });
-  return byRemote
+  return [...linkedByRemote(pushed, parts)]
     .filter(([, linked]) => linked.accounts.length > 0)
     .map(([remoteAccountId, linked]) => ({
       remoteAccountId,
@@ -85,23 +86,6 @@ function linkedTotals(
         ),
       ],
     }));
-}
-
-/** Two budget accounts would both get this link's part, so it would count twice. Or its
- *  owner has no part here while the account holds one that nothing links: that part can
- *  be this link's, under a new owner. */
-function isUnclearLink(
-  m: AccountMapping,
-  parts: PortfolioPart[],
-  remotesOf: (part: PortfolioPart) => number,
-): boolean {
-  const linked = mappedAccounts(m, parts);
-  if (linked.length > 0) return linked.some((part) => remotesOf(part) > 1);
-  return parts.some(
-    (part) =>
-      part.performanceAccountId === m.performanceAccountId &&
-      remotesOf(part) === 0,
-  );
 }
 
 /**

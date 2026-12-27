@@ -11,10 +11,7 @@ import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { calendarYear } from "@/lib/utils/date";
 import { toNumber } from "@/lib/utils/numbers";
-import {
-  getApiAccountBalanceMap,
-  resolveAccountBalance,
-} from "@/server/services/sync/api-balance-resolution";
+import { getApiAccountBalanceMap } from "@/server/services/sync/api-balance-resolution";
 import { getActiveBudgetApi, getApiConnection } from "@/lib/budget-api";
 import {
   zCentsNumber,
@@ -30,7 +27,8 @@ import { listBrokerageGoals } from "@/server/data/brokerage-goals";
 import { getLastSnapshotRow } from "@/server/data/snapshot-rows";
 import { writtenRow } from "@/server/data/written-row";
 import { loadPortfolioParts } from "@/server/services/sync/portfolio-parts";
-import { linkedByRemote } from "@/lib/utils/mapped-accounts";
+import { pulledShares } from "@/lib/pure/sync/pulled-shares";
+import { sumBy } from "@/lib/utils/math";
 
 /** Positive decimal amount — brokerage goal targets must be > 0. */
 const zPositiveDecimal = zDecimal.refine((v) => Number(v) > 0);
@@ -174,47 +172,27 @@ export const brokerageRouter = createTRPCRouter({
 
             const apiBalanceMap = await getApiAccountBalanceMap(ctx.db, active);
 
-            // Aggregate snapshot balances by performanceAccountId
-            const balanceByPerfId = new Map<number, number>();
-            for (const part of parts) {
-              balanceByPerfId.set(
-                part.performanceAccountId,
-                (balanceByPerfId.get(part.performanceAccountId) ?? 0) +
-                  part.balance,
-              );
-            }
-
-            // Each account's mapping, where its budget account is linked to all its parts:
-            // a balance that covers one part isn't the account's.
-            const mappingByPerfId = new Map(
-              [...linkedByRemote(mappings, parts).values()].flatMap((linked) =>
-                linked.mappings
-                  .filter((m) =>
-                    parts.every(
-                      (part) =>
-                        part.performanceAccountId !== m.performanceAccountId ||
-                        linked.accounts.includes(part),
-                    ),
-                  )
-                  .map((m) => [m.performanceAccountId!, m] as const),
-              ),
+            // The shares a new snapshot would take. An account goes by them only when
+            // each of its parts has one: a balance that covers one part isn't the account's.
+            const shares = pulledShares(
+              mappings,
+              parts,
+              apiBalanceMap ?? new Map(),
             );
-
-            // Resolve each performance account's balance
-            for (const [perfId, snapshotBalance] of balanceByPerfId) {
-              const mapping = mappingByPerfId.get(perfId);
-              const resolved = resolveAccountBalance(
-                snapshotBalance,
-                mapping,
-                apiBalanceMap,
-              );
+            const byAccount = Map.groupBy(parts, (p) => p.performanceAccountId);
+            for (const [perfId, own] of byAccount) {
+              const snapshotBalance = sumBy(own, (p) => p.balance);
+              const pulled = own.flatMap((p) => shares.get(p) ?? []);
+              const isPulled = pulled.length === own.length;
               apiBalances.push({
                 performanceAccountId: perfId,
                 accountCategory:
                   perfAccountMap.get(perfId)?.accountType ?? "brokerage",
-                resolvedBalance: resolved.balance,
-                snapshotBalance: snapshotBalance,
-                source: resolved.source,
+                resolvedBalance: isPulled
+                  ? sumBy(pulled, (share) => share)
+                  : snapshotBalance,
+                snapshotBalance,
+                source: isPulled ? "api" : "snapshot",
               });
             }
           }
