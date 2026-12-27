@@ -147,7 +147,7 @@ export function calculateBrokerageGoals(
       "No Portfolio-category accounts found — brokerage goals will show as shortfalls",
     );
 
-  // Build goal status map from engine's accumulation years
+  // Each goal starts unfunded; the engine year that draws it fills its status in.
   const goalStatusMap = new Map<number, BrokerageGoalStatus>();
   for (const goal of goals) {
     goalStatusMap.set(goal.id, {
