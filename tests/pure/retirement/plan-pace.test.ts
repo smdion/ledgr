@@ -5,8 +5,7 @@ describe("planExpectedNow", () => {
   const base = {
     yearStartBalance: 100_000,
     annualRate: 0.1,
-    yearContributions: 12_000,
-    creditedAtStart: 0,
+    saving: { yearly: 12_000, until: 1 },
   };
 
   it("at the start of the year it's the finalized balance", () => {
@@ -25,12 +24,15 @@ describe("planExpectedNow", () => {
     );
   });
 
-  // A split year's work months' 10,000 is credited at the year's start, as
-  // the engine credits it: by mid-year it is all in, grown half a year.
-  it("money credited at the start is all in, grown with the balance", () => {
-    const split = { ...base, yearContributions: 0, creditedAtStart: 10_000 };
-    expect(planExpectedNow({ ...split, fraction: 0.5 })).toBeCloseTo(
-      110_000 * Math.sqrt(1.1),
+  // Retiring at the end of September: 12,000 a year for 0.75 of it is 9,000,
+  // in on average 0.375 into the year, so by December it grew for 0.625.
+  it("contributions stop when the work does, and keep growing", () => {
+    const retiring = { ...base, saving: { yearly: 12_000, until: 0.75 } };
+    expect(planExpectedNow({ ...retiring, fraction: 1 })).toBeCloseTo(
+      110_000 + 9_000 * Math.pow(1.1, 0.625),
+    );
+    expect(planExpectedNow({ ...retiring, fraction: 0.5 })).toBe(
+      planExpectedNow({ ...base, fraction: 0.5 }),
     );
   });
 });

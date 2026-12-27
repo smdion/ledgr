@@ -27,11 +27,15 @@ import {
   type Recommendation,
 } from "@/lib/pure/advice/recommendations";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
-import { yearSaving } from "@/lib/pure/retirement/year-saving";
+import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import type { MilestoneResult } from "@/lib/pure/advice/milestones/milestones.types";
 
 /** How many lead the page before the full list. */
 const TOP_COUNT = 3;
+
+/** Whether a plan year saves: a working year, or a retirement year with work months. */
+const savesIn = (y: EngineYearProjection) =>
+  y.phase === "accumulation" || y.workShare !== undefined;
 
 export function RecommendationsContent() {
   const advice = useRecommendations();
@@ -42,7 +46,7 @@ export function RecommendationsContent() {
   );
   // A yearly amount in retirement terms, at the return rates of the plan's years that save.
   const planYears = useDashboardProjection().data?.result?.projectionByYear;
-  const saving = (planYears ?? []).filter((y) => yearSaving(y) !== null);
+  const saving = (planYears ?? []).filter(savesIn);
   const firstRetired = planYears?.find((y) => y.phase === "decumulation");
   const retirementOf = (r: Recommendation) => {
     const amount = retirementValue(

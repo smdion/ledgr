@@ -24,6 +24,7 @@ projection-year-handlers/    one year of work
   at-work.ts                 who is at work in a year, and the pay left once the people away are out
   last-paid-year.ts          each earner's last paid year: what a pay-following row carries into retirement
   contribution-target.ts     a working year's year-0 basis, contribution target and employer match
+  spec-match.ts              each spec's match when pay is per person, and its split by parent in a gap year
   contribution-slots.ts      the IRS limits per slot, then the slots routed
   rate-ceiling.ts            the retirement-rate ceiling on the spec slots
   over-limit-tax.ts          the income tax on pre-tax pay over a limit, taken before the rest is invested
@@ -100,6 +101,7 @@ spending-strategies/         the eight spending strategies, each (params, input)
 | `spec-routing.ts`                         | The production path: each year's specs capped per person (`capSpecs`), the slot limits (`slotLimits`) and the slots routed from them (`routeFromSpecs`), with the overflow. |
 | `spec-caps.ts`                            | One year's IRS-limit cap passes on the specs: their configured money (`capSpecMoney`) and the room left after money already in (`capAfterHeld`).                            |
 | `maximize-rows.ts`                        | Auto Maximize rows: after year 0 such a row's money is the room its person's limit group leaves (`maximizedMoney`); year 0 keeps the stored amount (`withStoredAmounts`).   |
+| `plan-year-saving.ts`                     | What the plan's first year saves over its whole year, for a reader beside the run (`planYearSaving`); the year loop never reads it.                                         |
 | `overflow-by-parent.ts`                   | A working year's overflow to brokerage by whose money it is: built, scaled (year 0's share, the rate ceiling) and totalled, each parent's part to the cent.                 |
 | `slot-portfolio-part.ts`                  | A slot's Portfolio money per tax part (Roth stored, Traditional the rest), and year 0's share of it, each part held within its tax part.                                    |
 | `contribution-projection.ts`              | The one per-spec formula for a year's contribution amount, shared by routing and per-account tracking.                                                                      |
