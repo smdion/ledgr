@@ -17,7 +17,7 @@ export const YEAR_SPENDING_TABLES = [
     rows: "merchants",
     title: "Top Merchants",
     head: "Merchant",
-    note: "The 10 payees with the most spent in either year. A name counts as the budget app spells it, so one store can have several rows. A transfer with a category shows under its transfer payee.",
+    note: "The 10 payees with the most spent in either year. Names that differ only in capitals, spaces or punctuation count as one, but one store can still have several rows. A transfer with a category shows under its transfer payee.",
   },
 ] as const;
 
