@@ -114,7 +114,9 @@ export function CloseYearWindow({
   const yearEnd = `${year}-12-31`;
   const over = today >= yearEnd;
 
-  const last = trpc.netWorth.portfolioSnapshots.getLatest.useQuery({ year });
+  const last = trpc.netWorth.portfolioSnapshots.getLatest.useQuery({
+    onOrBefore: yearEnd,
+  });
   // Not kept between openings: a loan or a debt can change in between.
   const found = trpc.performance.getYearCloseFigures.useQuery(
     { year },

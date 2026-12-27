@@ -256,7 +256,7 @@ export async function finalizePerformanceYear(
       .limit(1);
     const splitSnapshot = yearEndSnapshot(
       yearEndDate,
-      await getLastSnapshotRow(tx, year),
+      await getLastSnapshotRow(tx, yearEndDate),
       onOrAfter,
     );
     const snapAccounts = splitSnapshot

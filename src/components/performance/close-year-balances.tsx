@@ -35,7 +35,9 @@ export function CloseYearBalances({
   onContinue: () => void;
 }) {
   const canSave = hasPermission(useUser(), "portfolio");
-  const last = trpc.netWorth.portfolioSnapshots.getLatest.useQuery({ year });
+  const last = trpc.netWorth.portfolioSnapshots.getLatest.useQuery({
+    onOrBefore: `${year}-12-31`,
+  });
   const masters = trpc.performance.performanceAccounts.list.useQuery();
 
   if (queryPending([last, masters]))

@@ -274,6 +274,7 @@ IRA (Vanguard)                                    $260,000.00
 
 - **Finalized years:** stored as-is, trusted as source data
 - **Current year:** `ending_balance` follows that year's last snapshot, also once the calendar has moved on; other fields are entered (or filled from SimpleFIN); shown "In Progress"
+- **A new snapshot starts from the last one on or before its date** (`startRows`), and the save checks its rows against the same one (`getPreviousRows`). An open account only the latest snapshot holds starts blank and isn't saved while it is blank. With no snapshot on or before the date, every open account starts blank. A typed amount stays when the date changes. A closed account the earlier snapshot holds is saved as $0. One it lacks isn't listed.
 - **A snapshot dated in an earlier calendar year** neither pulls balances from the budget app nor pushes to it when it is created (`createPortfolioSnapshot`). The app's balances are today's.
 
 ### Row Synthesis

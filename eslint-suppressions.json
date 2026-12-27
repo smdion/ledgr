@@ -1532,9 +1532,6 @@
     }
   },
   "src/components/portfolio/snapshot-draft.ts": {
-    "ratchet/no-string-closed-set-field": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 1
     }
