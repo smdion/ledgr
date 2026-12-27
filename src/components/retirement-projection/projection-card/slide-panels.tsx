@@ -3,6 +3,7 @@ import { SlidePanel } from "@/components/ui/slide-panel";
 import { ValidationContent } from "@/components/methodology/validation-content";
 import { SimulationAssumptions } from "@/components/retirement-projection/simulation/mc-simulation-assumptions";
 import type { DollarBasis } from "@/lib/config/enum-values";
+import { hasPermission, useUser } from "@/lib/context/user-context";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import type { ProjectionState } from "../projection-table-types";
 
@@ -42,11 +43,10 @@ export function ProjectionSlidePanels({
     showAssumptions,
     setShowAssumptions,
     mcQuery,
-    updateAssetClassOverrides,
-    fanBandRange,
-    updateInflationOverrides,
-    updateClampBounds,
   } = state;
+  // The assumption saves' own permission; with no callback the panel shows no edit control.
+  const canEdit = hasPermission(useUser(), "scenario");
+  const ifCanEdit = <Save,>(save: Save) => (canEdit ? save : undefined);
   return (
     <>
       <SlidePanel
@@ -88,23 +88,23 @@ export function ProjectionSlidePanels({
             inputs={mcQuery.data.simulationInputs}
             numTrials={mcQuery.data.result.numTrials}
             people={state.planPeople}
-            onAssetClassOverridesChange={(changes) =>
-              updateAssetClassOverrides.mutate(changes)
-            }
+            onAssetClassOverridesChange={ifCanEdit((changes) =>
+              state.updateAssetClassOverrides.mutate(changes),
+            )}
             assetClassOverrides={
               mcQuery.data.savedOverrides.assetClassOverrides
             }
-            fanBandRange={fanBandRange}
-            onInflationRiskChange={(stdDev) =>
-              updateInflationOverrides.mutate({ stdDev })
-            }
-            onClampBoundsChange={(min, max) =>
-              updateClampBounds.mutate({
+            fanBandRange={state.fanBandRange}
+            onInflationRiskChange={ifCanEdit((stdDev) =>
+              state.updateInflationOverrides.mutate({ stdDev }),
+            )}
+            onClampBoundsChange={ifCanEdit((min, max) =>
+              state.updateClampBounds.mutate({
                 preset: "custom",
                 returnClampMin: min,
                 returnClampMax: max,
-              })
-            }
+              }),
+            )}
             outcomeDistribution={{
               dollarMode,
               ...simulationDollars(mcQuery.data.result, dollarMode),

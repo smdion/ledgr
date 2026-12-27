@@ -17,22 +17,14 @@ export type BucketGroups = {
   buckets: Extract<Now, { leads: "recorded" }>["buckets"];
 };
 
-/** No snapshot saved, or no transition left: the reading has no amounts, and the view's
- *  cards show $0. */
-const NO_AMOUNTS: BucketGroups = {
-  household: { balance: 0, accessible: 0, locked: 0, excluded: 0 },
-  buckets: [],
-};
-
-/** The view's groups; none while the At Retirement reading is loading or not set up. */
+/** The view's groups; none while its reading is loading or has no amounts. */
 export function viewGroups(
   view: FocusStateValue<"taxBucketsView">,
   now: Now,
   atRetirement: AtRetirement | undefined,
   dollarMode: DollarBasis,
 ): BucketGroups | null {
-  if (view === "now") return now.leads === "none" ? NO_AMOUNTS : now;
-  if (atRetirement?.verdict.kind === "noTransition") return NO_AMOUNTS;
+  if (view === "now") return now.leads === "none" ? null : now;
   if (atRetirement?.leads !== "baseline") return null;
   const basis = dollarMode === "real" ? "today" : "nominal";
   return {

@@ -21,15 +21,11 @@ export function CostBasisEditor({
   canEdit,
   onSave,
 }: {
-  accounts: {
+  accounts: (Parameters<typeof accountDisplayName>[0] & {
     id: number;
     accountLabel: string;
-    displayName: string | null;
     costBasis: string;
-    accountType?: string;
-    institution?: string;
-    ownershipType?: string | null;
-  }[];
+  })[];
   canEdit: boolean;
   onSave: (performanceAccountId: number, costBasis: string) => void;
 }) {

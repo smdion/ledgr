@@ -15,7 +15,11 @@ import {
   formatRelativeTime,
   formatSavingsRate,
 } from "@/lib/utils/format";
-import { formatPercent, formatSuccessPercent } from "@/lib/utils/percent";
+import {
+  formatPercent,
+  formatPoints,
+  formatSuccessPercent,
+} from "@/lib/utils/percent";
 import type { PlanYear } from "@/lib/utils/plan-year";
 import type { Meaning } from "@/server/tools/figures";
 import {
@@ -286,6 +290,8 @@ function figureBuilder<Name extends string>(
       "rate",
       (v) => `${v >= 0 ? "+" : ""}${formatPercent(v, 1)}`,
     ),
+    /** A gap between two rates, in signed percentage points. */
+    points: add<number>("rate", (v) => formatPoints(v, true)),
     /** A plan year with every person's age; `row` names which of several like years it is. */
     year: (name: Name, when: PlanYear, row?: Figure["row"]) => {
       const { basis, shownOn: own } = specs[name];

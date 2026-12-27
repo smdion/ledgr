@@ -1,11 +1,19 @@
 /** One section of Compare Years: a card with a row per figure, both years and the change. */
-import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { ScrollEdges } from "@/components/ui/scroll-edges";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { TABLE_FIXED_CARD } from "@/components/ui/table-frame";
-import { YEAR_COMPARE_WORDS } from "@/lib/config/display-labels/year-compare";
-import type { CompareRow } from "@/lib/pure/net-worth/year-compare";
+import {
+  compareYearLabel,
+  YEAR_COMPARE_WORDS,
+} from "@/lib/config/display-labels/year-compare";
+import type {
+  ComparePair,
+  CompareRow,
+  CompareSection,
+} from "@/lib/pure/net-worth/year-compare";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatPoints } from "@/lib/utils/percent";
 
 const HEAD = "text-muted px-3 py-2 text-right font-medium";
 const CELL = "px-3 py-2 text-right";
@@ -14,42 +22,77 @@ const CELL = "px-3 py-2 text-right";
 const signed = (value: number | null, format: (v: number) => string) =>
   value === null ? "\u2014" : `${value >= 0 ? "+" : ""}${format(value)}`;
 
-const amount = (value: number | null) =>
-  value === null ? YEAR_COMPARE_WORDS.notRecorded : formatCurrency(value);
-
-type TableProps = {
-  /** What each row is. */
-  head?: string;
-  columns: { earlier: string; later: string };
-  /** The headings of the change and its percent. */
-  changes?: readonly [string, string];
-  rows: CompareRow[];
-};
+function FigureRow({ row }: { row: CompareRow }) {
+  const isRate = row.unit === "rate";
+  const figure = (side: "earlier" | "later") => {
+    const value = row[side];
+    if (value !== null)
+      return isRate ? formatPercent(value, 1) : formatCurrency(value);
+    return row.noFigure?.[side] ? "\u2014" : YEAR_COMPARE_WORDS.notRecorded;
+  };
+  return (
+    <tr className="border-subtle border-b">
+      <th
+        scope="row"
+        className={`py-2 pr-4 text-left font-medium ${TABLE_FIXED_CARD}`}
+      >
+        {row.label}
+      </th>
+      <td className={CELL}>{figure("earlier")}</td>
+      <td className={CELL}>{figure("later")}</td>
+      <td className={CELL}>
+        {isRate && row.change !== null
+          ? formatPoints(row.change, true)
+          : signed(row.change, formatCurrency)}
+      </td>
+      <td className={CELL}>
+        {signed(row.changePercent, (v) => formatPercent(v, 1))}
+      </td>
+    </tr>
+  );
+}
 
 export function SectionCard({
-  title,
-  children,
-  ...table
-}: TableProps & {
-  title: string;
-  /** Notes above the table. */
-  children?: ReactNode;
+  section,
+  pair,
+}: {
+  section: CompareSection;
+  pair: ComparePair;
 }) {
   return (
-    <Card title={title} titleAs="h2" className="mb-6">
-      {children}
-      <CompareTable {...table} />
+    <Card title={section.title} titleAs="h2" className="mb-6">
+      <StoredDataNotes notes={section.notes} />
+      <CompareTable
+        columns={{
+          earlier: compareYearLabel(pair.earlier),
+          later: compareYearLabel(pair.later),
+        }}
+        rows={section.rows}
+        groups={section.groups}
+      />
+      {section.about.map((line) => (
+        <p key={line} className="text-muted mt-1 text-xs">
+          {line}
+        </p>
+      ))}
     </Card>
   );
 }
 
-/** A row per figure, with both years and the change. */
+/** A row per figure, with both years and the change, then each group's rows under its title. */
 export function CompareTable({
   head = "Figure",
   columns,
   changes: [change, changePercent] = ["Change", "Change %"],
   rows,
-}: TableProps) {
+  groups,
+}: {
+  /** What each row is. */
+  head?: string;
+  columns: { earlier: string; later: string };
+  /** The headings of the change and its percent. */
+  changes?: readonly [string, string];
+} & Pick<CompareSection, "rows" | "groups">) {
   return (
     <ScrollEdges>
       <table className="w-full text-sm">
@@ -68,22 +111,25 @@ export function CompareTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.name} className="border-subtle border-b">
-              <th
-                scope="row"
-                className={`py-2 pr-4 text-left font-medium ${TABLE_FIXED_CARD}`}
-              >
-                {row.label}
-              </th>
-              <td className={CELL}>{amount(row.earlier)}</td>
-              <td className={CELL}>{amount(row.later)}</td>
-              <td className={CELL}>{signed(row.change, formatCurrency)}</td>
-              <td className={CELL}>
-                {signed(row.changePercent, (v) => formatPercent(v, 1))}
-              </td>
-            </tr>
+            <FigureRow key={row.name} row={row} />
           ))}
         </tbody>
+        {groups?.map(({ id, title, rows: own }) => (
+          <tbody key={id} className="print:break-inside-avoid">
+            <tr className="border-subtle border-b">
+              <th
+                scope="rowgroup"
+                colSpan={5}
+                className="pt-4 pb-2 text-left font-semibold"
+              >
+                {title}
+              </th>
+            </tr>
+            {own.map((row) => (
+              <FigureRow key={row.name} row={row} />
+            ))}
+          </tbody>
+        ))}
       </table>
     </ScrollEdges>
   );

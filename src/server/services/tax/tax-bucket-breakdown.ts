@@ -32,13 +32,15 @@ export function taxBucketView({
 }: Awaited<ReturnType<typeof loadTaxBuckets>>) {
   return {
     accounts: analysis,
+    hasSnapshot: snapshotData !== null,
     // Left out of both views, each noted as the projection notes it.
     unknownTypeNotes: unknownTypeRows(snapshotData?.accounts ?? [], people).map(
       unknownTypeNote,
     ),
     // An owner not among the people counts as no owner in both views.
     ownerNotes: goneOwnerNotes(
-      analysis,
+      // An entry's displayName is its whole name, label included.
+      analysis.map((a) => ({ ...a, label: null })),
       new Map(people.map((p) => [p.id, p.name])),
     ),
     // A Roth part with no basis entered counts $0 basis in both views.

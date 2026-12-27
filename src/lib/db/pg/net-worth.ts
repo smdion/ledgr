@@ -12,6 +12,7 @@ import { decimal } from "../pg-decimal";
 import { jsonb } from "../pg-jsonb";
 import { people } from "./people";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
+import type { YearCloseRecord } from "../shapes/year-close-record";
 
 // ────────────────────────────────────────────────────────────────────────────
 // 8. Net worth (annual)
@@ -77,6 +78,16 @@ export const netWorthAnnual = pgTable("net_worth_annual", {
       portfolio: Record<string, number>;
     }>()
     .notNull(),
+});
+
+// At most one row per closed year: what the close recorded because it can't be rebuilt later. No
+// foreign keys: it holds names, not ids.
+export const yearCloseRecords = pgTable("year_close_records", {
+  id: serial("id").primaryKey(),
+  year: integer("year").notNull().unique(),
+  /** The household's day of the close. */
+  recordedOn: date("recorded_on").notNull(),
+  record: jsonb("record").$type<YearCloseRecord>().notNull(),
 });
 
 // Home improvement individual items — cumulative sum per year

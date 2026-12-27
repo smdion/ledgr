@@ -7,6 +7,7 @@ import { it, expect } from "vitest";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import { BUDGET_API_SERVICE_VALUES } from "@/lib/config/budget-apps";
+import type { YearCloseRecord } from "@/lib/db/shapes/year-close-record";
 import { admin } from "../fixtures/restore-callers";
 import type { FenceDb } from "./backup-fence-cases";
 import {
@@ -19,6 +20,36 @@ import {
  *  `glide_path_allocations` on every restore (each profile's glide path
  *  lives in `retirement_profile_glide_paths`). */
 const RETIRED_TABLES: readonly string[] = ["glide_path_allocations"];
+
+/** A closed year's record with a recorded part, a missing one, a null and fractions. */
+const YEAR_CLOSE_RECORD = {
+  year: 2025,
+  recordedOn: "2026-01-05",
+  record: {
+    profiles: {
+      retirement: "Invented plan",
+      salary: "Invented pay",
+      contribution: null,
+      budget: "Invented budget",
+    },
+    verdict: { status: "notRecorded", reason: "failed" },
+    targetMix: {
+      status: "recorded",
+      glidePath: { key: "default", label: "Balanced", source: null },
+      age: 41,
+      classes: [
+        { name: "Invented stocks", target: 0.625 },
+        { name: "Invented bonds", target: 0.375 },
+      ],
+    },
+    matchTerms: { status: "notRecorded", reason: "notSetUp" },
+    takeHome: { status: "notRecorded", reason: "noPay" },
+  },
+} satisfies {
+  year: number;
+  recordedOn: string;
+  record: YearCloseRecord;
+};
 
 async function app() {
   const schema = await import("@/lib/db/schema");
@@ -97,6 +128,7 @@ async function seedFullHousehold(db: FenceDb["db"]) {
   await db
     .insert(s.historicalNotes)
     .values({ year: 2025, field: "grossIncome", note: "Invented note" });
+  await db.insert(s.yearCloseRecords).values(YEAR_CLOSE_RECORD);
   await db.insert(s.relocationScenarios).values({
     name: "Invented move",
     params: {
@@ -285,6 +317,24 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
       );
     } finally {
       await second.done();
+    }
+  }, 60_000);
+
+  it("a backup from before closed years were recorded restores, and leaves no record of a year it doesn't have", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { importBackup, schema } = await app();
+      await seedFullHousehold(db);
+      const backup = structuredClone(await exported(db));
+      backup.schemaVersion = "0009_v012_intl_history";
+      delete backup.tables.year_close_records;
+      await importBackup(db, structuredClone(backup), admin);
+      expect(await db.select().from(schema.yearCloseRecords)).toEqual([]);
+      const { year_close_records: _none, ...rest } = (await exported(db))
+        .tables;
+      expect(sortedRows(rest)).toEqual(sortedRows(backup.tables));
+    } finally {
+      await done();
     }
   }, 60_000);
 

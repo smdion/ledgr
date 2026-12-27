@@ -10,7 +10,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { SkeletonChart } from "@/components/ui/skeleton";
-import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { SectionCard } from "@/components/year-compare/section-card";
 import { SpendingCard } from "@/components/year-compare/spending-card";
 import {
@@ -19,7 +18,6 @@ import {
 } from "@/components/year-compare/year-pickers";
 import {
   comparePairLabel,
-  compareYearLabel,
   YEAR_COMPARE_WORDS,
 } from "@/lib/config/display-labels/year-compare";
 import { trpc } from "@/lib/trpc";
@@ -104,16 +102,9 @@ export function CompareContent() {
           {YEAR_COMPARE_WORDS.oneYear}
         </p>
       )}
-      <SectionCard
-        title={sections.netWorth.title}
-        columns={{
-          earlier: compareYearLabel(earlier),
-          later: compareYearLabel(later),
-        }}
-        rows={sections.netWorth.rows}
-      >
-        <StoredDataNotes notes={sections.netWorth.notes} />
-      </SectionCard>
+      <SectionCard section={sections.netWorth} pair={pair} />
+      <SectionCard section={sections.investments} pair={pair} />
+      <SectionCard section={sections.taxes} pair={pair} />
       <SpendingCard query={spending} />
       <Disclaimer className="hidden print:block" />
     </div>

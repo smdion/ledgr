@@ -431,6 +431,134 @@
     }
    ],
    "replacedOrRemoved": 0
+  },
+  "year_close_records": {
+   "written": [
+    {
+     "id": 1,
+     "year": 2025,
+     "recordedOn": "2026-03-07",
+     "record": {
+      "profiles": {
+       "retirement": "Current Retirement",
+       "salary": "Current",
+       "contribution": "Current",
+       "budget": "Household budget"
+      },
+      "verdict": {
+       "status": "recorded",
+       "kind": "waitsForSimulation",
+       "leads": "baseline",
+       "notes": [],
+       "projection": {
+        "firstYear": 2026,
+        "endYear": 2081,
+        "holds": true,
+        "failure": null
+       },
+       "simulation": {
+        "absent": "notRun"
+       }
+      },
+      "targetMix": {
+       "status": "recorded",
+       "glidePath": {
+        "key": "default",
+        "label": "Balanced",
+        "source": {
+         "publisher": "Vanguard",
+         "product": "Target Retirement Funds",
+         "document": "Vanguard Target Retirement Funds prospectus",
+         "date": "January 28, 2026",
+         "url": "https://personal.vanguard.com/pub/Pdf/p308.pdf",
+         "note": "These are Vanguard's standard funds, not its Growth trusts."
+        }
+       },
+       "age": 42,
+       "classes": [
+        {
+         "name": "US Equities",
+         "target": 0.495
+        },
+        {
+         "name": "International Equities",
+         "target": 0.33
+        },
+        {
+         "name": "US Bonds",
+         "target": 0.12250000000000001
+        },
+        {
+         "name": "International Bonds",
+         "target": 0.052500000000000005
+        },
+        {
+         "name": "TIPS",
+         "target": 0
+        },
+        {
+         "name": "Cash",
+         "target": 0
+        }
+       ]
+      },
+      "matchTerms": {
+       "status": "recorded",
+       "pricedFor": "2025-12-31",
+       "complete": true,
+       "accounts": [
+        {
+         "account": "Jordan 401k (Contoso 401(k) plan)",
+         "person": "Jordan",
+         "accountType": "401k",
+         "taxTreatment": "pre_tax",
+         "terms": {
+          "kind": "percent",
+          "rate": 1,
+          "capOfPay": 0.04
+         }
+        },
+        {
+         "account": "Riley 401k (Fabrikam 401(k) plan)",
+         "person": "Riley",
+         "accountType": "401k",
+         "taxTreatment": "pre_tax",
+         "terms": {
+          "kind": "percent",
+          "rate": 0.5,
+          "capOfPay": 0.06
+         }
+        }
+       ]
+      },
+      "takeHome": {
+       "status": "recorded",
+       "pricedFor": "2025-12-31",
+       "estimate": true,
+       "taxes": "federal",
+       "taxYear": 2025,
+       "gross": 300000,
+       "regular": 193486.48,
+       "bonus": 21105,
+       "people": [
+        {
+         "person": "Jordan",
+         "regular": 137246.08,
+         "bonus": 21105
+        },
+        {
+         "person": "Riley",
+         "regular": 56240.4,
+         "bonus": 0
+        }
+       ],
+       "leftOut": [],
+       "notes": []
+      }
+     }
+    }
+   ],
+   "replacedOrRemoved": 0
   }
  },
  "2026": {
@@ -860,6 +988,134 @@
       },
       "portfolio": {
        "afterTax": 140000
+      }
+     }
+    }
+   ],
+   "replacedOrRemoved": 0
+  },
+  "year_close_records": {
+   "written": [
+    {
+     "id": 2,
+     "year": 2026,
+     "recordedOn": "2026-03-07",
+     "record": {
+      "profiles": {
+       "retirement": "Current Retirement",
+       "salary": "Current",
+       "contribution": "Current",
+       "budget": "Household budget"
+      },
+      "verdict": {
+       "status": "recorded",
+       "kind": "waitsForSimulation",
+       "leads": "baseline",
+       "notes": [],
+       "projection": {
+        "firstYear": 2026,
+        "endYear": 2081,
+        "holds": true,
+        "failure": null
+       },
+       "simulation": {
+        "absent": "notRun"
+       }
+      },
+      "targetMix": {
+       "status": "recorded",
+       "glidePath": {
+        "key": "default",
+        "label": "Balanced",
+        "source": {
+         "publisher": "Vanguard",
+         "product": "Target Retirement Funds",
+         "document": "Vanguard Target Retirement Funds prospectus",
+         "date": "January 28, 2026",
+         "url": "https://personal.vanguard.com/pub/Pdf/p308.pdf",
+         "note": "These are Vanguard's standard funds, not its Growth trusts."
+        }
+       },
+       "age": 42,
+       "classes": [
+        {
+         "name": "US Equities",
+         "target": 0.495
+        },
+        {
+         "name": "International Equities",
+         "target": 0.33
+        },
+        {
+         "name": "US Bonds",
+         "target": 0.12250000000000001
+        },
+        {
+         "name": "International Bonds",
+         "target": 0.052500000000000005
+        },
+        {
+         "name": "TIPS",
+         "target": 0
+        },
+        {
+         "name": "Cash",
+         "target": 0
+        }
+       ]
+      },
+      "matchTerms": {
+       "status": "recorded",
+       "pricedFor": "2026-03-07",
+       "complete": true,
+       "accounts": [
+        {
+         "account": "Jordan 401k (Contoso 401(k) plan)",
+         "person": "Jordan",
+         "accountType": "401k",
+         "taxTreatment": "pre_tax",
+         "terms": {
+          "kind": "percent",
+          "rate": 1,
+          "capOfPay": 0.04
+         }
+        },
+        {
+         "account": "Riley 401k (Fabrikam 401(k) plan)",
+         "person": "Riley",
+         "accountType": "401k",
+         "taxTreatment": "pre_tax",
+         "terms": {
+          "kind": "percent",
+          "rate": 0.5,
+          "capOfPay": 0.06
+         }
+        }
+       ]
+      },
+      "takeHome": {
+       "status": "recorded",
+       "pricedFor": "2026-03-07",
+       "estimate": true,
+       "taxes": "federal",
+       "taxYear": 2026,
+       "gross": 300000,
+       "regular": 194137.05,
+       "bonus": 21105,
+       "people": [
+        {
+         "person": "Jordan",
+         "regular": 137613.45,
+         "bonus": 21105
+        },
+        {
+         "person": "Riley",
+         "regular": 56523.6,
+         "bonus": 0
+        }
+       ],
+       "leftOut": [],
+       "notes": []
       }
      }
     }

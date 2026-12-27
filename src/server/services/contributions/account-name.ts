@@ -9,7 +9,7 @@ type LiveData = Awaited<ReturnType<typeof loadLiveContribData>>;
  * institution (for an unlinked row, its own job's employer, else its owner's current one).
  */
 export function contributionAccountName(
-  row: LiveData["rawContribRows"][number],
+  row: Omit<LiveData["rawContribRows"][number], "trackedLabel">,
   live: {
     performanceAccountsById: LiveData["perfAccountMap"];
     jobs: readonly Pick<

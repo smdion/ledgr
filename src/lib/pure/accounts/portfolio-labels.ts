@@ -15,6 +15,7 @@ type PortfolioLabelAccount = {
 
 type PortfolioLabelPerf =
   | {
+      label: string | null;
       displayName: string | null;
       accountLabel: string | null;
       ownershipType: string | null;
@@ -44,6 +45,7 @@ export function portfolioAccountLabel(
     accountType: account.accountType,
     subType: account.subType,
     label: account.label,
+    trackedLabel: perf?.label,
     institution: account.institution,
     displayName: perf?.displayName ?? null,
     accountLabel: perf?.accountLabel ?? null,

@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { formatPercent } from "@/lib/utils/format";
 import { sumBy, safeDivide } from "@/lib/utils/math";
 import { taxTypeLabel } from "@/lib/config/display-labels";
+import { totalsByTaxType } from "@/lib/pure/net-worth/tax-location";
 import type { TaxLocationBreakdown } from "./types";
 
 type SpreadsheetTaxLocationProps = {
@@ -86,18 +87,6 @@ function TaxLocationMiniTable({
   );
 }
 
-/** Merge two tax-type records (sum values for matching keys). */
-function mergeTaxBuckets(
-  a: Record<string, number>,
-  b: Record<string, number>,
-): Record<string, number> {
-  const merged: Record<string, number> = { ...a };
-  for (const [key, val] of Object.entries(b)) {
-    merged[key] = (merged[key] ?? 0) + val;
-  }
-  return merged;
-}
-
 export function SpreadsheetTaxLocation({
   yearA,
   yearB,
@@ -126,8 +115,8 @@ export function SpreadsheetTaxLocation({
         {/* All accounts = retirement + portfolio parent categories merged */}
         <TaxLocationMiniTable
           title="All accounts"
-          yearAData={mergeTaxBuckets(a.retirement, a.portfolio)}
-          yearBData={mergeTaxBuckets(b.retirement, b.portfolio)}
+          yearAData={Object.fromEntries(totalsByTaxType(a))}
+          yearBData={Object.fromEntries(totalsByTaxType(b))}
           yearALabel={yearALabel}
           yearBLabel={yearBLabel}
         />

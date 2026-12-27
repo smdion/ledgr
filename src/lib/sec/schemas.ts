@@ -54,14 +54,21 @@ export const filingsSchema = z.array(
 );
 export type EdgarFiling = z.infer<typeof filingsSchema>[number];
 
-/** An N-PORT: its period date and holdings (none in liquidation or all
- *  cash). A series or holding without an LEI, or a category, has null. */
-export const nportSchema = z.object({
+/** The start of an N-PORT: the fund's LEI, its trust's LEI and the period date. */
+export const nportHeaderSchema = z.object({
   seriesLei: z.string().nullable(),
+  registrantLei: z.string().nullable(),
   periodDate: z.iso.date(),
+});
+export type NportHeader = z.infer<typeof nportHeaderSchema>;
+
+/** An N-PORT: its header and holdings (none in liquidation or all cash).
+ *  A series or holding without an LEI, or a category, has null. */
+export const nportSchema = nportHeaderSchema.extend({
   holdings: z.array(
     z.object({
       name: z.string(),
+      title: z.string().nullable(),
       lei: z.string().nullable(),
       pctVal: z.number(),
       assetCat: z.string().nullable(),

@@ -6,7 +6,11 @@
 import type { CompositionBucket } from "@/lib/config/enum-values";
 
 export type NportHolding = {
+  /** Name of issuer: for a fund, the fund or the trust it belongs to. */
   name: string;
+  /** Title of issue: for a fund, often its full name or an abbreviation. */
+  title: string | null;
+  /** The issuer's LEI: the fund's own, or its trust's. */
   lei: string | null;
   /** Percent of net assets, as filed (e.g. 6.08 = 6.08%). */
   pctVal: number;
@@ -67,6 +71,19 @@ export function classifyByTags(
   return "other";
 }
 
+/** Counts toward what a fund holds: a long position worth something. A
+ *  derivative counts at its gain, never at the exposure it controls. */
+export function isLongPosition(
+  h: Pick<NportHolding, "payoffProfile" | "pctVal">,
+): boolean {
+  return h.payoffProfile !== "Short" && h.pctVal > 0;
+}
+
+/** An option, future, swap or the like: the form asks for "N/A" as its payoff profile. */
+export function isDerivative(h: Pick<NportHolding, "payoffProfile">): boolean {
+  return h.payoffProfile === "N/A";
+}
+
 /** How a holding was resolved by the caller. */
 export type HoldingResolution =
   | { kind: "fund"; composition: Composition }
@@ -86,7 +103,7 @@ export function composeFund(
   let total = 0;
   let covered = 0;
   holdings.forEach((h, i) => {
-    if (h.payoffProfile === "Short" || !(h.pctVal > 0)) return;
+    if (!isLongPosition(h)) return;
     total += h.pctVal;
     const r = resolve(i);
     if (r.kind === "unresolved_fund") return;

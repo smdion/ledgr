@@ -9,13 +9,14 @@ import {
 } from "@testing-library/react";
 import { CompareContent } from "@/app/(dashboard)/historical/compare/compare-content";
 import { YEAR_COMPARE_WORDS } from "@/lib/config/display-labels/year-compare";
+import { setPrivacyMode } from "@/lib/utils/privacy-mode";
+import { investmentRows } from "@/lib/pure/investments/year-compare-investments";
 import {
   compareMoney,
   yearsToCompare,
   type CompareYear,
 } from "@/lib/pure/net-worth/year-compare";
 import { noYearSpending } from "@/lib/pure/budget/year-spend";
-import { setPrivacyMode } from "@/lib/utils/privacy-mode";
 import {
   queryCalls,
   resetTrpcMock,
@@ -38,6 +39,25 @@ const YEARS: CompareYear[] = [
   { year: 2024, state: "closed" },
 ];
 
+/** An account's first year, whose capital gives no return, and the year after. */
+const OPENED = {
+  beginningBalance: 0,
+  totalContributions: 0,
+  yearlyGainLoss: 0,
+  endingBalance: 0,
+  distributions: 0,
+  fees: 0,
+  rollovers: 0,
+  annualReturnPct: null,
+};
+const GREW = {
+  ...OPENED,
+  totalContributions: 2_000,
+  yearlyGainLoss: 100,
+  endingBalance: 2_100,
+  annualReturnPct: 0.1,
+};
+
 /** The reading over `recorded`, answered for whatever years the page asks. */
 function serve(recorded: CompareYear[]) {
   setQuery(
@@ -59,6 +79,26 @@ function serve(recorded: CompareYear[]) {
               }),
             ],
             notes: [],
+            about: ["A line under the table."],
+          },
+          investments: {
+            title: "Investments",
+            rows: investmentRows({ earlier: null, later: null }),
+            groups: [
+              {
+                id: "1-2",
+                title: "Example 401k",
+                rows: investmentRows({ earlier: OPENED, later: GREW }),
+              },
+            ],
+            notes: [],
+            about: [],
+          },
+          taxes: {
+            title: "Taxes",
+            rows: [compareMoney("agi", "AGI", { earlier: null, later: 1_000 })],
+            notes: [],
+            about: [],
           },
         },
         today: "2026-06-15",
@@ -69,7 +109,9 @@ function serve(recorded: CompareYear[]) {
 
 const SPENDING = "projection.readings.getYearCompareSpending";
 
-const cells = (table = screen.getByRole("table")) =>
+/** The table at `place` on the page: Net Worth's, Investments', Taxes', then the spending's. */
+const tableAt = (place: number) => screen.getAllByRole("table")[place]!;
+const cells = (table = tableAt(0)) =>
   within(table)
     .getAllByRole("row")
     .map((row) =>
@@ -91,6 +133,37 @@ describe("Compare Years", () => {
       ["Figure", "2024", "2025", "Change", "Change %"],
       ["Net worth", "$100,000.00", "$150,000.00", "+$50,000.00", "+50.0%"],
     ]);
+    expect(screen.getByText("A line under the table.")).toBeTruthy();
+  });
+
+  it("shows each account under the household, its return's change in points", () => {
+    serve(YEARS);
+    render(<CompareContent />);
+    const rows = cells(tableAt(1));
+    const dash = "\u2014";
+    expect(rows.find(([name]) => name === "End of year")).toEqual([
+      "End of year",
+      "Not recorded",
+      "Not recorded",
+      dash,
+      dash,
+    ]);
+    expect(rows.slice(rows.findIndex(([n]) => n === "Example 401k"))).toEqual([
+      ["Example 401k"],
+      ["Start of year", "$0.00", "$0.00", "+$0.00", dash],
+      ["Money in", "$0.00", "$2,000.00", "+$2,000.00", dash],
+      ["Growth", "$0.00", "$100.00", "+$100.00", dash],
+      ["End of year", "$0.00", "$2,100.00", "+$2,100.00", dash],
+      ["Return", dash, "10.0%", dash, dash],
+    ]);
+  });
+
+  it("masks every amount in privacy mode", () => {
+    serve(YEARS);
+    setPrivacyMode(true);
+    render(<CompareContent />);
+    setPrivacyMode(false);
+    expect(document.body.textContent).not.toMatch(/\$[\d,]+\.\d/);
   });
 
   it("compares the year in progress, labelled so far", () => {
@@ -154,12 +227,13 @@ describe("Compare Years", () => {
     expect(print).toHaveBeenCalledOnce();
     const controls = button.closest(".print\\:hidden");
     expect(controls?.contains(screen.getByLabelText("Year"))).toBe(true);
-    expect(controls?.contains(screen.getByRole("table"))).toBe(false);
+    for (const table of screen.getAllByRole("table"))
+      expect(controls?.contains(table)).toBe(false);
   });
 });
 
 describe("Compare Years' spending", () => {
-  const spendingTable = () => screen.getAllByRole("table")[1];
+  const spendingTable = () => tableAt(3);
   const printButton = () =>
     screen.getByRole<HTMLButtonElement>("button", { name: "Print" });
   const serveSpending = () =>
@@ -273,7 +347,8 @@ describe("Compare Years' spending", () => {
     setQuery(SPENDING, noYearSpending(null));
     render(<CompareContent />);
     expect(screen.getByText(/No budget app .* is connected/)).toBeTruthy();
-    expect(screen.getAllByRole("table")).toHaveLength(1);
+    // Net Worth, Investments and Taxes stay.
+    expect(screen.getAllByRole("table")).toHaveLength(3);
   });
 
   it("masks its amounts in privacy mode", () => {
@@ -281,6 +356,7 @@ describe("Compare Years' spending", () => {
     serve(YEARS);
     serveSpending();
     render(<CompareContent />);
-    expect(spendingTable()?.textContent).not.toMatch(/\d,\d{3}|\$0/);
+    expect(document.body.textContent).toContain("Budgeted and Spent, 2025");
+    expect(document.body.textContent).not.toMatch(/\$[\d,]+\.\d/);
   });
 });

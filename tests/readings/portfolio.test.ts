@@ -121,6 +121,7 @@ describe("portfolio_balances meets the reading contract", () => {
           {
             taxType: "afterTax",
             subType: null,
+            label: null,
             performanceAccountId: null,
             ownerPersonId: null,
             accountType: "brokerage",

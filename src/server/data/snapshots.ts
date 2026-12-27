@@ -46,8 +46,9 @@ export async function getLatestSnapshot(
       ownerPersonId: schema.portfolioAccounts.ownerPersonId,
       performanceAccountId: schema.portfolioAccounts.performanceAccountId,
       accountLabel: schema.performanceAccounts.accountLabel,
+      trackedLabel: schema.performanceAccounts.label,
       displayName: schema.performanceAccounts.displayName,
-      perfParentCategory: schema.performanceAccounts.parentCategory,
+      trackedParentCategory: schema.performanceAccounts.parentCategory,
     })
     .from(schema.portfolioAccounts)
     .leftJoin(
@@ -63,22 +64,15 @@ export async function getLatestSnapshot(
     // surfaces and doesn't reshuffle after an inline balance edit.
     .orderBy(asc(schema.portfolioAccounts.id));
 
-  const accounts: TaxBucketSnapshotAccount[] = rawAccounts.map((a) => ({
-    portfolioAccountId: a.portfolioAccountId,
-    institution: a.institution,
-    taxType: a.taxType,
-    accountType: a.accountType,
-    subType: a.subType,
-    label: a.label,
-    // The performance account's parentCategory is authoritative; the snapshot row's
-    // copy is used only when no performance account is linked (an untracked account).
-    parentCategory: a.perfParentCategory ?? a.parentCategory,
-    amount: toNumber(a.amount),
-    ownerPersonId: a.ownerPersonId,
-    performanceAccountId: a.performanceAccountId,
-    displayName: a.displayName,
-    accountLabel: a.accountLabel,
-  }));
+  // The performance account's parentCategory is authoritative; the snapshot row's
+  // copy is used only when no performance account is linked (an untracked account).
+  const accounts: TaxBucketSnapshotAccount[] = rawAccounts.map(
+    ({ trackedParentCategory, ...a }) => ({
+      ...a,
+      parentCategory: trackedParentCategory ?? a.parentCategory,
+      amount: toNumber(a.amount),
+    }),
+  );
   const total = accounts.reduce(
     (s: number, a: TaxBucketSnapshotAccount) => s + a.amount,
     0,
