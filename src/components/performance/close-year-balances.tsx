@@ -18,6 +18,12 @@ import { calendarYear } from "@/lib/utils/date";
 import { sumBy } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
 
+/** The last snapshot saved on or before the year's Dec 31. */
+export const useYearEndSnapshot = (year: number) =>
+  trpc.netWorth.portfolioSnapshots.getLatest.useQuery({
+    onOrBefore: `${year}-12-31`,
+  });
+
 export function CloseYearBalances({
   year,
   date,
@@ -35,7 +41,7 @@ export function CloseYearBalances({
   onContinue: () => void;
 }) {
   const canSave = hasPermission(useUser(), "portfolio");
-  const last = trpc.netWorth.portfolioSnapshots.getLatest.useQuery({ year });
+  const last = useYearEndSnapshot(year);
   const masters = trpc.performance.performanceAccounts.list.useQuery();
 
   if (queryPending([last, masters]))

@@ -2237,7 +2237,7 @@
         "authority": "Ledgr's own rule (thresholds)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Wash sales not modelled. Balance-only feeds skipped. A cheaper fund in a taxable account names the gain a sale realizes (value less average cost × shares); its tax is not estimated"
+        "gaps": "Wash sales not modelled. Balance-only feeds skipped. A cheaper fund needs 90% of the whole fund known to be in one class. Cash drag reads an account's cash share over its known part only, so it can overstate the cash of an account holding funds with no known mix. A cheaper fund in a taxable account names the gain a sale realizes (value less average cost × shares); its tax is not estimated"
       },
       {
         "id": "HH-17",
@@ -2462,7 +2462,7 @@
         "authority": "Swedroe 5/25 and Bogleheads rebalancing (not fetched)",
         "status": "Unverified",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "Fund costs judge a fund only when 60% of the whole fund is known to be in one class"
       },
       {
         "id": "HH-42",

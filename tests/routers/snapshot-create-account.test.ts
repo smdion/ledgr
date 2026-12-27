@@ -193,6 +193,30 @@ describe("a Dec 31 snapshot saved after a January one", () => {
   });
 });
 
+describe("a snapshot saved between two of its own year", () => {
+  it("follows the one before it, not the year's last", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      const performanceAccountId = seedPerformanceAccount(db, {});
+      const part = { performanceAccountId, amount: "100" };
+      // March holds an old row booked After-tax; September corrected it.
+      seedSnapshot(db, "2025-03-31", [{ ...part, taxType: "afterTax" }]);
+      seedSnapshot(db, "2025-09-30", [{ ...part, taxType: "preTax" }]);
+      const saved = await caller.netWorth.portfolioSnapshots.create({
+        snapshotDate: "2025-06-30",
+        accounts: [
+          {
+            ...row,
+            performanceAccountId,
+            ownerPersonId: null,
+            taxType: "afterTax",
+          },
+        ],
+      });
+      expect(saved.snapshotDate).toBe("2025-06-30");
+    });
+  });
+});
+
 describe("a tax type the row's account type doesn't hold", () => {
   it("createAccount refuses it, naming the tax types the account takes", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {

@@ -209,6 +209,7 @@ describe("r/personalfinance", () => {
               facts: {
                 expenseRatio: { value: 0.0003 },
                 composition: {
+                  coverage: 1,
                   buckets: {
                     us_equity: 0.99,
                     intl_equity: 0,
@@ -228,6 +229,7 @@ describe("r/personalfinance", () => {
               facts: {
                 expenseRatio: { value: 0.0044 },
                 composition: {
+                  coverage: 1,
                   buckets: {
                     us_equity: 0.95,
                     intl_equity: 0,
@@ -248,6 +250,7 @@ describe("r/personalfinance", () => {
               facts: {
                 expenseRatio: { value: 0.005 },
                 composition: {
+                  coverage: 1,
                   buckets: {
                     us_equity: 0.5,
                     intl_equity: 0,
@@ -272,6 +275,7 @@ describe("r/personalfinance", () => {
               facts: {
                 expenseRatio: { value: 0.0003 },
                 composition: {
+                  coverage: 1,
                   buckets: {
                     us_equity: 1,
                     intl_equity: 0,

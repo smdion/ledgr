@@ -173,7 +173,7 @@ export const PF_FUND_EXPENSE_RATIO = {
   intl_bond: 0.001,
   tips: 0.001,
 } as const;
-/** A fund's main category: the bucket holding at least this share. */
+/** A fund's main category: the bucket known to hold at least this share of the whole fund. */
 export const FUND_MAIN_BUCKET_SHARE = 0.6;
 
 /** Money Guy's hyperaccumulation savings rate (of gross pay). */

@@ -390,7 +390,7 @@ describe("netWorth.portfolioSnapshots.getLatest", () => {
     expect(result!.snapshot.snapshotDate).toBe("2025-12-31");
   });
 
-  it("with a year, returns the last snapshot on or before its Dec 31", async () => {
+  it("with a day, returns the last snapshot on or before it", async () => {
     const perfAcctId = seedPerformanceAccount(db, { accountType: "hsa" });
     seedSnapshot(db, "2026-01-03", [
       { performanceAccountId: perfAcctId, amount: "999" },
@@ -398,7 +398,7 @@ describe("netWorth.portfolioSnapshots.getLatest", () => {
     const dateFor = async (year?: number) =>
       (
         await caller.netWorth.portfolioSnapshots.getLatest(
-          year === undefined ? undefined : { year },
+          year === undefined ? undefined : { onOrBefore: `${year}-12-31` },
         )
       )?.snapshot.snapshotDate;
 
@@ -409,9 +409,16 @@ describe("netWorth.portfolioSnapshots.getLatest", () => {
     expect(await dateFor(2027)).toBe("2026-01-03");
     expect(await dateFor(2024)).toBeUndefined();
     const closed = await caller.netWorth.portfolioSnapshots.getLatest({
-      year: 2025,
+      onOrBefore: "2025-12-31",
     });
     expect(closed!.accounts.map((a) => Number(a.amount))).toEqual([75000]);
+
+    const before = async (onOrBefore: string) =>
+      (await caller.netWorth.portfolioSnapshots.getLatest({ onOrBefore }))
+        ?.snapshot.snapshotDate;
+    expect(await before("2026-01-02")).toBe("2025-12-31");
+    expect(await before("2026-01-03")).toBe("2026-01-03");
+    expect(await before("1999-01-01")).toBeUndefined();
   });
 });
 
