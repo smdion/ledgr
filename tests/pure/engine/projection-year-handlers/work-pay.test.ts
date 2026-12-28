@@ -258,7 +258,11 @@ describe("yearWorkPay", () => {
       ).onRow;
     expect(leftOut({})).toEqual({ payLeftOut: true });
     expect(leftOut({ workMonths: { 1: 0 } })).toEqual({});
-    expect(leftOut({}, { retirementYear: 2025 })).toEqual({});
+    // Already past the typed retirement age, in a job with no last day.
+    expect(leftOut({}, { retirementYear: 2025 })).toEqual({
+      payLeftOut: true,
+    });
+    expect(leftOut({}, { retirementYear: 2027 })).toEqual({});
     expect(leftOut({}, { currentSalary: 0 })).toEqual({});
   });
 

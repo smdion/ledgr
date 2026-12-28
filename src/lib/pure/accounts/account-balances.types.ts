@@ -145,7 +145,7 @@ export type IndividualAccountYearBalance = {
   overflowContribution?: number;
   rampContribution?: number;
   /** The year's draw from this account and the eligibility it ran under:
-   *  every retirement year, and a year a paycheck is gone (gap-year-draw.ts).
+   *  every retirement year, and a year pay doesn't cover (gap-year-draw.ts).
    *  Absent in an accumulation year with no draw. */
   draw?: AccountYearDraw;
   /** Tracked Roth basis, only for taxFree-bucket accounts with tracked basis;

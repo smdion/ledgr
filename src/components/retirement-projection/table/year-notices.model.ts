@@ -24,7 +24,7 @@ export function unmetNeedNotice(
   if (year.phase === "accumulation") {
     const gap = year.gapDraw;
     if (!gap || !gapUnmetNeedMaterial(gap)) return undefined;
-    return `${money(gap.unmetNeed)} of this year's spending can't be funded with a paycheck gone.`;
+    return `${money(gap.unmetNeed)} of this year's spending can't be funded by pay or your accounts.`;
   }
   if (!year.unmetNeedMaterial || year.unmetNeed === undefined) return undefined;
   const basis = unmetBasisNote(year.unmetNeedBasis);

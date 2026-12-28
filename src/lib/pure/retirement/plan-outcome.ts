@@ -46,7 +46,7 @@ function shortfallReason(y: EngineDecumulationYear): PlanFailureReason {
 export function assessPlan(
   result: Pick<ProjectionResult, "projectionByYear">,
 ): PlanOutcome {
-  // A paycheck gone, or a one-time expense due, and no reachable money to pay it, before retirement.
+  // Pay short of spending, or a one-time expense due, and no reachable money to pay it, before retirement.
   for (const y of result.projectionByYear) {
     if (
       y.phase === "accumulation" &&

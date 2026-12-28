@@ -58,7 +58,7 @@ export function totalContributionTooltip(
       color: "green",
     });
   inOutItems.push(...contributionTaxTypeTotals(yearRow, personFilter, deflate));
-  // A year a paycheck is gone: money comes out as well as in. When the shown
+  // A year pay doesn't cover: money comes out as well as in. When the shown
   // accounts don't hold the whole draw, the household's figures are left out.
   const gap = yearRow.gapDraw;
   const gapScoped =
@@ -67,7 +67,7 @@ export function totalContributionTooltip(
   const money = (v: number) => formatCurrency(deflate(v, yearRow.year));
   const gapMeta =
     gap && gap.withdrawal > 0
-      ? `A paycheck is gone: pay ${money(gap.pay)}${gap.ssIncome > 0 ? ` and Social Security ${money(gap.ssIncome)}` : ""}, less ${money(gap.taxOnIncome)} tax${gap.paycheckDeductions > 0 ? `, ${money(gap.paycheckDeductions)} of paycheck deductions` : ""} and what's saved, leave spending ${money(gap.need)} short, so it's withdrawn`
+      ? `Pay doesn't cover spending: pay ${money(gap.pay)}${gap.ssIncome > 0 ? ` and Social Security ${money(gap.ssIncome)}` : ""}, less ${money(gap.taxOnIncome)} tax${gap.paycheckDeductions > 0 ? `, ${money(gap.paycheckDeductions)} of paycheck deductions` : ""} and what's saved, leave spending ${money(gap.need)} short, so it's withdrawn`
       : undefined;
   return renderTooltip({
     kind: "money",

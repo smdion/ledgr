@@ -73,7 +73,7 @@ function YearRates({ reading }: { reading: YearReading }) {
 function GapLines({ gap }: { gap: NonNullable<YearReading["gap"]> }) {
   return (
     <div className="mb-1 border-b pb-1">
-      <div className="text-muted">A paycheck is gone</div>
+      <div className="text-muted">{L.payShort}</div>
       <Row label="In: pay and benefits" value={formatCurrency(gap.payIn)} />
       {gap.fromAccounts > 0 && (
         <Row

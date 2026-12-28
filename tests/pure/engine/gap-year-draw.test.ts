@@ -477,7 +477,7 @@ describe("a gap year's Portfolio saving", () => {
     expect(row.totalEmployee).toBe(3410);
     expect(row.gapDraw).toBeUndefined();
     expect(skipWarning).toBe(
-      "2031: $2,590 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a gap year draws for spending only.",
+      "2031: $2,590 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a working year draws for spending only.",
     );
   });
 
@@ -777,7 +777,7 @@ describe("a gap year's stock-plan discount", () => {
 describe("a gap year's brokerage ramp", () => {
   const ramp = { brokerageContributionRamp: 1000 };
   const skipped =
-    "2031: $5,000 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a gap year draws for spending only.";
+    "2031: $5,000 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a working year draws for spending only.";
 
   it("with no Portfolio brokerage it is Portfolio saving too: skipped and warned", () => {
     // $100,000 − ($60,000 − $16,590) = $56,590.

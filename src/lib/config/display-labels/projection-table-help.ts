@@ -10,7 +10,7 @@ export const TAX_BY_DECADE_TIP =
 /** The year table's column tips and its screen-reader caption. */
 export const PROJECTION_COLUMN_TIPS = {
   phase:
-    "SAVE: you are still working, and money goes in. HOLD: saving has stopped. DRAW: money comes out in retirement. + DRAW: a paycheck is gone, and accounts also pay out that year.",
+    "SAVE: you are still working, and money goes in. HOLD: saving has stopped. DRAW: money comes out in retirement. + DRAW: pay doesn't cover the year's spending, so accounts also pay out that year.",
   rate: (withMatch: boolean) =>
     withMatch
       ? "Your contributions plus employer match, as a share of gross salary."

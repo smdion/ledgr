@@ -130,7 +130,7 @@ export function buildIndividualYearBalances(
         ...inflows,
         ...costBasisFields,
         ...projectedFields,
-        // A year a paycheck is gone draws too (gap-year-draw.ts): the same
+        // A year pay doesn't cover draws too (gap-year-draw.ts): the same
         // draw, eligibility and basis fields a retirement year has.
         ...(maps.withdrawal ? { draw: drawFor(k) } : {}),
         ...rothFields({ ...basisFields, ...(drawn && { drawn }) }),

@@ -81,7 +81,7 @@ function projectionReasonText(reason: ProjectionReason): string {
     case "paycheck-missing":
       return `${reason.year}: ${reason.person ? `${reason.person}'s pay` : "Pay"} has no paycheck to figure its take-home from, so it counts as $0 brought home. Its W-4 status has no withholding table, or there is no pay today. An admin can add the table in Settings → Reference Data. Or add the pay in Profiles → Salary.`;
     case "portfolio-saving-skipped":
-      return `${reason.year}: ${wholeDollars(reason.amount)} of Portfolio saving skipped: the pay left after spending doesn't cover it, and a gap year draws for spending only.`;
+      return `${reason.year}: ${wholeDollars(reason.amount)} of Portfolio saving skipped: the pay left after spending doesn't cover it, and a working year draws for spending only.`;
     case "brokerage-goal-short":
       return `Brokerage goal "${reason.goal}" ${reason.partFunded ? "part-funded" : "unfunded"} — insufficient balance`;
     case "traditional-cap-unmet":
