@@ -125,6 +125,7 @@ describe("pushSnapshotToBudgetApi — aggregation + create mode", () => {
       groupsPosted: 1,
       groupsSkipped: 0,
       groupsCleaned: 0,
+      notSent: [],
     });
     expect(client.createTransaction).toHaveBeenCalledTimes(1);
     const call = (client.createTransaction as ReturnType<typeof vi.fn>).mock
@@ -202,6 +203,7 @@ describe("pushSnapshotToBudgetApi — aggregation + create mode", () => {
       groupsPosted: 0,
       groupsSkipped: 0,
       groupsCleaned: 0,
+      notSent: [],
     });
     expect(client.createTransaction).not.toHaveBeenCalled();
   });
@@ -231,6 +233,7 @@ describe("pushSnapshotToBudgetApi — aggregation + create mode", () => {
       groupsPosted: 0,
       groupsSkipped: 1,
       groupsCleaned: 0,
+      notSent: [],
     });
     expect(client.deleteTransaction).not.toHaveBeenCalled();
     expect(client.createTransaction).not.toHaveBeenCalled();
@@ -293,6 +296,7 @@ describe("pushSnapshotToBudgetApi — resync mode", () => {
       groupsPosted: 1,
       groupsSkipped: 0,
       groupsCleaned: 1,
+      notSent: [],
     });
   });
 
@@ -603,5 +607,37 @@ describe("pushSnapshotToBudgetApi — post-failure rollback", () => {
         asOfDate: new Date("2026-01-01"),
       }),
     ).rejects.toThrow(/could not be rolled back.*created-1.*also down/s);
+  });
+});
+
+describe("pushSnapshotToBudgetApi — what it leaves out", () => {
+  const rows = [
+    { performanceAccountId: 1, ownerPersonId: 1, amount: "30000.00" },
+    { performanceAccountId: 1, ownerPersonId: 2, amount: "20000.00" },
+    { performanceAccountId: 2, ownerPersonId: 1, amount: "500.00" },
+  ];
+  const push = (mappings: AccountMapping[]) =>
+    pushSnapshotToBudgetApi({
+      db: makeFakeDb(rows),
+      snapshotId: 1,
+      snapshotDate: "2026-01-01",
+      mappings,
+      client: makeFakeClient(),
+      mode: "create",
+      asOfDate: new Date("2026-01-01"),
+    });
+
+  it("names the unlinked part of an account whose other part is sent", async () => {
+    const { notSent } = await push([makeMapping({ ownerPersonId: 1 })]);
+    // Account 2 has no link at all, so it isn't a part left behind.
+    expect(notSent).toEqual([{ label: expect.any(String), amount: 20_000 }]);
+  });
+
+  it("names nothing when every part is linked", async () => {
+    const { notSent } = await push([
+      makeMapping({ ownerPersonId: 1 }),
+      makeMapping({ ownerPersonId: 2, remoteAccountId: "remote-2" }),
+    ]);
+    expect(notSent).toEqual([]);
   });
 });

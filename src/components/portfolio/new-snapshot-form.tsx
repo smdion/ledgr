@@ -32,6 +32,8 @@ import {
   type AccountRow,
   type OfferedDraft,
 } from "@/components/portfolio/snapshot-draft";
+import { snapshotSavedToast } from "@/lib/config/snapshot-sync-labels";
+import { toast } from "@/lib/hooks/use-toast";
 
 // Form-specific grouping: works with AccountRow + perfAccounts + people data
 type FormRowGroup = {
@@ -127,25 +129,11 @@ export function NewSnapshotForm({
     trpc.performance.performanceAccounts.list.useQuery();
   const { data: people, isLoading: loadingPeople } =
     trpc.people.list.useQuery();
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const createMutation = trpc.netWorth.portfolioSnapshots.create.useMutation({
     onSuccess: (data) => {
-      // eslint-disable-next-line no-restricted-syntax -- type narrowing for untyped API response
-      const sync = (data as unknown as Record<string, unknown>)
-        .apiSyncResult as
-        | { pushed?: boolean; accountsPushed?: number; error?: string }
-        | undefined;
-      if (sync?.pushed && (sync.accountsPushed ?? 0) > 0) {
-        setSyncMessage(
-          `Snapshot saved. Pushed ${sync.accountsPushed} account${(sync.accountsPushed ?? 0) > 1 ? "s" : ""} to budget API.`,
-        );
-      } else if (sync?.error) {
-        setSyncMessage(`Snapshot saved. Budget API push failed: ${sync.error}`);
-      } else if (sync?.pushed && sync.accountsPushed === 0) {
-        setSyncMessage(
-          "Snapshot saved. Budget API accounts already up to date.",
-        );
-      }
+      // A toast, since saving closes this form.
+      const said = snapshotSavedToast(data.apiSyncResult, data.apiPullResult);
+      if (said) toast(said.message, said.variant, said.duration);
       clearDraft(snapshotDate);
       onSaved();
     },
@@ -589,13 +577,6 @@ export function NewSnapshotForm({
       {(createMutation.error ?? form.error) && (
         <p className="text-sm text-red-600">
           Error: {(createMutation.error ?? form.error)?.message}
-        </p>
-      )}
-      {syncMessage && (
-        <p
-          className={`text-sm ${syncMessage.includes("failed") ? "text-amber-600" : "text-green-600"}`}
-        >
-          {syncMessage}
         </p>
       )}
     </div>

@@ -28,7 +28,12 @@ import {
   type JobLike,
   startedFirst,
 } from "@/lib/pure/household/profiles";
-import { addDays, type PayCalendarDay, payCalendarDay } from "@/lib/utils/date";
+import {
+  addDays,
+  type PayCalendarDay,
+  payCalendarDay,
+  payCalendarDayOf,
+} from "@/lib/utils/date";
 import {
   contribRemainingFraction,
   contribStepFraction,
@@ -137,7 +142,7 @@ function paysFrom(
 
 /** Of a row's yearly amount, the share to come after `asOf`, as Contributions' Year-end estimate has
  *  it (partYearJob, everyCheckOf), and one paycheck's (`step`). `onJob`: that share, and all of it from
- *  the job's first day (`planned`), on the checks of the job that pays it: $0 once that has ended. */
+ *  the job's first day (`planned`), on the checks of the job that pays it. */
 function yearShares(
   c: MixRow,
   jobs: readonly CapJob[],
@@ -151,7 +156,7 @@ function yearShares(
   const engineJob = partYearJob(c, jobs, asOf.getFullYear());
   const payingJob = paidByJob(c) ? job : engineJob;
   const payer = paidByJob(c)
-    ? (job ?? allJobs.find((j) => j.id === c.jobId))
+    ? (job ?? allJobs.find((j) => j.id === c.jobId)) // one not started yet, too
     : undefined;
   const startsOn = payer ? paysFrom(c, payer, allJobs, asOf) : null;
   const left = (schedule: typeof engineJob) => ({
@@ -177,14 +182,13 @@ function yearShares(
     const bonus = bonusDate === null ? regular : bonusToCome ? 1 : 0;
     return regularShare * regular + (1 - regularShare) * bonus;
   };
-  const ended = payer !== undefined && hasJobEnded(payer, asOf);
   return {
     remaining: share(engineLeft, asOf),
     step: contribStepFraction(c.contributionMethod, engineLeft.periods),
     onJob: {
       startsOn,
-      remaining: ended ? 0 : share(left(payingJob), asOf),
-      planned: ended ? 0 : share(whole, whole.eve),
+      remaining: share(left(payingJob), asOf),
+      planned: share(whole, whole.eve),
     },
   };
 }
@@ -247,6 +251,11 @@ export async function loadContributionMix(
   // The employer matches what's deferred, on the pay it came from — the
   // bonus counts for accounts taken from bonus checks (one rule).
   const bonusGroups = matchPayGroupsWithBonus(rows);
+  // The day a job still has to be held to plan money: a past year's last one.
+  const held =
+    fillYear < asOf.getFullYear()
+      ? payCalendarDayOf(`${fillYear}-12-31`)
+      : asOf;
 
   const resolved = rows.map((c) => {
     const { periodsPerYear, job } = rowPaySchedule(c, jobs);
@@ -258,8 +267,12 @@ export async function loadContributionMix(
       : NO_YEAR_PAY;
     const salary = pay.salary;
     // The year's amount, bonus check included (annualContributionWithBonus),
-    // and the share of it the regular paychecks carry.
-    const annual = annualContributionWithBonus(c, pay, periodsPerYear);
+    // and the share of it the regular paychecks carry. A row whose job has
+    // ended plans $0, a set amount too, as on Contributions (addEndedJobLines).
+    const ended = allJobs.some((j) => j.id === c.jobId && hasJobEnded(j, held));
+    const annual = ended
+      ? 0
+      : annualContributionWithBonus(c, pay, periodsPerYear);
     const regular = annualContributionWithBonus(c, { salary }, periodsPerYear);
     const regularShare = annual > 0 ? regular / annual : 1;
     const matchPay =
@@ -268,6 +281,7 @@ export async function loadContributionMix(
     return {
       c,
       job,
+      ended,
       matchPay,
       annual,
       from:
@@ -286,7 +300,11 @@ export async function loadContributionMix(
     };
   });
 
-  const match = mixMatch(resolved, capHousehold.limits);
+  // An ended job matches nothing more, a flat yearly amount included.
+  const match = mixMatch(
+    resolved.filter((r) => !r.ended),
+    capHousehold.limits,
+  );
 
   const empty = (): ContributionMix => ({
     employeePreTax: 0,

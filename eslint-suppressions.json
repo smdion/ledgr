@@ -221,9 +221,6 @@
     }
   },
   "src/app/(dashboard)/portfolio/snapshot-rows.tsx": {
-    "no-alert": {
-      "count": 2
-    },
     "ratchet/no-abbreviation": {
       "count": 4
     },
@@ -1107,7 +1104,7 @@
   },
   "src/components/portfolio/new-snapshot-form.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
+      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 8
@@ -1119,9 +1116,6 @@
       "count": 1
     },
     "ratchet/no-string-closed-set-field": {
-      "count": 1
-    },
-    "ratchet/no-text-includes": {
       "count": 1
     },
     "ratchet/no-unlabeled-control": {

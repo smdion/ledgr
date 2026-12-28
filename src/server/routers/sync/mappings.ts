@@ -302,6 +302,7 @@ export const syncMappingsRouter = createTRPCRouter({
           posted: 0,
           skipped: 0,
           cleaned: 0,
+          notSent: [],
           message: "No account mappings configured",
         };
       }
@@ -345,6 +346,7 @@ export const syncMappingsRouter = createTRPCRouter({
         posted: result.groupsPosted,
         skipped: result.groupsSkipped,
         cleaned: result.groupsCleaned,
+        notSent: result.notSent,
       };
     }),
 });

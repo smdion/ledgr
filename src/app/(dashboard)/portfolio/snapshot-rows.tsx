@@ -5,6 +5,8 @@ import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
 import { errorText } from "@/lib/utils/mutation-error";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { useUser, hasPermission } from "@/lib/context/user-context";
+import { snapshotResyncedToast } from "@/lib/config/snapshot-sync-labels";
+import { toast } from "@/lib/hooks/use-toast";
 
 // Grouping helpers for snapshot display (expanded snapshot history rows)
 
@@ -108,7 +110,7 @@ export function SnapshotRowActions({
             onClick={async () => {
               if (!isLatest) {
                 const confirmed = await confirm(
-                  `Resync snapshot from ${snap.snapshotDate}? This is NOT the latest snapshot — resyncing it will leave later snapshots inconsistent in YNAB. Continue?`,
+                  `Resync snapshot from ${snap.snapshotDate}? This is NOT the latest snapshot — resyncing it will leave later snapshots inconsistent in your budget app. Continue?`,
                 );
                 if (!confirmed) return;
               }
@@ -117,11 +119,9 @@ export function SnapshotRowActions({
                   snapshotId: snap.id,
                   confirmNonLatest: !isLatest,
                 });
-                alert(
-                  `Resync complete: posted ${result.posted}, cleaned ${result.cleaned}.`,
-                );
+                toast.success(...snapshotResyncedToast(result));
               } catch (e) {
-                alert(`Resync failed: ${errorText(e)}`);
+                toast.error(`Resync failed: ${errorText(e)}`);
               }
             }}
             className="text-muted hover:text-primary text-xs disabled:opacity-50"

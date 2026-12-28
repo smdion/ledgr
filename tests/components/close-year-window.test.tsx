@@ -10,6 +10,7 @@ import {
   mutationCalls,
   queryOptions,
   resetTrpcMock,
+  setMutationResult,
   setMutationState,
   setQuery,
 } from "./trpc-mock";
@@ -125,6 +126,11 @@ beforeEach(() => {
     { id: 3, isActive: true, accountLabel: "401k", accountType: "401k" },
   ]);
   setQuery("people.list", [{ id: 1, name: "Alex" }]);
+  // A past day's snapshot is not sent to the budget app or read from it.
+  setMutationResult("netWorth.portfolioSnapshots.create", {
+    apiSyncResult: { pushed: false, accountsPushed: 0 },
+    apiPullResult: { pulled: 0 },
+  });
   snapshotOn("2026-11-30");
 });
 afterEach(() => {
