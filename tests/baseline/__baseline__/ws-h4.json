@@ -87,7 +87,7 @@
   "Room left": {"Kai, 401k, Retirement":10888.89},
   "Percent of pay to reach the limit": {"Kai, 401k, Retirement":9.0741},
   "Percent of pay for the full match": null,
-  "Total, blended view": {"Kai, 401k, Retirement":2461.19},
+  "Total, blended view": {"Kai, 401k, Retirement":13611.11},
   "Total, year-to-date view": {"Kai, 401k, Retirement":2461.19},
   "Prior-year room": null,
   "Person's total with the match": {"Kai":13611.11},
@@ -104,11 +104,11 @@
   "Saved so far": {"Kai 401k (Alpine 401(k) plan)":2461.19,"Kai 401k (Beacon 401(k) plan)":1968.95},
   "Not posted yet": {"Kai 401k (Alpine 401(k) plan)":0,"Kai 401k (Beacon 401(k) plan)":0},
   "Planned for the year": {"Kai 401k (Alpine 401(k) plan)":13611.11,"Kai 401k (Beacon 401(k) plan)":10888.89},
-  "Expected at year end": {"Kai 401k (Alpine 401(k) plan)":2461.19,"Kai 401k (Beacon 401(k) plan)":1968.95},
+  "Expected at year end": {"Kai 401k (Alpine 401(k) plan)":13611.11,"Kai 401k (Beacon 401(k) plan)":10888.89},
   "All accounts: saved so far": 4430.14,
   "All accounts: not posted yet": 0,
   "All accounts: planned for the year": 24500,
-  "All accounts: expected at year end": 4430.14
+  "All accounts: expected at year end": 24500
  },
  "Budget": {
   "Monthly total": {"Standard":3800},

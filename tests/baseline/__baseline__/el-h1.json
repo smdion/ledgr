@@ -91,7 +91,7 @@
   "Room left": {"Dana, 401k, Retirement":14500,"Dana, HSA, Retirement":4750,"Dana, Dana Brokerage, Portfolio":0},
   "Percent of pay to reach the limit": {"Dana, 401k, Retirement":12.0833,"Dana, HSA, Retirement":3.9583},
   "Percent of pay for the full match": {"Dana, 401k, Retirement":6},
-  "Total, blended view": {"Dana, 401k, Retirement":21351.9,"Dana, HSA, Retirement":904.11,"Dana, Dana Brokerage, Portfolio":1084.93},
+  "Total, blended view": {"Dana, 401k, Retirement":21351.9,"Dana, HSA, Retirement":5000,"Dana, Dana Brokerage, Portfolio":6000},
   "Total, year-to-date view": {"Dana, 401k, Retirement":3905.75,"Dana, HSA, Retirement":904.11,"Dana, Dana Brokerage, Portfolio":1084.93},
   "Prior-year room": {"Dana, HSA, Retirement":8550},
   "Person's total with the match": {"Dana":32600,"Lee":0},
@@ -108,11 +108,11 @@
   "Saved so far": {"Dana 401k (Plan Co 401(k))":3905.75,"Dana Brokerage (Index Funds Brokerage)":1084.93,"Dana HSA (Health Savings Co)":904.11},
   "Not posted yet": {"Dana 401k (Plan Co 401(k))":0,"Dana Brokerage (Index Funds Brokerage)":0,"Dana HSA (Health Savings Co)":0},
   "Planned for the year": {"Dana 401k (Plan Co 401(k))":21600,"Dana Brokerage (Index Funds Brokerage)":6000,"Dana HSA (Health Savings Co)":5000},
-  "Expected at year end": {"Dana 401k (Plan Co 401(k))":21351.9,"Dana Brokerage (Index Funds Brokerage)":1084.93,"Dana HSA (Health Savings Co)":904.11},
+  "Expected at year end": {"Dana 401k (Plan Co 401(k))":21351.9,"Dana Brokerage (Index Funds Brokerage)":6000,"Dana HSA (Health Savings Co)":5000},
   "All accounts: saved so far": 5894.79,
   "All accounts: not posted yet": 0,
   "All accounts: planned for the year": 32600,
-  "All accounts: expected at year end": 23340.94
+  "All accounts: expected at year end": 32351.9
  },
  "Budget": {
   "Monthly total": {"Standard":5833.33},

@@ -90,7 +90,7 @@
   "Room left": {"Avery, 401k, Retirement":21020,"Avery, IRA, Retirement":6000},
   "Percent of pay to reach the limit": {"Avery, 401k, Retirement":36.2414,"Avery, IRA, Retirement":10.3448},
   "Percent of pay for the full match": {"Avery, 401k, Retirement":6},
-  "Total, blended view": {"Avery, 401k, Retirement":5160.04,"Avery, IRA, Retirement":271.23},
+  "Total, blended view": {"Avery, 401k, Retirement":5160.04,"Avery, IRA, Retirement":1500},
   "Total, year-to-date view": {"Avery, 401k, Retirement":943.89,"Avery, IRA, Retirement":271.23},
   "Prior-year room": {"Avery, IRA, Retirement":7000},
   "Person's total with the match": {"Avery":6720},
@@ -107,11 +107,11 @@
   "Saved so far": {"Avery 401k (Fidelity)":943.89,"Avery IRA (Vanguard)":271.23},
   "Not posted yet": {"Avery 401k (Fidelity)":0,"Avery IRA (Vanguard)":0},
   "Planned for the year": {"Avery 401k (Fidelity)":5220,"Avery IRA (Vanguard)":1500},
-  "Expected at year end": {"Avery 401k (Fidelity)":5160.04,"Avery IRA (Vanguard)":271.23},
+  "Expected at year end": {"Avery 401k (Fidelity)":5160.04,"Avery IRA (Vanguard)":1500},
   "All accounts: saved so far": 1215.12,
   "All accounts: not posted yet": 0,
   "All accounts: planned for the year": 6720,
-  "All accounts: expected at year end": 5431.27
+  "All accounts: expected at year end": 6660.04
  },
  "Budget": {
   "Monthly total": {"Standard":2815},
