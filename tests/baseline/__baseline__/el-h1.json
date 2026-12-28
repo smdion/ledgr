@@ -267,6 +267,7 @@
   "Starting balance by tax type": {"preTax":900000,"taxFree":80000,"hsa":30000,"afterTax":100000,"afterTaxBasis":70000},
   "Growth rate now": 0.06,
   "Growth rate in retirement": 0.06,
+  "Social Security a month from the start age, own": {"Dana":3000,"Lee":1500},
   "Pay by person": {
    "Dana": {"2026":120000,"2027":123600,"2028":127308,"2029":131127.24,"2030":135061.06,"2031":139112.89,"2032":143286.28,"2033":147584.86,"2034":152012.41,"2035":156572.78}
   }
@@ -661,7 +662,7 @@
   "Withdrawal order: runs out": null,
   "Claiming age suggested": 65,
   "Claiming age: benefit": {"62":2100,"63":2250,"64":2400,"65":2600,"66":2800,"67":3000,"68":3240,"69":3480,"70":3720},
-  "Claiming age: money at the end": {"62":3293060.27,"63":3297322.73,"64":3301585.2,"65":3307268.57,"66":3305225.11,"67":3302312.18,"68":3299384.34,"69":3295462.49,"70":3290591.87},
+  "Claiming age: money at the end": {"62":3398579.66,"63":3402733.14,"64":3406886.53,"65":3412424.5,"66":3410310.89,"67":3407336.32,"68":3400197.5,"69":3392074.31,"70":3370148.49},
   "Claiming age: runs out": {"62":false,"63":false,"64":false,"65":false,"66":false,"67":false,"68":false,"69":false,"70":false}
  },
  "Tax Buckets": {

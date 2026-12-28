@@ -727,7 +727,8 @@ export const recentlyRetiredProfile: DemoProfile = {
     salaryAnnualIncrease: "0",
     fiRate: "0.035",
     withdrawalStrategy: "rmd_spending",
-    socialSecurityMonthly: "2000",
+    // Pays $2,000 a month from 70, as Patricia's does.
+    socialSecurityPia: "1595.74",
     ssStartAge: 70,
   },
 
@@ -735,7 +736,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     {
       personName: "Patricia",
       retirementAge: 63,
-      socialSecurityMonthly: "2000",
+      socialSecurityPia: "1612.90",
       ssStartAge: 70,
     },
   ],

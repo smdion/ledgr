@@ -264,6 +264,7 @@
   "Starting balance by tax type": {"preTax":700000,"taxFree":50000,"hsa":0,"afterTax":100000,"afterTaxBasis":80000},
   "Growth rate now": 0.07,
   "Growth rate in retirement": 0.05,
+  "Social Security a month from the start age, own": {"Emery":2500},
   "Pay by person": {
    "Emery": {"2026":130000,"2027":133900,"2028":137917,"2029":142054.51,"2030":146316.15,"2031":150705.63,"2032":155226.8,"2033":159883.6,"2034":164680.11,"2035":169620.51,"2036":174709.13,"2037":179950.4,"2038":185348.92}
   }

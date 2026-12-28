@@ -66,7 +66,7 @@ function seedRetirementSettings(
   seedFirstProfileWithRaise(db, "0.02", {
     retirementAge: 65,
     endAge: 90,
-    socialSecurityMonthly: "2500",
+    socialSecurityPia: "2500",
     ssStartAge: 67,
   });
 }

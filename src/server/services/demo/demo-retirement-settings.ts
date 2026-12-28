@@ -42,7 +42,7 @@ export async function seedRetirementSettings(
   const own = (p: Omit<PerPersonValues, "personName">) => ({
     retirementAge: p.retirementAge ?? rs.retirementAge,
     endAge: p.endAge ?? rs.endAge,
-    socialSecurityMonthly: p.socialSecurityMonthly,
+    socialSecurityPia: p.socialSecurityPia,
     ssStartAge: p.ssStartAge,
   });
   const values = new Map([[personId, own(rs)]]);

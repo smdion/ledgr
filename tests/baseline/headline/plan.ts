@@ -160,6 +160,11 @@ export function planFigures(read: Read) {
     "Starting balance by tax type": plan?.portfolioByTaxType,
     "Growth rate now": plan?.returnRateSummary?.currentRate,
     "Growth rate in retirement": plan?.returnRateSummary?.postRetirementRate,
+    "Social Security a month from the start age, own": by(
+      plan?.perPersonSettings,
+      (person) => person.name,
+      (person) => person.socialSecurityMonthlyAtStart,
+    ),
     // Here and not with the other years: the years name a person by id only.
     "Pay by person": by(
       plan?.people,

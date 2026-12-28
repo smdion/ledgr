@@ -98,7 +98,7 @@ const savePerson = (
   personId: number,
   fields: {
     retirementAge?: number;
-    socialSecurityMonthly?: string;
+    socialSecurityPia?: string;
     ssStartAge?: number;
   },
 ) =>
@@ -112,24 +112,25 @@ describe("retirementSettings.upsert with a Retirement profile", () => {
   it("a second person's own retirement age and Social Security reach the engine", async () => {
     // The first save makes the profile, with a per-person row for each person.
     await saveSettings(primary, { retirementAge: 48 });
-    await savePerson(primary, { socialSecurityMonthly: "2400" });
+    await savePerson(primary, { socialSecurityPia: "2400" });
     await savePerson(partner, {
       retirementAge: 46,
-      socialSecurityMonthly: "1900",
+      socialSecurityPia: "1900",
       ssStartAge: 65,
     });
 
     const { own, socialSecurity } = await engineSettingsFor(partner);
     expect(own?.retirementAge).toBe(46);
-    expect(Number(own?.socialSecurityMonthly)).toBe(1900);
+    expect(Number(own?.socialSecurityPia)).toBe(1900);
     expect(own?.ssStartAge).toBe(65);
-    expect(socialSecurity?.annualAmount).toBe(1900 * 12);
+    // 24 months before full retirement age, 5/9% each: $22,800 × 0.866667.
+    expect(socialSecurity?.annualAmount).toBeCloseTo(19_760, 2);
     expect((await engineSettingsFor(primary)).own?.retirementAge).toBe(48);
   });
 
   it("a person with a settings row but no per-person row gets one from the sent ages, and no benefit", async () => {
     await saveSettings(primary, { retirementAge: 48 });
-    await savePerson(partner, { socialSecurityMonthly: "1900" });
+    await savePerson(partner, { socialSecurityPia: "1900" });
     const profileId = activeProfileId();
     deleteOwnRow(profileId, partner);
 
@@ -140,7 +141,7 @@ describe("retirementSettings.upsert with a Retirement profile", () => {
         r.profileId,
         r.retirementAge,
         r.endAge,
-        r.socialSecurityMonthly,
+        r.socialSecurityPia,
       ]),
     ).toEqual([[profileId, 46, 95, null]]);
   });
@@ -149,7 +150,7 @@ describe("retirementSettings.upsert with a Retirement profile", () => {
     await saveSettings(primary, { retirementAge: 48 });
     await savePerson(partner, {
       retirementAge: 46,
-      socialSecurityMonthly: "1900",
+      socialSecurityPia: "1900",
     });
     ctx.db
       .delete(schema.retirementSettings)
@@ -160,7 +161,7 @@ describe("retirementSettings.upsert with a Retirement profile", () => {
 
     const [row] = ownRow(partner);
     expect(row?.retirementAge).toBe(46);
-    expect(Number(row?.socialSecurityMonthly)).toBe(1900);
+    expect(Number(row?.socialSecurityPia)).toBe(1900);
   });
 
   it("a settings save's end age changes no per-person row", async () => {
@@ -178,7 +179,7 @@ describe("retirementSettings.upsert with a Retirement profile", () => {
       profileId,
       personId: primary,
       retirementAge: 52,
-      socialSecurityMonthly: "3000",
+      socialSecurityPia: "3000",
     });
 
     // The Profile settings band sends the settings row's own ages with its change.
@@ -189,6 +190,6 @@ describe("retirementSettings.upsert with a Retirement profile", () => {
 
     const [row] = ownRow(primary);
     expect(row?.retirementAge).toBe(52);
-    expect(Number(row?.socialSecurityMonthly)).toBe(3000);
+    expect(Number(row?.socialSecurityPia)).toBe(3000);
   });
 });

@@ -5,7 +5,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
-import { zDecimal, zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
+import { zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { definedFields } from "@/lib/utils/defined-fields";
 import { personForSave } from "@/server/services/household/person-for-save";
@@ -15,11 +15,8 @@ export const retirementProfilePersonInput = z.object({
   personId: zId,
   retirementAge: z.number().int().min(18).max(100).optional(),
   endAge: z.number().int().min(30).max(120).optional(),
-  socialSecurityMonthly: zNonNegativeDecimal.optional(),
-  // PIA (monthly benefit at Full Retirement Age), per person and
-  // opt-in; independent of socialSecurityMonthly. null means "not
-  // opted in", never a household-wide default.
-  socialSecurityPia: zDecimal.nullable().optional(),
+  // The monthly benefit at full retirement age. null clears it back to "Not set".
+  socialSecurityPia: zNonNegativeDecimal.nullable().optional(),
   ssStartAge: z.number().int().min(62).max(70).optional(),
   ruleOf55Override: z.boolean().nullable().optional(),
 });
@@ -40,7 +37,7 @@ export async function syncProfilePerson(
   sent: {
     retirementAge?: number;
     endAge?: number;
-    socialSecurityMonthly?: string;
+    socialSecurityPia?: string;
     salaryAnnualIncrease?: string | null;
   },
 ) {
@@ -64,7 +61,7 @@ export async function syncProfilePerson(
       ...(!own && {
         retirementAge: sent.retirementAge,
         endAge: sent.endAge,
-        socialSecurityMonthly: sent.socialSecurityMonthly,
+        socialSecurityPia: sent.socialSecurityPia,
       }),
       ...(sent.salaryAnnualIncrease != null && {
         salaryAnnualIncrease: sent.salaryAnnualIncrease,
@@ -123,9 +120,6 @@ async function upsertRetirementProfilePerson({
     personId,
     retirementAge: patch.retirementAge ?? existing!.retirementAge,
     endAge: patch.endAge ?? existing!.endAge,
-    ...("socialSecurityMonthly" in patch
-      ? { socialSecurityMonthly: patch.socialSecurityMonthly }
-      : {}),
     ...("socialSecurityPia" in patch
       ? { socialSecurityPia: patch.socialSecurityPia }
       : {}),

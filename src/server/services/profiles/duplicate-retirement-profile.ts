@@ -59,7 +59,6 @@ export async function addPersonToRetirementProfile(
     // copied from someone else's has none ("Not set").
     const notOwn = sourcePersonId !== personId && {
       salaryAnnualIncrease: null,
-      socialSecurityMonthly: null,
       socialSecurityPia: null,
     };
     await tx.insert(schema.retirementProfilePeople).values({

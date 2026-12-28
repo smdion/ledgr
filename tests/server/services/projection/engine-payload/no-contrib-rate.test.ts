@@ -43,7 +43,7 @@ describe("buildEnginePayload — pay but no contribution accounts", () => {
     seedFirstProfileWithRaise(ctx.db, null, {
       retirementAge: 65,
       endAge: 95,
-      socialSecurityMonthly: "2000",
+      socialSecurityPia: "2000",
       ssStartAge: 67,
     });
     seedJob(ctx.db, personId, { annualSalary: "90000" });

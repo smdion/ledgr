@@ -449,6 +449,12 @@ export async function buildEnginePayload(
     annualExpensesVal: accumulationExpenses,
   });
 
+  // No start-age shift: the real plan.
+  const socialSecurity = buildSocialSecurityEntries(
+    perPersonSettings,
+    filingStatus,
+  );
+
   // Base engine input (without accumulationOverrides, decumulationOverrides, decumulationDefaults)
   const baseEngineInput = {
     accumulationDefaults: derivedAccumulationDefaults,
@@ -518,20 +524,14 @@ export async function buildEnginePayload(
       ? toNumber(settings.spendingRaise)
       : undefined,
     returnRates: growth.rates,
-    // The household person's own values; with 2+ people the engine reads
-    // socialSecurityEntries instead.
-    socialSecurityAnnual:
-      perPersonSettings.length === 1
-        ? buildSocialSecurityEntries([perPersonSettings[0]!], filingStatus)[0]!
-            .annualAmount
-        : toNumber(householdPerson.socialSecurityMonthly) * 12,
+    // The household person's; with 2+ people the engine reads socialSecurityEntries instead.
+    socialSecurityAnnual: socialSecurity.find(
+      (e) => e.personId === profileRows.household.personId,
+    )!.annualAmount,
     ssStartAge: householdPerson.ssStartAge,
-    // Multi-person households only: one person's SS goes through socialSecurityAnnual.
-    // No start-age shift: the real plan.
+    // Two or more people, whoever earns: one person's SS goes through socialSecurityAnnual.
     socialSecurityEntries:
-      perPersonSettings.length > 1
-        ? buildSocialSecurityEntries(perPersonSettings, filingStatus)
-        : undefined,
+      perPersonSettings.length > 1 ? socialSecurity : undefined,
     birthYear: calendarYear(primaryPerson.dateOfBirth),
     filingStatus,
     enableIrmaaAwareness: settings.enableIrmaaAwareness,

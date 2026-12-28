@@ -64,7 +64,7 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
   seedFirstProfileWithRaise(db, "0.02", {
     retirementAge: RETIREMENT_AGE,
     endAge: END_AGE,
-    socialSecurityMonthly: "2500",
+    socialSecurityPia: "2500",
     ssStartAge: 67,
   });
 

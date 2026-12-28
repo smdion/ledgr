@@ -105,14 +105,15 @@ async function taxFigures(
 describe("answer key: each year on its own tax year", () => {
   /**
    * H7: Single, born 1956-01-15, retired at 70 in 2026, Traditional IRA
-   * only, Social Security 1,666.67 a month, spending 4,166.67 a month.
-   * 2026 (10 months): Social Security S = 16,666.70, need after tax
-   * 41,666.70 − 16,666.70 = 25,000.00. Deduction 16,100 + 2,050 + 6,000
-   * = 24,150. Draw W: provisional W + 8,333.35 is between 25,000 and
-   * 34,000, so taxable SS = 0.5(W + 8,333.35 − 25,000) = 0.5W −
-   * 8,333.325; taxable income 1.5W − 32,483.325, under 12,400, so tax =
-   * 0.15W − 3,248.3325. W − tax = 25,000: W = 21,751.6675 / 0.85 =
-   * 25,590.20; tax 590.20; taxable SS 4,461.77.
+   * only, spending 4,166.67 a month. Social Security 1,582.28 a month at
+   * full age (66 and 4 months), claimed at 67, 8 months late: × 1.053333.
+   * 2026 (10 months): Social Security S = 16,666.6827, need after tax
+   * 41,666.70 − 16,666.6827 = 25,000.0173. Deduction 16,100 + 2,050 +
+   * 6,000 = 24,150. Draw W: provisional W + 8,333.3413 is between 25,000
+   * and 34,000, so taxable SS = 0.5(W + 8,333.3413 − 25,000) = 0.5W −
+   * 8,333.3293; taxable income 1.5W − 32,483.3293, under 12,400, so tax =
+   * 0.15W − 3,248.3329. W − tax = 25,000.0173: W = 21,751.6844 / 0.85 =
+   * 25,590.22; tax 590.20; taxable SS 4,461.78.
    */
   describe("tyr/H7-2026 [TAX-23]", () => {
     const row = projectionOf(householdNamed(LEDGER_HOUSEHOLDS, "el-h7"));
@@ -121,9 +122,9 @@ describe("answer key: each year on its own tax year", () => {
         await taxFigures(row, 2026),
         {
           standardDeduction: 24_150,
-          totalTraditionalWithdrawal: 25_590.2,
+          totalTraditionalWithdrawal: 25_590.22,
           taxCost: 590.2,
-          taxableSS: 4_461.77,
+          taxableSS: 4_461.78,
         },
         HAND_WORKED,
       );
@@ -135,15 +136,17 @@ describe("answer key: each year on its own tax year", () => {
   });
 
   /**
-   * H3: MFJ, born 1954 and 1960 (72 and 66 in 2026, both 65+), Social
-   * Security 2,833.33 and 1,833.33 a month, spending 9,166.67 a month.
-   * 2026 (10 months): S = 46,666.60, need after tax 91,666.70 − 46,666.60
-   * = 45,000.10. Deduction 32,200 + 2 × 1,650 + 2 × 6,000 = 47,500.
-   * Taxable SS = 0.85(W + 23,333.30 − 44,000) + 6,000 = 0.85W −
-   * 11,566.695; taxable income 1.85W − 59,066.695, past 24,800, so tax =
-   * 2,480 + 0.12(1.85W − 83,866.695) = 0.222W − 7,584.0034. W − tax =
-   * 45,000.10: W = 37,416.0966 / 0.778 = 48,092.67; tax 3,092.57; taxable
-   * SS 29,312.07.
+   * H3: MFJ, born 1954 and 1960 (72 and 66 in 2026, both 65+), spending
+   * 9,166.67 a month. Social Security at full age 2,623.45 (full age 66,
+   * claimed at 67: × 1.08) and 2,619.04 (full age 67, claimed at 62: ×
+   * 0.70); neither is under half the other's, so no spousal part.
+   * 2026 (10 months): S = 28,333.26 + 18,333.28 = 46,666.54, need after
+   * tax 91,666.70 − 46,666.54 = 45,000.16. Deduction 32,200 + 2 × 1,650 +
+   * 2 × 6,000 = 47,500. Taxable SS = 0.85(W + 23,333.27 − 44,000) + 6,000
+   * = 0.85W − 11,566.7205; taxable income 1.85W − 59,066.7205, past
+   * 24,800, so tax = 2,480 + 0.12(1.85W − 83,866.7205) = 0.222W −
+   * 7,584.0065. W − tax = 45,000.16: W = 37,416.1535 / 0.778 = 48,092.74;
+   * tax 3,092.58; taxable SS 29,312.11.
    */
   describe("tyr/H3-2026 [TAX-23]", () => {
     const row = projectionOf(householdNamed(LEDGER_HOUSEHOLDS, "el-h3"));
@@ -152,9 +155,9 @@ describe("answer key: each year on its own tax year", () => {
         await taxFigures(row, 2026),
         {
           standardDeduction: 47_500,
-          totalTraditionalWithdrawal: 48_092.67,
-          taxCost: 3_092.57,
-          taxableSS: 29_312.07,
+          totalTraditionalWithdrawal: 48_092.74,
+          taxCost: 3_092.58,
+          taxableSS: 29_312.11,
         },
         HAND_WORKED,
       );

@@ -30,6 +30,16 @@ export function monthlyBenefitLabel(v: string): string {
   return v === "" ? SOCIAL_SECURITY_NOT_SET : `${formatCurrency(Number(v))}/mo`;
 }
 
+/** The save for that field's text: cleared is null ("Not set"), an amount of $0 or more is
+ *  itself. Anything else saves nothing (null). */
+export function monthlyBenefitPatch(
+  v: string,
+): { socialSecurityPia: string | null } | null {
+  if (v === "") return { socialSecurityPia: null };
+  const amount = parseFloat(v);
+  return amount >= 0 ? { socialSecurityPia: String(amount) } : null;
+}
+
 /** Convert a whole-number string (e.g. '4') to a decimal string for storage ('0.04').
  *  Text with no number (a cleared field) is null: no edit, never 0. */
 export function wholeToDecimal(v: string): string | null {

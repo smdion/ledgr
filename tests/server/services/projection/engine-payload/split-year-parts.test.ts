@@ -22,7 +22,7 @@ const NOW = new Date("2026-08-14T12:00:00Z");
 const PLAN = {
   retirementAge: 65,
   endAge: 95,
-  socialSecurityMonthly: "0",
+  socialSecurityPia: "0",
   ssStartAge: 67,
 };
 

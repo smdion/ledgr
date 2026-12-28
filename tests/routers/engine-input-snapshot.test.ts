@@ -133,7 +133,7 @@ describe("engine input snapshot guard", () => {
     seedFirstProfileWithRaise(db, "0.03", {
       retirementAge: 65,
       endAge: 95,
-      socialSecurityMonthly: "2500",
+      socialSecurityPia: "2500",
       ssStartAge: 67,
     });
 

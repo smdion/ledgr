@@ -18,16 +18,11 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
 
-// socialSecurityPia is opt-in. A single-person household with PIA set
-// routes through the SCALAR socialSecurityAnnual field, NOT
-// socialSecurityEntries — populating entries for a single-person
-// household would be wrong: socialSecurityEntries is also the engine's
-// ONLY source for per-person RMD tracking (rmdStartAgeByPerson in
-// projection-year-handlers/context.ts), so populating it for a
-// single-person household silently changes RMD behavior (and net worth)
-// as a side effect of an SS-only feature. See the long comment on
-// socialSecurityEntries in build-engine-payload.ts.
-describe("buildEnginePayload — socialSecurityPia (opt-in, step 5)", () => {
+// A one-person household's benefit goes through the scalar socialSecurityAnnual, never
+// socialSecurityEntries: those are also the engine's only source for per-person RMD tracking
+// (rmdStartAgeByPerson in projection-year-handlers/context.ts), so filling them for one person
+// would change their RMDs. See socialSecurityEntries in build-engine-payload.ts.
+describe("buildEnginePayload — socialSecurityPia, one-person household", () => {
   let db: BetterSQLite3Database<typeof sqliteSchema>;
   let appDb: Db;
   let cleanup: () => void;
@@ -63,9 +58,8 @@ describe("buildEnginePayload — socialSecurityPia (opt-in, step 5)", () => {
         personId,
         retirementAge: 65,
         endAge: 95,
-        socialSecurityMonthly: "3000",
         ssStartAge: 62, // 60 months early at FRA 67 -> 0.70 multiplier
-        // No socialSecurityPia yet — set per-test below where needed.
+        // No amount yet: each test below sets its own.
       })
       .run();
   });
@@ -97,23 +91,22 @@ describe("buildEnginePayload — socialSecurityPia (opt-in, step 5)", () => {
       .run();
   }
 
-  it("without PIA set, a single-person household stays on the scalar path (no socialSecurityEntries)", async () => {
+  it("$3,000 a month at full age, claimed at 62, pays $25,200 a year on the scalar path", async () => {
+    await setPia("3000");
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
 
     expect(payload!.baseEngineInput.socialSecurityEntries).toBeUndefined();
-    expect(payload!.baseEngineInput.socialSecurityAnnual).toBe(36000);
+    expect(payload!.baseEngineInput.socialSecurityAnnual).toBeCloseTo(25200, 2);
     expect(payload!.baseEngineInput.ssStartAge).toBe(62);
   });
 
-  it("with PIA set, a single-person household stays on the scalar path with the claiming-age-adjusted amount — socialSecurityEntries is still undefined", async () => {
+  it("a one-person household's entries stay undefined, and the amount is adjusted for the start age", async () => {
     await setPia("4000"); // PIA $4000/mo = $48000/yr at FRA
 
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
 
-    // The load-bearing regression check: entries must NOT be populated for
-    // a single-person household just because PIA is set.
     expect(payload!.baseEngineInput.socialSecurityEntries).toBeUndefined();
     // FRA 67, claiming at 62 (60 months early) -> 0.70 multiplier (SSA's
     // own published table, same golden value tests/config/
@@ -127,30 +120,15 @@ describe("buildEnginePayload — socialSecurityPia (opt-in, step 5)", () => {
     await setPia(null);
   });
 
-  it("an empty-string PIA (blank form field) is treated as not-opted-in, not NaN", async () => {
-    await setPia("");
-
-    const data = await fetchRetirementData(appDb, {});
-    const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-
-    expect(payload!.baseEngineInput.socialSecurityAnnual).toBe(36000);
-    expect(Number.isNaN(payload!.baseEngineInput.socialSecurityAnnual)).toBe(
-      false,
-    );
-
-    await setPia(null);
-  });
-
-  it('a "0" PIA is treated as not-opted-in, not a $0 benefit', async () => {
-    await setPia("0");
-
-    const data = await fetchRetirementData(appDb, {});
-    const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-
-    // Falls back to the flat socialSecurityMonthly (36000), NOT 0.
-    expect(payload!.baseEngineInput.socialSecurityAnnual).toBe(36000);
-
-    await setPia(null);
+  it("no amount stored, a blank one or $0 pays $0, never NaN", async () => {
+    for (const stored of [null, "", "0"]) {
+      await setPia(stored);
+      const data = await fetchRetirementData(appDb, {});
+      const payload = await buildEnginePayload(appDb, data, {
+        asOf: new Date(),
+      });
+      expect(payload!.baseEngineInput.socialSecurityAnnual).toBe(0);
+    }
   });
 
   // The claiming age the PIA is adjusted for is the one the projection
@@ -219,17 +197,16 @@ describe("buildEnginePayload — socialSecurityPia, two-person household", () =>
           personId: personAId,
           retirementAge: 65,
           endAge: 95,
-          socialSecurityMonthly: "3000",
           ssStartAge: 62, // 60 months early at FRA 67 -> 0.70
-          socialSecurityPia: "4000", // opted in
+          socialSecurityPia: "4000",
         },
         {
           profileId,
           personId: personBId,
           retirementAge: 65,
           endAge: 95,
-          socialSecurityMonthly: "1800",
-          ssStartAge: 67, // exactly at FRA -> 1.0, no PIA set
+          socialSecurityPia: "1800",
+          ssStartAge: 67, // exactly at FRA -> 1.0
         },
       ])
       .run();
@@ -237,7 +214,7 @@ describe("buildEnginePayload — socialSecurityPia, two-person household", () =>
 
   afterAll(() => cleanup());
 
-  it("multi-person households already populated entries before this feature — that's unaffected by PIA either way", async () => {
+  it("two people have an entry each", async () => {
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
 
@@ -245,7 +222,7 @@ describe("buildEnginePayload — socialSecurityPia, two-person household", () =>
     expect(entries).toHaveLength(2);
   });
 
-  it("the PIA person gets their own claiming-age-adjusted benefit (spousal doesn't beat it — the other has no PIA)", async () => {
+  it("the higher earner gets their own benefit, adjusted for their start age", async () => {
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
 
@@ -253,32 +230,29 @@ describe("buildEnginePayload — socialSecurityPia, two-person household", () =>
       (e) => e.personId === personAId,
     )!;
     // Alex: PIA $4000/mo = $48000/yr, claiming at 62 (60mo early, FRA 67) ->
-    // 0.70 own benefit. Sam has NO PIA, so there's no spouse's PIA to take
-    // 50% of — spousal is skipped, Alex keeps their own.
+    // 0.70 own benefit. Half of Sam's $21600 is under Alex's own PIA, so no excess.
     expect(alex.annualAmount).toBeCloseTo(48000 * 0.7, 2);
   });
 
-  it("the non-PIA spouse gets the GREATER of their flat benefit or 50% of the PIA spouse's PIA (MFJ + 2 people)", async () => {
+  it("the lower earner is raised to 50% of the higher earner's PIA (MFJ + 2 people)", async () => {
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
 
     const sam = payload!.baseEngineInput.socialSecurityEntries!.find(
       (e) => e.personId === personBId,
     )!;
-    // Sam's own: flat $1800/mo = $21600/yr. Spousal: Alex's PIA is
-    // $48000/yr; Alex (the worker) files at 62, i.e. before Sam claims at
-    // 67, so spousal is available. Sam claims at 67 = Sam's OWN FRA (born
-    // 1965 -> FRA 67), so no spousal reduction -> 50% * 48000 * 1.0 =
-    // $24000. max(21600, 24000) = 24000, Sam is bumped to the spousal amount.
+    // Sam's own: $1800/mo = $21600/yr at 67, their FRA (born 1965). Alex's PIA is
+    // $48000/yr and Alex files first, so the excess is payable, unreduced at Sam's
+    // FRA: 50% * 48000 - 21600 = 2400, and 21600 + 2400 = 24000.
     expect(sam.annualAmount).toBeCloseTo(24000, 2);
   });
 
   it("pays the spousal top-up from the worker's filing year, not before", async () => {
     const schema = await getSchema();
     const { eq } = await import("drizzle-orm");
-    // Push Alex (the PIA worker) out to claim at 70, while Sam still claims
+    // Push Alex (the worker) out to claim at 70, while Sam still claims
     // at 67: SSA pays no spousal benefit until the worker files (42 USC
-    // 402(b)(1)), so Sam keeps their own flat $21600 until 2033 (Alex, born
+    // 402(b)(1)), so Sam keeps their own $21600 until 2033 (Alex, born
     // 1963, at 70), then 50% × $48000 = $24000 (Sam is past FRA then).
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (db as any)
@@ -321,8 +295,7 @@ describe("buildEnginePayload — socialSecurityPia, two-person household", () =>
     const sam = payload!.baseEngineInput.socialSecurityEntries!.find(
       (e) => e.personId === personBId,
     )!;
-    // Single filing -> not treated as spouses -> Sam keeps their own flat
-    // $21600, no spousal bump.
+    // Single filing -> not treated as spouses -> Sam keeps their own $21600.
     expect(sam.annualAmount).toBe(21600);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -358,7 +331,7 @@ describe("buildEnginePayload — spousal 'worker has filed' gate, mismatched bir
     // Older worker: born 1960, PIA $48000/yr, claims at 65 -> files in
     // calendar year 2025.
     const workerId = await seedPerson(db, "Worker", "1960-01-15");
-    // Younger spouse: born 1990, no PIA (flat $1200/mo), claims at 62 ->
+    // Younger spouse: born 1990, PIA $1200/mo, claims at 62 ->
     // files in calendar year 2052 -- decades after the worker already
     // filed, so the top-up must apply.
     const spouseId = await seedPerson(db, "Spouse", "1990-06-20");
@@ -383,7 +356,6 @@ describe("buildEnginePayload — spousal 'worker has filed' gate, mismatched bir
           personId: workerId,
           retirementAge: 65,
           endAge: 95,
-          socialSecurityMonthly: "0",
           ssStartAge: 65, // ages alone: 65 <= 62 is false (old buggy gate)
           socialSecurityPia: "4000", // $48000/yr
         },
@@ -392,8 +364,8 @@ describe("buildEnginePayload — spousal 'worker has filed' gate, mismatched bir
           personId: spouseId,
           retirementAge: 62,
           endAge: 95,
-          socialSecurityMonthly: "1200",
-          ssStartAge: 62, // FRA 67, 60mo early -> spousal multiplier 0.65
+          socialSecurityPia: "1200",
+          ssStartAge: 62, // FRA 67, 60mo early -> own 0.70, spousal excess 0.65
         },
       ])
       .run();
@@ -404,12 +376,10 @@ describe("buildEnginePayload — spousal 'worker has filed' gate, mismatched bir
       (e) => e.personId === spouseId,
     )!;
 
-    // Spouse's own: flat $1200/mo = $14400/yr. Spousal: 50% * $48000 *
-    // 0.65 (spousal reduction at 62, FRA 67) = $15600. max(14400, 15600)
-    // = 15600 -- the bump only happens if the filed gate correctly reads
-    // this as "the worker filed in 2025, decades before the spouse claims
-    // in 2052." The old age-only gate (65 <= 62) would wrongly withhold
-    // it and leave this at 14400.
-    expect(spouse.annualAmount).toBeCloseTo(15600, 2);
+    // Spouse's own: $14400/yr * 0.70 = $10080. Excess: 50% * $48000 - $14400 = $9600,
+    // * 0.65 = $6240. Total $16320 -- the excess is only there if the filed gate
+    // reads this as "the worker filed in 2025, decades before the spouse claims
+    // in 2052." An age-only gate (65 <= 62) would leave this at 10080.
+    expect(spouse.annualAmount).toBeCloseTo(16320, 2);
   });
 });

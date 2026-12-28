@@ -23,6 +23,8 @@ export type SettingsCase = {
   readonly retirementAge: number;
   readonly endAge: number;
   readonly socialSecurityMonthly: string;
+  /** The full-age amount that pays it at the start age (full retirement age 67). */
+  readonly socialSecurityPia: string;
   readonly ssStartAge: number;
   readonly raiseRate: string;
   readonly ruleOf55: boolean;
@@ -38,6 +40,7 @@ export const SETTINGS: readonly SettingsCase[] = [
     retirementAge: 62,
     endAge: 94,
     socialSecurityMonthly: "1800.00",
+    socialSecurityPia: "1666.67", // ÷ 1.08, 12 months late
     ssStartAge: 68,
     raiseRate: "0.025000",
     ruleOf55: false,
@@ -48,6 +51,7 @@ export const SETTINGS: readonly SettingsCase[] = [
     retirementAge: 60,
     endAge: 96,
     socialSecurityMonthly: "2100.00",
+    socialSecurityPia: "2100.00",
     ssStartAge: 67,
     raiseRate: "0.000000",
     ruleOf55: true,
@@ -58,6 +62,7 @@ export const SETTINGS: readonly SettingsCase[] = [
     retirementAge: 65,
     endAge: 90,
     socialSecurityMonthly: "1500.00",
+    socialSecurityPia: "1209.68", // ÷ 1.24, 36 months late
     ssStartAge: 70,
     raiseRate: "0.040000",
     ruleOf55: true,
@@ -73,7 +78,7 @@ export type PersonRow = {
   personId: number;
   retirementAge: number;
   endAge: number;
-  socialSecurityMonthly: number;
+  socialSecurityPia: number;
   ssStartAge: number;
   raiseRate: number;
   ruleOf55: boolean | null;
@@ -114,7 +119,7 @@ export const ADOPTION: Adoption = {
       personId: p.id,
       retirementAge: s.retirementAge,
       endAge: s.endAge,
-      socialSecurityMonthly: Number(s.socialSecurityMonthly),
+      socialSecurityPia: Number(s.socialSecurityPia),
       ssStartAge: s.ssStartAge,
       raiseRate: Number(s.raiseRate),
       ruleOf55: s.ruleOf55,

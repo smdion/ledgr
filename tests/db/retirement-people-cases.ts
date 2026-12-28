@@ -22,7 +22,12 @@ type SettingsRow = {
   socialSecurityMonthly: string;
   ssStartAge: number;
 };
-type ProfilePersonRow = ActiveProfileRows["profilePeople"][number];
+/** The Benefit a per-person row held before v0.12.2 turned it into the full-age amount. */
+type WithBenefit = { socialSecurityMonthly: string | null };
+type ProfilePersonRow = ActiveProfileRows["profilePeople"][number] &
+  WithBenefit;
+/** What a person's settings read as while the Benefit was stored. */
+type OwnSettings = ReturnType<typeof settingsFor> & WithBenefit;
 
 export type Person = { id: number; name: string; is_primary_user: boolean };
 export type Settings = {
@@ -205,7 +210,7 @@ type BeforeTagRows = {
 export function settingsBefore0037(
   personId: number,
   profile: BeforeTagRows,
-): ReturnType<typeof settingsFor> {
+): OwnSettings {
   const { settings } = profile;
   const pp = profile.profilePeople.find((r) => r.personId === personId);
   return {
@@ -226,7 +231,7 @@ export function settingsBefore0037(
 export function settingsBeforeTag(
   personId: number,
   profile: BeforeTagRows,
-): ReturnType<typeof settingsFor> {
+): OwnSettings {
   const { activeProfileId, settings } = profile;
   const pp = profile.profilePeople.find((r) => r.personId === personId);
   const rs = profile.retSettings.find(
@@ -269,7 +274,7 @@ export function reads(
   read: (
     personId: number,
     rows: BeforeTagRows,
-  ) => ReturnType<typeof settingsFor> = settingsBefore0037,
+  ) => OwnSettings = settingsBefore0037,
 ) {
   const people = t.people.map((p) => ({
     id: p.id,

@@ -246,6 +246,7 @@
   "Starting balance by tax type": {"preTax":2000000,"taxFree":0,"hsa":0,"afterTax":0,"afterTaxBasis":0},
   "Growth rate now": 0.06,
   "Growth rate in retirement": 0.06,
+  "Social Security a month from the start age, own": {"Blake":0},
   "Pay by person": null
  },
  "Retirement by year": {

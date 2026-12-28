@@ -64,7 +64,13 @@ function threeAdults(): Household {
     ],
     retirement: {
       ...h.retirement,
-      C: { retirementAge: 65, endAge: 95, ssMonthly: "1400", ssStartAge: 67 },
+      // Pays 1,400 from 67 (full age 66 and 8 months).
+      C: {
+        retirementAge: 65,
+        endAge: 95,
+        ssMonthly: "1363.64",
+        ssStartAge: 67,
+      },
     },
   };
 }

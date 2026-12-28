@@ -359,7 +359,7 @@ export const earlyRetirementProfile: DemoProfile = {
     salaryAnnualIncrease: "0.04",
     fiRate: "0.035",
     withdrawalStrategy: "vanguard_dynamic",
-    socialSecurityMonthly: "2800",
+    socialSecurityPia: "2800",
     ssStartAge: 67,
   },
 

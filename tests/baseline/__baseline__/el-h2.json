@@ -272,6 +272,7 @@
   "Starting balance by tax type": {"preTax":1850000,"taxFree":60000,"hsa":0,"afterTax":0,"afterTaxBasis":0},
   "Growth rate now": 0.05,
   "Growth rate in retirement": 0.05,
+  "Social Security a month from the start age, own": {"Robin":2666.67,"Quinn":2333.33},
   "Pay by person": {
    "Robin": {"2026":110000,"2027":113300,"2028":0,"2029":0,"2030":0,"2031":0,"2032":0},
    "Quinn": {"2026":85000,"2027":87550,"2028":90176.5,"2029":92881.8,"2030":95668.25,"2031":98538.3,"2032":101494.45}
@@ -661,9 +662,9 @@
    "Bracket filling": {"preTax":2890762.48,"taxFree":178104.7,"hsa":0,"afterTax":160312.8,"afterTaxBasis":140386.93}
   },
   "Withdrawal order: runs out": null,
-  "Claiming age suggested": 65,
+  "Claiming age suggested": 66,
   "Claiming age: benefit": {"62":1866.669,"63":2000.0025,"64":2133.336,"65":2311.114,"66":2488.892,"67":2666.67,"68":2880.0036,"69":3093.3372,"70":3306.6708},
-  "Claiming age: money at the end": {"62":2412383.04,"63":2417557.95,"64":2422330.03,"65":2423116.14,"66":2422630.61,"67":2421301.94,"68":2420145.91,"69":2418011.04,"70":2414926.64},
+  "Claiming age: money at the end": {"62":2641746.21,"63":2645931.23,"64":2650116.25,"65":2651134.2,"66":2651521.46,"67":2650780.12,"68":2645954.01,"69":2639204.14,"70":2631438.97},
   "Claiming age: runs out": {"62":false,"63":false,"64":false,"65":false,"66":false,"67":false,"68":false,"69":false,"70":false}
  },
  "Tax Buckets": {

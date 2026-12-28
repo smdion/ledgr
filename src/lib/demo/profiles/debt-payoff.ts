@@ -284,7 +284,7 @@ export const debtPayoffProfile: DemoProfile = {
     salaryAnnualIncrease: "0.025",
     fiRate: "0.04",
     withdrawalStrategy: "fixed",
-    socialSecurityMonthly: "1800",
+    socialSecurityPia: "1800",
     ssStartAge: 67,
   },
 

@@ -66,7 +66,7 @@ describe("retirement.retirementSettings", () => {
     salaryAnnualIncrease: "0.03",
   });
 
-  /** The person's per-person row's [retirementAge, endAge, socialSecurityMonthly, ssStartAge]. */
+  /** The person's per-person row's [retirementAge, endAge, socialSecurityPia, ssStartAge]. */
   const ownAges = () => {
     const row = db
       .select()
@@ -76,7 +76,7 @@ describe("retirement.retirementSettings", () => {
     return [
       row?.retirementAge,
       row?.endAge,
-      row?.socialSecurityMonthly,
+      row?.socialSecurityPia,
       row?.ssStartAge,
     ];
   };
