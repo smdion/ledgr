@@ -73,7 +73,9 @@ The Paycheck page calls `paycheck.computeSummary`. The work is in `computePayche
 
 The year's tax return is a second calculation on the same income. `computeAnnualEarnings` (`src/lib/pure/household/household-income.ts`) sums every job a person holds in the year. `calculateHouseholdTax` (`src/lib/pure/tax/tax.ts`) then works out federal income tax with one standard deduction, plus Social Security and Medicare per person. The Paycheck and Taxes pages show both: what is withheld and what is owed.
 
-Federal tax only. No state tax and no child tax credit are in either figure today. The return takes off a Traditional IRA contribution, less as income rises for someone whose spouse has a plan at work (`src/lib/pure/tax/ira-deduction.ts`). Someone with a plan at work deducts nothing until their income range is in the tax data. Withholding never reads it. Twice-a-month pay has one schedule, the 1st and the 15th (`pay-periods-in-year.ts`). Both are in [Not true yet](#not-true-yet).
+Federal tax only. No state tax and no child tax credit are in either figure today; see [Not true yet](#not-true-yet). The return takes off a Traditional IRA contribution, less as income rises for someone whose spouse has a plan at work (`src/lib/pure/tax/ira-deduction.ts`). Someone with a plan at work deducts nothing until their income range is in the tax data, also in [Not true yet](#not-true-yet). Withholding never reads it.
+
+"A known payday" sets the days a job pays on (`pay-periods-in-year.ts`): the 15th and the last day when it is a month's last day. With none, weekly and biweekly pay counts from the start date, twice-a-month pay is on the 1st and the 15th, and monthly pay is on the 1st.
 
 ### 3. How a job and its contributions become the Projection's input
 
@@ -273,7 +275,6 @@ The history is one reader, `buildYearEndHistory` (`src/server/services/net-worth
 **Odd today.**
 
 - **A home with no mortgage counts as $0**, because the value has no place to live without a loan row.
-- A linked lender balance is shown, but months left, the payoff date and the refinance figures still come from the original schedule.
 - `net_worth_annual` is not the single source for a closed year. The reader prefers the account rows for the investment total, the loan's schedule for the mortgage, and the property-tax table for that figure. Some of its columns have no reader.
 - The Wealth Score divides by lifetime earnings, so it is wrong until every working year is entered. A second score beside it uses a different formula.
 
@@ -587,8 +588,8 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - FI milestones count every account plus cash, Portfolio money included.
 - Where two published sources differ, a household setting picks one for every surface: the checkpoints by age, and the savings-rate target.
 - The savings-rate milestone counts the employer match below a high-income line and leaves it out above. It is judged to whole percents, so 14.5% meets 15% (`meetsRateTarget`).
-- The savings target uses the primary person's age on the Dashboard and the household's average age on Milestones. **Changes.**
-- Net Worth shows two scores: the Wealth Score, net worth over lifetime earnings, and the AAW score, Money Guy's formula on the household's average age. The Milestones card named "Wealth Score" shows the AAW score. **Changes.**
+- The savings target uses the household's average age, on the Dashboard and on Milestones.
+- Net Worth shows two scores: the Wealth Score, net worth over lifetime earnings, and the AAW score, Money Guy's formula on the household's average age. Neither shows without income. The Milestones card named "Wealth Score" shows the AAW score. **Changes.**
 
 ### Relocation's purchases
 
@@ -629,16 +630,13 @@ These changes are decided and not built. Until each lands, the sections above ar
 - **One reading of which jobs pay when.** A job pays in the months between its dates, read against today's date. Balances still come from the latest snapshot.
 - **Every year before withdrawals start draws what pay and Social Security do not cover.** Locked money is drawn last, with the 10% penalty shown on the year. "Unmet" means nothing is left. The gap-year special case, its switch and each account's own penalty switch go.
 - Someone with a plan at work deducts a Traditional IRA contribution too. The code does it once their income range is in the tax data.
-- Mortgage payoff and refinance figures run from the linked lender balance.
 - Social Security is one amount per person at full retirement age. It is adjusted for the claiming age and feeds the spousal benefit.
-- Twice-a-month pay follows the "A known payday" setting.
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.
 - A plan that starts retired charges a conversion's Medicare surcharge once. A year notes when conversions cannot run because no brokerage can pay the tax.
 - "Scales with salary" goes as a choice for a 401(k), IRA or HSA amount. It stays for brokerage.
 - The Medicare surcharge reads retired years only. It starts in the same Medicare month as the HSA limit.
 - Household brokerage money is taken from the parts by balance, not owner first.
 - The Salary Cap is in today's dollars. A lump sum in a retirement year covers that year's need first.
-- Portfolio Quick Look shows the gain without deposits.
 - The pay-stub check compares a stub with Ledgr's paycheck and suggests no cause.
 
 **What Ledgr covers**
@@ -688,7 +686,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 - The "Money Guy" choice is one rate for the whole plan, set by the primary person's age today, as Money Guy publishes it. Balanced supplies its swings.
 - The Simulation runs 1,000 trials on one seed per plan, if they fit in the 30-second limit; if not, the largest round count that does. The headline and the strategy comparison share one run.
 - Changes by year belong to the profile.
-- The Wealth Score goes, and Money Guy's accumulator score (today's AAW score) takes its place, with no score when there is no income. The savings target uses the household's average age, as that score already does.
+- The Wealth Score goes, and Money Guy's accumulator score (today's AAW score) takes its place.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.
 - The Projection's notes say what the plan did. Notes about unreadable stored values go at the stop.
 - The tax lines behind a year are shown to everyone, not only in an admin mode.

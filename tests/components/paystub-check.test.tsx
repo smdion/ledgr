@@ -91,7 +91,7 @@ describe("PaystubCheck", () => {
         paycheck={paycheck}
         rates={rates}
         payPeriod="biweekly"
-        anchor={`${Y}-01-02`}
+        anchor={new Date(`${Y}-01-02`)}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /pay stub/i }));
@@ -107,7 +107,7 @@ describe("PaystubCheck", () => {
         paycheck={paycheck}
         rates={rates}
         payPeriod="biweekly"
-        anchor={`${Y}-01-02`}
+        anchor={new Date(`${Y}-01-02`)}
       />,
     );
     expect(screen.queryByLabelText("Stub Gross pay")).toBeNull();

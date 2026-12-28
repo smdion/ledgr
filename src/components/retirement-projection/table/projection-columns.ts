@@ -91,6 +91,7 @@ export function computeAccountSplits(
         balance: ia.balance,
         contribution: contribution,
         growth: ia.growth,
+        withdrawal: drawn,
       });
     }
   }

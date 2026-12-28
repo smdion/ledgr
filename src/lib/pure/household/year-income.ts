@@ -75,7 +75,8 @@ export function resolvePersonYearIncome(
   if (!pay || !entry) return null;
   const earnings = jobEarningLines(earningRows, activeJob.id, entry);
   const yearEnd = payCalendarDayOf(`${year}-12-31`);
-  const job = { ...activeJob, anchorPayDate: entry.anchorPayDate };
+  const { anchorPayDate, payPeriod } = entry;
+  const job = { ...activeJob, anchorPayDate, payPeriod };
   const calendar = {
     asOfDate: yearEnd,
     payPeriod: entry.payPeriod,

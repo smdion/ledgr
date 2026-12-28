@@ -6,7 +6,7 @@ import { BalanceCell } from "./balance-cell";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { Worded } from "@/lib/config/display-labels/projection-notes";
-import { formatCurrency, formatPercent, returnText } from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
   EngineAccumulationYear,
@@ -18,18 +18,20 @@ import {
   getAccountTypeConfig,
   isOverflowTarget,
 } from "@/lib/config/account-types";
-import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
 import type { TooltipLineItem } from "../types";
 import { rowTotal } from "@/lib/pure/retirement/row-total";
 import {
-  itemTaxType,
-  colKeyParts,
-  colBalance,
   percentOf,
   proRateMonths,
   computeAccountSplits,
 } from "./projection-columns";
-import { columnChangeParts, columnYear } from "./column-year.model";
+import { balanceItems, balanceTooltip } from "./balance-tooltip.model";
+import {
+  accountBalanceOf,
+  columnYear,
+  taxTypeBalanceOf,
+  yearBefore,
+} from "./column-year.model";
 import { yearNotices } from "./year-notices.model";
 import { YearNoticesBadge } from "./year-notices-badge";
 import type { ProjectionState } from "../projection-table-types";
@@ -54,10 +56,7 @@ import {
   taxTypeContributionShown,
   taxTypeContributionTooltip,
 } from "./tax-type-contribution.model";
-import {
-  totalContributionTooltip,
-  accountBalanceTooltip,
-} from "./projection-table-accum-balances.model";
+import { totalContributionTooltip } from "./projection-table-accum-balances.model";
 import { inColumn, inTaxBucket, rowsShown } from "./parts-shown.model";
 
 type AccumulationRowProps = {
@@ -423,97 +422,44 @@ export function AccumulationRow({
         (["preTax", "taxFree", "hsa", "afterTax"] as const)
           .filter((t) => visibleColumns.balanceTaxTypes.has(t))
           .map((bucket) => {
-            const balance = pt
-              ? pt.byTaxType[bucket]
-              : yr.balanceByTaxType[bucket];
+            const balanceOf = taxTypeBalanceOf(bucket, getPersonYearTotals);
+            const balance = balanceOf(yr);
             const totalBalance = pt ? pt.balance : rowTotal(yr);
             const pct = percentOf(balance, totalBalance);
-            // Compute authoritative total change from engine's year-over-year balance
-            const previousYear = result.projectionByYear.find(
-              (y) => y.year === yr.year - 1,
-            );
-            const prevPt = previousYear
-              ? getPersonYearTotals(previousYear)
-              : null;
-            const prevBucketBalance = previousYear
-              ? prevPt
-                ? prevPt.byTaxType[bucket]
-                : previousYear.balanceByTaxType[bucket]
-              : 0;
             const bucketAccounts = rowsShown(yr, personFilter).filter(
               inTaxBucket(bucket),
             );
-            const bucketSplits = computeAccountSplits(bucketAccounts);
-            const accountItems: TooltipLineItem[] = bucketSplits.map((sp) => {
-              const subItems: TooltipLineItem[] = [];
-              if (sp.contribution > 1)
-                subItems.push({
-                  label: "contrib",
-                  amount: deflate(sp.contribution, yr.year),
-                  prefix: "+",
-                  color: "green",
-                });
-              if (Math.abs(sp.growth) > 1)
-                subItems.push({
-                  label: "growth",
-                  amount: deflate(sp.growth, yr.year),
-                  prefix: sp.growth >= 0 ? "+" : undefined,
-                  color: sp.growth >= 0 ? "blue" : "red",
-                });
-              return {
-                label: sp.name,
-                amount: deflate(sp.balance, yr.year, "end"),
-                taxType: itemTaxType(sp.category, sp.taxType),
-                sub: subItems.length > 0 ? subItems : undefined,
-              };
-            });
-            const deflatedBalance = deflate(balance, yr.year, "end");
-            const bucketYear = columnYear({
+            const items = balanceItems(
+              computeAccountSplits(bucketAccounts),
+              yr.year,
+              deflate,
+            );
+            const column = columnYear({
               yearRow: yr,
               personFilter,
               keep: inTaxBucket(bucket),
               deflate,
               balance,
-              prev: previousYear
-                ? {
-                    balance: prevBucketBalance,
-                    year: previousYear.year,
-                  }
-                : null,
+              prev: yearBefore(result.projectionByYear, yr.year, balanceOf),
             });
-            const { displayChange, boyBalance } = bucketYear;
-            const changeParts = columnChangeParts(bucketYear);
-            const tooltipContent =
-              accountItems.length > 0
-                ? renderTooltip({
-                    kind: "money",
-                    header: `${taxTypeLabel(bucket)}: ${pct}% of portfolio`,
-                    meta: `${yr.year} · ${returnText(yr)}`,
-                    meta2: `BoY: ${formatCurrency(boyBalance)} → EoY: ${formatCurrency(deflatedBalance)}`,
-                    items: accountItems,
-                    yearChange: {
-                      total: deflatedBalance,
-                      change: displayChange,
-                      parts: changeParts.length > 0 ? changeParts : undefined,
-                    },
-                    legend: [
-                      {
-                        label: "Green = contributions",
-                        color: "green",
-                      },
-                      {
-                        label: "Blue = growth",
-                        color: "blue",
-                      },
-                    ],
-                  })
-                : undefined;
             return (
               <BalanceCell
                 key={bucket}
-                amount={deflate(balance, yr.year, "end")}
+                amount={column.endBalance}
                 color={taxTypeTextColor(bucket)}
-                tooltip={tooltipContent}
+                tooltip={
+                  items.length > 0
+                    ? renderTooltip(
+                        balanceTooltip({
+                          label: taxTypeLabel(bucket),
+                          percent: pct,
+                          yearRow: yr,
+                          column,
+                          items,
+                        }),
+                      )
+                    : undefined
+                }
               />
             );
           })
@@ -522,76 +468,48 @@ export function AccumulationRow({
           {getAccountSegments()
             .map((seg) => ({
               key: seg.key,
-              val: getSegmentBalance(yr.balanceByAccount, seg),
               color: accountTextColor(seg.category),
               label: seg.label,
             }))
             .filter((col) => visibleColumns.balanceAccounts.has(col.key))
             .map((col) => {
-              const catKey = colKeyParts(col.key).category;
-              const balance = pt ? (pt.byAccount[col.key] ?? 0) : col.val;
+              const balanceOf = accountBalanceOf(col.key, getPersonYearTotals);
+              const balance = balanceOf(yr);
               const totalBalance = pt ? pt.balance : rowTotal(yr);
               const pct = percentOf(balance, totalBalance);
               const inThisColumn = inColumn(col.key);
               const colIabs = rowsShown(yr, personFilter).filter(inThisColumn);
-              // Get previous year's value for this column from the engine
-              const columnPreviousYear = result.projectionByYear.find(
-                (y) => y.year === yr.year - 1,
+              const items = balanceItems(
+                computeAccountSplits(colIabs),
+                yr.year,
+                deflate,
               );
-              const colPrevPt = columnPreviousYear
-                ? getPersonYearTotals(columnPreviousYear)
-                : null;
-              const colPrevVal = columnPreviousYear
-                ? colPrevPt
-                  ? (colPrevPt.byAccount[col.key] ?? 0)
-                  : colBalance(columnPreviousYear.balanceByAccount, col.key)
-                : 0;
-              const splits = computeAccountSplits(colIabs);
-              const colSplitsTotal = splits.reduce(
-                (s, sp) => s + sp.balance,
-                0,
-              );
-              const colYear = columnYear({
+              const column = columnYear({
                 yearRow: yr,
                 personFilter,
                 keep: inThisColumn,
                 deflate,
                 balance,
-                prev: columnPreviousYear
-                  ? {
-                      balance: colPrevVal,
-                      year: columnPreviousYear.year,
-                    }
-                  : null,
+                prev: yearBefore(result.projectionByYear, yr.year, balanceOf),
               });
-              const {
-                displayChange: colDisplayChange,
-                boyBalance: colBoyBalance,
-              } = colYear;
-              const colDeflatedBalance = deflate(balance, yr.year, "end");
-              const tooltipContent =
-                splits.length > 0
-                  ? accountBalanceTooltip(
-                      columnChangeParts(colYear),
-                      splits,
-                      colSplitsTotal,
-                      deflate,
-                      yr,
-                      catKey,
-                      renderTooltip,
-                      col,
-                      pct,
-                      colBoyBalance,
-                      colDeflatedBalance,
-                      colDisplayChange,
-                    )
-                  : undefined;
               return (
                 <BalanceCell
                   key={col.key}
-                  amount={deflate(balance, yr.year, "end")}
+                  amount={column.endBalance}
                   color={col.color}
-                  tooltip={tooltipContent}
+                  tooltip={
+                    items.length > 0
+                      ? renderTooltip(
+                          balanceTooltip({
+                            label: col.label,
+                            percent: pct,
+                            yearRow: yr,
+                            column,
+                            items,
+                          }),
+                        )
+                      : undefined
+                  }
                 />
               );
             })}

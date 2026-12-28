@@ -18,11 +18,13 @@ import { MASKED_AMOUNT_PATTERN } from "@/lib/utils/format";
 import { setPrivacyMode } from "@/lib/utils/privacy-mode";
 import type { ProjectionState } from "@/components/retirement-projection/projection-table-types";
 import type { TooltipData } from "@/components/retirement-projection/types";
+import { balanceItems } from "@/components/retirement-projection/table/balance-tooltip.model";
 import { columnYear } from "@/components/retirement-projection/table/column-year.model";
+import { computeAccountSplits } from "@/components/retirement-projection/table/projection-columns";
 import { proRateShown } from "@/components/retirement-projection/table/contribution-total.model";
 import { displaySalary } from "@/components/retirement-projection/table/projection-table-accum-row.model";
 import {
-  taxTypeBalanceTooltip,
+  taxTypeMovedItems,
   totalWithdrawalTooltip,
 } from "@/components/retirement-projection/table/projection-table-decum-balances.model";
 import {
@@ -171,20 +173,13 @@ describe("an account held in parts", () => {
       );
     expect(draws("preTax", parts[0]!)).toEqual([300]);
     expect(draws("taxFree", parts[1]!)).toEqual([100]);
-    const balance = moneyOf(
-      taxTypeBalanceTooltip(
-        [parts[0]!],
-        "preTax",
-        deflate,
-        year,
-        [],
-        renderTooltip,
-        80,
-        4000,
-      ),
+    const [held] = balanceItems(
+      computeAccountSplits([parts[0]!]),
+      year.year,
+      deflate,
     );
-    expect(lines(balance.items)).toEqual([300]);
-    expect(balance.growth).toEqual({ amount: 400 });
+    expect(lines(held!.sub)).toEqual([400, 300]);
+    expect(taxTypeMovedItems("preTax", year, [], deflate)).toEqual([]);
   });
 
   it("changes a column by both parts, each balance by the date it closes", () => {
@@ -199,8 +194,7 @@ describe("an account held in parts", () => {
     });
     // 110,000 / 11 less 99,000 / 10: last year's close has this year's flows' prices.
     expect(column.displayChange).toBeCloseTo(100, 9);
-    expect(column.boyBalance).toBe(9900);
-    expect(column.displayGrowth).toBe(500);
+    expect(column.startBalance).toBe(9900);
     expect(column.displayWithdrawal).toBe(400);
   });
 });
@@ -315,19 +309,8 @@ describe("lump sums", () => {
     expect(brokerage.header).toMatch(/ Activity$/);
     expect(lines(brokerage.items)).toEqual([500]);
 
-    const afterTax = moneyOf(
-      taxTypeBalanceTooltip(
-        [],
-        "afterTax",
-        deflate,
-        year,
-        [gift],
-        renderTooltip,
-        5,
-        0,
-      ),
-    );
-    expect(lines(afterTax.items)).toEqual([500]);
+    const afterTax = taxTypeMovedItems("afterTax", year, [gift], deflate);
+    expect(lines(afterTax)).toEqual([500]);
     const only = (bucket: "afterTax" | "preTax") =>
       taxTypeLumpSumTooltip([gift], bucket, renderTooltip, deflate, year);
     expect(lines(moneyOf(only("afterTax")).items)).toEqual([500]);

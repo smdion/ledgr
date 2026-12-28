@@ -21,6 +21,7 @@ import { SectionHeader } from "./section-header";
 import { OtherPaySection } from "./other-pay-section";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
 import type { BonusDestination, SalaryDivisor } from "@/lib/config/enum-values";
+import { anchorPayday } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { checksPerYearLabel } from "@/lib/pure/paycheck/year-paydays";
 import type {
   PaycheckResult,
@@ -380,7 +381,7 @@ export function PersonPaycheck({
             paycheck={paystubPaycheck ?? paycheck}
             rates={ficaRates}
             payPeriod={job.payPeriod}
-            anchor={job.anchorPayDate ?? job.startDate}
+            anchor={anchorPayday(job)}
           />
         )}
         <div ref={contribsRef}>

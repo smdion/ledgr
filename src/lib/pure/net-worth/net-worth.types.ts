@@ -26,6 +26,7 @@ export type NetWorthResult = {
   netWorth: number; // alias for netWorthMarket (primary display)
   totalAssets: number;
   totalLiabilities: number;
+  /** Each score is null with no income, or none known. */
   wealthScoreMarket: number | null; // netWorthMarket / lifetimeEarnings
   wealthScoreCostBasis: number | null; // netWorthCostBasis / lifetimeEarnings
   aawScoreMarket: number | null; // Money Guy formula using market NW

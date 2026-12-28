@@ -192,8 +192,8 @@ list in the change that makes it true.
 - **One calculation per figure** is broken in four places: "money in so far this year" has ten readings; income tax
   is reached three ways that agree; Performance totals are stored and also rebuilt; the plan and the Simulation
   grow at different rates.
-- **Coverage.** The child tax credit, a Traditional IRA deduction for someone with a plan at work, a home with no
-  mortgage and twice-a-month pay on the 15th and last day are not built. HSA withdrawals are still taxed as non-medical. Code still exists for
+- **Coverage.** The child tax credit, a Traditional IRA deduction for someone with a plan at work and a home with no
+  mortgage are not built. HSA withdrawals are still taxed as non-medical. Code still exists for
   several "not covered" items. Eight of them have no "not covered" line yet, and the lines show on the Retirement
   page only.
 - **Defaults.** A blank Social Security amount counts as $0; a blank raise counts as none; a new brokerage account

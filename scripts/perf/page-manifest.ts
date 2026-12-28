@@ -306,6 +306,7 @@ export const PAGES: ManifestPage[] = [
       call("contribution.accounts.list"),
       call("performance.performanceAccounts.list"),
     ],
+    notOnLoad: { "performance.computeSummary": ON_DEMAND },
   },
   {
     route: "/performance",

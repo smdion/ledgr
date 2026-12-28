@@ -85,11 +85,12 @@ export type MortgageLoanResult = {
   wasRefinanced?: boolean;
   /** An active loan's refinance chain and months saved; only when it refinanced a loan. */
   refinance?: LoanRefinance;
-  /** API-synced balance (e.g. from YNAB). When present, overrides the calculated balance. */
+  /** The linked lender's balance (e.g. from YNAB), when it applies (`liveBalanceOf`): it is
+   *  `currentBalance`, and the rest of the schedule runs from it. */
   apiBalance?: number;
   /** Date the API balance was last synced. */
   apiBalanceDate?: Date;
-  /** Amortization-calculated balance before API override (only set when apiBalance differs). */
+  /** What the schedule alone says is owed, to compare; set with `apiBalance`. */
   calculatedBalance?: number;
 };
 

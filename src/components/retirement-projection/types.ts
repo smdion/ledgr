@@ -1,7 +1,6 @@
 /** Domain types for the projection card — tooltip data shapes, lump sum events, serialized override payloads, and account split computation inputs. */
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { WithdrawalRoutingMode } from "@/lib/config/withdrawal-routing";
-import type { Deflate } from "@/lib/pure/simulation/dollars";
 import type { LumpSumTargetIds } from "./lump-sum-target";
 
 // ---------------------------------------------------------------------------
@@ -95,11 +94,7 @@ export type TooltipData =
       growth?: { amount: number };
       withdrawals?: { amount: number; taxCost?: number };
       contributions?: { amount: number };
-      yearChange?: {
-        total: number;
-        change: number;
-        parts?: { label: string; amount: number; color: TipColor }[];
-      };
+      yearChange?: { total: number; change: number };
       rateCeiling?: { uncapped: number; capped: number; pct: number };
       overrideNote?: string;
       routingNote?: string;
@@ -111,7 +106,6 @@ export type TooltipData =
         proRatedAmount: number;
       };
       irsLimit?: { category: string; limit: number; used: number };
-      legend?: { label: string; color: TipColor }[];
       balance?: number;
     }
   | {
@@ -210,18 +204,5 @@ export type AccountSplit = {
   balance: number;
   contribution: number;
   growth: number;
-};
-
-// ---------------------------------------------------------------------------
-// Misc computation input types
-// ---------------------------------------------------------------------------
-
-export type ColumnChangeInput = {
-  deflate: Deflate;
-  balance: number;
-  year: number;
-  prev: { balance: number; year: number } | null;
-  splitContribution: number;
-  splitGrowth: number;
-  splitWithdrawal: number;
+  withdrawal: number;
 };

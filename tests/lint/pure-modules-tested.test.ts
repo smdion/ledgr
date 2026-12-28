@@ -63,7 +63,6 @@ const UNTESTED_KNOWN = [
   "household/what-if.schema.ts",
   "net-worth/short-day.ts",
   "paycheck/additional-medicare.ts",
-  "paycheck/bonus-check.ts",
   "paycheck/check-withholding.ts",
   "paycheck/input-warnings.ts",
 ];

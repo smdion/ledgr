@@ -500,7 +500,7 @@
         "authority": "Arithmetic (calendar)",
         "status": "Arithmetic",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "A payday that falls on a weekend isn't moved"
       },
       {
         "id": "PAY-24",
@@ -2057,7 +2057,7 @@
         "authority": "Arithmetic on HH-01",
         "status": "Arithmetic",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "Months saved are per active loan, over its chain: the active loan's ancestors through inactive loans. A loan outside the chain never counts. A payoff's months count only in the months saved by extras, not by the refinance"
+        "gaps": "Months saved are per active loan, over its chain: the active loan's ancestors through inactive loans. A loan outside the chain never counts. A payoff's months count only in the months saved by extras, not by the refinance. With a linked lender's balance, the payments due after its date run from it: months left, the payoff date, the interest left, the refinance comparison and the what-ifs all follow. Months ahead and interest saved compare that with the original schedule"
       },
       {
         "id": "HH-03",
@@ -2255,7 +2255,7 @@
         "authority": "Ledgr's own rule (GLOSSARY: Wealth Score)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "A year whose gross income isn't known, with no AGI, leaves this score unknown for it and every later year, never worked out from $0. A year stored with $0 counts as no income"
+        "gaps": "A year whose gross income isn't known, with no AGI, leaves this score unknown for it and every later year, never worked out from $0. A year stored with $0 counts as no income. With no income in any year there is no score"
       },
       {
         "id": "HH-25",
@@ -2264,7 +2264,7 @@
         "authority": "Money Guy, \"Are you a Prodigious Accumulator of Wealth\" (under-40 term); household average age",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Inherited wealth isn't taken out (GLOSSARY says so). Unknown for a year whose income isn't known, and while such a year is in the 3-year average"
+        "gaps": "Inherited wealth isn't taken out (GLOSSARY says so). No score for a year with no income. Unknown for a year whose income isn't known, and while such a year is in the 3-year average"
       },
       {
         "id": "HH-26",

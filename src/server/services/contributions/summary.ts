@@ -18,6 +18,7 @@ import {
 import {
   contribRemainingFraction,
   monthsDoneYtd,
+  anchorPayday,
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
@@ -381,14 +382,9 @@ export async function computeContributionSummary(
             )
           ) {
             // Checks paid since the data's day: none before a start this year.
+            const anchor = anchorPayday(activeJob);
             const paid = (at: typeof asOfDate) =>
-              checksPaidYtd(
-                at,
-                payPeriod,
-                activeJob.anchorPayDate,
-                periodsPerYear,
-                activeJob.startDate,
-              );
+              checksPaidYtd(at, payPeriod, anchor, activeJob.startDate);
             stalePeriods = Math.max(0, paid(asOfDate) - paid(dataDay));
           }
           if (stalePeriods > 0) entry.ytdDataStale = true;
