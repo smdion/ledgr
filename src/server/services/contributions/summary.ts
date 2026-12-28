@@ -25,6 +25,7 @@ import {
   yearlyAmountsLeft,
   yearPlansByAccount,
 } from "@/lib/pure/contributions/yearly-amounts-left";
+import { recordedThrough } from "@/lib/pure/investments/recorded-through";
 import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { accountDisplayName, shortAccountLabels } from "@/lib/utils/format";
@@ -257,7 +258,7 @@ export async function computeContributionSummary(
   const endedPay = endedPayByCard(jobPay, jobsOnCards);
   const activeJobs = filterActiveJobs(effectiveJobs, asOfDate); // the engine's job list
   // Stored actuals run to the last Performance update, live ones to today.
-  const storedDay = dataDay?.getFullYear() === currentYear ? dataDay : asOfDate;
+  const storedDay = recordedThrough(dataDay, asOfDate);
   const plans = yearPlansByAccount(
     effectiveContributions,
     activeJobs,

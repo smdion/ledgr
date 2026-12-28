@@ -38,6 +38,7 @@ import {
   PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 import { sumAccounts, computeReturn } from "@/lib/pure/investments/returns";
+import { recordedThrough } from "@/lib/pure/investments/recorded-through";
 import { isTypedInto } from "@/lib/pure/investments/year-records";
 import { storedOrComputedReturn } from "@/lib/pure/investments/annual-rollups";
 import { isDiscountBasisEmployerContribution } from "@/lib/config/account-types";
@@ -269,8 +270,10 @@ async function computeYearEndHistory(
     );
 
     gross = await loadYearGross(reads, salaryProfileActiveMap, asOfDate);
-    // Pay so far: on the day performance data was recorded, not today.
-    const payDay = payCalendarDay(perfStamp ? new Date(perfStamp) : asOfDate);
+    const payDay = recordedThrough(
+      perfStamp ? payCalendarDay(new Date(perfStamp)) : null,
+      payCalendarDay(asOfDate),
+    );
     payNotes = salaryProfileNotes(salaryProfile, gross.unpaid, gross.unpaid);
 
     const balances = {

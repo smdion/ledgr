@@ -52,11 +52,12 @@ export function householdPaySoFar(
 }
 
 /** The share of the year's checks paid by `day`, across the jobs held in the year: each job's
- *  checks weighed by its salary and bonus, out of the checks it pays this year. */
+ *  checks weighed by its salary and bonus, out of the checks it pays this year. 0 before the first
+ *  check; null with no job's pay to time the year by. */
 export function paidShareOfYear(
   perPerson: PerPerson,
   day: PayCalendarDay,
-): number {
+): number | null {
   let paidPay = 0;
   let yearPay = 0;
   for (const { job, terms } of perPerson.flatMap((p) => p.income?.jobs ?? [])) {
@@ -65,5 +66,5 @@ export function paidShareOfYear(
     paidPay += pay * safeDivide(paid, periods, 0);
     yearPay += pay * share;
   }
-  return safeDivide(paidPay, yearPay, 0);
+  return safeDivide(paidPay, yearPay, null);
 }

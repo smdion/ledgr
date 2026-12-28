@@ -2683,7 +2683,7 @@
       {
         "id": "HH-77",
         "section": "Household math",
-        "computes": "Contribution rates on Net Worth's yearly comparison: a year's contributions ÷ its gross income over the same period, the current year's so far ÷ its pay so far (for each job held in the year, its salary × its checks paid ÷ its divisor, its cash other pay on those checks, and a bonus once its check is paid), in both views; the Portfolio rate is Compare Years' savings rate too",
+        "computes": "Contribution rates on Net Worth's yearly comparison: a year's contributions ÷ its gross income over the same period, the current year's so far ÷ its pay so far (for each job held in the year, its salary × its checks paid ÷ its divisor, its cash other pay on those checks, and a bonus once its check is paid, all through the last Performance update this year, or today before the year's first), in both views; the Portfolio rate is Compare Years' savings rate too",
         "authority": "Arithmetic",
         "status": "Arithmetic",
         "tests": "7 test cases worked out by hand pass.",

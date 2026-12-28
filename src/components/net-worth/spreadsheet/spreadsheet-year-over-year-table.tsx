@@ -45,6 +45,13 @@ function isPerformanceOutdated(row: DetailedHistoryRow): boolean {
   return daysSince > PERFORMANCE_STALE_DAYS;
 }
 
+/** The share of its pay the year in progress has had, to scale a whole year beside it. 0 before its
+ *  first check. Null when nothing is scaled: a whole year, two alike, or no pay to time it by. */
+const partYearShare = (row: DetailedHistoryRow, other: DetailedHistoryRow) =>
+  row.isCurrent && !other.isCurrent && row.ytdRatio !== null && row.ytdRatio < 1
+    ? row.ytdRatio
+    : null;
+
 function buildRowConfigs(
   categoryKeys: string[],
   parentCategoryKeys: string[],
@@ -205,15 +212,9 @@ export function SpreadsheetYearOverYearTable({
   const hasProrated = annualize && (yearA.isCurrent || yearB.isCurrent);
 
   // One side partial, the other a full year: needs a signal apart from "*".
-  const hasPartialYearMismatch =
-    (yearA.isCurrent &&
-      yearA.ytdRatio > 0 &&
-      yearA.ytdRatio < 1 &&
-      !yearB.isCurrent) ||
-    (yearB.isCurrent &&
-      yearB.ytdRatio > 0 &&
-      yearB.ytdRatio < 1 &&
-      !yearA.isCurrent);
+  const shareA = partYearShare(yearA, yearB);
+  const shareB = partYearShare(yearB, yearA);
+  const hasPartialYearMismatch = shareA !== null || shareB !== null;
 
   function fmtUpdated(iso: string | null): string | null {
     if (!iso) return null;
@@ -278,12 +279,9 @@ export function SpreadsheetYearOverYearTable({
                 if (
                   annualize &&
                   config.flowType === "contribution" &&
-                  yearA.isCurrent &&
-                  yearA.ytdRatio > 0 &&
-                  yearA.ytdRatio < 1 &&
-                  !yearB.isCurrent
+                  shareA !== null
                 ) {
-                  const proratedB = valueB * yearA.ytdRatio;
+                  const proratedB = valueB * shareA;
                   dollarChange = valueA - proratedB;
                   percentChange = safeDivide(
                     dollarChange,
@@ -294,12 +292,9 @@ export function SpreadsheetYearOverYearTable({
                 } else if (
                   annualize &&
                   config.flowType === "contribution" &&
-                  yearB.isCurrent &&
-                  yearB.ytdRatio > 0 &&
-                  yearB.ytdRatio < 1 &&
-                  !yearA.isCurrent
+                  shareB !== null
                 ) {
-                  const proratedA = valueA * yearB.ytdRatio;
+                  const proratedA = valueA * shareB;
                   dollarChange = proratedA - valueB;
                   percentChange = safeDivide(
                     dollarChange,
