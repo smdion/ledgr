@@ -12,7 +12,7 @@ import { friendlyMutationError } from "@/lib/utils/mutation-error";
 import {
   CONVERT_TO_FUND_LABEL,
   convertToFundQuestion,
-  type OtherProfileLine,
+  type FundConversion,
 } from "@/lib/config/display-labels/item-to-fund";
 
 type ConvertToGoal = {
@@ -26,9 +26,9 @@ type ConvertToGoal = {
 export function useConvertToFund(convertToGoal: ConvertToGoal) {
   const utils = trpc.useUtils();
   return async (budgetItemId: number, name: string) => {
-    let others: OtherProfileLine[];
+    let conversion: FundConversion;
     try {
-      others = await utils.savings.computeItemToFund.fetch(
+      conversion = await utils.savings.computeItemToFund.fetch(
         { budgetItemId },
         { staleTime: 0 },
       );
@@ -38,7 +38,10 @@ export function useConvertToFund(convertToGoal: ConvertToGoal) {
       return;
     }
     if (
-      await confirm(convertToFundQuestion(name, others), CONVERT_TO_FUND_LABEL)
+      await confirm(
+        convertToFundQuestion(name, conversion),
+        CONVERT_TO_FUND_LABEL,
+      )
     )
       convertToGoal.mutate({
         budgetItemId,

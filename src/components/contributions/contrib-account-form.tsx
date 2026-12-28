@@ -6,6 +6,7 @@
  * Profile's active fields, set afterward (see applyContribActiveFields).
  */
 
+import { contributionSubType } from "@/lib/pure/contributions/contribution-sub-type";
 import { payrollElection } from "@/lib/pure/contributions/row-pay";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
@@ -113,6 +114,8 @@ export function ContributionAccountForm({
   const { data: people } = trpc.people.list.useQuery();
   const { data: jobs } = trpc.jobs.list.useQuery();
   const { data: existingAccounts } = trpc.contribution.accounts.list.useQuery();
+  const { data: trackedAccounts } =
+    trpc.performance.performanceAccounts.list.useQuery();
   const { data: compareData } =
     trpc.contributionProfile.getComparisonData.useQuery();
   const [v, setV] = useState<ContribAccountFormValues>(() =>
@@ -230,9 +233,15 @@ export function ContributionAccountForm({
     });
   };
 
+  const linkedAccount = trackedAccounts?.find(
+    (a) => a.id === v.performanceAccountId,
+  );
   const moneyText =
     EMPLOYER_MONEY_TEXT[
-      getDisplayConfig(v.accountType, v.subType).employerContribKind
+      getDisplayConfig(
+        v.accountType,
+        contributionSubType(v, linkedAccount?.subType),
+      ).employerContribKind
     ];
 
   return (

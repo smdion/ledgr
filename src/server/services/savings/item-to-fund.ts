@@ -9,9 +9,12 @@ import {
   planItemToFund,
   type ProfileFunding,
 } from "@/lib/pure/budget/item-to-fund";
+import { resolveRetirementBudget } from "@/lib/pure/budget/retirement-budget";
+import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
 import { listBudgetItems, listBudgetProfiles } from "@/server/data/budget-rows";
 import { loadBudgetItemLinks } from "@/server/data/category-links";
 import { getActiveBudgetColumn } from "@/server/data/column-settings";
+import { readsOf } from "@/server/data/request-scope";
 
 /** Each Budget Profile's part when `budgetItemId` becomes a fund that carries the item's links
  *  to `services`. Refused when the item is gone. */
@@ -42,11 +45,14 @@ export async function loadItemToFund(
       if (id === item.id && services.includes(service)) carried.push(link);
     }
   }
+  const profiles = await listBudgetProfiles(db);
+  const retirement = await loadActiveRetirementProfile(readsOf(db));
   return planItemToFund(
     item.id,
     carried,
     sameLine.map((row) => ({ ...row, links: links.get(row.id) ?? [] })),
-    await listBudgetProfiles(db),
+    profiles,
     await getActiveBudgetColumn(db),
+    retirement && resolveRetirementBudget(retirement, profiles),
   );
 }

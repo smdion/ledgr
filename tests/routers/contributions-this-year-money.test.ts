@@ -32,6 +32,8 @@ type RowSpec = {
   fields: Record<string, unknown>;
   /** This year's contributions so far, on a tracked account of its own. */
   actual?: string;
+  /** The columns of the tracked account it is linked to. */
+  tracked?: Parameters<typeof seedPerformanceAccount>[1];
 };
 
 /** A tracked 401(k) account holding `actual` of this year's contributions. */
@@ -83,6 +85,14 @@ async function summaryFor(
           jobId,
           ...(r.actual
             ? { performanceAccountId: trackedAccount(ctx.db, alex, r.actual) }
+            : {}),
+          ...(r.tracked
+            ? {
+                performanceAccountId: seedPerformanceAccount(ctx.db, {
+                  ownerPersonId: alex,
+                  ...r.tracked,
+                }),
+              }
             : {}),
           ...r.row,
         }),
@@ -145,6 +155,38 @@ describe("the Contributions page's Projected view: this tax year's money", () =>
     expect(at.employeeContrib).toBeCloseTo(10_000, 2);
     expect(at.employerMatch).toBeCloseTo(worth, 2);
   });
+
+  // As "+ Add Contribution" saves it: linked to the account, with no sub-type of its own.
+  it.each([
+    ["a stock plan", "ESPP", "espp", 1_764.71],
+    ["a plain brokerage", null, "brokerage", 1_500],
+  ])(
+    "a contribution with no sub-type counts as its account's kind: %s",
+    async (_, subType, key, worth) => {
+      const p = await summaryFor({}, [
+        {
+          row: {
+            accountType: "brokerage",
+            subType: null,
+            parentCategory: "Portfolio",
+            taxTreatment: "after_tax",
+            employerMatchType: "percent_of_contribution",
+            employerMatchRate: "0.15",
+          },
+          tracked: {
+            accountType: "brokerage",
+            subType,
+            parentCategory: "Portfolio",
+          },
+          fields: {
+            contributionMethod: "fixed_annual",
+            contributionValue: "10000",
+          },
+        },
+      ]);
+      expect(typeOf(p, key).employerMatch).toBeCloseTo(worth, 2);
+    },
+  );
 
   it("a job starting Feb 1 puts in its 11 checks' money, held to the limit", async () => {
     const p = await summaryFor({ startDate: "2026-02-01" }, [perCheck401k]);

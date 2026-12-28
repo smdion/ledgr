@@ -214,7 +214,7 @@ Every account has a **parent category**: Retirement or Portfolio. Retirement mon
 
 `irsLimitOrNull` (`irs-limits.ts`) reads a limit and returns null when the year has none.
 
-The employer match terms sit on the contribution row, and a Contribution Profile's entry can replace them. The match is worked out in `employer-match.ts`, in the same folder. It always goes to the Traditional side; a Roth match isn't covered. On a stock plan the typed percent is the plan's discount off the share price, so it is worth paid × d ÷ (1 − d). The account type says which (`employerContribKind`).
+The employer match terms sit on the contribution row, and a Contribution Profile's entry can replace them. The match is worked out in `employer-match.ts`, in the same folder. It always goes to the Traditional side; a Roth match isn't covered. On a stock plan the typed percent is the plan's discount off the share price, so it is worth paid × d ÷ (1 − d). The account type says which (`employerContribKind`), by the contribution's own sub-type or else its tracked account's (`contributionSubType`).
 
 When a contribution account is created already linked to a tracked account, inactive rows are made for the account type's other tax sides. Linking an existing one later makes none.
 

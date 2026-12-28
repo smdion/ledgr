@@ -1,10 +1,11 @@
 /** The one writer of employer match terms: every account and profile-entry
  *  write stores its rate through these (lib/pure/contributions/match-writes). */
 import { TRPCError } from "@trpc/server";
-import { asc, inArray } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { getDisplayConfig } from "@/lib/config/account-types";
+import { listContributionAccounts } from "@/server/data/contribution-accounts";
 import {
   cannotChangeEntry,
   mergeActiveFieldsIfPresent,
@@ -85,21 +86,19 @@ async function entriesWithMatchRates(
   before: Readonly<Record<string, Entry | undefined>>,
   rateSent: (id: string, entry: Entry) => boolean,
 ): Promise<Record<string, Entry>> {
-  const ids = Object.keys(entries).map(Number).filter(Number.isInteger);
   const accounts =
-    ids.length === 0
-      ? []
-      : await db
-          .select({
-            id: schema.contributionAccounts.id,
-            type: schema.contributionAccounts.employerMatchType,
-            value: schema.contributionAccounts.employerMatchValue,
-            accountType: schema.contributionAccounts.accountType,
-            subType: schema.contributionAccounts.subType,
-          })
-          .from(schema.contributionAccounts)
-          .where(inArray(schema.contributionAccounts.id, ids));
-  const byId = new Map(accounts.map((a) => [String(a.id), a]));
+    Object.keys(entries).length === 0 ? [] : await listContributionAccounts(db);
+  const byId = new Map(
+    accounts.map((a) => [
+      String(a.id),
+      {
+        type: a.employerMatchType,
+        value: a.employerMatchValue,
+        accountType: a.accountType,
+        subType: a.subType,
+      },
+    ]),
+  );
   const out: Record<string, Entry> = {};
   for (const [id, entry] of Object.entries(entries)) {
     const account = byId.get(id);

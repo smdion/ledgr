@@ -12,9 +12,16 @@ export interface OtherProfileLine {
   removed: boolean;
 }
 
+/** What the conversion does besides this budget's own line. */
+export interface FundConversion {
+  others: readonly OtherProfileLine[];
+  /** What the Retirement budget loses a year; $0 when it loses no line. */
+  retirementLoss: number;
+}
+
 export function convertToFundQuestion(
   name: string,
-  others: readonly OtherProfileLine[],
+  { others, retirementLoss }: FundConversion,
 ): string {
   const removed = others
     .filter((o) => o.removed)
@@ -30,6 +37,10 @@ export function convertToFundQuestion(
   if (kept.length > 0)
     question.push(
       `It stays in these Budget profiles, where it is linked to a contribution, a loan or another budget category, and the fund gets $0 there: ${kept.join(", ")}.`,
+    );
+  if (retirementLoss > 0)
+    question.push(
+      `This lowers your Retirement budget by ${formatCurrency(retirementLoss)} a year, because a fund isn't counted as retirement spending.`,
     );
   return question.join(" ");
 }
