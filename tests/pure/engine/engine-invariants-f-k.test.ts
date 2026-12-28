@@ -530,7 +530,7 @@ describe("engine invariants", () => {
   });
 
   // -------------------------------------------------------------------------
-  // Group K: money conservation (ENG-07, ENG-18, ENG-32, ENG-33)
+  // Group K: money conservation (ENG-07, ENG-18, ENG-01, ENG-33)
   // -------------------------------------------------------------------------
 
   describe("K: money conservation", () => {

@@ -13,7 +13,7 @@
  * 223(b)(4)(B) (employer HSA money counts toward the HSA limit; 402(g)
  * counts deferrals only); 219(f)(3) (a contribution counts for the prior
  * year only when made for it by the due date). Owner design where it
- * decides (cited in the case): DESIGN § Household annual income and tax
+ * decides (cited in the case): DESIGN § This year's income and tax
  * (this year's bonus is the pinned one when set) for total compensation;
  * a bonus check's date is its month and day in the request's year.
  */
@@ -201,7 +201,7 @@ describe("answer key: prior-year amounts", () => {
 describe("answer key: this year's pay on the contribution summary", () => {
   it("limits/LIM22-C2 [LIM-22] a pinned bonus is this year's bonus in the contribution pay", () => {
     // Salary 100,000; bonus terms 10% × 1 × 12/12 = 10,000; this year's
-    // bonus pinned at 15,000 (DESIGN § Household annual income and tax:
+    // bonus pinned at 15,000 (DESIGN § This year's income and tax:
     // the set bonus if there is one). Total compensation 115,000; the
     // contribution pay's bonus 15,000.
     const entry = {

@@ -1,5 +1,5 @@
 /** Entry refuses a person id that names no one among the household's
- *  people; a read never refuses (RULES review rule 4). */
+ *  people; a read never refuses (RULES § How Ledgr calculates 7). */
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";

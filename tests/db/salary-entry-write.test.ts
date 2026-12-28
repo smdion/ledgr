@@ -1,7 +1,7 @@
 /**
  * A Salary Profile entry as a save writes it: each number bounded, each
- * dollar amount in whole cents (RULES § Pure Business Logic Boundary, rule
- * 6). The stored-read schema keeps reading what an older version wrote.
+ * dollar amount in whole cents (RULES § Data and installs
+ * 3). The stored-read schema keeps reading what an older version wrote.
  */
 import { describe, it, expect } from "vitest";
 import { salaryEntrySchema } from "@/lib/db/shapes/json-schemas";

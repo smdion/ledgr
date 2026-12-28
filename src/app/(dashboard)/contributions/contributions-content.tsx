@@ -46,7 +46,7 @@ export function ContributionsContent() {
   const { data: profiles } = trpc.contributionProfile.list.useQuery();
   const [period, setPeriod] = useState<ContributionPeriod>("annual");
   const [activeProfileId] = useActiveContributionProfile();
-  // The active profiles (docs/DESIGN.md "Profile Resolution"), the dashboard's
+  // The active profiles (docs/DESIGN.md "Profiles and Plans: the rules"), the dashboard's
   // input. Separate from selectedProfileId, a local compare picker.
   const summary = trpc.contribution.computeSummary.useQuery(
     useContributionSummaryInput(),

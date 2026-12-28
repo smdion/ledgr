@@ -30,7 +30,7 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
-import type { Git } from "./check-commit";
+import type { Git } from "./commit-log";
 import { BASELINE_DIRS as RATCHET_GUARDED_DIRS } from "./check-ratchets";
 import { textAtRev } from "./text-at-rev";
 

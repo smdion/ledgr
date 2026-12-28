@@ -139,7 +139,7 @@ describe("buildActionItems", () => {
     );
     expect(result.disclosures).toEqual(["Some engine-generated warning text"]);
     // A warning string alone must never itself produce a recommendation —
-    // only the structured fields above do (RULES.md single-computation-path).
+    // only the structured fields above do (RULES.md § How Ledgr calculates 1).
     expect(result.items).toHaveLength(0);
   });
 });

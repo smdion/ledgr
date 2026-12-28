@@ -1,6 +1,6 @@
 /**
- * Every mutation in the app router writes behind a gate (RULES § Permission
- * & Security Gates): its `meta.auth` is a permission or `admin`, or it is on
+ * Every mutation in the app router writes behind a gate (RULES § Security
+ * 1): its `meta.auth` is a permission or `admin`, or it is on
  * the reviewed exception list below with its reason. A signed-in viewer
  * holding no permission is refused (FORBIDDEN, not just any error) by every
  * gated one, before its input is read.

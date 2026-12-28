@@ -1,6 +1,6 @@
 /**
- * Readings: each headline built once on the server, for every surface to word (RULES § Single
- * Computation Path). Under `projection` so every save that invalidates projections refreshes them.
+ * Readings: each headline built once on the server, for every surface to word (RULES § How Ledgr
+ * calculates 1). Under `projection` so every save that invalidates projections refreshes them.
  */
 import { z } from "zod/v4";
 import { zInt4, zYear } from "@/lib/utils/zod-fields";

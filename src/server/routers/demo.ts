@@ -23,7 +23,7 @@ export const demoRouter = createTRPCRouter({
 
   /** Activate a demo profile: rebuild its shared schema and seed it, at most 5 a minute
    *  per visitor. protectedProcedure on purpose: must work in DEMO_ONLY mode
-   *  (RULES.md § Permission & Security Gates rule 3 exception). */
+   *  (RULES.md § Security 1 exception). */
   activateProfile: protectedProcedure
     .input(z.object({ slug: z.enum(DEMO_PROFILE_SLUGS) }))
     .use(expensiveRateLimitMiddleware)
@@ -52,7 +52,7 @@ export const demoRouter = createTRPCRouter({
 
   /** Deactivate demo mode by clearing the HttpOnly cookie. protectedProcedure on purpose:
    *  it changes cookie state, not app data, and must work in DEMO_ONLY mode
-   *  (RULES.md § Permission & Security Gates rule 3 exception). */
+   *  (RULES.md § Security 1 exception). */
   deactivateDemo: protectedProcedure.mutation(async () => {
     const cookieStore = await cookies();
     cookieStore.set(DEMO_COOKIE, "", {

@@ -6,20 +6,19 @@
  * 1. Every Function entry exists, with its symbol defined there.
  * 2. Every row names a Function and an Authority.
  * 3. Every value export of `src/lib/pure/` (the engine included) is named
- *    in some row's Function cell. The exports without a row today are
- *    listed in the baseline; that list may only
- *    shrink. A new export needs a row; a listed export that gets a row or
- *    goes away must leave the list (a stale entry fails too).
+ *    in some row's Function cell, or listed in the baseline as having no
+ *    row. A new export needs a row; an export joins the list only when the
+ *    maintainer takes its row out (a `Ratchet-raise:` line). A listed
+ *    export that gets a row or goes away must leave the list.
  * 4. Every row has a risk (H, M or L) in the baseline. High-risk rows with
  *    no answer-key case are listed too, and that list may only shrink the
  *    same way. A high-risk row needs its generated Tested column to count a
  *    passing answer-key case or a table check. An expected failure doesn't
  *    count, and neither does the word "independent" in its Test column.
  *
- * The risk ratings come from the 2026-11-01 calculation-register review
- * (cost of being wrong × households affected × chance of failing
- * silently); CALCULATIONS.md has no Risk column yet. A new row is rated in
- * the same commit.
+ * A risk weighs the cost of being wrong, the households affected and the
+ * chance of failing silently. CALCULATIONS.md has no Risk column. A new row
+ * is rated in the same commit.
  *
  * Usage: tsx scripts/check-calculation-register.ts [--report]
  *   --report prints today's measured lists (to see what changed).
@@ -49,7 +48,7 @@ export interface RegisterBaseline {
   risk: Record<string, Risk>;
   /** High-risk rows with no answer-key case or table check. May only shrink. */
   highRiskWithoutIndependentTest: string[];
-  /** `src/…:symbol` exports with no row. May only shrink. */
+  /** `src/…:symbol` exports with no row. Only the maintainer adds one. */
   exportsWithoutRow: string[];
 }
 
@@ -231,7 +230,7 @@ function main() {
       `${d}: ${baseline.exportsWithoutRow.filter((e) => e.startsWith(`${d}/`)).length} of ${exports.filter((e) => e.startsWith(`${d}/`)).length}`,
   );
   console.log(
-    `PASS: calculation register. Exports with no row (may only shrink): ${byDir.join("; ")}. High-risk rows with no answer-key case: ${baseline.highRiskWithoutIndependentTest.length}.`,
+    `PASS: calculation register. Exports with no row: ${byDir.join("; ")}. High-risk rows with no answer-key case: ${baseline.highRiskWithoutIndependentTest.length}.`,
   );
 }
 

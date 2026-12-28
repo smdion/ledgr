@@ -11,18 +11,18 @@
  *
  * Every figure is worked by hand from the owner's rules, never read from
  * `src/`:
- * - Gain `G = E − B − C + D − R + F` (DESIGN § ESPP Accounting 6) and
- *   Return % `G / (B + (C + R − D − F) / 2)` (DESIGN § Return %); a rollup
+ * - Gain `G = E − B − C + D − R + F` (DESIGN § ESPP accounting 6) and
+ *   Return % `G / (B + (C + R − D − F) / 2)` (DESIGN § Year-end history and returns); a rollup
  *   sums its rows and a transfer inside it nets to 0 (S45, S46).
  * - The ESPP wire is a negative rollover on the ESPP row and a positive one
- *   on the destination (DESIGN § ESPP Accounting 4–5).
- * - Edits (DESIGN § Data Model 4, Performance account edits): a balanced
+ *   on the destination (DESIGN § ESPP accounting 4–5).
+ * - Edits (DESIGN § Performance, snapshots and closing a year): a balanced
  *   row's gain follows its ending, a row with a gap keeps its gain; a
  *   changed ending moves next year's beginning, whose gain follows only if
  *   that row balanced; a finalized year takes only the edit's change, as
  *   do every later year's lifetime totals, never re-summed (S79–S83).
  * - Finalizing: `lifetime(y) = lifetime(y − 1) + G(y)`, next year begins
- *   at this year's ending (DESIGN § Finalization Flow; S75, S77).
+ *   at this year's ending (DESIGN § Performance, snapshots and closing a year; S75, S77).
  *
  * C74 ("baseline kept, never re-summed": stored years sum to less than the
  * lifetime baseline, an edit moves the lifetime by the change only) is
@@ -419,7 +419,7 @@ describe("household: finalizing a year", () => {
   it("household/C79 [HH-55] finalize 2024 (E 150,000): 2025 begins at 150,000 and is the current year; 2024 3.5088%", async () => {
     // B 140,000, C 5,000, G 5,000, E 150,000: 5,000 / (140,000 + 5,000/2)
     // = 5,000 / 142,500 = 3.5088%. Next year's rows begin at the ending
-    // (DESIGN § Finalization Flow; S75). Closes the verdicts' survivor m18.
+    // (DESIGN § Performance, snapshots and closing a year; S75). Closes the verdicts' survivor m18.
     const k = seedPerformanceAccount(t.db, {
       accountType: "401k",
       accountLabel: "K",

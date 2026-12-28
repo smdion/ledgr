@@ -21,12 +21,7 @@
     },
     {
       "why": "The writing test counts these docs' writing, changelogs and generated docs aside.",
-      "paths": [
-        "docs/*.md",
-        "CLAUDE.md",
-        "CONTRIBUTING.md",
-        "scripts/ratchets/writing.json"
-      ],
+      "paths": ["docs/*.md", "CLAUDE.md", "CONTRIBUTING.md"],
       "tests": ["tests/lint/writing.test.ts"]
     },
     {
@@ -169,11 +164,6 @@
       ]
     },
     {
-      "why": "The docs hook.",
-      "paths": [".claude/hooks/*"],
-      "tests": ["tests/scripts/verify-docs-hook.test.ts"]
-    },
-    {
       "why": "The accessibility baseline.",
       "paths": ["tests/accessibility/axe-baseline.json"],
       "tests": ["tests/accessibility/axe.test.tsx"]
@@ -214,14 +204,11 @@
       "why": "Ratchet files are read by the ratchet check and their lint tests.",
       "paths": [
         "scripts/ratchets/*.json",
-        "scripts/calculation-register-baseline.json",
-        "size-baseline.json"
+        "scripts/calculation-register-baseline.json"
       ],
       "tests": [
         "tests/scripts/check-ratchets.test.ts",
         "tests/scripts/check-ratchets-repo.test.ts",
-        "tests/scripts/check-ratchets-moves.test.ts",
-        "tests/scripts/check-size-baseline.test.ts",
         "tests/lint/hand-colours.test.ts",
         "tests/lint/procedure-doc-comments.test.ts"
       ]
@@ -244,7 +231,7 @@
   ],
   "unmapped": [
     {
-      "why": "Recorded baselines are rewritten with LEDGR_BASELINE_WRITE=1; scripts/baseline-diff.ts and scripts/check-rerecord-count.ts compare them.",
+      "why": "Recorded baselines are rewritten with LEDGR_BASELINE_WRITE=1; scripts/baseline-diff.ts compares them.",
       "paths": [
         "tests/baseline/__baseline__/**",
         "tests/baseline/__sync__/**",

@@ -1,10 +1,7 @@
 /**
  * Answer key, retirement: required minimum distributions and qualified
  * charitable distributions (the private answer key,
- * § Retirement rules; rulings in `reviews/2026-11-01/rebuild/
- * retirement-verdicts.md`, rules and worked cases in
- * `reviews/2026-11-01/specs/retirement-rules.md` § 4.1, § 5, § 6, § 14.1
- * to § 14.4). Ids are the spec's own, prefixed `ret/` (the same letters
+ * § Retirement rules). Ids are the spec's own, prefixed `ret/` (the same letters
  * repeat in other areas); the bracketed part is the docs/CALCULATIONS.md
  * row.
  *
@@ -409,7 +406,7 @@ describe("answer key: the RMD amount", () => {
     // spouse is still the owner's sole beneficiary (Reg. 1.401(a)(9)-5(c)(2)),
     // so Table II 80/69 = 20.9: 1,000,000 ÷ 20.9 = 47,846.89. With no pair
     // stored, Ledgr can't tell who the spouse is and takes Table III 20.2:
-    // 1,000,000 ÷ 20.2 = 49,504.95 (RULES § Known Gaps, the fallback).
+    // 1,000,000 ÷ 20.2 = 49,504.95 (the fallback).
     const household = (linked: boolean) => [
       {
         personId: 1,

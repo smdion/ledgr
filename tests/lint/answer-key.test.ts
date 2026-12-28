@@ -176,9 +176,7 @@ describe("the rules catch planted violations", () => {
       outsideFixtureReads(`const s = fs.readFileSync("/tmp/claude/x.csv");`),
     ).toHaveLength(1);
     expect(
-      outsideFixtureReads(
-        `// Source: .scratch/docs/reviews/2026-11-01/specs/engine.md § 16`,
-      ),
+      outsideFixtureReads(`// Source: .scratch/notes/source.md § 16`),
     ).toEqual([]);
   });
 });

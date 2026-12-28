@@ -1,9 +1,7 @@
 /**
  * Answer key, household: net worth, the emergency fund, the FI number and
  * progress, the wealth formula and Coast FIRE (the private
- * answer key, § Household math; rulings in `reviews/2026-11-01/
- * rebuild/household-verdicts.md`, worked cases in `reviews/2026-11-01/
- * specs/household-math.md` §§ 5, 7, 9, 13). Ids are the spec's own,
+ * answer key, § Household math). Ids are the spec's own,
  * prefixed `household/`; the bracketed part is the docs/CALCULATIONS.md
  * row.
  *
@@ -11,7 +9,7 @@
  * - Net worth = everything owned − everything owed (Money Guy, "Net worth
  *   by age, 2025 edition"); at cost, the home is what was paid plus
  *   improvements (same page; S70). Retirement is inside Portfolio and
- *   counted once (DESIGN § Account Categories; S68).
+ *   counted once (DESIGN § Retirement money and Portfolio money; S68).
  * - Emergency fund months = balance ÷ essential monthly spending (S86);
  *   no figure at 0 essentials (decision H6: the screen asks for them).
  * - FI number = annual expenses ÷ withdrawal rate, 25× at 4% (Money Guy,
@@ -22,7 +20,7 @@
  * - Wealth formula `(age × income) ÷ (10 + years until 40)` (Money Guy,
  *   "Are you a Prodigious Accumulator of Wealth": the "enhanced
  *   Millionaire Next Door calculation"; verdict G5).
- * - Coast FIRE reads retirement money only (DESIGN § Account Categories;
+ * - Coast FIRE reads retirement money only (DESIGN § Retirement money and Portfolio money;
  *   S154).
  * - A sinking fund's upcoming withdrawals are its planned rows' unsettled
  *   occurrences from today through the months shown, each recurring row

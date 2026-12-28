@@ -1,8 +1,8 @@
 {
-  "glossary": "Ledgr terms:\n- Profile: A complete, named set of one kind of assumption: Salary, Contribution, Budget or Retirement. Only the active profile of each kind counts; there is no default or baseline profile.\n- Plan: A saved set of profiles, one of each kind. Applying it makes them the active ones.\n- Projection: The whole retirement forecast, year by year, with fixed returns (the Fixed-return plan) or as a Simulation. Never called a \"plan\" on screen, except in that name.\n- Retirement budget: Yearly spending in retirement, Social Security included: \"vs budget\" measures every strategy's spending against it. Chosen on Profiles → Retirement, from a Budget profile's column or as an amount you set. Changes by year are on the Retirement page. \"Retirement spending\" and \"plan spending\" are retired words for it.\n- Budget: On its own, today's budget: the active column of the active Budget profile.\n- Scenario: Not a product term. The Projection Health table's first column is named Scenario; \"Budget scenario\" on the Retirement page names a Budget column.\n- Profile settings: The panel titled Profile, under the Retirement page's headline cards and at the top of Roth & conversions. It lists the active Retirement Profile's own settings under its name. It is not the Simulation Assumptions panel.\n- What-If: The Profiles page's sandbox; it never changes the active profiles.\n- Retirement vs Portfolio money: Every account has a parent category. Retirement accounts fund retirement; Portfolio accounts (savings outside retirement accounts) never do — retirement answers ignore them.\n- Fixed returns vs Simulation: Fixed-return plan = the projection with fixed returns. Simulation = many trials with random returns (Monte Carlo); shown as a median and a middle range.\n- Centred (Simulation returns): The Simulation's typical run compounds at the profile's growth rate, as the fixed-return plan does; the glide path sets only how much returns swing. On the Money Guy glide path it is always centred, on Money Guy's yearly rates.\n- Weak markets, Strong markets: The two stress rows in Projection Health. Each moves every growth rate in the return table by 2 points, down or up, at every age. Inflation, pay and withdrawals stay the plan's. Weak markets is not limited at zero, so a low rate can go negative. A glide path's name never labels a stress row.\n- Changes by year: Settings that change from a given year onward (contribution rate, spending, salary, …), \"sticky\" until the next change.\n- Coast FIRE: The year after which you could stop contributing and still reach your retirement need.\n- Glide path: The share of each asset class to hold at each age, or \"mix\". Each retirement profile has one: More stocks, Balanced or Fewer stocks (published, or your own version in Settings), Money Guy (Balanced's mix, grown at Money Guy's yearly rates) or its own Custom. It sets how much the Simulation's returns swing, VPW's stock share and Benchmarks' target. \"Target mix\" and \"current glide path\" are retired words for it. It never names the growth rate table.\n- Growth rate: The yearly rate the Fixed-return plan assumes money grows at: always from the growth rate table (the Money Guy rule while it is empty). The glide path sets only the Simulation's draws. \"Return\" stays for what happened and for a Simulation year's draw. The IRS limit growth rate (how fast contribution limits rise) is a different setting; name it in full.\n- Emergency fund: Cash kept for an emergency, in the savings goal marked as the emergency fund. It is counted in months of essential spending: the Budget items marked essential, in the emergency fund's own Budget column. The Savings Goals card's Current Months leaves self-loans out; the Financial Checkup counts them repaid.\n- Sinking fund: Cash saved monthly toward a known future expense.\n- Savings rate: Contributions plus employer match ÷ gross pay (Money Guy's): the Contribution page's and the savings-rate milestone's. Compare Years shows each recorded year's, from the money put in that year; Net Worth calls that one Portfolio Contribution Rate. Two figures that once carried the name are now \"Left Over After Spending\": the Expenses page's, take-home pay less actual spending ÷ take-home pay, and Relocation's, gross salary less the budget ÷ gross salary. Neither is a savings rate in this strict sense.\n- Trial: One run of the whole projection with its own random returns (and inflation, when the preset has inflation risk). The Simulation runs 500 by default.\n- Success rate: The share of trials the plan judge passes: retirement money doesn't run out while it's still needed, and no year's spending goes unmet. A shortfall under $50 or 1% of the year's need, whichever is larger, counts as met. Coast FIRE, the strategy comparison and the report's on-track verdict count 90% as confident.\n- Band: A percentile range of one year's retirement balance across all trials, named by the middle share of runs it holds, e.g. \"Middle 50% of runs\". Failed trials stay in, at $0 once their money is gone.\n- Today's dollars: A future figure divided by the inflation between now and then. In the Simulation each trial uses its own inflation. A row is priced at its start, so a year-end balance reads up to a year's inflation high.\nAccount types:\n- 401k: Employer-sponsored retirement plan, pre-tax or Roth. IRS §401(k).\n- 403b: Same as 401k but for non-profits / schools. Shares the IRS elective deferral limit with 401k (\"401k limit group\"). A 457(b) has its own deferral limit and doesn't share this group.\n- IRA: Individual Retirement Arrangement. Traditional (pre-tax) or Roth (after-tax).\n- HSA: Health Savings Account. Triple tax-advantaged: pre-tax in, tax-free growth, tax-free out for qualified medical. Best treatment of any account type.\n- Brokerage: Taxable investment account. After-tax dollars in; capital gains tax on growth at withdrawal.\n- ESPP: Employee Stock Purchase Plan. Brokerage sub-type with a discount on employer stock purchases.\nTax buckets:\n- Traditional: Pre-tax in, tax at withdrawal as ordinary income.\n- Roth: After-tax in, tax-free growth, tax-free at withdrawal.\n- HSA: Special bucket — pre-tax in, tax-free out for qualified medical (otherwise income tax + 20% penalty through the year of 65; from the year after, non-medical draws owe only tax).\n- After-tax / Brokerage: After-tax in, capital gains tax on growth.\nRetirement / withdrawal:\n- RMD: Required Minimum Distribution. IRS rule forcing withdrawals from traditional retirement accounts starting by birth year (SECURE 2.0): 73 for 1951–1959, 75 from 1960; Ledgr uses 72 for 1950 and earlier, who have already started. For 1959 the regulation is reserved; Ledgr uses 73.\n- Uniform Lifetime Table: IRS Pub 590-B Table III. Divisor used to compute the RMD amount based on age. Exception: when the sole beneficiary is a spouse more than 10 years younger, Table II (Joint and Last Survivor) applies; Ledgr takes the spouse on a joint return as the sole beneficiary.\n- SECURE 2.0: 2022 federal legislation that raised RMD start ages, added a \"super catch-up\" for ages 60–63, and indexed catch-up contribution limits.\n- Catch-up: Extra contribution allowance for age ≥ 50 (a yearly figure; see the IRS limits in Settings).\n- Super catch-up: SECURE 2.0 enhanced catch-up for ages 60–63 only ($11,250 in 2026). Replaces — does NOT add to — the regular catch-up.\n- Trinity Study: 1998 academic paper analyzing safe withdrawal rates over 30-year retirements. Origin of the \"4% rule.\"\n- 4% rule: Heuristic safe withdrawal rate from a balanced portfolio over 30 years.\n- Guyton-Klinger: Dynamic withdrawal strategy with upper/lower guardrails. Cuts spending after a market crash, raises it after a bull run. Reduces sequence-of-returns risk vs. fixed 4% rule. Ledgr's rate is (spending − Social Security) ÷ last year-end retirement balance, tax left out; the starting rate it's judged against rescales when a benefit starts.\n- Fixed: The first year's spending, raised each year by the Spending raise in dollars, or by inflation when no raise is set. Never tested against the balance. Not \"Fixed Real\": a raise below inflation lowers its buying power.\n- Forgo Inflation After Loss: Fixed spending, except no inflation raise in a year after a year with a negative return. The missed raise is never made up.\n- Spending Decline: Inflation-adjusted spending that falls by a set rate each year.\n- RMD-Based Spending: Each owner's part, summed; each follows their own RMD age. Before it, the part is the Retirement budget, raised by inflation, less Social Security once the other has started, times their share of the Retirement balance. From it, the part is their Retirement balance ÷ the Uniform Lifetime Table divisor at their age, times a multiplier.\n- Constant Percentage: A fixed % of the current retirement balance each year, never below a floor set as a share of the first year's withdrawal (nominal).\n- Endowment: A fixed % of the average of the last N retirement balances, with the same nominal floor as Constant Percentage.\n- Vanguard Dynamic: A base % of the retirement balance, held between last year's withdrawal less the floor and plus the ceiling (defaults 5%, 5%, 2.5%). The year's CPI is then added, so the bounds are on inflation-adjusted spending, as in Vanguard's published rule. No bounds in the first year.\n- VPW: Variable Percentage Withdrawal (Bogleheads): a % of the retirement balance by age (the younger spouse's, for a couple) and stock share, the payment that would spend the balance by the end age (100 by default) at 5% real for stocks and 1.9% for bonds. The % stops growing at 10% (a setting, 5–20%) and holds there.\n- Bracket Filling: The default withdrawal routing: Traditional up to a target tax bracket, then the rest ranked by cost.\n- Waterfall: Withdrawal routing that draws accounts in the household's priority order, with per-account and per-tax-type caps.\n- Percentage (routing): Withdrawal routing that draws each account by a fixed share; an emptied or capped account's share moves to the others.\n- Sequence-of-returns risk: The order matters — bad returns early in retirement deplete retirement money more than the same returns late.\n- FI / FIRE: Financial Independence / Retire Early. Savings large enough to live off withdrawals indefinitely (typically 25× annual expenses). Ledgr's FI milestones count liquid net worth: every account plus cash, Portfolio money included.\n- FI rate: The yearly rate that sets the FI target: the spending the target covers ÷ this rate. Each Retirement Profile holds its own, 4% by default. No withdrawal strategy reads it.\n- Wealth Score: Net worth ÷ lifetime earnings.\n- Wealth formula / AAW score: PAW (Prodigious Accumulator) at 2× or more, UAW at ½ or less, AAW between (the book's rule of thumb). The book also takes out inherited wealth; Ledgr doesn't.\nTax:\n- MAGI: Modified Adjusted Gross Income. Each use has its own version: IRMAA (AGI + tax-exempt interest), ACA (adds all Social Security and tax-exempt interest), NIIT, Roth IRA contribution limits.\n- AGI: Adjusted Gross Income. Bottom of Form 1040 page 1.\n- MFJ: Married Filing Jointly. Filing status.\n- QSS: Qualifying Surviving Spouse. Filing status for the two years after a spouse's death, with a dependent child (IRC §2(a)). The joint rate table, standard deduction, LTCG and NIIT figures; the single figures for Social Security, Additional Medicare, the senior deduction and IRMAA; the married 65+ add-on. Ledgr's projection years file as Single.\n- MFS: Married Filing Separately.\n- HOH: Head of Household.\n- LTCG: Long-Term Capital Gains. Held > 1 year. Taxed at 0%/15%/20% federal brackets stacked on top of ordinary taxable income, so an unused deduction shelters gains.\n- STCG: Short-Term Capital Gains. Held ≤ 1 year. Taxed as ordinary income.\n- NIIT: Net Investment Income Tax. 3.8% of the smaller of net investment income or modified adjusted gross income over the threshold ($200k Single/HOH, $250k MFJ/QSS, $125k MFS). IRC §1411. NOT indexed to inflation.\n- AMT: Alternative Minimum Tax. Parallel tax system that limits certain deductions for high earners. (Not currently modeled in ledgr.)\n- W-4: Federal withholding form. The \"2(c)\" checkbox is the multi-job adjustment that uses different withholding brackets. It is for exactly two jobs in the household and must be ticked on both W-4s.\n- FICA: Federal Insurance Contributions Act — payroll tax. Social Security (6.2% up to wage base) + Medicare (1.45% no cap) + 0.9% Additional Medicare: the employer withholds above $200,000 per employer; owed above $250,000 MFJ, $125,000 MFS, $200,000 otherwise (Single, HOH, QSS).\n- SS wage base: Annual cap on the 6.2% Social Security tax portion of FICA. A yearly figure; see the IRS limits in Settings.\n- FEIE: Foreign Earned Income Exclusion. (Not modeled.)\n- QBI: Qualified Business Income deduction (IRC §199A). 20% deduction for eligible self-employment income. (Not modeled.)\nHealth insurance:\n- IRMAA: Income-Related Monthly Adjustment Amount. Medicare Part B + D surcharge for modified adjusted gross income above thresholds. Cliff-based — $1 over a tier triggers the full surcharge. Lookback is 2 years. Per person; a QSS filer uses the individual table. CMS publishes annually.\n- ACA: Affordable Care Act health insurance subsidies via Healthcare.gov. Subsidy cliff at 400% of Federal Poverty Level (FPL), absent 2021-2025 under the enhanced credits, back from 2026. Pre-65 retirees rely heavily on this.\n- FPL: Federal Poverty Level. HHS publishes annually.\n- COBRA: Continuation of employer health insurance after leaving a job. Expensive but bridge between jobs.\nSocial Security:\n- PIA: Primary Insurance Amount. Your monthly SS benefit at full retirement age.\n- FRA: Full Retirement Age. 67 for anyone born January 2, 1960 or later.\n- SS torpedo / provisional income: The tiered formula that decides how much of a household's Social Security is taxable. Thresholds ($25k/$34k single, $32k/$44k MFJ) are NOT indexed — more retirees hit them every year. Marginal rates inside the torpedo zone can hit 40-46%. IRS Pub 915. Married filing separately and living together, the thresholds are zero (up to 85% taxable from the first dollar).\n- WEP / GPO: Windfall Elimination Provision / Government Pension Offset. Repealed by the Social Security Fairness Act (P.L. 118-273); not modeled.",
+  "glossary": "Ledgr terms:\n- Profile: A complete, named set of one kind of assumption: Salary, Contribution, Budget or Retirement. Only the active profile of each kind counts; there is no default or baseline profile.\n- Plan: A saved set of profiles, one of each kind. Applying it makes them the active ones.\n- Projection: The whole retirement forecast, year by year, with fixed returns (the Fixed-return plan) or as a Simulation. Never called a \"plan\" on screen, except in that name.\n- Retirement budget: Yearly spending in retirement, Social Security included: \"vs budget\" measures every strategy's spending against it. Chosen on Profiles → Retirement, from a Budget profile's column or as an amount you set. Changes by year are on the Retirement page. \"Retirement spending\" and \"plan spending\" are retired words for it.\n- Budget: On its own, today's budget: the active column of the active Budget profile.\n- Scenario: Not a product term. The Projection Health table's first column is named Scenario; \"Budget scenario\" on the Retirement page names a Budget column.\n- Profile settings: The panel titled Profile, under the Retirement page's headline cards and at the top of Roth & conversions. It lists the active Retirement Profile's own settings under its name. It is not the Simulation Assumptions panel.\n- What-If: The Profiles page's sandbox; it never changes the active profiles.\n- Retirement vs Portfolio money: Every account has a parent category. Retirement accounts fund retirement; Portfolio accounts (savings outside retirement accounts) never do — retirement answers ignore them.\n- Fixed returns vs Simulation: Fixed-return plan = the projection with fixed returns. Simulation = many trials with random returns (Monte Carlo); shown as a median and a middle range.\n- Centred (Simulation returns): The Simulation's typical run compounds at the profile's growth rate, as the fixed-return plan does; the glide path sets only how much returns swing. On the Money Guy glide path it is always centred, on Money Guy's yearly rates.\n- Weak markets, Strong markets: The two stress rows in Projection Health. Each moves every growth rate in the return table by 2 points, down or up, at every age. Inflation, pay and withdrawals stay the plan's. Weak markets is not limited at zero, so a low rate can go negative. A glide path's name never labels a stress row.\n- Changes by year: Settings that change from a given year onward (contribution rate, spending, salary, …), \"sticky\" until the next change.\n- Coast FIRE: The year after which you could stop contributing and still reach your retirement need.\n- Glide path: The share of each asset class to hold at each age, or \"mix\". Each retirement profile has one: More stocks, Balanced or Fewer stocks (published, or your own version in Settings), Money Guy (Balanced's mix, grown at Money Guy's yearly rates) or its own Custom. It sets how much the Simulation's returns swing, VPW's stock share and Benchmarks' target. \"Target mix\" and \"current glide path\" are retired words for it. It never names the growth rate table.\n- Growth rate: The yearly rate the Fixed-return plan assumes money grows at: always from the growth rate table (the Money Guy rule while it is empty). The glide path sets only the Simulation's draws. \"Return\" stays for what happened and for a Simulation year's draw. The IRS limit growth rate (how fast contribution limits rise) is a different setting; name it in full.\n- Emergency fund: Cash kept for an emergency, in the savings goal marked as the emergency fund. It is counted in months of essential spending: the Budget items marked essential, in the emergency fund's own Budget column. The Savings Goals card's Current Months leaves self-loans out; the Financial Checkup counts them repaid.\n- Sinking fund: Cash saved monthly toward a known future expense.\n- Savings rate: Contributions plus employer match ÷ gross pay (Money Guy's): the Contribution page's and the savings-rate milestone's. Compare Years shows each recorded year's, from the money put in that year; Net Worth calls that one Portfolio Contribution Rate. Two figures that once carried the name are now \"Left Over After Spending\": the Expenses page's, take-home pay less actual spending ÷ take-home pay, and Relocation's, gross salary less the budget ÷ gross salary. Neither is a savings rate in this strict sense.\n- Trial: One run of the whole projection with its own random returns (and inflation, when the preset has inflation risk). The Simulation runs 500 by default.\n- Success rate: The share of trials the plan judge passes: retirement money doesn't run out while it's still needed, and no year's spending goes unmet. A shortfall under $50 or 1% of the year's need, whichever is larger, counts as met. Coast FIRE, the strategy comparison and the report's on-track verdict count 90% as confident.\n- Band: A percentile range of one year's retirement balance across all trials, named by the middle share of runs it holds, e.g. \"Middle 50% of runs\". Failed trials stay in, at $0 once their money is gone.\n- Today's dollars: A future figure divided by the inflation between now and then. In the Simulation each trial uses its own inflation. A row is priced at its start, so a year-end balance reads up to a year's inflation high.\nAccount types:\n- 401k: Employer-sponsored retirement plan, pre-tax or Roth. IRS §401(k).\n- 403b: Same as 401k but for non-profits / schools. Shares the IRS elective deferral limit with 401k (\"401k limit group\"). A 457(b) has its own deferral limit and doesn't share this group.\n- IRA: Individual Retirement Arrangement. Traditional (pre-tax) or Roth (after-tax).\n- HSA: Health Savings Account. Triple tax-advantaged: pre-tax in, tax-free growth, tax-free out for qualified medical. Best treatment of any account type.\n- Brokerage: Taxable investment account. After-tax dollars in; capital gains tax on growth at withdrawal.\n- ESPP: Employee Stock Purchase Plan. Brokerage sub-type with a discount on employer stock purchases.\nTax buckets:\n- Traditional: Pre-tax in, tax at withdrawal as ordinary income.\n- Roth: After-tax in, tax-free growth, tax-free at withdrawal.\n- HSA: Special bucket — pre-tax in, tax-free out for qualified medical (otherwise income tax + 20% penalty through the year of 65; from the year after, non-medical draws owe only tax).\n- After-tax / Brokerage: After-tax in, capital gains tax on growth.\nRetirement / withdrawal:\n- RMD: Required Minimum Distribution. IRS rule forcing withdrawals from traditional retirement accounts starting by birth year (SECURE 2.0): 73 for 1951–1959, 75 from 1960; Ledgr uses 72 for 1950 and earlier, who have already started. For 1959 the regulation is reserved; Ledgr uses 73.\n- Uniform Lifetime Table: IRS Pub 590-B Table III. Divisor used to compute the RMD amount based on age. Exception: when the sole beneficiary is a spouse more than 10 years younger, Table II (Joint and Last Survivor) applies; Ledgr takes the spouse on a joint return as the sole beneficiary.\n- SECURE 2.0: 2022 federal legislation that raised RMD start ages, added a \"super catch-up\" for ages 60–63, and indexed catch-up contribution limits.\n- Catch-up: Extra contribution allowance for age ≥ 50 (a yearly figure; see the IRS limits in Settings).\n- Super catch-up: SECURE 2.0 enhanced catch-up for ages 60–63 only ($11,250 in 2026). Replaces — does NOT add to — the regular catch-up.\n- Trinity Study: 1998 academic paper analyzing safe withdrawal rates over 30-year retirements. Origin of the \"4% rule.\"\n- 4% rule: Heuristic safe withdrawal rate from a balanced portfolio over 30 years.\n- Guyton-Klinger: Dynamic withdrawal strategy with upper/lower guardrails. Cuts spending after a market crash, raises it after a bull run. Reduces sequence-of-returns risk vs. fixed 4% rule. Ledgr's rate is (spending − Social Security) ÷ last year-end retirement balance, tax left out; the starting rate it's judged against rescales when a benefit starts.\n- Fixed: The first year's spending, raised each year by the Spending raise in dollars, or by inflation when no raise is set. Never tested against the balance. Not \"Fixed Real\": a raise below inflation lowers its buying power.\n- Forgo Inflation After Loss: Fixed spending, except no inflation raise in a year after a year with a negative return. The missed raise is never made up.\n- Spending Decline: Inflation-adjusted spending that falls by a set rate each year.\n- RMD-Based Spending: Each owner's part, summed; each follows their own RMD age. Before it, the part is the Retirement budget, raised by inflation, less Social Security once the other has started, times their share of the Retirement balance. From it, the part is their Retirement balance ÷ the Uniform Lifetime Table divisor at their age, times a multiplier.\n- Constant Percentage: A fixed % of the current retirement balance each year, never below a floor set as a share of the first year's withdrawal (nominal).\n- Endowment: A fixed % of the average of the last N retirement balances, with the same nominal floor as Constant Percentage.\n- Vanguard Dynamic: A base % of the retirement balance, held between last year's withdrawal less the floor and plus the ceiling (defaults 5%, 5%, 2.5%). The year's CPI is then added, so the bounds are on inflation-adjusted spending, as in Vanguard's published rule. No bounds in the first year.\n- VPW: Variable Percentage Withdrawal (Bogleheads): a % of the retirement balance by age (the younger spouse's, for a couple) and stock share, the payment that would spend the balance by the end age (100 by default) at 5% real for stocks and 1.9% for bonds. The % stops growing at 10% (a setting, 5–20%) and holds there.\n- Bracket Filling: The default withdrawal routing: Traditional up to a target tax bracket, then the rest ranked by cost.\n- Waterfall: Withdrawal routing that draws accounts in the household's priority order, with per-account and per-tax-type caps.\n- Percentage (routing): Withdrawal routing that draws each account by a fixed share; an emptied or capped account's share moves to the others.\n- Sequence-of-returns risk: The order matters — bad returns early in retirement deplete retirement money more than the same returns late.\n- FI / FIRE: Financial Independence / Retire Early. Savings large enough to live off withdrawals indefinitely (typically 25× annual expenses). Ledgr's FI milestones count liquid net worth: every account plus cash, Portfolio money included.\n- FI rate: The yearly rate that sets the FI target: the spending the target covers ÷ this rate. Each Retirement Profile holds its own, 4% by default. No withdrawal strategy reads it.\n- Wealth Score: Net worth ÷ lifetime earnings.\n- Wealth formula / AAW score: PAW (Prodigious Accumulator) at 2× or more, UAW at ½ or less, AAW between (the book's rule of thumb). The book also takes out inherited wealth; Ledgr doesn't.\nTax:\n- MAGI: Modified Adjusted Gross Income. Each use has its own version: IRMAA (AGI + tax-exempt interest), ACA (adds all Social Security and tax-exempt interest), NIIT, Roth IRA contribution limits.\n- AGI: Adjusted Gross Income. Bottom of Form 1040 page 1.\n- MFJ: Married Filing Jointly. Filing status.\n- QSS: Qualifying Surviving Spouse. Filing status for the two years after a spouse's death, with a dependent child (IRC §2(a)). The joint rate table, standard deduction, LTCG and NIIT figures; the single figures for Social Security, Additional Medicare, the senior deduction and IRMAA; the married 65+ add-on. Not covered: Ledgr takes it for this year's tax, but projection years file as Single.\n- MFS: Married Filing Separately. Not covered.\n- HOH: Head of Household.\n- LTCG: Long-Term Capital Gains. Held > 1 year. Taxed at 0%/15%/20% federal brackets stacked on top of ordinary taxable income, so an unused deduction shelters gains.\n- STCG: Short-Term Capital Gains. Held ≤ 1 year. Taxed as ordinary income.\n- NIIT: Net Investment Income Tax. 3.8% of the smaller of net investment income or modified adjusted gross income over the threshold ($200k Single/HOH, $250k MFJ/QSS, $125k MFS). IRC §1411. NOT indexed to inflation.\n- AMT: Alternative Minimum Tax. Parallel tax system that limits certain deductions for high earners. (Not currently modeled in ledgr.)\n- W-4: Federal withholding form. The \"2(c)\" checkbox is the multi-job adjustment that uses different withholding brackets. It is for exactly two jobs in the household and must be ticked on both W-4s.\n- FICA: Federal Insurance Contributions Act — payroll tax. Social Security (6.2% up to wage base) + Medicare (1.45% no cap) + 0.9% Additional Medicare: the employer withholds above $200,000 per employer; owed above $250,000 MFJ, $125,000 MFS, $200,000 otherwise (Single, HOH, QSS).\n- SS wage base: Annual cap on the 6.2% Social Security tax portion of FICA. A yearly figure; see the IRS limits in Settings.\n- FEIE: Foreign Earned Income Exclusion. (Not modeled.)\n- QBI: Qualified Business Income deduction (IRC §199A). 20% deduction for eligible self-employment income. (Not modeled.)\nHealth insurance:\n- IRMAA: Income-Related Monthly Adjustment Amount. Medicare Part B + D surcharge for modified adjusted gross income above thresholds. Cliff-based — $1 over a tier triggers the full surcharge. Lookback is 2 years. Per person; a QSS filer uses the individual table. CMS publishes annually.\n- ACA: Affordable Care Act health insurance subsidies via Healthcare.gov. Subsidy cliff at 400% of Federal Poverty Level (FPL), absent 2021-2025 under the enhanced credits, back from 2026. Pre-65 retirees rely heavily on this.\n- FPL: Federal Poverty Level. HHS publishes annually.\n- COBRA: Continuation of employer health insurance after leaving a job. Expensive but bridge between jobs.\nSocial Security:\n- PIA: Primary Insurance Amount. Your monthly SS benefit at full retirement age.\n- FRA: Full Retirement Age. 67 for anyone born January 2, 1960 or later.\n- SS torpedo / provisional income: The tiered formula that decides how much of a household's Social Security is taxable. Thresholds ($25k/$34k single, $32k/$44k MFJ) are NOT indexed — more retirees hit them every year. Marginal rates inside the torpedo zone can hit 40-46%. IRS Pub 915. Married filing separately and living together, the thresholds are zero (up to 85% taxable from the first dollar).\n- WEP / GPO: Windfall Elimination Provision / Government Pension Offset. Repealed by the Social Security Fairness Act (P.L. 118-273); not modeled.",
   "calculations": {
     "notes": {
-      "Tax": "Two tax models, on purpose. The Taxes page figures this year's return from the published 1040 brackets. The Projection prices each future year from the withholding-table shape of the same brackets, grown forward. They should agree on the same year and income; where they can't, the row says so.",
+      "Tax": "One set of brackets, worked two ways. The Taxes page uses the published rate table. The Projection uses the withholding form of the same table, grown forward each year. On the same year, income and deductions they agree to the cent. Where a row can't, it says so.",
       "Engine": "The Projection's yearly loop. Most rows here are Ledgr's own rule for that reason.",
       "Strategies": "Spending strategies set the year's spending; routing picks which accounts pay for it."
     },
@@ -109,11 +109,11 @@
       {
         "id": "TAX-12",
         "section": "Tax",
-        "computes": "Effective rate for a past year, from stored tax and AGI",
+        "computes": "Effective rate for a past year, as typed on Historical",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "It isn't checked against the tax and income typed for that year"
       },
       {
         "id": "TAX-13",
@@ -272,19 +272,10 @@
         "id": "TAX-30",
         "section": "Tax",
         "computes": "High-income line for the savings-rate rules",
-        "authority": "Money Guy investing guide (fetched 2026-11-01)",
-        "status": "Verified",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Two people are assumed married"
-      },
-      {
-        "id": "TAX-31",
-        "section": "Tax",
-        "computes": "Whether Ledgr's tax data is current",
-        "authority": "Ledgr's own rule: IRS publication calendar",
+        "authority": "Ledgr's own rule: $200,000 for a household is Money Guy's line (investing guide, fetched 2026-11-01); $100,000 for one filer is Ledgr's reading of it",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "With no filing status set, two people are assumed married"
       },
       {
         "id": "TAX-32",
@@ -698,7 +689,7 @@
         "authority": "IRC § 219(b), (c), (f)(1); § 408A(c)(2); Pub 590-A (2025)",
         "status": "Verified",
         "tests": "21 test cases worked out by hand pass.",
-        "gaps": "No traditional IRA deduction phase-out. An ended job's IRA money (already in) is held to the pay first, and the rows still being paid take what it leaves"
+        "gaps": "A Traditional IRA contribution isn't taken off the year's income, so the tax reads high for someone who can deduct it. An ended job's IRA money (already in) is held to the pay first, and the rows still being paid take what it leaves"
       },
       {
         "id": "LIM-12",
@@ -947,8 +938,8 @@
         "id": "RET-09",
         "section": "Retirement rules",
         "computes": "Qualified charitable distribution amount",
-        "authority": "IRC § 408(d)(8), indexed limit at (d)(8)(G)",
-        "status": "Verified",
+        "authority": "IRC § 408(d)(8), indexed limit at (d)(8)(G), for the limit. Giving the whole limit every year is Ledgr's own choice",
+        "status": "Verified (the limit); Ledgr's own rule (giving the whole limit every year)",
         "tests": "13 test cases worked out by hand pass.",
         "gaps": "The age gate is 70½ reached by Dec 31, by birth month: that year's QCD is taken to be made after the date. The RMD pools each owner's 401(k) and IRA Traditional money, so a QCD (IRA-only) can offset an employer plan's share of it. The whole QCD sits on top of the Retirement budget: the year's spending is drawn in full beside it"
       },
@@ -1189,11 +1180,11 @@
       {
         "id": "ENG-01",
         "section": "Engine",
-        "computes": "The year loop and the order of steps",
+        "computes": "The year loop and the order of steps, one retirement year's included",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "15 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "—"
+        "tests": "17 test cases worked out by hand pass. 1 more is known to fail today.",
+        "gaps": "none known"
       },
       {
         "id": "ENG-02",
@@ -1256,7 +1247,7 @@
         "authority": "Ledgr's own rule (user assumption)",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand is known to fail today.",
-        "gaps": "none known"
+        "gaps": "The Salary Cap stays at the amount typed and doesn't rise with prices, so a later year's pay can read low"
       },
       {
         "id": "ENG-09",
@@ -1283,7 +1274,7 @@
         "authority": "Ledgr's own rule (accounts held in parts handled per part)",
         "status": "Ledgr's own rule",
         "tests": "7 test cases worked out by hand pass.",
-        "gaps": "none known"
+        "gaps": "The year's employer match is pooled for each account type and spread by balance, so it can land in the other spouse's account. The household's total is right"
       },
       {
         "id": "ENG-12",
@@ -1325,7 +1316,7 @@
         "id": "ENG-16",
         "section": "Engine",
         "computes": "Profile switches by year",
-        "authority": "Ledgr's own rule",
+        "authority": "Ledgr's own rule: a switch lasts from its year until the next one",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "Pay, and the contributions before the first switch, follow one job per person. So a switch to the same profile adds a second job's contributions, with no pay counted for that job. Once the followed job has ended, no pay is counted, so a next job's contributions stay out too. A second job's percent of pay grows and falls with the followed job's pay. In a year a job is held for part of, the followed job's pay still counts the whole year, except in the plan's first year and the retirement year, and an HSA keeps the whole year's limit, not its months'. An Auto Maximize row on a job held part of a year aims for its person's whole yearly room, which all their jobs share: a job from July 1 after one that put in 5,000 takes the 19,500 left of 24,500. An HSA row takes its job's part of the year instead, the months rule by its checks' share. In a split year by checks, a maximize row's part holds its stored amount at its share, capped, not the room. Without a switch, the split retirement year's parts are capped together as with one, but a job change in that year differs: there the followed job's rows run to the person's last day, and a switch counts each job's own rows to its own end. A followed job's rows that go on after retirement come back then, however long before it the job ended, as without a switch. In an already-retired plan's year, a job the plan doesn't follow that ends that year keeps its whole row in the retired months. The contribution rate of a switch's step counts every job's retirement rows over the followed jobs' pay, so with two jobs at once it reads high where no spec applies. The \"Retirement target\" still counts the pay of a followed job that has ended, so after a switch it can read too low"
@@ -1365,15 +1356,6 @@
         "status": "Ledgr's own rule",
         "tests": "7 test cases worked out by hand pass.",
         "gaps": "Basis starts from one typed number. Basis is cost on every track, so a loss leaves it above the balance and an emptied brokerage keeps none; the per-account rows and the Brokerage page show it as paid and a negative gain. Average cost: a sale's gain is its share of the accounts' whole gain, not a chosen lot's, and a loss is never taken as a loss (listed in the Retirement page's \"doesn't include\"). A retirement year's draw is one sale at the Retirement brokerages' group ratio, so one account's loss nets against another's gain. The draw is spread by balance, so the ledger takes the same basis from each account, within a cent per account: the sale rounds once, the ledger per account. A Roth conversion's tax sale is priced on the parts that sell (RET-11), each at its own ratio, as one sale. Each basis-tracking type's basis falls by what its accounts sold. With two basis-tracking types, a year's draws from both are one sale at that ratio: its gain is taxed, and each type's slot takes its share by withdrawal. Other steps still reach only the first such type."
-      },
-      {
-        "id": "ENG-21",
-        "section": "Engine",
-        "computes": "Withdrawal slots applied to the per-category balances",
-        "authority": "Ledgr's own rule",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
       },
       {
         "id": "ENG-22",
@@ -1466,15 +1448,6 @@
         "gaps": "Every probe runs on the active profile's glide path. By default it is not centred, so its age can differ from the fixed-return plan's. With the household's centring setting on, it is centred on the growth rate table (SIM-28, SIM-31), and the answer agrees with the fixed-return plan's rate. Every probe's fixed-return line, which the year-1 test reads, grows at the table either way. The search assumes the success rate rises with the age. Every probe draws the same returns, so it mostly does, but a tax cliff can break that. Then an age before the one found can pass too, and the search doesn't look for it"
       },
       {
-        "id": "ENG-32",
-        "section": "Engine",
-        "computes": "One retirement year, step by step",
-        "authority": "Ledgr's own rule",
-        "status": "Ledgr's own rule",
-        "tests": "2 test cases worked out by hand pass.",
-        "gaps": "none known"
-      },
-      {
         "id": "ENG-33",
         "section": "Engine",
         "computes": "One working year",
@@ -1487,7 +1460,7 @@
         "id": "ENG-34",
         "section": "Engine",
         "computes": "Starting balances and this year's contributions per account",
-        "authority": "Ledgr's own rule",
+        "authority": "Ledgr's own rule: each account starts from its own parts in the latest snapshot, and a contribution goes to the account it is linked to",
         "status": "Ledgr's own rule",
         "tests": "13 test cases worked out by hand pass.",
         "gaps": "Ledgr stores no date an account was closed. A current job's contributions into a closed account stop from today, and so does the money already paid in this year. So Contributions no longer counts that money against the year's limit. Paycheck prices that job's year without it too, so the year's federal wages read too high."
@@ -1496,7 +1469,7 @@
         "id": "ENG-35",
         "section": "Engine",
         "computes": "Household retirement year, the active Retirement Profile, and whose settings row is read",
-        "authority": "Ledgr's own rule",
+        "authority": "Ledgr's own rule: household-wide settings read the primary person's row",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "Each person's ages and Social Security are on their per-person row only; a person with no row reads the household person's ages"
@@ -1527,33 +1500,6 @@
         "status": "Ledgr's own rule",
         "tests": "No test holds it.",
         "gaps": "FI and the engine's rate reference read each Retirement Profile's own FI rate (default 4%). tag 0004 dropped it (spending terms decision)"
-      },
-      {
-        "id": "ENG-39",
-        "section": "Engine",
-        "computes": "What Changes by year and the saved withdrawal order and splits may hold",
-        "authority": "Ledgr's own rule (GLOSSARY: Changes by year)",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "A per-category record can leave a category out; the engine fills a missing one. A saved account type this version doesn't know is dropped where the projection reads the setting, with a note naming it; splits left off 100% are scaled to the need. The editors read it the same way and a save keeps it unless its row is deleted"
-      },
-      {
-        "id": "ENG-40",
-        "section": "Engine",
-        "computes": "Which profiles a projection runs on",
-        "authority": "Set out in Ledgr's developer docs.",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
-      },
-      {
-        "id": "ENG-41",
-        "section": "Engine",
-        "computes": "A balance's Traditional, Roth, total and basis parts, read and written by its structure",
-        "authority": "Ledgr's own rule",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
       },
       {
         "id": "ENG-42",
@@ -1594,7 +1540,7 @@
       {
         "id": "WDR-01",
         "section": "Strategies",
-        "computes": "Routing dispatch, and the last-resort allowance",
+        "computes": "Routing dispatch, what each balance holds after a first pass, and the last-resort allowance",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
@@ -1607,7 +1553,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "3 test cases worked out by hand pass.",
-        "gaps": "A bracket-filling overlay replaces the order, with no off switch."
+        "gaps": "A switch can cap Traditional draws at the target bracket. It starts off for a new household. While it is on, Ledgr's default order replaces the household's. Only a need the target leaves unmet is then drawn in the household's own order. An account type left out of a saved order is drawn after the ones listed"
       },
       {
         "id": "WDR-03",
@@ -1616,7 +1562,7 @@
         "authority": "Ledgr's own rule (fixed shares; published variants split by balance)",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "HSA draws use a Traditional cap. An emptied or capped account's share moves to the others by split (GLOSSARY Percentage (routing))"
+        "gaps": "HSA draws use a Traditional cap. An emptied or capped account's share moves to the others by split (GLOSSARY Percentage (routing)). An account type left out of the splits counts as 0%. Splits that don't add up to 100% are scaled to the need, with a note. An account type this version doesn't know is left out of the saved order, the splits and Changes by year, with a note naming it. A save keeps it unless its year's row is deleted"
       },
       {
         "id": "WDR-04",
@@ -1754,15 +1700,6 @@
         "gaps": "none known"
       },
       {
-        "id": "WDR-18",
-        "section": "Strategies",
-        "computes": "State a strategy carries from year to year",
-        "authority": "Ledgr's own rule",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
-      },
-      {
         "id": "WDR-19",
         "section": "Strategies",
         "computes": "Strategy comparison and summary",
@@ -1859,7 +1796,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "Known Gap: shocks are independent year to year"
+        "gaps": "Shocks are independent from year to year, so long-run inflation spread is understated. Ledgr doesn't cover this"
       },
       {
         "id": "SIM-08",
@@ -1882,7 +1819,7 @@
       {
         "id": "SIM-10",
         "section": "Simulation",
-        "computes": "Plan outcome and failure reason",
+        "computes": "Plan outcome and failure reason, and how often each reason occurs in a Simulation",
         "authority": "Ledgr's own rule (GLOSSARY: Success rate; a year a strategy sized from the balance is due its Retirement budget less Social Security, since its own need is derived from the money)",
         "status": "Ledgr's own rule",
         "tests": "5 test cases worked out by hand pass.",
@@ -1914,15 +1851,6 @@
         "status": "Arithmetic",
         "tests": "4 test cases worked out by hand pass.",
         "gaps": "None"
-      },
-      {
-        "id": "SIM-14",
-        "section": "Simulation",
-        "computes": "How often each failure reason occurs",
-        "authority": "Ledgr's own rule",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
       },
       {
         "id": "SIM-15",
@@ -1964,8 +1892,8 @@
         "id": "SIM-20",
         "section": "Simulation",
         "computes": "Stress scenarios, and the rosy-assumptions flag",
-        "authority": "Ledgr's own rule. The flag's growth line is the Money Guy rule's line for the plan's retirement age (SIM-34): Money Guy's Wealth Multiplier, 10% a year to age 20, sliding evenly to 5.5% at the retirement age",
-        "status": "Ledgr's own rule; the default rates as published",
+        "authority": "Ledgr's own rule. The flag's growth line is Ledgr's version of the Money Guy rule, drawn to the plan's retirement age (SIM-34): Money Guy's Wealth Multiplier, 10% a year to age 20, sliding evenly to 5.5%, with the end age moved from 65 to the retirement age",
+        "status": "Ledgr's own rule; the default rates",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
         "gaps": "Each stress row moves every rate in the plan's return table by 2 points, down (Weak markets) or up (Strong markets), at every age. Weak markets is not limited at zero, so a low band can go negative. Inflation, pay and the withdrawal strategy stay the plan's. The flag judges the fixed growth rate in effect at each plan age, from today's age to the plan's end age, against the default rate in effect at that age, both at the table's 6 decimals. It names the first age above. Only a typed table is judged: a profile on the rule never flags, and a typed rate above the rule's line does. Growth from the glide path is not judged: the default rates describe no mix. Salary growth is judged after the plan's inflation, held to the range the engine runs: (1 + raise) ÷ (1 + inflation) − 1. A raise above 2% a year after inflation, compared at 6 decimals, is flagged. The flag names each person above the line in a household of two or more. It judges each person with a current job, or a next one to start, whose pay is below the salary cap and is paid in a year after this one, at their own stored rate. So pay that starts only from a later year's salary override is not judged. Each scenario's nest egg is the Retirement page's fixed-return figure at retirement, in today's dollars at the plan's inflation. The \"Your projection\" row is the same run on the same input with no rate moved. It equals the nest egg reading's fixed-return figure at retirement, so the plan and its stress rows share one retirement age and one inflation."
       },
@@ -2069,15 +1997,6 @@
         "gaps": "None known"
       },
       {
-        "id": "SIM-32",
-        "section": "Simulation",
-        "computes": "What a growth model edit keeps and refuses: a glide path's rows as the screens carry them and as stored, the classes a save must list, the rate rows a save keeps, and the rates shown before any person has an age",
-        "authority": "Ledgr's own rule",
-        "status": "Ledgr's own rule",
-        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "None known"
-      },
-      {
         "id": "SIM-35",
         "section": "Simulation",
         "computes": "The three built-in mixes by age, for a plan's retirement age: the published line of stocks and TIPS, split between US and international, and the ages Fewer stocks is held to Balanced's stocks",
@@ -2098,11 +2017,11 @@
       {
         "id": "SIM-34",
         "section": "Simulation",
-        "computes": "Ledgr's default growth rule (the Money Guy rule): the fixed rate a profile grows at while the household's return table is empty, 10% a year to age 20, sliding evenly to 5.5% at the plan's retirement age, and 5.5% after",
+        "computes": "Ledgr's default growth rule (its version of the Money Guy rule): the fixed rate a profile grows at while the household's return table is empty, 10% a year to age 20, sliding evenly to 5.5% at the plan's retirement age, and 5.5% after",
         "authority": "Money Guy, Wealth Multiplier, with the end age moved to the plan's retirement age (owner, 12-16)",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "The retirement age is the plan's: the primary person's age in the year the last earner retires, not each person's own setting. A plan retiring at or before 20 reads 10% below its retirement age and 5.5% from it. Each rate is rounded to the table's 6 decimals. The Strategy analysis's \"retire later\" lever draws the line at its later age: the lever's success rate and its fixed-return line both read that line. A typed table and growth from the glide path keep their rates"
+        "gaps": "Money Guy sets one rate from today's age and keeps it. Ledgr's rate falls each year until retirement. The retirement age is the plan's: the primary person's age in the year the last earner retires, not each person's own setting. A plan retiring at or before 20 reads 10% below its retirement age and 5.5% from it. Each rate is rounded to the table's 6 decimals. The Strategy analysis's \"retire later\" lever draws the line at its later age: the lever's success rate and its fixed-return line both read that line. A typed table and growth from the glide path keep their rates"
       },
       {
         "id": "SIM-37",
@@ -2152,11 +2071,11 @@
       {
         "id": "HH-05",
         "section": "Household math",
-        "computes": "Mortgage balance from feeds",
+        "computes": "Mortgage balance from feeds, a bank feed linked to the loan included",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "The balance at a date sums every loan owed then: from a month before its first payment until it was paid off or refinanced. Net Worth, House and the Liabilities total read this one sum. An inactive loan with no payoff date and no refinance has no end, so it is left out. Net Worth and Liabilities show a note that names it; year-end history, the comparison and finalize show none yet. An active loan's Paid Off Date ends its balance too: it owes $0 from that day, the date the projection ends its payment. Liabilities then shows a paid-off note in place of the refinance calculator, and Milestones read the loan as not active. Its schedule ends at the payoff, as an inactive loan's does. The payoff counts in House's Ahead of Schedule and Interest Saved, its months left read 0, and its What-If rows save nothing. A new loan with no predecessor is owed only from a month before its first payment: between closing and then it counts as $0 while its home value counts (no closing date is stored). Year-end history reads loan data only from the first loan's first-payment year, so the Dec 31 before a January first payment keeps the stored figure"
+        "gaps": "A bank feed's balance more than 45 days old is still used, and House marks its date. The balance at a date sums every loan owed then: from a month before its first payment until it was paid off or refinanced. Net Worth, House and the Liabilities total read this one sum. An inactive loan with no payoff date and no refinance has no end, so it is left out. Net Worth and Liabilities show a note that names it; year-end history, the comparison and finalize show none yet. An active loan's Paid Off Date ends its balance too: it owes $0 from that day, the date the projection ends its payment. Liabilities then shows a paid-off note in place of the refinance calculator, and Milestones read the loan as not active. Its schedule ends at the payoff, as an inactive loan's does. The payoff counts in House's Ahead of Schedule and Interest Saved, its months left read 0, and its What-If rows save nothing. A new loan with no predecessor is owed only from a month before its first payment: between closing and then it counts as $0 while its home value counts (no closing date is stored). Year-end history reads loan data only from the first loan's first-payment year, so the Dec 31 before a January first payment keeps the stored figure"
       },
       {
         "id": "HH-06",
@@ -2210,7 +2129,7 @@
         "authority": "IRC § 423; Pub 525 (2025); Form 3922 instructions.",
         "status": "Verified",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The discount is a fixed 15% where a plan can give less"
+        "gaps": "On Performance the discount is the amount you type. On Contributions it is the yearly amount you type, or the percent you type times what you put in. So a 15% discount counts as $15 on $100, though the shares are worth $17.65 more than their price"
       },
       {
         "id": "HH-12",
@@ -2225,7 +2144,7 @@
         "id": "HH-13",
         "section": "Household math",
         "computes": "Matched-mix benchmark return",
-        "authority": "Ledgr's own rule",
+        "authority": "Ledgr's own rule: each month's mix of funds as the accounts held it, priced by one index fund for each kind of asset",
         "status": "Ledgr's own rule",
         "tests": "3 test cases worked out by hand pass.",
         "gaps": "none known"
@@ -2282,7 +2201,7 @@
         "authority": "Ledgr's own rule (the household reviews each one)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "A raise since January reads as paid all year. A new job counts at its own pay from an earlier job's start when that job was held in the year and paid the same account. An earlier job with no contribution row left counts as one that did. A row moved to the new job counts from the new job's start when the earlier job still has another row"
+        "gaps": "A raise since January reads as paid all year. A new job counts at its own pay from an earlier job's start when that job was held in the year and paid the same account. An earlier job with no contribution row left counts as one that did. A row moved to the new job counts from the new job's start when the earlier job still has another row. SimpleFIN sends about 90 days of transactions. So a feed linked late can miss older days, and those are not in the suggestion. When a feed is out for longer than that, a warning names the days Ledgr can no longer fetch. It can name a few more days than were lost"
       },
       {
         "id": "HH-20",
@@ -2618,15 +2537,6 @@
         "gaps": "none known"
       },
       {
-        "id": "HH-58",
-        "section": "Household math",
-        "computes": "Loan balance from a feed",
-        "authority": "Ledgr's own rule",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
-      },
-      {
         "id": "HH-59",
         "section": "Household math",
         "computes": "Year-over-year and composition tables",
@@ -2651,15 +2561,6 @@
         "authority": "Arithmetic (standard payment and term formulas)",
         "status": "Arithmetic",
         "tests": "7 test cases worked out by hand pass.",
-        "gaps": "none known"
-      },
-      {
-        "id": "HH-62",
-        "section": "Household math",
-        "computes": "Snapshot sub-row label: owner, sub-account type, tax treatment",
-        "authority": "Ledgr's own rule",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "none known"
       },
       {
@@ -2708,15 +2609,6 @@
         "gaps": "none known"
       },
       {
-        "id": "HH-68",
-        "section": "Household math",
-        "computes": "Performance's custom filter: the accounts a stored selection names",
-        "authority": "Ledgr's own rule (reads HH-09)",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
-      },
-      {
         "id": "HH-69",
         "section": "Household math",
         "computes": "Which SimpleFIN balance report an account keeps: an older-dated report keeps the stored balance",
@@ -2724,15 +2616,6 @@
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "none known"
-      },
-      {
-        "id": "HH-70",
-        "section": "Household math",
-        "computes": "SimpleFIN's transaction window: the start a sync asks for, the accounts that hold it back (feeds whose transactions fills read), and the warning for days it can't send",
-        "authority": "Ledgr's own rule on the SimpleFIN protocol (one start-date per request; about 90 days of history); SimpleFIN is a helper, the manual updates are the record",
-        "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "An account linked later has its days before the link only while they are inside the window. The warning shows while a feed is out; on the sync it comes back, or when the app didn't sync, it names the days alone. Its days start 5 days before the last complete sync (the late-posting overlap) and run from the last sync every feed answered, so a feed that went out later is named with more days than it lost"
       },
       {
         "id": "HH-71",
@@ -3508,13 +3391,13 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 313 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 300 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
       "heading": "Tested against outside sources",
       "text": [
-        "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
+        "- 97 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
         "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 687 pass and 7 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
@@ -3522,15 +3405,15 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 164 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
-        "- 109 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 614 pass and 7 are known to fail today."
+        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 614 pass and 7 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 100 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 89 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },

@@ -3,16 +3,16 @@
  * read as today's.
  *
  * The rules, and where they come from:
- * - Every year-level figure reads the year-end rows (DESIGN § Historical as
- *   Single Source of Truth). A year's change is its net worth less the year
+ * - Every year-level figure reads the year-end rows (DESIGN § Year-end
+ *   history and returns). A year's change is its net worth less the year
  *   before's, and its percent is that change over the size (absolute value)
  *   of the year before's net worth, so a rise from below zero reads as a
  *   rise; the change to the latest year is the latest year's net worth less
  *   this year's (docs/FIGURES.md § Trends, Year-over-Year History: Change,
  *   Change %, Change to the latest year). A first year has none, and a
- *   year before at $0 gives no percent (RULES § The Holistic Rule, rule 1:
+ *   year before at $0 gives no percent (RULES § How Ledgr calculates 6:
  *   absent is a state, not zero). A change is whole cents, as money is
- *   stored (RULES § Pure Business Logic Boundary, rule 6).
+ *   stored (RULES § Data and installs 3).
  * - Today's row is the live one, else the as-of year's finalized row. With
  *   neither, there is none: an earlier year's row is never read as today's
  *   (CALCULATIONS HH-21).

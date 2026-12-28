@@ -3,7 +3,7 @@
  * a slot with Roth and Traditional parts fills each part on its own, the
  * Portfolio-parented specs first within it (`distributeContributions`). So
  * what an account cap cuts, and what the contribution-rate ceiling scales
- * (retirement contributions only, docs/DESIGN.md § Account Categories), is
+ * (retirement contributions only, docs/DESIGN.md § Retirement money and Portfolio money), is
  * counted per tax part. Invented households only.
  */
 import { describe, it } from "vitest";

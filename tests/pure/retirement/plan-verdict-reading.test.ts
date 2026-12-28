@@ -61,7 +61,7 @@ describe("planVerdictReadingOf", () => {
   });
 
   it("the one bar is 0.90 exactly: 90% of trials passing is on track, 89.99% is not", () => {
-    // RULES § Product standards: one bar for the Simulation, 0.90.
+    // RULES § How Ledgr calculates 12: one bar for the Simulation, 0.90.
     const atBar = planVerdictReadingFor(undefined, 0.9);
     expect(atBar.verdict.kind).toBe("onTrack");
     expect(atBar.simulated).toMatchObject({ meetsBar: true, tone: "green" });

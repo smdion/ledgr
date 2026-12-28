@@ -10,7 +10,7 @@ import {
 } from "@/lib/config/profile-tabs";
 import { hasPermission, useUser } from "@/lib/context/user-context";
 
-/** The Profiles page's tabs, in the dependency chain's order (docs/DESIGN.md "Lever Order"), and
+/** The Profiles page's tabs, in the dependency chain's order (docs/DESIGN.md "Profiles and Plans: the rules"), and
  *  one padlock for every profile tab (EDIT_LOCK_KEYS.profileEditLocked). */
 export function ProfileTabBar({
   activeTab,

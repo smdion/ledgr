@@ -1,14 +1,4 @@
 {
-  "src/app/(dashboard)/assets/assets-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/app/(dashboard)/benchmarks/methodology/page.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/app/(dashboard)/brokerage/brokerage-content.tsx": {
     "ratchet/no-abbreviation": {
       "count": 1
@@ -26,6 +16,14 @@
     },
     "ratchet/no-string-closed-set-field": {
       "count": 2
+    }
+  },
+  "src/app/(dashboard)/brokerage/brokerage-goals.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 7
+    },
+    "ratchet/no-raw-input": {
+      "count": 10
     }
   },
   "src/app/(dashboard)/brokerage/brokerage-sections.tsx": {
@@ -60,9 +58,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     }
@@ -79,9 +74,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     }
@@ -90,64 +82,11 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
-    }
-  },
-  "src/components/profiles/what-if/use-what-if-sandbox.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
-  "src/components/profiles/what-if/what-if-budget-step.tsx": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
-  "src/components/profiles/what-if/what-if-contributions-step.tsx": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
-  "src/components/profiles/what-if/what-if-editors.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "ratchet/no-raw-input": {
-      "count": 4
-    }
-  },
-  "src/components/profiles/what-if/what-if-make-real-panel.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "src/components/profiles/what-if/what-if-save-actions.tsx": {
-    "ratchet/no-raw-input": {
-      "count": 2
-    }
-  },
-  "src/components/profiles/what-if/what-if-tab.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 5
     }
   },
   "src/app/(dashboard)/contributions/contributions-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 2
     }
@@ -159,9 +98,6 @@
   },
   "src/app/(dashboard)/data-browser/data-browser-content.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-raw-button": {
@@ -180,9 +116,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     },
@@ -198,9 +131,6 @@
   "src/app/(dashboard)/historical/historical-content.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 3
     },
     "ratchet/no-abbreviation": {
       "count": 3
@@ -220,33 +150,17 @@
       "count": 5
     }
   },
-  "src/app/(dashboard)/house/house-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/app/(dashboard)/house/property-taxes-card.tsx": {
     "ratchet/no-raw-input": {
       "count": 7
     }
   },
-  "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/app/(dashboard)/milestones/milestones-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 2
     }
   },
   "src/app/(dashboard)/networth/networth-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 4
     }
@@ -260,16 +174,8 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 9
     },
-    "max-lines-per-function": {
-      "count": 2
-    },
     "ratchet/no-abbreviation": {
       "count": 3
-    }
-  },
-  "src/app/(dashboard)/performance/page.tsx": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
     }
   },
   "src/app/(dashboard)/performance/filtered-performance.tsx": {
@@ -283,12 +189,14 @@
       "count": 1
     }
   },
+  "src/app/(dashboard)/performance/page.tsx": {
+    "ratchet/no-unregistered-fallback": {
+      "count": 1
+    }
+  },
   "src/app/(dashboard)/performance/performance-content.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 5
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-raw-button": {
       "count": 4
@@ -324,17 +232,11 @@
     }
   },
   "src/app/(dashboard)/recommendations/recommendations-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 1
     }
   },
   "src/app/(dashboard)/retirement/retirement-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 1
     }
@@ -356,9 +258,6 @@
   },
   "src/app/(dashboard)/savings/savings-content.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -391,9 +290,6 @@
     }
   },
   "src/app/(dashboard)/tools/tools-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "no-alert": {
       "count": 1
     },
@@ -405,9 +301,6 @@
     }
   },
   "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
     "ratchet/no-raw-button": {
       "count": 3
     },
@@ -420,9 +313,6 @@
   },
   "src/app/(dashboard)/versions/versions-content.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "no-alert": {
@@ -509,25 +399,11 @@
     }
   },
   "src/app/login/login-form.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 2
     },
     "ratchet/no-raw-input": {
       "count": 2
-    }
-  },
-  "src/app/(dashboard)/brokerage/brokerage-goals.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 7
-    },
-    "ratchet/no-raw-input": {
-      "count": 10
     }
   },
   "src/components/budget/add-category-form.tsx": {
@@ -553,9 +429,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     },
@@ -567,9 +440,6 @@
     }
   },
   "src/components/budget/budget-category-row.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 2
     },
@@ -584,9 +454,6 @@
     "jsx-a11y/no-static-element-interactions": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 1
     },
@@ -595,9 +462,6 @@
     }
   },
   "src/components/budget/budget-mode-manager.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
       "count": 3
     }
@@ -620,11 +484,6 @@
       "count": 3
     }
   },
-  "src/components/profiles/contribution/contribution-profile-compare.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "src/components/budget/helpers.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
@@ -638,78 +497,190 @@
       "count": 1
     }
   },
-  "src/components/profiles/salary/salary-profile-entry.tsx": {
-    "ratchet/no-raw-input": {
-      "count": 1
-    }
-  },
-  "src/components/profiles/savings/savings-allocation-panel.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
-    }
-  },
   "src/components/budget/types.ts": {
     "ratchet/no-string-closed-set-field": {
       "count": 1
     }
   },
-  "src/components/budget/use-budget-item-mutations.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/profiles/contribution/inline-account-cells.tsx": {
+  "src/components/contributions/contrib-account-form.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
+      "count": 15
+    },
+    "ratchet/no-abbreviation": {
       "count": 1
+    },
+    "ratchet/no-config-reach-through": {
+      "count": 1
+    },
+    "ratchet/no-raw-button": {
+      "count": 4
     },
     "ratchet/no-raw-input": {
       "count": 2
     }
   },
-  "src/components/profiles/contribution/inline-deduction-cells.tsx": {
+  "src/components/contributions/contrib-card.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 3
+    }
+  },
+  "src/components/contributions/contribution-accounts-card.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "ratchet/no-abbreviation": {
+      "count": 2
+    },
+    "ratchet/no-raw-button": {
+      "count": 10
+    },
     "ratchet/no-raw-input": {
+      "count": 1
+    },
+    "ratchet/no-string-closed-set-field": {
+      "count": 6
+    }
+  },
+  "src/components/contributions/contribution-accounts-contrib-row.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 5
+    },
+    "ratchet/no-abbreviation": {
+      "count": 1
+    },
+    "ratchet/no-raw-button": {
+      "count": 5
+    },
+    "ratchet/no-raw-input": {
+      "count": 4
+    },
+    "ratchet/no-string-closed-set-field": {
       "count": 2
     }
   },
-  "src/components/profiles/contribution/inline-match-cells.tsx": {
-    "ratchet/no-raw-input": {
+  "src/components/contributions/contribution-accounts-create-form.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "ratchet/no-config-reach-through": {
+      "count": 1
+    },
+    "ratchet/no-raw-button": {
       "count": 2
-    }
-  },
-  "src/components/profiles/contribution/match-groups.ts": {
+    },
+    "ratchet/no-raw-input": {
+      "count": 4
+    },
     "ratchet/no-string-closed-set-field": {
       "count": 1
     }
   },
-  "src/components/profiles/contribution/new-profile-cells.tsx": {
+  "src/components/contributions/contribution-accounts-inline.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "ratchet/no-raw-input": {
+      "count": 1
+    }
+  },
+  "src/components/contributions/contribution-accounts-sub-account.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 5
+    },
     "ratchet/no-raw-input": {
       "count": 4
+    },
+    "ratchet/no-string-closed-set-field": {
+      "count": 7
     }
   },
-  "src/components/profiles/contribution/new-profile-sections.tsx": {
-    "ratchet/no-raw-input": {
+  "src/components/contributions/contribution-accounts-types.ts": {
+    "ratchet/no-abbreviation": {
+      "count": 1
+    },
+    "ratchet/no-string-closed-set-field": {
+      "count": 2
+    }
+  },
+  "src/components/contributions/contribution-accounts.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 6
+    },
+    "no-alert": {
+      "count": 1
+    },
+    "ratchet/no-abbreviation": {
+      "count": 14
+    },
+    "ratchet/no-config-reach-through": {
+      "count": 1
+    },
+    "ratchet/no-raw-button": {
       "count": 1
     }
   },
-  "src/components/profiles/contribution/profile-detail-rows.tsx": {
+  "src/components/contributions/contribution-snapshot.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    }
+  },
+  "src/components/contributions/contributions-section.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "ratchet/no-abbreviation": {
+      "count": 11
+    },
+    "ratchet/no-raw-button": {
+      "count": 2
+    }
+  },
+  "src/components/contributions/inline-account-type.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "ratchet/no-raw-button": {
+      "count": 1
+    }
+  },
+  "src/components/contributions/institution-picker.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "ratchet/no-abbreviation": {
+      "count": 1
+    },
+    "ratchet/no-raw-button": {
+      "count": 1
+    }
+  },
+  "src/components/contributions/roth-route-select.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
   },
-  "src/components/profiles/contribution/use-inline-editor.ts": {
+  "src/components/contributions/unlinked-contribs-banner.tsx": {
+    "ratchet/no-abbreviation": {
+      "count": 3
+    },
+    "ratchet/no-string-closed-set-field": {
+      "count": 3
+    }
+  },
+  "src/components/contributions/use-contribution-accounts-mutations.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
+      "count": 15
+    },
+    "ratchet/no-abbreviation": {
+      "count": 9
+    },
+    "ratchet/no-string-closed-set-field": {
+      "count": 3
     }
   },
   "src/components/dashboard/contributions-card.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 3
     }
   },
   "src/components/dashboard/financial-checkup-card.tsx": {
@@ -720,15 +691,9 @@
   "src/components/dashboard/household-income-card.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/components/dashboard/linked-balance-card.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 1
     }
@@ -741,9 +706,6 @@
       "count": 1
     },
     "jsx-a11y/no-static-element-interactions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-abbreviation": {
@@ -790,49 +752,11 @@
   "src/components/dashboard/savings-goals-card.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/debts/debts-card.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/debts/loan-form-fields.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/debts/mortgage-settings.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/debts/refinance-calculator.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/debts/refinance-impact.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/debts/what-if-section.tsx": {
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/components/forms/form-field.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    }
-  },
-  "src/components/help/help-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/components/historical/cells.tsx": {
@@ -859,9 +783,6 @@
     }
   },
   "src/components/historical/jobs.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     },
@@ -870,9 +791,6 @@
     }
   },
   "src/components/investments/comparison-section.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 1
     }
@@ -891,15 +809,9 @@
   "src/components/investments/glide-path-chart.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 5
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/components/investments/holding-history-section.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 1
     },
@@ -908,9 +820,6 @@
     }
   },
   "src/components/investments/holdings-section.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 4
     },
@@ -921,9 +830,6 @@
   "src/components/layout/data-freshness.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-raw-button": {
       "count": 2
@@ -943,9 +849,6 @@
     }
   },
   "src/components/layout/scenario-bar.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 5
     },
@@ -960,34 +863,11 @@
     "jsx-a11y/no-static-element-interactions": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-fixed-inset-overlay": {
       "count": 1
     },
     "ratchet/no-raw-button": {
       "count": 2
-    }
-  },
-  "src/components/methodology/accumulation-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/methodology/decumulation-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/methodology/methodology-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/methodology/validation-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/components/milestones/always-buying-detail.tsx": {
@@ -1012,17 +892,11 @@
     }
   },
   "src/components/net-worth/assets-liabilities-cards.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-string-closed-set-field": {
       "count": 1
     }
   },
   "src/components/net-worth/net-worth-compare.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     },
@@ -1034,17 +908,11 @@
     }
   },
   "src/components/net-worth/spreadsheet/spreadsheet-view.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 2
     }
   },
   "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
     "ratchet/no-abbreviation": {
       "count": 2
     }
@@ -1109,106 +977,14 @@
       "count": 1
     }
   },
-  "src/components/contributions/contrib-account-form.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 15
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-config-reach-through": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 4
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
-    }
-  },
-  "src/components/contributions/contrib-card.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 3
-    }
-  },
-  "src/components/contributions/contribution-snapshot.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 3
-    }
-  },
-  "src/components/contributions/contributions-section.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 11
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
-    }
-  },
   "src/components/paycheck/funding-bar.tsx": {
     "ratchet/no-string-closed-set-field": {
       "count": 1
     }
   },
-  "src/components/contributions/inline-account-type.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
-  "src/components/contributions/institution-picker.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
-  "src/components/paycheck/other-pay-section.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/paycheck/pay-stub.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/paycheck/paystub-check.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/components/paycheck/person-paycheck.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 15
-    }
-  },
-  "src/components/contributions/roth-route-select.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
     }
   },
   "src/components/paycheck/types.ts": {
@@ -1220,9 +996,6 @@
     }
   },
   "src/components/performance/account-notes-dialog.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 5
     },
@@ -1231,9 +1004,6 @@
     }
   },
   "src/components/performance/account-picker.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 5
     },
@@ -1280,11 +1050,6 @@
       "count": 1
     }
   },
-  "src/components/performance/performance-table.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/components/performance/realized-vs-assumed-card.tsx": {
     "ratchet/no-abbreviation": {
       "count": 1
@@ -1299,9 +1064,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 3
     },
@@ -1312,9 +1074,6 @@
   "src/components/performance/update-performance-form.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 5
-    },
-    "max-lines-per-function": {
-      "count": 2
     },
     "ratchet/no-abbreviation": {
       "count": 1
@@ -1327,16 +1086,8 @@
     }
   },
   "src/components/performance/year-range-picker.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 3
-    }
-  },
-  "src/components/performance/year-row.tsx": {
-    "max-lines-per-function": {
-      "count": 2
     }
   },
   "src/components/plans/compare-plans.tsx": {
@@ -1354,119 +1105,9 @@
       "count": 1
     }
   },
-  "src/components/contributions/contribution-accounts-card.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 2
-    },
-    "ratchet/no-raw-button": {
-      "count": 10
-    },
-    "ratchet/no-raw-input": {
-      "count": 1
-    },
-    "ratchet/no-string-closed-set-field": {
-      "count": 6
-    }
-  },
-  "src/components/contributions/contribution-accounts-contrib-row.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 5
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 5
-    },
-    "ratchet/no-raw-input": {
-      "count": 4
-    },
-    "ratchet/no-string-closed-set-field": {
-      "count": 2
-    }
-  },
-  "src/components/contributions/contribution-accounts-create-form.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-config-reach-through": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
-    "ratchet/no-raw-input": {
-      "count": 4
-    },
-    "ratchet/no-string-closed-set-field": {
-      "count": 1
-    }
-  },
-  "src/components/contributions/contribution-accounts-inline.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "ratchet/no-raw-input": {
-      "count": 1
-    }
-  },
-  "src/components/contributions/contribution-accounts-sub-account.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 5
-    },
-    "ratchet/no-raw-input": {
-      "count": 4
-    },
-    "ratchet/no-string-closed-set-field": {
-      "count": 7
-    }
-  },
-  "src/components/contributions/contribution-accounts-types.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-string-closed-set-field": {
-      "count": 2
-    }
-  },
-  "src/components/contributions/contribution-accounts.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 6
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-alert": {
-      "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 14
-    },
-    "ratchet/no-config-reach-through": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/portfolio/new-snapshot-form.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 8
@@ -1490,17 +1131,11 @@
   "src/components/portfolio/portfolio-chart.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/components/portfolio/portfolio-quick-look-stats.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 6
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-guarded-division": {
       "count": 1
@@ -1509,9 +1144,6 @@
   "src/components/portfolio/portfolio-quick-look.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 6
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-lint-violation-ok": {
       "count": 2
@@ -1527,26 +1159,105 @@
       "count": 1
     }
   },
-  "src/components/contributions/unlinked-contribs-banner.tsx": {
-    "ratchet/no-abbreviation": {
-      "count": 3
+  "src/components/profiles/contribution/contribution-profile-compare.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "src/components/profiles/contribution/inline-account-cells.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
     },
+    "ratchet/no-raw-input": {
+      "count": 2
+    }
+  },
+  "src/components/profiles/contribution/inline-deduction-cells.tsx": {
+    "ratchet/no-raw-input": {
+      "count": 2
+    }
+  },
+  "src/components/profiles/contribution/inline-match-cells.tsx": {
+    "ratchet/no-raw-input": {
+      "count": 2
+    }
+  },
+  "src/components/profiles/contribution/match-groups.ts": {
     "ratchet/no-string-closed-set-field": {
+      "count": 1
+    }
+  },
+  "src/components/profiles/contribution/new-profile-cells.tsx": {
+    "ratchet/no-raw-input": {
+      "count": 4
+    }
+  },
+  "src/components/profiles/contribution/new-profile-sections.tsx": {
+    "ratchet/no-raw-input": {
+      "count": 1
+    }
+  },
+  "src/components/profiles/contribution/profile-detail-rows.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "src/components/profiles/contribution/use-inline-editor.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "src/components/profiles/retirement/use-settings-save.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
       "count": 3
     }
   },
-  "src/components/contributions/use-contribution-accounts-mutations.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 15
-    },
-    "max-lines-per-function": {
+  "src/components/profiles/salary/salary-profile-entry.tsx": {
+    "ratchet/no-raw-input": {
       "count": 1
-    },
+    }
+  },
+  "src/components/profiles/savings/savings-allocation-panel.tsx": {
+    "ratchet/no-raw-input": {
+      "count": 2
+    }
+  },
+  "src/components/profiles/what-if/use-what-if-sandbox.ts": {
     "ratchet/no-abbreviation": {
-      "count": 9
+      "count": 2
+    }
+  },
+  "src/components/profiles/what-if/what-if-budget-step.tsx": {
+    "ratchet/no-abbreviation": {
+      "count": 2
+    }
+  },
+  "src/components/profiles/what-if/what-if-contributions-step.tsx": {
+    "ratchet/no-abbreviation": {
+      "count": 2
+    }
+  },
+  "src/components/profiles/what-if/what-if-editors.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
     },
-    "ratchet/no-string-closed-set-field": {
-      "count": 3
+    "ratchet/no-raw-input": {
+      "count": 4
+    }
+  },
+  "src/components/profiles/what-if/what-if-make-real-panel.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "src/components/profiles/what-if/what-if-save-actions.tsx": {
+    "ratchet/no-raw-input": {
+      "count": 2
+    }
+  },
+  "src/components/profiles/what-if/what-if-tab.tsx": {
+    "ratchet/no-abbreviation": {
+      "count": 5
     }
   },
   "src/components/recommendations/dismiss-controls.tsx": {
@@ -1557,28 +1268,9 @@
       "count": 1
     }
   },
-  "src/components/retirement-projection/table/account-notes.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-config-reach-through": {
-      "count": 1
-    }
-  },
-  "src/components/retirement-projection/table/bucket-slots.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 3
-    },
-    "ratchet/no-string-closed-set-field": {
-      "count": 2
-    }
-  },
   "src/components/retirement-projection/decumulation-config.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 7
@@ -1597,9 +1289,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 5
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 3
     },
@@ -1608,45 +1297,6 @@
     },
     "ratchet/no-string-closed-set-field": {
       "count": 1
-    }
-  },
-  "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 4
-    }
-  },
-  "src/components/retirement-projection/simulation/mc-assumptions-toggle.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
-  "src/components/retirement-projection/simulation/mc-bounds.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 3
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
-    }
-  },
-  "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 3
-    },
-    "ratchet/no-raw-input": {
-      "count": 1
-    },
-    "ratchet/no-unlabeled-control": {
-      "count": 1
-    }
-  },
-  "src/components/retirement-projection/simulation/mc-simulation-bar.tsx": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
-  "src/components/retirement-projection/simulation/mc-summary-tiles.tsx": {
-    "ratchet/no-abbreviation": {
-      "count": 2
     }
   },
   "src/components/retirement-projection/overrides/override-field-parts.tsx": {
@@ -1688,9 +1338,6 @@
   },
   "src/components/retirement-projection/overrides/overrides-panel.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
-    "max-lines-per-function": {
       "count": 2
     },
     "ratchet/no-abbreviation": {
@@ -1760,19 +1407,8 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 2
-    }
-  },
-  "src/components/retirement-projection/table/projection-columns.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
-    "ratchet/no-string-closed-set-field": {
-      "count": 1
     }
   },
   "src/components/retirement-projection/projection-display.ts": {
@@ -1784,9 +1420,6 @@
     }
   },
   "src/components/retirement-projection/projection-hero-kpis.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 2
     }
@@ -1796,14 +1429,97 @@
       "count": 3
     }
   },
-  "src/components/retirement-projection/simulation/use-clear-projection-cache.ts": {
-    "no-alert": {
+  "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
+    }
+  },
+  "src/components/retirement-projection/report/report-gate-modal.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 2
+    }
+  },
+  "src/components/retirement-projection/retirement-year-line.tsx": {
+    "ratchet/no-abbreviation": {
+      "count": 1
+    }
+  },
+  "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 4
+    }
+  },
+  "src/components/retirement-projection/simulation/mc-assumptions-toggle.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 1
+    }
+  },
+  "src/components/retirement-projection/simulation/mc-bounds.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 3
+    },
+    "ratchet/no-raw-input": {
+      "count": 2
+    }
+  },
+  "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 3
+    },
+    "ratchet/no-raw-input": {
+      "count": 1
+    },
+    "ratchet/no-unlabeled-control": {
+      "count": 1
+    }
+  },
+  "src/components/retirement-projection/simulation/mc-simulation-bar.tsx": {
+    "ratchet/no-abbreviation": {
+      "count": 1
+    }
+  },
+  "src/components/retirement-projection/simulation/mc-summary-tiles.tsx": {
+    "ratchet/no-abbreviation": {
+      "count": 2
     }
   },
   "src/components/retirement-projection/simulation/projection-mc-results.tsx": {
     "ratchet/no-abbreviation": {
       "count": 2
+    }
+  },
+  "src/components/retirement-projection/simulation/use-clear-projection-cache.ts": {
+    "no-alert": {
+      "count": 1
+    }
+  },
+  "src/components/retirement-projection/spending-stability-chart.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "src/components/retirement-projection/table/account-notes.ts": {
+    "ratchet/no-abbreviation": {
+      "count": 1
+    },
+    "ratchet/no-config-reach-through": {
+      "count": 1
+    }
+  },
+  "src/components/retirement-projection/table/bucket-slots.ts": {
+    "ratchet/no-abbreviation": {
+      "count": 3
+    },
+    "ratchet/no-string-closed-set-field": {
+      "count": 2
+    }
+  },
+  "src/components/retirement-projection/table/projection-columns.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "ratchet/no-string-closed-set-field": {
+      "count": 1
     }
   },
   "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": {
@@ -1822,9 +1538,6 @@
     }
   },
   "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 12
     },
@@ -1863,9 +1576,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 9
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 11
     }
@@ -1884,37 +1594,8 @@
     }
   },
   "src/components/retirement-projection/table/projection-table.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 6
-    }
-  },
-  "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/retirement-projection/report/report-gate-modal.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    }
-  },
-  "src/components/retirement-projection/retirement-year-line.tsx": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
-  "src/components/retirement-projection/spending-stability-chart.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/components/retirement-projection/table/tax-summary-card.tsx": {
@@ -1925,11 +1606,6 @@
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
-  "src/components/retirement-projection/tooltip-renderer.tsx": {
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -1945,9 +1621,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 14
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 9
     },
@@ -1959,18 +1632,12 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 6
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 24
     }
   },
   "src/components/retirement-projection/use-projection-queries.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-abbreviation": {
@@ -1995,24 +1662,9 @@
       "count": 2
     }
   },
-  "src/components/retirement-projection/withdrawal-comparison.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/components/retirement/profile-settings-band.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    }
-  },
-  "src/components/profiles/retirement/retirement-profile-tab.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/profiles/retirement/use-settings-save.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
     }
   },
   "src/components/retirement/sections/claiming-age-explorer.tsx": {
@@ -2034,9 +1686,6 @@
     }
   },
   "src/components/retirement/sections/rmd-handling.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     },
@@ -2044,17 +1693,14 @@
       "count": 2
     }
   },
-  "src/components/retirement/sections/social-security.tsx": {
-    "max-lines-per-function": {
+  "src/components/retirement/sections/roth-conversions-control.tsx": {
+    "ratchet/no-raw-button": {
       "count": 1
     }
   },
   "src/components/retirement/sections/strategy-params.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-raw-button": {
       "count": 1
@@ -2064,16 +1710,8 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 3
-    }
-  },
-  "src/components/retirement/sections/roth-conversions-control.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/retirement/sections/withdrawal-splits.tsx": {
@@ -2123,9 +1761,6 @@
     }
   },
   "src/components/savings/api-sync-section.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     }
@@ -2136,9 +1771,6 @@
     }
   },
   "src/components/savings/contribution-grid.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
     "ratchet/no-raw-button": {
       "count": 9
     },
@@ -2147,9 +1779,6 @@
     }
   },
   "src/components/savings/emergency-fund-detail.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 1
     },
@@ -2181,9 +1810,6 @@
   },
   "src/components/savings/extra-paycheck-rules-editor.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-raw-button": {
@@ -2223,18 +1849,12 @@
     }
   },
   "src/components/savings/fund-card.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 1
     }
   },
   "src/components/savings/fund-management-section.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-raw-button": {
@@ -2244,9 +1864,6 @@
   "src/components/savings/fund-mini-chart.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/components/savings/fund-overrides-summary.tsx": {
@@ -2255,17 +1872,11 @@
     }
   },
   "src/components/savings/fund-timeline-detail.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 1
     }
   },
   "src/components/savings/fund-transaction-list.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
     "ratchet/no-raw-button": {
       "count": 8
     },
@@ -2274,9 +1885,6 @@
     }
   },
   "src/components/savings/month-override-modal.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 9
     }
@@ -2287,9 +1895,6 @@
     }
   },
   "src/components/savings/pool-distribution-editor.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 5
     },
@@ -2305,25 +1910,14 @@
   "src/components/savings/savings-trajectory-chart.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/components/savings/savings-trajectory-table.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 2
-    },
     "ratchet/no-raw-button": {
       "count": 2
-    }
-  },
-  "src/components/savings/transactions/all-transactions-tab.tsx": {
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/components/savings/transactions/editor.tsx": {
@@ -2354,9 +1948,6 @@
     }
   },
   "src/components/savings/upcoming-goals.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     }
@@ -2365,23 +1956,12 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-string-closed-set-field": {
       "count": 1
     }
   },
   "src/components/settings/contribution-limits.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
-  "src/components/settings/data-sources.tsx": {
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -2394,9 +1974,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 5
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     }
@@ -2404,9 +1981,6 @@
   "src/components/settings/general.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 4
@@ -2420,33 +1994,12 @@
       "count": 1
     }
   },
-  "src/components/settings/integrations-preview-panel.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/components/settings/integrations-sec.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
       "count": 1
     }
   },
-  "src/components/settings/integrations-simplefin.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/settings/integrations.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
   "src/components/settings/integrations/budget-section.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    },
     "ratchet/no-abbreviation": {
       "count": 6
     },
@@ -2463,17 +2016,11 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 2
     }
   },
   "src/components/settings/integrations/savings-section.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 3
     },
@@ -2505,15 +2052,7 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
-  "src/components/settings/tax-data.tsx": {
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -2528,17 +2067,11 @@
     }
   },
   "src/components/tax-optimization/roth-explorer.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
       "count": 2
     }
   },
   "src/components/tools/relocation/budget-selectors.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 2
     },
@@ -2552,16 +2085,8 @@
     }
   },
   "src/components/tools/relocation/large-purchases.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 2
-    }
-  },
-  "src/components/tools/relocation/projection-table.tsx": {
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/components/tools/relocation/scenarios-controls.tsx": {
@@ -2576,9 +2101,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 2
     },
@@ -2588,11 +2110,6 @@
   },
   "src/components/ui/card.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "src/components/ui/push-preview-modal.tsx": {
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -2607,9 +2124,6 @@
     }
   },
   "src/components/upkeep/utility-feed-card.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     },
@@ -2754,17 +2268,6 @@
       "count": 2
     }
   },
-  "src/lib/pure/tax/resolve-tax-params.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
-    "ratchet/no-string-closed-set-field": {
-      "count": 4
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
   "src/lib/config/withdrawal-strategies.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
@@ -2783,9 +2286,6 @@
   "src/lib/db/backup/backup-transforms.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 21
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/lib/db/backup/backup-writer.ts": {
@@ -2828,9 +2328,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 6
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     },
@@ -2840,9 +2337,6 @@
   },
   "src/lib/db/migrate/v0810-profile-sets.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {
@@ -2903,9 +2397,6 @@
   "src/lib/hooks/use-paycheck-person-views.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 18
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 7
@@ -3021,18 +2512,10 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 3
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
-  "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": {
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -3070,9 +2553,6 @@
   "src/lib/pure/advice/milestones/input.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 2
@@ -3177,6 +2657,14 @@
       "count": 1
     }
   },
+  "src/lib/pure/contributions/cap-contributions.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "ratchet/no-abbreviation": {
+      "count": 2
+    }
+  },
   "src/lib/pure/contributions/cap-pass.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
@@ -3199,9 +2687,6 @@
   "src/lib/pure/contributions/contribution-caps.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 7
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 1
@@ -3312,9 +2797,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 6
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 12
     },
@@ -3421,27 +2903,8 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 2
-    }
-  },
-  "src/lib/pure/engine/spec-routing.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 5
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
-  "src/lib/pure/engine/spec-caps.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
     }
   },
   "src/lib/pure/engine/expense-endings.ts": {
@@ -3455,9 +2918,6 @@
     }
   },
   "src/lib/pure/engine/individual-accounts/contributions.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 25
     },
@@ -3478,6 +2938,11 @@
   "src/lib/pure/engine/individual-accounts/reconcile.ts": {
     "ratchet/no-abbreviation": {
       "count": 11
+    }
+  },
+  "src/lib/pure/engine/individual-accounts/spec-accounts.ts": {
+    "ratchet/no-abbreviation": {
+      "count": 2
     }
   },
   "src/lib/pure/engine/individual-accounts/withdrawals.ts": {
@@ -3572,9 +3037,6 @@
     }
   },
   "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 2
     }
@@ -3636,9 +3098,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 29
     },
@@ -3651,6 +3110,22 @@
   },
   "src/lib/pure/engine/roth-conversion.ts": {
     "ratchet/no-abbreviation": {
+      "count": 1
+    }
+  },
+  "src/lib/pure/engine/spec-caps.ts": {
+    "ratchet/no-unregistered-fallback": {
+      "count": 1
+    }
+  },
+  "src/lib/pure/engine/spec-routing.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "ratchet/no-abbreviation": {
+      "count": 5
+    },
+    "ratchet/no-unregistered-fallback": {
       "count": 1
     }
   },
@@ -3719,9 +3194,6 @@
     }
   },
   "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 11
     },
@@ -3748,9 +3220,6 @@
   "src/lib/pure/engine/withdrawal-routing/percentage.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 2
@@ -3863,9 +3332,6 @@
     }
   },
   "src/lib/pure/investments/performance-annual-rows.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 8
     }
@@ -3940,15 +3406,7 @@
     }
   },
   "src/lib/pure/paycheck/paystub-check.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-string-closed-set-field": {
-      "count": 1
-    }
-  },
-  "src/lib/pure/paycheck/per-check.ts": {
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -4048,9 +3506,6 @@
     }
   },
   "src/lib/pure/simulation/trial-run.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 3
     }
@@ -4070,6 +3525,25 @@
   },
   "src/lib/pure/tax/ltcg.ts": {
     "ratchet/no-unregistered-fallback": {
+      "count": 1
+    }
+  },
+  "src/lib/pure/tax/resolve-tax-params.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "ratchet/no-string-closed-set-field": {
+      "count": 4
+    },
+    "ratchet/no-unregistered-fallback": {
+      "count": 1
+    }
+  },
+  "src/lib/pure/tax/resolve-tax-year.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "ratchet/no-abbreviation": {
       "count": 1
     }
   },
@@ -4125,9 +3599,6 @@
   "src/lib/tax-data/validate.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 7
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/lib/tiingo/client.ts": {
@@ -4269,6 +3740,14 @@
       "count": 4
     }
   },
+  "src/server/routers/contribution/accounts.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 5
+    },
+    "ratchet/no-abbreviation": {
+      "count": 1
+    }
+  },
   "src/server/routers/investments/account-insights.ts": {
     "ratchet/no-abbreviation": {
       "count": 4
@@ -4299,17 +3778,11 @@
     }
   },
   "src/server/routers/net-worth/snapshots.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 4
     }
   },
   "src/server/routers/net-worth/summary.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 3
     },
@@ -4372,14 +3845,6 @@
       "count": 2
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
-  "src/server/routers/contribution/accounts.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 5
-    },
-    "ratchet/no-abbreviation": {
       "count": 1
     }
   },
@@ -4449,9 +3914,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 5
     },
@@ -4515,9 +3977,6 @@
     }
   },
   "src/server/services/contributions/summary.ts": {
-    "max-lines-per-function": {
-      "count": 2
-    },
     "ratchet/no-abbreviation": {
       "count": 8
     }
@@ -4536,18 +3995,12 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 5
     }
   },
   "src/server/services/investments/current-balances.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -4574,11 +4027,6 @@
       "count": 2
     }
   },
-  "src/server/services/investments/sec-facts.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/server/services/net-worth/snapshot-derivatives.ts": {
     "ratchet/no-abbreviation": {
       "count": 5
@@ -4591,9 +4039,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 3
     },
@@ -4602,17 +4047,11 @@
     }
   },
   "src/server/services/net-worth/year-end-history.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 14
     }
   },
   "src/server/services/paycheck/job-net-pay.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 7
     }
@@ -4628,17 +4067,11 @@
     }
   },
   "src/server/services/paycheck/summary.ts": {
-    "max-lines-per-function": {
-      "count": 2
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 2
     }
   },
   "src/server/services/performance/finalize-year.ts": {
-    "max-lines-per-function": {
-      "count": 2
-    },
     "ratchet/no-abbreviation": {
       "count": 4
     }
@@ -4684,11 +4117,6 @@
       "count": 1
     }
   },
-  "src/server/services/projection/coast-fire.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/server/services/projection/compute-projection.ts": {
     "ratchet/no-abbreviation": {
       "count": 2
@@ -4713,19 +4141,8 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 22
-    }
-  },
-  "src/lib/pure/contributions/cap-contributions.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 2
     }
   },
   "src/server/services/projection/engine-payload/display.ts": {
@@ -4755,9 +4172,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 4
     }
@@ -4778,14 +4192,6 @@
       "count": 1
     }
   },
-  "src/lib/pure/tax/resolve-tax-year.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
   "src/server/services/projection/projection-cache.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
@@ -4803,17 +4209,11 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 2
     }
   },
   "src/server/services/projection/relocation-projection.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 2
     }
@@ -4821,9 +4221,6 @@
   "src/server/services/projection/strategy-analysis.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 5
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "ratchet/no-history-comment": {
       "count": 1
@@ -4834,9 +4231,6 @@
   },
   "src/server/services/savings/summary.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-abbreviation": {
@@ -4852,9 +4246,6 @@
     }
   },
   "src/server/services/simulation/monte-carlo-projection.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 4
     }
@@ -4864,28 +4255,17 @@
       "count": 2
     }
   },
-  "src/server/services/sync/budget-api-push.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/server/services/sync/fill-ledger.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
     }
   },
   "src/server/services/sync/preview.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     }
   },
   "src/server/services/sync/savings-goal-push.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 2
     }
@@ -4911,15 +4291,7 @@
       "count": 8
     }
   },
-  "src/server/services/sync/simplefin/sync.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/server/services/sync/sync-all.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 2
     },
@@ -4931,9 +4303,6 @@
     }
   },
   "src/server/services/sync/sync-names.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 2
     },
@@ -5000,11 +4369,6 @@
   "tests/routers/roth-ira-inputs.test.ts": {
     "ratchet/no-lint-violation-ok": {
       "count": 1
-    }
-  },
-  "src/lib/pure/engine/individual-accounts/spec-accounts.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 2
     }
   }
 }

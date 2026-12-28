@@ -48,7 +48,7 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "The 403(b) 15-year catch-up.",
   // CALCULATIONS § Rules Ledgr doesn't model: IRC 6433.
   "The Saver's Match.",
-  // DESIGN § Employer match: the match is always traditional.
+  // DESIGN § Contributions and limits: the match is always traditional.
   "A Roth employer match: the match always goes in pre-tax.",
   // `household-timeline.ts`: ages count from the primary person.
   "Growth by each person's age: the Money Guy rule and the built-in mixes use the primary person's age. They count the household as retired when the last earner retires.",

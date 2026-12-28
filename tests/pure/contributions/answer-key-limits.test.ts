@@ -1,7 +1,6 @@
 /**
  * Answer key: contribution limits (the private answer key,
- * § Limits; rulings in `reviews/2026-11-01/rebuild/limits-verdicts.md`,
- * working in `reviews/2026-11-01/specs/limits.md` § Worked cases).
+ * § Limits).
  *
  * Every expected figure is worked by hand from the published rules, never
  * read from `src/`: IRS Notice 2024-80 (2025 limits) and Notice 2025-67
@@ -1282,7 +1281,7 @@ describe("limits: HSA", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Hand worksheet (`reviews/2026-11-01/hand-worksheet.md` § Limits)
+// Hand worksheet, § Limits
 // ---------------------------------------------------------------------------
 
 describe("limits: hand worksheet", () => {

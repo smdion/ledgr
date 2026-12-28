@@ -1,6 +1,6 @@
 /**
  * Salary Profiles: named per-job salary sets, each a complete independent world keyed by jobId;
- * an entry is complete (salary + bonus terms) or absent (DESIGN § The Salary Profile layer).
+ * an entry is complete (salary + bonus terms) or absent (DESIGN § Profiles and Plans: the rules).
  */
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";

@@ -1,10 +1,8 @@
 /**
  * Answer key, retirement: the Medicare IRMAA surcharge, its tier edges, the
  * next cliff, the MAGI it reads and the two-year lookback
- * (the private answer key, § Retirement rules; rulings in
- * `reviews/2026-11-01/rebuild/retirement-verdicts.md`, rules and worked
- * cases in `reviews/2026-11-01/specs/retirement-rules.md` § 4.3, § 10 and
- * § 14.8). Ids are the spec's own, prefixed `ret/` (the same letters repeat
+ * (the private answer key, § Retirement rules).
+ * Ids are the spec's own, prefixed `ret/` (the same letters repeat
  * in other areas); the bracketed part is the docs/CALCULATIONS.md row.
  *
  * Every figure is worked by hand from the published amounts, never read

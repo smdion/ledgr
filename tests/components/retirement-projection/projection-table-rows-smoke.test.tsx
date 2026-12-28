@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-syntax -- as unknown as casts build the engine query payload and the card state without every unrelated field */
 /**
  * Smoke test before the split of projection-table-accum-row.tsx and
- * projection-table-decum-row.tsx (RULES § Refactoring: smoke tests before
+ * projection-table-decum-row.tsx (smoke tests before
  * any split; target-architecture § 8.7). A dated temporary net: the split
  * that replaces these two files replaces this test.
  *

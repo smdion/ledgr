@@ -2,7 +2,7 @@
  * useProjectedFiYear grows the FI number from the date its dollars are in
  * (the summary request's as-of date), never from the browser's clock or the
  * projection's first row (a selected snapshot's year), as the Milestones FI
- * milestone does (RULES § Time Resolution).
+ * milestone does (RULES § Code standards 9).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook } from "@testing-library/react";

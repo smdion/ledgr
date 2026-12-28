@@ -126,7 +126,7 @@ export async function createPortfolioSnapshot(
       }
 
       // Ending balances + annual rollups for the snapshot's year, shared with
-      // the latest-snapshot balance edit (RULES §Single Computation Path), from
+      // the latest-snapshot balance edit (RULES § How Ledgr calculates 1), from
       // the same `resolvedAccounts` as the insert.
       await refreshSnapshotYearDerivatives(
         tx,

@@ -1,6 +1,6 @@
 /**
- * Plans — a named set of profiles, one of each kind (docs/RULES.md
- * "Profiles and Plans"). The rules the server (apply, delete guards) and the
+ * Plans — a named set of profiles, one of each kind (docs/DESIGN.md
+ * "Profiles and Plans: the rules"). The rules the server (apply, delete guards) and the
  * header / Compare Plans share.
  */
 import {

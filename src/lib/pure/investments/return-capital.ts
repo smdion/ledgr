@@ -1,5 +1,5 @@
 /** A year's Simple Dietz capital, what it says about the year's return, and
- *  what linked returns read of the year (DESIGN § Return %). Pure. */
+ *  what linked returns read of the year (DESIGN § Year-end history and returns). Pure. */
 
 /** A year's flows as the return weighs them, named as a stored row's columns. */
 export type YearFlows = {

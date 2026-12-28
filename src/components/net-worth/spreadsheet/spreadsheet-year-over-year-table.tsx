@@ -2,7 +2,7 @@
 
 /** Dense year-over-year comparison table matching the spreadsheet layout.
  *  Row definitions are data-driven — performance categories are derived from data keys,
- *  not hardcoded arrays (per RULES.md §Data-Driven Architecture). */
+ *  not hardcoded arrays (per RULES.md § Code standards 4). */
 
 import { useMemo } from "react";
 import { Card } from "@/components/ui/card";

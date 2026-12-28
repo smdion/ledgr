@@ -5,8 +5,8 @@
  * The rules, and where they come from:
  * - Depletion is the year retirement money runs out: Portfolio money is
  *   never spent in retirement and never counts (FIGURES § Retirement,
- *   Retirement money runs out; DESIGN § Retirement scope and the plan
- *   judge; § Account Categories, the retirement-scope contract).
+ *   Retirement money runs out; DESIGN § Retirement money and Portfolio
+ *   money).
  * - An account is emptied in the year it, or its Traditional or Roth part,
  *   is drawn to zero (FIGURES § Retirement, Account emptied).
  * - A person's age in a year is the age they reach in it: that year less

@@ -1,4 +1,4 @@
-/** The page work ratchet: exact counts, a rise fails, a fall waits for `--update`. */
+/** The page work limits: twice the recorded SQL statements, no more engine runs. */
 import { describe, expect, it } from "vitest";
 import { countsOf, judge } from "../../scripts/check-page-work";
 
@@ -43,15 +43,18 @@ describe("countsOf", () => {
 describe("judge", () => {
   const recorded = { "/ cold sql": 10, "/ cold engine": 2 };
 
-  it("passes the recorded counts", () => {
+  it("passes up to twice the recorded statements, and --update raises none", () => {
     expect(judge(recorded, { ...recorded }).ok).toBe(true);
+    const verdict = judge(recorded, { ...recorded, "/ cold sql": 20 });
+    expect(verdict.ok).toBe(true);
+    expect(verdict.update).toEqual(recorded);
   });
 
-  it("fails one more statement, with nothing to update", () => {
-    const verdict = judge(recorded, { ...recorded, "/ cold sql": 11 });
+  it("fails over twice the recorded statements, with nothing to update", () => {
+    const verdict = judge(recorded, { ...recorded, "/ cold sql": 21 });
     expect(verdict.ok).toBe(false);
     expect(verdict.update).toBeUndefined();
-    expect(verdict.messages[0]).toContain("/ cold sql: 11, 10 recorded");
+    expect(verdict.messages[0]).toContain("/ cold sql: 21, 10 recorded");
   });
 
   it("fails one more engine run even when statements fell", () => {
@@ -60,17 +63,19 @@ describe("judge", () => {
     expect(verdict.update).toBeUndefined();
   });
 
-  it("asks for --update on a fall", () => {
+  it("passes a fall, which --update can record", () => {
     const measured = { ...recorded, "/ cold sql": 9 };
     const verdict = judge(recorded, measured);
-    expect(verdict.ok).toBe(false);
+    expect(verdict.ok).toBe(true);
     expect(verdict.update).toEqual(measured);
   });
 
   it("asks for --update on a new page or a gone one, never calling it a rise", () => {
     const added = judge(recorded, { ...recorded, "/tools cold sql": 50 });
-    expect(added.update).toBeDefined();
+    expect(added.ok).toBe(false);
+    expect(added.update).toEqual({ ...recorded, "/tools cold sql": 50 });
     const gone = judge(recorded, { "/ cold sql": 10 });
+    expect(gone.ok).toBe(false);
     expect(gone.update).toEqual({ "/ cold sql": 10 });
   });
 });

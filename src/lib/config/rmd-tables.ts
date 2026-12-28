@@ -80,7 +80,7 @@ export function getRmdFactor(
 }
 
 /** The RMD: prior-year-end Traditional balance ÷ `getRmdFactor`'s divisor, shared by
- *  enforcement and the QCD-ordering hoist (docs/RULES.md Single Computation Path). null when
+ *  enforcement and the QCD-ordering hoist (docs/RULES.md § How Ledgr calculates 1). null when
  *  `age` is below the table; callers decide what "no RMD" means. */
 export function computeRmdAmount(
   priorYearEndTradBalance: number,

@@ -1,6 +1,6 @@
 /**
- * The What-If tab's sandbox reads write nothing (RULES § The Holistic Rule,
- * rule 3): the three queries it sends its hand edits to are called with an
+ * The What-If tab's sandbox reads write nothing (RULES § How Ledgr
+ * calculates 10): the three queries it sends its hand edits to are called with an
  * edit of every kind, and every table of the database is compared before
  * and after. Each edit must also move a figure, so the calls reach the
  * sandbox paths.

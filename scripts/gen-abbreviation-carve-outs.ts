@@ -79,17 +79,9 @@ function jsonKeys(value: unknown, out: Set<string>): void {
     }
 }
 
-/** Whether a repo-relative path holds a stored or external shape. */
-export function isShapeFile(file: string): boolean {
-  return (
-    SHAPE_FILES.includes(file) ||
-    SHAPE_DIRS.some((d) => file.startsWith(`${d}/`))
-  );
-}
-
 /** Every key a router's output type reaches, declared under `src/`. */
 const routerKeysByRoot = new Map<string, Set<string>>();
-export function routerOutputKeys(root = ROOT): Set<string> {
+function routerOutputKeys(root = ROOT): Set<string> {
   const cached = routerKeysByRoot.get(root);
   if (cached) return cached;
   const config = ts.parseJsonConfigFileContent(
@@ -145,12 +137,8 @@ export function routerOutputKeys(root = ROOT): Set<string> {
   return names;
 }
 
-/**
- * Every stored and external key of the tree at `root`: the names a proven
- * rename (check-commit's `Rename:`, owner Q2) may not change as keys, by
- * name, since data read through a cast can hold them anywhere.
- */
-export function storedKeys(root = ROOT): Set<string> {
+/** Every stored and external key of the tree at `root`. */
+function storedKeys(root = ROOT): Set<string> {
   const names = new Set<string>();
   const files = [
     ...SHAPE_DIRS.flatMap((d) => filesIn(root, d, /\.ts$/)),

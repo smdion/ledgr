@@ -1,6 +1,6 @@
 # Engine ledgers
 
-Hand-style year-by-year ledgers for the engine's answer key (`tests/pure/engine/answer-key-ledgers.test.ts`), with the generator beside them. Written blind: nothing here came from `src/` or `tests/`. The rules they follow are in the November review's engine spec (`reviews/2026-11-01/specs/engine.md` in the maintainer's private docs, not shipped); `EY-` and `UD-` ids point there.
+Hand-style year-by-year ledgers for the engine's answer key (`tests/pure/engine/answer-key-ledgers.test.ts`), with the generator beside them. Written blind: nothing here came from `src/` or `tests/`. `EY-` and `UD-` ids are the rule numbers used below.
 
 | Household | Shape                                           | Years     | Exercises                                                                                                                         |
 | --------- | ----------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -40,7 +40,7 @@ Working year: contributions, match, overflow, lump sum, then growth on the resul
 
 ## Assumptions, and why no ledger depends on an undefined rule
 
-Each input was chosen so readings of an undefined rule agree. Feed the input as given and don't change these.
+Each input was chosen so readings of an undefined rule agree. Feed the input as given and don't change these. So these ledgers don't run the default path.
 
 | Choice in the inputs                                                                                                                                                                                 | Avoids                                         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |

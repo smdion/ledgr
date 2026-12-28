@@ -18,7 +18,7 @@ const ROOT = path.resolve(__dirname, "../..");
 const map = readGateTestMap(ROOT);
 const TEST_FILE = /\.test\.tsx?$/;
 
-/** Docs, data, migrations, JSON, snapshots, hooks, workflows and package
+/** Docs, data, migrations, JSON, snapshots, workflows and package
  *  files: the kinds the map covers. Each file here is mapped or unmapped. */
 const SCOPE = [
   "docs/**",
@@ -36,13 +36,11 @@ const SCOPE = [
   "tests/**/*.json",
   "tests/**/*.gz",
   "tests/**/*.snap",
-  ".claude/hooks/*",
   ".github/workflows/**",
   "package.json",
   "Dockerfile",
   ".nvmrc",
   "readings-gaps.json",
-  "size-baseline.json",
 ];
 
 function inScope(): string[] {

@@ -1,259 +1,227 @@
-# Ledgr — Rules & Philosophy
-
-Read all of this: `CLAUDE.md` imports it. [DESIGN.md](DESIGN.md) says how things work, and [CONTRIBUTING.md](../CONTRIBUTING.md) holds the code conventions. [TESTING.md](TESTING.md) holds the review checklist (§ Violations to Watch For). [OPS.md](OPS.md) covers install, deploy and release, and [DECISIONS.md](DECISIONS.md) the settled product and architecture choices.
-
-**Every rule names its guard,** in brackets at its end. The guards are `[lint: <rule>]` (ESLint), `[test: <file>]`, `[check: <command>]` (a CI script), `[type]` (TypeScript) and `[human]` (a reviewer judges it). A ratchet lint rule's count lives in the suppression files and only falls. A rule with a tool and `[human]` is checked by the tool in the spellings it knows and by review in the rest. Known Gaps are facts, not rules, and name none.
-
-## Core Purpose
-
-A unified financial command center for a household of any shape: one earner or two, any filing status, working or retired. It answers: **"Are we on track?"** across three horizons:
-
-- **This month:** Is the budget funded? Does every dollar have a job?
-- **This year:** Are savings goals progressing? Are we maximizing tax-advantaged space?
-- **Long-term:** Will we actually be able to retire? Are we in the right tax buckets?
-
-**Primary user:** Admin (daily dashboard scan). Others in the household can check occasionally.
-
-## Rule Scoping
-
-> Rules encode intent, not edge cases. If a rule blocks the right architectural decision, the rule is incomplete — it's missing a boundary condition. Fix the rule, don't work around it or blindly follow it.
-
-Rules that use universal quantifiers ("NEVER", "ALWAYS", "every") without defining their scope will eventually produce wrong decisions at the boundary. When you encounter a conflict between a rule and the right design choice:
-
-1. **Identify the intent** behind the rule — what problem was it preventing?
-2. **Identify the scope boundary** — where does the rule's assumption break down?
-3. **Update the rule** to document the boundary condition explicitly.
-4. **Never silently violate a rule.** Either the rule is wrong and you update it, or the design choice is wrong and you change it. Hidden workarounds compound.
-
-**Example:** "Computed values are NEVER stored" prevents caching stale totals — good intent. But finalized year-end records capture point-in-time state that can't be reconstructed from current data. The rule's assumption (that inputs are always available for recomputation) breaks at the finalization boundary. The fix: update the rule to document the exception, not silently store data in violation.
-
-## Working Standards
-
-These apply to every change, and to every review of one.
-
-1. **Data-driven.** Behavior that varies lives in config or reference data; code reads it. [test: `tests/lint/violations.test.ts`; human]
-2. **Shared logic.** One function per calculation or rule, used by every caller. A second copy is a defect. [check: `pnpm check:duplicates`; human]
-3. **One file per piece of logic.** A concept has one obvious home, and that file does one thing. [human]
-4. **As simple as possible.** A new abstraction, layer or tool must retire at least two existing copies, or it isn't added. Prefer deleting to adding. From the end of v0.12, a feature release also retires something, and its CHANGELOG names it. [human]
-5. **As accurate as possible.** A figure traces to an authority and a derived test: a new calculation gets its `docs/CALCULATIONS.md` row, naming the authority, in the same commit. Where simple and accurate conflict, accuracy wins, and the choice is disclosed. [check: `pnpm check:calculation-register`; test: `tests/lint/answer-key.test.ts`; human]
-
-### Review rules
-
-These stop the failure this codebase is most prone to: maintenance by addition, where each change fixes its bug and leaves the shape alone.
-
-1. **Comments explain the code, not its history: they state what is true now.** At most three lines of current reason. Past tense, "the fix", counts of bugs and claims like "can't drift" are rejected. History goes in the commit. That includes incident stories, finding ids (`H10`), owner-question and plan ids (`Q18`, `FQ8`, `D6`), roadmap numbers (`R32`), date-stamps and links to plan or review notes. If a comment needs more, the code or the type changes first. Deleting code deletes its comment. Some text is not history, so it stays. Statute and tax-law citations stay (`SECURE 2.0 (2023)`, IRS Notice numbers, `tax_year` values). So do `@deprecated` tags that say what to do instead, and references to the `docs/` files. Answer-key case ids written `<area>/<id>` stay too (`ret/R12`; [TESTING.md](TESTING.md) § Suites worth knowing; a bare `R12` is a citation). [lint: `ratchet/no-history-comment`, `ratchet/max-comment-lines`, `ratchet/no-stacked-docblock`; test: `tests/lint/violations.test.ts`; human: is it true?]
-2. **Change the model, not the branch.** A second fix in the same spot within 30 days first asks what concept is missing. A function over 150 lines must not grow, beyond the raises § Refactoring lists. A rename or removal sweeps all callers, aliases and comments. [check: `check-commit`'s `Concept:` line, `pnpm check:file-size`, `pnpm check:dead-code`; lint: `max-lines-per-function`; human]
-3. **Types carry the state.** New domain fields use enums and config-derived unions, never `string`. Fields that appear together are grouped into one optional object. A field has one meaning. Identity is an id, never a formatted or display value. A new `as` needs a parser or a one-line reason (an `eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- <reason>`). [lint: `ratchet/no-string-closed-set-field`, `@typescript-eslint/consistent-type-assertions`; human]
-4. **No guards for impossible states.** A default in money code needs a real absent state; an expected key that is missing throws or warns rather than becoming $0. Stored data has one boundary: refusal happens only at entry. Entry is a save, or a restore or import that tells the user to update Ledgr. Reading stored data never refuses or overwrites it. Bad stored data is handled once, where it is read. For example, a corrupt stored active-profile id, or one naming a deleted profile, reads as no profile chosen. Ledgr shows a note and writes nothing. A stored value Ledgr can't read or cover enters a calculation as $0 only with a visible note that names it. A screen that shows that value itself shows it as missing. An unknown stored value falls back to its documented default with a note that names it. A save merges unknown entries back. A profile entry with a newer key is read leniently: known fields are used and the rest is kept. An upgrade is entry: a converter that can't read an old row refuses to start and names the rows. An account whose stored owner is not in the people list is left out of person-level figures, with a note that names it. One install's data can size or sanity-check a change to stored data or its reading. It never licenses one. Convert with a migration (and a restore step), keep a fallback, or prove from the code's history that the shape was never written. A fallback that stays is registered by pattern in [FALLBACKS.md](FALLBACKS.md); `ratchet/no-unregistered-fallback` counts new `?? 0`/`|| 0` in money paths, value-returning `catch`es and plaintext-or-encrypted readers. [lint: `@typescript-eslint/no-unnecessary-condition` (`pnpm lint:typed`); human]
-5. **Data crosses layers as data.** Nothing branches on human-readable text. The engine emits facts and the UI words them. Rendering holds no calculation. [lint: `ratchet/no-text-includes`; human]
-6. **Ledgr is a calculator: every change handles any input.** Code and text never hardcode a household shape (filing status, number of earners, jobs, a bonus, HSA coverage) or a threshold. A plan lists the input matrix: people, filing status, jobs, bonus, HSA types, over and under limits, missing data. Tests use fictional households across it. [human]
-
-### Product standards
-
-- **Budget apps are equals.** YNAB and Actual Budget are equal citizens: every budget feature, fix and test covers both, whichever one any household uses. [test: `tests/budget-api/client-conformance.test.ts`, `tests/baseline/sync-writes.test.ts`; human]
-- **SQLite is the default, supported install;** PostgreSQL is equally supported. Neither is "dev only". Every mutation runs on a real database in a test, and raw SQL goes through `lib/db/compat.ts`. A database sum of a money column goes through `moneySum`, because SQLite's `sum()` reads decimal text as floats. [check: CI's SQLite suite and its PostgreSQL job; test: `tests/baseline/router-baseline-postgres.test.ts`, `tests/routers/mutations-on-sqlite.test.ts`, `tests/routers/snapshot-sum-cents.test.ts`, `tests/lint/raw-dialect-sql.test.ts`, `tests/baseline/household-matrix.test.ts`; human]
-- **External responses are parsed, never cast.** A response from another service is checked at the boundary, and a bad shape fails before anything is written. [lint: `@typescript-eslint/consistent-type-assertions`; human]
-- **Plan-wide dates show the year,** with each person's age on hover. An age on a plan-wide figure names whose it is. Never average ages for retirement logic. Metrics that are defined on age (income multiples, the wealth formula) keep the household's average age. [human]
-- **One word per meaning** ([GLOSSARY.md](GLOSSARY.md) § Ledgr terms). **Plan** is a saved set of profiles; **Projection** is the retirement forecast; **Retirement budget** is yearly spending in retirement; **Budget** alone is today's budget. The Projection at fixed returns is named "Fixed-return plan", the one other meaning of "plan" here. "Retirement spending" and "plan spending" are retired. A profile is "active", never pinned, overridden or customized, and the random-returns run is the "Simulation" (`ratchet/no-retired-ui-word`). A glide path goes by its own name, and growth rates are "Growth rates". The three built-in glide paths are "More stocks", "Balanced" and "Fewer stocks". The "Money Guy" pick grows at Money Guy's rates on Balanced's mix. "Return Rates", "Your table", "Preset's", "Target mix", the "… markets" preset names and the Aggressive, Moderate and Conservative glide paths are retired (the same rule). So is "Fixed Real": the strategy is "Fixed". Text the user sees changes only in its own commit. [lint: `ratchet/no-retired-ui-word`, `ratchet/no-abbreviation`; human]
-- **A gap year's draw covers spending only.** Portfolio saving in a gap year comes from the pay left after spending. What only a draw could fund is skipped and warned, never drawn from retirement money to be re-saved (DESIGN.md § the retirement-scope contract). [test: `tests/pure/engine/gap-year-draw.test.ts`]
-- **One bar for the Simulation: 0.90** (`SIMULATION_CONFIDENCE_THRESHOLD`), judging Portfolio Survival only. No second bar: "vs budget" is a shown comparison. The colour tones (`simulationRateTone`) are notes, not verdicts. [human]
-
-### Writing
-
-**Prose follows a short standard based on ASD-STE100** (Simplified Technical English), where it helps. It doesn't claim compliance. Two counts only fall: sentences over 25 words, and "should" or "may" used as a modal. They cover `docs/` (changelogs and generated files aside), `CONTRIBUTING.md` and `CLAUDE.md`. [test: `tests/lint/writing.test.ts`; check: `pnpm check:ratchets`; human]
-
-- **Sentence length:** an instruction has at most 20 words, and a description at most 25.
-- **One instruction per sentence.**
-- **Active voice:** the sentence names who or what acts.
-- **Strength words:** "do", "do not", "must" or "never" state what is required. "Can" states an option only. A rule never says "should" or "may".
-- **One meaning per word, verbs included.** [GLOSSARY.md](GLOSSARY.md) is the project's dictionary. Don't write "use" when the meaning is "read" or "apply".
-- **Exempt:** statute and tax citations, code identifiers, quoted UI text and tables.
-- **Scope:** new or changed text in `docs/`, `CONTRIBUTING.md`, `CLAUDE.md`, user-visible strings, commit bodies and the `.claude/agents/*.md` prompts. Fix existing text when you next touch it.
-
-## Known Gaps
-
-Rules below state the target. These parts aren't true yet; don't build on them.
-
-- **"One config entry" for an account type,** until a later release: some lists and router schemas are still built at module load (the `it.fails` cases in `tests/lint/violations.test.ts`).
-- **The engine supports one overflow-target (basis) category** (`isOverflowTarget`; brokerage today, held at one by a config test). The year's tax prices the gain of every such category's draws at one ratio, the Retirement brokerages' basis over their balance (`retirementBrokerageBasisRatio`, read by `computeTaxFromSlots`). A Roth conversion's tax sale is priced on the parts that pay it (`taxSaleGains`). Other steps still send money to the first such category only: contributions overflow, the RMD excess, and the payer of a Roth conversion's tax. So a second config entry marked as one is not supported yet.
-- **A person's age has copies in the engine input** (`currentAge`, `perPersonBirthYears` and each Social Security entry's birth year, checked against `people`; `birthYear`, not checked), until they are derived from `people`.
-- **Calculations are answer-keyed only in part.** [CALCULATIONS.md](CALCULATIONS.md) lists every calculation: its Tested column says which rows have hand-worked answer-key cases, and its Gaps column is where calculation bugs are listed. A row with no case has only its pinned tests, which can move with the code. A figure changes only with its source and its cause in dollars.
-- **Some composition that needs I/O still lives in router procedures,** until it moves into `src/server/services/`. 9 procedures run over 100 lines, and routers hold 53 `.transaction(` calls. The largest procedures are two net-worth reads (`netWorth.computeSummary`, `listSnapshots`); the first waits for a balance-sheet service, with no release set. No router imports another area's router (`no-router-to-router`). Don't add more.
-- **Files and functions over the size limit** are recorded in `size-baseline.json`; a recorded size is a ceiling, not a pass to grow.
-- **A stored ladder of Roth conversions is an estimate by year.** `account_basis` keeps one conversion total a year. Each year's rise reads as that year's conversion, and each fall as a draw from the oldest (`storedConversionLayers`). A year with both a conversion and a draw shows only their net. Then the newer conversion reads too small and the older ones too large, so older money can read as unlocked too early. A latest conversion year that moves on with no rise reads the whole total at that year. The total is exact.
-- **A Roth's growth counts as tax-free by age alone** (`isQualifiedRothOwner`). Once its owner is 59½, a draw of its growth is untaxed. The 5-year clock of IRC § 408A(d) isn't modelled. So a Roth first funded less than 5 years before a draw can read its growth as tax-free too early. The year hover's $0-cost Roth note names both rules, but the engine checks only the age.
-- **The spouses of a household of three or more people are linked only once the pair is chosen** in Settings → People (`people.spouse_person_id`; no install has one on upgrade). Only one pair is linked, the joint return's; a second couple in the household is not linked. With none chosen, such a household gets no spousal Social Security, no RMD Table II, no spousal IRA room and no shared family HSA limit. The first three understate. Nobody's 65+ deduction amounts count either. Without the shared limit, each HSA owner is held to their own coverage's limit, which can overstate. With two people, the two on a joint return are the spouses.
-- **The Projection and Historical follow one job per person.** This year's income, tax and Roth IRA MAGI count every job a person holds in the year (`otherJobYears`). The Projection's year 0 (`projectionJobs`) and Historical's year income (`yearGrossIncome`) count one job. A second job held at once is left out there. No release is set for this.
-- **Money left each month doesn't count a contribution paid from the bank with no budget line** (`computeLiveMaxMonthlyFunding`). Savings then shows too much left, and the note on savings advice can say "Fits" when the amount doesn't. A budget line for that contribution corrects both. No release is set for this.
-- **Inflation shocks are independent year to year,** so long-run inflation spread is understated, until persistent inflation is modelled (decision F4, a later release).
-- **Missing data still becomes $0 in many money paths** (`?? 0`, `return 0`), listed in [FALLBACKS § Missing money shown as $0](FALLBACKS.md#missing-money-shown-as-0), until each gets a real absent state (§ The Holistic Rule, rule 1). Each gets its absent state in a later release. Don't add one.
-- **Some reads of stored data still refuse or throw,** until each reads leniently and names what it can't read (review rule 4). Without foreign-key checks, a Performance edit or finalize refuses with a generic error if its year holds a row naming a gone account (`resolveMaster`). No release is set for this. A paycheck's withholding throws when its year has no stored standard deduction for the W-4 status (`buildBracketInput`'s `requireLimit`). No release is set for this either.
-- **A mortgage payment and a refinance hand-off count from 12:00 UTC on their day** (`addMonths`), not from the household's day. At UTC+12 and east they count a day late. A Paid Off Date and the what-if's first month read the household's day. A payment due Dec 31 is not in that year's year-end balance. No release is set for this.
-- **SimpleFIN transactions stored before v0.11.3 keep their UTC day** once they leave the sync window. A transaction posted near midnight UTC can read one day off its household day. Each sync re-dates the rows its window covers.
-- **A backup labelled past its data can skip the restore-only links** (`restore-links.ts`). A pre-upgrade backup written from a cleared journal is labelled by shape. A database from before the credentials tag (0019) can be labelled at or after it, because 0019 changed no schema. Its restore then links no contribution account to a performance account, and no mapping by its portfolio label. Every converter runs on every backup. No release is set for this.
-- **A few reads have no full order,** until each names one. PostgreSQL can list or add their rows in another order than SQLite. One is the matched-mix entry's holding history and fund facts (`loadDailyPositions`, `loadEnteredPeriods`, `security_facts`). Another is the accounts and jobs behind linked budget items (`resolveLinkedBudgetItemAmounts`). The last is the projection's inputs (`fetchRetirementData`, `expense-endings.ts`). The year-end history's FI target reads the last two.
-- **A lump sum saved to a Roth part before v0.11.1 is put in the account's Traditional part.** It was saved with no tax side, and both tax parts share one performance account id. So the side can't be recovered. Re-save the lump sum (delete it and add it again) to put it in the Roth part.
-- **A finalized year keeps the tax-type split recorded when it was finalized** (`net_worth_annual.portfolio_by_tax_location`), written under the old rule that booked a row by its stored tax type. Where a row is mismatched (a 401(k) row saved as after-tax), comparing a past year with the current one shows an after-tax → pre-tax jump. On such an install, re-finalizing a past year also rewrites its split. This lasts until a migration re-derives each finalized year's split from its snapshot (a later release).
-- **A Performance category row doesn't record where it came from:** built from account rows, or entered by hand. So a row an account's type change left before v0.11.1 can't be told from a hand-entered one, and no data step repairs it. Portfolio counts such a row, and finalizing locks it in. The Performance page and the finalize review name an unfinalized row that holds money no account counts (`flagUncountedRows`). This lasts until a row records its source.
-- **A far-future year's lifetime totals can miss an edit to a finalized year.** Such an edit locks the years through one past the last stored year (`lockLaterYears`). `performance.createAccount` takes no year lock, so it can add a row for a later year during the edit. A category row built for that year at the same moment can keep the old totals. The next rebuild of that year repairs them. No release is set for this.
-
-## Data-Driven Architecture
-
-> **Config declares, code executes.** Nothing in the codebase knows what a "401k" is — it only knows how to process an account type with properties like `supportsRothSplit: true` and `balanceStructure: 'roth_traditional'`.
-
-All account-type behavior is defined in `src/lib/config/account-types.ts` (`ACCOUNT_TYPE_CONFIG`). **The target:** adding a new account type = adding one config entry, with no DB migration, enum change or component edits. It isn't true yet: see § Known Gaps.
-
-### Rules
-
-1. **No category if-chains.** Any code path that branches on account type string must use a config lookup. Direct string comparisons (`=== '401k'`, `.includes('hsa')`, `case 'hsa':`) are violations. [test: `tests/lint/violations.test.ts`]
-2. **No hand-written list of a closed set.** Use `getAllCategories()` or filtered variants (`categoriesWithIrsLimit()`, `categoriesWithTaxPreference()`). Never write `['401k', '403b', 'hsa', 'ira', 'brokerage']`. The same holds for every set the config defines: filing statuses, portfolio tax types, budget services, dollar bases, pay periods, permissions (`tests/lint/violations.test.ts`; today's few are listed there, shrink-only). A field holding such a value is typed by its set, not `string` (`ratchet/no-string-closed-set-field`). [test: `tests/lint/violations.test.ts`; lint: `ratchet/no-string-closed-set-field`]
-3. **Display labels live in config modules.** display-labels (the module `@/lib/config/display-labels` or its folder, `src/lib/config/display-labels/`, one file per area) and `src/lib/config/account-types.ts` own all label maps. Components import — never define local label maps. Performance category strings (`"401k/IRA"`, `"HSA"`, `"Brokerage"`) must reference exported constants from display-labels (`display-labels/performance.ts`), not inline string literals. User-visible text kept outside a component lives in `lib/config` (display-labels, or a topic file such as `eligibility-labels.ts` or `plan-exclusions.ts` when the text is a topic's own), never under `lib/constants`. [test: `tests/lint/violations.test.ts` (performance category strings); human]
-4. **Zod validators derive from config.** Use `z.enum(accountCategoryEnum())` — never `z.enum(['401k', ...])`. All mutations that accept `accountType` must use the config-derived enum, including performance account and portfolio account mutations. No `z.string()` for account type fields. [test: `tests/lint/violations.test.ts`]
-5. **Balance access uses helpers.** `AccountBalances` is `Record<AccountCategory, AccountBalance>` (discriminated union). Use `getTraditionalBalance()`, `getRothBalance()`, `getTotalBalance()` — never literal keys like `accountBalance['401k'].traditional`. [human]
-6. **parentCategory checks use predicates.** For an account's stored `parentCategory`, use `isRetirementMoney()` (Retirement or no parent — the projection's scope rule), `isRetirementParent()` / `isPortfolioParent()`. An account type's default is `getParentCategory()`, read through the same predicates. Never `parentCategory === "Retirement"` or `=== "Portfolio"` directly. The predicate functions are the single source of truth for classification. [test: `tests/lint/violations.test.ts`]
-7. **Tax type checks use predicates.** Use `isTaxFree()` and config helpers — never `taxType === "preTax"` or `=== "roth"` directly. This covers any tax key, whatever the variable holding it is called. A tax key is a tax type, a tax treatment, or an engine key (`preTax`, `taxFree`, `hsa`, `afterTax`). An engine key is canonical but read through helpers, never compared inline. A Roth or Traditional side (`roth`, `traditional`) is read through `isRothType()` or `isTraditionalType()`. [test: `tests/lint/violations.test.ts`; human]
-8. **Display ordering lives in config.** Category tab order, the closing review's sort order, and any other display ordering of account types or performance categories must be defined once in config and imported — never hardcoded as local arrays in components. [human]
-9. **Form defaults come from config.** Initial `useState()` values for account type selectors must use `getAllCategories()[0]` or a config-derived default — never `useState("401k")` or other hardcoded category strings. [test: `tests/lint/violations.test.ts`]
-10. **Behavior fields, not identity predicates.** Code asks what an account type does (a config field such as `supportsRothSplit` or `irsLimitGroup`, read through its helper), never which type it is: no `isHsaCategory`-style predicate naming an account (`ratchet/no-identity-predicate-import`). An account type's label is read through its helper too (`getDisplayConfig(type, subType).displayLabel`), never off the config entry. Inside the engine, dispatch on `balanceStructure` (the shape of the balance) is allowed. [lint: `ratchet/no-identity-predicate-import`, `ratchet/no-config-reach-through`; test: `tests/lint/violations.test.ts` (one config entry adds an account type)]
-
-**`lint-violation-ok`** silences a `tests/lint/violations.test.ts` finder on its line or the three below it, and only with a one-line reason: `// lint-violation-ok: <reason>`. `ratchet/no-lint-violation-ok` counts its uses in `src/`, `tests/` and `scripts/` (owner Q10c). A new one is a `Ratchet-raise:` with its reason. [lint: `ratchet/no-lint-violation-ok`; human]
-
-Key files, adding a behavior field, and contribution stubs: DESIGN.md § Data-Driven Architecture.
-
-## Pure Business Logic Boundary
-
-**All business logic must live in `src/lib/pure/` — never inside database transactions, API handlers, or router procedures.** This is a hard architectural rule, not a style preference. Coupling logic to I/O makes it untestable regardless of database. On SQLite's one connection, a transaction held open across an `await` makes every other transaction, and every query from another request, wait.
-
-1. **Pure functions** (`src/lib/pure/<area>/`, one folder per area; the engine is `engine/`): compute values, validate rules, resolve limits, transform data. No imports from `@/lib/db`, `drizzle-orm`, or any I/O module, except `lib/db/shapes/` (types and zod schemas, no I/O), the layer manifest's `shapes`. Never import from barrel re-exports that pull in DB code. [check: `pnpm check:layers`; lint: `no-restricted-imports`]
-2. **Routers/handlers** (`src/server/routers/`): fetch data, call pure functions, persist results. Thin wrappers only — if you're writing an `if` or a `for` loop that computes a value, it belongs in a pure function. [human]
-3. **Tests** (`tests/pure/<area>/`): every pure function gets a unit test that runs without any database, network, or environment setup. [check: the coverage thresholds; human]
-4. **A transaction awaits only the database.** No fetch, file read or other non-database `await` inside a `db.transaction` callback: SQLite runs transactions one at a time, so a slow await holds up every writer. [human]
-5. **A read-merge-write of stored JSON is one step.** An app setting changes through `mergeSettingAtomically` (`server/data/settings.ts`). Any other JSON value is read and written in one transaction, so a concurrent writer's part isn't lost. That transaction first reads the row through `lockedRow`, or takes a named `lockForTransaction` (`server/data/lock-row.ts`, which states the lock order). [human]
-6. **Money in JSON keeps a money column's precision:** whole cents, as `decimal(14,2)` stores it (`roundToCents()` before the write). [human]
-
-**How to tell if logic is in the wrong place:** it's in a `.transaction()` callback; it's in a `protectedProcedure` handler doing math/validation/aggregation; it needs `import * as schema` or `import { eq } from "drizzle-orm"` to work; or it can't be tested without mocking the database.
-
-**Enforced by `pnpm check:layers`** (`.dependency-cruiser.mjs`, run in CI). It holds one layer manifest and the import directions between the layers. The layers are foundation, shapes, pure, infrastructure, data, services, routers, tools, server core, sign-in helpers, server pages, UI, worker and scripts. A tool (`src/server/tools/`) calls one query through the signed-in person's caller of the app router. It can first read a saved setting the page passes to that query through the same caller. One tool, `explain_ledgr`, calls no query: it reads only the docs extract that `pnpm docs:update` generates (`tools/generated/`). A tool imports the app router (`routers/index.ts`) and no other router, data module, service module or database module (`tools-only-through-the-caller`). Nothing below it imports it. Every `src/server/` and `src/lib/` file must sit in one of its layers (`server-files-in-a-layer`, `lib-files-in-a-layer`). So a new server or lib folder is added to the manifest before it can import anything. Server and pure code never import the UI (`server-never-imports-ui`). Type-only imports count. The engine is reached only through `engine/index.ts`, and its types and input schemas also through `engine/types/index.ts`; relative imports count too. A client module's value import must not reach Zod, directly or through any module it imports (`ui-never-bundles-zod`; type-only imports pass): keep a config file's schemas in a `*.schema.ts` beside it. Today's breaks are listed in `.dependency-cruiser-known-violations.json`, and that list only shrinks: a new break fails with "<from> → <to> breaks layer rule <name>; never add to the known list". When you fix a break, delete its entry in the same commit (`pnpm check:layers --prune`); a stale entry fails.
-
-The short version for contributors is `CONTRIBUTING.md` § Before you write code. This section is the authoritative rule; keep them consistent if either changes.
-
-## The Holistic Rule
-
-> Everything interacts with everything as a holistic plan unless specifically called out as a scenario.
-
-All pages, calculators, and routers share a single, consistent view of the user's financial state. One salary, one budget, one set of contributions, one portfolio — every page reads from the same source.
-
-### Single Computation Path
-
-> For any metric displayed in the app, there must be exactly ONE code path that produces it. If a value can be reached through more than one computation path, those paths WILL eventually diverge — through different inputs, different formulas, different assumptions, or different data freshness. The fix is always the same: one computation, one source, all consumers read from it.
-
-**Test**: Pick any number shown in the UI. Trace it back to its computation. If you find two different code paths that could produce this value (even if they currently give the same answer), that's a bug waiting to happen. Collapse them into one.
-
-**One reading per headline, on every surface.** A headline, verdict, warning or status a page shows is built once, on the server, in `src/server/services/readings/`. The `projection.readings` router serves it. This covers the figure, which answer leads, the verdict, and whose age falls in which year. Pages, the printed report, the chat and any later surface read that reading and only word it. None of them chooses between answers, judges a plan or turns an age into a year on its own.
-
-A reading carries every answer it weighs, each with its run state: current with its run time, not run, or not set up. A surface that can't show the leading answer says so, and never offers a weaker answer as final. A cached Simulation is read only through the readings' peek, which never starts a run.
-
-**Enforced by** two checks, both run in CI:
-
-- `pnpm check:layers` (`headlines-come-from-readings`): a UI file or chat tool value-imports no verdict module, directly or through a `lib` module. Today's breaks are on the known list, which only shrinks.
-- `pnpm check:readings`: every reading has a chat tool, or its topic is a gap in `readings-gaps.json`. A served reading has a contract test, `tests/readings/<topic>.test.ts`: the tool carries its lead, verdict, when and sentence. A new tool calls a reading. The file's `otherQueries` names the tool queries that aren't readings. Both lists only shrink: a stale entry fails, and a new one needs the owner's `Readings-gap: owner` trailer. Each reading in the registry (`src/server/readings/registry.ts`) names its page and card, and that card carries its `reading` marker. A gap names real pages. `docs/FIGURES.md` is generated from the registry.
-
-Where year-level data, shared state and Salary Profile figures come from: DESIGN.md § The Holistic Rule in practice.
-
-### Rules
-
-1. **Absent is a state, not zero.** Missing data shows as missing, never as $0; 0 only when the data says none. Don't invent a number for user-specific data. Universal defaults (4% withdrawal rate, IRS limits) are acceptable if stored in DB. The one boundary: a stored value Ledgr can't read or cover enters a calculation as $0 only with a visible note that names it. A screen that shows that value itself shows it as missing. A stored figure that can't be (a Roth basis below zero) is shown as stored, with a note, and counts as $0. Reading it never refuses it or overwrites it; only a save, or a restore or import that tells the user to update Ledgr, refuses (§ Review rules, rule 4). [human]
-2. **Each budget column setting has one use.** `budget_active_column` picks the spending level (column) every page shows for today's budget. The emergency fund (`efund_budget_column`) and the Retirement budget (each Retirement Profile's `retirement_budget_column`) each keep their own. A figure that needs a column reads the one for its use; no new column setting is added. [human]
-3. **What-ifs are explicit opt-ins.** Sandbox controls (the What-If tab) are clearly labeled as "what-if", never write the active profiles, and never leak into other pages. [human]
-4. **Shared reads and services, not duplicated queries.** When multiple routers need the same read or derived value, it lives in `src/server/data/` (a read) or `src/server/services/` (composition). [check: `pnpm check:layers` (`no-router-to-router`); human]
-5. **Age and personal data come from the `people` table.** Never hardcode ages or personal details. [human]
-6. **Grep before reimplementing a documented rule.** Before writing a display rule, derived formula, or label mapping that plausibly already exists, find and reuse the existing implementation. Check DESIGN.md and grep for similarly-named components and hooks first. Don't write a second one from the spec. Two independent implementations of the same rule will diverge. [check: `pnpm check:duplicates`; human]
-7. **Year totals come from the year schedule.** One function computes them; every year panel reads it. [human]
-8. **Net Worth and the projection's opening state read stored balances for different jobs.** Today's Net Worth total shows stored balances as they are. The projection's opening state applies the projection's rules. A row of an account type this version doesn't know is left out of the projection, the Tax Buckets and a contribution account's figures. A note names the row and its amount. Net Worth still counts it by its stored tax type. A negative balance is covered from parts of the same account type and grouping (Retirement or Portfolio). Any rest counts as $0, with a note. Each discloses what it shows. [human]
-
-## Coding Conventions
-
-The rest of the conventions are in CONTRIBUTING.md § Coding Conventions.
-
-- **New shared primitives ship with a real consumer.** A component, hook or util made specifically to replace duplicated logic must migrate at least one genuine call site in the same PR. That covers a new `lib/pure/` function, a `lib/hooks/` hook and a `components/ui/` primitive. Never merge one with zero adopters "for later": the duplication it was meant to remove keeps spreading. [check: `pnpm check:dead-code`; human]
-- **A hook lives in one of three homes, picked by who uses it.** Beside `<route>-content.tsx` when one route uses it, in `components/<feature>/` when one feature shares it, in `lib/hooks/` when two or more features do. No `hooks/` subfolders (`tests/lint/violations.test.ts` holds that list at zero). [test: `tests/lint/violations.test.ts`]
-- **A dashboard page is a thin server `page.tsx`** that renders its `<route>-content.tsx` client component (and prefetches through `prefetchForPage()` when it does); no `page.tsx` under `app/(dashboard)` is a client component (`tests/lint/violations.test.ts` holds that list at zero). [test: `tests/lint/violations.test.ts`]
-- **The UI's counted patterns each have a primitive** (DESIGN § Layout Patterns), and a count only falls [lint: the rule named on each line; test: `tests/lint/violations.test.ts`]:
-  - `ratchet/no-raw-button`: a raw `<button>` → `Button`, where its look matches.
-  - `ratchet/no-unlabeled-control`: a control with no accessible name → `FormField`, a `<label htmlFor>` with the control's `id`, or `aria-label`.
-  - `ratchet/no-raw-tablist`: a hand-written `role="tab"`, `"tablist"` or `"radiogroup"` → `Tabs` or `SegmentedControl`.
-  - `ratchet/no-fixed-inset-overlay`: a hand-built overlay → `Modal` or `Popover`.
-  - `ratchet/no-raw-chart-container`: a `ResponsiveContainer` → `ChartFrame`.
-  - `ratchet/no-hand-date-format`: `toLocaleDateString`/`toLocaleTimeString` → `formatDate`.
-  - `ratchet/no-jsx-iife`: an IIFE in JSX → a named function or a view model.
-  - `jsx-a11y/click-events-have-key-events`, `jsx-a11y/no-static-element-interactions`: a click with no keyboard path → `asButton`, `ExpandRowButton`, `SortableHeader` or `CellButton`.
-  - `no-alert`: a browser `alert`, `confirm` or `prompt` → `confirm` from `ui/confirm-dialog`, or a toast.
-  - A skeleton returned or picked by a ternary on `isLoading || !data` (`tests/lint/violations.test.ts`) → `QueryBoundary`.
-- **Page budgets have a stated headroom (owner Q15).** `pnpm check:bundle` compares each page's gzipped bytes with its budget in `scripts/check-bundle-size.ts`. A budget is the page's size at the release + 2 KB, rounded up to a whole KB. It is re-set once per release, in one commit with the owner's OK (`pnpm check:bundle --rebase` prints the block). Between re-sets a raise needs the owner, except the owner's standing allowance of up to 10 KB per page per fix, with each raise reported. A landing that would pass a budget otherwise stops for the owner. [check: `pnpm check:bundle`, `pnpm check:ratchets`]
-- **Names are full words.** No abbreviation from CONTRIBUTING § Coding Conventions' set, plural included, outside the stored, response and external keys `scripts/abbreviation-carve-outs.json` lists; a query's name starts `get`, `list` or `compute`. Today's others are counted and only fall. [lint: `ratchet/no-abbreviation`; test: `tests/lint/procedure-verbs.test.ts`]
-- **The UI says the product's words:** "Simulation", never "MC" or "Monte Carlo"; a profile is "active", never pinned, overridden or customized. [lint: `ratchet/no-retired-ui-word`; test: `tests/lint/violations.test.ts`]
-- **Every test file runs,** in exactly one vitest project. [test: `tests/lint/vitest-projects.test.ts`]
-- **Accessibility violations only fall.** `tests/accessibility/axe-baseline.json` holds each page's axe count per rule, `color-contrast` included. [check: `pnpm check:ratchets`; test: `tests/accessibility/axe.test.tsx`]
-- **Text on a colour token passes AA (4.5:1) in both modes.** The test checks the text tokens on a card and `on-solid` on each solid fill. It also checks each Callout on its tint and the figure status shades. The solid fills keep one value in both modes. [test: `tests/lint/token-contrast.test.ts`]
-- **Hand-written colours only fall.** A colour reads a token (DESIGN § Design Tokens). `scripts/ratchets/hand-colours.json` counts three kinds in components and pages. They are hex literals, shades the dark remap misses, and `text-white` on a palette fill. A cleanup lowers the count. [test: `tests/lint/hand-colours.test.ts`; check: `pnpm check:ratchets`]
-- **Charts read one theme.** A Recharts chart takes its colours from `chartTheme(dark)`. `tests/lint/chart-theme.test.ts` lists the charts that don't yet. That list only shrinks. [test: `tests/lint/chart-theme.test.ts`]
-- **Copied code only falls.** `pnpm check:duplicates` (CI) runs jscpd (pinned) over `src/` without generated files, tax data and the schema folders, blocks of 100 tokens and up; `scripts/ratchets/duplicates.json` holds its copied blocks and lines. A new pasted copy fails: call the shared code. A cleanup lowers the counts in the same commit (`--update`). [check: `pnpm check:duplicates`]
-- **Page work only falls.** `pnpm check:page-work` (CI) loads every page of the page timer's manifest, cold and warm, on the seeded e2e-d household. `scripts/ratchets/page-work.json` holds each page's SQL statements and engine runs, and the shell's. They are exact, so one more fails. A fall is recorded in the same commit (`--update`). [check: `pnpm check:page-work`, `pnpm check:ratchets`]
-- **The engine never gets 10% slower unseen.** `pnpm check:engine-cpu` (CI, on a change to the engine or the Simulation) times three households' seeded Simulations against the merge base, run side by side. It fails when the median round is over 10% slower. A `Perf-raise: <item> +N%, <reason>` trailer in the range lifts that limit to its N (the owner's OK; CONTRIBUTING § Commit rules). Before a release, `--release` compares ms per trial with `scripts/ratchets/engine-cpu.json` on its recorded host, and fails over 15%. That file is re-set once per release, with the owner's OK. [check: `pnpm check:engine-cpu`]
-
-- **Commits have size caps.** The caps on changed `src/` lines and on engine or tax files per commit are in CONTRIBUTING § Commit rules. [check: `check-commit`]
-
-### Refactoring: LOC vs per-file size
-
-"Too many lines" is two separate problems with separate fixes — don't conflate them in a refactor plan:
-
-- **Total LOC** is reduced by dead-code sweeps (`knip`), parameterized test compression, and flattening premature abstractions. Realistic ceilings are small (~5% at current size) and often not worth the churn.
-- **Per-file size.** No file or recorded function grows; a split names a concept per part. `size-baseline.json` records every `src/` file over 400 lines and every function over 150 at its length (`pnpm check:file-size`, CI). Past its recorded size, or past 400 if unrecorded, a file is split, not re-recorded higher. A change that shrinks one lowers its entry in the same commit (`pnpm check:file-size --update`). A move keeps its entries under the new path (`pnpm check:file-size --move <old> <new>`). A move or split can raise size entries by exactly the import lines it adds (a path that now wraps, or a second import source). When code moves into a file that already has an entry, the files the move joins rise together. They rise by exactly the import lines added, net across them. These moves also add the lines `check-commit` proves:
-  - A procedure body moved whole into a service function adds its signature (however prettier wraps it), its closing brace and the router's one-line call.
-  - A router split adds its part's `export const … = createTRPCRouter({`/`})` lines and its one mount.
-  - A stage cut from a long function adds its signature, `return { … }` and brace, and the call left in its place. Its function is held to the lines it took plus those.
-  - A UI cut adds its function's lines around what it took, a component's props type, and its call. A UI cut moves an IIFE in JSX into a named function, or a JSX run into a component.
-
-  The lines prettier adds re-wrapping a moved statement that gains `export` pass `check-commit` but are not import lines. A rename is `Mechanical:` when `check-commit` proves it from its `Rename:` list (names only; strings, comments, stored and response keys refused). The lines its re-wrap adds are listed under `Ratchet-raise:`. Each such entry is listed under `Ratchet-raise:` in that commit. A tRPC path rename is `Mechanical:` when `check-commit` proves its `Rename-path:` trailers by re-running `scripts/rename-trpc-path.ts` on the parent (the same tree, byte for byte). The size entries that script raises (re-wrap and mount lines) need no `Ratchet-raise:` line. **Small raise:** the owner can approve one inside an item they have already approved. It raises a file or recorded function in `size-baseline.json` by at most 3 lines. Current practice is stricter: a change that doesn't fit cuts code to fit, and raises nothing. A permitted raise is in the item's own commit, listed under `Ratchet-raise:` with the item's id. Page budgets, lint and suppression counts and every other ratchet still stop, and a rise over 3 lines stops. Every other raise is its own commit, made only with the owner's OK, with its own `Ratchet-raise:` line (CONTRIBUTING § Commit rules has the format). A split of a recorded file records each new part at its size (`pnpm check:file-size --record <part>… --from <old>`), so parts don't regrow to the limit. The old file's function entries go with them. A part over 400 is recorded at its size only while the parts together stay within a total. That total is the old entry plus the import lines the split adds (`--record --from` counts them). Splitting _increases_ total LOC slightly (new imports, prop types) but is the right trade. [check: `pnpm check:file-size`, `pnpm check:ratchets`, `check-commit`; human: the owner's OK, and that a small raise sits inside an approved item]
-
-"Split large files" does not reduce total LOC. "Delete dead code" does not reduce per-file size. Different problems, different plans.
-
-**Quality ratchet.** Lint counts live in `eslint-suppressions.json` (and `eslint-suppressions-typed.json` for `pnpm lint:typed`): today's cases per file and rule. A count never rises; a cleanup or deletion lowers it in the same commit (`npx eslint <files> --prune-suppressions`; `pnpm lint:typed --prune-suppressions`). Raising a baseline or a count is its own visible commit with the owner's OK; never `--suppress-all`/`--suppress-rule` to pass new code. Division by a value that can be zero uses `safeDivide(n, d, fallback)`; a hand guard (`d > 0 ? n / d : 0` and its spellings) is counted by `ratchet/no-guarded-division`. [check: `pnpm check:ratchets`; lint: `ratchet/no-guarded-division`]
-
-**Prerequisite for any file split:** add smoke tests for the target file first — mount with mocked tRPC, assert key elements present, one mutation-plumbing test per page. The refactor needs a safety net. [human]
-
-## Time Resolution
-
-> **"Now" is resolved once per request and passed through.** Every function in a request chain must receive its reference date as a parameter — never call `new Date()` independently. Two `new Date()` calls in the same request can disagree on the date, especially at year boundaries.
-
-### Rules
-
-1. **Routers resolve once.** The tRPC middleware resolves each call's date once, as `ctx.scope.asOf` and its household day `ctx.scope.today` (`server/trpc.ts`); a procedure can take a selected snapshot's date instead. All downstream function calls receive this date as a parameter. A projection run that a request's calls share (`prepareProjectionRun`) is keyed by the household day and built from its first call's instant. A sync job outside a request reads the clock once at its run's start. [lint: `ratchet/no-clock-read`]
-2. **Helpers require asOfDate.** Functions like `buildYearEndHistory()`, `getEffectiveOtherAssets()`, and `isPriorYearContributionWindow()` take `asOfDate` as a required parameter, with no `= new Date()` default: a default guards a state that shouldn't exist. They never call `new Date()` internally. [lint: `ratchet/no-clock-read`; type]
-3. **Calculator inputs require asOfDate.** All calculator input types already include `asOfDate: Date`. This is enforced by TypeScript — maintain it. [type]
-4. **No stray `new Date()` in called functions.** If a function is called from a router that already resolved a date, the function must use the passed date — not create its own. [lint: `ratchet/no-clock-read`]
-5. **After a fetch.** A step that means now, after a network fetch, can read the clock again, with a one-line comment. [human; `ratchet/no-clock-read` counts the read]
-6. **Write stamps.** When something happened (a row's `updatedAt`, a cache entry's expiry, a log line) reads `writeStamp()` (`lib/utils/clock.ts`), never a business date. `ratchet/no-clock-read` counts every other clock read in `src/server` and `src/lib`. [lint: `ratchet/no-clock-read`; human]
-
-## Permission & Security Gates
-
-> **Every write path goes through the same permission gate.** If the UI shows a button gated by permission X, the tRPC mutation behind it must use the same permission. Mismatches create confusing UX (visible buttons that fail on click) or security gaps (accessible mutations with no UI check).
-
-### Rules
-
-1. **UI permission must match router procedure.** If a component checks `hasPermission(user, "brokerage")`, the mutation it calls must use `brokerageProcedure` (not `adminProcedure` or `protectedProcedure`). Mismatches in either direction are bugs. [human]
-
-   **Exception — two places stay admin-only** though the server accepts more people. On Portfolio → Account & Contribution Settings, only an admin can change a contribution's employer match, auto-maximize and Roth IRA route. Contribution Profile access edits them on Profiles and Paycheck. Settings → Integrations opens only for an admin, because its keys and connections are set there. Sync access uses the sidebar's Sync. [test: `tests/components/account-settings-permissions.test.tsx`]
-
-2. **Demo mode blocks all write paths.** `requestDataSource` (`src/server/data-source.ts`) alone decides whose data a request reads: the household's, a demo profile's or none. Every entry point reads its answer (`ctx.source` in tRPC). The `demoOnlyGuard` middleware blocks tRPC mutations, and with no demo profile chosen it refuses every procedure but `demo.*`. On PostgreSQL a demo-only server's tRPC calls therefore read only a demo profile's schema. On SQLite it serves its one database, whatever the operator put there, once a demo profile's cookie is set. A household install on SQLite has no demo profiles, so it ignores the cookie. Non-tRPC API routes (`/api/versions/import`, `/api/versions/export`, etc.) must independently check `process.env.DEMO_ONLY` and return 403 — they bypass tRPC middleware. They also bypass its demo schema switch. A signed-in route that reads or writes the household's data answers 409 while the browser has a demo profile active (the versions routes' `versionRouteCaller`). [test: `tests/lint/violations.test.ts` (API routes), `tests/routers/demo-postgres.test.ts`, `tests/routers/version-import-export-route.test.ts`, `tests/server/demo-only-guard.test.ts`, `tests/server/data-source-entry-points.test.ts`]
-3. **No unprotected writes.** Every mutation that modifies _shared application data_ must use a domain-specific procedure (`budgetProcedure`, `performanceProcedure`, etc.) or `adminProcedure`. `protectedProcedure` is for reads only. [human]
-
-   **Exception — session/sandbox mutations.** Mutations in `demo.*` can use `protectedProcedure`, for two reasons. First, each either manages HttpOnly cookie state, not application data, or writes to a demo profile's own schema, never to the household's data. There is one such schema per demo profile, shared by everyone viewing it, with seed data only. Second, they must remain callable in DEMO_ONLY mode, where the `demoOnlyGuard` middleware exempts demo paths. Demo users are not admins, so `adminProcedure` would break the flow. Each such mutation must carry an inline comment justifying the exception. [human]
-
-   **Exception — the household's own bookkeeping and Plans.** `milestones.recordReached` records the milestones the active profiles reach. It is the app's bookkeeping, so any signed-in viewer's visit can record, and a demo never does. `settings.scenarios.activate` applies a Plan, and `applyPlan` refuses it unless the viewer holds the permission for every profile it changes. Both are `protectedProcedure`. [test: `tests/routers/milestones.test.ts`, `tests/routers/plans.test.ts`]
-
-   **Exception — the first admin.** `settings.createLocalAdmin` is a `publicProcedure` write, because a fresh install has no session yet. Its guard: it runs only while `firstRunState` (`src/server/data/first-run.ts`) says an admin is needed. That is, no `local_admins` row exists and onboarding isn't complete. The guard is checked again under a transaction lock, so two requests can't both create one. Once any admin exists or onboarding is complete it is refused for good. `/login`, the `getFirstRunState` query and the guard share that one helper; never widen when it is callable. The upgrade to v0.11.3 set `onboarding_completed` to true where a person existed and the flag was unset. Adding a person (`people.create`) sets an unset flag to true too, in the person's transaction (`latchOnboardingFlag`). So deleting every person keeps the gate closed. Reset all data, a restore and an import replace the people and settings. A restore or import replaces the local admins only for an admin, from a backup that has one. It also keeps closed a gate that onboarding closes today: `onboarding_completed` set, else a person existing (`onboardingClosesGate`). So a backup never reopens the gate, the `import-backup` CLI included. Because they replace the people and settings, all three end with `settleFirstRunGate`. It sets `onboarding_completed` to true while a way to sign in remains (a local admin, or Authentik), and to false otherwise. False reopens the gate as on a fresh install (with a warning in the log), rather than locking the household out. A stored false keeps the gate open only while Authentik isn't configured. Adding a person sets it to true once a way to sign in remains. [test: `tests/routers/first-run-gate.test.ts`, `tests/routers/fresh-install-cases.ts`, `tests/routers/people-first-admin-latch.test.ts`]
-
-   **The Authentik group names have one save,** `settings.rbacGroups.save`; the generic setting write refuses the `rbac_*` keys. Only an admin's restore or import replaces them otherwise. Someone signed in through Authentik can change the admin group only to one they were in at sign-in. So a typo can't lock every admin out. Their restore or import meets the same check (`adminGroupRisk`). When the backup's admin group fails it, today's group names all stay, and the Versions page says so. A local admin can save any name, because they sign in without groups. No permission shares the admin group. [test: `tests/routers/settings-admin.test.ts`, `tests/integration/backup-fence-cases.ts`]
-
-4. **The `version` permission manages backups of household data, not access.** A non-admin's import and restore keep today's local admins, access settings (`rbac_*`), chat settings (`chat_*`) and credentials. They keep today's account mappings and linked profile and column only where each names the same row (same id and name) in the restored data. Otherwise they take the backup's. A backup with no connections table leaves today's skipped categories and last sync too. A non-admin's export leaves logins, access and chat settings and credentials out, and their version preview shows neither kind of setting (`src/lib/db/backup/installation-rows.ts`, `connection-links.ts`). [test: `tests/integration/backup-fence-cases.ts`, `tests/routers/version-extended.test.ts`]
+# Ledgr: what it is and how we build it
+
+Read all of this before you change anything. It takes about ten minutes. [DESIGN.md](DESIGN.md) explains how the app
+works, [DECISIONS.md](DECISIONS.md) lists the choices already made, and [CONTRIBUTING.md](../CONTRIBUTING.md) has the
+conventions and commands.
+
+## What Ledgr is
+
+Ledgr is a household's financial command center. At its core is a calculator that runs from a paycheck to the end
+of retirement, with a simulation beside it. It follows federal tax law. It brings the budget, accounts, investments,
+net worth, the mortgage and home upkeep into one place.
+
+It answers the questions an ordinary household asks:
+
+- **Now:** What is my take-home pay? What tax do I pay? Is this month's budget funded?
+- **This year:** How much can I still put in my accounts? Am I getting the full match? Am I saving enough?
+- **Over time:** What is my net worth? How are my investments doing? When can I retire? Will my money last? What
+  will tax, required withdrawals and Medicare take? When do we claim Social Security? Roth or Traditional?
+
+A person, without an AI, must be able to maintain it.
+
+## What Ledgr covers
+
+**Ledgr covers what is common:** what applies to most American households, or what ordinary people commonly plan
+for. It does not cover everyone. "Ledgr doesn't cover this" is a good answer.
+
+**Covered:**
+
+- One or two adults on one federal return: single, married filing jointly, head of household.
+- W-2 pay, federal income tax and payroll tax, the child tax credit, withholding from a W-4.
+- 401(k), 403(b), IRA, Roth, HSA and brokerage accounts. Employer match. Yearly limits and catch-ups. A Traditional
+  IRA deduction. Changing jobs.
+- Social Security with spousal benefits. Medicare and its income surcharge. Required withdrawals. Roth conversions.
+- Retiring before 59½ on brokerage and cash, with each part of an account open or locked.
+- A budget and savings goals, a home, a mortgage, utilities, net worth, Performance and Portfolio history.
+- Relocation: the earliest safe year to move, and what the move does to the FI target, the retirement year and
+  whether the money lasts.
+- Stock plans as accounts held and shown. A printed report. A chat that reads Ledgr's numbers.
+- A partner's death, as one small switch. It is decided and comes later.
+
+**Not covered.** Each of these is one line on the page where the number is, and no code:
+
+- State and local income tax. Itemized deductions. Married filing separately. Self-employment.
+- Three or more adults. Two unmarried earners on separate returns.
+- 457(b), SIMPLE and SEP accounts. The total limit on employer and employee money. The Roth-only catch-up for high
+  earners.
+- Roth conversion ladders, 72(t) payments and the five-year clocks. Marketplace premium subsidies. Charitable gifts
+  from an IRA. The Social Security earnings test.
+
+The list of what the plan leaves out is `src/lib/config/plan-exclusions.ts`. Adding a "not covered" line there is a
+complete answer to a rare case.
+
+## Should we build or fix this?
+
+Ask these in order, before any code. Write the answers in the commit or the plan.
+
+1. **Is it common?** Would one of the common households meet it in ordinary use? Name the household. "It can
+   happen" is not an answer. "The law says so" is not an answer.
+2. **How much is it worth?** Give the dollars on that household. If nobody would decide differently, stop.
+3. **What happens if we do nothing?** A number slightly off is acceptable. A badly wrong answer with no warning is
+   not: say "not covered", or refuse the input when it is saved.
+4. **Can one general rule replace it?** If the fix is a new branch, flag, setting, note or saved state, look for the
+   missing idea. A second fix in the same place means the model is wrong.
+5. **Does the code get cleaner?** A change must leave fewer ways to reach a number, or the same. Never save lines by
+   copying logic, cramming code together, or dropping an explanation someone needs.
+
+If 1 or 2 fails, the answer is a "not covered" line or nothing. A found case that fails them is not put on a list.
+
+## How Ledgr calculates
+
+**Data comes in, one clear calculation runs, the numbers are shown.** Rich data is welcome. Complicated steps are
+what we remove.
+
+1. **One calculation per figure.** Any number on screen has exactly one code path that produces it. Two paths will
+   drift, even if they agree today. Headlines and verdicts are built once on the server; pages, the report and the
+   chat only word them.
+2. **Accurate, then simple.** First ask whether it is common. If it is, get it right against the law. Then make it
+   as simple as it can be without losing accuracy. Precision nobody would act on is not accuracy.
+3. **Don't be clever.** Ledgr doesn't guess, and it doesn't decide by a rule nobody can look up. Recommendations
+   and milestones follow stated rules with a named source. Where Ledgr mirrors a published rule, it matches the
+   publication: Money Guy's growth rate and accumulator score, Morningstar's spending strategies, the IRS tables.
+4. **Full control of common things.** Every lever that does something is kept and shown, with the numbers behind
+   each result. A lever that repeats another, does nothing, or improves the answer by leaving a cost out is removed.
+5. **Sensible with no settings touched.** Defaults are stated, stored and visible. Where no sensible default
+   exists, Ledgr asks, and marks the answer until it is told.
+6. **Missing is missing, never $0.** Missing money shows as missing. $0 means the data says none.
+7. **Bad data stops with a clear message.** Input is checked when it is saved. Stored data is checked once when it
+   is read. A value that can really be blank is handled in one place.
+8. **A tax year is whole, or it isn't used.** Yearly figures live in `tax-data/us-federal/<year>.json`, each with
+   its source. Code holds no yearly figure.
+9. **Store what was typed or synced.** Totals are worked out when read. A closed year keeps only the facts that
+   can't be worked out again: cash, home, debts, income and the close record.
+10. **What-ifs are opt-in.** A what-if is labelled, never writes the active profiles, and never leaks into other
+    pages.
+11. **Every profile is its own world.** A profile's settings and its changes by year belong to that profile. Money
+    never crosses an account's category. An account held in parts is handled part by part, each with its owner.
+12. **One growth choice per profile.** The Fixed-return plan and the Simulation both obey it. The Simulation is the
+    plan with market swings. One bar judges the Simulation: 0.90, on Portfolio Survival.
+13. **A date for the whole plan shows the year. An age names whose it is.** Retirement logic never averages ages.
+    A figure defined on age, such as the income multiples and the accumulator score, uses the household's average
+    age. The Money Guy rate uses the primary person's age.
+
+## Code standards
+
+Clean, documented, shared code is the point of the project. These standards are not optional.
+
+1. **Shared logic.** One function per calculation or rule, used by every caller. A second copy is a defect. Search
+   before you write.
+2. **One home per idea.** A concept lives in one obvious file, and that file does one thing.
+3. **Calculations are pure.** Business logic lives in `src/lib/pure/`, with no database or network imports. Routers
+   fetch, call pure functions and save. A page holds no calculation.
+4. **Behaviour that is really data lives in config.** Account types, tax figures, labels and orderings are config
+   entries that code reads. Code asks what an account type does, never which one it is. A look-alike account type
+   is one config entry. New tax behaviour is engine work: add it as a named property, and say what the property
+   is for.
+5. **Types carry the state.** A closed set is an enum or a config-derived union, never `string`. Fields that travel
+   together are one object. A field has one meaning. Identity is an id, never a label or a position.
+6. **Data crosses layers as data.** Nothing branches on text meant for people. The engine emits facts; the page
+   words them.
+7. **Comments say why.** They state what is true now and why the code is this way. Law citations stay. History
+   goes in the commit. Never delete an explanation to make a file shorter.
+8. **Names are full words,** and one word has one meaning. [GLOSSARY.md](GLOSSARY.md) is the dictionary.
+9. **"Now" is resolved once.** A request resolves its date once and passes it down. No calculation reads the clock.
+   The exceptions are a step that means "now" after a network fetch, the stamp of when a row was written, and
+   housekeeping: rate limits, cooldowns and cache ages.
+10. **Change the model, not the branch.** A rename or removal sweeps every caller, alias and comment. A new shared
+    function ships with a real caller.
+11. **Delete rather than keep.** When a new way lands, the old way goes in the same change. Two ways never run side
+    by side.
+
+## Data and installs
+
+1. **Two databases, both supported.** SQLite is the default install; PostgreSQL is equal. Raw SQL goes through
+   `lib/db/compat.ts`. A database sum of money goes through `moneySum`. Every mutation runs on a real database in a
+   test.
+2. **Two budget apps, both supported.** YNAB and Actual Budget are equals: every budget feature, fix and test
+   covers both.
+3. **Money is whole cents,** in a column or in JSON.
+4. **A transaction waits only on the database.** No network call or file read inside one. A read-merge-write of
+   stored JSON is one step.
+5. **Outside responses are parsed, never cast.** A bad shape fails before anything is written.
+6. **A failed upgrade changes nothing.** A migration checks before it writes.
+7. **One break for old data.** A bridge release converts everything, recorded history included. After it, Ledgr
+   opens only data and backups from the bridge or newer, and refuses anything older before changing it, with one
+   message that names the version to start first. No code is kept for data older than the bridge. Nothing with a
+   migration ships between the bridge and the stop.
+
+## Security
+
+1. **Every write goes through a permission gate.** The gate on a button and the gate on its mutation are the same.
+   A read-only procedure never writes household data; it may fill the result cache. There are few exceptions. Any
+   signed-in visit can record a milestone the household has reached. Creating the first admin and applying a Plan do
+   their own check, and starting or leaving a demo needs only a session.
+2. **The pages that hold keys and connections open only for an admin.**
+3. **A demo-only server blocks every write path,** including the API routes that bypass the tRPC middleware. A demo
+   inside a household install never writes household data; its edits go to the demo's own schema.
+4. **The first admin is created once.** The gate that allows it can't reopen while someone can sign in.
+5. **Nobody can lock every admin out.** The admin sign-in group has one save, and a person can change it only to
+   a group they are in.
+6. **Only an admin exports or restores a backup,** and a restore never changes who can sign in.
+7. **Budget-app pushes send only clear links.** A value Ledgr owns is never overwritten by a pull.
+8. **The chat is read-only,** and every number it states comes from Ledgr.
+9. **Nothing about a real household goes in this repository.** Tests use made-up households.
+
+## Tests and changes
+
+1. **A figure changes only with its source and its size.** Name the law or document, and give the change in
+   dollars on a stated household. The maintainer signs the before-and-after table.
+2. **Work the answer from the source first.** For a law-based calculation, the expected value comes from the law,
+   worked before reading the code. A test pinned from Ledgr's own output shows only that Ledgr agrees with itself.
+3. **Follow a household through.** The common households run from what is typed to the answer on screen. A step
+   that is right alone and wrong in the chain is the usual kind of bug here.
+4. **Tests set up only what a screen can create.**
+5. **A new calculation gets its row** in [CALCULATIONS.md](CALCULATIONS.md), with its authority, in the same
+   change.
+6. **One review per change.** A commit message says what figure moves, what API changes and what the user sees.
+7. **A count that guards a rule only falls.** The lint counts for casts, fallbacks, clock reads and unlabelled
+   controls are how these rules bite. Raising one needs the maintainer. Size limits and the writing check warn.
+
+## Writing
+
+Plain words, short sentences, active voice. Say what the user sees. Use the product's words from the glossary:
+"Projection", "Simulation", "Plan", "Retirement budget". Text the user sees changes in its own commit.
+
+## Not true yet
+
+These rules state where Ledgr is going. The code doesn't follow them yet. Don't build on the old behaviour, and
+don't add to it. **Don't remove an old protection early either: it stays until its replacement lands.** That covers
+the lenient readers and converters, the backup rules for non-admins, and the first-admin gate. Each item leaves this
+list in the change that makes it true.
+
+- **One calculation per figure** is broken in four places: "money in so far this year" has ten readings; income tax
+  is reached three ways that agree; Performance totals are stored and also rebuilt; the plan and the Simulation
+  grow at different rates.
+- **Coverage.** The child tax credit, the Traditional IRA deduction, a home with no mortgage and twice-a-month pay
+  on the 15th and last day are not built. HSA withdrawals are still taxed as non-medical. Code still exists for
+  several "not covered" items. Eight of them have no "not covered" line yet, and the lines show on the Retirement
+  page only.
+- **Defaults.** A blank Social Security amount counts as $0; a blank raise counts as none; a new brokerage account
+  defaults to Portfolio money; a plan with no budget still gets a verdict; an unset filing status is taxed as
+  Single.
+- **Missing is missing.** About 40 places on pages still show $0 for a missing figure.
+- **Bad data stops.** Stored data is still read leniently, with notes, until the bridge release.
+- **A tax year is whole.** A hand-edited year can still lack a figure.
+- **Store what was typed.** Performance keeps about 36 saved copies and totals. Home value is stored on a loan.
+- **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
+- **The Projection.** It follows one job per person, read against the latest snapshot's date. Before withdrawals
+  start, a year draws for spending only in one shape. The employer match is pooled and spread by balance. One-person
+  and two-person households use different input fields.
+- **Levers.** The removed and combined levers listed in DECISIONS.md are still on screen.
+- **Money Guy.** The growth rate still falls each year, and Net Worth still shows Ledgr's own Wealth
+  Score beside Money Guy's.
+- **Security.** There are nine permissions, not two roles. A non-admin can still export and restore; such a
+  restore keeps today's logins, access settings, chat settings and credentials, and keeps links only where they
+  name the same row. An admin's restore still replaces who can sign in. The one-time setup code isn't built, so
+  the first-admin gate and its latches are what protect a new install. Applying a Plan checks the permission for
+  every profile it changes; it becomes an admin's action. On Portfolio settings, only an admin changes a
+  contribution's match, auto-maximize and Roth route. A demo can still open inside a household install; a signed-in route answers 409 while one is
+  active, and a demo-only server on SQLite serves the one database it is given.
+- **Code standards.** "One config entry" for an account type isn't true: about twenty lists are built when the app
+  starts. Budget columns are known by position, and the active profile by a loose id. Some work that needs the
+  database still lives in router procedures.
+- **Smaller known limits.** "Money left each month" misses a contribution paid from the bank with no budget line.
+  A few reads have no full order, so the two databases can list rows differently. A mortgage payment counts from
+  12:00 UTC on its day. A stored figure this version can't read, or a negative balance, counts as $0 with a note.
+- **Old data.** Converters and readers for every version back to the first are still in the code until the stop.
+- **Tests.** Most tests record whole responses. No test follows a household from typing to the answer.

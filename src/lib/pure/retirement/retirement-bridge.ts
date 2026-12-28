@@ -1,7 +1,7 @@
 /**
  * The bridge to penalty-free money: the first retirement years while some is locked (59½, Roth
  * ordering, Rule of 55) or the 59½ year is charged, read from the engine's fixed-return
- * projection (RULES §Single Computation Path); callers label it "at assumed returns".
+ * projection (RULES § How Ledgr calculates 1); callers label it "at assumed returns".
  */
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import {

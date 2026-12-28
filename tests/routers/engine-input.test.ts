@@ -1,7 +1,7 @@
 /**
  * `prepareEngineInput` (server/services/projection/projection-run.ts): the one
  * engine-input assembly the projection procedures share. Guards the
- * cross-path rule (TESTING keep rule 2): every procedure runs the payload's
+ * cross-path rule: every procedure runs the payload's
  * base with `buildDecumulationDefaults` and the "Changes by year" a caller
  * sent, or the household's saved rows when it sent none, in that key order.
  */

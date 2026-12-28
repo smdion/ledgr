@@ -2,6 +2,10 @@
 
 <!-- A sentence or two on what this changes and why. -->
 
+**Which common household meets this, and what is it worth in dollars?** (docs/RULES.md § Should we build or fix this?)
+
+**What did this let you delete?**
+
 ## Checks
 
 - [ ] `pnpm test`, `pnpm lint`, `pnpm build` pass

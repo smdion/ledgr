@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gitIn } from "../../scripts/check-commit";
+import { gitIn } from "../../scripts/commit-log";
 import { shownRev, textAtRev } from "../../scripts/text-at-rev";
 
 const git = gitIn();

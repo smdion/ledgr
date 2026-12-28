@@ -1,7 +1,7 @@
 /**
  * `upsertHistoricalNote` (server/data/historical-notes.ts): the one write
  * behind both note procedures (assets.upsertNote, historical.upsertNote).
- * Guards the data-write boundary (TESTING keep rule 3): a note is saved per
+ * Guards the data-write boundary: a note is saved per
  * (year, field), a second save replaces it, and a blank note deletes it.
  */
 import "../../helpers/setup-mocks";

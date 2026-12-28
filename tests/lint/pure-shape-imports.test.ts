@@ -1,5 +1,5 @@
 /**
- * RULES § Pure Business Logic Boundary: pure code may read lib/db's shape
+ * RULES § Code standards 3: pure code may read lib/db's shape
  * files (types and zod schemas, the layer manifest's `shapes`), and nothing
  * else in lib/db.
  */

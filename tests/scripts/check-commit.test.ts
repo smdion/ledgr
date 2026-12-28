@@ -1,509 +1,267 @@
+/** The commit lines that block, and the checks that only warn. */
 import { describe, expect, it } from "vitest";
 import {
+  changedFigureFiles,
   checkCommit,
-  countPriorFixes,
-  looksLikeFix,
-  notAMove,
+  droppedXfails,
+} from "../../scripts/check-commit";
+import {
   parseMessage,
   parseNumstat,
   trailerValues,
-  spotsFromDiff,
-  srcLinesChanged,
-  type CommitFacts,
-} from "../../scripts/check-commit";
+  type FileChange,
+} from "../../scripts/commit-log";
 
-const DAY = 86_400;
+const changed = (file: string, deleted = 1, added = 1): FileChange => ({
+  file,
+  added,
+  deleted,
+});
 
-function facts(
-  overrides: Partial<CommitFacts> & { raw?: string } = {},
-): CommitFacts {
-  const { raw = "fix: keep the gap year\n\nThe draw ran twice.", ...rest } =
-    overrides;
-  return {
-    message: parseMessage(raw),
-    files: [{ file: "src/lib/pure/a.ts", added: 10, deleted: 2 }],
-    spots: [],
-    priorFixes: new Map(),
-    ...rest,
-  };
-}
+const message = (...lines: string[]) =>
+  ["fix(tax): the senior deduction", "", "Why.", "", ...lines].join("\n");
 
-const rules = (f: CommitFacts) => checkCommit(f).map((warning) => warning.rule);
+const findings = (
+  raw: string,
+  files: FileChange[] = [],
+  dropped: string[] = [],
+) => checkCommit({ message: parseMessage(raw), files, droppedXfails: dropped });
+const errors = (...args: Parameters<typeof findings>) =>
+  findings(...args)
+    .filter((f) => f.blocks)
+    .map((f) => f.rule);
+const warnings = (...args: Parameters<typeof findings>) =>
+  findings(...args)
+    .filter((f) => !f.blocks)
+    .map((f) => f.rule);
 
-describe("parseMessage", () => {
-  it("splits subject, body and trailers, and drops comment lines", () => {
-    const parsed = parseMessage(
-      "refactor: move X\n\nWhy it moved.\n\nMechanical: move only\nCo-Authored-By: A <a@b.c>\n# a git comment\n",
+const BASELINE = [changed("tests/baseline/__baseline__/el-h1/taxes.json")];
+const FIGURE =
+  "Figure-change: a couple of 67: federal tax $5,020 → $4,054, the Taxes page applies the senior deduction";
+
+describe("changedFigureFiles", () => {
+  it("reads the baselines, snapshots, answer key and expected rows that lose or change lines", () => {
+    const recorded = [
+      "tests/baseline/__baseline__/el-h1/paycheck.json",
+      "tests/baseline/__sync__/actual.json",
+      "tests/baseline/__text__/e2e-b.json",
+      "tests/baseline/__screens__/e2e-b/networth.txt",
+      "tests/pure/engine/__snapshots__/engine-snapshot.test.ts.snap",
+      "tests/pure/simulation/__snapshots__/monte-carlo-integration.test.ts.snap",
+      "tests/pure/tax/answer-key-tax.test.ts",
+      "tests/routers/answer-key-paycheck.test.ts",
+      "tests/fixtures/answer-key.ts",
+      "tests/fixtures/answer-key-household.ts",
+      "tests/fixtures/extra-paycheck-materializer-rows.json",
+    ];
+    expect(changedFigureFiles(recorded.map((f) => changed(f)))).toEqual(
+      recorded,
     );
-    expect(parsed.subject).toBe("refactor: move X");
-    expect(parsed.body).toBe("Why it moved.");
-    expect(parsed.trailers).toEqual({
-      Mechanical: "move only",
-      "Co-Authored-By": "A <a@b.c>",
-    });
+  });
+
+  it("leaves other tests, other fixtures and added-only files out", () => {
+    expect(
+      changedFigureFiles([
+        changed("tests/pure/paycheck/paycheck.test.ts"),
+        changed("tests/fixtures/known-schema-versions-v0.10.0.json"),
+        changed("tests/baseline/screens.test.tsx"),
+        changed("tests/baseline/__baseline__/el-h1/new.json", 0),
+        changed("tests/pure/tax/answer-key-tax.test.ts", 0),
+      ]),
+    ).toEqual([]);
   });
 });
 
-describe("checkCommit", () => {
-  it("passes a prefixed commit with a body under the limits", () => {
-    expect(rules(facts())).toEqual([]);
-  });
-
-  it("warns on a subject without a type prefix", () => {
-    expect(rules(facts({ raw: "Keep the gap year\n\nBecause." }))).toEqual([
-      "prefix",
-    ]);
-  });
-
-  it("warns on a missing body unless the change is mechanical", () => {
-    expect(rules(facts({ raw: "fix: keep the gap year" }))).toEqual(["why"]);
+describe("Figure-change", () => {
+  it("blocks a changed recorded figure with no line", () => {
+    expect(errors(message(), BASELINE)).toEqual(["figure-change"]);
     expect(
-      rules(facts({ raw: "refactor: move\n\nMechanical: rename" })),
-    ).toEqual([]);
+      errors(message(), [
+        changed("tests/fixtures/extra-paycheck-materializer-rows.json"),
+      ]),
+    ).toEqual(["figure-change"]);
   });
 
-  it("counts src/ lines, not tests or generated files", () => {
-    const files = parseNumstat(
-      [
-        "2800\t0\tsrc/server/tools/generated/chat-docs.json",
-        "500\t50\tsrc/lib/pure/a.ts",
-        "60\t0\tsrc/lib/pure/b.ts",
-        "900\t0\ttests/pure/a.test.ts",
-        "500\t500\tsrc/lib/db/sqlite/people.ts",
-        "-\t-\tpublic/logo.png",
-      ].join("\n"),
-    );
-    expect(srcLinesChanged(files)).toBe(610);
-    expect(rules(facts({ files }))).toEqual(["size"]);
+  it("passes with a line in its form, or none with a reason", () => {
+    expect(errors(message(FIGURE), BASELINE)).toEqual([]);
     expect(
-      rules(facts({ files, raw: "refactor: split\n\nMechanical: move only" })),
-    ).toEqual([]);
-  });
-
-  it("lifts the size and engine-file limits only for an owner's Size-exception: with an id and a reason", () => {
-    const files = Array.from({ length: 13 }, (_, index) => ({
-      file:
-        index === 0 ? "src/lib/pure/engine/x.ts" : `src/lib/pure/f${index}.ts`,
-      added: 50,
-      deleted: 0,
-    }));
-    const body = "fix(engine): walk\n\nThe walk, its pricing and its start.";
-    expect(rules(facts({ files, raw: body }))).toEqual([
-      "size",
-      "engine-files",
-    ]);
-    expect(
-      rules(
-        facts({
-          files,
-          raw: `${body}\n\nSize-exception: owner Q-BF1-size, they change together`,
-        }),
+      errors(
+        message("Figure-change: none, a comment in the answer key"),
+        BASELINE,
       ),
     ).toEqual([]);
-    for (const value of ["owner Q-BF1-size", "owner , reason", "Q-1, reason"])
-      expect(
-        rules(facts({ files, raw: `${body}\n\nSize-exception: ${value}` })),
-      ).toEqual(["size-exception", "size", "engine-files"]);
   });
 
-  it("keeps every other rule under a Size-exception:", () => {
-    const files = [
-      { file: "src/lib/pure/engine/x.ts", added: 700, deleted: 0 },
-    ];
-    expect(
-      rules(
-        facts({
-          files,
-          raw: "keep the gap year\n\nThe draw ran twice.\n\nSize-exception: owner Q-9, one commit",
-        }),
-      ),
-    ).toEqual(["prefix"]);
+  it("isn't satisfied by a Baseline-rerecord line, unless it says none", () => {
+    const old = (reason: string) =>
+      message(`Baseline-rerecord: __baseline__/** — ${reason}`);
+    expect(errors(old("TX5, the add-on"), BASELINE)).toEqual(["figure-change"]);
+    expect(errors(old("none, text only"), BASELINE)).toEqual([]);
   });
 
-  it("allows 600 src/ lines exactly", () => {
-    const files = [{ file: "src/a.ts", added: 300, deleted: 300 }];
-    expect(rules(facts({ files }))).toEqual([]);
-    const over = [{ file: "src/a.ts", added: 301, deleted: 300 }];
-    expect(rules(facts({ files: over }))).toEqual(["size"]);
-  });
-
-  it("limits an engine or tax commit to 12 src/ files", () => {
-    const files = Array.from({ length: 13 }, (_, index) => ({
-      file:
-        index === 0 ? "src/lib/pure/engine/x.ts" : `src/lib/pure/f${index}.ts`,
-      added: 1,
-      deleted: 0,
-    }));
-    expect(rules(facts({ files }))).toEqual(["engine-files"]);
-    expect(rules(facts({ files: files.slice(0, 12) }))).toEqual([]);
-    const outsideEngine = files.map((change, index) =>
-      index === 0 ? { ...change, file: "src/lib/pure/f0.ts" } : change,
-    );
-    expect(rules(facts({ files: outsideEngine }))).toEqual([]);
-  });
-
-  it("leaves docs and generated files out of the engine-file limit", () => {
-    const twelve = Array.from({ length: 12 }, (_, index) => ({
-      file:
-        index === 0 ? "src/lib/pure/engine/x.ts" : `src/lib/pure/f${index}.ts`,
-      added: 1,
-      deleted: 0,
-    }));
-    for (const extra of [
-      "src/lib/pure/engine/ARCHITECTURE.md",
-      "src/lib/generated/engine-hash.ts",
-      "src/lib/db/sqlite/people.ts",
-      "src/lib/db/schema-sqlite.ts",
-    ])
-      expect(
-        rules(
-          facts({ files: [...twelve, { file: extra, added: 1, deleted: 0 }] }),
-        ),
-      ).toEqual([]);
-    expect(
-      rules(
-        facts({
-          files: [
-            ...twelve,
-            { file: "src/lib/pure/f12.ts", added: 1, deleted: 0 },
-          ],
-        }),
-      ),
-    ).toEqual(["engine-files"]);
-    // A commit whose only engine file is a doc is not an engine commit.
-    const docsOnlyInEngine = [
-      ...twelve.map((change, index) =>
-        index === 0
-          ? { ...change, file: "src/lib/pure/engine/ARCHITECTURE.md" }
-          : change,
-      ),
-      { file: "src/lib/pure/f12.ts", added: 1, deleted: 0 },
-      { file: "src/lib/pure/f13.ts", added: 1, deleted: 0 },
-    ];
-    expect(rules(facts({ files: docsOnlyInEngine }))).toEqual([]);
-  });
-
-  it("counts the engine and tax code in lib/pure, not the other areas", () => {
-    const thirteen = (first: string) =>
-      Array.from({ length: 13 }, (_, index) => ({
-        file: index === 0 ? first : `src/lib/pure/budget/f${index}.ts`,
-        added: 1,
-        deleted: 0,
-      }));
-    for (const first of [
-      "src/lib/pure/engine/projection.ts",
-      "src/lib/pure/tax/brackets.ts",
-      "src/lib/tax-data/2027.ts",
-      "src/lib/config/tax-tables.ts",
-      // Withholding and the IRS limits are tax law too.
-      "src/lib/pure/paycheck/per-check.ts",
-      "src/lib/pure/contributions/irs-limits.ts",
+  it("blocks a malformed line where a recorded figure changes, else warns", () => {
+    for (const line of [
+      "Figure-change: taxes moved",
+      "Figure-change: none",
+      "Figure-change: a couple: $1 → $2",
     ]) {
-      expect(rules(facts({ files: thirteen(first) }))).toEqual([
-        "engine-files",
-      ]);
-    }
-    for (const first of [
-      "src/lib/pure/contributions/contribution-totals.ts",
-      "src/lib/pure/savings/savings.types.ts",
-    ]) {
-      expect(rules(facts({ files: thirteen(first) }))).toEqual([]);
+      expect(errors(message(line), BASELINE)).toEqual(["figure-form"]);
+      expect(errors(message(line))).toEqual([]);
+      expect(warnings(message(line))).toEqual(["figure-form"]);
     }
   });
 
-  it("asks for a Concept: trailer on a second fix in one spot", () => {
-    const priorFixes = new Map([["src/lib/pure/a.ts::draw", 1]]);
-    expect(rules(facts({ priorFixes }))).toEqual(["second-fix"]);
-    const withConcept = facts({
-      priorFixes,
-      raw: "fix: keep the gap year\n\nWhy.\n\nConcept: none, a typo",
-    });
-    expect(rules(withConcept)).toEqual([]);
+  it("asks nothing of a commit that touches no recorded figure", () => {
+    expect(errors(message(), [changed("src/lib/pure/a.ts")])).toEqual([]);
   });
 
-  it("sends a third fix to the advisor even with a Concept: trailer", () => {
-    const priorFixes = new Map([["src/lib/pure/a.ts::draw", 2]]);
-    const withConcept = facts({
-      priorFixes,
-      raw: "fix: keep the gap year\n\nWhy.\n\nConcept: gap-year draw",
-    });
-    expect(rules(withConcept)).toEqual(["third-fix"]);
-  });
-
-  it("passes a third fix the advisor passed, recorded in an Advisor: trailer", () => {
-    const priorFixes = new Map([["src/lib/pure/a.ts::draw", 2]]);
-    const message = (advisor: string) =>
-      facts({
-        priorFixes,
-        raw: `fix: keep the gap year\n\nWhy.\n\nConcept: gap-year draw\nAdvisor: ${advisor}`,
-      });
-    expect(rules(message("PASS (round 3)"))).toEqual([]);
-    expect(rules(message("BLOCK (round 2)"))).toEqual(["third-fix"]);
-  });
-
-  it("asks a revert for its own reason, beyond git's boilerplate line", () => {
-    const boilerplate =
-      "This reverts commit 0bad0a56cadb4750ae191f7117d30bb9f25be6eb.";
+  it("blocks a refactor that names a moved figure", () => {
+    const refactor = (line: string) =>
+      `refactor(tax): one rate table\n\nWhy.\n\n${line}`;
+    expect(errors(refactor(FIGURE), BASELINE)).toEqual(["refactor-figure"]);
     expect(
-      rules(facts({ raw: `Revert "perf: memoize rows"\n\n${boilerplate}` })),
-    ).toEqual(["prefix", "revert-reason"]);
-    expect(
-      rules(facts({ raw: `revert(paycheck): undo X\n\n${boilerplate}` })),
-    ).toEqual(["revert-reason"]);
-    expect(
-      rules(
-        facts({
-          raw: `revert(paycheck): undo X\n\n${boilerplate}\n\nIt dropped a stored value.`,
-        }),
-      ),
-    ).toEqual([]);
-    expect(
-      rules(
-        facts({
-          raw: `revert: undo X\n\n${boilerplate}\n\nWhy: it dropped a stored value.`,
-        }),
-      ),
-    ).toEqual([]);
-  });
-
-  it("reads a reason written as a trailer, and both of git revert -m's lines as boilerplate", () => {
-    const boilerplate =
-      "This reverts commit 0bad0a56cadb4750ae191f7117d30bb9f25be6eb.";
-    for (const reason of [
-      "Cause: it dropped a stored value.",
-      "Regression: net pay moved for every household.",
-    ])
-      expect(
-        rules(facts({ raw: `revert: undo X\n\n${boilerplate}\n\n${reason}` })),
-      ).toEqual([]);
-    expect(
-      rules(
-        facts({
-          raw: `revert: undo X\n\n${boilerplate}\n\nCo-Authored-By: A <a@b.c>\nVisible: none`,
-        }),
-      ),
-    ).toEqual(["revert-reason"]);
-    const merge =
-      "This reverts commit 0bad0a56cadb4750ae191f7117d30bb9f25be6eb, reversing\nchanges made to 1234567890abcdef1234567890abcdef12345678.";
-    expect(rules(facts({ raw: `revert: undo the merge\n\n${merge}` }))).toEqual(
-      ["revert-reason"],
-    );
-    expect(
-      rules(
-        facts({
-          raw: `revert: undo the merge\n\n${merge}\n\nIt broke sign-in.`,
-        }),
-      ),
-    ).toEqual([]);
-  });
-
-  it("leaves a commit that only mentions a revert alone", () => {
-    expect(
-      rules(facts({ raw: "fix: restore X\n\nThis reverts commit abc1234." })),
-    ).toEqual([]);
-  });
-
-  it("ignores prior fixes on a commit that isn't a fix", () => {
-    const priorFixes = new Map([["src/lib/pure/a.ts::draw", 3]]);
-    expect(
-      rules(facts({ priorFixes, raw: "feat: add a card\n\nWhy." })),
+      errors(refactor("Figure-change: none, a comment"), BASELINE),
     ).toEqual([]);
   });
 });
 
-describe("trailerValues", () => {
-  it("returns every value of a repeated trailer, which parseMessage keeps once", () => {
-    const raw =
-      "chore: x\n\nWhy.\n\nRatchet-raise: a.json — one\nRatchet-raise: b.json — two\n# Ratchet-raise: c.json — comment\n";
-    expect(trailerValues(raw, "Ratchet-raise")).toEqual([
-      "a.json — one",
-      "b.json — two",
-    ]);
-    expect(parseMessage(raw).trailers["Ratchet-raise"]).toBe("b.json — two");
+describe("an expected failure that flips", () => {
+  const flipped = (id: string, line: string) =>
+    errors(message(line), [], [id]).includes("xfail-flip");
+
+  it("is named in a Figure-change line", () => {
+    expect(
+      flipped("tax/R-S67", "Figure-change: tax/R-S67: 5,020 → 4,054, cause"),
+    ).toBe(false);
+    expect(
+      flipped("tax/R-S67", "Figure-change: tax/R-S678: 5,020 → 4,054, cause"),
+    ).toBe(true);
+    expect(flipped("tax/R-S67", "")).toBe(true);
+  });
+
+  it("is named whole when its id holds a colon", () => {
+    const save = "Figure-change: limits/IRA-2JOB:save: refused → saved, cause";
+    const plain = "Figure-change: limits/IRA-2JOB: 7,000 → 7,500, cause";
+    expect(flipped("limits/IRA-2JOB:save", save)).toBe(false);
+    expect(flipped("limits/IRA-2JOB:save", plain)).toBe(true);
+    expect(flipped("limits/IRA-2JOB", save)).toBe(true);
+  });
+
+  it("is named beside other ids or before a parenthesis", () => {
+    expect(
+      flipped("tax/L3", "Figure-change: tax/L2, tax/L3: 4,830 → 0, cause"),
+    ).toBe(false);
+    expect(
+      flipped("tax/E6", "Figure-change: tax/E6 (one filer): 1 → 2, cause"),
+    ).toBe(false);
   });
 });
 
-describe("notAMove", () => {
-  const renamed = parseNumstat(
-    "2\t2\tsrc/lib/{calculators => pure/tax}/a.ts\n1\t1\tsrc/b.ts",
-  );
-  const diff = (body: string[]) =>
+describe("droppedXfails", () => {
+  const diff = (file: string, lines: string[]) =>
     [
-      "diff --git a/src/b.ts b/src/b.ts",
-      "--- a/src/b.ts",
-      "+++ b/src/b.ts",
-      "@@ -1 +1 @@",
-      ...body,
+      `diff --git a/${file} b/${file}`,
+      `--- a/${file}`,
+      `+++ b/${file}`,
+      "@@ -1,9 +1,9 @@",
+      ...lines,
     ].join("\n");
 
-  it("passes a rename whose other lines are import and path rewrites", () => {
+  it("finds the cases that stop being expected failures, by id", () => {
     expect(
-      notAMove(
-        renamed,
-        diff([
-          '-import { a } from "@/lib/calculators/a";',
-          '+import { a } from "@/lib/pure/tax/a";',
-          "@@ -9 +9 @@",
-          // Split so the vi.mock target check doesn't read sample text as a mock.
-          "-vi." + 'mock("@/lib/calculators/a", () => ({}));',
-          "+vi." + 'mock("@/lib/pure/tax/a", () => ({}));',
-          "@@ -20,2 +21,3 @@",
-          " import {",
-          "+  shared,",
-          ' } from "./shared";',
-          "diff --git a/sizes.json b/sizes.json",
-          "--- a/sizes.json",
-          "+++ b/sizes.json",
-          "@@ -40 +41 @@",
-          '-  "src/lib/calculators/a.ts": 500,',
-          "@@ -60 +60 @@",
-          '+  "src/lib/pure/tax/a.ts": 500',
+      droppedXfails(
+        diff("tests/pure/tax/answer-key-tax.test.ts", [
+          "-  xfail({",
+          '-    id: "tax/R-S67",',
+          '+  it("tax/R-S67", () => {',
+          "   run: () => federal(),",
+          '   it.fails("sim/K12 — expected failure until v0.11 x", run);',
+          '-  it.fails("sim/K13 — expected failure until v0.11 x", run);',
+          '-  it.fails("a wrapper defect, not an answer-key case (v0.11 x)", run);',
         ]),
       ),
-    ).toBeUndefined();
+    ).toEqual(["tax/R-S67", "sim/K13"]);
   });
 
-  it("reads a lone name as an import only inside an import statement", () => {
+  it("doesn't count a case moved to another file", () => {
     expect(
-      notAMove(renamed, diff([" total(", "-  taxYear,", "+  year,", " );"])),
-    ).toMatch(/2 changed line\(s\) are neither imports/);
+      droppedXfails(
+        [
+          diff("tests/a.test.ts", [
+            "-  xfail({",
+            '-    id: "tax/L2",',
+            "-  });",
+          ]),
+          diff("tests/b.test.ts", [
+            "+  xfail({",
+            '+    id: "tax/L2",',
+            "+  });",
+          ]),
+        ].join("\n"),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("API and Visible", () => {
+  it("pairs a breaking subject with its API: line", () => {
+    const api = "API: settings.list: returns { ok, error } instead of throwing";
+    expect(errors(`feat!: x\n\nWhy.\n\n${api}`)).toEqual([]);
+    expect(errors(`fix(settings)!: x\n\nWhy.\n\n${api}`)).toEqual([]);
+    expect(errors(`feat(settings): x\n\nWhy.\n\n${api}`)).toEqual(["api"]);
+    expect(errors("feat!: x\n\nWhy.")).toEqual(["api"]);
+    expect(errors("fix(settings): x\n\nWhy.")).toEqual([]);
   });
 
-  it("fails without a rename, or with a changed line that isn't a path", () => {
-    expect(notAMove(parseNumstat("1\t1\tsrc/b.ts"), diff([]))).toBe(
-      "git sees no rename and no code moved between files",
+  it("asks a commit that changes a screen what the user sees", () => {
+    const screen = [changed("src/components/budget/budget-item-row.tsx")];
+    expect(errors(message(), screen)).toEqual(["visible"]);
+    expect(errors(message("Visible: none"), screen)).toEqual([]);
+    expect(errors(message(), [changed("src/app/api/chat/route.ts")])).toEqual(
+      [],
     );
-    expect(
-      notAMove(renamed, diff(["-  return total * 2;", "+  return total * 3;"])),
-    ).toMatch(/2 changed line\(s\) are neither imports nor path rewrites/);
-  });
-
-  it("fails a line taken out in one place and put back in another, though the two read alike once joined", () => {
-    // Two lines swapped: git keeps one and moves the other past it, so each
-    // side holds the same one changed line, in different changes.
-    expect(
-      notAMove(
-        renamed,
-        diff([
-          " function f() {",
-          "+  const b = 2;",
-          "   const a = 1;",
-          "-  const b = 2;",
-          "   return a + b;",
-          " }",
-        ]),
-      ),
-    ).toMatch(/changed line\(s\)|not whole top-level statements/);
-  });
-
-  it("makes checkCommit refuse the exemption for a commit that isn't a move", () => {
-    const files = [{ file: "src/a.ts", added: 400, deleted: 300 }];
-    expect(
-      rules(
-        facts({
-          files,
-          raw: "refactor: rename\n\nWhy.\n\nMechanical: move only",
-          notMechanical: "git sees no rename",
-        }),
-      ),
-    ).toEqual(["mechanical", "size"]);
   });
 });
 
-describe("looksLikeFix", () => {
-  it("reads a fix: prefix, or the word fix in an unprefixed subject", () => {
-    expect(looksLikeFix("fix(engine): x")).toBe(true);
-    expect(looksLikeFix("Fixes the RMD year")).toBe(true);
-    expect(looksLikeFix("feat: prefix the subject")).toBe(false);
-    expect(looksLikeFix("feat: fix the subject line")).toBe(false);
-  });
-});
-
-describe("spotsFromDiff", () => {
-  it("names the function each src/ hunk sits in", () => {
-    const diff = [
-      "diff --git a/src/lib/pure/a.ts b/src/lib/pure/a.ts",
-      "--- a/src/lib/pure/a.ts",
-      "+++ b/src/lib/pure/a.ts",
-      "@@ -10,2 +10,2 @@ export function computeDraw(input: DrawInput) {",
-      "@@ -40 +40 @@ const routeTiers = (tiers: Tier[]) => {",
-      "@@ -60 +60 @@ export class Ledger {",
-      "@@ -70 +70 @@",
-      "+++ b/tests/pure/a.test.ts",
-      '@@ -1 +1 @@ describe("x", () => {',
-    ].join("\n");
-    expect(spotsFromDiff(diff)).toEqual([
-      "src/lib/pure/a.ts::computeDraw",
-      "src/lib/pure/a.ts::routeTiers",
-      "src/lib/pure/a.ts::Ledger",
+describe("the checks that only warn", () => {
+  it("warns on size, engine files, a missing prefix and a missing body", () => {
+    expect(warnings(message(), [changed("src/lib/a.ts", 300, 301)])).toEqual([
+      "size",
     ]);
+    const engine = Array.from({ length: 13 }, (_, i) =>
+      changed(`src/lib/pure/engine/f${i}.ts`),
+    );
+    expect(warnings(message(), engine)).toEqual(["engine-files"]);
+    expect(warnings("The senior deduction")).toEqual(["prefix", "why"]);
+    expect(errors("The senior deduction", engine)).toEqual([]);
   });
 
-  it("names a hunk that only deletes a function by the function it deletes", () => {
-    const diff = [
-      "diff --git a/src/lib/pure/a.ts b/src/lib/pure/a.ts",
-      "--- a/src/lib/pure/a.ts",
-      "+++ b/src/lib/pure/a.ts",
-      "@@ -20,6 +19,0 @@ export function computeDraw(input: DrawInput) {",
-      "-",
-      "-/** The tier a draw starts from. */",
-      "-export function firstTier(tiers: Tier[]) {",
-      "-  const tier = tiers[0];",
-      "-  return tier;",
-      "-}",
-      "@@ -40,2 +33,0 @@ const routeTiers = (tiers: Tier[]) => {",
-      "-  const skipped = tiers.length;",
-      "-  log(skipped);",
-      "diff --git a/src/lib/pure/b.ts b/src/lib/pure/b.ts",
-      "--- a/src/lib/pure/b.ts",
-      "+++ b/src/lib/pure/b.ts",
-      "@@ -5,3 +4,0 @@ export function keep() {",
-      "-const dropTier = async (tier: Tier) => {",
-      "-  return tier;",
-      "-};",
-    ].join("\n");
-    expect(spotsFromDiff(diff)).toEqual([
-      "src/lib/pure/a.ts::firstTier",
-      "src/lib/pure/a.ts::routeTiers",
-      "src/lib/pure/b.ts::dropTier",
-    ]);
+  it("leaves generated files and docs out of the size", () => {
+    expect(
+      warnings(message(), [
+        changed("src/lib/db/sqlite/people.ts", 900, 900),
+        changed("src/server/tools/generated/chat-docs.json", 900, 900),
+        changed("docs/DESIGN.md", 900, 900),
+      ]),
+    ).toEqual([]);
   });
 });
 
-describe("countPriorFixes", () => {
-  const now = 1_800_000_000;
-  const spot = "src/lib/pure/a.ts::computeDraw";
-  const history = [
-    { sha: "a", time: now - 5 * DAY, subject: "fix: draw", spots: [spot] },
-    {
-      sha: "b",
-      time: now - 10 * DAY,
-      subject: "Fix the draw again",
-      spots: [spot],
-    },
-    { sha: "c", time: now - 40 * DAY, subject: "fix: too old", spots: [spot] },
-    {
-      sha: "d",
-      time: now - 2 * DAY,
-      subject: "feat: not a fix",
-      spots: [spot],
-    },
-    {
-      sha: "e",
-      time: now - 1 * DAY,
-      subject: "fix: elsewhere",
-      spots: ["src/b.ts::other"],
-    },
-    { sha: "f", time: now + DAY, subject: "fix: later", spots: [spot] },
-  ];
-
-  it("counts earlier fix commits in the 30-day window that touched the spot", () => {
-    expect(countPriorFixes([spot], now, history).get(spot)).toBe(2);
+describe("commit-log", () => {
+  it("reads a repeated line's every value, and leaves git's comments and links out", () => {
+    const raw =
+      "fix: x\n\nWhy.\nhttps: //x.test\n# Visible: no\nVisible: a\nVisible: b\n";
+    expect(trailerValues(raw, "Visible")).toEqual(["a", "b"]);
+    expect(parseMessage(raw)).toMatchObject({
+      subject: "fix: x",
+      body: "Why.\nhttps: //x.test",
+    });
   });
 
-  it("leaves out the commit being checked", () => {
-    expect(
-      countPriorFixes([spot], now - 5 * DAY + 1, history, "a").get(spot),
-    ).toBe(1);
+  it("reads a numstat, a binary file as no lines", () => {
+    expect(parseNumstat("3\t1\ta.ts\n-\t-\tb.png\n")).toEqual([
+      { file: "a.ts", added: 3, deleted: 1 },
+      { file: "b.png", added: 0, deleted: 0 },
+    ]);
   });
 });

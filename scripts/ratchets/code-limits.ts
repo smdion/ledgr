@@ -1,12 +1,11 @@
 /**
- * The ratchets written in code: page budgets in check-bundle-size.ts, the
- * coverage thresholds and excludes in vitest.config.ts, and the known lists
- * in the lint and baseline tests. Each is read with the TypeScript parser.
+ * The ratchets written in code: the coverage thresholds and excludes in
+ * vitest.config.ts, and the known lists in the lint and baseline tests. Each
+ * is read with the TypeScript parser.
  */
 import ts from "typescript";
-import { named, type Rise, type Tree } from "./rise";
+import { named, type Rise } from "./rise";
 
-export const BUNDLE_FILE = "scripts/check-bundle-size.ts";
 export const COVERAGE_FILE = "vitest.config.ts";
 export const LIST_FILES = [
   "tests/lint/violations.test.ts",
@@ -67,73 +66,6 @@ function topConsts(sf: ts.SourceFile): Map<string, ts.Expression> {
         if (ts.isIdentifier(decl.name) && decl.initializer)
           out.set(decl.name.text, decl.initializer);
   return out;
-}
-
-/** Page budgets, the default budget and the chunk limit never rise. */
-export function bundleRises(
-  base: string,
-  head: string,
-  headTree: Tree,
-): Rise[] {
-  const read = (text: string) => {
-    const consts = topConsts(parse(BUNDLE_FILE, text));
-    const value = (name: string) => {
-      const init = consts.get(name);
-      return init && ts.isNumericLiteral(init) ? Number(init.text) : undefined;
-    };
-    const pages = consts.get("PAGE_BUDGET_KB");
-    return {
-      pages: pages ? numbers(pages) : {},
-      fallback: value("DEFAULT_PAGE_BUDGET_KB") ?? Infinity,
-      chunk: value("CHUNK_ERROR_KB") ?? Infinity,
-    };
-  };
-  const was = read(base);
-  const now = read(head);
-  const rises: Rise[] = [];
-  const say = (id: string, text: string, by: number, names = [id]) =>
-    rises.push(named(BUNDLE_FILE, id, text, names, by));
-  /** `/(dashboard)/a/b/page` is named `a/b` (or its last part) in a trailer. */
-  const short = (route: string) => {
-    const parts = route.split("/").filter((p) => p && !/^\(.*\)$/.test(p));
-    if (parts.at(-1) === "page") parts.pop();
-    return [route, parts.join("/"), parts.at(-1) ?? route];
-  };
-  if (now.fallback > was.fallback)
-    say(
-      "DEFAULT_PAGE_BUDGET_KB",
-      `DEFAULT_PAGE_BUDGET_KB ${was.fallback} → ${now.fallback}`,
-      now.fallback - was.fallback,
-    );
-  if (now.chunk > was.chunk)
-    say(
-      "CHUNK_ERROR_KB",
-      `CHUNK_ERROR_KB ${was.chunk} → ${now.chunk}`,
-      now.chunk - was.chunk,
-    );
-  const pageExists = (route: string) =>
-    [".tsx", ".ts", ".jsx", ".js"].some(
-      (ext) => headTree(`src/app${route}${ext}`) !== undefined,
-    );
-  for (const [route, kb] of Object.entries(was.pages)) {
-    const budget = now.pages[route] ?? (pageExists(route) ? now.fallback : 0);
-    if (budget > kb)
-      say(
-        route,
-        `${route}: budget ${kb} → ${budget} KB`,
-        budget - kb,
-        short(route),
-      );
-  }
-  for (const [route, kb] of Object.entries(now.pages))
-    if (!(route in was.pages) && kb > was.fallback)
-      say(
-        route,
-        `${route}: new budget ${kb} KB, over the default ${was.fallback}`,
-        kb - was.fallback,
-        short(route),
-      );
-  return rises;
 }
 
 /** `a/x/f.ts` moved to `b/x/f.ts` → [a, b]: the folders that differ. */

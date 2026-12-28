@@ -1,5 +1,5 @@
 /** Entry refuses a performance account id that names none of the household's
- *  performance accounts; a read never refuses (RULES review rule 4). */
+ *  performance accounts; a read never refuses (RULES § How Ledgr calculates 7). */
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";

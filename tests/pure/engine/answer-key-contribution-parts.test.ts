@@ -5,7 +5,7 @@
  *
  * The rules, and where they come from:
  * - An account held in parts is handled per part, each with its own owner
- *   (DESIGN § Holding history, "Per part"; owner rule: accounts held in parts are
+ *   (DESIGN § Accounts, parts and owners; owner rule: accounts held in parts are
  *   handled per part).
  * - A contribution pays its own account's part of its tax type: its owner's
  *   part when the account is held in owner parts. A joint contribution on
