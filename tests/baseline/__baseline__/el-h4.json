@@ -245,6 +245,7 @@
   "Starting balance by tax type": {"preTax":500000,"taxFree":100000,"hsa":0,"afterTax":1000000,"afterTaxBasis":600000},
   "Growth rate now": 0.05,
   "Growth rate in retirement": 0.05,
+  "Social Security a month from the start age, own": {"Rowan":1666.67},
   "Pay by person": null
  },
  "Retirement by year": {
