@@ -215,12 +215,14 @@ describe("buildEnginePayload — two-person household wiring", () => {
       (p) => p.birthYear + p.retirementAge,
     );
     expect(payload!.baseEngineInput.retirementYear).toBe(Math.max(...own));
-    // Each person's own raise rate reaches the engine.
+    // Each person's own raise rate reaches the engine; none typed stays blank, never 0.
     expect(payload!.baseEngineInput.salaryGrowthRateByPerson).toEqual(
       Object.fromEntries(
         payload!.perPersonSettings.map((p) => [
           p.personId,
-          Number(p.salaryAnnualIncrease),
+          p.salaryAnnualIncrease === null
+            ? null
+            : Number(p.salaryAnnualIncrease),
         ]),
       ),
     );

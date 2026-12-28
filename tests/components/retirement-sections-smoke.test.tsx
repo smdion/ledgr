@@ -563,7 +563,8 @@ describe("IncomeSection smoke", () => {
     upsertSettings: { mutate: vi.fn() },
     isEditable: true,
     canPickProfiles: true,
-    handleSettingPercentUpdate: vi.fn(),
+    perPersonSettings: [makePersonSettings()],
+    handlePerPersonRaiseRate: vi.fn(),
     contributionProfiles: [],
     contributionProfileId: null,
     setContributionProfileId: vi.fn(),
@@ -619,6 +620,44 @@ describe("IncomeSection smoke", () => {
     );
     expect(screen.getByText("$250,000.00")).toBeInTheDocument();
     expect(screen.queryByRole("spinbutton")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Follow inflation" }),
+    ).toBeNull();
+  });
+
+  it("no raise typed shows the inflation rate it follows, and no button to clear it", () => {
+    render(
+      <IncomeSection
+        {...incomeProps}
+        settings={{ ...baseSettings, annualInflation: "0.025" }}
+        perPersonSettings={[makePersonSettings({ salaryAnnualIncrease: null })]}
+      />,
+    );
+    expect(screen.getByText("Follow inflation (2.50%)")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Follow inflation" }),
+    ).toBeNull();
+  });
+
+  it("a typed raise, 0% included, clears back to inflation for that person only", () => {
+    const save = vi.fn();
+    render(
+      <IncomeSection
+        {...incomeProps}
+        perPersonSettings={[
+          makePersonSettings({ salaryAnnualIncrease: null }),
+          makePersonSettings({
+            personId: 2,
+            name: "Blair",
+            salaryAnnualIncrease: "0",
+          }),
+        ]}
+        handlePerPersonRaiseRate={save}
+      />,
+    );
+    expect(screen.getByText("0.00%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Follow inflation" }));
+    expect(save.mock.calls).toEqual([[2, null]]);
   });
 });
 

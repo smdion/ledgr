@@ -59,7 +59,8 @@ const FIELDS: [
           upsertSettings={{ mutate: save }}
           isEditable
           canPickProfiles
-          handleSettingPercentUpdate={vi.fn()}
+          perPersonSettings={null}
+          handlePerPersonRaiseRate={vi.fn()}
           contributionProfiles={[]}
           contributionProfileId={null}
           setContributionProfileId={vi.fn()}

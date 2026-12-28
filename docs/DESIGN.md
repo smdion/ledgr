@@ -94,7 +94,7 @@ The Retirement page calls `projection.computeProjection`. The path is:
 - **The start date.** The plan starts on the date of the snapshot it reads: the selected one, else the latest. A snapshot is a dated set of account balances. With no snapshot, the plan starts today.
 - **The jobs.** `plannedJobs` (`src/lib/pure/household/profiles.ts`) takes every job that hasn't ended by the household's today, whatever the snapshot's date. Each one pays in the months between its own dates, so a person can change jobs, hold two, or start one later. The rule is one file, `src/lib/pure/household/job-pay.ts`: a month a job starts or ends in counts by its days. The engine pays each year from it (`payInYear`), and the contributions are sized on the same pay.
 - **The dates.** `householdTimeline` gives the retirement year and the end year. Withdrawals start when the last person with a job retires.
-- **The pay.** `payByJob` and `salariesByPerson` (`engine-payload/pay.ts`), with each person's raise.
+- **The pay.** `payByJob` and `salariesByPerson` (`engine-payload/pay.ts`), with each person's raise. A raise nobody typed follows inflation: the plan's rate, and in the Simulation each run's own. A typed 0% means no raise.
 - **This year's contributions.** The paycheck's own totals per account type (`baseYearContributions`, `baseYearEmployerMatch`).
 - **Later years' contributions.** Each contribution row becomes a `ContributionSpec` (`buildProfileContribData`). `capContributions` holds the specs to the limits. `profileYearSteps` builds them again for each later year whose jobs, pay or age limits differ, and sends each result as a "profile switch".
 - **The opening balances.** `startingAccounts` and `openingParts` turn the snapshot's rows into `individualAccounts`: one entry per account part.
@@ -659,7 +659,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 **What a household that touches nothing gets**
 
 - Setup asks for Social Security. Until it is answered, the retirement answer is marked "Social Security not entered".
-- Raises follow the plan's inflation rate, shown as a setting.
 - A new brokerage account asks for its category when it is created.
 - An unset filing status stops and asks. Missing money shows a dash, not $0.
 - A 27th biweekly payday is an ordinary paycheck.

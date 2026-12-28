@@ -95,11 +95,13 @@ export type ProjectionInput = {
   /** The projection's last year, its last row (the last person's end age). */
   projectionEndYear: number;
   currentSalary: number;
-  salaryGrowthRate: number;
+  /** The yearly raise. Null: none is typed, so pay follows each year's inflation (a trial's own).
+   *  0 is a typed freeze. */
+  salaryGrowthRate: number | null;
   /** Each person's own raise rate, by person id, for per-person salaries
-   *  (`salaryByPerson`); a person missing here grows at `salaryGrowthRate`.
+   *  (`salaryByPerson`), null as above; a person missing here grows at `salaryGrowthRate`.
    *  A scenario that sets one household rate leaves this undefined. */
-  salaryGrowthRateByPerson?: Record<number, number>;
+  salaryGrowthRateByPerson?: Record<number, number | null>;
   salaryCap: number | null;
   salaryOverrides: RetirementYearOverride[];
   /** Per-person starting salaries (personId → annual), summing to currentSalary; lets per-person

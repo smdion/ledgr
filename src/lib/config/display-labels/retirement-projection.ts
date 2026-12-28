@@ -1,5 +1,5 @@
 // Retirement projection labels: the projected brokerage, the table's notes (household
-// draw, pay left out, no raise rate, a budget typed too early), salary cell and unowned
+// draw, pay left out, a budget typed too early), salary cell and unowned
 // contribution line, the bridge's sources and an unmatched lump sum.
 import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
@@ -138,9 +138,6 @@ export function retirementBudgetIssueNote(
   return `The Retirement budget ${part} saved in Retirement Profile "${profileName}" can't be read, so ${reads}. An admin can set it again on ${RETIREMENT_PROFILE_PLACE}.`;
 }
 
-/** A raise rate with none stored, where a screen shows the rate. */
-export const RAISE_RATE_NOT_SET = "Not set";
-
 /** A Social Security amount with none stored, where a screen shows the amount. */
 export const SOCIAL_SECURITY_NOT_SET = "Not set";
 
@@ -278,10 +275,6 @@ export const LOST_MONEY_LABEL = "Runs with a negative return";
 /** That share in one year, as the year hover says it. */
 export const lostMoneyText = (year: number, share: number) =>
   `${LOST_MONEY_LABEL} in ${year}: ${formatPercent(share, 0)}`;
-
-/** The note for a person with no raise rate stored: their pay grows by none. */
-export const missingRaiseRateNote = (name: string) =>
-  `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. An admin can set it on ${RETIREMENT_PROFILE_PLACE}.`;
 
 /** The note for a person with no Social Security amount stored: they get no benefit of their own. */
 export const missingSocialSecurityNote = (name: string) =>

@@ -15,7 +15,7 @@ import {
 import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { resolveProfile } from "@/server/services/contributions/profile";
 import type { buildProfileContribData } from "@/lib/pure/contributions/profile-contrib-data";
-import { toNumber } from "@/lib/utils/numbers";
+import { toNumberOrNull } from "@/lib/utils/numbers";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
 import { switchedEntry } from "./switched-entry";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -88,6 +88,7 @@ export function buildProfileSwitches<TJob extends CapJob>({
   payInput,
   salaryProfileActiveMap,
   perPersonSettings,
+  inflationRate,
   hasMultiplePeople,
   profileContribCtx,
   capHousehold,
@@ -108,6 +109,8 @@ export function buildProfileSwitches<TJob extends CapJob>({
     personId: number;
     salaryAnnualIncrease: string | null;
   }[];
+  /** The plan's inflation rate: the raise of a person with none typed. */
+  inflationRate: number;
   hasMultiplePeople: boolean;
   profileContribCtx: Parameters<typeof buildProfileContribData>[3];
   /** The household's cap context — each switch's rows are capped like the
@@ -138,11 +141,13 @@ export function buildProfileSwitches<TJob extends CapJob>({
 
   /** Each person's raise rate, keyed by personId, read from `perPersonSettings`
    *  so it matches the per-person UI control exactly; each person grows by their
-   *  own rate. */
+   *  own rate, or the plan's inflation with none typed. The switched pay is worked out here, once,
+   *  so in a Simulation trial it reaches the switch, and each later change of jobs, at the plan's
+   *  rate, and follows the trial's from there. */
   const raiseRateByPerson = new Map(
     perPersonSettings.map((ps) => [
       ps.personId,
-      toNumber(ps.salaryAnnualIncrease),
+      toNumberOrNull(ps.salaryAnnualIncrease) ?? inflationRate,
     ]),
   );
 
@@ -161,7 +166,8 @@ export function buildProfileSwitches<TJob extends CapJob>({
     // injected: overrides are per (person, year); others keep their live salary.
     const switchSalaryEntriesByJob = salaryProfile?.salaries ?? {};
     const ownJobs = planned.filter((j) => j.personId === override.personId);
-    const personRaiseRate = toNumber(raiseRateByPerson.get(override.personId));
+    const personRaiseRate =
+      raiseRateByPerson.get(override.personId) ?? inflationRate;
     const nextSalaryYear = Math.min(
       ...salaryOverrideRows
         .filter(

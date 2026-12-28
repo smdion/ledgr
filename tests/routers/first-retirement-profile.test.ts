@@ -36,7 +36,6 @@ const anchor = {
   endAge: 95,
   returnAfterRetirement: "0.05",
   annualInflation: "0.025",
-  salaryAnnualIncrease: "0.03",
 };
 
 let ctx: Ctx;
@@ -68,12 +67,7 @@ const activeSetting = () =>
 
 /** A pre-v0.9.9 install's rows: saved settings with no profile. */
 function seedUnprofiledSettings(personId: number) {
-  const {
-    retirementAge: _r,
-    endAge: _e,
-    salaryAnnualIncrease: _s,
-    ...row
-  } = anchor;
+  const { retirementAge: _r, endAge: _e, ...row } = anchor;
   ctx.db
     .insert(schema.retirementSettings)
     .values({ personId, ...row })
@@ -338,7 +332,30 @@ describe("first Retirement profile", () => {
     ).toBe("0.045");
     expect(
       profilePeople().find((r) => r.personId === primary)?.salaryAnnualIncrease,
-    ).toBe("0.03");
+    ).toBeNull();
+  });
+
+  it("a raise starts blank; a typed 0 is stored as 0, a settings save keeps it, null clears it", async () => {
+    const saveSettings = () =>
+      ctx.caller.retirement.retirementSettings.upsert({
+        personId: primary,
+        ...anchor,
+      });
+    const saveRaise = (salaryAnnualIncrease: string | null) =>
+      ctx.caller.retirement.retirementSettings.upsertPersonRaiseRate({
+        profileId: profiles()[0]!.id,
+        personId: primary,
+        salaryAnnualIncrease,
+      });
+    const raise = () =>
+      profilePeople().find((r) => r.personId === primary)?.salaryAnnualIncrease;
+    await saveSettings();
+    expect(raise()).toBeNull();
+    await saveRaise("0");
+    await saveSettings();
+    expect(raise()).toBe("0");
+    await saveRaise(null);
+    expect(raise()).toBeNull();
   });
 
   it("onboarding completion before any settings makes no profile", async () => {

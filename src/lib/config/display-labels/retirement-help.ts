@@ -42,11 +42,9 @@ export const GLIDE_PATH_TIP = `The yearly growth rate the fixed-return plan assu
 /** The Income section's tips. */
 export const INCOME_TIPS = {
   householdSalary:
-    "Combined yearly pay from your jobs, salary and bonus. This is your starting income — grows each year by the Pre-Retirement Raise rate until retirement.",
-  personRaise:
-    "Annual salary raise % during working years, set per person. Affects future contributions and employer match.",
+    "Combined yearly pay from your jobs, salary and bonus. This is your starting income. It grows each year by the Pre-Retirement Raise until retirement.",
   raise:
-    "Annual salary raise % during working years. Affects future contributions and employer match.",
+    "Yearly raise while working, set per person. With none typed, pay follows Inflation. Type 0 for no raise. Contributions and employer match that are a share of pay grow with it.",
   salaryCap: "Growth stops at this amount. Leave blank for no cap.",
   salaryProfile:
     "The Salary Profile this projection reads pay from. Picking one here makes it the active Salary Profile on every page.",

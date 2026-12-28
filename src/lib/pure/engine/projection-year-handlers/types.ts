@@ -156,7 +156,8 @@ export type ProjectionContext = {
   lumpSumsByYear: LumpSumsByYear;
 
   // Validated rates
-  salaryGrowthRate: number;
+  /** Null: pay follows `inflation`. */
+  salaryGrowthRate: number | null;
   /** The plan's rate, for what must not follow a trial's realized path:
    *  forecasts. Everything else reads `inflation`. */
   planInflationRate: number;

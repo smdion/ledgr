@@ -29,8 +29,8 @@ export const missingAgesError = () =>
       "Retirement age and end age are required to add a person to a new profile.",
   });
 
-/** After a settings save in a profile: the sent raise rate goes to the saver's per-person row.
- *  A saver with no row gets one from the sent ages and amount, refused without the ages. */
+/** After a settings save in a profile: a saver with no per-person row gets one from the sent ages
+ *  and amount, refused without the ages. A row that exists is left as it is. */
 export async function syncProfilePerson(
   tx: DbOrTx,
   target: { profileId: number | null; personId: number },
@@ -38,7 +38,6 @@ export async function syncProfilePerson(
     retirementAge?: number;
     endAge?: number;
     socialSecurityPia?: string;
-    salaryAnnualIncrease?: string | null;
   },
 ) {
   const { profileId, personId } = target;
@@ -52,21 +51,10 @@ export async function syncProfilePerson(
         eq(schema.retirementProfilePeople.personId, personId),
       ),
     );
-  if (own && sent.salaryAnnualIncrease == null) return;
+  if (own) return;
   await upsertRetirementProfilePerson({
     ctx: { db: tx },
-    input: {
-      profileId,
-      personId,
-      ...(!own && {
-        retirementAge: sent.retirementAge,
-        endAge: sent.endAge,
-        socialSecurityPia: sent.socialSecurityPia,
-      }),
-      ...(sent.salaryAnnualIncrease != null && {
-        salaryAnnualIncrease: sent.salaryAnnualIncrease,
-      }),
-    },
+    input: { profileId, personId, ...sent },
   });
 }
 
@@ -96,10 +84,8 @@ async function upsertRetirementProfilePerson({
   input,
 }: {
   ctx: { db: DbOrTx };
-  // The raise rate: only a settings save's (syncProfilePerson), never the API's.
-  input: z.output<typeof retirementProfilePersonInput> & {
-    salaryAnnualIncrease?: string;
-  };
+  // Without the raise rate: `upsertPersonRaiseRate` is its one save.
+  input: z.output<typeof retirementProfilePersonInput>;
 }) {
   const [existing] = await ctx.db
     .select()
@@ -126,9 +112,6 @@ async function upsertRetirementProfilePerson({
     ...("ssStartAge" in patch ? { ssStartAge: patch.ssStartAge } : {}),
     ...("ruleOf55Override" in patch
       ? { ruleOf55Override: patch.ruleOf55Override }
-      : {}),
-    ...(patch.salaryAnnualIncrease !== undefined
-      ? { salaryAnnualIncrease: patch.salaryAnnualIncrease }
       : {}),
   };
   return existing

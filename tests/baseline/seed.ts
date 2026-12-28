@@ -99,7 +99,10 @@ export interface Household {
   settings: Omit<
     RetirementInput,
     "personId" | "retirementAge" | "endAge" | "socialSecurityPia" | "ssStartAge"
-  >;
+  > & {
+    /** Every person's raise, typed after the profile is made. */
+    salaryAnnualIncrease: string;
+  };
   returnRates: [age: number, rate: string][];
 }
 
@@ -305,10 +308,11 @@ export async function seedHousehold(
     await call.budget.updateItemAmount({ id, colIndex: 0, amount: b.monthly });
   }
 
+  const { salaryAnnualIncrease, ...settings } = h.settings;
   for (const p of h.people) {
     const r = need(h.retirement[p.key], `retirement for ${p.key}`);
     await call.retirement.retirementSettings.upsert({
-      ...h.settings,
+      ...settings,
       // The baseline households stand for installs saved before tag 0022,
       // which its converter left with the overlay on.
       rothBracketOverlay: true,
@@ -331,6 +335,11 @@ export async function seedHousehold(
       retirementAge: r.retirementAge,
       socialSecurityPia: r.ssMonthly,
       ssStartAge: r.ssStartAge,
+    });
+    await call.retirement.retirementSettings.upsertPersonRaiseRate({
+      profileId,
+      personId: need(person(p.key), p.key),
+      salaryAnnualIncrease,
     });
     endAge = r.endAge;
   }

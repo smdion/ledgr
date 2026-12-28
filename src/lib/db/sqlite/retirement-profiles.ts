@@ -104,7 +104,8 @@ export const retirementProfilePeople = sqliteTable(
     /** Rule of 55 override: true or null = the computed status; false = this person's employer
      *  plans are ineligible ("what if I'm not at a qualifying job"). Never forces eligibility on. */
     ruleOf55Override: integer("rule_of_55_override", { mode: "boolean" }),
-    /** This person's yearly raise while working; the only copy. Null = none stored, warned. */
+    /** This person's yearly raise while working; the only copy. Null = none typed: pay follows
+     *  inflation. 0 is a typed answer: no raise. */
     salaryAnnualIncrease: decimalText("salary_annual_increase"),
   },
   (table) => [

@@ -37,9 +37,12 @@ const YEARS_OUT = SWITCH_YEAR - CURRENT_YEAR; // 5
 // Deliberately different per person so bug 2 is detectable.
 const ALEX_RAISE = 0.03;
 const BLAKE_RAISE = 0.07;
+/** Drew has no raise typed: their pay follows this, apart from both typed raises. */
+const PLAN_INFLATION = 0.025;
 
 const ALEX_PROFILE_SALARY = 200000;
 const BLAKE_PROFILE_SALARY = 150000;
+const DREW_PROFILE_SALARY = 90000;
 
 describe("retirement profile-switch salary injection", () => {
   let testCaller: Awaited<ReturnType<typeof createTestCaller>>;
@@ -47,6 +50,7 @@ describe("retirement profile-switch salary injection", () => {
   let alexId: number;
   let blakeId: number;
   let caseyId: number;
+  let drewId: number;
 
   beforeAll(async () => {
     vi.useFakeTimers();
@@ -85,7 +89,18 @@ describe("retirement profile-switch salary injection", () => {
 
     seedJob(db, alexId, { annualSalary: "120000" });
     seedJob(db, blakeId, { annualSalary: "100000" });
+    drewId = db
+      .insert(schema.people)
+      .values({
+        name: "Drew",
+        dateOfBirth: "1990-01-01",
+        isPrimaryUser: false,
+      })
+      .returning({ id: schema.people.id })
+      .get().id;
+
     seedJob(db, caseyId, { annualSalary: "80000" });
+    seedJob(db, drewId, { annualSalary: "70000" });
 
     db.insert(schema.budgetProfiles)
       .values({
@@ -102,7 +117,7 @@ describe("retirement profile-switch salary injection", () => {
       .values({ name: "Current Plan" })
       .returning({ id: schema.retirementProfiles.id })
       .get();
-    const retSettings = (personId: number, raise: string) => {
+    const retSettings = (personId: number, raise: string | null) => {
       db.insert(schema.retirementProfilePeople)
         .values({
           profileId,
@@ -118,7 +133,7 @@ describe("retirement profile-switch salary injection", () => {
         retirementAge: 65,
         endAge: 95,
         returnAfterRetirement: "0.06",
-        annualInflation: "0.03",
+        annualInflation: String(PLAN_INFLATION),
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
         socialSecurityPia: "2500",
@@ -138,8 +153,11 @@ describe("retirement profile-switch salary injection", () => {
     db.insert(schema.retirementSettings)
       .values(retSettings(caseyId, String(ALEX_RAISE)))
       .run();
+    db.insert(schema.retirementSettings)
+      .values(retSettings(drewId, null))
+      .run();
 
-    // One Salary Profile holding all three people — Alex and Blake pinned at
+    // One Salary Profile holding everyone: Alex, Blake and Drew pinned at
     // fixed amounts (the exact shape that used to double-inject), Casey
     // following their job record.
     const salaryProfileId = db
@@ -150,6 +168,7 @@ describe("retirement profile-switch salary injection", () => {
         salaries: {
           [String(alexId)]: salaryEntry({ salary: ALEX_PROFILE_SALARY }),
           [String(blakeId)]: salaryEntry({ salary: BLAKE_PROFILE_SALARY }),
+          [String(drewId)]: salaryEntry({ salary: DREW_PROFILE_SALARY }),
         },
       })
       .returning({ id: schema.salaryProfiles.id })
@@ -157,7 +176,7 @@ describe("retirement profile-switch salary injection", () => {
 
     // One row per person for the SAME year, all referencing that one profile
     // — the household-wide switch expressed at the table's grain.
-    for (const personId of [alexId, blakeId, caseyId]) {
+    for (const personId of [alexId, blakeId, caseyId, drewId]) {
       db.insert(schema.retirementSalaryOverrides)
         .values({
           personId,
@@ -190,8 +209,8 @@ describe("retirement profile-switch salary injection", () => {
     const all = payload.baseEngineInput.perPersonSalaryOverrides!.filter(
       (o) => o.year === SWITCH_YEAR,
     );
-    // Two salary-pinned people; Casey has no entry, so nothing.
-    expect(all).toHaveLength(2);
+    // Three salary-pinned people; Casey has no entry, so nothing.
+    expect(all).toHaveLength(3);
     expect(entriesFor(alexId)).toHaveLength(1);
     expect(entriesFor(blakeId)).toHaveLength(1);
   });
@@ -212,6 +231,11 @@ describe("retirement profile-switch salary injection", () => {
       BLAKE_PROFILE_SALARY * Math.pow(1 + BLAKE_RAISE, YEARS_OUT),
       6,
     );
+  });
+
+  it("grows a person with no raise typed by the plan's inflation", () => {
+    // 90,000 × 1.025^5 = 101,826.74.
+    expect(entriesFor(drewId)[0]!.value).toBeCloseTo(101_826.74, 2);
   });
 
   it("grows each person by their OWN raise rate, not the primary's", () => {

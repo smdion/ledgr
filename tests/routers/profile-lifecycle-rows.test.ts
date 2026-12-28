@@ -480,16 +480,22 @@ describe("profile lifecycle rows", () => {
 
     // The first save makes the first profile (adoptFirstRetirementProfile),
     // with a row for Sam cloned from Alex's.
-    await r.step("first settings save makes the first profile", () =>
-      caller.retirement.retirementSettings.upsert({
+    // Alex types a raise too: a copy keeps it, and never gives it to anyone else.
+    await r.step("first settings save makes the first profile", async () => {
+      const saved = await caller.retirement.retirementSettings.upsert({
         personId: alex,
         retirementAge: 62,
         endAge: 95,
         returnAfterRetirement: "0.05",
         annualInflation: "0.025",
+      });
+      await caller.retirement.retirementSettings.upsertPersonRaiseRate({
+        profileId: idsOf(db, T)[0]!,
+        personId: alex,
         salaryAnnualIncrease: "0.03",
-      }),
-    );
+      });
+      return saved;
+    });
     const [first] = idsOf(db, T);
     // Sam's rows in the source go, as on an install where Sam joined later
     // and a write failed: duplicate falls back to the primary's row.

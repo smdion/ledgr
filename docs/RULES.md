@@ -196,9 +196,8 @@ list in the change that makes it true.
   taxed as non-medical. Code still exists for
   several "not covered" items. Eight of them have no "not covered" line yet, and the lines show on the Retirement
   page only.
-- **Defaults.** A blank Social Security amount counts as $0; a blank raise counts as none; a new brokerage account
-  defaults to Portfolio money; a plan with no budget still gets a verdict; an unset filing status is taxed as
-  Single.
+- **Defaults.** A blank Social Security amount counts as $0; a new brokerage account defaults to Portfolio
+  money; a plan with no budget still gets a verdict; an unset filing status is taxed as Single.
 - **Missing is missing.** About 40 places on pages still show $0 for a missing figure.
 - **Bad data stops.** Stored data is still read leniently, with notes, until the bridge release.
 - **A tax year is whole.** A hand-edited year can still lack a figure.
