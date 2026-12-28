@@ -111,6 +111,7 @@ function spread(
     slots: [slot],
     contributionSpecs: [spec],
     cappedAmounts: [amount],
+    matchBySpec: [0],
     indAccounts: parts,
     indKey: accountIdKeyOf,
     indBalance: new Map(

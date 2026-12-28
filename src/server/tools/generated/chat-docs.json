@@ -1270,11 +1270,11 @@
       {
         "id": "ENG-11",
         "section": "Engine",
-        "computes": "Contributions spread to each account. A contribution pays its own account's part of its tax type: its owner's part when the account is held in owner parts. A joint contribution on an account held in owner parts is spread over each owner's part of its tax type by their balances. When those are $0, it goes by each owner's other parts of that account. When those are $0 too, it goes equally. Below $1 in all, the next rule blends in. Each share is placed to the cent, and the parts take exactly the amount. A cent left over or short moves one at a time from the largest share down, the earlier part on a tie",
+        "computes": "Contributions and employer match spread to each account. A contribution pays its own account's part of its tax type: its owner's part when the account is held in owner parts. Its employer match goes to the same account and owner, on the pre-tax side. A joint contribution on an account held in owner parts is spread over each owner's part of its tax type by their balances. When those are $0, it goes by each owner's other parts of that account. When those are $0 too, it goes equally. Below $1 in all, the next rule blends in. Each share is placed to the cent, and the parts take exactly the amount. A cent left over or short moves one at a time from the largest share down, the earlier part on a tie",
         "authority": "Ledgr's own rule (accounts held in parts handled per part)",
         "status": "Ledgr's own rule",
-        "tests": "7 test cases worked out by hand pass.",
-        "gaps": "The year's employer match is pooled for each account type and spread by balance, so it can land in the other spouse's account. The household's total is right"
+        "tests": "11 test cases worked out by hand pass.",
+        "gaps": "None"
       },
       {
         "id": "ENG-12",
@@ -3407,7 +3407,7 @@
       "text": [
         "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 43 more are plain arithmetic on the other figures, such as a total.",
-        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 614 pass and 7 are known to fail today."
+        "- 108 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 618 pass and 7 are known to fail today."
       ]
     },
     {

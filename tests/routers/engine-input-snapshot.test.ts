@@ -177,7 +177,6 @@ describe("engine input snapshot guard", () => {
         "currentAge",
         "currentSalary",
         "decumulationAnnualExpenses",
-        "employerMatchByParentCat",
         "employerMatchRateByCategory",
         "enableAcaAwareness",
         "enableIrmaaAwareness",

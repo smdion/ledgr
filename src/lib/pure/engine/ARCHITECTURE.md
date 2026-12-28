@@ -24,7 +24,7 @@ projection-year-handlers/    one year of work
   at-work.ts                 who is at work in a year, and the pay left once the people away are out
   last-paid-year.ts          each earner's last paid year: what a pay-following row carries into retirement
   contribution-target.ts     a working year's year-0 basis, contribution target and employer match
-  spec-match.ts              each spec's match when pay is per person, and its split by parent in a gap year
+  spec-match.ts              each spec's match when pay is per person, and whether a pause stops it
   contribution-slots.ts      the IRS limits per slot, then the slots routed
   rate-ceiling.ts            the retirement-rate ceiling on the spec slots
   over-limit-tax.ts          the income tax on pre-tax pay over a limit, taken before the rest is invested
@@ -110,7 +110,7 @@ spending-strategies/         the eight spending strategies, each (params, input)
 | `individual-accounts/spec-accounts.ts`    | Which individual account each contribution spec pays into.                                                                                                                  |
 | `individual-accounts/contributions.ts`    | Contributions, match, overflow and ramp spread to each account.                                                                                                             |
 | `individual-accounts/overflow-credits.ts` | The year's IRS overflow onto the overflow target's accounts: by spec priority, then the joint ones.                                                                         |
-| `individual-accounts/other-tax-part.ts`   | Slot money of a tax type no spec in its category carries, onto the spec account's part of that tax type.                                                                    |
+| `individual-accounts/other-tax-part.ts`   | Employer match, and slot money of a tax type no spec in its category carries, onto the spec account's part of that tax type.                                                |
 | `individual-accounts/withdrawals.ts`      | Withdrawals and brokerage goal draws spread to each account.                                                                                                                |
 | `individual-accounts/reconcile.ts`        | Year end per account: each account's record and the clamps.                                                                                                                 |
 | `individual-accounts/year-view.ts`        | The year's account view from those records: the rows a page lists, and the money by slice (parent, account type, tax type) for every run.                                   |

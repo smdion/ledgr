@@ -81,7 +81,6 @@ export function runPreYearSetup(
       state.activeEmployerMatchRateByCategory = ps.employerMatchRateByCategory;
       state.activeBaseYearContributions = ps.baseYearContributions;
       state.activeBaseYearEmployerMatch = ps.baseYearEmployerMatch;
-      state.activeEmployerMatchByParentCat = ps.employerMatchByParentCat;
       // Update contribution rate ceiling for the new profile
       state.accumulationDefaults.contributionRate = ps.contributionRate;
       // Rebuild spec-to-account mapping for the new specs

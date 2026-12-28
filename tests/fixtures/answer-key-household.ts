@@ -373,7 +373,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
     limitGrowthRate: 0,
     employerMatchRateByCategory: zero(),
     contributionSpecs: [],
-    employerMatchByParentCat: new Map(),
     brokerageContributionRamp: 0,
     brokerageGoals: [],
     startingBalances: {

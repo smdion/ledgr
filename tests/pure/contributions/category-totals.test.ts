@@ -129,29 +129,6 @@ describe("aggregateContributionsByCategory", () => {
     expect(contribByCategory["401k"].annual).toBe(0);
   });
 
-  it("tracks employer match by parent category", () => {
-    const contribs = [
-      makeContribRow({
-        parentCategory: "Retirement — Employer",
-        employerMatchType: "dollar_match" as const,
-        employerMatchValue: "5000",
-      }),
-    ];
-    const jobs = [makeJob()];
-    const salaries = [makeJobSalary()];
-
-    const { employerMatchByParentCat } = aggregateContributionsByCategory(
-      contribs,
-      jobs,
-      salaries,
-      {},
-    );
-
-    const catMap = employerMatchByParentCat.get("401k" as AccountCategory);
-    expect(catMap).toBeDefined();
-    expect(catMap!.get("Retirement — Employer")).toBe(5000);
-  });
-
   it("falls back to person's first job when jobId is null", () => {
     const contribs = [makeContribRow({ jobId: null, personId: 2 })];
     const jobs = [makeJob(10, 2, "monthly")];

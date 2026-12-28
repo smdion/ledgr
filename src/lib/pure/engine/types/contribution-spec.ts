@@ -84,7 +84,6 @@ export type ProfileSwitch = {
    *  intentional-contribution detection. */
   baseYearContributions: Record<AccountCategory, number>;
   baseYearEmployerMatch: Record<AccountCategory, number>;
-  employerMatchByParentCat?: Map<AccountCategory, Map<string, number>>;
   /** Contribution rate ceiling derived from this profile's total contributions / compensation. */
   contributionRate: number;
   /** This profile's base-year amounts and match over retirement money only, what Simple tax mode

@@ -15,7 +15,7 @@ import {
   makeIndKey,
   specKeyOf,
 } from "@/lib/pure/engine/individual-accounts/ledger";
-import { otherParts } from "@/lib/pure/engine/individual-accounts/other-tax-part";
+import { creditAccountsPart } from "@/lib/pure/engine/individual-accounts/other-tax-part";
 import { distributeGoalWithdrawal } from "@/lib/pure/engine/individual-accounts/withdrawals";
 import { decumulationPortfolioContributions } from "@/lib/pure/engine/projection-year-handlers/portfolio-contributions";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
@@ -95,6 +95,7 @@ function input(
     contributionSpecs: [],
     // Every spec here is under its IRS limit.
     cappedAmounts: uncappedAmounts(overrides.contributionSpecs ?? [], PAY_120K),
+    matchBySpec: (overrides.contributionSpecs ?? []).map(() => 0),
     indAccounts: accounts,
     indKey,
     indBalance: new Map(accounts.map((a) => [indKey(a), a.startingBalance])),
@@ -143,30 +144,23 @@ describe("a spread places its whole amount", () => {
     expectPlacedWhole(placed, RAW_THIRDS);
   });
 
-  it("the match across parent categories: $100.01 split evenly is $100.01, not $100.02", () => {
+  it("two specs' own match: $100.01 earned evenly is $100.01, not $100.02", () => {
     const parts = [
       ...threeParts("401k", "preTax", "Retirement").slice(0, 1),
       ...threeParts("401k", "preTax", "Portfolio").slice(1, 2),
     ];
+    const specs = specsFor(parts, { taxTreatment: "pre_tax" });
     const run = input(parts, {
       slots: [makeAccumulationSlot("401k", { employerMatch: 100.01 })],
-      indParentCat: new Map([
-        [indKey(parts[0]!), "Retirement"],
-        [indKey(parts[1]!), "Portfolio"],
-      ]),
-      employerMatchByParentCat: new Map([
-        [
-          "401k",
-          new Map([
-            ["Retirement", 50],
-            ["Portfolio", 50],
-          ]),
-        ],
-      ]),
+      contributionSpecs: specs,
+      specToAccount: new Map(
+        specs.map((s, i) => [specKeyOf(s), [indKey(parts[i]!)]]),
+      ),
+      matchBySpec: [50.005, 50.005],
     });
     const { indMatch } = distributeContributions(run);
     expect(cents(total(indMatch))).toBe(10001);
-    // 50.005 rounds up for both parents; the first of the equal shares gives back the cent.
+    // 50.005 rounds up for both; the first of the equal shares gives back the cent.
     expect(parts.map((p) => indMatch.get(indKey(p)))).toEqual([50, 50.01]);
   });
 
@@ -518,12 +512,15 @@ describe("a spread places its whole amount", () => {
       indBalance: new Map(accounts.map((a) => [indKey(a), a.startingBalance])),
     };
     const contributions = new Map<string, number>();
-    otherParts(
+    creditAccountsPart(
       ledger,
       new Map(specs.map((s, i) => [specKeyOf(s), [indKey(roth[i]!)]])),
+      specs,
       new Map(specs.map((s) => [specKeyOf(s), 1000])),
+      "preTax",
+      100,
       contributions,
-    )(specs, "pre_tax", 100);
+    );
     expect(cents(total(contributions))).toBe(10000);
     const placed = trad.map((p) => contributions.get(indKey(p)));
     expect(placed).toEqual(THIRDS);

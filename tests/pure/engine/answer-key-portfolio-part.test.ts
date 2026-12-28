@@ -186,6 +186,7 @@ describe("answer key: a slot's Portfolio part, per tax part", () => {
     const { indContributions } = distributeContributions({
       // Employee money only: the fixture's match has no Traditional part to land in.
       slots: [{ ...slot, employerMatch: 0 }],
+      matchBySpec: specs.map(() => 0),
       cappedAmounts: capped.map((c) => c.cappedAnnual),
       contributionSpecs: specs,
       indAccounts: parts,

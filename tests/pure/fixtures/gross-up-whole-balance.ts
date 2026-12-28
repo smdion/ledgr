@@ -18,7 +18,7 @@ import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import { makeAccumulationDefaults } from "./engine-fixtures";
 import { engineInput, type FixtureInput } from "./engine-input";
 
-const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
+const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
   accumulationDefaults: makeAccumulationDefaults({
     accountOrder: ["401k", "403b", "ira", "hsa", "brokerage"],
     accountSplits: {
@@ -481,7 +481,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
 export function grossUpWholeBalanceHousehold(): ProjectionInput {
   return engineInput({
     ...structuredClone(CAPTURED),
-    employerMatchByParentCat: new Map(),
     asOfDate: new Date("2026-01-01T00:00:00.000Z"),
   });
 }

@@ -214,7 +214,7 @@ Every account has a **parent category**: Retirement or Portfolio. Retirement mon
 
 `irsLimitOrNull` (`irs-limits.ts`) reads a limit and returns null when the year has none.
 
-The employer match terms sit on the contribution row, and a Contribution Profile's entry can replace them. The match is worked out in `employer-match.ts`, in the same folder. It always goes to the Traditional side; a Roth match isn't covered.
+The employer match terms sit on the contribution row, and a Contribution Profile's entry can replace them. The match is worked out in `employer-match.ts`, in the same folder. In the Projection, a year's match goes to the account whose contribution earns it (`engine/individual-accounts/contributions.ts`). It always goes to the Traditional side; a Roth match isn't covered.
 
 When a contribution account is created already linked to a tracked account, inactive rows are made for the account type's other tax sides. Linking an existing one later makes none.
 
@@ -232,10 +232,9 @@ Each reading also has its own idea of the day the figures are known through.
 - The save check and the Auto Maximize card price every check of the year, past ones too, at today's rate. They count an ended job's planned money, but not what is recorded as gone in.
 - After a job change, the one yearly 401(k) limit counts the old job's planned contribution, not what is recorded as gone in. An old contribution that is switched off or not entered is not counted.
 - Once any account has recorded money, a contribution with no record of its own shows $0 so far.
-- In the Projection, a year's match is pooled per account type and spread over the Traditional parts by balance (`engine/individual-accounts/contributions.ts`). Household totals are right. Each spouse's balance is not.
 - A biweekly year with a 27th payday takes no contribution to a limited account from that check. A payroll contribution with no IRS limit, such as an ESPP, is still taken.
 
-All five are in [Not true yet](#not-true-yet).
+All four are in [Not true yet](#not-true-yet).
 
 ## Performance, snapshots and closing a year
 
@@ -629,7 +628,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - **One reading of which jobs pay when.** A job pays in the months between its dates, read against today's date. Balances still come from the latest snapshot.
 - **Every year before withdrawals start draws what pay and Social Security do not cover.** Locked money is drawn last, with the 10% penalty shown on the year. "Unmet" means nothing is left. The gap-year special case, its switch and each account's own penalty switch go.
 - A mortgage line in the Retirement budget stays flat until payoff. Today it rises with inflation.
-- The employer match is credited to the account whose contribution earns it.
 - A Traditional IRA contribution is deducted from the year's tax, with the law's phase-out.
 - Mortgage payoff and refinance figures run from the linked lender balance.
 - Social Security is one amount per person at full retirement age. It is adjusted for the claiming age and feeds the spousal benefit.

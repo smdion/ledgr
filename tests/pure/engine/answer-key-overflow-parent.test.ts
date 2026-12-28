@@ -167,6 +167,7 @@ function spread(
   const { indContributions, indOverflow } = distributeContributions({
     // Employee money only: no match here.
     slots: routed.slots.map((s) => ({ ...s, employerMatch: 0 })),
+    matchBySpec: specs.map(() => 0),
     cappedAmounts: routed.capped.map((c) => c.cappedAnnual),
     contributionSpecs: specs,
     indAccounts: parts,

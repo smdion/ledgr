@@ -5,7 +5,7 @@ import {
 } from "../../../config/account-types";
 import { roundToCents, safeDivide, sumBy } from "../../../utils/math";
 import type { ContributionSpec } from "../types/contribution-spec";
-import { matchByParent, pauseStopsMatch, specMatchOf } from "./spec-match";
+import { pauseStopsMatch, specMatchOf } from "./spec-match";
 import {
   basisCuts,
   contributionPart,
@@ -133,10 +133,20 @@ export function yearContributionTarget(
       yearEmployerMatch[cat] = roundToCents(yearEmployerMatch[cat]);
   }
   // Stopped: no contributions and no match, whichever path sized them.
-  if (contribution.kind === "stopped") {
+  const stopped = contribution.kind === "stopped";
+  if (stopped) {
     targetContribution = 0;
     for (const cat of getAllCategories()) yearEmployerMatch[cat] = 0;
   }
+  // Each spec's own match, which its account is credited: its own pay's, or its weight in the
+  // category's match as it stands before a pause takes the paused specs' money out.
+  const matchBySpec = specs.map((spec) => {
+    if (stopped) return 0;
+    if (specMatch) return specMatch(spec);
+    const weight = match.weight(spec);
+    if (!weight || (paused && pauseStopsMatch(spec))) return 0;
+    return yearEmployerMatch[spec.category] * weight;
+  });
   // Paused: no match that depends on contributing; flat employer money stays (specMatch does this itself).
   if (paused && !(specMatch && specs.length > 0)) {
     if (!contributionSpecs?.length) {
@@ -154,18 +164,16 @@ export function yearContributionTarget(
   }
   const { personPay } = amounts;
   const sized = { targetContribution, yearEmployerMatch, personPay };
-  // A gap year pays only some of a category's match: each spec's weight in it, and its split by
-  // parent, come from the year's own dollars.
+  // A gap year pays only some of a category's match: each spec's weight in it comes from the
+  // year's own dollars.
   const gapMatch = setup.gapYear ? specMatch : undefined;
   return {
     ...sized,
     contribution,
+    matchBySpec,
     employerWeight: gapMatch
       ? (spec: ContributionSpec) =>
           safeDivide(gapMatch(spec), yearEmployerMatch[spec.category], 0)
       : match.weight,
-    matchByParent: gapMatch
-      ? matchByParent(specs, gapMatch)
-      : state.activeEmployerMatchByParentCat,
   };
 }

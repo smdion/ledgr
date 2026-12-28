@@ -33,7 +33,6 @@ export function buildProjectionState(
   const activeEmployerMatchRateByCategory = input.employerMatchRateByCategory;
   const activeBaseYearContributions = input.baseYearContributions;
   const activeBaseYearEmployerMatch = input.baseYearEmployerMatch;
-  const activeEmployerMatchByParentCat = input.employerMatchByParentCat;
 
   // Running balances: the per-category balances and the tax buckets the
   // opening parts hold (the one starting input).
@@ -101,7 +100,6 @@ export function buildProjectionState(
     activeEmployerMatchRateByCategory,
     activeBaseYearContributions,
     activeBaseYearEmployerMatch,
-    activeEmployerMatchByParentCat,
     accumulationDefaults,
     spendingState,
     taxYears: new Map(),

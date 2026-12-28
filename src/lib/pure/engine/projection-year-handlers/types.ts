@@ -104,8 +104,6 @@ export type ProjectionLoopState = {
   activeEmployerMatchRateByCategory: Record<AccountCategory, number>;
   activeBaseYearContributions: Record<AccountCategory, number> | undefined;
   activeBaseYearEmployerMatch: Record<AccountCategory, number> | undefined;
-  activeEmployerMatchByParentCat:
-    Map<AccountCategory, Map<string, number>> | undefined;
   accumulationDefaults: AccumulationDefaults;
 
   // Spending strategy
