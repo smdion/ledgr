@@ -63,6 +63,23 @@ describe("todaysPayByYear", () => {
     expect(payIn(2028, { jobs }).ann).toBe(90_000);
   });
 
+  // Bo's typed year is 2030 and the job has no last day: no pay from 2030, while Bo's contribution
+  // rows run on, so the pay they are a share of keeps Bo's 60,000. With a last day, neither.
+  it("someone retired by their typed age isn't paid, but still counts in the pay rows are read on", () => {
+    const retirementYearByPerson = { 1: 2040, 2: 2030 };
+    expect(payIn(2030, { retirementYearByPerson })).toMatchObject({
+      salary: 120_000,
+      away: [2],
+      jobsPayHeld: 180_000,
+    });
+    const jobs = planJobs({ 2: { pay: 60_000, end: "2029-12-31" } });
+    expect(payIn(2030, { retirementYearByPerson, jobs })).toMatchObject({
+      salary: 120_000,
+      away: [2],
+      jobsPayHeld: 120_000,
+    });
+  });
+
   // October 1 leaves 3 months: November and December are 2 of them. 60,000 × 2/3 a year, of which
   // the engine takes 3/12: 10,000, two months at 5,000.
   it("the plan's first year is a yearly rate over the months left in it", () => {

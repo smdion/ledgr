@@ -175,8 +175,16 @@ export function payInYear(
         (y) => sharesIn(input, jobs, y).worked > 0,
         changeIn,
       );
+    // Someone past their typed retirement year whose job has no last day isn't paid, but their
+    // contribution rows run on: their pay is read beside those rows, by the job's own dates.
+    const onRows = atWork
+      ? { shares, worked }
+      : jobShares(jobs, payYearOf(input, jobs, year));
     // An earner has at least one job (planJobsOf).
-    const jobsPay = worked > 0 ? inYear((job) => job.pay) : lastJob(jobs)!.pay;
+    const jobsPay =
+      onRows.worked > 0
+        ? sumOfShares(onRows.shares, (k) => jobs[k]!.pay)
+        : lastJob(jobs)!.pay;
     const typed = track.typed.get(id);
     const pay = () => {
       if (byHand) return typed ?? jobsPay;
@@ -190,7 +198,7 @@ export function payInYear(
       pay: pay(),
       away: !atWork && !byHand,
       byHand,
-      held: worked > 0 || byHand,
+      held: onRows.worked > 0 || byHand,
       started: jobs.some((job) => startedBy(job, year)),
       jobsPay,
       other: inYear((job) => job.otherWages),

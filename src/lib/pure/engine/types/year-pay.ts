@@ -22,7 +22,8 @@ export type YearPay = {
   /** Each one's own; empty with one salary for the household. */
   byPerson: Map<number, number>;
   jobsPay: JobsPay;
-  /** `jobsPay.total` less the people no job or salary change pays this year. */
+  /** `jobsPay.total` less the people with no job held and no salary change this year: the pay the
+   *  year's contribution rows are a share of. */
   jobsPayHeld: number;
   /** The earners who aren't at work this year. */
   away: number[];
