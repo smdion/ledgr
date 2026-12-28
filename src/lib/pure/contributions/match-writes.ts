@@ -1,6 +1,7 @@
 /** The match terms every write stores (migration 0017's end state): a
  *  percent type, a rate and no value; another type, no rate. Clearing a
  *  match clears both: a null rate (accounts), an unset key (entries). */
+import type { EmployerMoneyKind } from "@/lib/config/account-types.types";
 import {
   PERCENT_MATCH as PERCENT,
   effectiveMatchType,
@@ -128,13 +129,15 @@ export function entryWithMatchRate(
   return next;
 }
 
-/** A percent match a write may store: a rate 0 to MAX_MATCH_RATE at two
- *  decimals of a percent, for any value that reads as a number. A percent
- *  already stored (`before`, typed as it resolved) stays editable. */
+/** A percent match a write may store: a rate 0 to MAX_MATCH_RATE (a stock
+ *  plan's discount: below 100%, or the shares cost nothing) at two decimals
+ *  of a percent, for any value that reads as a number. A percent already
+ *  stored (`before`, typed as it resolved) stays editable. */
 export function matchRefused(
   percent: boolean,
   next: { rate: unknown; value: unknown },
   before: { type: unknown; rate: unknown; value: unknown },
+  kind: EmployerMoneyKind = "match",
 ): boolean {
   if (!percent) return false;
   const wasPercent = before.type === PERCENT;
@@ -146,7 +149,7 @@ export function matchRefused(
   const rate = Number(next.rate);
   const fits =
     rate >= 0 &&
-    rate <= MAX_MATCH_RATE &&
+    (kind === "discount" ? rate < 1 : rate <= MAX_MATCH_RATE) &&
     (String(next.rate).split(".")[1] ?? "").length <= 4;
   if (fits) return false;
   const stored = wasPercent

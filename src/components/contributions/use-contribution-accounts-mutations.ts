@@ -60,6 +60,9 @@ export function useContributionAccountsMutations({
     {
       onSuccess: () => {
         utils.performance.performanceAccounts.invalidate();
+        // A contribution counts by this account's sub-type (contributionSubType).
+        utils.contribution.invalidate();
+        utils.paycheck.invalidate();
         utils.retirement.invalidate();
         utils.projection.invalidate();
         utils.netWorth.invalidate();

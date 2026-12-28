@@ -1,6 +1,6 @@
 /**
- * Readings: each headline built once on the server, for every surface to word (RULES § Single
- * Computation Path). Under `projection` so every save that invalidates projections refreshes them.
+ * Readings: each headline built once on the server, for every surface to word (RULES § How Ledgr
+ * calculates 1). Under `projection` so every save that invalidates projections refreshes them.
  */
 import { z } from "zod/v4";
 import { zInt4, zYear } from "@/lib/utils/zod-fields";
@@ -143,9 +143,10 @@ export const readingsRouter = createTRPCRouter({
     getYearCompare: protectedProcedure
       .input(zTwoYears.optional())
       .query(({ ctx, input }) => yearCompareReading(ctx, input)),
-    /** Compare Years' spending; a year not synced is read from the budget app, never stored. */
+    /** Compare Years' spending and budget; a year not synced and the months' budgets are read from
+     *  the budget app, never stored. */
     getYearCompareSpending: protectedProcedure
-      .input(zTwoYears.and(z.object({ withBudget: z.boolean().optional() })))
+      .input(zTwoYears)
       .query(({ ctx, input }) => yearCompareSpendingReading(ctx, input)),
     /** Today's budget: the active Budget profile at the Budget page's saved column. */
     getBudget: protectedProcedure.query(({ ctx }) => budgetReading(ctx)),

@@ -23,7 +23,7 @@ import { spawnSync, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Git } from "./check-commit";
+import type { Git } from "./commit-log";
 import { textAtRev } from "./text-at-rev";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

@@ -1,17 +1,16 @@
 /**
- * Engine CPU gates over tests/benchmarks/engine-cpu.test.ts's three households, 200 seeded trials
- * each on one thread, timed in CPU ms.
+ * The engine's CPU time over tests/benchmarks/engine-cpu.test.ts's three households, 200 seeded
+ * trials each on one thread, timed in CPU ms.
  *
- *   pnpm check:engine-cpu [--base <rev> | --base-dir <checkout>]
- *       Paired: the base (default: the merge base on origin/main) and HEAD run at once, ROUNDS
- *       rounds, launch order alternating. Fails when the rounds' median slowdown is over
- *       PAIRED_LIMIT, or over the largest `Perf-raise: <item> +N%, <reason>` trailer in
- *       base..HEAD (the run prints it). With --base, skips when no engine or Simulation file
- *       changed.
  *   pnpm check:engine-cpu --release [--record]
- *       Absolute: ms per trial per household against scripts/ratchets/engine-cpu.json, on its
- *       host only. Fails over RELEASE_LIMIT. `--record` re-sets the file, once per release with
- *       the owner's OK.
+ *       The check before a release (scripts/check-release.sh). Ms per trial per household against
+ *       scripts/ratchets/engine-cpu.json, on its host only. Fails over RELEASE_LIMIT. `--record`
+ *       re-sets the file, once per release with the maintainer's OK.
+ *   pnpm check:engine-cpu [--base <rev> | --base-dir <checkout>]
+ *       By hand, to find what slowed it. The base (default: the merge base on origin/main) and
+ *       HEAD run at once, ROUNDS rounds, launch order alternating. Fails when the rounds' median
+ *       slowdown is over PAIRED_LIMIT. With --base, skips when no engine or Simulation file
+ *       changed.
  *
  * The base runs in a temporary worktree (or the --base-dir checkout) with HEAD's copy of the
  * measure, so both sides time the same steps. Its node_modules is HEAD's when the lockfiles
@@ -23,9 +22,7 @@ import { hostname, tmpdir } from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { median } from "./median";
-import { trailerValues } from "../check-commit";
 import { shownRev } from "../text-at-rev";
-import { PERF_RAISE, readPerfRaise, type PerfRaise } from "./perf-raise";
 
 const PAIRED_LIMIT = 0.1;
 const RELEASE_LIMIT = 0.15;
@@ -58,12 +55,11 @@ const over = (change: number, limit: number) =>
 const percent = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
 
 /**
- * Each round's slowdown is HEAD's total over the base's, both run at once; the gate reads the
- * median. A `Perf-raise:` in the range lifts the limit to its N.
+ * Each round's slowdown is HEAD's total over the base's, both run at once; the verdict reads the
+ * median.
  */
 export function pairedVerdict(
   rounds: { base: Measured; head: Measured }[],
-  raise?: PerfRaise,
 ): Verdict {
   const slowdowns = rounds.map((r) => total(r.head) / total(r.base) - 1);
   const middle = median(slowdowns);
@@ -71,18 +67,9 @@ export function pairedVerdict(
     (r, i) =>
       `round ${i + 1}: base ${Math.round(total(r.base))} ms, HEAD ${Math.round(total(r.head))} ms, ${percent(slowdowns[i]!)}`,
   );
-  const needed = over(middle, PAIRED_LIMIT);
-  const limit =
-    needed && raise
-      ? Math.max(PAIRED_LIMIT, raise.percent / 100)
-      : PAIRED_LIMIT;
-  const ok = !over(middle, limit);
-  const allowed =
-    needed && raise && ok
-      ? `, allowed by Perf-raise: ${raise.item} +${raise.percent}%, ${raise.reason}`
-      : "";
+  const ok = !over(middle, PAIRED_LIMIT);
   lines.push(
-    `Engine CPU, paired median ${percent(middle)} (fails over ${percent(limit)}): ${ok ? "ok" : "FAILED"}${allowed}.`,
+    `Engine CPU, paired median ${percent(middle)} (fails over ${percent(PAIRED_LIMIT)}): ${ok ? "ok" : "FAILED"}.`,
   );
   return { ok, lines };
 }
@@ -196,35 +183,7 @@ function baseTree(rev: string): { root: string; remove: () => void } {
   return { root, remove };
 }
 
-/** The largest well-formed raise among commit messages (a malformed one is check-commit's to report). */
-export function raiseInRange(messages: string[]): PerfRaise | undefined {
-  const raises = messages
-    .flatMap((message) => trailerValues(message, PERF_RAISE))
-    .flatMap((value) => readPerfRaise(value) ?? []);
-  return raises.reduce<PerfRaise | undefined>(
-    (largest, raise) =>
-      !largest || raise.percent > largest.percent ? raise : largest,
-    undefined,
-  );
-}
-
-/** The largest `Perf-raise:` among the commits after `base`. Only the messages carrying one are
- *  read: every message since a far merge base passes the 1 MiB a captured git call holds. */
-function raiseSince(base: string) {
-  const log = git(
-    "log",
-    "--no-merges",
-    `--grep=^${PERF_RAISE}: `,
-    "--format=%B%x00",
-    `${base}..HEAD`,
-  );
-  return raiseInRange(log.split("\0"));
-}
-
-async function pairedRounds(
-  baseRoot: string,
-  raise?: PerfRaise,
-): Promise<Verdict> {
+async function pairedRounds(baseRoot: string): Promise<Verdict> {
   const rounds: { base: Measured; head: Measured }[] = [];
   for (let i = 0; i < ROUNDS; i++) {
     const baseFirst = i % 2 === 0;
@@ -239,14 +198,14 @@ async function pairedRounds(
     rounds.push(baseFirst ? { base: a, head: b } : { base: b, head: a });
     console.log(`engine-cpu: round ${i + 1} of ${ROUNDS} done`);
   }
-  return pairedVerdict(rounds, raise);
+  return pairedVerdict(rounds);
 }
 
 /** `--base-dir` names a base checkout already on disk (a runner copy has no git). */
 async function paired(base: string | undefined, baseDir?: string) {
   if (baseDir) {
     prepareBase(baseDir);
-    return pairedRounds(baseDir, base ? raiseSince(base) : undefined);
+    return pairedRounds(baseDir);
   }
   base ??= git("merge-base", "origin/main", "HEAD");
   if (!git("diff", "--name-only", base, "HEAD", "--", ...ENGINE_PATHS))
@@ -258,7 +217,7 @@ async function paired(base: string | undefined, baseDir?: string) {
     };
   const tree = baseTree(base);
   try {
-    return await pairedRounds(tree.root, raiseSince(base));
+    return await pairedRounds(tree.root);
   } finally {
     tree.remove();
   }

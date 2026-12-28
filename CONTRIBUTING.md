@@ -1,193 +1,193 @@
 # Contributing to Ledgr
 
-Thanks for your interest in contributing! Here's how to get started.
+Thanks for helping. This page has the conventions and the commands. [`docs/RULES.md`](docs/RULES.md) has the rules, and it wins if the two differ.
 
-## Development Setup
+## Set up
 
-1. Fork and clone the repo
-2. Copy `.env.example` to `.env` and set `NEXTAUTH_SECRET` and `CRON_SECRET` (database defaults to SQLite — no config needed). Set `ENCRYPTION_KEY` too (`openssl rand -base64 32`) to save an integration's credentials. For the local setup wizard, also set `ALLOW_DEV_MODE=true`
+1. Fork and clone the repo.
+2. Copy `.env.example` to `.env` and set `NEXTAUTH_SECRET` and `CRON_SECRET`. The database is SQLite unless you set another. To save an integration's credentials, set `ENCRYPTION_KEY` too (`openssl rand -base64 32`). For the local setup wizard, set `ALLOW_DEV_MODE=true`.
 3. Install dependencies: `pnpm install`
 4. Run migrations: `pnpm db:migrate`
-5. Start dev server: `pnpm dev`
+5. Start the dev server: `pnpm dev`
 
-## Making Changes
+## Before your first change
 
-1. Branch from the current version branch (its name starts with `v`), or from `main` for a pull request from a fork: `git checkout -b feature/your-feature`
-2. Make your changes
-3. Ensure all checks pass:
-   ```bash
-   pnpm test        # Unit + integration tests
-   pnpm lint        # ESLint + Prettier
-   pnpm build       # Production build
-   pnpm docs:verify # Doc counts and generated docs are current
-   ```
-4. Submit a pull request
+1. Read [RULES](docs/RULES.md). It takes about ten minutes.
+2. Answer its five questions (§ Should we build or fix this?) in an issue or in the pull request. "Ledgr doesn't cover this" is a good answer to a rare case.
+3. Follow one figure through the code: [README](README.md), "One figure, traced".
 
-## Code Style
+[DESIGN](docs/DESIGN.md) says how each part works, and [CALCULATIONS](docs/CALCULATIONS.md) lists every calculation with its source. Look things up there. You don't need to read them first.
 
-- TypeScript strict mode is enabled
-- Format with Prettier (`pnpm format`)
-- Lint with ESLint (`pnpm lint`)
-- Docs, user-visible strings and commit bodies follow [RULES § Writing](docs/RULES.md#writing): short sentences, active voice, one meaning per word
-- Component files use kebab-case (`my-component.tsx`)
-- Database columns use snake_case, TypeScript properties use camelCase
-- `saxes` is pinned exactly (no caret): it parses SEC's XML filings, outside input, and releases rarely, so a new version comes only as a reviewed Dependabot pull request; watch it for that pull request and for a `pnpm audit` advisory
+## Make the change
 
-## Before you write code
+1. Branch from the current version branch (its name starts with `v`), or from `main` for a pull request from a fork.
+2. Change one behaviour. Delete the old way in the same change.
+3. Stage it and run `pnpm gate`: lint, format, types and the tests that touch your files.
+4. Open a pull request.
 
-Read the relevant parts of [`docs/RULES.md`](docs/RULES.md) (the rules), [`docs/DESIGN.md`](docs/DESIGN.md) (how things are built) and [`docs/TESTING.md`](docs/TESTING.md). The ones that matter most:
+CI runs more than the gate. Any of these can stop a pull request:
 
-- **Config declares, code executes.** Account-type behavior comes from `ACCOUNT_TYPE_CONFIG` (`src/lib/config/account-types.ts`) through its helpers — never `if (category === "401k")` or a hardcoded list of categories.
-- **Business logic lives in `src/lib/pure/`** — never inside a DB transaction, router procedure or API handler. Routers read through `src/server/data/`, compose in `src/server/services/<area>/` when the work needs I/O or is shared, call pure functions, and persist. Every pure function gets a unit test in `tests/pure/<area>/` with no database.
-- **One computation per figure.** Before writing a formula, label map or display rule, look for the existing one and reuse it.
-- **Format through the helpers** (`formatCurrency`, `formatPercent`, …) so privacy mode can hide amounts.
+| What stops it                              | Run it yourself                                       |
+| ------------------------------------------ | ----------------------------------------------------- |
+| Types, in `src`, `tests` and `scripts`     | `pnpm gate`                                           |
+| Lint and format                            | `pnpm lint`, `pnpm lint:typed`                        |
+| Which folder may import which              | `pnpm check:layers`                                   |
+| Copied code, or code nothing uses          | `pnpm check:duplicates`, `pnpm check:dead-code`       |
+| A guarded count that rose                  | `pnpm check:ratchets`                                 |
+| Tests and coverage                         | `pnpm test`, `pnpm test:coverage`                     |
+| Generated docs out of date                 | `pnpm docs:update`                                    |
+| A calculation with no row in CALCULATIONS  | `pnpm check:calculation-register`                     |
+| A page over the size limit                 | `pnpm build`, then `pnpm check:bundle`                |
+| A page with twice its recorded SQL queries | `pnpm check:page-work`                                |
+| Commit lines                               | `pnpm tsx scripts/check-commit.ts --range main..HEAD` |
+| Migrations and tax data                    | `pnpm check:migrations`, `pnpm tax-data:check`        |
+| The browser tests, and the Docker image    | `pnpm test:e2e`; CI builds the image                  |
 
-### Import discipline for pure modules
+File and function size, long sentences, the commit's type prefix and its body only warn.
 
-Pure modules import nothing from `src/server/` or the database (`pnpm check:layers` fails it); a small helper they share with the server lives in `src/lib/utils/`:
+## Where code goes
+
+- **Calculations** go in `src/lib/pure/`, with no database, network, tRPC or React. There is one folder per area, such as `paycheck`, `tax` or `retirement`; the Projection's engine is in `engine/`. Check the area's folder before you add a module, and put its input and output types in a `*.types.ts` beside it. A small helper with no domain goes in `src/lib/utils/`.
+- **Routers parse, call and return.** A procedure checks its input, calls a read, a service or a pure function, and returns the result. No router imports another.
+- **Shared reads** go in `src/server/data/`. Work that needs the database or the network goes in `src/server/services/<area>/`.
+- **`_shared.ts`** holds what two or more files of one router folder use. Nothing outside the folder imports it. When one mutation in a group uses a different permission from the rest, a comment says why.
+- **Components never import from `server/`,** types included. They read through tRPC hooks. A result's type is `RouterOutputs[...]` from `@/lib/trpc`, never a copy.
+- **State** is either React Query (server state) or `useState` (a form, an open panel). There is no form library.
 
 ```typescript
-// WRONG — server code; it pulls in DB schema
+// Wrong, in a pure module: server code, which pulls in the database
 import { getAllPeople } from "@/server/data/people";
 
-// RIGHT — the shared utility
+// Right
 import { toNumber } from "@/lib/utils/numbers";
 ```
 
-`src/lib/pure/` has one folder per area: `accounts`, `advice`, `budget`, `contributions`, `debts`, `household`, `investments`, `net-worth`, `paycheck`, `readings`, `retirement`, `savings`, `simulation`, `sync` and `tax`. The projection engine is in `engine/`. Check the area's folder before adding a module, and add a new one there, with its I/O types in a `*.types.ts` beside it, never flat in `lib/pure/`. Small helpers with no domain (dates, formatting, math) live in `src/lib/utils/`.
+What an account type does comes from `ACCOUNT_TYPE_CONFIG` (`src/lib/config/account-types.ts`) through its helpers, such as `getAllCategories()` and `categoriesWithIrsLimit()`. Never compare a category to a string, and never write out the list.
 
-## Commit rules
+## Names and style
 
-One behavior per commit, and the message says why. `.husky/commit-msg` and a CI step over every commit since the merge base with `main` (on pushes and pull requests) check these with `scripts/check-commit.ts --strict`, and a breach blocks. Under `git commit --amend`, the hook checks the amended commit's own diff, against HEAD's parent.
+- TypeScript is strict. Prettier (`pnpm format`) and ESLint (`pnpm lint`) settle the rest.
+- **Names are full words:** `percent`, not `pct`; `contribution`, not `contrib`. The Simulation is `simulation` in new code, never `mc`. A name already stored, or sent by an outside API, stays as it is.
+- **tRPC procedures:** `get*` returns one stored item, `list*` returns several, `compute*` works something out.
+- Every query has a one-line doc comment. So does a mutation that does more than its name says. `docs/API_ROUTERS.md` prints it.
+- **Types:** `*Props` for a component, `*Input` and `*Result` for a procedure or calculation, `*Config` and `*Options` for settings. A plain noun names a data shape (`DeductionLine`).
+- Component files are kebab-case (`my-component.tsx`). Database columns are snake_case, and their TypeScript properties are camelCase.
+- Docs and text on screen follow [RULES § Writing](docs/RULES.md#writing).
+- **`saxes` is pinned to an exact version.** It parses the SEC's XML, which is outside input. A new version comes only as a reviewed Dependabot pull request. Watch for that and for a `pnpm audit` advisory.
 
-- **Subject:** a type prefix, `fix:`, `feat:`, `refactor:`, `perf:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`, `style:`, `revert:` or `release:`, with an optional `(scope)`. The type says behavior: a figure or response change is `fix:` or `feat:`, `refactor:` is byte-identical (check-commit warns on `refactor:` with a figure's `Baseline-rerecord:`), and a breaking API change is `feat!:` or `fix!:` with an `API: <procedure or field>: <change>` line (check-commit warns on either without the other).
-- **Body:** why the change is made, not only what changed. Write it to [RULES § Writing](docs/RULES.md#writing).
-- **Revert:** a `revert:` (or git's `Revert "…"`) commit says why in its own words, as a sentence or a line such as `Why:`, `Cause:` or `Regression:`; git's "This reverts commit …" line (and `git revert -m`'s "changes made to …" line) alone fails, and so do trailers a tool reads (`Co-Authored-By:`, `Visible:`, …).
-- **Size:** at most 600 changed `src/` lines, and at most 12 `src/` files in a commit that touches the engine or tax code.
-  - The generated SQLite files and the chat's `chat-docs.json` don't count toward the 600.
-  - Engine or tax code is `src/lib/pure/engine/`, `src/lib/pure/tax/`, `src/lib/pure/paycheck/`, `src/lib/pure/contributions/irs-limits.ts`, `src/lib/tax-data/` and tax config.
-  - The file count leaves out docs (`*.md`, such as the engine's `ARCHITECTURE.md`) and generated files (`src/lib/generated/`, the generated SQLite files).
-  - A pure move, rename or split carries a `Mechanical: <what>` line and is exempt (the next bullet).
-- **Moves (`Mechanical:`):** the line is accepted only when git sees a rename (`git show -M`) or code moved between files. Every other changed line is an import (a line inside an `import` or `export … from` statement), a path rewrite, or a line moved unchanged in the same commit. Moved code takes one of these forms:
-  - **Whole top-level statements,** each run in its old order. A leading `export` can be added. A statement prettier then re-wraps is compared token by token: nothing but `export` added, its comments the same.
-  - **A whole body:** an arrow or function expression's whole body, moved unchanged into a new top-level function. An arrow that only calls it with its own parameters replaces the expression.
-  - **Whole router procedures,** in their old order, into a new part. The part is `export const x = createTRPCRouter({…})` mounted as `key: x`, or `export const x = {…}` spread as `...x`, in the literal they left.
-  - **A stage:** contiguous top-level statements of one function, in order, into a new top-level function (in that file or another). They can also come from a callback passed straight to a call inside one; its captured names are passed in as parameters, none of them reassigned there. The new function adds only its signature and a `return { … }` of the names the rest of the function reads. It is called where the statements were, with the function's own names (`const { a, b } = stage(x, y);`). A stage must not assign a name it is passed, return from the function, or leave a name the rest reads behind.
-  - **A UI cut,** in one of two shapes. The first is an immediately-invoked arrow inside JSX whose body moves unchanged into a new top-level function. That function is called in its place with the names it captures as parameters (none of them reassigned there). The second is a contiguous run of JSX children moved unchanged into a new top-level component (its one `return`, a fragment around several children, a props type right above it). The component is rendered in its place as `<Part a={a} />`, exactly the names it reads as same-named props. Either is refused when it calls a hook or moves an element with a `key`.
+## Screens
 
-  A move, split or cut can take its comments along. It can reword a moved comment, or write a new part's or function's doc comment, within RULES' three-line limit: at most three new or reworded lines in a comment block. Each new block rewords one the move took away, or documents a part or function it made. The comments inside moved code are each kept or reworded, none added. A longer rewording goes in its own commit. A split's parts are recorded under the split size rule (RULES § Refactoring).
+- **Every amount goes through `formatCurrency()` or `compactCurrency()`** (`@/lib/utils/format`), so privacy mode can hide it. That includes chart axes and tooltips. A sentence the server already built goes through `maskAmountsInText()`. A hand-made `$${n.toLocaleString()}` shows the real amount while privacy is on.
+- Percents and dates use `formatPercent()` and `formatDate()`. If one lacks the precision you need, extend it.
+- **A colour that means something comes from `@/lib/utils/colors.ts`:** account types (`accountColor()`), tax types (`taxTypeTextColor()`), status (`STATUS_COLORS`) and chart series (`CHART_COLORS`). Never write a hex value for one in a component. A badge that isn't about an account type doesn't use an account colour.
+- **Labels** come from `@/lib/config/display-labels`, one file per area.
+- **Look in `src/components/ui/` first.** `EmptyState`, `HelpTip`, `PageHeader`, `QueryBoundary`, `Modal`, `Tabs` and `ChartFrame` are there, among others.
+- **A mutation hook returns its mutators directly:** `{ createX, updateX, deleteX, isPending }`. Name it for its exact domain (`useBudgetItemMutations`). It takes no callback that changes the page's state: the page waits for `mutateAsync()` and does that itself.
 
-- **Proven renames:** a `Mechanical:` commit with `Rename: <old> → <new>[, …]` is accepted when every changed code line is its old line with those names renamed, token by token (prettier's re-wrap allowed). Nothing else changes but the register's code references and the ratchet files. A comment can change only by those names (each name kept or renamed, nothing else in it changed). The commit moves, creates or deletes no file. A size entry the re-wrap raises is listed under `Ratchet-raise:`. These renames are refused:
-  - strings, except one that names a property in a type (the index of `T["key"]`, a `Pick`/`Omit` key);
-  - stored and external keys (by name; `scripts/gen-abbreviation-carve-outs.ts` reads them);
-  - a response key per symbol (a key renamed to a name a router's output type reaches in the renamed tree, so an internal type that shares a response key's name can rename);
-  - a router's object keys and `z.object` keys.
-- **Proven tRPC path renames:** a commit made by `scripts/rename-trpc-path.ts` carries its map as trailers: `Rename-path: <old.path> → <new.path>` (a namespace or a whole procedure path; one pair per line, or several separated by commas), and, when the map needs them, `Rename-path-move: <old file> → <new file>`, `Rename-path-edit: <file> <JSON string from> → <JSON string to>` (one literal edit, applied once) and `Rename-path-delete: <file>`. Make it with `npx tsx scripts/rename-trpc-path.ts --message <message file>` on a clean tree (`--map <map.json> --area <id> --print-trailers` writes the lines from a map), then `git add -A` and commit with that message. `check-commit` re-runs the parent's copy of the script on the parent, in a temporary worktree, with the commit's trailers, and requires the commit's tree byte for byte (a mismatch lists the differing paths); a proven commit counts as `Mechanical:` (no size or engine-file limit, no body needed), and `check-ratchets` excuses the size entries the script raised (it records its own re-wrap and mount lines), with no `Ratchet-raise:` line. So nothing in the commit is edited by hand: a leftover the script lists goes in a `Rename-path-edit:` line or its own commit. `Rename:` doesn't apply (it proves identifier renames only). The message still carries `API:`, `Visible:` and `Baseline-rerecord:` as any commit does.
-- **Size exception:** a `Size-exception: owner <decision id>, <reason>` line lifts the Size limits (src/ lines and engine files) for one commit the owner approved by that id; every other rule still applies, and a line without an id or a reason is refused.
-- **Comments-only:** a commit that changes only comments in `src/` carries a `Comments-only: <what>` line and is exempt from the Size limits; the line is accepted only when every changed `src/` file is code whose tokens, read as the engine hash reads them (`codeOf` in `scripts/engine-hash.ts`: comments and layout aside, line breaks between tokens kept), are unchanged, and no `src/` file is created, deleted or moved.
-- **The `Visible:` line:** a commit body says `Visible: none`, or lists exactly what a user will see change (a focus ring or order, a keyboard path, screen-reader-only text, a failure state, a dialog's backdrop or layer, a note, a figure). The release's CHANGELOG and its smoke-test checklist are built from these lines.
-- **UI cuts:** an IIFE in JSX into a named function, or a run of JSX into a component, is a move (the Moves bullet above). `check-commit` proves it, and refuses one that moves a hook call into a child or an element with a `key`. A moved comment can be reworded or dropped; only its changed lines count toward the three. Each function or file the cut creates can bring one short doc comment. Any other added comment is refused.
-- **Figure commits:** a commit that changes or removes lines of a pinned figure (`tests/baseline/__baseline__/`, `__sync__/`, `__text__/`, `__screens__/`, the engine and Simulation snapshots, an answer-key file: `tests/**/answer-key*.test.ts` or `tests/fixtures/answer-key*.ts`, or a pinned expected-rows fixture `tests/fixtures/*-rows.json`) carries `Baseline-rerecord: <glob> — <item id>, <reason>` (the Ratchets bullet's form, its reason starting with the scope item's id, e.g. `TX5`), a `Figure-change: <case or field>: $A → $B, <cause>` line per moved figure class, and `scripts/baseline-diff.ts`'s count line (`N figure(s) moved in M baseline file(s) since <rev>.`) in the body. Its N is what the commit moves against its parent (`scripts/check-rerecord-count.ts`, CI). A pushed commit that states a wrong N, or `none` when figures moved, is corrected by a later commit's `Rerecord-count: <full sha> N figure(s), <reason>` line, with the owner's OK. The check passes that commit only when this N is what it moves. One that moves no figure (a wording re-record, a comment in the answer key) says `Baseline-rerecord: <glob> — none, <reason>`. A new pin, file or case only adds lines and needs none. An answer-key expected failure (an `xfail({ id })` or an `it.fails` titled `<area>/<id>`) that a commit turns into a plain case or deletes is named by its id in a `Figure-change:` line, and a figure commit also updates `docs/CALCULATIONS.md` (its row's Tested and Gaps) or says `Calculations: none, <reason>`. Removing the item's RULES § Known Gaps line stays a reviewer check.
-- **Second fix:** a fix to a function that already had a fix in the last 30 days names the missing concept in a `Concept: <concept>` line, or `Concept: none, <reason>`. A third fix there goes to the advisor first, and its pass is recorded in an `Advisor: PASS (round <n>)` line.
-- **Perf-raise:** a commit that slows the engine past the paired check's 10% carries one `Perf-raise: <item> +N%, <reason>` line, with the owner's OK. `<item>` is the item id (`SM5`). `+N%` is the slowdown the range is allowed. `check-commit` checks the form: one line per commit. Then `pnpm check:engine-cpu` passes a range slower by at most the largest N. It prints the trailer that allowed it. Without a trailer, over +10% fails.
-- **Ratchets:** CI compares every ratchet and the behavior baseline with the merge base: `pnpm check:ratchets --base "$(git merge-base origin/main HEAD)"`. The ratchets are `size-baseline.json`, both suppressions files, the calculation-register baseline and its risk labels, page budgets, coverage thresholds and the known lists in `tests/lint/violations.test.ts`. The behavior baseline is `tests/baseline/__baseline__/`, `__sync__/` and `__text__/`. CI prints every excused rise.
-  - **A move or split** hands the old counts to its parts and passes. It can raise size entries by exactly the import lines it adds. When code moves into a file that already has an entry, the files the move joins rise together. They rise by exactly the import lines added, net across them (in a `Mechanical:` commit CI counts the import lines). A body moved whole into a service function adds its signature, closing brace and one-line call. A router split adds its part's wrapper lines and mount. A stage adds its signature, return, brace and call. CI cuts the moves `check-commit` finds and counts what is left, in code lines.
-  - **The small raise:** inside an item the owner has already approved, a file or recorded function in `size-baseline.json` can rise by at most 3 lines. The rise is in the item's own commit, and its `Ratchet-raise:` reason starts with the item's id. Page budgets, lint and suppression counts and every other ratchet still stop, and a rise over 3 lines stops.
-  - **Every other raise** is its own commit, made only with the owner's OK (CI checks the line, not the OK).
-  - **The `Ratchet-raise:` line:** each commit that raises an entry names it, with the rise, in its own line, one line per ratchet file: `Ratchet-raise: <ratchet file> — <entry> +<N>[; <entry> +<N>…], <reason>`. CI checks every commit against its parent, so a line in another commit excuses nothing. `+N` is at least the rise (`<a> → <b>` also reads as the rise), and text in parentheses is reason. For example `Ratchet-raise: size-baseline.json — src/server/routers/performance.ts +2, a second import source`. The entry is:
-    - the `src/` path for a size entry (the path then the function's name for a function's entry);
-    - the path and rule for a lint count;
-    - `<path>:<export>` for the register;
-    - the route for a page budget;
-    - the key for a coverage threshold or a known list.
-  - **A renamed known-list entry** is not a raise: its key changes and nothing else (the declaration it names is renamed or its file moves). That commit names it in `Known-renamed: <ratchet file> — <path> <oldName> => <path> <newName>`. CI accepts the line only when the old key goes and the new one comes in that commit, with the same count. The new key is on the same path or that path's rename in the commit, and nothing else in that list rises.
-  - **A revert** can put an entry back to its value before the commit it reverts.
-  - **A proven path rename:** a commit whose `Rename-path:` `check-commit` proves can raise size entries by what `scripts/rename-trpc-path.ts` wrote.
-  - **Baseline files:** a re-recorded baseline file needs `Baseline-rerecord: <glob> — <reason>`. Deleting a baseline file passes.
+## Constants, inputs and tables
 
-`pnpm tsx scripts/check-commit.ts --history 50` reports how the last 50 commits measure against these, repeat fixes in one spot included.
+**Constants**
 
-## Coding Conventions
+- Every default lives in one place, `src/lib/constants.ts`, screen thresholds included. A column's default uses the same constant. Demo profiles may use other values.
+- A number that can't change, such as 12 months in a year, is written plainly.
+- Use `safeDivide()`, `roundToCents()` and `sumBy()` from `@/lib/utils/math`.
 
-- **Pure logic.** `lib/pure/` contains pure functions only — no DB, no tRPC, no React. Given the same inputs, always the same outputs. The engine is a modular subdirectory (`lib/pure/engine/`) — see DESIGN.md § Engine Modularity.
-- **Routers parse, call and return.** A procedure parses its input, calls a read in `server/data/`, a service in `server/services/` or a pure function, and returns the result; decimal strings become numbers through `toNumber()`. No router imports another router (`pnpm check:layers`).
-- **tRPC verb prefixes:** `get*` — single stored item or current state; `list*` — collection/array result; `compute*` — derived calculation or aggregation. Never use `get*` for procedures that aggregate or compute. `tests/lint/procedure-verbs.test.ts` holds today's other names, a list that only shrinks.
-- **Procedure doc comments:** every query, and every mutation that does more than its name says (a side effect, a guard that refuses, a result beyond an ack), has a one-line doc comment; `docs/API_ROUTERS.md` prints it as the Description. `tests/lint/procedure-doc-comments.test.ts` holds the count of procedures without one to `scripts/ratchets/undocumented-procedures.json`, which only falls (`check:ratchets`), lowered in the commit that documents.
-- **Variable naming — no abbreviations.** Use full words: `percent` not `pct`, `amount` not `amt`, `account` not `acct`, `year` not `yr`, `index` not `idx`, `month` not `mo`, `contribution` not `contrib`, `balance` not `bal`, `simulation` not `mc`, `decumulation` not `dec`, `withdrawal` not `wd`, `inflation` not `infl`, `allocation` not `alloc`, `calculation` not `calc`, `projection` not `proj`, `salary` not `sal`, `estimate` not `est`, `annual` not `ann`; and `individual` not `ind`, `performance` not `perf`, `category` not `cat`, `brokerage` not `brok`, `decumulation` not `decum`, `accumulation` not `accum`, `retirement` not `ret` (`return` spelled out where it means return). A plural counts (`pcts`), and so does a word inside a longer name (`retAgeMcPct`). `ratchet/no-abbreviation` counts today's names, and the count only falls. Carved out: stored and schema keys, router response keys, browser-storage values and external API fields, listed in `scripts/abbreviation-carve-outs.json` (`scripts/gen-abbreviation-carve-outs.ts` writes it): renaming one changes a shape. A rename sweep is a `Mechanical:` commit with a `Rename: <old> → <new>` list that `check-commit` proves (§ Commit rules, Proven renames).
-- **Type suffix conventions:** `*Props` for React component props; `*Input` / `*Result` for procedure/calculator I/O types; `*Config` / `*Options` for settings and configuration objects; domain nouns (no suffix) for data shapes (e.g. `DeductionLine`, `BudgetMatch`).
-- **Components never import from `server/`, types included.** They consume data via tRPC hooks; a router's result type is `RouterOutputs[...]` from `@/lib/trpc`, never a hand-written copy.
-- **Two state layers:** server state (React Query via tRPC) and local component state (`useState`, which also holds form state — no form library).
-- **Formatting — zero exceptions.** Use `formatCurrency()`, `formatPercent()`, `compactCurrency()`, `formatDate()` from `@/lib/utils/format`. **Never** inline formatting — this includes chart axis tick formatters, tooltip renderers, and input display formatters. If the canonical function doesn't support your precision needs, extend the function (e.g., `formatPercent(value, decimals)` already accepts a decimals argument) — don't bypass it. Inline `.toFixed(N) + '%'` and `'$${n/1000}k'` are violations. Every dollar amount must go through `formatCurrency()` / `compactCurrency()` — or `maskAmountsInText()` for a sentence the engine or a router already built — so Privacy Mode can hide it (see DESIGN.md § Privacy Mode). A hand-rolled `Intl.NumberFormat` or `$${n.toLocaleString()}` in a component shows the real amount while privacy is on.
-- **Colors:** Use centralized helpers from `@/lib/utils/colors.ts` for **every** color that carries meaning — not just account/tax types. This includes chart-series colors, status/severity colors (success/warning/danger/info), and the Simulation's band colors. Two components rendering the same category/status must import the same constant, never re-derive their own hex/Tailwind values inline.
-  - **Account types** (401k, 403b, IRA, HSA, Brokerage): `accountColor()` (bg fill), `accountMatchColor()` (light fill), `accountBorderColor()` (left border), `accountTextColor()` (text)
-  - **Tax treatments** (preTax, taxFree, hsa, afterTax): `taxTypeTextColor()` (text for labels/cells), `taxTypeLabel()` (display label, in `lib/config/display-labels/tax-treatments.ts` beside `TAX_TYPE_LABELS`); a bar fill reads `TAX_TYPE_COLORS[key].bg`
-  - **Status/severity** (success, warning, danger, info): `STATUS_COLORS` — consumed by `Badge`, `toast`, `CalloutLine` and status rows. Do not add a new local shade map for the same 4 semantic colors.
-  - **Chart series**: named exports from `colors.ts` (`CHART_COLORS`, which holds the Simulation's `simulationBandOuter`/`simulationBandInner`/`simulationMedian`, `EXPENSE_PIE_COLORS`, etc.) — never a local color array or hardcoded hex per chart file.
-  - UI badges (BG, PC, etc.) must NOT use account-type colors — use indigo or gray to avoid overlap.
-- **Math:** Use `safeDivide()`, `roundToCents()`, `sumBy()` from `@/lib/utils/math.ts`.
-- **Shared components:** `EmptyState`, `HelpTip`, `AccountBadge`, `PageHeader`, `QueryBoundary` (a card's: `CardQueryBoundary`), `Modal`, `Popover`, `Tabs`, `SegmentedControl`, `ChartFrame`, `ContributionPeriodToggle`; the full list, and the lint rule that counts each pattern they replace, is DESIGN § Layout Patterns.
-- **Account type config:** `src/lib/config/account-types.ts` is the single source for all account-type behavior. Use `getAccountTypeConfig()`, `getAllCategories()`, `isOverflowTarget()`, `categoriesWithIrsLimit()`, etc. — never hardcode category checks.
-- **Display labels:** Import from `@/lib/config/display-labels` (the folder `src/lib/config/display-labels/`, one file per area). A new label goes in its area's file. Never define local label maps in components.
+**Inputs.** Every way to write a table checks the same things. When several mutations write one table, they share the fields.
 
-## Mutation Hook Convention
+| Value                            | Check                           |
+| -------------------------------- | ------------------------------- |
+| An amount for a decimal column   | `zDecimal`                      |
+| A dollar amount sent as a number | `zMoneyNumber`                  |
+| An account type                  | `z.enum(accountCategoryEnum())` |
+| A year                           | `zYear`                         |
+| A date                           | `zCalendarDate`                 |
+| A month                          | `zMonthKey`                     |
 
-> **Mutation hooks return a flat shape.** tRPC already namespaces mutations under the procedure name.
+All but the account type are in `@/lib/utils/zod-fields`.
 
-### Rules
+**An update never writes a default over what it wasn't sent.** No field of an update's input has a zod default. An update that shares create's fields uses `updateInputOf(create)`.
 
-1. **Flat return shape.** A mutation hook returns individual named mutators directly: `{ createX, updateX, deleteX, isPending }`. Never `{ mutations: { ... }, invalidate: () => void }`: the wrapper adds indirection without value.
-2. **Domain-specific naming.** Hook names follow `use<Domain>Mutations` where `<Domain>` is specific enough to be unambiguous globally — `useBudgetItemMutations`, not `useBudgetMutations` (collides with a hypothetical budget-level hook). Integrations hooks that share a domain with a page-level hook must disambiguate: `useIntegrationBudgetMutations`.
-3. **No parent-state callbacks.** Mutation hooks own data — they must not accept callbacks that manage parent UI state (e.g., `onItemCreated: () => setAddingItem(null)`). The caller chains via `.mutateAsync()` or observes `createX.isSuccess`. Keeping UI state in the parent and data mutations in the hook maintains clean separation.
+**Tables**
 
-## Constants & Defaults
+- The PostgreSQL tables in `src/lib/db/pg/*.ts` are the source. After an edit, `pnpm db:generate` writes the migration, and `npx tsx scripts/gen-sqlite-schema.ts` rewrites the SQLite tables. Never edit those by hand.
+- Dollars are `decimal(14,2)`. A money column is not null, unless blank means something.
+- An enum is a `text` column with `.$type<T>()`, checked by zod. A JSON column has `.$type<T>()` too.
+- A foreign key has an index. Its delete rule is `RESTRICT`; `CASCADE` is only for a child that means nothing without its parent.
 
-> **Every numeric default lives in exactly one place.** If a fallback value appears in more than one file, it must be extracted to `src/lib/constants.ts` and imported everywhere. Inline magic numbers are violations — even when they match the constant's current value. A number that can't change, like 12 months in a year, isn't a magic number; write it plainly.
+## Security checks
 
-### Rules
+Check these before you ask for a review:
 
-1. **One definition per default.** Financial defaults (withdrawal rate, return rate, inflation rate, tax rates) are defined once in `src/lib/constants.ts`. All consumers import from there. No `0.04` or `0.07` scattered across files as fallbacks.
-2. **UI threshold constants live in constants.ts too.** Behavioral thresholds (high income threshold, IRMAA start age, etc.) that affect display logic must be centralized, not hardcoded per-component.
-3. **DB schema defaults must match code constants.** If a DB column has a `.default("0.04")`, the value must come from the same constant that code fallbacks reference. If the constant changes, both change.
-4. **Demo profiles are exceptions.** Demo seed data can use varied values (different inflation rates per profile) — these are intentional per-profile variation, not default definitions.
+- No raw SQL outside `src/lib/db/compat.ts`. Drizzle queries only.
+- No outside text in a shell command.
+- An outside service's error is cut short before a browser sees it.
+- Each new procedure has a permission gate, and the button that calls it checks the same permission.
+- Anything expensive has a rate limit.
+- No secret in the code.
 
-## Composed Router Convention
+## Tests
 
-> **A `_shared.ts` holds the code a router folder's parts share.** A `src/server/routers/<group>/` folder has one only when its parts share some. A Zod schema fragment, enum or payload-builder helper that two or more of its files read goes there — never copied across procedure files.
+```bash
+pnpm vitest run tests/pure/engine   # one area; use this while you work
+pnpm test                           # everything but the benchmarks
+pnpm test:benchmarks                # the engine against published research
+pnpm test:coverage                  # with the coverage limits
+pnpm test:e2e                       # Playwright; needs a running app
+```
 
-### Rules
+Tests mirror the source folders. Each test file's header says what it covers.
 
-1. **`_shared.ts` owns intra-group duplication.** Schemas, enums and helpers that ≥2 files in a router group read (e.g. `sync/`, `projection/`) live in `<group>/_shared.ts`, one source only. A folder whose parts share nothing has no `_shared.ts`.
-2. **Procedure types within a group must be consistent unless deliberately scoped.** If 4 of 5 mutations in a group use `adminProcedure` and the fifth uses a different type, document why inline — inconsistency is likely a bug, not a design choice.
-3. **`_shared.ts` is internal to the group.** It is never imported by files outside `<group>/`. Cross-group sharing goes through `src/server/data/` (a shared read) or `src/server/services/` (shared composition).
+| What you test                                    | Where                                                          |
+| ------------------------------------------------ | -------------------------------------------------------------- |
+| A calculation                                    | `tests/pure/<area>/`, no database                              |
+| A procedure, with a viewer who is refused        | `tests/routers/`, through `createTestCallerFor()`              |
+| A component or a hook                            | `tests/components/`, `tests/hooks/`, through `renderWithApp()` |
+| A migration, a backup, a difference in databases | `tests/db/`, `tests/integration/`                              |
+| A rule over the source code                      | `tests/lint/`                                                  |
+| A whole page in a browser                        | `tests/e2e/`                                                   |
 
-## Validation Consistency
+**Work the answer out first.** A law-based calculation gets an answer-key case, in an `answer-key-*.test.ts` file:
 
-> **Every write path to the same table must enforce the same constraints.** If one mutation validates `accountType` with `z.enum()` and another accepts `z.string()`, the second mutation is a hole in the validation layer.
+- The expected figure is worked by hand from the published rule, before you read the code.
+- The arithmetic and the source sit beside it.
+- Its title is `<area>/<id> [ROW]`, where `ROW` is its row in CALCULATIONS.
+- A case the code still gets wrong is `it.fails`, with today's figure pinned beside it.
 
-### Rules
+**Updating a recorded result.** Name each file, and put `-u` last:
 
-1. **Financial amounts use `zDecimal`.** All tRPC mutations that write decimal/currency columns must use the shared `zDecimal` validator from `@/lib/utils/zod-fields` — never bare `z.string()`. This applies to performance, portfolio, budget, and all other domain mutations. A dollar amount a request sends as a number (budget amounts, assets, historical figures, JSON columns) uses `zMoneyNumber` — never bare `z.number()`.
-2. **Account type uses config enum.** Every mutation that accepts `accountType` must use `z.enum(accountCategoryEnum())`. No `z.string().min(1)` on account type fields.
-3. **Shared schemas for shared tables.** When multiple mutations write to the same table, extract the field validators into a shared schema or compose from shared field definitions. Don't define independent schemas with different constraints.
-4. **Years and dates use the shared fields.** A year input is `zYear` (whole years, 1900–2100: decision B6), a date `zCalendarDate` (a day that exists, `YYYY-MM-DD`), a month `zMonthKey` (`YYYY-MM`), all from `@/lib/utils/zod-fields` — never bare `z.number()` or a shape-only regex. Router inputs only: a parser of stored JSON keeps reading what an older version wrote.
-5. **An update keeps what it isn't sent.** No field of an update mutation's input has a zod default (`update`, `patch`, `upsert`, `save` or `set` in its name). A default writes its value over the stored one. An update that shares create's fields builds its input with `updateInputOf(create)` (`@/lib/utils/zod-fields`). [test: `tests/routers/update-input-defaults.test.ts`]
+```bash
+pnpm vitest run tests/pure/engine/engine-snapshot.test.ts -u
+```
 
-## Drizzle ORM Conventions
+A bare `-u` rewrites every snapshot in the suite. Never write a snapshot by hand. Figures pinned with `toBe` don't change with `-u`: change them from the failure message. The hand-worked cases in `engine-golden.test.ts` change only when you work them again.
 
-- **NOT NULL** on every financial amount column unless explicitly nullable
-- **Decimal precision:** `decimal(14,2)` for dollars. Rate columns split
-  between `decimal(8,6)` and `decimal(12,6)` depending on the table — both
-  safely hold values in `[-1,1]`; there is no single documented convention
-  to match, so don't infer one from a neighboring column's comment
-- **Schema workflow:** the PostgreSQL tables in `src/lib/db/pg/*.ts` are the source (a new domain file gets an `export *` line in `schema-pg.ts`). After an edit, `pnpm db:generate` writes the migration and `npx tsx scripts/gen-sqlite-schema.ts` regenerates `src/lib/db/sqlite/` and `schema-sqlite.ts`; never edit those by hand.
-- **Enums:** enum-like columns are `text` typed with `.$type<T>()` and validated by Zod at the app layer — no `pgEnum`, so adding a value needs no migration
-- **JSONB:** Use `.$type<T>()` for type inference
-- **ON DELETE:** Default `RESTRICT`; `CASCADE` only for tightly coupled parent-child
-- **Indexes:** Explicit indexes on all FK columns (PostgreSQL doesn't auto-create them)
+`tests/baseline/` records what every query returns for a set of made-up households. A restructuring leaves those files unchanged. When a figure moves on purpose, `LEDGR_BASELINE_WRITE=1` rewrites them. Then `pnpm tsx scripts/baseline-diff.ts` prints each figure that moved.
+
+**Also true of every test:**
+
+- The clock starts at one fixed moment (`tests/setup-clock.ts`), and the time zone is UTC. `pnpm test:tz` runs the date tests in Chicago.
+- Both databases count. CI runs the router tests on PostgreSQL too.
+- Both budget apps count. A budget feature is tested with YNAB and with Actual Budget.
+- Households are made up. Never use a real one's figures.
+- `src/lib/pure/` keeps 90% of statements, 80% of branches, 90% of functions and 90% of lines covered.
+
+## Commits
+
+One behaviour per commit, with a type prefix (`fix:`, `feat:`, `refactor:`, `test:`, `docs:`, `build:`). Say why. Add a line where it applies:
+
+- `Figure-change: <household>: $A → $B, <cause>` when a figure moves
+- `API: <procedure or field>: <change>` when a script could break; the subject then has a `!` (`fix!:`)
+- `Visible: <what the user sees>` when a screen changes; the changelog is built from these
+
+When a recorded result changes and no figure moves, write `Figure-change: none, <reason>`. When a screen's code changes and nothing looks different, write `Visible: none`.
+
+A restructuring moves no figure and gets its own commit. The commit hook and CI check these three lines. They warn about size, the prefix and an empty body, and don't stop you.
+
+The lint counts for casts, fallbacks, clock reads and unlabelled controls only fall. Raising one needs the maintainer, and a `Ratchet-raise: <count file> — <entry> +<N>, <reason>` line in that commit.
 
 ## Sending tax figures
 
-The yearly tax figures (IRS limits, income tax rate tables (the withholding tables are derived from them), capital-gains and IRMAA brackets, poverty lines) live in `tax-data/us-federal/`, one file a year, and every install picks them up. You don't need the app running to change them:
+The yearly tax figures live in `tax-data/us-federal/`, one file a year, and every install picks them up. You don't need the app running to change them:
 
 ```sh
 pnpm install
@@ -195,16 +195,10 @@ pnpm tax-data:new-year 2028   # a new year: every figure blank, to fill in
 pnpm tax-data:check           # the same checks CI runs, in seconds
 ```
 
-Cite the published document for every figure and link it in the year's `sources`; use only published figures, never estimates. `new-year` also writes a blank `tests/fixtures/irs-published/<year>.ts`: key it by hand from the same notices, and CI checks the year's tables against it. Format, conventions and the list of keys: [`tax-data/README.md`](tax-data/README.md).
+Cite the published document for every figure, and link it in the year's `sources`. Never use an estimate. `new-year` also writes a blank `tests/fixtures/irs-published/<year>.ts`. Key it by hand from the same documents: CI compares the two. The format is in [`tax-data/README.md`](tax-data/README.md).
 
-## Reporting Issues
+## Issues and licence
 
-Open a GitHub issue with:
+Open a GitHub issue with the steps, what you expected, what you saw, and your browser. Leave out your own amounts.
 
-- Steps to reproduce
-- Expected vs actual behavior
-- Browser/environment details
-
-## License
-
-By contributing, you agree that your contributions will be licensed under the MIT License.
+Your contributions are licensed under the MIT License.

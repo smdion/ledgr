@@ -1,6 +1,6 @@
 /**
  * A change to anything a job's net pay per check reads renews the active Salary Profile's saved
- * extra-paycheck net pay, and the planned savings rows built from it follow (DESIGN § class (b)).
+ * extra-paycheck net pay, and the planned savings rows built from it follow (DESIGN § What is stored though it could be computed).
  */
 import "./setup-mocks";
 import { describe, expect, it } from "vitest";

@@ -10,6 +10,12 @@ import type {
 } from "@/lib/pure/engine/types";
 import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import {
+  steadyStateMonthly,
+  type precomputePurchases,
+} from "@/lib/pure/retirement/relocation";
+import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases";
+import { purchaseImpactByYear } from "@/lib/pure/retirement/relocation-purchase-cash";
 import { pricesAt, type PlanPrices } from "@/lib/pure/simulation/dollars";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 
@@ -88,7 +94,7 @@ export function blendedPath(
 type Year = { year: number; age: number };
 
 /** The first working year whose closing balance meets a target in today's dollars, at that
- *  December's prices; year 0 counts, so the search starts after the year before it. */
+ *  December's prices; year 0 counts. */
 function yearAtTarget(
   years: readonly (Year & { balance: number })[],
   target: number | null,
@@ -98,18 +104,27 @@ function yearAtTarget(
   return (
     firstProjectedYear(
       years,
-      prices.planStart.year - 1,
+      prices.planStart.year,
       (y) => y.balance >= need * pricesAt(prices, y.year, "end"),
     )?.year ?? null
   );
 }
 
-/** The move, each side's FI year, the purchases' net cash on the move path and why the path reads
- *  as it does. The move path is the planned move's run, else the move-now relocation run. Both read
- *  working years only, so cash after retirement isn't in the purchases' figure. */
+/** The move the page shows: the planned year, else the earliest safe move; null when none works. */
+export function shownMove(
+  plannedYear: number | null,
+  earliestYear: number | null,
+): { year: number; source: RelocationMoveSource } | null {
+  if (plannedYear !== null) return { year: plannedYear, source: "planned" };
+  if (earliestYear !== null) return { year: earliestYear, source: "earliest" };
+  return null;
+}
+
+/** Each side's FI year, the purchases' net cash on the move path and why the path reads as it
+ *  does. The move path is the shown move's run, else (no move works) the move-now relocation run.
+ *  It holds working years only, so cash after retirement isn't in the purchases' figure. */
 export function relocationMoveFigures(input: {
-  plannedYear: number | null;
-  earliestYear: number | null;
+  move: ReturnType<typeof shownMove>;
   run: { yearZero: number; retirementYear: number };
   rows: readonly (Year & {
     currentBalance: number;
@@ -125,13 +140,7 @@ export function relocationMoveFigures(input: {
   fiTargets: { current: number | null; relocation: number | null };
   prices: PlanPrices;
 }) {
-  const { plannedYear, earliestYear, rows, fiTargets, prices } = input;
-  const move: { year: number; source: RelocationMoveSource } | null =
-    plannedYear !== null
-      ? { year: plannedYear, source: "planned" }
-      : earliestYear !== null
-        ? { year: earliestYear, source: "earliest" }
-        : null;
+  const { move, rows, fiTargets, prices } = input;
   const movePath =
     input.blendedRows ??
     rows.map((r) => ({ ...r, balance: r.relocationBalance }));
@@ -141,17 +150,16 @@ export function relocationMoveFigures(input: {
   if (movePath.length > 0 && relocationFiYear === null)
     reasons.push({
       kind: "fi-not-reached-by-retirement",
-      moveYear: plannedYear,
+      moveYear: move?.year ?? null,
     });
   // A move by year 0 runs on the relocation run from its first year, so only a later one is late.
   if (
-    plannedYear !== null &&
-    plannedYear > input.run.yearZero &&
-    !isWorkingYear(input.run, plannedYear)
+    move !== null &&
+    move.year > input.run.yearZero &&
+    !isWorkingYear(input.run, move.year)
   )
-    reasons.push({ kind: "move-after-retirement", moveYear: plannedYear });
+    reasons.push({ kind: "move-after-retirement", moveYear: move.year });
   return {
-    move,
     currentFiYear: yearAtTarget(currentPath, fiTargets.current, prices),
     relocationFiYear,
     purchaseHit: roundToCents(sumBy(movePath, (y) => -y.largePurchaseImpact)),
@@ -160,8 +168,8 @@ export function relocationMoveFigures(input: {
 }
 
 /** The FI projection's tables and the move's figures, from its runs: the current run's and the
- *  move-now run's working years, and the run of a move in a year (`moveRun`). The reasons name
- *  each purchase the planned or the earliest move leaves out (`skippedBy`). */
+ *  move-now run's working years, and the run of a move in a year (`moveRun`). The FI target counts
+ *  the purchases the move makes; the reasons name each one a move leaves out (`skippedBy`). */
 export function relocationMove(input: {
   plannedYear: number | null;
   earliestYear: number | null;
@@ -173,13 +181,26 @@ export function relocationMove(input: {
     relocation: readonly AccumulationRow[];
   };
   adjustmentYears: ReadonlySet<number>;
-  purchaseImpactByYear: ReadonlyMap<number, number>;
   skippedBy: (...moveYears: (number | null)[]) => RelocationReason[];
-  fiTargets: { current: number | null; relocation: number | null };
+  purchases: ReturnType<typeof precomputePurchases>;
+  /** Both arms' FI targets, with the relocation's purchases costing this much a month. */
+  fiTargetsFor: (purchaseMonthlyCost: number) => {
+    current: number | null;
+    relocation: number | null;
+  };
   prices: PlanPrices;
 }) {
-  const { plannedYear, earliestYear, adjustmentYears } = input;
-  const impact = input.purchaseImpactByYear;
+  const { plannedYear, earliestYear, adjustmentYears, purchases } = input;
+  const impact = purchaseImpactByYear(purchases);
+  const move = shownMove(plannedYear, earliestYear);
+  // No move works: the table shows a move now, which makes every purchase.
+  const purchaseMonthlyCost = steadyStateMonthly(
+    purchases,
+    move === null
+      ? purchases
+      : purchasesOfMove(purchases, move.year, input.yearZero),
+  );
+  const fiTargets = input.fiTargetsFor(purchaseMonthlyCost);
   const projectionRows = comparisonRows(
     input.accumulation.current,
     input.accumulation.relocation,
@@ -187,27 +208,32 @@ export function relocationMove(input: {
     impact,
   );
   const blended =
-    plannedYear === null
+    move === null
       ? null
       : blendedPath(
-          input.moveRun(plannedYear),
-          plannedYear,
+          input.moveRun(move.year),
+          move.year,
           adjustmentYears,
           impact,
         );
   const figures = relocationMoveFigures({
-    plannedYear,
-    earliestYear,
+    move,
     run: { yearZero: input.yearZero, retirementYear: input.run.retirementYear },
     rows: projectionRows,
     blendedRows: blended?.rows ?? null,
-    fiTargets: input.fiTargets,
+    fiTargets,
     prices: input.prices,
   });
   const skipped = input.skippedBy(plannedYear, earliestYear);
   return {
     projectionRows,
     blended,
+    move,
+    purchaseMonthlyCost,
+    // The banners name it; a retired household's reads as the run's first year.
+    retirementYear: Math.max(input.run.retirementYear, input.yearZero),
+    currentFiTarget: fiTargets.current,
+    relocationFiTarget: fiTargets.relocation,
     ...figures,
     reasons: [...skipped, ...figures.reasons],
   };

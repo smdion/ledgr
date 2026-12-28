@@ -1,7 +1,7 @@
 "use client";
 
-/** Relocation calculator's year-by-year projection table: current vs. relocation columns, or one
- *  blended current→relocation column when moveYear is set. */
+/** Relocation calculator's year-by-year projection table: staying beside the move shown (the
+ *  planned year's, else the earliest that works, else a move now). */
 
 import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -35,6 +35,7 @@ type Props = {
   ageTooltip: (year: number) => string | undefined;
   /** Engine-backed projection result. undefined = loading; null = no settings. */
   engineResult?: RelocationEngineResult | null;
+  /** The Planned Move Year; null when none is typed. */
   moveYear: number | null;
 };
 
@@ -52,6 +53,8 @@ export function RelocationProjectionTable({
   const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
 
   const deflate = viewDeflator(dollarMode, engineResult);
+  // The planned year, else the projection's earliest move. null: none works, or still loading.
+  const shownYear = moveYear ?? engineResult?.move?.year ?? null;
 
   return (
     <div className="border-t pt-3">
@@ -61,17 +64,12 @@ export function RelocationProjectionTable({
             Portfolio Projection Comparison
           </h4>
           <HelpTip
-            lines={
-              moveYear !== null
-                ? [
-                    "Blended year-by-year portfolio balance: uses your current budget and contributions through the move year, then switches to the relocation budget and contribution profile from that point forward.",
-                    '"Today\'s $" deflates future balances by inflation so they\'re comparable to today\'s dollars. "All years" shows every projected year instead of just the highlighted ones.',
-                  ]
-                : [
-                    "Two side-by-side year-by-year portfolio balances: staying on your current budget vs. fully switching to the relocation budget and contribution profile from year one.",
-                    '"Today\'s $" deflates future balances by inflation so they\'re comparable to today\'s dollars. "All years" shows every projected year instead of just the highlighted ones.',
-                  ]
-            }
+            lines={[
+              shownYear !== null
+                ? "Staying on your current budget, beside moving: your current budget and contributions until the move year, then the relocation's. With no Planned Move Year, the move is the earliest one that works."
+                : "Staying on your current budget, beside moving now to the relocation budget and Contribution Profile. The table shows a move now when no move year works.",
+              '"Today\'s $" deflates future balances by inflation so they\'re comparable to today\'s dollars. "All years" shows every projected year instead of just the highlighted ones.',
+            ]}
           />
         </span>
         <div className="flex items-center gap-3">
@@ -100,12 +98,44 @@ export function RelocationProjectionTable({
           engineResult={engineResult}
           deflate={deflate}
           dollarMode={dollarMode}
-          moveYear={moveYear}
+          moveYear={shownYear}
         />
       </ScrollEdges>
 
       <Legend isBlended={moveYear !== null} />
     </div>
+  );
+}
+
+/** The table's headings: each money column names the move it shows and its dollars. */
+function ComparisonHead({
+  several,
+  move,
+  dollars,
+}: {
+  several: boolean;
+  move: string;
+  dollars: string;
+}) {
+  return (
+    <thead>
+      <tr className="text-muted border-b">
+        <th className={YEAR_COLUMN}>Year</th>
+        <th className="py-1 pr-3 text-left">Age{several && " (primary)"}</th>
+        {[
+          "Contributions",
+          "Current Balance",
+          `${move} Contributions`,
+          `${move} Balance`,
+          "Gap",
+        ].map((heading) => (
+          <th key={heading} className="py-1 pr-3 text-right">
+            {heading + dollars}
+          </th>
+        ))}
+        <th className="py-1 text-right">{`Reloc Expenses${dollars}`}</th>
+      </tr>
+    </thead>
   );
 }
 
@@ -132,41 +162,25 @@ function ComparisonTable({
   engineResult?: RelocationEngineResult | null;
   deflate: Deflate;
   dollarMode: DollarBasis;
-  moveYear?: number | null;
+  moveYear: number | null;
 }) {
-  // When moveYear is set, replace the "Move Path" column with blended data so
-  // the gap is $0 until the move year (both paths are identical before then).
+  // With a move to show, the Move columns read its path, so the gap is $0 until
+  // the move year (both paths are identical before then).
   const blendedByYear = new Map(
     (engineResult?.blended?.rows ?? []).map((r) => [r.year, r]),
+  );
+  const dollars = dollarMode === "real" ? " (today's $)" : "";
+  const head = (
+    <ComparisonHead
+      several={(peopleLookup?.length ?? 0) > 1}
+      move={moveYear === null ? "Move Path" : `Move ${moveYear}`}
+      dollars={dollars}
+    />
   );
   if (rows.length === 0) {
     return (
       <table className="w-full text-xs">
-        <thead>
-          <tr className="text-muted border-b">
-            <th className={YEAR_COLUMN}>Year</th>
-            <th className="py-1 pr-3 text-left">
-              Age{peopleLookup && peopleLookup.length > 1 ? " (avg)" : ""}
-            </th>
-            <th className="py-1 pr-3 text-right">
-              Contributions{dollarMode === "real" ? " (today's $)" : ""}
-            </th>
-            <th className="py-1 pr-3 text-right">
-              Current Balance{dollarMode === "real" ? " (today's $)" : ""}
-            </th>
-            <th className="py-1 pr-3 text-right">
-              {moveYear != null ? `Move ${moveYear}` : "Move Path"}{" "}
-              Contributions
-              {dollarMode === "real" ? " (today's $)" : ""}
-            </th>
-            <th className="py-1 pr-3 text-right">
-              {moveYear != null ? `Move ${moveYear}` : "Move Path"} Balance
-              {dollarMode === "real" ? " (today's $)" : ""}
-            </th>
-            <th className="py-1 pr-3 text-right">Gap</th>
-            <th className="py-1 text-right">Reloc Expenses</th>
-          </tr>
-        </thead>
+        {head}
         <tbody />
       </table>
     );
@@ -197,37 +211,14 @@ function ComparisonTable({
 
   return (
     <table className="w-full text-xs">
-      <thead>
-        <tr className="text-muted border-b">
-          <th className={YEAR_COLUMN}>Year</th>
-          <th className="py-1 pr-3 text-left">
-            Age{peopleLookup && peopleLookup.length > 1 ? " (avg)" : ""}
-          </th>
-          <th className="py-1 pr-3 text-right">
-            Contributions{dollarMode === "real" ? " (today's $)" : ""}
-          </th>
-          <th className="py-1 pr-3 text-right">
-            Current Balance{dollarMode === "real" ? " (today's $)" : ""}
-          </th>
-          <th className="py-1 pr-3 text-right">
-            {moveYear != null ? `Move ${moveYear}` : "Move Path"} Contributions
-            {dollarMode === "real" ? " (today's $)" : ""}
-          </th>
-          <th className="py-1 pr-3 text-right">
-            {moveYear != null ? `Move ${moveYear}` : "Move Path"} Balance
-            {dollarMode === "real" ? " (today's $)" : ""}
-          </th>
-          <th className="py-1 pr-3 text-right">Gap</th>
-          <th className="py-1 text-right">Reloc Expenses</th>
-        </tr>
-      </thead>
+      {head}
       <tbody>
         {displayRows.map((row) => {
           const isLastRow = row.year === lastProjectedYear;
           const isMoveYear = row.year === move?.year;
 
-          // With a move year, the move-path columns read the blended rows.
-          const blended = moveYear != null ? blendedByYear.get(row.year) : null;
+          // The shown move's row; none when no move works, so the move-now row is read.
+          const blended = blendedByYear.get(row.year);
           const moveContribution =
             blended?.contribution ?? row.relocationContribution;
           const moveBalance = blended?.balance ?? row.relocationBalance;
@@ -292,12 +283,12 @@ function ComparisonTable({
                 {formatCurrency(deflate(gap, row.year, "end"))}
               </td>
               <td className="py-1 text-right font-mono">
-                {formatCurrency(moveExpenses / 12)}/mo
+                {formatCurrency(deflate(moveExpenses, row.year) / 12)}/mo
                 {hasAdjustment && <span className="ml-1 text-blue-500">*</span>}
                 {largePurchaseImpact !== 0 && (
                   <span
                     className="ml-1 text-orange-500"
-                    title={`Portfolio: ${largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(largePurchaseImpact)}`}
+                    title={`Portfolio: ${largePurchaseImpact > 0 ? "+" : ""}${formatCurrency(deflate(largePurchaseImpact, row.year))}${dollars}`}
                   >
                     $
                   </span>
@@ -370,8 +361,8 @@ function Legend({ isBlended }: { isBlended: boolean }) {
         <span>A large purchase hits this year</span>
         <HelpTip
           lines={[
-            "The down payment (cash outlay) is subtracted from the Move Path Balance in the purchase year.",
-            "Loan payments are modeled in the Move Path Balance only through the loan term. Ongoing costs (maintenance, HOA, etc.) continue permanently from the purchase year forward via the relocation expense budget.",
+            "The down payment (cash outlay) is subtracted from the Move balance in the purchase year.",
+            "Loan payments are modeled in the Move balance only through the loan term. Ongoing costs (maintenance, HOA, etc.) continue permanently from the purchase year forward via the relocation expense budget.",
           ]}
         />
       </span>

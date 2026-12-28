@@ -1,10 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { parseMilestoneSettings } from "@/lib/pure/advice/milestones/milestones";
 import {
-  milestoneHoldings,
-  megaBackdoorRoom,
-} from "@/lib/pure/advice/milestones/input";
-import { makeSavings } from "../../../fixtures/milestones";
+  parseMilestoneSettings,
+  type MegaBackdoorRow,
+} from "@/lib/pure/advice/milestones/milestones";
+import { milestoneHoldings } from "@/lib/pure/advice/milestones/input";
+import { megaBackdoor } from "@/lib/pure/advice/milestones/mega-backdoor";
+import { makeInput, makeSavings } from "../../../fixtures/milestones";
 import { byId, run } from "./milestones-helpers";
 
 describe("r/personalfinance", () => {
@@ -31,124 +32,47 @@ describe("r/personalfinance", () => {
     ).toBe("behind");
   });
 
-  it("mega backdoor room: total-additions limit less deferrals (no catch-up) and match", () => {
-    const limits = {
-      "401k_employee_limit": 24_500,
-      "401k_total_additions_limit": 72_000,
+  it("mega backdoor: each plan's room by employer, less the after-tax money entered", () => {
+    const at = (plans: MegaBackdoorRow[]) =>
+      megaBackdoor(makeInput({ megaBackdoor: plans }));
+    const plan = { personId: 1, jobId: 1, owner: "Pat", employer: "Acme" };
+    const known = { ...plan, room: 47_000, over: 0, limit: 72_000 };
+    const unknown: MegaBackdoorRow = {
+      personId: 2,
+      jobId: null,
+      owner: "Sam",
+      employer: null,
+      afterTax: null,
+      room: null,
+      over: null,
+      limit: null,
     };
+    // None entered is said, never read as $0. A plan whose room isn't known is
+    // named, and left out of the total.
+    expect(at([{ ...known, afterTax: null }, unknown])).toMatchObject({
+      status: "unknown",
+      headline: "Up to $47,000.00 of after-tax room left this year",
+      note: "If your plan allows after-tax contributions · before any profit-sharing · doesn't count after-tax money already in: enter it on Contributions",
+      nextStep:
+        "Pat at Acme: $47,000.00 of the $72,000.00 limit left · Sam: pay or IRS limit not known",
+    });
+    const entered = at([{ ...known, room: 37_000, afterTax: 10_000 }]);
+    expect(entered).toMatchObject({
+      headline: "Up to $37,000.00 of after-tax room left this year",
+      note: "If your plan allows after-tax contributions · before any profit-sharing",
+      nextStep:
+        "Pat at Acme: $37,000.00 of the $72,000.00 limit left, with $10,000.00 of after-tax money already in",
+    });
     expect(
-      megaBackdoorRoom(
-        [
-          {
-            name: "Pat",
-            compensation: 150_000,
-            accountTypes: [
-              {
-                categoryKey: "401k",
-                employeeContrib: 20_000,
-                employerMatch: 5_000,
-              },
-              { categoryKey: "ira", employeeContrib: 7_500, employerMatch: 0 },
-            ],
-          },
-          {
-            // 50+: 32,500 deferred, but catch-up doesn't count toward 415(c).
-            name: "Sam",
-            compensation: 200_000,
-            accountTypes: [
-              {
-                categoryKey: "401k",
-                employeeContrib: 32_500,
-                employerMatch: 6_000,
-              },
-            ],
-          },
-          {
-            name: "Lee",
-            compensation: 90_000,
-            accountTypes: [
-              { categoryKey: "ira", employeeContrib: 7_500, employerMatch: 0 },
-            ],
-          },
-          {
-            // Part-time: 415(c) caps at 100% of pay.
-            name: "Kim",
-            compensation: 30_000,
-            accountTypes: [
-              {
-                categoryKey: "401k",
-                employeeContrib: 10_000,
-                employerMatch: 1_000,
-              },
-            ],
-          },
-        ],
-        limits,
-      ),
-    ).toEqual([
-      { owner: "Pat", room: 47_000, limit: 72_000 },
-      { owner: "Sam", room: 41_500, limit: 72_000 },
-      { owner: "Kim", room: 19_000, limit: 30_000 },
-    ]);
-    expect(
-      megaBackdoorRoom(
-        [
-          {
-            name: "Pat",
-            compensation: 100_000,
-            accountTypes: [
-              { categoryKey: "401k", employeeContrib: 1, employerMatch: 0 },
-            ],
-          },
-        ],
-        {},
-      ),
-    ).toEqual([{ owner: "Pat", room: null, limit: null }]);
-    // Pay not known or none, or no base limit row: 415(c)'s room can't be told, so it
-    // is unknown, never the full limit.
-    const plan = [
-      { categoryKey: "401k", employeeContrib: 20_000, employerMatch: 0 },
-    ];
-    const unknownRoom = [{ owner: "Pat", room: null, limit: null }];
-    for (const compensation of [null, 0])
-      expect(
-        megaBackdoorRoom(
-          [{ name: "Pat", compensation, accountTypes: plan }],
-          limits,
-        ),
-      ).toEqual(unknownRoom);
-    expect(
-      megaBackdoorRoom(
-        [{ name: "Pat", compensation: 150_000, accountTypes: plan }],
-        { "401k_total_additions_limit": 72_000 },
-      ),
-    ).toEqual(unknownRoom);
-    const r = byId(
-      run({ megaBackdoor: [{ owner: "Pat", room: 47_000, limit: 72_000 }] }),
-      "megaBackdoor",
+      at([{ ...known, room: 0, over: 7_500, afterTax: 40_000 }]).nextStep,
+    ).toBe(
+      "Pat at Acme: $7,500.00 over the $72,000.00 limit, with $40,000.00 of after-tax money already in",
     );
-    expect(r.status).toBe("unknown");
-    expect(r.headline).toBe("Up to $47,000.00 a year of after-tax room");
-    // A person whose room isn't known is named, and left out of the total.
-    const both = byId(
-      run({
-        megaBackdoor: [
-          { owner: "Pat", room: 47_000, limit: 72_000 },
-          { owner: "Sam", room: null, limit: null },
-        ],
-      }),
-      "megaBackdoor",
-    );
-    expect(both.headline).toBe("Up to $47,000.00 a year of after-tax room");
-    expect(both.nextStep).toBe(
-      "Pat: $47,000.00 of the $72,000.00 limit left · Sam: pay or IRS limit not known",
-    );
-    expect(
-      byId(run({ megaBackdoor: unknownRoom }), "megaBackdoor"),
-    ).toMatchObject({ headline: "Pay or IRS limit not known", value: null });
-    expect(byId(run({ megaBackdoor: [] }), "megaBackdoor").headline).toBe(
-      "No workplace plan set up",
-    );
+    expect(at([unknown])).toMatchObject({
+      headline: "Pay or IRS limit not known",
+      value: null,
+    });
+    expect(at([]).headline).toBe("No workplace plan set up");
   });
 
   it("near-term brokerage goals belong out of stocks", () => {

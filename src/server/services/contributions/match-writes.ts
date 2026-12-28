@@ -1,9 +1,11 @@
 /** The one writer of employer match terms: every account and profile-entry
  *  write stores its rate through these (lib/pure/contributions/match-writes). */
 import { TRPCError } from "@trpc/server";
-import { asc, inArray } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
+import { getDisplayConfig } from "@/lib/config/account-types";
+import { listContributionAccounts } from "@/server/data/contribution-accounts";
 import {
   cannotChangeEntry,
   mergeActiveFieldsIfPresent,
@@ -25,17 +27,35 @@ import {
 type Entry = Record<string, unknown>;
 type Stored = string | number | null | undefined;
 
-function assertMatchFits(...args: Parameters<typeof matchRefused>): void {
-  if (matchRefused(...args))
+/** An account's type and sub-type: whether its employer money is a match or a discount. */
+type AccountKind = Pick<
+  typeof schema.contributionAccounts.$inferSelect,
+  "accountType" | "subType"
+>;
+
+/** Refuses match terms past the account's bound (matchRefused). */
+function assertMatchFits(
+  account: AccountKind | undefined,
+  ...[percent, next, before]: Parameters<typeof matchRefused>
+): void {
+  const kind =
+    account &&
+    getDisplayConfig(account.accountType, account.subType).employerContribKind;
+  if (matchRefused(percent, next, before, kind))
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: `An employer match is 0% to ${MAX_MATCH_RATE * 100}%, to two decimals: enter 50 for 50%.`,
+      message:
+        kind === "discount"
+          ? "A stock plan's discount is 0% to under 100%, to two decimals: enter 10 for 10%."
+          : `An employer match is 0% to ${MAX_MATCH_RATE * 100}%, to two decimals: enter 50 for 50%.`,
     });
 }
 
 /** An account write's match columns, refused when it raises the rate past
- *  the bound. `stored` is the row before (null on create). */
+ *  the bound. `account` is the account as saved, `stored` the row before
+ *  (null on create). */
 export function accountMatchWrite(
+  account: AccountKind,
   type: string,
   incoming: { employerMatchValue?: Stored; employerMatchRate?: Stored },
   stored: {
@@ -46,6 +66,7 @@ export function accountMatchWrite(
 ): ReturnType<typeof accountMatchColumns> {
   const columns = accountMatchColumns(type, incoming, stored);
   assertMatchFits(
+    account,
     type === PERCENT_MATCH,
     { rate: columns.employerMatchRate, value: columns.employerMatchValue },
     {
@@ -65,25 +86,26 @@ async function entriesWithMatchRates(
   before: Readonly<Record<string, Entry | undefined>>,
   rateSent: (id: string, entry: Entry) => boolean,
 ): Promise<Record<string, Entry>> {
-  const ids = Object.keys(entries).map(Number).filter(Number.isInteger);
   const accounts =
-    ids.length === 0
-      ? []
-      : await db
-          .select({
-            id: schema.contributionAccounts.id,
-            type: schema.contributionAccounts.employerMatchType,
-            value: schema.contributionAccounts.employerMatchValue,
-          })
-          .from(schema.contributionAccounts)
-          .where(inArray(schema.contributionAccounts.id, ids));
-  const byId = new Map(accounts.map((a) => [String(a.id), a]));
+    Object.keys(entries).length === 0 ? [] : await listContributionAccounts(db);
+  const byId = new Map(
+    accounts.map((a) => [
+      String(a.id),
+      {
+        type: a.employerMatchType,
+        value: a.employerMatchValue,
+        accountType: a.accountType,
+        subType: a.subType,
+      },
+    ]),
+  );
   const out: Record<string, Entry> = {};
   for (const [id, entry] of Object.entries(entries)) {
     const account = byId.get(id);
     const sent = rateSent(id, entry);
     const next = entryWithMatchRate(entry, account, sent, before[id]);
     assertMatchFits(
+      account,
       // A borrowed value isn't the write's: only the entry's own terms are bounded.
       effectiveMatchType(next, account?.type) === PERCENT_MATCH &&
         (sent ||

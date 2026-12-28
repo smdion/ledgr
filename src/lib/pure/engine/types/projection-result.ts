@@ -16,7 +16,6 @@ import type {
   BrokerageGoalDraw,
   BudgetYearOverride,
   OneTimeExpense,
-  PlannedBrokerageDraw,
   PlannedBrokerageWithdrawal,
   RetirementYearOverride,
   LumpSum,
@@ -176,8 +175,8 @@ export type ProjectionInput = {
   /** Annual increase to brokerage contributions ($X/year). Year N gets +ramp×N added. */
   brokerageContributionRamp?: number;
 
-  // --- Brokerage goals (pre-retirement withdrawals) ---
-  /** Brokerage goals with planned withdrawal years — processed during accumulation. */
+  // --- Brokerage goals and planned withdrawals ---
+  /** Brokerage goals, each drawn in its target year, working or retired. */
   brokerageGoals?: {
     id: number;
     name: string;
@@ -198,12 +197,12 @@ export type ProjectionInput = {
   annualExpenses: number;
   /** Expense growth rate during accumulation (pre-retirement). */
   inflationRate: number;
-  /** The Spending raise, read by the inflation path's `postRate` for
-   *  a raise strategy's retirement spending. Absent: inflation alone. */
+  /** The Spending raise, for a raise strategy (`postRate`). Absent: inflation alone. */
   postRetirementRaise?: number;
-  /** A Simulation trial's yearly inflation shocks (engine/inflation-path.ts).
-   *  Absent = the plan's rates every year. */
+  /** A Simulation trial's yearly inflation shocks (inflation-path.ts); absent = the plan's rates. */
   inflationShocks?: readonly number[];
+  /** The returns a trial expects, by age (forecast-returns.ts); absent = `returnRates`. */
+  forecastReturns?: ReadonlyMap<number, number>;
   /** Age-indexed return rates (from return_rate_table). */
   returnRates: { label: string; rate: number }[];
   /** Social Security annual income from ssStartAge; ignored with socialSecurityEntries. */
@@ -308,8 +307,6 @@ export type EngineAccumulationYear = YearRowBase & {
   totalTaxAdvSpace: number;
   /** Brokerage goal withdrawals processed this year (during accumulation). */
   brokerageGoalWithdrawals: BrokerageGoalDraw[];
-  /** This year's planned brokerage withdrawals (absent with none). */
-  brokerageWithdrawals?: PlannedBrokerageDraw[];
   /** Set when a paycheck is gone and pay didn't cover the budget: what came
    *  out of the accounts (gap-year-draw.ts). */
   gapDraw?: GapYearDraw;
@@ -330,7 +327,7 @@ export type EngineAccumulationYear = YearRowBase & {
   balanceByAccount: AccountBalances;
   /** The return rate applied this year (effective, after pro-rating for year 0). */
   returnRate: number;
-  /** The annualized return rate (compound-derived from partial-year return for year 0, otherwise same as returnRate). */
+  /** The year's return as a rate a year, whatever part of year 0 is left (`returnRate` grows that part). */
   annualizedReturnRate: number;
   /** Per-year warnings (cap hits, overflow, redistribution). */
   warnings: ProjectionNote[];
@@ -452,9 +449,9 @@ export type EngineDecumulationYear = YearRowBase & {
   balanceByTaxType: TaxBuckets;
   /** Balance breakdown by account category (401k/IRA split tracked separately). */
   balanceByAccount: AccountBalances;
-  /** The return rate applied this year. */
+  /** What the year grew by: a part year's share of its return. */
   returnRate: number;
-  /** The annualized return rate (same as returnRate in decumulation — no pro-rating). */
+  /** The year's return as a rate a year, whatever part of year 0 is left. */
   annualizedReturnRate: number;
   // --- RMD fields ---
   /** Required Minimum Distribution amount for this year (0 if not applicable). */
@@ -506,7 +503,7 @@ export type EngineDecumulationYear = YearRowBase & {
   /** The year's NIIT (3.8% × min(gains, MAGI − threshold)), in `taxCost` + `rothConversionTaxCost`. */
   niitAmount: number;
   // --- IRMAA fields ---
-  /** The IRMAA surcharge for everyone 65+ (times that count); 0 below tier 1 or with no filing status. */
+  /** The IRMAA surcharge, each person's for their retired months on Medicare; 0 below tier 1 or with no filing status. */
   irmaaCost: number;
   /** What of `irmaaCost` is charged on top of the budget (a part the year can't pay is in `unmetNeed`); absent when none. */
   irmaaPaid?: number;
@@ -530,6 +527,9 @@ export type EngineYearProjection =
 export type ProjectionResult = RunAccountFacts & {
   /** Year-by-year projection covering accumulation + decumulation. */
   projectionByYear: EngineYearProjection[];
+  /** Retirement money before the first year runs (each row holds its year's end): what a plan that
+   *  starts retired carries into its first year. */
+  openingRetirementBalance: number;
   /** The first year where overflow to brokerage occurs during accumulation. */
   firstOverflowYear: number | null;
   firstOverflowAge: number | null;
@@ -553,7 +553,7 @@ export type ProjectionResult = RunAccountFacts & {
     depletionYear: number;
     depletionAge: number;
   }[];
-  undrawnBrokerageWithdrawals?: PlannedBrokerageWithdrawal[]; // no working year
+  undrawnBrokerageWithdrawals?: PlannedBrokerageWithdrawal[]; // no projected year
   unchargedOneTimeExpenses?: UnchargedOneTimeExpense[];
   warnings: ProjectionNote[];
 };

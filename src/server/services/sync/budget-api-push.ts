@@ -6,8 +6,15 @@
 
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
+import type { NotSentPart } from "@/lib/config/snapshot-sync-labels";
+import { isPushedMapping } from "@/lib/pure/sync/account-mapping";
+import { partsNotSent } from "@/lib/pure/sync/unlinked-parts";
 import { roundToCents } from "@/lib/utils/math";
-import { linkedByRemote, mappedAccounts } from "@/lib/utils/mapped-accounts";
+import {
+  linkedByRemote,
+  mappedAccounts,
+  unclearLinks,
+} from "@/lib/utils/mapped-accounts";
 import {
   loadPortfolioParts,
   type PortfolioPart,
@@ -27,6 +34,7 @@ type PushSnapshotResult = {
   groupsPosted: number;
   groupsSkipped: number;
   groupsCleaned: number;
+  notSent: NotSentPart[];
 };
 
 type GroupAggregate = {
@@ -58,21 +66,14 @@ function linkedTotals(
   mappings: AccountMapping[],
   parts: PortfolioPart[],
 ): GroupAggregate[] {
-  const pushed = mappings.filter(
-    (m) =>
-      (m.syncDirection === "push" || m.syncDirection === "both") &&
-      m.performanceAccountId != null,
-  );
-  const byRemote = [...linkedByRemote(pushed, parts)];
-  const remotesOf = (part: PortfolioPart) =>
-    byRemote.filter(([, linked]) => linked.accounts.includes(part)).length;
-  const unclear = pushed.find((m) => isUnclearLink(m, parts, remotesOf));
+  const pushed = mappings.filter(isPushedMapping);
+  const [unclear] = unclearLinks(pushed, parts);
   if (unclear)
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
       message: `Nothing was sent. Ledgr can't tell which budget account gets the money in ${unclear.localName}. In Settings → Integrations, remove all of that account's links. Then link each owner's part again, to one budget account.`,
     });
-  return byRemote
+  return [...linkedByRemote(pushed, parts)]
     .filter(([, linked]) => linked.accounts.length > 0)
     .map(([remoteAccountId, linked]) => ({
       remoteAccountId,
@@ -85,23 +86,6 @@ function linkedTotals(
         ),
       ],
     }));
-}
-
-/** Two budget accounts would both get this link's part, so it would count twice. Or its
- *  owner has no part here while the account holds one that nothing links: that part can
- *  be this link's, under a new owner. */
-function isUnclearLink(
-  m: AccountMapping,
-  parts: PortfolioPart[],
-  remotesOf: (part: PortfolioPart) => number,
-): boolean {
-  const linked = mappedAccounts(m, parts);
-  if (linked.length > 0) return linked.some((part) => remotesOf(part) > 1);
-  return parts.some(
-    (part) =>
-      part.performanceAccountId === m.performanceAccountId &&
-      remotesOf(part) === 0,
-  );
 }
 
 /**
@@ -117,12 +101,11 @@ export async function pushSnapshotToBudgetApi(input: {
   asOfDate: Date;
 }): Promise<PushSnapshotResult> {
   const { db, snapshotId, snapshotDate, mappings, client, mode } = input;
-
   const parts = await loadPortfolioParts(db, snapshotId);
   const groups = linkedTotals(mappings, parts);
 
   if (groups.length === 0) {
-    return { groupsPosted: 0, groupsSkipped: 0, groupsCleaned: 0 };
+    return { groupsPosted: 0, groupsSkipped: 0, groupsCleaned: 0, notSent: [] };
   }
 
   const tag = snapshotMemoTag(snapshotId);
@@ -337,6 +320,7 @@ export async function pushSnapshotToBudgetApi(input: {
     groupsPosted,
     groupsSkipped: skippedRemoteAccountIds.size,
     groupsCleaned,
+    notSent: partsNotSent(mappings, parts),
   };
 }
 

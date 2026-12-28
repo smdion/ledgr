@@ -1,7 +1,6 @@
 /**
  * Answer key, SP4: the one FI target in both "FI target spending" modes
- * (decisions Q-SP34-KEEP and Q-FI-SPENDING-SELECT; spec rows in
- * `.scratch/docs/plans/v0.11.3-scope-DRAFT.md` SP4 and design-SPEND-CLARITY).
+ * (decisions Q-SP34-KEEP and Q-FI-SPENDING-SELECT).
  * Ids are prefixed `household/`; the bracketed part is the
  * docs/CALCULATIONS.md row (HH-26; HH-47 for Relocation).
  *

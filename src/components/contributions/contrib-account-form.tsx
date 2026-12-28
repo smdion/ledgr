@@ -6,6 +6,7 @@
  * Profile's active fields, set afterward (see applyContribActiveFields).
  */
 
+import { contributionSubType } from "@/lib/pure/contributions/contribution-sub-type";
 import { payrollElection } from "@/lib/pure/contributions/row-pay";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
@@ -14,6 +15,7 @@ import {
   ACCOUNT_TYPE_CONFIG,
   getAllCategories,
   getDefaultTaxTreatment,
+  getDisplayConfig,
   getParentCategory,
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -21,9 +23,11 @@ import {
   TAX_TREATMENT_LABELS as TAX_LABELS,
   EMPLOYER_MATCH_LABELS as MATCH_LABELS,
   EMPLOYER_MATCH_VALUE_UNIT,
+  EMPLOYER_MONEY_TEXT,
   MATCH_TAX_LABELS,
   HSA_COVERAGE_LABELS,
 } from "@/lib/config/display-labels";
+import { OVERFLOW_PRIORITY_TIP } from "@/lib/config/display-labels/overflow-tip";
 import { InstitutionPicker } from "./institution-picker";
 import { resolveContributionFieldDisplayState } from "@/lib/pure/household/profiles";
 import {
@@ -110,6 +114,8 @@ export function ContributionAccountForm({
   const { data: people } = trpc.people.list.useQuery();
   const { data: jobs } = trpc.jobs.list.useQuery();
   const { data: existingAccounts } = trpc.contribution.accounts.list.useQuery();
+  const { data: trackedAccounts } =
+    trpc.performance.performanceAccounts.list.useQuery();
   const { data: compareData } =
     trpc.contributionProfile.getComparisonData.useQuery();
   const [v, setV] = useState<ContribAccountFormValues>(() =>
@@ -226,6 +232,17 @@ export function ContributionAccountForm({
           : null,
     });
   };
+
+  const linkedAccount = trackedAccounts?.find(
+    (a) => a.id === v.performanceAccountId,
+  );
+  const moneyText =
+    EMPLOYER_MONEY_TEXT[
+      getDisplayConfig(
+        v.accountType,
+        contributionSubType(v, linkedAccount?.subType),
+      ).employerContribKind
+    ];
 
   return (
     <div className="space-y-3">
@@ -382,8 +399,8 @@ export function ContributionAccountForm({
             <FormField
               label={
                 EMPLOYER_MATCH_VALUE_UNIT[v.employerMatchType] === "$"
-                  ? "Match Amount"
-                  : "Match Value"
+                  ? moneyText.amount
+                  : moneyText.percent
               }
             >
               <FormInput
@@ -403,7 +420,7 @@ export function ContributionAccountForm({
                 placeholder={
                   EMPLOYER_MATCH_VALUE_UNIT[v.employerMatchType] === "$"
                     ? "e.g. 400"
-                    : "e.g. 50"
+                    : moneyText.example
                 }
               />
             </FormField>
@@ -467,10 +484,7 @@ export function ContributionAccountForm({
         )}
 
         {cfg.isOverflowTarget && (
-          <FormField
-            label="Overflow Priority"
-            tooltip="When contributions exceed IRS limits in tax-advantaged accounts, the excess overflows to brokerage accounts. Lower number = filled first."
-          >
+          <FormField label="Overflow Priority" tooltip={OVERFLOW_PRIORITY_TIP}>
             <FormInput
               type="number"
               value={v.allocationPriority}

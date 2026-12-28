@@ -33,6 +33,7 @@ describe("computeGroupedEmployerMatch — deferralRoomShare", () => {
     personId: 1,
     performanceAccountId: null,
     accountType: "401k",
+    subType: null,
     parentCategory: "Retirement",
     annual: 15000, // 5% of 300,000
     contributionMethod: "percent_of_salary",

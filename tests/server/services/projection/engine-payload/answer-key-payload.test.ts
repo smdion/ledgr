@@ -367,8 +367,8 @@ describe("answer key: over-limit money overflows (verdict E8, decision C4)", () 
   // Single, born 1979 (47 in 2026, no catch-up), a $130,000 job, a Roth
   // 401(k) (balance 100,000) set to a fixed 36,000 a year. The 2026
   // 401(k) employee limit is 24,500 (`401k_employee_limit`, IRS Notice
-  // 2025-67). Decided (C4, DESIGN § Account Categories, retirement scope: "contribution
-  // overflow … go to Retirement brokerages"): 24,500 to the 401(k) and
+  // 2025-67). Decided (C4, DESIGN § Retirement money and Portfolio money:
+  // contribution overflow goes to Retirement brokerages): 24,500 to the 401(k) and
   // 36,000 − 24,500 = 11,500 to a Retirement brokerage, every year. Until
   // C4 the server's cap pass sent the spec as 24,500 alone, so 2026
   // overflow was 0 and the 11,500 was neither saved nor overflowed
@@ -430,7 +430,7 @@ describe("answer key: Retirement money when one person funds the other's Portfol
   // Two people. A (born 1975) has a $100,000 job and a 401(k) of 300,000;
   // A also owns a Portfolio brokerage (50,000, all basis). B (born 1977)
   // has an $80,000 job and saves a fixed 2,428 a year into A's Portfolio
-  // brokerage. DESIGN § Account Categories, retirement scope: Retirement money is the
+  // brokerage. DESIGN § Retirement money and Portfolio money: Retirement money is the
   // Retirement-parented accounts, so `retirementBalance` must equal their
   // sum every year (EY-SC-06), and the Portfolio account shows the 2,428:
   // B's spec pays its own account, A's brokerage, by its performance
@@ -808,7 +808,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
   });
 
   // The ended job has no Salary Profile entry: its wages count as $0 only
-  // with a note that names the job (RULES review rule 4). None is sent.
+  // with a note that names the job (RULES § How Ledgr calculates 6). None is sent.
   it("payload/Y0W-no-salary [ENG-05] an ended job with no Salary Profile entry: none sent, the job named", async () => {
     const { sent, notes } = await wagesBefore(false, false);
     if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
@@ -818,7 +818,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
   });
 
   // Its 12,000 bonus has no month: it may be paid after its last day, so it isn't counted
-  // (18,461.54), and a note names the job (RULES review rule 4).
+  // (18,461.54), and a note names the job (RULES § How Ledgr calculates 6).
   it("payload/ENDED-PAY-undated-bonus [ENG-05] its bonus with no month is left out, the job named", async () => {
     const { id, sent, notes } = await wagesBefore(false, true, false, {
       bonusMonth: null,
@@ -931,7 +931,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
   });
 
   // A job with other pay and no salary: other pay is held as a share of salary, so it counts
-  // none, and a note names the job (RULES review rule 4).
+  // none, and a note names the job (RULES § How Ledgr calculates 6).
   it("payload/FOLLOWED-OTHER-PAY-no-salary [ENG-05] other pay on a job with no salary: none sent, the job named", async () => {
     const { input, notes } = await followedOtherPay("0", [
       { name: "Shift pay", isCash: true, federalTaxable: true, amount: 200 },
@@ -955,7 +955,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
 
 describe("answer key: the plan's as-of date is the snapshot's calendar day", () => {
   // A snapshot dated 2026-01-01 is that day where the household lives, in
-  // any time zone (RULES § Time Resolution): year 0 is 2026. Read as UTC
+  // any time zone (RULES § Code standards 9): year 0 is 2026. Read as UTC
   // midnight, it is the evening of Dec 31 in US zones. A job starting that
   // day, paid monthly on the 1st, has paid its Jan 1 check (a check dated on
   // or before the as-of day is paid): 11 of 12 left, 6,000 × 11/12 = 5,500.

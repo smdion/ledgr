@@ -1,6 +1,6 @@
 /**
  * tRPC query names start with a verb that says what they answer
- * (CONTRIBUTING § tRPC verb prefixes): `get` one stored item or current
+ * (CONTRIBUTING § Names): `get` one stored item or current
  * state, `list` a collection, `compute` a derived figure. A bare `get` or
  * `list` under a nested router counts. The router is read as it is mounted,
  * by the reader that writes docs/API_ROUTERS.md. Today's off-prefix queries

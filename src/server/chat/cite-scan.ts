@@ -184,3 +184,14 @@ export function streamCut(text: string): number {
     cut = wordStart;
   }
 }
+
+/** The sentence of `scan` around `from` to `to`, and whether it has ended. */
+export function sentenceAt(scan: string, from: number, to: number) {
+  let start = 0;
+  const ends = new RegExp(SENTENCE_END.source, "g");
+  for (const m of scan.slice(0, from).matchAll(ends))
+    start = m.index + m[0].length;
+  const end = SENTENCE_END.exec(scan.slice(to));
+  const stop = end ? to + end.index : scan.length;
+  return { start, stop, text: scan.slice(start, stop), ended: end !== null };
+}

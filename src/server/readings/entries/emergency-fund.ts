@@ -2,6 +2,7 @@
  *  Checkup count them, the savings goals, cash, and Retirement and Portfolio money kept apart. */
 import { z } from "zod/v4";
 import { BUDGET_SERVICES } from "@/lib/config/budget-apps";
+import { goalStatusLabel } from "@/lib/config/display-labels/goal-status";
 import { PORTFOLIO_TAX_TYPE_VALUES } from "@/lib/config/enum-values";
 import type { Dollars, Missing } from "@/lib/pure/readings/reading-state";
 import type {
@@ -21,6 +22,7 @@ import type {
   FigureSpec,
 } from "@/server/readings/envelope";
 import { defineReading } from "@/server/readings/define";
+import type { Period } from "@/server/readings/envelope-types";
 import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
 
 const SHOWN_ON = { page: "Savings", card: "Emergency Fund" };
@@ -35,12 +37,15 @@ const PORTFOLIO = "Portfolio money only (Retirement money and cash left out)";
 const today = { today: true } as const;
 const spec =
   (basis: Basis, scope: string) =>
-  (meaning: Meaning, dollars: Dollars = null): FigureSpec => ({
+  (meaning: Meaning, dollars: Dollars = null, period?: Period): FigureSpec => ({
     meaning,
     basis,
     dollars,
+    period,
     scope,
   });
+/** A balance or a gap as it stands. */
+const NOW = "now";
 const [checkup, fund, goals, cash, retirement, portfolio] = [
   spec("recorded", "The Financial Checkup's emergency fund row"),
   spec("recorded", FUND),
@@ -56,23 +61,24 @@ const SPECS = {
   checkupAlert: checkup(M.alert),
   checkupMinMonths: spec("general", "The Financial Checkup")(M.minMonths),
   checkupFullMonths: spec("general", "The Financial Checkup")(M.fullMonths),
-  checkupShortfall: checkup(M.shortfall, today),
-  fundBalance: fund(M.balance, today),
-  selfLoans: fund(M.selfLoans, today),
-  balanceWithRepay: fund(M.balanceWithRepay, today),
+  checkupShortfall: checkup(M.shortfall, today, "still to save"),
+  fundBalance: fund(M.balance, today, NOW),
+  selfLoans: fund(M.selfLoans, today, NOW),
+  balanceWithRepay: fund(M.balanceWithRepay, today, "once loans are repaid"),
   currentMonths: fund(M.currentMonths),
   repaidMonths: fund(M.repaidMonths),
-  essentialMonthly: budgetBased(M.essentialMonthly, today),
+  essentialMonthly: budgetBased(M.essentialMonthly, today, { every: "month" }),
   targetMonths: setting(M.targetMonths),
-  targetAmount: fund(M.targetAmount, today),
-  neededAfterRepay: fund(M.neededAfterRepay, today),
-  totalSaved: goals(M.totalSaved, today),
-  goalBalance: goals(M.goalBalance, today),
-  emergencyGoalBalance: goals(M.emergencyGoalBalance, today),
-  goalTarget: goals(M.goalTarget, today),
-  goalMonthly: spec("budget", GOALS)(M.goalMonthly, today),
-  goalMonthsToTarget: goals(M.goalMonthsToTarget),
-  cash: cash(M.cash, today),
+  targetAmount: fund(M.targetAmount, today, "to reach"),
+  neededAfterRepay: fund(M.neededAfterRepay, today, "still to save"),
+  totalSaved: goals(M.totalSaved, today, NOW),
+  goalBalance: goals(M.goalBalance, today, NOW),
+  emergencyGoalBalance: goals(M.emergencyGoalBalance, today, NOW),
+  goalTarget: goals(M.goalTarget, today, "to reach"),
+  goalMonthly: spec("budget", GOALS)(M.goalMonthly, today, { every: "month" }),
+  goalStatus: spec("budget", GOALS)(M.goalStatus),
+  goalMonthsToTarget: spec("budget", GOALS)(M.goalMonthsToTarget),
+  cash: cash(M.cash, today, NOW),
   cashSource: cash(M.cashSource),
   cacheAgeDays: cash(M.cacheAgeDays),
   retirementTotal: retirement(M.retirementTotal),
@@ -162,6 +168,7 @@ function goalFigures(r: Reading, f: F): FigureId[] {
       ),
       f.money("goalTarget", g.target, { row }),
       f.money("goalMonthly", g.monthlyAllocation, { row }),
+      f.text("goalStatus", ledgr(goalStatusLabel(g.status)), { row }),
       ...(g.monthsToTarget === null
         ? []
         : [f.months("goalMonthsToTarget", g.monthsToTarget, { row })]),
@@ -188,7 +195,11 @@ function snapshotFigures(r: Reading, f: F): FigureId[] {
   const dollars: Dollars = r.snapshotDate
     ? { recordedOn: r.snapshotDate }
     : null;
-  const own = { dollars };
+  // With no snapshot day, the amounts still say what they are from.
+  const own = {
+    dollars,
+    ...(!dollars && { period: "in the latest snapshot" }),
+  };
   const split = (
     byTaxBucket: Record<(typeof PORTFOLIO_TAX_TYPE_VALUES)[number], number>,
     names: Record<

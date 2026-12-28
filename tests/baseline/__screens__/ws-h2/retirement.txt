@@ -11,11 +11,11 @@ vs budget
 Nest Egg at Retirement
 $594,490.04
 Range $488,991.78 – $1,089,140.27
-Fixed-return plan (your growth rates): $376,062.93
+Fixed-return plan: $376,062.93
 End Balance
 $1,100,618.84
 Range $744,692.89 – $2,494,848.45 in 2080
-Fixed-return plan (your growth rates): $403,000.55
+Fixed-return plan: $403,000.55
 Coast FIRE?
 Fixed-return plan: 2030 (Taylor 42)
 $45,792.15 first-year withdrawal
@@ -293,7 +293,7 @@ Timing inside a year: each year's contributions earn a full year of growth, and 
 457(b), SIMPLE IRA and SEP IRA accounts: each has its own limit, so an account entered as another type gets the wrong limit.
 Itemized deductions: every year takes the standard deduction.
 Standard Medicare Part B and D premiums: only the income-based surcharge is counted, so put the premiums in your Retirement budget.
-The senior deduction in the plan's first year: Ledgr takes none, so that year's tax can read high for someone 65 or older.
+The senior deduction after the plan's first year: Ledgr phases it out on the year before's income, so the tax can read high the year after you stop work.
 Married filing separately, which isn't a supported filing status.
 Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.
 Two jobs at once for one person: the contribution limits and this year's taxes count every job, but the Projection follows one job per person.
@@ -302,7 +302,7 @@ Payroll stopping at the 401(k) limit, and an employer's match true-up: a year's 
 HSA coverage after a job ends (COBRA or a spouse's plan): the HSA limit ends with the job's HSA.
 Each spouse's share of a family HSA limit when one spouse's HSA job ends during the year.
 Money you put in this year at an employer you haven't entered as a job: it isn't counted against this year's limit.
-The traditional IRA deduction phase-out: the deduction is never cut for a workplace plan or for high income.
+The traditional IRA deduction: none is taken, so the tax shown can be more than you'd owe.
 The required Roth catch-up for high earners from 2026: catch-up money stays in the account type you chose.
 The 403(b) 15-year catch-up.
 The Saver's Match.

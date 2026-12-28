@@ -87,11 +87,13 @@ describe.skipIf(skipWithoutPostgres)("match writes (PostgreSQL)", () => {
         const r = (await caller.contribution.accounts.list()).find(
           (x) => x.id === id,
         )!;
-        return {
-          ...r,
-          employerMatchValue: r.employerMatchValue,
-          employerMatchRate: r.employerMatchRate,
-        };
+        // The list gives the sub-type the contribution counts by, which may be its tracked
+        // account's; the row's own is what was stored.
+        const stored = await one(
+          "SELECT sub_type FROM contribution_accounts WHERE id = $1",
+          [id],
+        );
+        return { ...r, subType: stored["sub_type"] };
       },
       entries: async (id) => {
         const r = await one(

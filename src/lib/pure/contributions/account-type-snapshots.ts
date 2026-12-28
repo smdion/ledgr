@@ -22,33 +22,28 @@ import {
   type ContributionGroupEntry as GroupEntry,
 } from "@/lib/pure/contributions/contribution-group";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
+import type { LimitResolver } from "./person-snapshot.types";
 import { addMoney, type AccountMoney } from "./account-money-shares";
 
 export function accountTypeSnapshots(
   rawContribs: ContributionAccountRow[],
-  resolveContributionLimit: (
-    accountType: string,
-    hsaCoverageType: string | null,
-  ) => number,
+  resolveContributionLimit: LimitResolver,
   categoryMap: Map<string, GroupEntry>,
   salary: number,
   inPriorYearWindow: boolean,
-  resolveContributionPriorYearLimit: (
-    accountType: string,
-    hsaCoverageType: string | null,
-  ) => number | null,
+  resolveContributionPriorYearLimit: LimitResolver,
   household: { rows: readonly ContributionAccountRow[] } & RoomHousehold,
 ) {
   const accountTypes: AccountTypeSnapshot[] = [];
   for (const [groupKey, data] of Array.from(categoryMap)) {
     const { categoryKey } = data;
     const limitCoverage = personLimitCoverage(categoryKey, household);
+    const typeRows = rawContribs.filter((c) => c.accountType === categoryKey);
     const limit = resolveContributionLimit(categoryKey, limitCoverage);
     const limited = categoriesWithIrsLimit().find((c) => c === categoryKey);
     const cfg = limited ? getAccountTypeConfig(limited) : null;
     const ofType = typeSums(categoryMap, categoryKey);
     const matchCounts = cfg?.matchCountsTowardLimit ?? false;
-    const typeRows = rawContribs.filter((c) => c.accountType === categoryKey);
     // Others' money is on an ended job's row too, when the person has no current one of the type.
     const owned = household.rows.filter(
       (c) => c.personId === household.personId && c.accountType === categoryKey,

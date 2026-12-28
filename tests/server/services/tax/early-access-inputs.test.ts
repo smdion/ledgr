@@ -1,7 +1,7 @@
 /**
  * `earlyAccessInputs` (server/services/tax/early-access-inputs.ts): the one
  * row mapping Tax Buckets and the engine payload both feed to
- * computeTaxBucketAnalysis (RULES § Single Computation Path; census row 25).
+ * computeTaxBucketAnalysis (RULES § How Ledgr calculates 1; census row 25).
  * Guards the cross-path rule: both read the same job links (inactive ones
  * kept, as Rule of 55's evidence) and each pair's current Roth basis row.
  */

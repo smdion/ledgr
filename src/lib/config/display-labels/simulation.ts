@@ -4,6 +4,7 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import { formatPercent } from "@/lib/utils/percent";
 import {
   glidePathMixName,
+  MONEY_GUY_BASED_RATES,
   MONEY_GUY_PICK_SENTENCE,
   pickHasNoMixOfItsOwn,
 } from "./glide-path-names";
@@ -27,7 +28,7 @@ const growsAtOwnRates = pickHasNoMixOfItsOwn;
 /** Why "Your rate" and the Simulation's return differ, said once in the Simulation panel. */
 export const yourRateNote = (preset: SimulationPresetKey) =>
   growsAtOwnRates(preset)
-    ? "Your rate is the growth rate table by age. A typical Simulation run grows at Money Guy's yearly rates, whatever that table holds."
+    ? `Your rate is the growth rate table by age. A typical Simulation run grows at ${MONEY_GUY_BASED_RATES}, whatever that table holds.`
     : "Your rate is the growth rate table by age. The Simulation draws each year's return from your investment mix, so its median can differ.";
 
 /** The blended growth rate the Simulation card, its Assumptions row and sentence, and the chat's
@@ -75,7 +76,7 @@ const centredText = (run: { preset: SimulationPresetKey; centred: boolean }) =>
     ? ""
     : ` Centred on ${
         growsAtOwnRates(run.preset)
-          ? "Money Guy's yearly rates, so a typical run compounds at them."
+          ? `${MONEY_GUY_BASED_RATES}, so a typical run compounds at them.`
           : "your growth rate table, so a typical run compounds at its rate, as the fixed-return plan does."
       } Every asset class moves by the same amount, which changes with age.`;
 
@@ -113,7 +114,7 @@ export const LIFETIME_RETURN_TILE = {
  *  say. */
 export const glidePathDescription = (preset: SimulationPresetKey) =>
   growsAtOwnRates(preset)
-    ? `${glidePathName(preset)}: a typical run grows at Money Guy's yearly rates, and the swings come from that mix.`
+    ? MONEY_GUY_PICK_SENTENCE
     : `${glidePathName(preset)}: a mix of asset classes by age.`;
 
 /** The asset class table's figure columns, after the class's name. */
@@ -141,7 +142,7 @@ export const SIMULATION_BAR_LABELS = {
   balanceNote: "of your balance",
   zone: { title: "Simulation", why: "what was run" },
   trialsTip:
-    "Number of independent simulated lifetimes run, each with its own randomized sequence of yearly returns and inflation. Your strategy's success rate is simply the share of these trials that never run out of money — more trials means a more stable estimate of that share, at the cost of slower simulation.",
+    "Number of independent simulated lifetimes run, each with its own randomized sequence of yearly returns and inflation. Your strategy's success rate is the share of these trials in which your money lasts and no year's spending goes unmet. A very small shortfall counts as met. More trials give a more stable estimate of that share, but take longer.",
   taxAwareTip:
     "Advanced tax mode: every trial taxes each account by its own rules (Traditional, Roth, HSA, brokerage) as it draws. Simple mode, the other choice, holds retirement money as one untaxed pot. It leaves out Portfolio savings and the Brokerage page's annual increase.",
   yourFiguresTip:

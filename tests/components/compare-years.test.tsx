@@ -464,11 +464,7 @@ describe("Compare Years' spending", () => {
     serve(YEARS);
     serveSpending();
     render(<CompareContent />);
-    expect(queryCalls(SPENDING)).toContainEqual({
-      yearA: 2024,
-      yearB: 2025,
-      withBudget: true,
-    });
+    expect(queryCalls(SPENDING)).toContainEqual({ yearA: 2024, yearB: 2025 });
     expect(cells(spendingTable())).toEqual([
       ["Category", "2024 (no data)", "2025", "Change", "Change %"],
       ["Dining", "Not recorded", "$1,234.50", "\u2014", "\u2014"],

@@ -18,13 +18,9 @@ const REPO = path.resolve(
 const TSX = path.join(REPO, "node_modules/.bin/tsx");
 const SCRIPT = path.join(REPO, "scripts/check-commit.ts");
 
-const MOVE = `refactor(totals): other moves to its own file
-
-Mechanical: move other into b.ts
-`;
-const TOTAL = "export function total(a: number) {\n  return a + 1;\n}\n";
-const OTHER =
-  "export function other(b: number) {\n  const c = b * 2;\n  return c + 3;\n}\n";
+const FIGURES = "tests/baseline/__baseline__/h1/taxes.json";
+const FIX = "fix(tax): the total adds two\n\nThe total was one short.\n";
+const SIGNED = `${FIX}\nFigure-change: one filer: $1 → $2, the missing dollar\n`;
 
 describe("check-commit on an amend, through the commit-msg hook", () => {
   let dir: string;
@@ -47,59 +43,44 @@ describe("check-commit on an amend, through the commit-msg hook", () => {
     );
     fs.chmodSync(path.join(dir, "hooks/commit-msg"), 0o755);
     write(".gitignore", "msg.txt\nhooks/\n");
-    write("src/lib/a.ts", `${TOTAL}\n${OTHER}`);
+    write(FIGURES, '{ "total": 1 }\n');
     git("add", "-A");
-    // The hook runs from the second commit: check-commit reads HEAD's history.
-    commit("chore: start\n\nA base to move from.");
+    commit("chore: start\n\nA recorded figure to move.");
     git("config", "core.hooksPath", path.join(dir, "hooks"));
-    write("src/lib/a.ts", TOTAL);
-    write("src/lib/b.ts", OTHER);
+    write(FIGURES, '{ "total": 2 }\n');
     git("add", "-A");
-    commit(MOVE);
   }, 60_000);
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-  it("passes a trailer added by amending a proven move", () => {
-    commit(`${MOVE}Reviewer: PASS (round 1)\n`, "--amend");
-    expect(git("log", "-1", "--format=%(trailers:key=Reviewer)")).toMatch(
-      /PASS/,
-    );
-    expect(git("show", "--stat", "--format=", "HEAD")).toMatch(/b\.ts/);
+  it("refuses a moved figure with no line, and takes one with it", () => {
+    expect(() => commit(FIX)).toThrow(/changes recorded figures/);
+    expect(() => commit(SIGNED)).not.toThrow();
+  }, 60_000);
+
+  it("still asks for the line when an amend drops it", () => {
+    commit(SIGNED);
+    expect(() => commit(FIX, "--amend")).toThrow(/changes recorded figures/);
+    expect(() => commit(`${SIGNED}Reviewed: yes\n`, "--amend")).not.toThrow();
   }, 60_000);
 
   it("measures against HEAD's parent when run by hand with --amend", () => {
-    write("msg.txt", `${MOVE}Reviewer: PASS (round 1)\n`);
+    commit(SIGNED);
+    write("msg.txt", FIX);
     const run = (...flags: string[]) =>
       execFileSync(
         TSX,
         [SCRIPT, "--strict", "--message-file", "msg.txt", ...flags],
         { cwd: dir, stdio: "pipe" },
       );
-    expect(() => run("--amend")).not.toThrow();
-    expect(() => run()).toThrow(/Mechanical: is for a move/);
+    expect(() => run()).not.toThrow();
+    expect(() => run("--amend")).toThrow(/changes recorded figures/);
   }, 60_000);
 
-  it("doesn't count the amended fix as a prior fix to its own function", () => {
-    const fix = "fix(totals): the total adds two\n\nThe total was one short.\n";
-    write("src/lib/a.ts", TOTAL.replace("a + 1", "a + 2"));
-    git("add", "-A");
-    commit(fix);
-    write("src/lib/a.ts", TOTAL.replace("a + 1", "2 + a"));
-    git("add", "-A");
-    commit(`${fix}Reviewer: PASS (round 1)\n`, "--amend");
-    expect(git("show", "--format=", "HEAD")).toMatch(/\+ {2}return 2 \+ a;/);
-  }, 60_000);
-
-  it("still refuses an amend whose own diff breaks a rule", () => {
-    write("src/lib/b.ts", OTHER.replace("c + 3", "c + 4"));
-    git("add", "-A");
-    expect(() => commit(MOVE, "--amend")).toThrow(/Mechanical: is for a move/);
-  }, 60_000);
-
-  it("leaves a commit on top of HEAD measured against HEAD", () => {
+  it("lets a commit through that only warns", () => {
+    git("restore", "--staged", "--worktree", FIGURES);
     write("src/lib/c.ts", "export const three = 3;\n");
     git("add", "-A");
-    expect(() => commit("feat(totals): a third value")).toThrow(/no body/);
+    expect(() => commit("a third value")).not.toThrow();
   }, 60_000);
 });
 

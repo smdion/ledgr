@@ -18,7 +18,12 @@ const SPECS = {
   growthLow: { meaning: M.growthLow, ...fixed },
   growthHigh: { meaning: M.growthHigh, ...fixed },
   firstYearRate: { meaning: M.firstYearRate, ...fixed },
-  nestEgg: { meaning: M.nestEgg, ...fixed, dollars: { today: true } },
+  nestEgg: {
+    meaning: M.nestEgg,
+    ...fixed,
+    dollars: { today: true },
+    period: "at retirement",
+  },
 } satisfies Record<string, FigureSpec>;
 type F = FigureBuilder<keyof typeof SPECS>;
 type Run = Extract<StressTestReading, { leads: "baseline" }>;

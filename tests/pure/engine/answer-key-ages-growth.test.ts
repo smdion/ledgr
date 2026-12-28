@@ -61,13 +61,13 @@ describe("answer key: ages", () => {
   });
 
   it("engine/ENG36-3 [ENG-36] how many in a household are 65 in a year", () => {
-    // Medicare's rule (65 at Dec 31): in 2026, born 1961 is 65, 1962 is
+    // The 65+ deductions' rule (65 at Dec 31): in 2026, born 1961 is 65, 1962 is
     // 64, 1958 is 68: two of three. With no birth years, the household's
     // one age stands for one person: 66 counts 1, 64 counts 0.
     expect([
-      countReachingAgeRule([1961, 1962, 1958], 0, "medicare", 2026),
-      countReachingAgeRule(undefined, 66, "medicare", 2026),
-      countReachingAgeRule([], 64, "medicare", 2026),
+      countReachingAgeRule([1961, 1962, 1958], 0, "taxAge65", 2026),
+      countReachingAgeRule(undefined, 66, "taxAge65", 2026),
+      countReachingAgeRule([], 64, "taxAge65", 2026),
     ]).toEqual([2, 1, 0]);
   });
 });

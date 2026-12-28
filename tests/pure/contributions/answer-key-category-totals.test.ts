@@ -7,11 +7,11 @@
  *   salary a year.
  * - An employer match is figured once per account: the Roth and Traditional
  *   rows of one account are one, combined before the match's cap applies
- *   (DESIGN § Shared State Sources, Employer match; DESIGN § The Salary
- *   Profile layer: a match group is job/person + account type + parent).
+ *   (DESIGN § One source for each shared figure; a match group is
+ *   job/person + account type + parent).
  * - Retirement answers read retirement money only: a Portfolio-parented
  *   contribution counts in the household's totals, never in the retirement
- *   totals (DESIGN § Account Categories, the retirement-scope contract).
+ *   totals (DESIGN § Retirement money and Portfolio money).
  */
 import { describe, expect, it } from "vitest";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";

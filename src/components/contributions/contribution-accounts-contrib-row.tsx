@@ -12,9 +12,11 @@ import {
   MATCH_TAX_LABELS,
   HSA_COVERAGE_LABELS,
 } from "@/lib/config/display-labels";
+import { OVERFLOW_PRIORITY_TIP } from "@/lib/config/display-labels/overflow-tip";
 import {
   ACCOUNT_TYPE_CONFIG,
   getDefaultTaxTreatment,
+  getDisplayConfig,
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { ContribRow } from "./contribution-accounts-types";
@@ -30,7 +32,10 @@ import {
   matchValueToStore,
 } from "@/lib/pure/contributions/match-display";
 import { capForForm, capToStore } from "@/lib/utils/match-rate";
-import { EMPLOYER_MATCH_VALUE_UNIT } from "@/lib/config/display-labels";
+import {
+  EMPLOYER_MATCH_VALUE_UNIT,
+  EMPLOYER_MONEY_TEXT,
+} from "@/lib/config/display-labels";
 import { isRothIraContribution } from "@/lib/pure/contributions/roth-ira";
 import { RothRouteSelect } from "@/components/contributions/roth-route-select";
 import type { RothIraRoute } from "@/lib/config/enum-values";
@@ -89,6 +94,10 @@ export function ContributionRow({
   const effectiveMaxMatchPercent =
     activeMatchFields?.employerMaxMatchPct ?? c.employerMaxMatchPct;
   const isPercentMatch = effectiveMatchType === "percent_of_contribution";
+  const moneyText =
+    EMPLOYER_MONEY_TEXT[
+      getDisplayConfig(c.accountType, c.subType).employerContribKind
+    ];
 
   const matchText = formatEmployerMatch(
     effectiveMatchType,
@@ -154,7 +163,7 @@ export function ContributionRow({
               <>
                 <span className="text-faint">·</span>
                 <span className="text-faint">
-                  {matchText} match
+                  {matchText} {moneyText.word}
                   {sharedMatchFrom ? " (combined w/ other split)" : ""}
                 </span>
               </>
@@ -305,15 +314,15 @@ export function ContributionRow({
                 <InlineText
                   label={
                     EMPLOYER_MATCH_VALUE_UNIT[effectiveMatchType] === "$"
-                      ? "Match Amount"
-                      : "Match %"
+                      ? moneyText.amount
+                      : moneyText.percent
                   }
                   value={matchFigureForForm(
                     effectiveMatchType,
                     effectiveMatchValue,
                     effectiveMatchRate,
                   )}
-                  placeholder={isPercentMatch ? "e.g. 50" : "e.g. 400"}
+                  placeholder={isPercentMatch ? moneyText.example : "e.g. 400"}
                   onSave={(val) =>
                     onUpdate?.({
                       employerMatchValue:
@@ -413,7 +422,7 @@ export function ContributionRow({
                   <span className="text-caption text-muted">
                     Overflow Priority
                   </span>
-                  <HelpTip text="When contributions exceed IRS limits in tax-advantaged accounts (401k, IRA, HSA), the excess overflows to brokerage accounts. Lower number = filled first. Accounts with an Annual Target are filled up to that target before others. The lowest-priority account receives any remaining overflow." />
+                  <HelpTip text={OVERFLOW_PRIORITY_TIP} />
                 </div>
                 <InlineText
                   label=""
@@ -426,8 +435,7 @@ export function ContributionRow({
                 />
               </div>
             )}
-            {/* A Roth IRA's route lives on the active Contribution Profile
-                (the same election as Paycheck) — the Roth IRA check reads it. */}
+            {/* A Roth IRA's route: Paycheck's election, on the active profile. */}
             {activeProfileName && isRothIraContribution(c) && (
               <div className="col-span-2 flex items-end pb-1">
                 <RothRouteSelect
@@ -461,6 +469,7 @@ export function ContributionRow({
 
 export function AddContributionForm({
   accountType,
+  accountSubType,
   parentCategory,
   performanceAccountId,
   ownerPersonId,
@@ -470,6 +479,8 @@ export function AddContributionForm({
   onCancel,
 }: {
   accountType: string;
+  /** The tracked account's: what is added counts by it (contributionSubType). */
+  accountSubType: string | null;
   parentCategory: string;
   performanceAccountId: number;
   ownerPersonId: number | null;
@@ -488,6 +499,10 @@ export function AddContributionForm({
   const [matchValue, setMatchValue] = useState("");
   const [maxMatchPercent, setMaxMatchPercent] = useState("");
   const id = useId();
+  const moneyText =
+    EMPLOYER_MONEY_TEXT[
+      getDisplayConfig(accountType, accountSubType).employerContribKind
+    ];
 
   const handleSubmit = () => {
     onSave({
@@ -591,8 +606,8 @@ export function AddContributionForm({
                 className="text-caption text-muted"
               >
                 {EMPLOYER_MATCH_VALUE_UNIT[matchType] === "$"
-                  ? "Match Amount"
-                  : "Match Value"}
+                  ? moneyText.amount
+                  : moneyText.percent}
               </label>
               <input
                 id={`${id}-match-value`}
@@ -602,7 +617,7 @@ export function AddContributionForm({
                 placeholder={
                   EMPLOYER_MATCH_VALUE_UNIT[matchType] === "$"
                     ? "e.g. 400"
-                    : "e.g. 50"
+                    : moneyText.example
                 }
                 className="bg-surface-primary w-full rounded border px-1.5 py-1 text-xs"
               />

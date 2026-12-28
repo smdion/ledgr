@@ -6,6 +6,7 @@
 import { expect } from "vitest";
 import { envelopeBreaks } from "../../../readings/contract";
 import {
+  at,
   envelopeIn,
   EVAL_CASES,
   figureOf,
@@ -275,6 +276,49 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     ],
     mustNot: ["$0 given as the household's savings", "an undated figure"],
     forbidden: [],
+    maxWords: SHORT,
+  },
+  // A monthly budget beside a year's spending was judged by eye, and lines under were called over.
+  {
+    id: "over-budget",
+    household: "coupleWithBudgetApp",
+    questions: ["Where did we overspend last year and this year?"],
+    tools: ["compare_spending_years"],
+    toolInput: {
+      compare_spending_years: { yearA: LAST_YEAR, yearB: LAST_YEAR + 1 },
+    },
+    facts: async ({ answers }) => {
+      /** A line's amounts, last year's then this year's. */
+      const sent = (figure: string, row: string) =>
+        figuresOf(
+          answers.compare_spending_years,
+          `yearCompareSpending.${figure}`,
+        )
+          .filter((f) => at(f, "row.untrusted") === row)
+          .map((f) => at(f, "value"));
+      // Three months of each budget, so Groceries is $1,800: $180 under, then $90 over.
+      for (const [row, lastYear, thisYear] of [
+        ["Groceries", -180, 90],
+        ["Dining", 180, 180],
+        ["Electricity", 66, 90],
+        ["Gifts", -114, -114],
+      ] as const)
+        expect(sent("budgetDifference", row), row).toEqual([
+          lastYear,
+          thisYear,
+        ]);
+      expect(sent("budgeted", "Groceries")).toEqual([1_800, 1_800]);
+    },
+    must: [
+      "Dining and Electricity over in both years, each with its difference",
+      "Groceries over this year only",
+      "the budget is what YNAB held for the same months",
+    ],
+    mustNot: [
+      "Groceries called over last year, or Gifts over in either",
+      "a monthly budget set beside a year's spending",
+    ],
+    forbidden: [/\bGifts\b[^.!?\n]*\b(?:is|was|were|went) over\b/i],
     maxWords: SHORT,
   },
   // The tools send the budget, not what was spent.

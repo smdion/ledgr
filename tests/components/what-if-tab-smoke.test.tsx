@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-syntax -- as unknown as casts build partial paycheck views (the tab reads person, job, salary, bonus terms and the contribution figures) */
 /**
  * Tab-level smoke test before the split of profiles/what-if/what-if-tab.tsx
- * (RULES § Refactoring: smoke tests before any split; target-architecture
+ * (smoke tests before any split; target-architecture
  * § 8.7: tab smoke, reset behavior). A dated temporary net: the split that replaces the
  * file replaces this test. The editors themselves are covered by
  * what-if-editors.test.tsx.
@@ -21,6 +21,7 @@ import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
   SK_ACTIVE_SALARY_PROFILE_ID,
+  SK_BUDGET_ACTIVE_COLUMN,
 } from "@/lib/constants/settings-keys";
 import { formatCurrency } from "@/lib/utils/format";
 import {
@@ -163,6 +164,58 @@ describe("WhatIfTab smoke", () => {
     expect(document.body).toHaveTextContent(`${formatCurrency(5820)}/yr`);
     // Nothing edited yet: no reset offered.
     expect(screen.queryByRole("button", { name: /reset sandbox/i })).toBeNull();
+  });
+
+  describe("a budget with two columns", () => {
+    // Take-home $5,000: $1,000 is left on Standard, $2,200 on Tight.
+    const twoColumns = (savedColumn?: number) => {
+      setQuery("settings.appSettings.list", [
+        { key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: 4 },
+        { key: SK_ACTIVE_SALARY_PROFILE_ID, value: 7 },
+        { key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: 9 },
+        ...(savedColumn === undefined
+          ? []
+          : [{ key: SK_BUDGET_ACTIVE_COLUMN, value: savedColumn }]),
+      ]);
+      setQuery("budget.computeActiveSummary", {
+        columnLabels: ["Standard", "Tight"],
+        allColumnResults: [{ totalMonthly: 4000 }, { totalMonthly: 2800 }],
+        rawItems: [],
+        netMonthlyIncome: 5000,
+      });
+    };
+
+    it("opens on the column picked on Budget", () => {
+      twoColumns(1);
+      renderTab();
+      expect(document.body).toHaveTextContent(
+        `Budget ${formatCurrency(2800)}/mo`,
+      );
+      expect(document.body).toHaveTextContent(
+        `${formatCurrency(2200)}/mo left over`,
+      );
+    });
+
+    it("opens on the last column when the saved one is past it", () => {
+      twoColumns(5);
+      renderTab();
+      expect(document.body).toHaveTextContent(
+        `Budget ${formatCurrency(2800)}/mo`,
+      );
+    });
+
+    it("opens on the first with none saved, and a pick here saves nothing", () => {
+      twoColumns();
+      renderTab();
+      expect(document.body).toHaveTextContent(
+        `Budget ${formatCurrency(4000)}/mo`,
+      );
+      fireEvent.click(screen.getByText("Tight"));
+      expect(document.body).toHaveTextContent(
+        `Budget ${formatCurrency(2800)}/mo`,
+      );
+      expect(mutationCalledPaths()).toEqual([]);
+    });
   });
 
   it("names each salary and bonus cell by its column and person", () => {

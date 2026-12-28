@@ -446,11 +446,14 @@ describe("PerPhaseBudgetSection smoke", () => {
     isEditable: true,
   };
 
-  it("renders nothing when there are no budget profiles (empty state)", () => {
-    const { container } = render(
+  it("offers the typed amount alone when there are no budget profiles", () => {
+    render(
       <PerPhaseBudgetSection {...baseProps} budgetProfileSummaries={[]} />,
     );
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.getByText("Set amount")).toBeInTheDocument();
+    expect(screen.getByText("None")).toBeInTheDocument();
+    expect(screen.queryByText("Budget profile")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
   });
 
   it("renders the profile picker when budget profiles exist", () => {
@@ -676,5 +679,28 @@ describe("TimelineSection", () => {
     expect(screen.getByTitle("2040 (Alex 60, Sam 56)")).toHaveTextContent(
       "2040",
     );
+  });
+
+  it("gives a one-person household the Rule of 55 switch, as it is stored", () => {
+    const onOverride = vi.fn();
+    render(
+      <TimelineSection
+        settings={baseSettings}
+        currentYear={2026}
+        perPersonSettings={[
+          makePersonSettings({ personId: 1, ruleOf55Override: true }),
+        ]}
+        handlePerPersonAge={vi.fn()}
+        handlePerPersonRuleOf55Override={onOverride}
+        handleGapYearSetting={vi.fn()}
+        isEditable={true}
+      />,
+    );
+    const toggle = screen.getByRole("switch", {
+      name: /Rule of 55 eligible/,
+    });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(onOverride).toHaveBeenCalledWith(1, false);
   });
 });

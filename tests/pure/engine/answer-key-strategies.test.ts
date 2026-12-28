@@ -1,8 +1,6 @@
 /**
  * Answer key, strategies: the nine spending strategies
- * (the private answer key, § Strategies; rulings in
- * `reviews/2026-11-01/rebuild/strategies-verdicts.md`, rules and worked
- * cases in `reviews/2026-11-01/specs/strategies.md` §§ 3–11 and § 15).
+ * (the private answer key, § Strategies).
  * Ids are the spec's own, prefixed `strategies/`; the bracketed part is
  * the docs/CALCULATIONS.md row. Routing and the gross-up are in
  * `answer-key-routing.test.ts`.
@@ -662,8 +660,8 @@ describe("answer key: Guardrails", () => {
     // retirement money ends at 390,000. 2027's RMD is 390,000 ÷ 26.5 =
     // 14,716.98 (P590 73 → 26.5), untaxed under the 2026 deduction of
     // 16,100 + 2,050 at 65 = 18,150. Its 4,716.98 past the spending goes to
-    // a Retirement brokerage (DESIGN § Account Categories). The rate is the
-    // spending's (DESIGN § The Projection Engine): 10,000 ÷ 390,000 =
+    // a Retirement brokerage (DESIGN § Retirement money and Portfolio money). The rate is the
+    // spending's (DESIGN § From a paycheck to the Retirement headline): 10,000 ÷ 390,000 =
     // 2.56%, inside 2%-3% → 10,000. Read as the RMD, 3.77% would pass 3%
     // and cut.
     const h: KeyHousehold = {

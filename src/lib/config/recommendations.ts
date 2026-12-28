@@ -90,8 +90,8 @@ export const CHEAPER_FUND = {
   minExpenseGap: 0.001,
 } as const;
 
-/** Cash drag: the least excess cash worth an item, since the band is a share of the account
- *  and a near-empty one (e.g. a traditional IRA after a backdoor) would ask for a few cents. */
+/** Cash drag: the least cash in one account worth an item, since the band is a share of the
+ *  portfolio and a near-empty account would ask for a few cents. */
 export const CASH_DRAG_MIN_EXCESS = 100;
 
 /** Tax-loss harvesting: a taxable position whose market value is at least

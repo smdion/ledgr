@@ -1,6 +1,6 @@
 /**
- * Smoke test before the split of the savings page's fund card (RULES §
- * Refactoring: mount, assert key elements, one mutation-plumbing test per
+ * Smoke test before the split of the savings page's fund card (
+ * mount, assert key elements, one mutation-plumbing test per
  * write). It pins the expanded card's text with the real formatters for
  * an invented fixed-target fund (linked to a budget API, with sub-goals)
  * and an emergency fund, the read-only view, and each callback's
@@ -94,7 +94,6 @@ const savingsGoal = {
   current: 6200,
   target: 18000,
   progress: 6200 / 18000,
-  monthsToTarget: 19,
 };
 const children: RawGoal[] = [
   { ...rawGoal, id: 8, name: "Gutters", targetAmount: "2400", parentGoalId: 4 },

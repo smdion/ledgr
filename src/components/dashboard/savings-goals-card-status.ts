@@ -2,7 +2,7 @@
  *  put into the card's dots and caption lines. */
 import { goalStatusLabel } from "@/lib/config/display-labels/goal-status";
 import type { GoalProjection } from "@/components/savings/types";
-import { goalStatus } from "@/lib/pure/savings/goal-status";
+import { goalStatus, monthsUntil } from "@/lib/pure/savings/goal-status";
 import { formatDate } from "@/lib/utils/format";
 
 export type CardGoalLine =
@@ -77,11 +77,10 @@ export function cardGoalLine(
     case "efundFunded":
       return { kind: "funded" };
     case "onTrack":
-      // Month index 0 closes this month: reached there is about a month away.
       return {
         kind: "toGo",
         needed: gp.target - gp.current,
-        months: status.reachedMonthIndex + 1,
+        months: monthsUntil(status.reachedMonthIndex),
       };
     case "short":
     case "pastView":

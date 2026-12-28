@@ -26,6 +26,7 @@ import {
   type MilestoneChecklistItem,
 } from "@/lib/config/milestone-checklist";
 import type { BudgetFit } from "@/lib/pure/advice/budget-fit";
+import type { AfterTaxPlan } from "@/lib/pure/contributions/after-tax-room";
 import type { HouseholdSavings } from "@/lib/pure/contributions/savings-rate";
 import type { RaiseYear } from "@/lib/pure/household/raise-history";
 import type {
@@ -50,7 +51,7 @@ export type MilestoneYear = {
   brokerage: number | null;
   /** Gross pretax income — see wealthFormulaIncome; null: not known. */
   grossIncome: number | null;
-  /** A finalized year's contributions incl. employer money; null while accruing or with either unknown. */
+  /** A finalized year's contributions incl. employer money; null while accruing or when unknown. */
   contributions: number | null;
   /** The year's recorded investment gain (Performance, all accounts), finalized years only. */
   gain: number | null;
@@ -93,7 +94,7 @@ export type MilestoneLimit = {
   /** The account-type label, e.g. "IRA". */
   label: string;
   contributed: number;
-  limit: number;
+  limit: number | null; // null: the year's tax data lacks it
   /** Filled through payroll (true), outside it (false — an IRA, an HSA
    *  funded directly: this year's room stays open until the filing
    *  deadline), or unknown (null — nothing contributed yet). */
@@ -194,10 +195,8 @@ export function parseMilestoneSettings(raw: {
   };
 }
 
-/** Room left under 415(c) (capped at pay); room and limit null when pay or a limit row isn't known. */
-export type MegaBackdoorRow =
-  | { owner: string; room: number; limit: number }
-  | { owner: string; room: null; limit: null };
+/** A workplace plan's after-tax money and the room left for it, with its owner's name. */
+export type MegaBackdoorRow = { owner: string } & AfterTaxPlan;
 
 /** A debt from the Liabilities list, as milestones judge it. */
 export type MilestoneDebt = {
@@ -208,6 +207,7 @@ export type MilestoneDebt = {
   rate: number | null;
   /** The owner's age today (the household's for a joint debt). */
   ownerAge: number;
+  /** Still owed (isOpenDebt), so its balance is above $0. */
   open: boolean;
   /** Estimated payoff year at its monthly payment; null when no payment or
    *  rate is entered, it never pays off (`never`), or the estimate has
@@ -340,7 +340,7 @@ export type MilestoneInput = {
   checkpointSource: CheckpointSource;
   /** Which savings-rate rule the household follows. */
   savingsTargetSource: SavingsTargetSource;
-  /** After-tax ("mega backdoor") room per person with a total-additions plan. */
+  /** After-tax ("mega backdoor") room per person and employer with a total-additions plan. */
   megaBackdoor: MegaBackdoorRow[] | null;
   /** Active brokerage goals (money held in the brokerage account). */
   brokerageGoals: { name: string; targetYear: number }[] | null;

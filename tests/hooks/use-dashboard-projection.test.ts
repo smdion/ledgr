@@ -2,7 +2,7 @@
  * useProjectedFiYear grows the FI number from the date its dollars are in
  * (the summary request's as-of date), never from the browser's clock or the
  * projection's first row (a selected snapshot's year), as the Milestones FI
- * milestone does (RULES § Time Resolution).
+ * milestone does (RULES § Code standards 9).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook } from "@testing-library/react";
@@ -25,10 +25,10 @@ const row = (year: number, allAccountsBalance: number) => ({
 
 /** A projection run from a 2025 snapshot, at 10% inflation. From the end of
  *  2026, $100,000 is $110,000 at 2027's close; from the end of 2025 it would
- *  be $121,000. */
+ *  be $121,000. 2025's row meets the target, and is before the as-of year. */
 const ROWS = [
-  row(2025, 90_000),
-  row(2026, 105_000),
+  row(2025, 105_000),
+  row(2026, 95_000),
   row(2027, 115_000),
   row(2028, 140_000),
 ];

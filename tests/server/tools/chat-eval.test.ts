@@ -87,8 +87,8 @@ describe("chat eval: the tools send what the pages show", () => {
     // The early set is 15 to 30 questions.
     expect(EVAL_CASES.length).toBeGreaterThanOrEqual(15);
     expect(EVAL_CASES.length).toBeLessThanOrEqual(30);
-    // The 17 everyday questions and the two-balances follow-up.
-    expect(EVERYDAY_CASES).toHaveLength(18);
+    // The 18 everyday questions and the two-balances follow-up.
+    expect(EVERYDAY_CASES).toHaveLength(19);
   });
 
   it("picks 30 real cases for one live pass, the cap", () => {

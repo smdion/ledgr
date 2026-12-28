@@ -1,5 +1,5 @@
 /**
- * One request, one year (RULES § Time Resolution): every query reads its
+ * One request, one year (RULES § Code standards 9): every query reads its
  * date from the request scope, so a clock that turns over to the next year
  * while the request runs changes nothing it returns. Each query is called
  * twice on its own copy of the household, the scope made at 23:59:59.999

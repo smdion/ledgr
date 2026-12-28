@@ -1,6 +1,6 @@
 /**
  * The tables a plain-SQL data tag adds rows to, deletes rows from or drops, by
- * tag (DESIGN § Data-converting migrations). The release gate's row-count check
+ * tag (DESIGN § The two databases, migrations and backups). The release gate's row-count check
  * reads them beside the converters' `rowCounts` (scripts/migration-row-counts.ts).
  */
 import {

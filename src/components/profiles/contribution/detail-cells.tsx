@@ -1,4 +1,6 @@
 import type { ComponentType } from "react";
+import { getDisplayConfig } from "@/lib/config/account-types";
+import { EMPLOYER_MONEY_TEXT } from "@/lib/config/display-labels";
 import { takesFromBonusCheck } from "@/lib/pure/paycheck/bonus";
 import { formatCurrency } from "@/lib/utils/format";
 import { formatEmployerMatch } from "@/lib/pure/contributions/match-display";
@@ -127,9 +129,15 @@ function renderDetailMatch(matchSource: AccountDetail, isCombined: boolean) {
     matchSource.liveMaxMatchPct,
     matchSource.liveMatchRate,
   );
+  const kind = getDisplayConfig(
+    matchSource.accountType,
+    matchSource.subType,
+  ).employerContribKind;
   return matchText ? (
     <span title={isCombined ? "Combined with other split" : undefined}>
       {matchText}
+      {/* The column says "Match": only a discount needs its own word. */}
+      {kind === "discount" && ` ${EMPLOYER_MONEY_TEXT.discount.word}`}
       {isCombined && <span className="italic"> (combined)</span>}
     </span>
   ) : (

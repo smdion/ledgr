@@ -123,7 +123,13 @@ export const EFUND_MEANINGS = {
   goalMonthsToTarget: {
     label: "Months to target",
     means:
-      "Months at the goal's monthly amount until it reaches its target. The row names the goal; zero once the target is met, absent when the goal's monthly amount is zero and it isn't there yet.",
+      "Months until the goal's projected balance first reaches its target, with its planned spending, month changes and pay raises counted. The Savings Goals card shows this count for a goal that is on track, and no count for any other. The row names the goal; zero once the target is met, absent when the goal has no target or doesn't reach it in the decades Ledgr looks ahead.",
+    calculation: "HH-34",
+  },
+  goalStatus: {
+    label: "Goal status",
+    means:
+      "How the Savings page and the Savings Goals card judge the goal on its projected balance, over the years the Savings page is set to show. On track means it holds its target in its target month. With no fixed target, On track means its planned spending never takes it below zero. Behind means it is under target with no target date, or the date has come. Date past view means its date is after those years and it is still short at their end. Needs attention means planned spending takes it below zero. The row names the goal.",
     calculation: "HH-34",
   },
   cash: {

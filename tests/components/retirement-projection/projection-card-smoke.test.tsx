@@ -1,6 +1,6 @@
 /**
  * Card-level smoke test before the split of retirement-projection/index.tsx
- * (RULES § Refactoring: smoke tests before any split; target-architecture
+ * (smoke tests before any split; target-architecture
  * § 8.7: card-level smoke, each panel present). A dated temporary net: the
  * split that replaces the file replaces this test.
  *

@@ -87,6 +87,15 @@ export function resolveSnapshotAccountAmounts<
   );
 }
 
+/** Whether a snapshot of that day takes the balances its linked apps report, and sends the
+ *  budget app its own. They know only today's balances, so an earlier day takes none. */
+export function takesLinkedBalances(
+  snapshotDate: string,
+  today: string,
+): boolean {
+  return snapshotDate >= today;
+}
+
 /** A snapshot account's parent category: its linked master record's, else the one
  *  sent, else its account type's own (never a fixed default). */
 export function resolveSnapshotParentCategory(

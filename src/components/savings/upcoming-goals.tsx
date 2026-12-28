@@ -19,7 +19,6 @@ interface SavingsGoalSummary {
   target: number;
   monthlyAllocation: number;
   progress: number;
-  monthsToTarget: number | null;
 }
 
 function formatMonthYear(d: Date): string {

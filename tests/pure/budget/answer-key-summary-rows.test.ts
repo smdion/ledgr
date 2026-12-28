@@ -6,7 +6,7 @@
  * The rules, and where they come from:
  * - A column's savings are the month's take-home less its budget, and its
  *   unallocated rest is those savings less the sinking funds' monthly
- *   amounts (CALCULATIONS HH-28; DESIGN § Financial Philosophy, YNAB: give every dollar a
+ *   amounts (CALCULATIONS HH-28; DESIGN § The financial philosophy and its stated deviations, YNAB: give every dollar a
  *   job, and break large costs into monthly savings).
  * - A weighted budget's year is each column's monthly total × the months
  *   it covers, summed (FIGURES § Budget, Budget for the year), so its

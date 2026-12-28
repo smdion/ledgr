@@ -1,5 +1,5 @@
 /** Where each `Focus` lives and how its page opens to show it: the table every "take me to
- *  this" link reads (DESIGN.md § Links into Pages). Pages opt in with `useFocusedState`,
+ *  this" link reads (DESIGN.md § Where a setting lives and how pages link). Pages opt in with `useFocusedState`,
  *  `useFocusMatch` (reveal a hidden section) and `FocusTarget` (scroll + highlight). */
 import { settingsHref, type SettingsSectionsByTab } from "./settings-sections";
 

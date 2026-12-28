@@ -25,11 +25,8 @@ import {
   pfRetirementRate,
   carRule,
 } from "@/lib/pure/advice/milestones/habits";
-import {
-  investing,
-  megaBackdoor,
-  fundCosts,
-} from "@/lib/pure/advice/milestones/investing";
+import { fundCosts, investing } from "@/lib/pure/advice/milestones/investing";
+import { megaBackdoor } from "@/lib/pure/advice/milestones/mega-backdoor";
 import { goalHorizon } from "@/lib/pure/advice/milestones/goal-horizon";
 import { customGoal } from "@/lib/pure/advice/milestones/custom-goals";
 import { journey } from "@/lib/pure/advice/milestones/journey";

@@ -80,7 +80,7 @@ export function calculateHouseholdTax(
   const { standardDeduction, seniorDeduction } = returnDeductions({
     terms: { ...ageDeductions.terms, basic: taxBrackets.standardDeduction },
     over65: ageDeductions.over65,
-    magi: { kind: "known", value: wageAgi },
+    magi: wageAgi,
     year: ageDeductions.year,
   });
   const taxableIncome = Math.max(

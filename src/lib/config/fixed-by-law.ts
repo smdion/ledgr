@@ -11,7 +11,8 @@ import {
   ROTH_CONVERSION_SEASONING_YEARS,
   RULE_OF_55_AGE,
 } from "@/lib/constants";
-import { AGE_RULES } from "./age-rules";
+import { AGE_RULES, MEDICARE_AGE } from "./age-rules";
+import { ESTIMATED_TAX_OWED_THRESHOLD } from "./estimated-tax";
 import { NIIT_RATE, NIIT_THRESHOLDS } from "./niit";
 import {
   SS_TAX_THRESHOLDS,
@@ -151,7 +152,7 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
         },
         {
           label: "Medicare (and IRMAA) from",
-          value: `${AGE_RULES.medicare.age}`,
+          value: `${MEDICARE_AGE}`,
           citation: "Social Security Act §226",
         },
         {
@@ -188,6 +189,11 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
           label: "Missed required distribution (excise tax)",
           value: pct(RMD_EXCISE_TAX_RATE),
           citation: "IRC §4974(a) (SECURE 2.0 §302)",
+        },
+        {
+          label: "No underpayment penalty when the tax still owed is under",
+          value: money(ESTIMATED_TAX_OWED_THRESHOLD),
+          citation: "IRC §6654(e)(1) — not indexed",
         },
         {
           label: "Roth conversion waiting period (before age 59½)",

@@ -33,8 +33,8 @@ describe("input builders", () => {
       },
       cash: 25_000,
       grossIncome: 150_000,
+      // Employer money included: $25,000 of their own and a $5,000 match.
       perfContributions: 30_000,
-      perfEmployerMatch: 5_000,
       perfGainLoss: 18_000,
       aawScoreMarket: 1.1,
       fiProgress: 0.16,
@@ -47,16 +47,25 @@ describe("input builders", () => {
       cash: 25_000,
       retirement: 170_000,
       brokerage: 45_000,
-      contributions: 35_000,
+      contributions: 30_000,
       gain: 18_000,
     });
     expect(milestoneYearFromHistory({ ...row, isCurrent: true })).toMatchObject(
       { contributions: null, gain: null },
     );
-    // No match figure: the year's contributions aren't known, never the employee part alone.
     expect(
-      milestoneYearFromHistory({ ...row, perfEmployerMatch: null }),
+      milestoneYearFromHistory({ ...row, perfContributions: null }),
     ).toMatchObject({ contributions: null });
+    // $32,000 of growth beats the $30,000 that went in, employer money counted once.
+    const grew = milestoneYearFromHistory({ ...row, perfGainLoss: 32_000 });
+    const input = makeInput();
+    const years = [grew, ...input.years.filter((y) => y.isCurrent)];
+    expect(
+      byId(evaluateMilestones({ ...input, years }), "investmentsSaveHarder"),
+    ).toMatchObject({
+      reachedYear: 2025,
+      headline: "2025: $32,000.00 growth vs $30,000.00 saved",
+    });
     // The tax-location breakdown (Retirement part only read) comes first.
     expect(
       milestoneYearFromHistory({
@@ -81,7 +90,6 @@ describe("input builders", () => {
       cash: 30_000,
       grossIncome: 90_000,
       perfContributions: null,
-      perfEmployerMatch: null,
       perfGainLoss: null,
       aawScoreMarket: 1,
       fiProgress: 0.05,
@@ -306,6 +314,15 @@ describe("input builders", () => {
       ).toMatchObject([
         { owner: "Household", contributed: 10_500, limit: householdLimit },
       ]);
+    // One missing limit leaves the household's missing, whichever card lacks it.
+    const [pat, sam] = people as [(typeof people)[0], (typeof people)[0]];
+    const missing = { ...ira(1_000, 0), limit: null };
+    expect(milestoneLimits(people, [missing], "MFJ")).toMatchObject([
+      { owner: "Household", limit: null },
+    ]);
+    expect(
+      milestoneLimits([{ ...pat, accountTypes: [missing] }, sam], [joint], ""),
+    ).toMatchObject([{ owner: "Household", limit: null }]);
     // With no joint account, each limit is a person's own.
     expect(milestoneLimits(people, [], "MFJ")).toMatchObject([
       { owner: "Pat", contributed: 7_500, limit: 7_500 },
@@ -522,6 +539,7 @@ describe("input builders", () => {
           },
         ],
         jointAccountTypes: [],
+        afterTaxPlans: [],
         spouses: [],
       },
       efund: efundOf(20_000, 4_000, 4),
@@ -699,6 +717,7 @@ describe("input builders", () => {
       contributions: {
         people: [earner("Sam", {})],
         jointAccountTypes: [account],
+        afterTaxPlans: [],
         spouses: [],
       },
     });

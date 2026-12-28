@@ -66,6 +66,21 @@ export function withoutTimestamps(value: unknown): unknown {
 }
 
 /**
+ * The value with every object's keys in a fixed order. The pin files are
+ * compared with `toEqual`, which ignores key order; written this way, a
+ * re-record changes a file only when a value changes.
+ */
+export function withSortedKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withSortedKeys);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([k, v]) => [k, withSortedKeys(v)]),
+  );
+}
+
+/**
  * Part d's sync household (e2e-b, seeded) made ready for `service`: a car
  * loan, the connection, both savings goals linked, every kind of mapping
  * and an asset created from a tracking account.

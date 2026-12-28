@@ -3,7 +3,7 @@
  * tRPC call, recording milestones, the chat's status and route, the backup
  * export and the dashboard layout. Each case is a server (household install
  * or DEMO_ONLY, SQLite or PostgreSQL), a demo cookie and a session, and the
- * entry points must agree (RULES § Permission & Security Gates, rule 2).
+ * entry points must agree (RULES § Security 3).
  * tests/routers/demo-postgres.test.ts runs the switch on a real PostgreSQL.
  */
 import {

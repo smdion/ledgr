@@ -148,6 +148,16 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
       const install = await fresh();
       await firstRun(install);
       const admin = install.caller(firstAdminSession);
+      // The first run enters no budget, so the Projection asks for one.
+      expect(await admin.projection.computeProjection({})).toEqual({
+        result: null,
+        notConfigured: "no_retirement_budget",
+      });
+      const [profile] = await admin.retirement.retirementProfiles.list();
+      await admin.retirement.retirementProfiles.update({
+        id: profile!.id,
+        retirementBudgetAmount: 48_000,
+      });
       const { result } = await admin.projection.computeCoastFireSimulation({});
       expect(result).not.toBeNull();
       expect(result!.probesRun).toBeGreaterThan(0);

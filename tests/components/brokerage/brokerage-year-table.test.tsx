@@ -46,6 +46,7 @@ const year2026: BrokerageGoalYear = {
   unrealizedGain: 28_000,
   proRateFraction: null,
   returnRate: 0.07,
+  annualizedReturnRate: 0.07,
   individualAccounts: [],
 };
 const draw = {
@@ -121,6 +122,54 @@ describe("YearByYearTable's hovers", () => {
       "$5,000.00",
     ]);
   });
+
+  // 1 of 12 months left puts in 200 here: 12 times that isn't the year's money.
+  it("show a part year's own money, never scaled up to a year", () => {
+    render(
+      <TooltipProvider>
+        <YearByYearTable
+          years={[{ ...year2027, contribution: 200, proRateFraction: 1 / 12 }]}
+          deflate={(amount) => amount}
+        />
+      </TooltipProvider>,
+    );
+    const [contributions] = screen.getAllByTestId("hover");
+    expect(contributions!.textContent).toContain("$200");
+    expect(contributions!.textContent).not.toMatch(/Pro-rated|\/yr/);
+  });
+
+  it.each([
+    { proRateFraction: null, returnRate: 0.07, says: "7.0% return" },
+    {
+      proRateFraction: 0.5,
+      returnRate: 0.0344,
+      says: "3.4% return (7.0% annual)",
+    },
+    { proRateFraction: 0, returnRate: 0, says: "0.0% return (7.0% annual)" },
+    // A retired year states no fraction, and its part year grows by its share too.
+    {
+      proRateFraction: null,
+      returnRate: 0.001,
+      says: "0.1% return (7.0% annual)",
+    },
+  ])(
+    "name the yearly return beside a part year's: $says",
+    ({ proRateFraction, returnRate, says }) => {
+      const year = { ...year2027, proRateFraction, returnRate };
+      render(
+        <TooltipProvider>
+          <YearByYearTable years={[year]} deflate={(amount) => amount} />
+        </TooltipProvider>,
+      );
+      const tips = screen.getAllByTestId("hover").map((h) => h.textContent);
+      const returns = tips.filter((tip) => tip?.includes(" return"));
+      expect(returns).toHaveLength(2);
+      for (const tip of returns) {
+        expect(tip).toContain(says);
+        if (returnRate === 0.07) expect(tip).not.toContain("annual");
+      }
+    },
+  );
 
   it("show each year's own amounts in the Future $ view", () => {
     const balance = hovers("nominal").at(-1);

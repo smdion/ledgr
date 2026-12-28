@@ -18,6 +18,7 @@ const base: EmergencyFundReadingInput = {
   efund: null,
   efundColumn: null,
   savings: { efundMonthsCovered: null, totalSaved: 0, goals: [], warnings: [] },
+  goalStandings: [],
   emergencyGoalId: null,
   cash: { amount: 5000, source: "manual", cacheAgeDays: null },
   // Tax Buckets' accounts give the total; the snapshot splits it by tax bucket.

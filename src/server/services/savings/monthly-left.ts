@@ -16,20 +16,18 @@ import { sharedPaycheckSummary } from "@/server/services/paycheck/shared-summary
 import { payCalendarDay } from "@/lib/utils/date";
 import type { Db } from "@/lib/db";
 
-/**
- * `profileId` targets a budget profile (default: active); `income` is a page's profile ids
- * (paycheck) and selection (budget), so a save's pool matches its preview. Null with no budget or
- * no paycheck. Not computeSavingsSummary's pool.
- */
-export async function computeLiveMaxMonthlyFunding(
+type PoolIncome = {
+  contributionProfileId?: number;
+  salaryProfileId?: number;
+  selection?: PayProfileSelection;
+};
+
+/** The pay, the monthly budget and what it leaves: what `usePoolInputs` gives the pages. */
+async function loadPoolInputs(
   ctx: { db: Db; scope: RequestScope },
   profileId?: number,
-  income?: {
-    contributionProfileId?: number;
-    salaryProfileId?: number;
-    selection?: PayProfileSelection;
-  },
-): Promise<number | null> {
+  income?: PoolIncome,
+) {
   const { contributionProfileId, salaryProfileId, selection } = income ?? {};
   const settings = await ctx.scope.load(listAppSettings);
   const [paycheckData, budgetSummary] = await Promise.all([
@@ -44,13 +42,31 @@ export async function computeLiveMaxMonthlyFunding(
     }),
   ]);
   const budgetMonthlyTotal = deriveBudgetMonthlyTotal(budgetSummary);
-  return budgetMonthlyTotal !== null
-    ? computeMaxMonthlyFunding(paycheckData.people, budgetMonthlyTotal)
-    : null;
+  return {
+    paycheckData,
+    budgetMonthlyTotal,
+    maxMonthlyFunding:
+      budgetMonthlyTotal !== null
+        ? computeMaxMonthlyFunding(paycheckData.people, budgetMonthlyTotal)
+        : null,
+  };
 }
 
-/** The same figure on the active profiles, for a page that only reads it. */
-export async function activeMonthlyLeft(ctx: { db: Db; scope: RequestScope }) {
+/**
+ * `profileId` targets a budget profile (default: active); `income` is a page's profile ids
+ * (paycheck) and selection (budget), so a save's pool matches its preview. Null with no budget or
+ * no paycheck. Not computeSavingsSummary's pool.
+ */
+export async function computeLiveMaxMonthlyFunding(
+  ctx: { db: Db; scope: RequestScope },
+  profileId?: number,
+  income?: PoolIncome,
+): Promise<number | null> {
+  return (await loadPoolInputs(ctx, profileId, income)).maxMonthlyFunding;
+}
+
+/** The pool's inputs on the active profiles, as the pages read them; null with no current job. */
+export async function activePoolInputs(ctx: { db: Db; scope: RequestScope }) {
   const [settings, jobs] = await Promise.all([
     ctx.scope.load(listAppSettings),
     ctx.scope.load(listJobs),
@@ -62,9 +78,14 @@ export async function activeMonthlyLeft(ctx: { db: Db; scope: RequestScope }) {
     contribution: activeProfileIdFrom(settings, "contribution"),
     salary: activeProfileIdFrom(settings, "salary"),
   };
-  return computeLiveMaxMonthlyFunding(ctx, undefined, {
+  return loadPoolInputs(ctx, undefined, {
     contributionProfileId: selection.contribution ?? undefined,
     salaryProfileId: selection.salary ?? undefined,
     selection,
   });
+}
+
+/** What the active budget leaves a month, for a page that only reads it. */
+export async function activeMonthlyLeft(ctx: { db: Db; scope: RequestScope }) {
+  return (await activePoolInputs(ctx))?.maxMonthlyFunding ?? null;
 }

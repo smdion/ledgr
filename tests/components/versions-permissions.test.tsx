@@ -1,6 +1,6 @@
 /**
  * The Versions page shows each action only to someone its procedure lets
- * through (RULES § Permission & Security Gates rule 1): create, restore,
+ * through (RULES § Security 1): create, restore,
  * delete, preview, the backup's download and import, the schedule and
  * retention saves and the banner's dismiss need `version` (versionProcedure
  * and the versions routes' gate); clearing all data needs an admin

@@ -1,5 +1,5 @@
 /**
- * Hand-written colours only fall (DESIGN § Design Tokens). Three counts over
+ * Hand-written colours only fall (tokens: src/app/globals.css). Three counts over
  * src/components and src/app, held in scripts/ratchets/hand-colours.json:
  *   hex          — a hex colour literal;
  *   fixedShades  — a palette shade the dark remap in globals.css misses, so
@@ -76,7 +76,7 @@ describe("hand-written colours", () => {
     (key) => {
       expect(
         found[key],
-        `${key}: ${found[key]}, ${recorded[key]} recorded in ${COUNTS_FILE}: read a token (DESIGN § Design Tokens)`,
+        `${key}: ${found[key]}, ${recorded[key]} recorded in ${COUNTS_FILE}: read a token (src/app/globals.css)`,
       ).toBeLessThanOrEqual(recorded[key]);
     },
   );

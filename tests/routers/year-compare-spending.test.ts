@@ -47,6 +47,15 @@ const tx = (date: string, amount: number) => ({
   deleted: false,
 });
 const SYNCED = new Date(2026, 2, 31, 12);
+/** The app's budget: $10 for Dining in every month asked for. */
+const getMonthBudgets = vi.fn(async (months: string[]) =>
+  months.map((month) => ({
+    month,
+    categories: [
+      { id: "c-food", name: "Dining", groupName: "Food", budgeted: 10 },
+    ],
+  })),
+);
 
 function cacheWith(transactions: unknown[] | null) {
   mockCacheGet.mockImplementation(
@@ -94,44 +103,28 @@ describe("projection.readings.getYearCompareSpending", () => {
       expect((await compare(2025, 2026)).status).toBe("notSynced");
     });
 
-    it("compares two synced years, in either order, with no call to the app", async () => {
+    it("compares two synced years, in either order, without fetching transactions", async () => {
+      const getTransactions = vi.fn();
+      mockClientFor.mockResolvedValue({ getTransactions, getMonthBudgets });
       const reading = await compare(2026, 2025);
       expect(reading.spending?.total).toMatchObject({ earlier: 40, later: 90 });
-      expect(mockClientFor).not.toHaveBeenCalled();
+      expect(getTransactions).not.toHaveBeenCalled();
     });
 
     it("reads an older year from the app and stores nothing", async () => {
       const getTransactions = vi
         .fn()
         .mockResolvedValue([tx("2024-01-05", -20), tx("2025-01-06", -40)]);
-      mockClientFor.mockResolvedValue({ getTransactions });
+      mockClientFor.mockResolvedValue({ getTransactions, getMonthBudgets });
       const reading = await compare(2024, 2025);
       expect(getTransactions).toHaveBeenCalledExactlyOnceWith("2024-01-01");
       expect(reading.spending?.total).toMatchObject({ earlier: 20, later: 40 });
       expect(mockCacheSet).not.toHaveBeenCalled();
     });
 
-    const month = (name: string) => ({
-      month: name,
-      categories: [
-        { id: "c-food", name: "Dining", groupName: "Food", budgeted: 10 },
-      ],
-    });
-    const withBudget = (yearA: number, yearB: number) =>
-      caller.projection.readings.getYearCompareSpending({
-        yearA,
-        yearB,
-        withBudget: true,
-      });
-
-    it("reads the months' budgets from the app only when asked, and stores nothing", async () => {
-      const getMonthBudgets = vi.fn(async (months: string[]) =>
-        months.map(month),
-      );
+    it("reads the months' budgets from the app, and stores nothing", async () => {
       mockClientFor.mockResolvedValue({ getMonthBudgets });
-      expect((await compare(2025, 2026)).budget).toBeNull();
-      expect(getMonthBudgets).not.toHaveBeenCalled();
-      const { budget } = await withBudget(2025, 2026);
+      const { budget } = await compare(2025, 2026);
       expect(getMonthBudgets).toHaveBeenCalledExactlyOnceWith([
         "2025-01",
         "2025-02",
@@ -154,21 +147,20 @@ describe("projection.readings.getYearCompareSpending", () => {
           .fn()
           .mockRejectedValue(new BudgetApiError("down", "rate-limit", null)),
       });
-      const reading = await withBudget(2025, 2026);
+      const reading = await compare(2025, 2026);
       expect(reading.spending?.total).toMatchObject({ earlier: 40, later: 90 });
       expect(reading.budget?.years).toEqual({ earlier: null, later: null });
       expect(reading.budget?.notes[0]).toContain("is limiting requests");
     });
 
     it("doesn't ask an app that just failed for its month budgets", async () => {
-      const getMonthBudgets = vi.fn();
       mockClientFor.mockResolvedValue({
         getMonthBudgets,
         getTransactions: vi
           .fn()
           .mockRejectedValue(new BudgetApiError("down", "network", null)),
       });
-      const { budget } = await withBudget(2024, 2025);
+      const { budget } = await compare(2024, 2025);
       expect(budget?.notes[0]).toContain("No budgeted amounts");
       expect(getMonthBudgets).not.toHaveBeenCalled();
     });

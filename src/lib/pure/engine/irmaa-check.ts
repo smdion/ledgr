@@ -6,11 +6,12 @@ import {
 } from "../../config/irmaa-tables";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { ProjectionReason } from "../../config/projection-notes";
+import { roundToCents } from "../../utils/math";
 
 export interface IrmaaInput {
   filingStatus: ReturnFilingStatus | null | undefined;
-  /** Whether ANY household member is ≥65. */
-  anyPersonAge65: boolean;
+  /** Whether anyone on the return has a month to pay the surcharge for. */
+  anyPayer: boolean;
   /** MAGI for IRMAA: year N reads tax year N−2's, or year N's own until recorded. */
   projectedMagi: number;
   /** The tax year `projectedMagi` is from (the warning names it). */
@@ -32,7 +33,7 @@ interface IrmaaResult {
 export function checkIrmaa(input: IrmaaInput): IrmaaResult {
   const {
     filingStatus,
-    anyPersonAge65,
+    anyPayer,
     projectedMagi,
     magiTaxYear,
     rothConversionAmount,
@@ -41,16 +42,15 @@ export function checkIrmaa(input: IrmaaInput): IrmaaResult {
 
   const warnings: ProjectionReason[] = [];
 
-  // Computed for anyone 65+ (awareness only caps conversions).
-  if (!filingStatus || !anyPersonAge65) {
+  // Computed for anyone who pays it (awareness only caps conversions).
+  if (!filingStatus || !anyPayer) {
     return { irmaaCost: 0, warnings };
   }
 
   const irmaaCost = getIrmaaCost(projectedMagi, filingStatus, irmaaBrackets);
 
-  // If a Roth conversion pushed MAGI over a cliff, check whether less would
-  // help. The conversion is the one in the year the MAGI was read from: two
-  // years back, or this year's when the MAGI is this year's.
+  // What the conversion added, when it pushed MAGI over a cliff. It's the one in the year the
+  // MAGI was read from: two years back, or this year's when the MAGI is this year's.
   if (rothConversionAmount > 0 && irmaaCost > 0) {
     const magiWithoutConversion = projectedMagi - rothConversionAmount;
     const irmaaCostWithout = getIrmaaCost(
@@ -73,7 +73,7 @@ export function checkIrmaa(input: IrmaaInput): IrmaaResult {
           magiYear: magiTaxYear,
           conversion: rothConversionAmount,
           cliff: nextCliff,
-          surcharge: irmaaCost,
+          surcharge: roundToCents(irmaaCost - irmaaCostWithout),
         });
     }
   }

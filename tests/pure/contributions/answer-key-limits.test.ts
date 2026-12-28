@@ -1,7 +1,6 @@
 /**
  * Answer key: contribution limits (the private answer key,
- * § Limits; rulings in `reviews/2026-11-01/rebuild/limits-verdicts.md`,
- * working in `reviews/2026-11-01/specs/limits.md` § Worked cases).
+ * § Limits).
  *
  * Every expected figure is worked by hand from the published rules, never
  * read from `src/`: IRS Notice 2024-80 (2025 limits) and Notice 2025-67
@@ -24,8 +23,6 @@
  * - C23–C34: prior-year W-2 box 3 wages per employer and "plan offers
  *   Roth" → v0.11 Limits "Mandatory Roth catch-up (SECURE 2.0 § 603) not
  *   modelled".
- * - C48: after-tax money already put into the 401(k) this year → built in
- *   v0.11 (owner decision).
  * - C131–C133, C138, C142, C143: HSA coverage by month and Medicare start
  *   → HSA part-year coverage in v0.11 Tax "Absent rules", with the HSA
  *   Medicare check (Advice).
@@ -53,7 +50,7 @@ import {
   rothIraAllowed,
 } from "@/lib/pure/contributions/roth-ira-judge";
 import { iraMoney } from "@/lib/pure/contributions/roth-ira-summary";
-import { megaBackdoorRoom } from "@/lib/pure/advice/milestones/input";
+import { afterTaxRoom } from "@/lib/pure/contributions/after-tax-room";
 import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
 import { taxDataLimitMap } from "../../helpers/tax-data";
 import { cents } from "../../fixtures/answer-key";
@@ -351,31 +348,20 @@ describe("limits: several employers", () => {
 // D. Total additions and mega backdoor room (IRC 415(c))
 // ---------------------------------------------------------------------------
 
-/** After-tax room in one plan (`megaBackdoorRoom`): min(415(c), pay) less
- *  deferrals up to the base limit and employer money. */
+/** After-tax room in one plan (`afterTaxRoom`): min(415(c), pay) less
+ *  deferrals up to the base limit, employer money and after-tax money. */
 function megaRoom(
   year: number,
   pay: number,
   deferrals: number,
   employer: number,
+  afterTax: number | null = null,
 ) {
-  const [r] = megaBackdoorRoom(
-    [
-      {
-        name: "P",
-        compensation: pay,
-        accountTypes: [
-          {
-            categoryKey: "401k",
-            employeeContrib: deferrals,
-            employerMatch: employer,
-          },
-        ],
-      },
-    ],
+  const r = afterTaxRoom(
+    { accountType: "401k", pay, deferrals, employer, afterTax },
     limitsFor(year),
   );
-  if (r?.room == null) throw new Error("mega room not known");
+  if (r.room === null) throw new Error("mega room not known");
   return r;
 }
 
@@ -479,6 +465,7 @@ describe("limits: total additions and mega backdoor room", () => {
           personId: 1,
           performanceAccountId: null,
           accountType: "401k",
+          subType: null,
           parentCategory: "Retirement",
           annual: emp,
           contributionMethod,
@@ -522,6 +509,36 @@ describe("limits: total additions and mega backdoor room", () => {
   it("limits/C47 [LIM-17] room floors at 0 (2026, employer 50,000, deferrals 24,500): 0", () => {
     // 72,000 − 74,500 < 0: no room, never negative.
     cents(megaRoom(2026, 300_000, 24_500, 50_000).room, 0);
+  });
+
+  // C48: after-tax money already in is an annual addition too (415(c)(2)(B)).
+  it("limits/C48 [LIM-17] after-tax money already in (2026, 45, pay 300,000, deferrals 24,500, employer 15,000, after-tax 10,000): 22,500", () => {
+    // 72,000 − (24,500 + 15,000 + 10,000) = 22,500.
+    cents(megaRoom(2026, 300_000, 24_500, 15_000, 10_000).room, 22_500);
+  });
+
+  it("limits/C48-catch-up [LIM-17] the catch-up stays outside (2026, 52, deferrals 32,500, employer 15,000, after-tax 10,000): 22,500", () => {
+    // The 8,000 catch-up isn't an addition (414(v)(3)(A)): as C48.
+    cents(megaRoom(2026, 300_000, 32_500, 15_000, 10_000).room, 22_500);
+  });
+
+  it("limits/C48-pay-bound [LIM-17] on pay below the limit (2026, 45, pay 50,000, deferrals 24,500, employer 5,000, after-tax 8,000): 12,500", () => {
+    // min(72,000, 50,000) − (24,500 + 5,000 + 8,000) = 12,500.
+    cents(megaRoom(2026, 50_000, 24_500, 5_000, 8_000).room, 12_500);
+  });
+
+  it("limits/C48-pay-used-up [LIM-17] catch-up takes the rest of the pay (2026, 55, pay 30,000, all of it deferred): 0", () => {
+    // 415(c) alone would leave 30,000 − 24,500 = 5,500, but the 5,500 of
+    // catch-up came out of the same 30,000: no pay is left to put in.
+    cents(megaRoom(2026, 30_000, 30_000, 0).room, 0);
+  });
+
+  it("limits/C48-over [LIM-17] too much already in (2026, 45, deferrals 24,500, employer 15,000, after-tax 40,000): no room, 7,500 over", () => {
+    // 24,500 + 15,000 + 40,000 = 79,500, 7,500 past 72,000. The unmatched
+    // after-tax money goes back first (Rev. Proc. 2021-30 § 6.06(2)).
+    const r = megaRoom(2026, 300_000, 24_500, 15_000, 40_000);
+    cents(r.room, 0);
+    cents(r.over, 7_500);
   });
 });
 
@@ -1265,7 +1282,7 @@ describe("limits: HSA", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Hand worksheet (`reviews/2026-11-01/hand-worksheet.md` § Limits)
+// Hand worksheet, § Limits
 // ---------------------------------------------------------------------------
 
 describe("limits: hand worksheet", () => {

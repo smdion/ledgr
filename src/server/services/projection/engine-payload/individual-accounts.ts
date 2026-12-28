@@ -44,7 +44,7 @@ export function buildIndividualAccounts({
 }): IndividualAccountInput[] {
   const { accountBreakdownByCategory } = taxBucketBreakdown;
   // Per-account early-access eligibility from computeTaxBucketAnalysis (RULES §
-  // Single Computation Path). Retirement accounts only: a Portfolio account has
+  // How Ledgr calculates 1). Retirement accounts only: a Portfolio account has
   // no entry, since early-access rules don't apply to a taxable account.
   const accountAnalysis = computeTaxBucketAnalysis({
     breakdown: taxBucketBreakdown,

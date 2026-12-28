@@ -14,6 +14,7 @@ import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 import { HelpTip } from "@/components/ui/help-tip";
 import { FINANCIAL_INDEPENDENCE_TIPS } from "@/lib/config/display-labels/net-worth";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatTrimmedPercent } from "@/lib/utils/percent";
 import { useProjectedFiYear } from "@/lib/hooks/use-dashboard-projection";
 import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
 import { FI_TARGET_LABELS } from "@/lib/config/display-labels";
@@ -78,10 +79,10 @@ export function FinancialIndependenceCard({
             />
           </span>
           <span className="text-right font-medium">
-            {formatPercent(fiRate)}
+            {formatTrimmedPercent(fiRate)}
             {fiRateIsDefault && (
               <span className="block text-xs font-normal text-amber-600 dark:text-amber-400">
-                using default {formatPercent(fiRate, 1)} — set it on{" "}
+                using default {formatTrimmedPercent(fiRate)} — set it on{" "}
                 {RETIREMENT_PROFILE_PLACE}
               </span>
             )}

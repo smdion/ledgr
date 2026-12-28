@@ -34,7 +34,7 @@ function runAtGrowthShift(
     inputDeflator(engineInput),
   );
   return {
-    firstYearRate: yearOneRate(result.projectionByYear),
+    firstYearRate: yearOneRate(result),
     nestEggToday: nestEgg && roundToCents(nestEgg.today),
     sustainableWithdrawal: result.sustainableWithdrawal,
     failureAge: assessPlan(result).failureAge,

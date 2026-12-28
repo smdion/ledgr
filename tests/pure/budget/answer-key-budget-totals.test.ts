@@ -3,11 +3,11 @@
  *
  * The rules, and where they come from:
  * - One total, `computeBudgetAnnualTotal`, sums a profile's items. A
- *   weighted profile weighs every column by its months (DESIGN § Relocation
- *   Calculator, a scenario's spending).
+ *   weighted profile weighs every column by its months (DESIGN § Relocation's
+ *   purchases, a scenario's spending).
  * - A profile with no month weights is one column all year: that column's
- *   monthly sum × 12. The active column picks it (RULES § The Holistic Rule,
- *   rule 2).
+ *   monthly sum × 12. The active column picks it (RULES § How Ledgr
+ *   calculates 1).
  *
  * Every figure is invented, and every expected value is worked by hand.
  */

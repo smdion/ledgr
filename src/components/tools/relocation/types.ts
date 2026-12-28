@@ -96,17 +96,19 @@ type BlendedProjectionRow = {
 export type RelocationEngineResult = {
   currentBalanceAtRetirement: number;
   relocationBalanceAtRetirement: number;
-  /** Both arms through relocationFiTargets, so the two can be compared;
-   *  null when Social Security covers that arm's spending. */
+  /** Both arms through relocationFiTargets, so the two can be compared; null when Social Security
+   *  covers that arm's spending. The relocation's leaves out a purchase `move` skips. */
   relocationFiTarget: number | null;
   currentFiTarget: number | null;
   isViableNow: boolean;
   earliestRelocateAge: number | null;
   earliestRelocateYear: number | null;
   recommendedPortfolioToRelocate: number;
+  /** The plan's first retirement year, or the run's first year once retired. */
+  retirementYear: number;
   /** Year-by-year accumulation rows from the engine — used by the two-column comparison table. */
   projectionRows: EngineProjectionRow[];
-  /** The path that moves in moveYear (current path → relocation path). null when moveYear is not set. */
+  /** The path of `move` (current path → relocation path). null when no move works. */
   blended: {
     rows: BlendedProjectionRow[];
     /** Portfolio balance at retirement age on this path. */
@@ -121,6 +123,8 @@ export type RelocationEngineResult = {
   relocationFiYear: number | null;
   /** The move path's purchases' net cash out over the working years (negative: a net gain). */
   purchaseHit: number;
+  /** The purchases `move` makes: their loan payments and upkeep a month, today's dollars. */
+  purchaseMonthlyCost: number;
   /** With `annualInflation`, what the table's Today's $ deflates by and from. */
   planStart: PlanStart;
   annualInflation: number;

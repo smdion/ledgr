@@ -1,7 +1,7 @@
 /**
  * IRS-limit recommendations mapped from the cap verdicts the contribution summary carries.
- * Over a limit is an error (excess deferrals must be refunded) ranked first; a missing owner
- * or HSA coverage type comes soon.
+ * Over a limit is an error (excess deferrals must be refunded) ranked first; a missing owner,
+ * HSA coverage type or limit comes soon.
  */
 import { getLimitGroup } from "@/lib/config/account-types";
 import type { Recommendation } from "@/lib/pure/advice/recommendations";
@@ -13,6 +13,8 @@ type CapIssueSource = {
   accountTypes: readonly {
     accountType: string;
     categoryKey: string;
+    /** The year's tax data lacks a limit the type needs. */
+    isLimitMissing: boolean;
     overBy: number;
     capMessages: readonly string[];
   }[];
@@ -41,13 +43,16 @@ export function recommendationsFromCaps(
       const whose = s.personName ? `${s.personName}'s ` : "";
       const label = types.map((t) => t.accountType).join(" + ");
       const over = types.some((t) => t.overBy > 0);
+      const missing = !over && types.some((t) => t.isLimitMissing);
       return {
         id: `irsCap:${s.personId ?? "joint"}:${group}:${taxYear}`,
         area: "paycheck",
         urgency: over ? "now" : "soon",
         title: over
           ? `${who}${label} contributions over the IRS limit`
-          : `${who}${label} needs a detail to size its IRS limit`,
+          : missing
+            ? `${who}the ${taxYear} tax data lacks an IRS limit for ${label}`
+            : `${who}${label} needs a detail to size its IRS limit`,
         // capMessage's "it" is the contribution — name whose and which.
         action: types
           .flatMap((t) =>
@@ -56,9 +61,13 @@ export function recommendationsFromCaps(
           .join(" "),
         context: over
           ? "Ledgr counts the capped amount everywhere until the contribution is changed — money over the limit is taxed and must be refunded."
-          : "Until then Ledgr sizes the limit conservatively.",
+          : missing
+            ? "Until then Ledgr doesn't hold the contribution to that limit."
+            : "Ledgr can't size the IRS limit exactly until then.",
         impact: null,
-        focus: { topic: "contributionElections" },
+        focus: missing
+          ? { topic: "settings", tab: "taxdata", section: "limits" }
+          : { topic: "contributionElections" },
         source: "ledgr",
         ...(over ? { snoozeOnly: true } : {}),
       };

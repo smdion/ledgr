@@ -69,7 +69,7 @@ export function SimulationBar({
 
   // The engine's Guardrails anchor when the strategy sets one, else the first-year rate.
   const anchor = result?.strategyAnchorRate ?? null;
-  const rate = anchor ?? (result ? yearOneRate(result.projectionByYear) : null);
+  const rate = anchor ?? (result ? yearOneRate(result) : null);
 
   // Asset mix behind the growth and swing figures: same weights (current glide-path
   // allocation) for both, so one description serves both tips.

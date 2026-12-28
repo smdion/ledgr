@@ -14,7 +14,8 @@ import {
   ROTH_CONVERSION_SEASONING_YEARS,
   RULE_OF_55_AGE,
 } from "@/lib/constants";
-import { AGE_RULES } from "@/lib/config/age-rules";
+import { AGE_RULES, MEDICARE_AGE } from "@/lib/config/age-rules";
+import { ESTIMATED_TAX_OWED_THRESHOLD } from "@/lib/config/estimated-tax";
 import { NIIT_RATE, NIIT_THRESHOLDS } from "@/lib/config/niit";
 import {
   SS_TAX_THRESHOLDS,
@@ -47,7 +48,7 @@ describe("fixed by law", () => {
     expect(PENALTY_FREE_AGE).toBe(59.5);
     expect(RULE_OF_55_AGE).toBe(55);
     expect(AGE_RULES.taxAge65).toEqual({ age: 65, measuredOn: "dec31" });
-    expect(AGE_RULES.medicare.age).toBe(65);
+    expect(MEDICARE_AGE).toBe(65);
     expect(HSA_NON_MEDICAL_PENALTY_AGE).toBe(65);
     expect(AGE_RULES.qcd).toEqual({ age: 70.5, measuredOn: "dec31ByMonth" });
     expect([1950, 1951, 1959, 1960].map(getRmdStartAge)).toEqual([
@@ -56,6 +57,7 @@ describe("fixed by law", () => {
     expect(EARLY_WITHDRAWAL_PENALTY_RATE).toBe(0.1);
     expect(HSA_NON_MEDICAL_PENALTY_RATE).toBe(0.2);
     expect(RMD_EXCISE_TAX_RATE).toBe(0.25);
+    expect(ESTIMATED_TAX_OWED_THRESHOLD).toBe(1_000);
     expect(ROTH_CONVERSION_SEASONING_YEARS).toBe(5);
     expect([
       ROTH_IRA_REDUCED_LIMIT_ROUNDING,

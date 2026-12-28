@@ -18,7 +18,7 @@ import {
 import {
   goalProjectionsOf,
   poolByYearOf,
-} from "@/components/savings/savings-projections";
+} from "@/lib/pure/savings/goal-projections";
 import { usePoolInputs } from "@/lib/hooks/use-pool-inputs";
 import { CardQueryBoundary, LoadingCard, queryPending } from "./utils";
 import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";

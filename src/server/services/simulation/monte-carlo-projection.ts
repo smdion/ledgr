@@ -69,7 +69,7 @@ export async function computeMonteCarloProjection(
     inflationOverrides: saved.savedInflationOverrides,
   };
 
-  // No return rate: the projection card says so.
+  // The projection can't run: its card says why.
   if (!payload || payload.notConfigured)
     return { result: null, savedOverrides };
 

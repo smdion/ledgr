@@ -1,28 +1,25 @@
 import { getIrmaaPartBCost } from "../../config/irmaa-tables";
-import { reachesAgeRule } from "../household/age";
+import { roundToCents, sumBy } from "../../utils/math";
 import type { EnginePerson } from "./types/engine-person";
 import { checkIrmaa, type IrmaaInput } from "./irmaa-check";
 
-/** The household's IRMAA: `checkIrmaa`'s per-person cost for each person 65+ on Part D, the
- *  tier's Part B part for each one off it (20 CFR 418.1101(a)); a tier with no split charges
- *  them the whole surcharge, with a note. The caller picks the MAGI and the conversion. */
+/** Someone on the return, and the share of the year they pay the surcharge for. */
+export type IrmaaPayer = Pick<EnginePerson, "medicarePartD"> & {
+  share: number;
+};
+
+/** The household's IRMAA: each payer's share of `checkIrmaa`'s yearly cost, or of the tier's
+ *  Part B part off Part D (20 CFR 418.1101(a)); a tier with no split charges them the whole
+ *  surcharge, with a note. In cents when a share is part of a year. */
 export function checkHouseholdIrmaa(
-  input: Omit<IrmaaInput, "anyPersonAge65"> & {
-    personsAge65Plus: number;
-    /** Of `personsAge65Plus`, the people not on Part D. */
-    personsAge65PlusWithoutPartD: number;
+  input: Omit<IrmaaInput, "anyPayer"> & {
+    people: readonly IrmaaPayer[];
   },
 ): ReturnType<typeof checkIrmaa> {
-  const { personsAge65Plus, personsAge65PlusWithoutPartD, ...rest } = input;
-  if (personsAge65PlusWithoutPartD > personsAge65Plus)
-    throw new Error(
-      `IRMAA: ${personsAge65PlusWithoutPartD} people 65+ off Part D, but only ${personsAge65Plus} people 65+`,
-    );
-  const perPerson = checkIrmaa({
-    ...rest,
-    anyPersonAge65: personsAge65Plus > 0,
-  });
-  const withoutPartD = personsAge65PlusWithoutPartD;
+  const { people, ...rest } = input;
+  const payers = people.filter((p) => p.share > 0);
+  const perPerson = checkIrmaa({ ...rest, anyPayer: payers.length > 0 });
+  const withoutPartD = payers.filter((p) => !p.medicarePartD).length;
   const partB =
     withoutPartD > 0 && perPerson.irmaaCost > 0 && rest.filingStatus
       ? getIrmaaPartBCost(
@@ -38,21 +35,12 @@ export function checkHouseholdIrmaa(
       magiYear: rest.magiTaxYear,
       people: withoutPartD,
     });
-  return {
-    irmaaCost:
-      perPerson.irmaaCost * (personsAge65Plus - withoutPartD) +
-      (partB ?? perPerson.irmaaCost) * withoutPartD,
-    warnings,
-  };
-}
-
-/** How many of `people` (the return's) reach Medicare's age in `year` and
- *  aren't on Part D. */
-export function countMedicareWithoutPartD(
-  people: readonly Pick<EnginePerson, "birthYear" | "medicarePartD">[],
-  year: number,
-): number {
-  return people.filter(
-    (p) => !p.medicarePartD && reachesAgeRule(p.birthYear, "medicare", year),
-  ).length;
+  const cost = sumBy(
+    payers,
+    (p) =>
+      p.share *
+      (p.medicarePartD ? perPerson.irmaaCost : (partB ?? perPerson.irmaaCost)),
+  );
+  const partYear = payers.some((p) => p.share < 1);
+  return { irmaaCost: partYear ? roundToCents(cost) : cost, warnings };
 }

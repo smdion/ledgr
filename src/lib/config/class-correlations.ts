@@ -34,7 +34,7 @@ export const CLASS_CORRELATIONS: readonly (readonly [
   ["TIPS", "Cash", 0.2],
 ];
 
-/** Whose published data the correlations are worked out from (DESIGN § Simulation says which
+/** Whose published data the correlations are worked out from (DESIGN § The Simulation's method and sources says which
  *  series feeds which class). */
 export const CORRELATION_DATA: readonly {
   publisher: string;

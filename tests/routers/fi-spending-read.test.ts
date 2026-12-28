@@ -261,6 +261,40 @@ describe("Net Worth's summary names the spending its FI target covers, never its
     expect(summary.fiTarget).toBeCloseTo(TODAYS_BUDGET / 0.04, 2);
   });
 
+  it("says the same when the Retirement budget is an empty Budget Profile, not that Social Security covers it", async () => {
+    // Also with no growth rate: that is a second thing missing, not this one's answer.
+    for (const growthRate of [true, false]) {
+      const summary = await readSummary("retirement_budget", (db) => {
+        const empty = db
+          .insert(schema.budgetProfiles)
+          .values({ name: "Later", columnLabels: ["Standard"] })
+          .returning({ id: schema.budgetProfiles.id })
+          .get();
+        db.update(schema.retirementProfiles)
+          .set({
+            retirementBudgetProfileId: empty.id,
+            retirementBudgetAmount: null,
+          })
+          .run();
+        if (!growthRate) db.delete(schema.returnRateTable).run();
+      });
+      expect(summary.fiSpending).toEqual(
+        basis({ mode: "todays_budget", noProjection: true }),
+      );
+      expect(summary.fiTarget).toBeCloseTo(TODAYS_BUDGET / 0.04, 2);
+    }
+  });
+
+  it("keeps a typed Retirement budget of $0 as the household's answer", async () => {
+    const summary = await readSummary("retirement_budget", (db) => {
+      db.update(schema.retirementProfiles)
+        .set({ retirementBudgetAmount: "0" })
+        .run();
+    });
+    expect(summary.fiSpending).toEqual(basis({}));
+    expect(summary.fiTarget).toBeNull();
+  });
+
   it.skipIf(ROUTERS_ON_POSTGRES)(
     "says when the Retirement budget's picked Budget Profile is gone",
     async () => {

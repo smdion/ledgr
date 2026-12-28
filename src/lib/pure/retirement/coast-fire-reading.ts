@@ -11,6 +11,7 @@ import {
   type SimulatedAnswer,
 } from "./coast-fire-headline";
 import { coastFireSentence } from "./coast-fire-sentence";
+import { simulationRateTone } from "@/lib/config/simulation-bar";
 import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
 import {
   planYear,
@@ -90,6 +91,7 @@ export function coastFireReadingOf(
           retired: run.retired,
           successRate: run.successRate,
           stopNowSuccessRate: run.stopNowSuccessRate,
+          stopNowTone: stopNowTone(run.status, run.stopNowSuccessRate),
           confidenceThreshold: run.confidenceThreshold,
           ranAt: peek.computedAt,
         }
@@ -115,6 +117,16 @@ export function coastFireReadingOf(
 }
 
 export type CoastFireReading = ReturnType<typeof coastFireReadingOf>;
+
+/** The stop-today line's colour: green when the run passes (a rate can reach the bar while
+ *  the first-year need fails), else amber or red by the rate, never green. */
+function stopNowTone(
+  status: SimulatedAnswer["status"],
+  rate: number,
+): "green" | "amber" | "red" {
+  if (status === "already_coast") return "green";
+  return simulationRateTone(rate) === "red" ? "red" : "amber";
+}
 
 function whenOfVerdict(
   verdict: CoastFireHeadline,

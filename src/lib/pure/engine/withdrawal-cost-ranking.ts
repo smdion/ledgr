@@ -35,7 +35,7 @@ import {
 /**
  * Derives the Roth and brokerage ranking inputs once for both the real year
  * (decumulation-year.ts) and the solver's estimate, so they match (docs/RULES.md
- * single computation path). `magiBeforeThisDraw` is left to the router's floor.
+ * § How Ledgr calculates 1). `magiBeforeThisDraw` is left to the router's floor.
  */
 export function deriveBasisRankingInputs(params: {
   /** The Retirement brokerages' own basis ratio (`retirementBrokerageBasisRatio`),

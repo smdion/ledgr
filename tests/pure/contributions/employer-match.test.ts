@@ -2,8 +2,10 @@ import { describe, it, expect } from "vitest";
 import {
   computeEmployerMatch,
   computeGroupedEmployerMatch,
+  discountShare,
   matchedSiblings,
   newMatchedSiblings,
+  storedMatchRate,
   type GroupableMatchRow,
 } from "@/lib/pure/contributions/employer-match";
 
@@ -162,6 +164,7 @@ describe("computeGroupedEmployerMatch", () => {
       personId: 1,
       performanceAccountId: null,
       accountType: "401k",
+      subType: null,
       parentCategory: "Retirement",
       annual: 0,
       contributionMethod: "fixed_annual",
@@ -175,6 +178,79 @@ describe("computeGroupedEmployerMatch", () => {
       ...overrides,
     };
   }
+
+  // At a discount d, $1 buys $1 ÷ (1 − d) of stock: the discount is worth paid × d ÷ (1 − d).
+  describe("a stock plan's discount", () => {
+    const plan = (overrides: Partial<GroupableMatchRow>) =>
+      computeGroupedEmployerMatch(
+        [
+          makeRow({
+            accountType: "brokerage",
+            subType: "ESPP",
+            parentCategory: "Portfolio",
+            employerMatchType: "percent_of_contribution",
+            ...overrides,
+          }),
+        ],
+        {},
+      ).get(1)!;
+
+    it.each([
+      [100, 15, 17.65],
+      [5_000, 15, 882.35],
+      [10_000, 15, 1_764.71],
+      [10_000, 10, 1_111.11],
+      [10_000, 5, 526.32],
+      [10_000, 0, 0],
+    ])("$%d at %d%% is worth $%d", (annual, employerMatchValue, worth) => {
+      const typed = plan({ annual, employerMatchValue });
+      expect(typed.matchAnnual).toBeCloseTo(worth, 2);
+      expect(typed.matchAvailableAnnual).toBeCloseTo(worth, 2);
+      const stored = plan({
+        annual,
+        employerMatchRate: storedMatchRate(employerMatchValue / 100),
+      });
+      expect(stored.matchAnnual).toBeCloseTo(worth, 2);
+      expect(discountShare(annual, typed.matchAnnual)).toBeCloseTo(
+        employerMatchValue / 100,
+        9,
+      );
+    });
+
+    it("takes the cap before the discount: 5% of $120,000 at 10% is $666.67", () => {
+      const capped = plan({
+        annual: 10_000,
+        employerMatchValue: 10,
+        employerMaxMatchPct: 0.05,
+      });
+      expect(capped.matchAnnual).toBeCloseTo(666.67, 2);
+    });
+
+    it("of 100% or more, which no save stores, is worth nothing", () => {
+      for (const employerMatchValue of [100, 150])
+        expect(plan({ annual: 10_000, employerMatchValue }).matchAnnual).toBe(
+          0,
+        );
+    });
+
+    it("typed as dollars a year is those dollars", () => {
+      const dollars = plan({
+        annual: 10_000,
+        employerMatchType: "fixed_annual",
+        employerMatchValue: 1_500,
+      });
+      expect(dollars.matchAnnual).toBe(1_500);
+    });
+
+    it("isn't read on a plain brokerage account: its percent is a match", () => {
+      const match = plan({
+        annual: 10_000,
+        subType: null,
+        employerMatchValue: 10,
+      });
+      expect(match.matchAnnual).toBeCloseTo(1_000, 6);
+    });
+  });
 
   it("says what share of pay gets the full match — only when the match depends on the rate", () => {
     const capped = computeGroupedEmployerMatch(

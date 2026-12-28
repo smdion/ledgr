@@ -1,9 +1,7 @@
 /**
  * Answer key, retirement: Social Security claiming, spousal benefits, COLA
  * and the claiming-age sweep (the private answer key,
- * § Retirement rules; rulings in `reviews/2026-11-01/rebuild/
- * retirement-verdicts.md`, rules and worked cases in
- * `reviews/2026-11-01/specs/retirement-rules.md` § 4.5, § 9 and § 14.7).
+ * § Retirement rules).
  * Ids are the spec's own, prefixed `ret/` (the same letters repeat in
  * other areas); the bracketed part is the docs/CALCULATIONS.md row.
  *
@@ -368,8 +366,8 @@ describe("answer key: spousal benefits", () => {
     // entitlement follows the marriage (42 USC 402(b)(1)), not the number
     // of adults: with the pair stored she gets 700 + 325 = 1,025 (402(r)
     // deemed filing, as S16). With no pair stored Ledgr can't tell who the
-    // spouse is and pays own only: 1,000 × 0.70 = 700 (RULES § Known Gaps,
-    // the fallback). The parent's own benefit is the same either way.
+    // spouse is and pays own only: 1,000 × 0.70 = 700 (the
+    // fallback). The parent's own benefit is the same either way.
     const household = (linked: boolean): SsPerson[] =>
       [
         { id: 1, birthYear: 1960, pia: 3_000, claimAge: 67, spouse: 2 },

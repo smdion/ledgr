@@ -97,20 +97,6 @@ export function groupsOf(moves: Map<string, string>): (file: string) => string {
   return find;
 }
 
-/** Sums `value` over the files of each group, at one side. */
-export function sumByGroup<T>(
-  record: Record<string, T>,
-  group: (file: string) => string,
-  value: (file: string, entry: T) => number,
-): Map<string, number> {
-  const sums = new Map<string, number>();
-  for (const [file, entry] of Object.entries(record)) {
-    const g = group(file);
-    sums.set(g, (sums.get(g) ?? 0) + value(file, entry));
-  }
-  return sums;
-}
-
 export const members = (
   files: string[],
   group: (f: string) => string,

@@ -18,7 +18,9 @@
  * deduction (IRC 151(d)(5)(C); Schedule 1-A lines 31-37): 6,000 a person
  * 65+, each reduced by 6% of the return's MAGI over 75,000 (150,000
  * joint), from the same return's AGI (S1A line 1; spec ORD-4, SR-5 to
- * SR-8), 2025-2028 only.
+ * SR-8), 2025-2028 only. The IRS's summary of the amounts and income limits:
+ * https://www.irs.gov/newsroom/one-big-beautiful-bill-act-tax-deductions-for-working-americans-and-seniors
+ * (the 6% is the statute's: https://www.law.cornell.edu/uscode/text/26/151).
  *
  * How the cases are set. The engine takes a year's spending, not its
  * draw: the draw W grosses up until W − tax = need (withdrawal-sized
@@ -110,34 +112,19 @@ describe("answer key: gains in an engine year", () => {
 
 describe("answer key: the senior deduction in an engine year", () => {
   // Steady MFJ cases, both born 1958 (68 in 2026; no RMD before 2031),
-  // read in 2028, the senior deduction's last year, once today's
-  // prior-year MAGI has settled. Today's rule: no senior amount in the
-  // first retired year (2026), then each person's 6,000 less 6% × (last
-  // year's MAGI − 150,000) (`year-deduction.ts`).
+  // read in 2028, the senior deduction's last year. The first year reads
+  // its own MAGI and each later one the year before's, the same here.
 
-  describe("tax/MFJ-200k [TAX-22]", () => {
-    // Decided at W 200,000 (MAGI = AGI = W): senior 2 × (6,000 − 6% ×
-    // 50,000) = 6,000 (Schedule 1-A lines 35, 36a, 36b); deductions
-    // 35,500 + 6,000 = 41,500; TI 158,500; tax = 11,600 (at 100,800) +
-    // 22% × 57,700 = 24,294. Need = 200,000 − 24,294 = 175,706.
-    // Today, per person but on last year's MAGI, tax = 11,600 + 22% × (W
-    // − 35,500 − senior − 100,800): 2026, no senior: W = (175,706 −
-    // 18,386) / 0.78 = 201,692.31. 2027, senior 2 × (6,000 − 6% ×
-    // 51,692.31) = 5,796.92: W = 200,057.28. 2028, senior 2 × (6,000 − 6%
-    // × 50,057.28) = 5,993.13: deductions 41,493.13, W = 156,001.51 / 0.78
-    // = 200,001.94, tax 24,295.94 (outside ±1 until same-year MAGI).
-    xfail({
-      id: "tax/MFJ-200k [TAX-22]",
-      todo: SAME_YEAR_MAGI,
-      run: year(retirees("MFJ", 1958, 175_706), 2028),
-      expected: { withdrawal: 200_000, tax: 24_294, deductions: 41_500 },
-      today: {
-        withdrawal: 200_001.94,
-        tax: 24_295.94,
-        deductions: 41_493.13,
-      },
-      tolerance: GROSS_UP,
-    });
+  it("tax/MFJ-200k [TAX-22] W 200,000, tax 24,294, deductions 41,500", () => {
+    // At W 200,000 (MAGI = AGI = W): senior 2 × (6,000 − 6% × 50,000) =
+    // 6,000 (Schedule 1-A lines 35, 36a, 36b); deductions 35,500 + 6,000 =
+    // 41,500; TI 158,500; tax = 11,600 (at 100,800) + 22% × 57,700 =
+    // 24,294. Need = 200,000 − 24,294 = 175,706.
+    cents(
+      year(retirees("MFJ", 1958, 175_706), 2028)(),
+      { withdrawal: 200_000, tax: 24_294, deductions: 41_500 },
+      GROSS_UP,
+    );
   });
 
   it("tax/MFJ-260k [TAX-22] W 260,000, tax 39,076, deductions 35,500", () => {
@@ -156,39 +143,47 @@ describe("answer key: the senior deduction in an engine year", () => {
     );
   });
 
-  // First retired year: the senior amount reads this year's MAGI (S1A
-  // line 1 is the same return's AGI, spec ORD-4); today it's 0.
+  // The plan's first year: the senior amount reads this year's MAGI (S1A
+  // line 1 is the same return's AGI, spec ORD-4).
 
-  describe("tax/S70-50k [TAX-22]", () => {
-    // 2026 Single, born 1956 (70). Decided at W 50,000: deductions 16,100
-    // + 2,050 + 6,000 (MAGI under 75,000) = 24,150; TI 25,850; tax =
-    // 1,240 + 12% × 13,450 = 2,854. Need = 47,146. Today (key: 3,574 at W
-    // 50,000): deductions 18,150, tax = 1,240 + 12% × (W − 30,550) =
-    // 0.12W − 2,426; W = 44,720 / 0.88 = 50,818.18, tax 3,672.18.
-    xfail({
-      id: "tax/S70-50k [TAX-22]",
-      todo: SAME_YEAR_MAGI,
-      run: year(retirees("Single", 1956, 47_146), 2026),
-      expected: { withdrawal: 50_000, tax: 2_854, deductions: 24_150 },
-      today: { withdrawal: 50_818.18, tax: 3_672.18, deductions: 18_150 },
-      tolerance: GROSS_UP,
-    });
+  it("tax/S70-50k [TAX-22] W 50,000, tax 2,854, deductions 24,150", () => {
+    // 2026 Single, born 1956 (70). At W 50,000: deductions 16,100 + 2,050 +
+    // 6,000 (MAGI under 75,000) = 24,150; TI 25,850; tax = 1,240 + 12% ×
+    // 13,450 = 2,854. Need = 47,146.
+    cents(
+      year(retirees("Single", 1956, 47_146), 2026)(),
+      { withdrawal: 50_000, tax: 2_854, deductions: 24_150 },
+      GROSS_UP,
+    );
   });
 
-  describe("tax/MFJ69-100k [TAX-22]", () => {
-    // 2026 MFJ, both born 1957 (69). Decided at W 100,000: deductions
-    // 35,500 + 2 × 6,000 = 47,500 (MAGI under 150,000); TI 52,500; tax =
-    // 2,480 + 12% × 27,700 = 5,804. Need = 94,196. Today (key: 7,244 at W
-    // 100,000): deductions 35,500, tax = 2,480 + 12% × (W − 60,300) =
-    // 0.12W − 4,756; W = 89,440 / 0.88 = 101,636.36, tax 7,440.36.
-    xfail({
-      id: "tax/MFJ69-100k [TAX-22]",
-      todo: SAME_YEAR_MAGI,
-      run: year(retirees("MFJ", 1957, 94_196), 2026),
-      expected: { withdrawal: 100_000, tax: 5_804, deductions: 47_500 },
-      today: { withdrawal: 101_636.36, tax: 7_440.36, deductions: 35_500 },
-      tolerance: GROSS_UP,
-    });
+  it("tax/MFJ69-100k [TAX-22] W 100,000, tax 5,804, deductions 47,500", () => {
+    // 2026 MFJ, both born 1957 (69). At W 100,000: deductions 35,500 + 2 ×
+    // 6,000 = 47,500 (MAGI under 150,000); TI 52,500; tax = 2,480 + 12% ×
+    // 27,700 = 5,804. Need = 94,196.
+    cents(
+      year(retirees("MFJ", 1957, 94_196), 2026)(),
+      { withdrawal: 100_000, tax: 5_804, deductions: 47_500 },
+      GROSS_UP,
+    );
+  });
+
+  it("tax/S69-first [TAX-22] a first year in the phase-out: 3,300 of 6,000 at W 120,000, 5,700 at W 80,000", () => {
+    // 2026 Single, born 1957 (69), each draw sized by its need. At W
+    // 120,000: senior 6,000 − 6% × 45,000 = 3,300; deductions 18,150 +
+    // 3,300 = 21,450; TI 98,550; tax 5,800 + 22% × 48,150 = 16,393; need
+    // 103,607. At W 80,000: senior 6,000 − 6% × 5,000 = 5,700; deductions
+    // 23,850; TI 56,150; tax 5,800 + 22% × 5,750 = 7,065; need 72,935.
+    cents(
+      year(retirees("Single", 1957, 103_607), 2026)(),
+      { withdrawal: 120_000, tax: 16_393, deductions: 21_450 },
+      GROSS_UP,
+    );
+    cents(
+      year(retirees("Single", 1957, 72_935), 2026)(),
+      { withdrawal: 80_000, tax: 7_065, deductions: 23_850 },
+      GROSS_UP,
+    );
   });
 
   // A changing draw: 2027's senior amount reads 2027's MAGI, not 2026's.
@@ -199,13 +194,10 @@ describe("answer key: the senior deduction in an engine year", () => {
   // 88,271 / 12 a month).
 
   describe("tax/S69-down [TAX-22]", () => {
-    // 2026 at W 120,000, decided: senior 6,000 − 6% × 45,000 = 3,300; TI
-    // 120,000 − 21,450 = 98,550; tax 5,800 + 22% × 48,150 = 16,393: need
-    // 103,607. Today (key: 11,993 at W 100,000 after 120,000): 2026 no
-    // senior, tax = 5,800 + 22% × (W − 68,550) = 0.22W − 9,281, W =
-    // 94,326 / 0.78 = 120,930.77. 2027 senior from that MAGI: 6,000 − 6%
-    // × 45,930.77 = 3,244.15; deductions 21,394.15; tax = 0.22W −
-    // 9,994.71, W = 78,276.29 / 0.78 = 100,354.22, tax 12,083.22.
+    // 2026 at W 120,000 (tax/S69-first): need 103,607. Today (key: 11,993
+    // at W 100,000 after 120,000) 2027 reads 2026's MAGI: senior 3,300,
+    // deductions 21,450; tax = 5,800 + 22% × (W − 71,850) = 0.22W −
+    // 10,007, W = 78,264 / 0.78 = 100,338.46, tax 12,067.46.
     xfail({
       id: "tax/S69-down [TAX-22]",
       todo: SAME_YEAR_MAGI,
@@ -217,22 +209,19 @@ describe("answer key: the senior deduction in an engine year", () => {
       ),
       expected: { withdrawal: 100_000, tax: 11_729, deductions: 22_650 },
       today: {
-        withdrawal: 100_354.22,
-        tax: 12_083.22,
-        deductions: 21_394.15,
+        withdrawal: 100_338.46,
+        tax: 12_067.46,
+        deductions: 21_450,
       },
       tolerance: GROSS_UP,
     });
   });
 
   describe("tax/S69-up [TAX-22]", () => {
-    // 2026 at W 80,000, decided: senior 6,000 − 6% × 5,000 = 5,700; TI
-    // 80,000 − 23,850 = 56,150; tax 5,800 + 22% × 5,750 = 7,065: need
-    // 72,935. Today (key: 11,465 at W 100,000 after 80,000): 2026 no
-    // senior, tax = 0.22W − 9,281, W = 63,654 / 0.78 = 81,607.69. 2027
-    // senior 6,000 − 6% × 6,607.69 = 5,603.54; deductions 23,753.54; tax
-    // = 5,800 + 22% × (W − 74,153.54) = 0.22W − 10,513.78, W = 77,757.22
-    // / 0.78 = 99,688.74, tax 11,417.74.
+    // 2026 at W 80,000 (tax/S69-first): need 72,935. Today (key: 11,465 at
+    // W 100,000 after 80,000) 2027 reads 2026's MAGI: senior 5,700,
+    // deductions 23,850; tax = 5,800 + 22% × (W − 74,250) = 0.22W −
+    // 10,535, W = 77,736 / 0.78 = 99,661.54, tax 11,390.54.
     xfail({
       id: "tax/S69-up [TAX-22]",
       todo: SAME_YEAR_MAGI,
@@ -244,9 +233,9 @@ describe("answer key: the senior deduction in an engine year", () => {
       ),
       expected: { withdrawal: 100_000, tax: 11_729, deductions: 22_650 },
       today: {
-        withdrawal: 99_688.74,
-        tax: 11_417.74,
-        deductions: 23_753.54,
+        withdrawal: 99_661.54,
+        tax: 11_390.54,
+        deductions: 23_850,
       },
       tolerance: GROSS_UP,
     });
@@ -300,7 +289,7 @@ describe("answer key: whose deductions an engine year counts", () => {
     });
   });
 
-  describe("tax/TWO-65 [TAX-21]", () => {
+  it("tax/TWO-65 [TAX-21] two people 65+ on a Single return: tax 8,088.33, deductions 23,586.71", () => {
     // 2026 Single return, two household people born 1950 (76). One
     // return, one filer: one add-on (i1040 p.35 chart; IRC 63(f)(1)): line
     // 12e 16,100 + 2,050 = 18,150 (key); and one senior amount (IRC
@@ -309,14 +298,9 @@ describe("answer key: whose deductions an engine year counts", () => {
     // = 84,388.19, is more than spending 60,000 + tax, so W = RMD and the
     // rest is reinvested. Same-year MAGI 84,388.19: senior 6,000 − 6% ×
     // 9,388.19 = 5,436.71; deductions 23,586.71; TI 60,801.48; tax =
-    // 5,800 + 22% × 10,401.48 = 8,088.33. Today: A's add-on only, 18,150,
-    // and no senior amount in the first year; TI 66,238.19; tax 5,800 +
-    // 22% × 15,838.19 = 9,284.40. The decided figure needs the same-year
-    // MAGI.
-    xfail({
-      id: "tax/TWO-65 [TAX-21]",
-      todo: `${SAME_YEAR_MAGI} (two people 65+ on a Single return)`,
-      run: year(
+    // 5,800 + 22% × 10,401.48 = 8,088.33.
+    cents(
+      year(
         {
           status: "Single",
           people: [{ birthYear: 1950 }, { birthYear: 1950 }],
@@ -325,26 +309,26 @@ describe("answer key: whose deductions an engine year counts", () => {
           endYear: 2027,
         },
         2026,
-      ),
-      expected: { withdrawal: 84_388.19, tax: 8_088.33, deductions: 23_586.71 },
-      today: { withdrawal: 84_388.19, tax: 9_284.4, deductions: 18_150 },
-      tolerance: GROSS_UP,
-    });
+      )(),
+      { withdrawal: 84_388.19, tax: 8_088.33, deductions: 23_586.71 },
+      GROSS_UP,
+    );
   });
 
   // The 65+ amounts count the people on the return only (IRC 63(f)(1),
   // 151(d)(5)(C)): a joint return's two spouses, a one-person return's
   // filer. A parent of 76 (born 1950) lives with them and files their own
   // return. 2026, A's IRA, spending 60,000 (40,000 Single); nobody has an
-  // RMD, and the first year's senior amount is $0 (no recorded MAGI), so
-  // only the add-ons move. Each W solves W = need + tax(W).
+  // RMD, and every MAGI is under the senior amount's phase-out. Each W
+  // solves W = need + tax(W).
   const parent = { birthYear: 1950 };
 
   describe("tax/TXC-PAIR [TAX-21]", () => {
     // MFJ, A and B born 1960 (66), stored as each other's spouse: 32,200 +
-    // 2 × 1,650 = 35,500; tax = 2,480 + 12% × (W − 60,300) = 0.12W −
-    // 4,756; W = 55,244 / 0.88 = 62,777.27, tax 2,777.27.
-    it("tax/TXC-PAIR [TAX-21] a parent of 76 beside a stored pair: 35,500", () => {
+    // 2 × 1,650 + 2 × 6,000 senior = 47,500 (three people 65+ would be
+    // 55,150); tax = 10% × (W − 47,500) = 0.1W − 4,750; W = 55,250 / 0.9 =
+    // 61,388.89, tax 1,388.89.
+    it("tax/TXC-PAIR [TAX-21] a parent of 76 beside a stored pair: 47,500", () => {
       cents(
         year(
           {
@@ -360,7 +344,7 @@ describe("answer key: whose deductions an engine year counts", () => {
           },
           2026,
         )(),
-        { withdrawal: 62_777.27, tax: 2_777.27, deductions: 35_500 },
+        { withdrawal: 61_388.89, tax: 1_388.89, deductions: 47_500 },
         GROSS_UP,
       );
     });
@@ -368,8 +352,7 @@ describe("answer key: whose deductions an engine year counts", () => {
 
   describe("tax/TXC-NOPAIR [TAX-21]", () => {
     // MFJ, the same three people with no pair stored: the return's spouses
-    // are unknown, so nobody's add-on counts (understated; RULES § Known
-    // Gaps): 32,200; tax = 0.12W − 4,360; W = 55,640 / 0.88 = 63,227.27,
+    // are unknown, so nobody's add-on counts (understated): 32,200; tax = 0.12W − 4,360; W = 55,640 / 0.88 = 63,227.27,
     // tax 3,227.27.
     it("tax/TXC-NOPAIR [TAX-21] three people, no pair stored: 32,200", () => {
       cents(

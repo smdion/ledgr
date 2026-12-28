@@ -20,6 +20,7 @@ import {
   TAX_BUCKET_DESCRIPTIONS,
   taxTypeLabel,
 } from "@/lib/config/display-labels";
+import { PROJECTION_COLUMN_TIPS } from "@/lib/config/display-labels/projection-table-help";
 import { catDisplayLabel } from "../projection-display";
 import { isAccumYear } from "@/lib/pure/retirement/parent-category-filter";
 import { NO_ACCOUNTS_NOTE } from "../no-rows-note";
@@ -147,10 +148,7 @@ export function ProjectionTable({
               }}
             >
               <caption className="sr-only">
-                Year-by-year retirement projection. Columns include age, salary,
-                contributions split by tax treatment, account balances, return
-                rate, and withdrawal amounts in retirement years. Use Tab to
-                navigate; column headers indicate sort order via aria-sort.
+                {PROJECTION_COLUMN_TIPS.caption}
               </caption>
               <thead className="bg-surface-primary sticky top-0 z-10">
                 {/* Column group headers */}
@@ -218,7 +216,7 @@ export function ProjectionTable({
                   </th>
                   <th className="text-muted px-2 py-1.5 text-left font-medium">
                     Phase
-                    <HelpTip text="Accumulation (saving/investing) or Decumulation (withdrawing in retirement)" />
+                    <HelpTip text={PROJECTION_COLUMN_TIPS.phase} />
                   </th>
                   <th className="text-muted border-subtle border-l px-2 py-1.5 text-right font-medium">
                     Salary
@@ -226,7 +224,9 @@ export function ProjectionTable({
                   </th>
                   <th className="text-faint px-2 py-1.5 text-right font-medium">
                     Rate
-                    <HelpTip text="Contribution rate as % of salary — total employee contributions divided by gross salary" />
+                    <HelpTip
+                      text={PROJECTION_COLUMN_TIPS.rate(!excludeMatch)}
+                    />
                   </th>
                   {contributionView === "account"
                     ? getAllCategories()
@@ -312,7 +312,7 @@ export function ProjectionTable({
                   )}
                   <th className="text-muted px-2 py-1.5 text-right font-semibold">
                     Balance
-                    <HelpTip text="Total portfolio balance across all accounts and tax types at year end" />
+                    <HelpTip text={PROJECTION_COLUMN_TIPS.balance} />
                   </th>
                   {simulationBandsByYear && (
                     <th className="text-muted border-subtle border-l px-2 py-1.5 text-right font-medium whitespace-nowrap">
@@ -322,7 +322,7 @@ export function ProjectionTable({
                   )}
                   <th className="text-faint border-subtle border-l py-1.5 pl-2 text-left font-medium whitespace-nowrap">
                     Info
-                    <HelpTip text="Year-specific events: phase transitions, brokerage goal withdrawals, changes by year, and milestone markers" />
+                    <HelpTip text={PROJECTION_COLUMN_TIPS.info} />
                   </th>
                 </tr>
               </thead>

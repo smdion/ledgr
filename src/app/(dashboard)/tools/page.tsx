@@ -3,8 +3,14 @@
  * (no prefetch).
  */
 
+import { Disclaimer } from "@/components/ui/disclaimer";
 import { ToolsContent } from "./tools-content";
 
 export default function ToolsPage() {
-  return <ToolsContent />;
+  return (
+    <>
+      <ToolsContent />
+      <Disclaimer />
+    </>
+  );
 }

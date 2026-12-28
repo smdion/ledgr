@@ -1,6 +1,6 @@
 /**
  * Money put away so far this year per tracked account, live: Performance, SimpleFIN since the
- * last fill (or the paycheck estimate), and the plan from the latest posted transaction to today.
+ * last fill (or the paycheck estimate), and the plan from the day that is known through to today.
  * Read by the Contributions page's Actual YTD / Year-End Estimate views and per-account status.
  */
 import { eq } from "drizzle-orm";
@@ -16,7 +16,9 @@ import {
   RECENT_ACTIVITY_DAYS,
   sentTransactions,
 } from "@/lib/pure/sync/simplefin-feeds";
+import { plannedSince, setupDay } from "@/lib/pure/investments/planned-since";
 import type { PaceAccountInput } from "@/lib/pure/savings/savings-pace";
+import { loadStoredStamp } from "@/lib/db/stored-setting";
 import { loadContributionMix } from "@/server/services/contributions/contribution-mix";
 import { loadTrackedAccountNames } from "@/server/data/account-names";
 import type { Reads } from "@/server/data/request-scope";
@@ -31,13 +33,14 @@ import type { Db } from "@/lib/db";
 type LiveContribution = {
   performanceAccountId: number;
   label: string;
-  /** Its Performance rows this year are all inactive: the recorded money alone, nothing since. */
+  /** Its Performance rows this year are all inactive: no feed or estimate fills it, so only the
+   *  plan since the last update (`unposted`) is added to the recorded money. */
   recordedOnly: boolean;
   recorded: { employee: number; employer: number };
   /** Seen since the last fill (or estimated from the paycheck setup). */
   pending: { employee: number; employer: number };
   pendingEstimated: boolean;
-  /** The plan between the latest posted transaction and today. */
+  /** The plan between the day its money is known through (`knownThrough`) and today. */
   unposted: { employee: number; employer: number };
   /** The latest contribution vs today's setup (null: no transactions to check). */
   latest: LatestContribution | null;
@@ -47,6 +50,36 @@ type LiveContribution = {
   /** AccountContributionMix's: false when no contribution pays into it. */
   paidThisYear: boolean;
 };
+
+/**
+ * The day before today each account's money is known through (none: through today). A feed that
+ * sent transactions this year: its latest posted one. A `recordedOnly` account: the last
+ * Performance update, in whatever year.
+ */
+async function knownThrough(
+  db: Db,
+  today: string,
+  /** The planned accounts whose Performance rows this year are all inactive. */
+  recordedOnly: readonly number[],
+  context: Awaited<ReturnType<typeof loadFeedContext>>,
+): Promise<Map<number, string>> {
+  const through = new Map<number, string>();
+  const newYear = `${today.slice(0, 4)}-01-01`;
+  for (const f of context.feeds) {
+    const day = context.lastTransactionDay.get(f.id);
+    const latest = through.get(f.performanceAccountId) ?? newYear;
+    if (day && day < today && day >= latest)
+      through.set(f.performanceAccountId, day);
+  }
+  if (recordedOnly.length === 0) return through;
+  const stamp = await loadStoredStamp(db, "performance_last_updated");
+  const updated = stamp ? calendarDateOf(new Date(stamp)) : today;
+  for (const id of recordedOnly) {
+    if (updated < today) through.set(id, updated);
+    else through.delete(id);
+  }
+  return through;
+}
 
 export async function loadLiveContributions(
   db: Db,
@@ -84,11 +117,18 @@ export async function loadLiveContributions(
         !r.voided,
     );
   };
-  // The day each account's latest contribution actually arrived: a month
-  // whose contribution is in counts as done (see monthsDoneYtd), so the rest
-  // of the year isn't counted from it again.
+  const active = new Set(
+    rows.filter((r) => r.isActive).map((r) => r.performanceAccountId),
+  );
+  const recordedOnly = new Set(
+    rows.map((r) => r.performanceAccountId).filter((id) => !active.has(id)),
+  );
+  // The day each account's latest contribution actually arrived: a month whose contribution is in
+  // counts as done (see monthsDoneYtd), so the rest of the year isn't counted from it again. A
+  // `recordedOnly` account adds no feed money, so its feed marks no month done.
   const contributedThrough = new Map<number, string>();
   for (const id of new Set(context.feeds.map((f) => f.performanceAccountId))) {
+    if (recordedOnly.has(id)) continue;
     const latest = checkLatestContribution(contributionsOf(id), 0).latest;
     if (latest) contributedThrough.set(id, latest.day);
   }
@@ -99,22 +139,16 @@ export async function loadLiveContributions(
     year,
     reads,
   );
-  // An account whose feed sends transactions is known only through its
-  // latest posted one; the plan between then and today is on its way — the
-  // gap the Year-End Estimate view fills ("stale periods").
-  const lastPosted = new Map<number, string>();
-  for (const f of context.feeds) {
-    const day = context.lastTransactionDay.get(f.id);
-    if (
-      day &&
-      day < today &&
-      day > (lastPosted.get(f.performanceAccountId) ?? "")
-    )
-      lastPosted.set(f.performanceAccountId, day);
-  }
+  const through = await knownThrough(
+    db,
+    today,
+    [...recordedOnly].filter((id) => mix.has(id)),
+    context,
+  );
+  const setupDays = [...through.values()].map((day) => setupDay(day, today));
   const mixAt = new Map(
     await Promise.all(
-      [...new Set(lastPosted.values())].map(
+      [...new Set(setupDays)].map(
         async (day) =>
           [
             day,
@@ -122,15 +156,14 @@ export async function loadLiveContributions(
               db,
               payCalendarDayOf(day),
               contributedThrough,
+              year,
+              reads,
             ),
           ] as const,
       ),
     ),
   );
-  const ids = new Set([
-    ...rows.filter((r) => r.isActive).map((r) => r.performanceAccountId),
-    ...mix.keys(),
-  ]);
+  const ids = new Set([...active, ...mix.keys()]);
   return [...ids].map((id) => {
     const mine = pending.filter((p) => p.performanceAccountId === id);
     const m = mix.get(id);
@@ -138,20 +171,20 @@ export async function loadLiveContributions(
       ? m.employeePreTax + m.employeeRoth + m.employeeOther + m.employer
       : 0;
     const estimated = mine.some((p) => p.estimate !== null);
-    const posted = lastPosted.get(id);
-    const then = posted ? mixAt.get(posted)?.get(id) : undefined;
+    const known = through.get(id);
     const mineRows = rows.filter((r) => r.performanceAccountId === id);
-    const recordedOnly =
-      mineRows.length > 0 && mineRows.every((r) => !r.isActive);
     // A paycheck estimate already runs to today: nothing in between.
     const unposted =
-      m && then && !estimated && !recordedOnly
-        ? Math.max(0, then.remainingThisYear - m.remainingThisYear)
+      m && known && !estimated
+        ? plannedSince(
+            mixAt.get(setupDay(known, today))?.get(id),
+            m,
+            known,
+            today,
+          )
         : 0;
     const employerShare = yearly > 0 ? m!.employer / yearly : 0;
-    const feedIds = context.feeds
-      .filter((f) => f.performanceAccountId === id)
-      .map((f) => f.id);
+    const feedIds = feedIdsOf(id);
     const recordedTotal = mineRows.reduce(
       (t, r) => t + toNumber(r.totalContributions),
       0,
@@ -163,7 +196,7 @@ export async function loadLiveContributions(
     return {
       performanceAccountId: id,
       label: names.get(id) ?? "",
-      recordedOnly,
+      recordedOnly: recordedOnly.has(id),
       recorded: {
         employee: roundToCents(recordedTotal - recordedEmployer),
         employer: roundToCents(recordedEmployer),

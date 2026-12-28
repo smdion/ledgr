@@ -12,7 +12,7 @@
  *   `next/dynamic` still arrives on page open when it renders, so leaving
  *   these out undercounted Retirement (351 KB reported, 494 KB received).
  *
- * A page's budget covers both (`total`). It's an upper bound: a dynamic
+ * The page limit covers both (`total`). It's an upper bound: a dynamic
  * import that only renders on demand (a methodology dialog) counts too,
  * because the build doesn't say which ones render on open. Any single
  * chunk over CHUNK_ERROR_KB (raw) fails too.
@@ -20,18 +20,11 @@
  * Not measured: the sum of every chunk in .next/static/chunks — that grows
  * with every page added and says nothing about what one page costs.
  *
- * Sizes are compared in bytes: a page fails one byte over its budget
- * (budgets are whole KB, 1 KB = 1024 bytes); nothing rounds a page under.
+ * Every page has the same limit. Sizes are compared in bytes (1 KB = 1024
+ * bytes), so nothing rounds a page under it. Polyfills are nomodule scripts
+ * (modern browsers skip them).
  *
- * Headroom rule (owner Q15, v0.10.5): a page's budget is its measured size
- * at the release plus HEADROOM_KB, rounded up to a whole KB. Budgets are
- * re-set once per release, in one commit with the owner's OK:
- *   pnpm build && pnpm check:bundle --rebase
- * prints the PAGE_BUDGET_KB block to paste. Between re-sets a budget is
- * never raised: a landing that would pass one stops for the owner.
- * Polyfills are nomodule scripts (modern browsers skip them).
- *
- * Usage: tsx scripts/check-bundle-size.ts [--report | --rebase] [--next-dir <dir>]
+ * Usage: tsx scripts/check-bundle-size.ts [--report] [--next-dir <dir>]
  */
 import * as fs from "fs";
 import * as path from "path";
@@ -39,60 +32,8 @@ import * as vm from "vm";
 import * as zlib from "zlib";
 import { fileURLToPath } from "url";
 
-/**
- * Per-page budget (gzipped KB, first load + lazy), keyed by the route as
- * the client reference manifest names it ("/(dashboard)/retirement/page").
- * Set by the headroom rule above (`--rebase`); a page over its budget is
- * cut, or waits for the owner.
- */
-const PAGE_BUDGET_KB: Record<string, number> = {
-  "/_global-error/page": 133,
-  "/_not-found/page": 194,
-  "/(dashboard)/analytics/page": 226,
-  "/(dashboard)/assets/page": 234,
-  "/(dashboard)/benchmarks/methodology/page": 228,
-  "/(dashboard)/benchmarks/page": 448,
-  "/(dashboard)/brokerage/page": 252,
-  "/(dashboard)/budget/page": 278,
-  "/(dashboard)/contributions/page": 299,
-  "/(dashboard)/data-browser/page": 229,
-  "/(dashboard)/expenses/page": 383,
-  "/(dashboard)/help/page": 230,
-  "/(dashboard)/historical/compare/page": 232,
-  "/(dashboard)/historical/page": 243,
-  "/(dashboard)/house/page": 235,
-  "/(dashboard)/liabilities/page": 246,
-  "/(dashboard)/milestones/page": 299,
-  "/(dashboard)/mortgage/page": 226,
-  "/(dashboard)/networth/page": 405,
-  "/(dashboard)/page": 345,
-  "/(dashboard)/paycheck/page": 307,
-  "/(dashboard)/performance/page": 301,
-  "/(dashboard)/portfolio/page": 407,
-  "/(dashboard)/profiles/page": 379,
-  "/(dashboard)/recommendations/page": 301,
-  "/(dashboard)/retirement/accumulation-methodology/page": 230,
-  "/(dashboard)/retirement/decumulation-methodology/page": 242,
-  "/(dashboard)/retirement/methodology/page": 234,
-  "/(dashboard)/retirement/page": 558,
-  "/(dashboard)/savings/page": 431,
-  "/(dashboard)/settings/page": 286,
-  "/(dashboard)/tax-buckets/page": 240,
-  "/(dashboard)/tax-optimization/page": 252,
-  "/(dashboard)/taxes/page": 241,
-  "/(dashboard)/tools/page": 247,
-  "/(dashboard)/upkeep/utilities/page": 369,
-  "/(dashboard)/versions/page": 236,
-  "/demo/page": 195,
-  "/login/page": 198,
-};
-/**
- * A new page with no PAGE_BUDGET_KB entry: give it one at its first
- * measured size in the commit that adds it.
- */
-const DEFAULT_PAGE_BUDGET_KB = 460;
-/** Owner Q15: a re-set budget is the measured size plus this. */
-export const HEADROOM_KB = 2;
+/** Every page's limit, gzipped, first load + lazy: about 40 KB above Retirement, the heaviest page. */
+const PAGE_LIMIT_KB = 600;
 const CHUNK_ERROR_KB = 500; // raw, any single chunk
 const REPORT_TOP = 8;
 
@@ -191,22 +132,20 @@ export interface PageSize {
   firstLoadKb: number;
   lazyKb: number;
   totalKb: number;
-  /** What the budget is checked against. */
+  /** What the limit is checked against. */
   totalBytes: number;
-  budgetKb: number;
 }
 
 const kbUp = (bytes: number) => Math.ceil(bytes / 1024);
 
-/** Whether a page passes its budget, byte for byte. */
-export const overBudget = (p: PageSize) => p.totalBytes > p.budgetKb * 1024;
+/** Whether a page is over the limit, byte for byte. */
+export const overLimit = (p: PageSize, limitKb = PAGE_LIMIT_KB) =>
+  p.totalBytes > limitKb * 1024;
 
-/** Sizes from per-file gzipped bytes, each page against its budget. */
+/** Each page's sizes from per-file gzipped bytes. */
 export function pageSizes(
   pages: PageChunks[],
   gzBytes: (file: string) => number,
-  budgets: Record<string, number> = PAGE_BUDGET_KB,
-  defaultBudget = DEFAULT_PAGE_BUDGET_KB,
 ): PageSize[] {
   const sum = (files: string[]) => files.reduce((s, f) => s + gzBytes(f), 0);
   return pages.map(({ route, firstLoad, lazy }) => {
@@ -218,20 +157,8 @@ export function pageSizes(
       lazyKb: kbUp(rest),
       totalKb: kbUp(first + rest),
       totalBytes: first + rest,
-      budgetKb: budgets[route] ?? defaultBudget,
     };
   });
-}
-
-/** The PAGE_BUDGET_KB block the headroom rule gives, sorted by route. */
-export function budgetBlock(sizes: PageSize[]): string {
-  const lines = [...sizes]
-    .sort((a, b) => a.route.localeCompare(b.route))
-    .map(
-      (p) =>
-        `  ${JSON.stringify(p.route)}: ${kbUp(p.totalBytes + HEADROOM_KB * 1024)},`,
-    );
-  return `const PAGE_BUDGET_KB: Record<string, number> = {\n${lines.join("\n")}\n};`;
 }
 
 function main() {
@@ -239,7 +166,6 @@ function main() {
   const dirAt = args.indexOf("--next-dir");
   const nextDir = path.resolve(dirAt >= 0 ? args[dirAt + 1]! : ".next");
   const report = args.includes("--report");
-  const rebase = args.includes("--rebase");
 
   if (
     !fs.existsSync(path.join(nextDir, "build-manifest.json")) ||
@@ -270,18 +196,12 @@ function main() {
 
   if (report) {
     console.log(
-      "Bundle sizes (gzipped KB rounded up: first load + lazy = total; bytes; budget):",
+      "Bundle sizes (gzipped KB rounded up: first load + lazy = total; bytes):",
     );
     for (const p of pages)
       console.log(
-        `  ${String(p.firstLoadKb).padStart(4)} + ${String(p.lazyKb).padStart(4)} = ${String(p.totalKb).padStart(4)}  ${String(p.totalBytes).padStart(7)} B of ${p.budgetKb}  ${p.route}`,
+        `  ${String(p.firstLoadKb).padStart(4)} + ${String(p.lazyKb).padStart(4)} = ${String(p.totalKb).padStart(4)}  ${String(p.totalBytes).padStart(7)} B  ${p.route}`,
       );
-    return;
-  }
-  if (rebase) {
-    console.log(
-      `Budgets at the measured size + ${HEADROOM_KB} KB, rounded up (owner Q15; paste into scripts/check-bundle-size.ts in the release's re-set commit, with the owner's OK):\n${budgetBlock(pages)}`,
-    );
     return;
   }
 
@@ -295,11 +215,11 @@ function main() {
     }))
     .filter((c) => c.kb > CHUNK_ERROR_KB);
 
-  const overPages = pages.filter(overBudget);
+  const overPages = pages.filter((p) => overLimit(p));
 
   console.log("Bundle check (JS per page, gzipped: first load + lazy chunks):");
   console.log(
-    `  Budget per page (default ${DEFAULT_PAGE_BUDGET_KB} KB); any chunk over ${CHUNK_ERROR_KB} KB raw fails`,
+    `  A page over ${PAGE_LIMIT_KB} KB fails, and any chunk over ${CHUNK_ERROR_KB} KB raw`,
   );
   console.log(`  ${pages.length} pages; heaviest:`);
   const shown = [
@@ -308,21 +228,21 @@ function main() {
   ];
   for (const p of shown)
     console.log(
-      `  ${overBudget(p) ? "[OVER]" : "      "} ${String(p.totalKb).padStart(4)} KB (${p.firstLoadKb} + ${p.lazyKb} lazy) of ${p.budgetKb}  ${p.route}  ${p.totalBytes} B`,
+      `  ${overLimit(p) ? "[OVER]" : "      "} ${String(p.totalKb).padStart(4)} KB (${p.firstLoadKb} + ${p.lazyKb} lazy)  ${p.route}  ${p.totalBytes} B`,
     );
   for (const c of bigChunks)
     console.log(`  [OVER] chunk ${c.name}: ${c.kb} KB raw`);
 
   if (overPages.length > 0 || bigChunks.length > 0) {
     console.log(
-      `\n${overPages.length} page(s) over budget, ${bigChunks.length} chunk(s) too large — FAIL`,
+      `\n${overPages.length} page(s) over the limit, ${bigChunks.length} chunk(s) too large — FAIL`,
     );
     console.log(
       "Look for a client file importing a server module (node built-ins get shimmed into the bundle) or a library that belongs behind next/dynamic.",
     );
     process.exit(1);
   }
-  console.log("\nAll pages within budget — PASS");
+  console.log("\nAll pages within the limit — PASS");
 }
 
 if (

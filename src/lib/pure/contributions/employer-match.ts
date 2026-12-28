@@ -12,17 +12,33 @@ import type {
 import {
   categoriesWithIrsLimit,
   getAccountTypeConfig,
+  getDisplayConfig,
 } from "@/lib/config/account-types";
+import type { EmployerMoneyKind } from "@/lib/config/account-types.types";
 import { rowTakesFromBonusCheck } from "@/lib/pure/paycheck/bonus";
 import { applyCeiling, storedCeiling } from "@/lib/utils/ceiling";
 import { percentFromRate } from "@/lib/utils/match-rate";
-import { sumBy } from "@/lib/utils/math";
+import { safeDivide, sumBy } from "@/lib/utils/math";
 import type { CapPassed } from "./contribution-caps";
 import {
   fractionFromPercent,
   parseEmployerMatch,
   type Fraction,
 } from "@/lib/pure/contributions/contribution-amount";
+
+/** What the employer adds to each dollar put in, at the plan's own rate. A match is a share of
+ *  what goes in. A stock plan's discount is a share of the price (IRC 423): each dollar buys
+ *  1 ÷ (1 − rate) of stock, so it adds rate ÷ (1 − rate). A discount of 100% or more has no
+ *  price to pay, so it adds nothing; a save refuses one (matchRefused). */
+function addedPerDollar(rate: Fraction, kind: EmployerMoneyKind): number {
+  if (kind === "match") return rate;
+  return rate < 1 ? rate / (1 - rate) : 0;
+}
+
+/** The discount in shares bought for `paid`, as a share of their value: the plan's own rate. */
+export function discountShare(paid: number, discount: number): number {
+  return safeDivide(discount, paid + discount, 0);
+}
 
 /**
  * Compute annual employer match from DB contribution row fields
@@ -39,6 +55,8 @@ export function computeEmployerMatch(
   salary: number,
   /** The stored rate of a percent match; null: none stored. */
   matchRate: Fraction | null = null,
+  /** What the account type's employer money is (employerContribKind). */
+  kind: EmployerMoneyKind = "match",
 ): number {
   const match = parseEmployerMatch(
     matchType,
@@ -53,7 +71,11 @@ export function computeEmployerMatch(
     empContributionMethod === "percent_of_salary"
       ? fractionFromPercent(empContributionValue)
       : empContributionAnnual / salary;
-  return salary * applyCeiling(employeePercent, match.capOfPay) * match.rate;
+  return (
+    salary *
+    applyCeiling(employeePercent, match.capOfPay) *
+    addedPerDollar(match.rate, kind)
+  );
 }
 
 /** The pay a plan counts for its match: min(pay, the year's IRC 401(a)(17) limit) where the
@@ -130,6 +152,8 @@ export type GroupableMatchRow = {
   /** The tracked account the row pays into (null: none linked). */
   performanceAccountId: number | null;
   accountType: string;
+  /** With `accountType`, says whether the employer's money is a match or a discount. */
+  subType: string | null;
   parentCategory: string;
   /** This row's own annual contribution, already computed by the caller
    *  (via computeAnnualContribution) against `salary` below. */
@@ -319,6 +343,10 @@ export function computeGroupedEmployerMatch(
       (sum, m) => sum + countedDeferral(m, pay),
       0,
     );
+    const kind = getDisplayConfig(
+      winner.accountType,
+      winner.subType,
+    ).employerContribKind;
     const totalMatch = computeEmployerMatch(
       winner.employerMatchType,
       winner.employerMatchValue,
@@ -328,6 +356,7 @@ export function computeGroupedEmployerMatch(
       0,
       pay,
       winner.employerMatchRate,
+      kind,
     );
 
     // The full match: the same formula with the group contributing at least the capped percent
@@ -355,6 +384,7 @@ export function computeGroupedEmployerMatch(
       0,
       pay,
       winner.employerMatchRate,
+      kind,
     );
     // The full match's share of salary: a percent elector's is the cap; dollars
     // reach it at the cap's share of the pay the plan counts. No more than the IRS room allows.

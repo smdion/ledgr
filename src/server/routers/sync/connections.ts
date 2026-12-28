@@ -99,7 +99,7 @@ export const syncConnectionsRouter = createTRPCRouter({
               ...(input.externalUrl ? { externalUrl: input.externalUrl } : {}),
             };
 
-      // Encrypt at rest with AES-256-GCM (RULES.md § Permission & Security Gates).
+      // Encrypt at rest with AES-256-GCM.
       const encryptedConfig = encryptJson(config);
 
       // onConflictDoUpdate is one atomic statement, so no transaction is needed. The

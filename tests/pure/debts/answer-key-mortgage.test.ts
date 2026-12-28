@@ -1,10 +1,7 @@
 /**
  * Answer key, household: loan payments, payoff months, the amortization
  * schedule, dated extras, what-ifs, the feed balance and the refinance
- * card (the private answer key, § Household math; rulings in
- * `reviews/2026-11-01/
- * rebuild/household-verdicts.md`, worked cases in `reviews/2026-11-01/
- * specs/household-math.md` § 2). Ids are the spec's own, prefixed
+ * card (the private answer key, § Household math). Ids are the spec's own, prefixed
  * `household/`; the bracketed part is the docs/CALCULATIONS.md row.
  *
  * Every figure is worked by hand from the published formula, never read
@@ -20,7 +17,7 @@
  *   fully amortizing loan's last payment clears it (12 CFR 1026.43(b)(2);
  *   S8). Schedules were iterated in exact decimals, outside the repo.
  * - A what-if adds only to months after its start (S15); a feed balance
- *   wins over the amortized one (S25, DESIGN § Shared State Sources).
+ *   wins over the amortized one (S25, DESIGN § One source for each shared figure).
  *
  * Inputs: invented loans. A loan's `startDate` is its first payment's
  * date, and schedule row `m` is dated `m − 1` months after it (HH4): with
@@ -402,7 +399,7 @@ describe("household: what-ifs", () => {
   });
 
   describe("household/G7: a what-if's first month doesn't depend on the server's time zone", () => {
-    // RULES § Time Resolution: dates resolve explicitly, not by the server
+    // RULES § Code standards 9: dates resolve explicitly, not by the server
     // zone. vitest pins TZ=UTC; each run sets the zone and restores it.
     const savedTz = process.env.TZ;
     afterEach(() => {

@@ -7,7 +7,7 @@
  *   Retirement; Portfolio money is every account whose parent is
  *   Portfolio. A row with no parent is Retirement money (FIGURES § Savings,
  *   Emergency Fund: "Retirement accounts", "Portfolio money"; DESIGN
- *   § Account Categories: the parent, not the type, decides; the unset
+ *   § Accounts, parts and owners: the parent, not the type, decides; the unset
  *   parent: CALCULATIONS RET-27).
  * - A bucket is the balance of one tax type, by the type each row is
  *   booked under (FIGURES § Portfolio, "Balance by tax bucket"). A row

@@ -1,5 +1,5 @@
 /**
- * RULES § Pure Business Logic Boundary, rule 3: every pure function gets a
+ * CONTRIBUTING § Tests: every pure function gets a
  * unit test. Every module under src/lib/pure with a runtime export is
  * imported by at least one test file (`*.test.ts`, `*.test.tsx`) by its
  * `@/lib/pure/…` path. UNTESTED_KNOWN holds today's modules that no test

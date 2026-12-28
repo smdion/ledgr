@@ -10,6 +10,7 @@ import {
   WITHDRAWALS_START_LABEL,
 } from "@/lib/config/display-labels/withdrawal";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
+import { MONEY_GUY_BASED_RATES } from "@/lib/config/display-labels/glide-path-names";
 import type { Meaning } from "@/server/tools/figures";
 
 const TODAY = "Deflated by the plan's inflation as the Retirement page does.";
@@ -127,8 +128,7 @@ export const PLAN_SETTINGS_MEANINGS = {
   },
   simulationCentre: {
     label: "Simulation centre",
-    means:
-      "What a typical Simulation run compounds at: by default the glide path's own median rate; when the Simulation is centred, the growth rate table's rate at each age, the rate the Fixed-return plan grows at. On the Money Guy glide path it is always Money Guy's own published yearly rates, which are not a forecast.",
+    means: `What a typical Simulation run compounds at: by default the glide path's own median rate; when the Simulation is centred, the growth rate table's rate at each age, the rate the Fixed-return plan grows at. On the Money Guy glide path it is always ${MONEY_GUY_BASED_RATES}, which are not a forecast.`,
     calculation: "SIM-31",
   },
   mixWeight: {
@@ -187,7 +187,7 @@ export const simulationCentreLabel = (s: {
   centred: boolean;
   ownRates?: true;
 }) => {
-  if (s.ownRates) return "Money Guy's yearly rates";
+  if (s.ownRates) return "Yearly rates based on Money Guy's";
   return s.centred ? "Your growth rate table" : "Your glide path's own returns";
 };
 

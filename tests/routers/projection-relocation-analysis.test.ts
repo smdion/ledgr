@@ -170,8 +170,8 @@ const seedFlatReturnRate = (db: BetterSQLite3Database<typeof sqliteSchema>) =>
  */
 async function seedContributionAccount(
   db: BetterSQLite3Database<typeof sqliteSchema>,
-  personId: number,
-  jobId: number,
+  personId: number | null,
+  jobId: number | null,
   perfAccountId: number,
   overrides: Record<string, unknown> = {},
 ) {
@@ -487,6 +487,37 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     });
     const cp = result.scenarios!.current.contributions;
     expect(cp.annualContributions).toBeGreaterThan(0);
+  });
+
+  it("counts a joint account's contribution, which has no job and no person", async () => {
+    const jointAccount = seedPerformanceAccount(db, {
+      accountType: "brokerage",
+      accountLabel: "Joint brokerage",
+      ownershipType: "joint",
+      parentCategory: "Retirement",
+    });
+    const joint = await seedContributionAccount(db, null, null, jointAccount, {
+      accountType: "brokerage",
+      taxTreatment: "after_tax",
+      ownership: "joint",
+      employerMatchType: "none",
+      employerMatchValue: null,
+      employerMaxMatchPct: null,
+      contributionValue: "250",
+      contributionMethod: "fixed_monthly",
+    });
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      currentContributionProfileId: contributionProfileId,
+      relocationContributionProfileId: joint.contributionProfileId,
+    });
+    // $250 a month; this profile sets nothing for the 401(k).
+    expect(result.scenarios!.relocation.contributions.annualContributions).toBe(
+      3000,
+    );
   });
 });
 

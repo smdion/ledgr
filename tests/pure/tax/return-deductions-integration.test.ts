@@ -155,21 +155,17 @@ function decumYears(input: ProjectionInput) {
 }
 
 describe("OBBBA senior deduction — end-to-end engine integration", () => {
-  // The first retired year phases the addon out on the year before's
-  // record (the law reads the same return's AGI, Schedule 1-A line 1; the
-  // answer key's tax/S70-50k and tax/MFJ69-100k in
-  // `answer-key-tax-engine.test.ts` hold those figures). This household
-  // retires in year 0 (2025) with no pay, so year 0 is a retirement year.
-  // No year before the plan is recorded, so its MAGI is unknown and it
-  // takes no addon (the gap TAX-22's note discloses). 2026 reads year 0's
-  // record, its draws' MAGI far under the 150,000 phaseout start: the
-  // whole 6,000 for its one senior.
-  it("retired year 0 (2025) has no record to read: no addon; 2026 reads year 0's draws: the 6,000 addon applies", () => {
+  // This household retires in year 0 (2025) with no pay, so year 0 is a
+  // retirement year. It phases the addon out on its own MAGI (Schedule 1-A
+  // line 1; the answer key's tax/S70-50k and tax/S69-first in
+  // `answer-key-tax-engine.test.ts`), and 2026 on year 0's. Both are far
+  // under the 150,000 phaseout start: the whole 6,000 for its one senior.
+  it("retired year 0 (2025) reads its own draws, 2026 reads year 0's: the 6,000 addon applies in both", () => {
     const withObbba = decumYears(makeInput(true));
     const without = decumYears(makeInput(false));
     expect(withObbba.map((y) => y.year).slice(0, 2)).toEqual([2025, 2026]);
     expect(withObbba[0]!.standardDeduction!).toBeCloseTo(
-      without[0]!.standardDeduction!,
+      without[0]!.standardDeduction! + 6000,
       2,
     );
     expect(withObbba[1]!.standardDeduction!).toBeCloseTo(

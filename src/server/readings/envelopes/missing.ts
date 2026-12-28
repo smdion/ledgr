@@ -17,6 +17,7 @@ import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
 const NOT_READY = {
   not_set_up: `Not set up: an admin can add a person (Settings → General: People) and retirement settings (${RETIREMENT_PROFILE_PLACE}) to see the Projection.`,
   no_return_rate: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate} Growth rates are in Settings → Reference Data → Growth and glide paths.`,
+  no_retirement_budget: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_retirement_budget} Type an amount on ${RETIREMENT_PROFILE_PLACE}, or fill in a budget on Budget.`,
   ...SIMULATION_NOT_CONFIGURED_MESSAGE,
 };
 
@@ -31,6 +32,7 @@ export const RETIREMENT_PROFILE_CARD = where(
 const SET_UP_ON = {
   not_set_up: where("Profiles", "Retirement"),
   no_return_rate: where("Settings", "Reference Data", "Growth and glide paths"),
+  no_retirement_budget: RETIREMENT_PROFILE_CARD,
 };
 
 /** The Projection's setup, where a reading's fixed-return answer comes from. */

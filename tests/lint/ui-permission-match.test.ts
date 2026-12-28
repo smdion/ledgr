@@ -1,6 +1,6 @@
 /**
- * A screen checks the permission its save needs (RULES § Permission &
- * Security Gates, rule 1). For each `trpc.<path>.useMutation` in src/, the
+ * A screen checks the permission its save needs (RULES § Security
+ * 1). For each `trpc.<path>.useMutation` in src/, the
  * procedure's gate (from the router catalog) must be checked in the same
  * file, or in a file up to 3 imports above it: `hasPermission(…, "<gate>")`,
  * or `isAdmin(` for an admin gate. A pair that matches nowhere is listed:

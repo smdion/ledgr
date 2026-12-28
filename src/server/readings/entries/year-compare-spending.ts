@@ -1,5 +1,7 @@
 /** Compare Years' spending reading: two years' spending per budget category, side by side. */
 import { z } from "zod/v4";
+import { YEAR_BUDGET_TABLE } from "@/lib/config/display-labels/year-compare-spending";
+import { SIDES } from "@/lib/pure/budget/spend-window";
 import type { YearSpendingReading } from "@/lib/pure/budget/year-spend";
 import type { CompareRow } from "@/lib/pure/net-worth/year-compare";
 import type { Missing } from "@/lib/pure/readings/reading-state";
@@ -20,6 +22,8 @@ const SPECS = {
   spentLater: { meaning: M.spentLater, basis: "budget" },
   spentChange: { meaning: M.spentChange, basis: "budget" },
   spentChangePercent: { meaning: M.spentChangePercent, basis: "budget" },
+  budgeted: { meaning: M.budgeted, basis: "budget" },
+  budgetDifference: { meaning: M.budgetDifference, basis: "budget" },
 } as const;
 type F = FigureBuilder<keyof typeof SPECS>;
 
@@ -28,11 +32,26 @@ function rowFigures(
   f: F,
   { earlier, later, change, changePercent }: CompareRow,
   row: Figure["row"],
+  /** Each year's heading, which names the months counted. */
+  columns: { earlier: string; later: string },
 ): FigureId[] {
+  const own = (period: string) => ({ row, period });
   return [
-    ...(earlier === null ? [] : [f.money("spentEarlier", earlier, { row })]),
-    ...(later === null ? [] : [f.money("spentLater", later, { row })]),
-    ...(change === null ? [] : [f.money("spentChange", change, { row })]),
+    ...(earlier === null
+      ? []
+      : [f.money("spentEarlier", earlier, own(`in ${columns.earlier}`))]),
+    ...(later === null
+      ? []
+      : [f.money("spentLater", later, own(`in ${columns.later}`))]),
+    ...(change === null
+      ? []
+      : [
+          f.money(
+            "spentChange",
+            change,
+            own(`from ${columns.earlier} to ${columns.later}`),
+          ),
+        ]),
     ...(changePercent === null
       ? []
       : [f.change("spentChangePercent", changePercent, { row })]),
@@ -53,13 +72,47 @@ function missingOf(r: YearSpendingReading): Missing<LedgrText>[] {
   ];
 }
 
+/** What the budget app budgeted in each year, and spending less that. A line with no budget record
+ *  sends neither, so it can't be called over or under. */
+function budgetFigures({ spending, budget }: YearSpendingReading, f: F) {
+  return SIDES.flatMap((side) => {
+    const year = budget?.years[side];
+    if (!spending || !year) return [];
+    const period = `in ${spending.columns[side]}`;
+    // In these rows `earlier` is what was budgeted and `change` is spent less budgeted.
+    const send = ({ earlier, change }: CompareRow, row: Figure["row"]) =>
+      earlier === null || change === null
+        ? []
+        : [
+            f.money("budgeted", earlier, { row, period }),
+            f.money("budgetDifference", change, { row, period }),
+          ];
+    return [
+      ...send(year.total, ledgr("Total of lines with a budget")),
+      ...year.rows.flatMap((c) => send(c, untrusted(c.label, LABEL_LIMIT))),
+    ];
+  });
+}
+
 function yearSpendingParts(r: YearSpendingReading, f: F): EnvelopeParts {
+  const hasBudget = r.budget?.years.earlier ?? r.budget?.years.later;
   const figures = r.spending
     ? [
-        ...rowFigures(f, r.spending.total, ledgr(r.spending.total.label)),
-        ...r.spending.categories.flatMap((c) =>
-          rowFigures(f, c, untrusted(c.label, LABEL_LIMIT)),
+        ...rowFigures(
+          f,
+          r.spending.total,
+          ledgr(r.spending.total.label),
+          r.spending.columns,
         ),
+        ...r.spending.categories.flatMap((c) =>
+          rowFigures(
+            f,
+            c,
+            untrusted(c.label, LABEL_LIMIT),
+            r.spending!.columns,
+          ),
+        ),
+        ...budgetFigures(r, f),
       ]
     : [];
   return {
@@ -68,11 +121,12 @@ function yearSpendingParts(r: YearSpendingReading, f: F): EnvelopeParts {
     answers:
       figures.length > 0 ? [{ basis: "budget", leads: true, figures }] : [],
     missing: missingOf(r),
-    notes: r.notes,
+    notes: [...r.notes, ...(r.budget?.notes ?? [])],
     leavesOut: [
       ledgr(
-        "Every transaction, payee name, memo and account: only totals per category are sent. The page's card also shows each month, the top merchants and what the budget app budgeted.",
+        "Every transaction, payee name, memo and account: only totals per category are sent. The page's card also shows each month and the top merchants.",
       ),
+      ...(hasBudget ? [ledgr(YEAR_BUDGET_TABLE.note)] : []),
     ],
   };
 }
@@ -85,7 +139,7 @@ export const yearCompareSpending = defineReading({
   tool: {
     name: "compare_spending_years",
     answers:
-      "Call this for how the household's spending in one calendar year compares with another's, from its budget app (YNAB or Actual Budget): each budget category's spending in both years, the change, and the totals. Years Ledgr hasn't synced are read from the budget app for this answer. When a year is in progress or synced in part, both years count the same months.",
+      "Call this for how the household's spending in one calendar year compares with another's, from its budget app (YNAB or Actual Budget): each budget category's spending in both years, the change, and the totals. Call it too for which budget lines went over or under: it sends what the app budgeted for each category in the same months, and the difference. Years Ledgr hasn't synced are read from the budget app for this answer. When a year is in progress or synced in part, both years count the same months.",
     notFor:
       "It doesn't give this month's or this quarter's spending: spending_by_category does. It doesn't give net worth: compare_years does.",
     input: z.strictObject({

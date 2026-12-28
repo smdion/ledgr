@@ -76,10 +76,10 @@ export function DecumulationMethodologyContent() {
             year&apos;s spending (see Required Minimum Distributions below).
           </li>
           <li>
-            <strong>Tax estimation</strong> — the engine estimates the tax cost
-            of withdrawals using your W-4 brackets (from DB) or a fallback flat
-            rate, then grosses up the withdrawal amount so you net your full
-            expense need after taxes.
+            <strong>Tax estimation</strong> — the engine estimates the tax on
+            withdrawals from the federal withholding tables for your filing
+            status, or a flat fallback rate. It then grosses up the withdrawal
+            so you net your full need after taxes.
           </li>
           <li>
             <strong>Withdrawal routing</strong> — what the RMD leaves of your
@@ -94,7 +94,7 @@ export function DecumulationMethodologyContent() {
           <li>
             <strong>IRMAA/ACA cliff checks</strong> — IRMAA warns only when a
             Roth conversion crossed a tier (SSA-44 noted for a working year);
-            ACA warns past its cliff while anyone is under 65 (awareness on).
+            ACA (if on) warns in years with retired months before Medicare.
           </li>
           <li>
             <strong>Balance deduction</strong> — withdrawals are subtracted from
@@ -404,8 +404,8 @@ export function DecumulationMethodologyContent() {
                   traditionalFallbackRate
                 </td>
                 <td>
-                  Flat tax rate used when no W-4 brackets are available (e.g.
-                  0.22 = 22%)
+                  Flat tax rate used when no withholding tables are available
+                  (e.g. 0.22 = 22%)
                 </td>
               </tr>
               <tr>
@@ -413,8 +413,8 @@ export function DecumulationMethodologyContent() {
                   taxBrackets
                 </td>
                 <td>
-                  W-4 withholding brackets from your profile (threshold, base
-                  withholding, marginal rate)
+                  Federal withholding tables for your filing status (threshold,
+                  base withholding, marginal rate)
                 </td>
               </tr>
               <tr>
@@ -709,12 +709,12 @@ export function DecumulationMethodologyContent() {
           </code>{" "}
           is enabled (default), the engine increases withdrawal amounts so that
           after-tax proceeds equal your expense need. For Traditional
-          withdrawals, it applies your effective income tax rate (from W-4
-          brackets or the fallback flat rate). For brokerage withdrawals, only
-          gains are taxed, at the real progressive LTCG bracket rate
-          (0%/15%/20%, stacked on top of other ordinary income — not a flat
-          rate) plus the 3.8% NIIT surtax once the MAGI is above its threshold.
-          Roth withdrawals are tax-free only up to the tracked
+          withdrawals, it applies your effective income tax rate (from the
+          withholding tables or the fallback flat rate). For brokerage
+          withdrawals, only gains are taxed, at the real progressive LTCG
+          bracket rate (0%/15%/20%, stacked on top of other ordinary income —
+          not a flat rate) plus the 3.8% NIIT surtax once the MAGI is above its
+          threshold. Roth withdrawals are tax-free only up to the tracked
           contribution/conversion basis; a non-qualified withdrawal of growth
           beyond that basis is taxed as ordinary income (and may carry the 10%
           early-withdrawal penalty pre-59½ — see the Withdrawal Ordering
@@ -799,11 +799,11 @@ export function DecumulationMethodologyContent() {
           IRMAA and ACA awareness
         </h4>
         <p>
-          <strong>IRMAA</strong> (Income-Related Monthly Adjustment Amount) adds
-          Medicare Part B and Part D surcharges at age 65+ based on modified AGI
-          from two years prior. The engine works out the surcharge (not in
-          Simple tax mode: no filing status), awareness on or off; on, it also
-          caps a Roth conversion to stay under the next tier. In Healthcare you
+          <strong>IRMAA</strong> (Income-Related Monthly Adjustment Amount) is a
+          Medicare Part B and D surcharge, set by MAGI two years prior. The
+          engine charges it for retired months from the month someone turns 65,
+          awareness on or off (not in Simple tax mode: no filing status). On, it
+          also caps a Roth conversion under the next tier. In Healthcare you
           choose whether the surcharge is in your budget (nothing more is
           withdrawn) or on top of it (it&apos;s added to what the year needs).
           The first two retirement years read the last working years&apos;
@@ -814,10 +814,10 @@ export function DecumulationMethodologyContent() {
           <strong>ACA</strong> (Affordable Care Act) subsidy cliffs apply before
           age 65 for buyers of marketplace insurance. Income above 400% of the
           Federal Poverty Level eliminates premium tax credits entirely. With
-          ACA awareness on, the engine warns when income crosses this cliff
-          while anyone in the household is under 65, but — unlike IRMAA — never
-          caps a conversion or withdrawal to avoid it; it&apos;s reporting-only.
-          Use the warning to adjust by hand with a change by year.
+          ACA awareness on, the engine warns when income crosses this cliff in a
+          year when anyone has a retired month before Medicare. Unlike IRMAA, it
+          never caps a conversion or withdrawal; it&apos;s reporting-only. Use
+          the warning to adjust by hand with a change by year.
         </p>
         <p className="text-faint mt-1 text-xs">
           IRMAA&apos;s cliff is looked up two years ahead of the income that
@@ -828,7 +828,7 @@ export function DecumulationMethodologyContent() {
 
         <h4 className="text-secondary mt-4 font-semibold">Threshold growth</h4>
         <p>
-          Your W-4 tax brackets, standard deduction, LTCG brackets, IRMAA
+          Federal tax brackets, standard deduction, LTCG brackets, IRMAA
           brackets, and the ACA subsidy cliff are all legally inflation-indexed
           — the IRS/CMS/HHS raise them most years. The engine grows each one
           forward from its own data vintage using the configured inflation rate,

@@ -254,10 +254,10 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
     );
   });
 
-  // Retired since 2013, a Portfolio IRA row that continues after retirement
-  // reports its retired months' money: maximized, the 8,500 room in 2027,
-  // not its stored 8,000.
-  it("limits/N47:retired [LIM-27] a continuing Portfolio row reports its room in retirement: 8,500", () => {
+  // Retired since 2013, a maximized Portfolio IRA row that continues after
+  // retirement reports its room, not its stored 8,000. An IRA's room is at
+  // most the year's pay (IRC § 219(b)(1)(B)): none in 2027, so 0.
+  it("limits/N47:retired [LIM-27] a continuing Portfolio IRA row with no pay reports no room in retirement: 0", () => {
     const portfolioIra = withAccountId({
       ...acct("Ann IRA", "ira", 0, 1),
       parentCategory: "Portfolio",
@@ -270,6 +270,6 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
     const ys = years([row], { retirementYear: 2013 }, [portfolioIra]);
     const y = ys.find((r) => r.year === 2027)!;
     if (y.phase !== "decumulation") throw new Error("2027 isn't retired");
-    expect(y.brokerageContribution).toBeCloseTo(8_500, 2);
+    expect(y.brokerageContribution).toBeCloseTo(0, 2);
   });
 });

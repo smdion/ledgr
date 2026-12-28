@@ -2,7 +2,7 @@
  * The Savings/Budget toggle on Paycheck and Salary Profiles calls
  * `setEnabled`, a savingsProcedure. It is enabled only for someone `savings`
  * lets through, whatever the page's own read-only state says (RULES §
- * Permission & Security Gates rule 1).
+ * Security 1).
  *
  * Invented household: Alex routes the extra paychecks to one savings goal.
  */

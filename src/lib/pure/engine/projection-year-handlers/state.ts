@@ -3,6 +3,8 @@
  */
 import { seedBrokerageBasis } from "../brokerage-basis";
 import { noteHeldParts } from "../balance-deduction";
+import { scopedBalances } from "../balance-utils";
+import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { ProjectionInput } from "../types/projection-result";
 import { isTaxFreeBucket } from "../../../config/account-types";
 import { openingTotals } from "../../accounts/opening-totals";
@@ -84,6 +86,10 @@ export function buildProjectionState(
   return {
     balances,
     accountBalance,
+    openingRetirementBalance: scopedBalances(
+      balances,
+      computeNonRetirementExclusion(ctx.indAccounts, indBalance, ctx.indKey),
+    ).retirementBalance,
     priorYearEndTradBalance,
     priorYearEndTradByPart,
     projectedSalary: starting.salary,
@@ -105,6 +111,7 @@ export function buildProjectionState(
     accumulationDefaults,
     spendingState,
     taxYears: new Map(),
+    openingSeniorDeduction: 0,
     rmdNoOwnerWarned: false,
     retirementSpendingSeedYear: null,
     firstDecumulationYearStatedNeed: null,

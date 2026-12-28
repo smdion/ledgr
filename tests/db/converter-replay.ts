@@ -1,6 +1,6 @@
 /**
- * The replay-twice proof any converter's test calls (DESIGN § Data-
- * converting migrations): run again over its own output, a tag's
+ * The replay-twice proof any converter's test calls (DESIGN § The two
+ * databases, migrations and backups): run again over its own output, a tag's
  * converters write nothing, every row stays byte-identical and no note
  * quotes the fixture's text. One helper per path the converters run on (a
  * backup's tables, SQLite, PostgreSQL inside a test's own connection),

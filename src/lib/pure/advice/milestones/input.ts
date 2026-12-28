@@ -15,6 +15,7 @@ import {
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { canSwitchFunds } from "@/lib/pure/investments/fund-findings";
+import type { AfterTaxPlan } from "@/lib/pure/contributions/after-tax-room";
 import { sharesHouseholdLimit } from "@/lib/pure/contributions/limit-coverage";
 import {
   FUND_MAIN_BUCKET_SHARE,
@@ -81,8 +82,8 @@ export function milestoneYearFromHistory(row: {
   cash: number;
   /** The year's gross income — wealthFormulaIncome(row), not averaged. */
   grossIncome: number | null;
+  /** All the money that went in, the employer's included. */
   perfContributions: number | null;
-  perfEmployerMatch: number | null;
   perfGainLoss: number | null;
   aawScoreMarket: number | null;
   fiProgress: number | null;
@@ -112,12 +113,7 @@ export function milestoneYearFromHistory(row: {
     brokerage:
       retirement === null ? null : Math.max(0, row.portfolioTotal - retirement),
     grossIncome: row.grossIncome,
-    contributions:
-      !row.isCurrent &&
-      row.perfContributions !== null &&
-      row.perfEmployerMatch !== null
-        ? row.perfContributions + row.perfEmployerMatch
-        : null,
+    contributions: !row.isCurrent ? row.perfContributions : null,
     gain: !row.isCurrent ? row.perfGainLoss : null,
     wealthScore: row.aawScoreMarket,
     fiProgress: row.fiProgress,
@@ -150,7 +146,7 @@ type LimitAccount = {
   categoryKey: string;
   accountType: string;
   parentCategory: string; // the account's own (Retirement / Portfolio)
-  limit: number;
+  limit: number | null; // null: the year's tax data lacks it
   householdLimit?: number; // a joint account's: its limit group's household limit
   employeeContrib: number;
   totalContrib: number;
@@ -158,8 +154,7 @@ type LimitAccount = {
   payrollDeductedContrib: number;
   bonusContrib: number;
   nonPayrollContrib: number;
-  /** HSA coverage behind the limit; null/absent when not set. */
-  hsaCoverageType?: string | null;
+  hsaCoverageType?: string | null; // behind the limit; null/absent when not set
 };
 
 /** Contributions vs IRS limits per limit group, a person's or the household's (`isHouseholds`). Only
@@ -200,7 +195,6 @@ export function milestoneLimits(
   type Checks = Pick<MilestoneLimit, "checksLeft" | "checkRoom">;
   const add = (owner: string, a: LimitAccount, checks: Checks = {}) => {
     const config = configOf(a.categoryKey);
-    // No limit found (IRS limits not entered yet): kept at 0, judged "not enough data".
     if (!config || !config.irsLimitGroup) return;
     const who = isHouseholds(a) ? "Household" : owner;
     const key = `${who}|${config.irsLimitGroup}`;
@@ -212,8 +206,10 @@ export function milestoneLimits(
     const existing = rows.get(key);
     if (existing) {
       existing.contributed += contributed;
-      // A joint account (added last) brings the household's limit, whatever a person's reads.
-      if (joint.includes(a) || limit > existing.limit) existing.limit = limit;
+      // One missing limit leaves the row's missing; else a joint account (added last) brings the household's.
+      if (limit === null || existing.limit === null) existing.limit = null;
+      else if (joint.includes(a) || limit > existing.limit)
+        existing.limit = limit;
       existing.retirement ||= retirement;
       existing.payroll = existing.payroll ?? route(a);
     } else {
@@ -364,53 +360,6 @@ export function milestoneHoldings(overview: {
   };
 }
 
-/** After-tax ("mega backdoor") room per person under `irsLimitKeys.totalAdditions`: min(limit, pay)
- *  less base deferrals and match; no pay, none known or no limit row leaves the room unknown.
- *  Assumes one employer plan and no profit sharing. */
-export function megaBackdoorRoom(
-  people: readonly {
-    name: string;
-    /** Pay (salary + bonus), 415(c)'s cap; 0 or null reads as not known (no salary entry is 0). */
-    compensation: number | null;
-    accountTypes: readonly {
-      categoryKey: string;
-      employeeContrib: number;
-      employerMatch: number;
-    }[];
-  }[],
-  limitsRecord: Record<string, number>,
-): NonNullable<MilestoneInput["megaBackdoor"]> {
-  const out: NonNullable<MilestoneInput["megaBackdoor"]> = [];
-  for (const p of people) {
-    let plan = false;
-    let limit: number | undefined;
-    let base: number | undefined;
-    let employee = 0;
-    let employer = 0;
-    for (const a of p.accountTypes) {
-      const keys = configOf(a.categoryKey)?.irsLimitKeys;
-      if (!keys?.totalAdditions) continue;
-      plan = true;
-      limit = limitsRecord[keys.totalAdditions];
-      base = limitsRecord[keys.base];
-      employee += a.employeeContrib;
-      employer += a.employerMatch;
-    }
-    if (!plan) continue;
-    const cap = limit && p.compensation ? Math.min(limit, p.compensation) : 0;
-    out.push(
-      cap && base !== undefined
-        ? {
-            owner: p.name,
-            room: Math.max(0, cap - Math.min(employee, base) - employer),
-            limit: cap,
-          }
-        : { owner: p.name, room: null, limit: null },
-    );
-  }
-  return out;
-}
-
 type MilestoneAccount = LimitAccount &
   SavingsRatePerson["accountTypes"][number] & {
     employerMatch: number;
@@ -472,7 +421,7 @@ export function buildMilestoneInput(raw: {
       periodsPerYear?: number;
     })[];
     jointAccountTypes: MilestoneAccount[];
-    limits?: Record<string, number>; // the year's IRS limits, by key
+    afterTaxPlans: readonly AfterTaxPlan[];
     filingStatus?: string; // with the return's `spouses`: whether an HSA limit is shared
     spouses: readonly number[];
   } | null;
@@ -559,15 +508,11 @@ export function buildMilestoneInput(raw: {
       shortfalls: matchShortfalls(named),
     };
     retirementUnlimited = retirementUnlimitedContributions(accounts);
-    mega = c.limits
-      ? megaBackdoorRoom(
-          named.map((p) => ({
-            ...p,
-            compensation: p.totalCompensation ?? p.salary ?? null,
-          })),
-          c.limits,
-        )
-      : null;
+    mega = named.flatMap((p) =>
+      c.afterTaxPlans
+        .filter((plan) => plan.personId === p.person.id)
+        .map((plan) => ({ owner: p.name, ...plan })),
+    );
     limits = milestoneLimits(named, c.jointAccountTypes, c.filingStatus);
   }
 

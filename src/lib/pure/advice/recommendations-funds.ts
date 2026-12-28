@@ -31,7 +31,7 @@ export function recommendationsFromFunds(args: {
         title: `Tax-loss harvesting in ${fs[0]!.accountLabel}`,
         action: `Harvest about ${formatCurrency(total, 0)} of losses in ${fs[0]!.accountLabel}: ${fs.map((f) => f.fund).join(", ")}`,
         context:
-          "Sell and buy a similar, not substantially identical fund. Wash-sale rule: buying the same fund within 30 days in any account (a 401(k) reinvestment, a spouse's account) cancels the loss.",
+          "Sell and buy a similar, not substantially identical fund. Wash-sale rule: buying the same fund within 30 days before or after the sale, in any account (a spouse's too), delays the loss, which is added to the new shares' cost. Bought in an IRA it is lost, and a 401(k) may be treated the same.",
         impact: { kind: "oneTime", amount: total },
         focus: { topic: "holdings" },
         source: "ledgr",

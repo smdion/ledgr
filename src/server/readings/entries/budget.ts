@@ -15,6 +15,7 @@ import type {
   FigureId,
   FigureSpec,
 } from "@/server/readings/envelope";
+import type { Recurrence } from "@/server/readings/envelope-types";
 import { defineReading } from "@/server/readings/define";
 import { ledgr, type LedgrText } from "@/server/readings/ledgr-text";
 
@@ -23,19 +24,27 @@ const SHOWN_ON = { page: "Budget", card: "Budget" };
 const SCOPE = "The active Budget profile's spending";
 const spec = (
   meaning: Meaning,
+  every: Recurrence = "month",
   dollars: FigureSpec["dollars"] = { today: true },
-) => ({ meaning, basis: "budget", dollars, scope: SCOPE }) satisfies FigureSpec;
+) =>
+  ({
+    meaning,
+    basis: "budget",
+    dollars,
+    period: { every },
+    scope: SCOPE,
+  }) satisfies FigureSpec;
 const SPECS = {
   activeMonthlyTotal: spec(M.activeMonthlyTotal),
   otherMonthlyTotal: spec(M.otherMonthlyTotal),
-  columnMonths: spec(M.columnMonths, null),
+  columnMonths: spec(M.columnMonths, "year", null),
   essentialTotal: spec(M.essentialTotal),
   discretionaryTotal: spec(M.discretionaryTotal),
   categoryTotal: spec(M.categoryTotal),
   itemAmount: spec(M.itemAmount),
   essentialItemAmount: spec(M.essentialItemAmount),
-  annualTotal: spec(M.annualTotal),
-  annualTotalByMonths: spec(M.annualTotalByMonths),
+  annualTotal: spec(M.annualTotal, "year"),
+  annualTotalByMonths: spec(M.annualTotalByMonths, "year"),
   netMonthlyIncome: {
     ...spec(M.netMonthlyIncome),
     scope: "The household's take-home pay from regular checks, a month",
@@ -152,7 +161,7 @@ export const budget = defineReading({
     answers:
       "Call this for today's budget: the active Budget profile's columns (spending levels), which one is the household's budget, each column's monthly total, the active column's categories and items (an essential item has its own figure), the budget for the year, and the monthly take-home the budget counts. Each figure's `row` names its column, category or item.",
     notFor:
-      "It doesn't give what was spent at a merchant: merchant_spending does.",
+      "It doesn't give what was spent at a merchant: merchant_spending does. It doesn't say whether spending went over or under a budget: compare_spending_years does.",
     input: z.strictObject({}),
     args: () => undefined,
   },

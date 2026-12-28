@@ -1,47 +1,186 @@
-# Ledgr — Decisions
+# Ledgr: Decisions
 
-Settled product and architecture choices, most with their reason. Check here before reopening one. The rules that follow from them are in [RULES.md](RULES.md); how things are built is in [DESIGN.md](DESIGN.md). Only decisions in force are listed, each as the current rule. A changed decision replaces its entry; the CHANGELOG holds the history.
+Settled product and architecture choices. A changed decision replaces its entry; git keeps the old text. Dates are month-day, 2026. The app follows everything above "Decided, not built yet", except where an entry says "not yet everywhere".
 
-## Product
+## What Ledgr covers
 
-- **Any household, not one.** Ledgr answers "are we on track?" for a household of any shape: one earner or two, any filing status, working or retired. Nothing in code or user text assumes one shape, and no calculation is tuned to one household's numbers.
-- **SQLite is the default, supported install;** PostgreSQL is equally supported. Neither is "dev only", and every release is tested on both.
-- **Budget apps are equals.** YNAB and Actual Budget are equal citizens: every budget feature, fix and test covers both, whichever one a household uses. A provider that can't be tested live is held by a shared conformance suite run on recorded responses and the provider's published API spec.
-- **One term per meaning.** "Plan" is a saved set of the four profiles (Salary, Contribution, Budget, Retirement); "Projection" is the retirement forecast; "Retirement budget" is yearly spending in retirement; "Budget" alone is today's budget. The UI says "Simulation", never "Monte Carlo", and a profile is "active", never pinned, overridden or customized.
-- **Each profile is its own world.** No profile is a default, main or baseline one; a Plan holds no values of its own, only which profiles are active.
-- **Plan-wide dates show the year,** with each person's age on hover, named. Metrics defined on age (income multiples, the wealth formula) keep the household's average age.
-- **One bar for the Simulation: 90%,** judging Portfolio Survival only. Other comparisons are shown, not pass/fail.
-- **Everything is in the budget unless Ledgr names it as separate** (a lump-sum outflow, an entered premium, and IRMAA by default).
-- **IRMAA is charged on top of the budget by default;** a household can count it inside its budget instead. A new household starts with it on top; a stored setting keeps its value.
-- **A year with 27 or 53 paydays uses the real paydays,** disclosed on screen.
-- **Yearly tax figures ship as a tax-data update,** outside any Ledgr release, each figure cited to its published source. A release never waits on them.
-- **The `version` permission manages backups of household data, not access.** An admin's restore carries the backup whole; another viewer's keeps today's logins, access and chat settings and integration credentials.
-- **Design work changes how information is shown, not what.** No content is removed or reduced without an explicit decision.
+- **Common situations, done accurately.** For the rest, Ledgr says "not covered" (not yet everywhere). (12-27)
+- **A fix must matter to a common household.** Prefer the change that removes a path. (12-21, 12-27)
+- **Not covered:** state income tax, itemized deductions, married filing separately, pre-2020 W-4s, 457(b), SIMPLE and SEP accounts, brokerage dividends in the plan, asset location, fund overlap. (11-02 to 12-19)
+- **No calculation is tuned to one household.** (10-19)
 
-## Architecture
+## Words and screens
 
-- **Absent is a state, not zero.** Missing data shows as missing, never as $0; 0 only when the data says none. A default in money code needs a real absent state, and an expected key that is missing throws or warns.
-- **Refusal happens only at entry.** A save, or a restore or import that tells the user to update Ledgr, can refuse a value. Reading data already stored never refuses it or overwrites it; bad stored data is handled once, where it is read. For example, a stored active-profile id that is corrupt or names a deleted profile reads as no active profile chosen. A note names the problem, and the profile picker is shown. Pages that need a profile show it as missing until one is chosen. Nothing is written.
-- **$0 in a calculation, missing on screen.** A stored value Ledgr can't read or cover enters a calculation as $0 only with a visible note naming it. A screen showing that value itself shows it as missing. Every budget reader makes the same choice. This bounds "Absent is a state, not zero" for stored data.
-- **Unknown stored values are read, not converted.** A stored value this version doesn't know becomes the documented default where that default keeps the value's meaning. Otherwise it is left out. Either way a note names it. It stays stored, and a save merges it back. A CHECK constraint refuses new writes only: no migration converts a stored unknown value, and its reader stays lenient. This extends "Migrations convert any install", which covers known old shapes.
-- **Behavior fields, not identity predicates.** Code asks what an account type does (a field in `lib/config/account-types.ts`), never which type it is. The engine can dispatch on the shape of a balance (`balanceStructure`).
-- **Config declares, code executes.** Adding an account type is one config entry. That is the target: [RULES § Known Gaps](RULES.md#known-gaps) lists what isn't there yet. Tax tables and limits are data, versioned by year.
-- **External responses are parsed before anything is written.** A response from another service is checked against its schema at the boundary.
-- **The UI never imports server code, types included.** A router's result type reaches the UI as `RouterOutputs`.
-- **A shared read moves to `server/data/` only with two readers or a stored-JSON parse;** otherwise it stays with its procedure. Composition that needs I/O lives in `server/services/`.
-- **Business logic lives in `lib/pure/`,** one folder per area, with the projection engine in `lib/pure/engine/`.
-- **Names are full words,** and a query's name starts `get`, `list` or `compute`. Stored keys, response keys and external API fields keep their spelling: renaming one changes a shape.
-- **A number that can't change isn't a magic number.** `12` months in a year is written plainly.
+- **One term per meaning.** A Plan is a saved set of four profiles. The Projection is the retirement forecast. The Simulation is never "Monte Carlo". (11-02)
+- **Each profile is its own world.** None is a default. Its changes by year are not its own yet. (10-19)
+- **Plan dates show the year,** with ages on hover. (10-31)
+- **One reading per headline,** for pages, the report and the chat. (12-12)
+- **Design changes how something is shown.** Removing content needs a decision. (11-02)
+- **Milestones celebrates, Recommendations advises, Benchmarks compares.** (10-31)
+- **No change log, developer words or doubts the reader can't act on.** (12-16 to 12-27)
 
-## Change and release
+## The Projection and the Simulation
 
-- **Structure-only releases.** A release line that reshapes the code (v0.10.x) moves no figure. Wording and label merges ride in their own commits. Any change that moves a figure waits for a release that states its cause in dollars.
-- **Counts only fall.** Lint counts, file sizes, copied code, accessibility violations and page budgets are ratchets. A cleanup lowers one in the same commit. A raise is its own commit with the owner's OK, except a small raise (below).
-- **Small raise inside an approved item.** Inside an item the owner has already approved, a file or recorded function size can rise by at most 3 lines. The rise is in the item's own commit, listed under `Ratchet-raise:` with the item's id. Page budgets, lint and suppression counts and every other ratchet still stop, and a rise over 3 lines stops. This is the one exception to "Counts only fall" above.
-- **A signed bound widens only by a new owner line.** A figure bound or size exception the owner signed is widened only by a new decision from the owner. The advisor can narrow one, never widen it.
-- **A fix that applies a decided rule and moves no figure lands without sign-off.** When such a fix moves 0 test or demo figures, it needs no owner sign-off, and the CHANGELOG's Fixed section names the case it fixes.
-- **Page budgets carry stated headroom:** each page's measured size at the release plus 2 KB, re-set once per release.
-- **Small commits.** At most 600 changed `src/` lines, and at most 12 `src/` files in an engine or tax commit; a proven move or rename is exempt. Docs and generated files don't count toward the 12.
-- **No release soak:** a release is tagged once CI is green on `main`'s merge commit.
-- **Ledgr stays provider-neutral for alerts:** a failing scheduled job posts to any JSON webhook (`LEDGR_ALERT_WEBHOOK_URL`); where it goes is the installer's choice.
-- **Migrations convert any install.** Ledgr is public, so one install's data never proves a stored shape is absent: an old shape is converted by a migration and a backup transform, or its reader stays.
+- **The Retirement budget is the need. The strategy is the policy.** Ledgr shows the gap. (11-02)
+- **Every cost is in the budget unless Ledgr names it separately.** The Medicare surcharge (IRMAA) is on top by default. (11-02, 11-15)
+- **One bar judges a plan:** 90% of Simulation runs fund every year. "Watch" is a note. "On track" waits for a finished run. (11-03, 12-12)
+- **A page's Simulation takes at most 30 seconds.** (12-08)
+- **Money never crosses between Retirement and Portfolio accounts.** (11-29)
+- **A goal's draw covers its own tax.** A planned withdrawal draws only its amount. (11-27)
+- **Withdrawal orders and Roth conversions rank by after-tax value.** (12-24)
+- **Returns come from public market history,** or Vanguard's forecast by choice. Ledgr works out correlations from the same history. Restricted publisher figures stay out. (12-19, 12-21)
+- **All nine spending strategies and Simple tax mode stay.** The strategies cite Morningstar. (12-27)
+
+## Limits
+
+- **Auto Maximize aims for the person's whole yearly limit,** shared across jobs. (12-21)
+- **Future limits grow with the plan's inflation** unless the user sets a rate. (12-24)
+
+## Performance and the home
+
+- **Snapshots, Performance entries and closed years are the record.** Bank feeds only suggest. (12-04)
+- **A new snapshot never recomputes a gain.** A row that doesn't balance gets a quiet line. (12-19, 12-26)
+- **A back-dated snapshot neither pulls nor pushes balances.** (12-27)
+- **Closing a year stops only** if it is already closed, has no account data, or a figure isn't a number. (12-19)
+- **An account's owner comes from its parts.** (12-05)
+- **Past net worth reads linked balances on that day,** all or none. (12-27)
+- **Property tax is one entry a year.** (12-19)
+- **No extra precision for estimates that closing the year replaces.** (12-25)
+
+## Data and tax figures
+
+- **Missing shows as missing, never $0** (not yet everywhere). One person's Social Security never fills another's. (11-03, 12-11)
+- **An upgrade runs by itself, and a failed one changes nothing.** It refuses a row it can't read. (11-27, 12-27)
+- **Tax figures ship as cited data,** one file a year, outside releases. A second hand-keyed set checks them. (10-26 to 11-03)
+
+## Databases and budget apps
+
+- **SQLite is the default. PostgreSQL is equally supported.** (11-01, 12-27)
+- **YNAB and Actual are equals.** Every budget feature is built and tested for both. (11-01, 12-27)
+- **A push sends only clearly linked parts.** (12-26)
+
+## Sign-in and permissions
+
+- **Controls show only to people who can save them.** (12-25)
+- **A viewer's visit still records a milestone reached.** (12-27)
+- **First-admin setup can't reopen while someone can sign in.** A throttled local admin stays for emergencies. (11-02, 12-11)
+- **Development sign-in never reaches production.** Sessions last 4 hours. (11-01, 11-10)
+- **Outside addresses are checked.** Only the admin's Actual server and the operator's sign-in server can be private. Tax data comes only from GitHub. (11-05 to 11-11)
+
+## The chat
+
+- **It is read-only, runs as the signed-in person, and stores no conversation.** It is off in the demo. (12-06, 12-24)
+- **Every number comes from Ledgr.** (12-13)
+- **An admin sets the daily cap and allowed models.** A declined question never goes to another model. The service address is fixed. (12-10, 12-12)
+
+## Money Guy
+
+- **AAW and PAW keep their names.** (12-21)
+- **Money Guy's and Fidelity's checkpoint tables both stay.** (11-02)
+
+## Code and releases
+
+- **Config declares, code executes.** Code asks what an account type does, never which it is. (11-04)
+- **Calculations live in `lib/pure/`, without a database.** The UI never imports server code. Only reads with two readers, or that parse stored JSON, are shared. (11-08)
+- **Outside responses are parsed before anything is written.** (11-02)
+- **Names are full words.** (11-08)
+- **A restructuring moves no figure.** A figure change states its cause in dollars. (11-08)
+- **Green CI on `main` is enough to release.** Failed jobs alert any webhook. (11-08, 11-10)
+
+## Decided, not built yet
+
+All 12-27 unless dated.
+
+**Coverage**
+
+- Cover the child tax credit, W-4 Step 3 and the Traditional IRA deduction.
+- HSA withdrawals in retirement count as medical and untaxed.
+- Cover one or two adults on one return.
+- Before 59½, use brokerage and cash first. Locked money pays the 10% penalty.
+- Later, one switch covers a partner's death: the survivor files single, keeps the larger benefit, and spends a percentage of the budget or a Budget Profile.
+- Remove the ACA check and "Maximize QCD".
+- Say "not covered" where it matters: state tax, Roth-only catch-up, Roth ladders, 72(t), five-year clocks, self-employment, qualifying surviving spouse.
+- Relocation shows the earliest safe move year and three effects: FI target, retirement year, whether money lasts. It refuses three rare purchase shapes when they are saved; one already saved opens with a message and no result.
+
+**Defaults**
+
+- Setup asks about Social Security. A typed $0 stays $0.
+- Raises follow inflation.
+- Ledgr asks for a new brokerage account's category and a missing filing status.
+- No budget means no verdict.
+- Missing money shows a dash on every page.
+
+**Projection and Simulation**
+
+- Each profile has one growth choice, for the plan and the Simulation. New profiles start on Balanced. The upgrade asks which choice each existing profile gets.
+- 1,000 trials, with one seed per plan, if they fit in the 30 seconds. If not, the largest round count that does.
+- A mix's return source, history or Vanguard's forecast, stays as it is today.
+- Every year draws the spending that pay doesn't cover, and shows what it can't draw.
+- A job pays in the months between its own dates, read against today. A part year counts in months. (12-21)
+- Locked money is drawn last, with the 10% penalty shown on the year. No account has its own switch for it. "Unmet" means nothing is left.
+- Only a brokerage account can be Portfolio money.
+- Household brokerage money is taken by balance. A conversion's tax sale is priced once, in whole dollars.
+- The Medicare surcharge reads retired years only, and the same Medicare month as the HSA limit.
+- The Salary Cap is in today's dollars. A lump sum in a retirement year covers that year's need first.
+- The plan's notes say what the plan did.
+- Income tax comes from the rate table. A linked mortgage payment stays flat.
+- A year with one spouse retired takes the year's tax, not the withholding.
+- A year's contributions have one path. The working-year routing lever goes.
+- A conversion's Medicare surcharge is charged once. A note says when no brokerage can pay its tax.
+- Remove RMD Smoothing, return limits, inflation spread and six small levers.
+- Social Security is one amount, at full retirement age.
+- "Changes by year" belongs to the profile.
+- Everyone sees the tax behind a year. The Retirement page leads with the answer.
+
+**Limits and pay**
+
+- One "money in so far" figure per account: the record, or the plan marked "estimated". Closing an account stores no close date, as today. The day its figures are known through does that job.
+- One rule for room in a limited account. The match follows the contribution that earns it. Money over a limit stops at the limit. An IRA's pay limit reads all of a person's pay for the year.
+- Paycheck and Contributions say, beside the match, that contributions are spread over the year and a true-up isn't checked.
+- A tax year is whole, or it is refused when saved.
+- "Scales with salary" is a choice for brokerage only.
+- Take-home from an extra paycheck is worked out when read.
+- The pay-stub check compares a stub with Ledgr's paycheck and guesses no cause.
+- A 27th payday is an ordinary paycheck. "A known payday" sets twice-a-month pay.
+- After-tax 401(k) money stays a typed amount, and its 415(c) check goes.
+- An optional Medicare month ends HSA room. Blank means the 65th birthday's month.
+
+**Performance and the home**
+
+- A home has its own record. Mortgage payoff uses the live balance.
+- Performance totals are worked out on read. The conversion can't move a recorded figure.
+- Portfolio Quick Look shows the gain without deposits.
+- A bank account that returns to the feed is never paired without asking.
+
+**Data and access**
+
+- **The bridge is the last v0.12 release, with conversions only.** v0.13.0 refuses anything older, before changing it.
+- No migration ships between them. What the bridge read stays one more release.
+- After the bridge, bad stored data stops with a clear error.
+- Two roles: admin and viewer. Only an admin exports or restores. A restore never changes who can sign in.
+- Only an admin applies a Plan.
+- A one-time setup code protects a new install.
+- The demo runs only as its own server.
+- Budget links that never sent anything go. A push never becomes a pull. A save names what wasn't sent. The bridge asks once about investment links that pull.
+- A pull gives each owner's part of an account its own linked balance.
+- Turning a budget item into a goal keeps its amount: each Budget profile's goal gets that profile's own amount.
+
+**The chat**
+
+- One general lookup replaces older ones, in the same release. Store names are sent only when an admin switches them on. No word-list checker.
+- "What if I save more?" puts the money in the account named, or in brokerage.
+
+**Money Guy**
+
+- Where Ledgr mirrors Money Guy, it matches what they publish.
+- Growth follows Know Your Number: one rate, set by the primary person's age today. Balanced supplies the swings.
+- The Wealth Score becomes Money Guy's accumulator score, with their bands and a three-year average income. No score shows without income.
+- The savings target and a couple's accumulator score use the household's average age.
+- A card shows Money Guy's five levels of wealth above the Order of Operations. Money Guy's names are credited. The tests Money Guy doesn't publish are stated on the card as Ledgr's own.
+
+**How the work is done**
+
+- A found case must be something a common household meets, or it ends as "not covered". No release has a target number of small fixes.
+- Size limits and the writing check warn. A commit says what figure moves, what API changes and what the user sees.
+- Tests record headline figures, not whole responses.
+- One page-size limit. SQL counts may reach twice today's. Engine speed is checked before a release.

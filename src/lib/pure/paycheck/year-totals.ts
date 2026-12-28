@@ -1,5 +1,5 @@
 /** A run of the year's checks summed from the year schedule: the one reader of year totals. */
-import type { PeriodBreakdown } from "./paycheck.types";
+import type { PaycheckResult, PeriodBreakdown } from "./paycheck.types";
 import { roundToCents, sumBy } from "../../utils/math";
 
 export type YearTotals = {
@@ -71,4 +71,25 @@ export function bonusCheckNet(c: {
   contributions: number;
 }): number {
   return roundToCents(c.gross - c.federal - c.fica - c.contributions);
+}
+
+/** The bonus as the year schedule pays it: on its payday, with the Social Security and
+ *  Medicare due that far into the year. Null when no check this year pays one. */
+export function paidBonus(
+  paycheck: Pick<PaycheckResult, "yearSchedule" | "bonusEstimate">,
+): { gross: number; federal: number; fica: number; net: number } | null {
+  const row = paycheck.yearSchedule.find((r) => r.bonusGross > 0);
+  if (!row) return null;
+  const check = {
+    gross: row.bonusGross,
+    federal: row.bonusWithholding,
+    fica: row.bonusFica,
+  };
+  return {
+    ...check,
+    net: bonusCheckNet({
+      ...check,
+      contributions: paycheck.bonusEstimate.bonusContributions,
+    }),
+  };
 }

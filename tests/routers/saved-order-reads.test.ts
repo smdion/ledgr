@@ -303,6 +303,16 @@ describe("the profile and link lists keep saved order after an edit", () => {
 
   it("the integrations preview and the link pickers list their choices", async () => {
     const { accounts, budgets } = await seedPickLists();
+    // Saved with no balance, to be linked: a pull gives it one.
+    t.db
+      .insert(schema.debts)
+      .values({
+        name: "Invented loan",
+        kind: "personal_loan",
+        balance: "0",
+        balanceAsOf: "2026-01-31",
+      })
+      .run();
     t.sqlite.exec(
       "INSERT INTO api_connections (service, config) VALUES ('ynab', '{}')",
     );
@@ -313,9 +323,15 @@ describe("the profile and link lists keep saved order after an edit", () => {
     const toLink = await budget.listContributionAccountsForLinking();
     expect({
       preview: preview.profile.availableProfiles.map((p) => p.id),
+      debts: preview.portfolio.debtAccounts.map((d) => d.label),
       payments: payments.budgets.map((b) => b.budgetProfileId),
       toLink: toLink.map((a) => a.id),
-    }).toEqual({ preview: budgets, payments: budgets, toLink: accounts });
+    }).toEqual({
+      preview: budgets,
+      debts: ["Invented loan"],
+      payments: budgets,
+      toLink: accounts,
+    });
   });
 });
 

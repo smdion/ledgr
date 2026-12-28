@@ -1,6 +1,7 @@
 /** The parts of a projection response that need no engine run: what the
  *  Retirement, tax and brokerage pages read beside the result. */
 import { calendarYear } from "@/lib/utils/date";
+import { planYearSaving } from "@/lib/pure/engine";
 import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { jobYearsNote } from "@/lib/pure/household/profiles";
 import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
@@ -200,6 +201,8 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     accountBreakdownByCategory,
     /** Contribution specs, and the active accounts none of them pays */
     ...projectionContributions(payload, nameMap),
+    /** What the plan's first year saves over its whole year (null: retired). */
+    planYearSaving: planYearSaving(baseEngineInput),
     /** Real-world contribution data derived from active paycheck/contribution accounts */
     realDefaults: {
       contributionRate: displayContribRate,

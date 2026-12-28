@@ -301,7 +301,7 @@ function AllocationCard({ data }: { data: Overview }) {
       <p data-reading="assetMix" className="text-caption text-faint mb-3">
         What your funds hold, added up across accounts
         {hasTarget && data.age !== null
-          ? `, next to your ${glidePathName(data.targetGlidePath.key)} for age ${data.age}`
+          ? `, next to your target (${glidePathName(data.targetGlidePath.key)}) at the primary person's age, ${data.age}`
           : ""}
         . Percentages are of the {formatPercent(mix.totals.knownShare, 0)} of
         your money whose mix is known.{" "}
@@ -457,8 +457,8 @@ function GlidePathCard({ data }: { data: Overview }) {
   return (
     <Card title={glidePathName(data.targetGlidePath.key)}>
       <p className="text-caption text-faint mb-2">
-        Your active retirement profile&apos;s mix by age, which your mix is
-        compared with. Stocks are the bottom two bands.{" "}
+        Your active retirement profile&apos;s mix by the primary person&apos;s
+        age, which your mix is compared with. Stocks are the bottom two bands.{" "}
         {data.vanguardStocks &&
           "The dashed line is the share of stocks Vanguard's standard target-date funds hold, for your retirement age. Where the stocks rise above it, the mix holds more stocks than those funds; below it, fewer. "}
         <GlidePathEditLink glidePath={data.targetGlidePath.key} />

@@ -20,12 +20,15 @@ type View = { period: ContributionPeriod; viewMode: ViewMode };
 
 export function EmployerMatchCard({
   totalEmployerMatch,
+  matchInPeriod,
   people,
   jointAccountTypes,
   avgPeriodsPerYear,
   ...view
 }: View & {
   totalEmployerMatch: number;
+  /** The match the period divides (savedIn). */
+  matchInPeriod: number;
   people: Pick<PersonSnapshot, "person" | "accountTypes" | "checksThisYear">[];
   jointAccountTypes: AccountTypeSnapshot[];
   avgPeriodsPerYear: number;
@@ -37,11 +40,7 @@ export function EmployerMatchCard({
       <div className="flex items-center gap-4 py-2">
         <div className="text-2xl font-bold text-emerald-600">
           {formatCurrency(
-            toContributionPeriod(
-              totalEmployerMatch,
-              avgPeriodsPerYear,
-              view.period,
-            ),
+            toContributionPeriod(matchInPeriod, avgPeriodsPerYear, view.period),
           )}
           <span className="text-muted ml-1 text-sm font-normal">
             {getPeriodSuffix(view.period)}

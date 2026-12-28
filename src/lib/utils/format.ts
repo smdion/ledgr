@@ -13,6 +13,7 @@ export {
   formatPercent,
   formatPoints,
   formatSuccessPercent,
+  returnText,
   successPercentPoints,
 } from "@/lib/utils/percent";
 export {

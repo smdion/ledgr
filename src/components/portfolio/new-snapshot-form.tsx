@@ -13,7 +13,6 @@ import {
 } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { gainLossTextColor } from "@/lib/utils/colors";
-import { calendarYear } from "@/lib/utils/date";
 import { useToday } from "@/lib/hooks/use-today";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
 import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
@@ -33,6 +32,8 @@ import {
   type AccountRow,
   type OfferedDraft,
 } from "@/components/portfolio/snapshot-draft";
+import { snapshotSavedToast } from "@/lib/config/snapshot-sync-labels";
+import { toast } from "@/lib/hooks/use-toast";
 
 // Form-specific grouping: works with AccountRow + perfAccounts + people data
 type FormRowGroup = {
@@ -128,25 +129,11 @@ export function NewSnapshotForm({
     trpc.performance.performanceAccounts.list.useQuery();
   const { data: people, isLoading: loadingPeople } =
     trpc.people.list.useQuery();
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const createMutation = trpc.netWorth.portfolioSnapshots.create.useMutation({
     onSuccess: (data) => {
-      // eslint-disable-next-line no-restricted-syntax -- type narrowing for untyped API response
-      const sync = (data as unknown as Record<string, unknown>)
-        .apiSyncResult as
-        | { pushed?: boolean; accountsPushed?: number; error?: string }
-        | undefined;
-      if (sync?.pushed && (sync.accountsPushed ?? 0) > 0) {
-        setSyncMessage(
-          `Snapshot saved. Pushed ${sync.accountsPushed} account${(sync.accountsPushed ?? 0) > 1 ? "s" : ""} to budget API.`,
-        );
-      } else if (sync?.error) {
-        setSyncMessage(`Snapshot saved. Budget API push failed: ${sync.error}`);
-      } else if (sync?.pushed && sync.accountsPushed === 0) {
-        setSyncMessage(
-          "Snapshot saved. Budget API accounts already up to date.",
-        );
-      }
+      // A toast, since saving closes this form.
+      const said = snapshotSavedToast(data.apiSyncResult, data.apiPullResult);
+      if (said) toast(said.message, said.variant, said.duration);
       clearDraft(snapshotDate);
       onSaved();
     },
@@ -171,13 +158,11 @@ export function NewSnapshotForm({
   const [pendingDraft, setPendingDraft] = useState<OfferedDraft | null>(null);
   const didInit = useRef(false);
 
-  // SimpleFIN knows only today's balances, so an earlier year's date drops its fill.
-  const pastYear = calendarYear(snapshotDate) < calendarYear(today);
   const { rows, edits, setEdits, start, isReady, ...form } = useSnapshotRows({
     date: snapshotDate,
     closing,
     accounts: perfAccounts,
-    dropFills: pastYear,
+    today,
   });
 
   // A local draft for the first date is offered once that date's rows load, not
@@ -315,7 +300,7 @@ export function NewSnapshotForm({
         </div>
       )}
 
-      {!pastYear && suggestions && suggestions.amounts.length > 0 && (
+      {form.takesLinked && suggestions && suggestions.amounts.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded bg-blue-50 p-2 text-xs text-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
           <span>
             {filled
@@ -333,7 +318,7 @@ export function NewSnapshotForm({
           )}
         </div>
       )}
-      {suggestions && suggestions.unplaced.length > 0 && (
+      {form.takesLinked && suggestions && suggestions.unplaced.length > 0 && (
         <div className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
           <p className="font-medium">
             SimpleFIN shows money no part of this snapshot holds:
@@ -381,6 +366,7 @@ export function NewSnapshotForm({
           start={start}
           latest={form.latest}
           hasBlankStarts={form.starts.some((r) => r.startsBlank)}
+          takesLinked={form.takesLinked}
         />
       )}
 
@@ -591,13 +577,6 @@ export function NewSnapshotForm({
       {(createMutation.error ?? form.error) && (
         <p className="text-sm text-red-600">
           Error: {(createMutation.error ?? form.error)?.message}
-        </p>
-      )}
-      {syncMessage && (
-        <p
-          className={`text-sm ${syncMessage.includes("failed") ? "text-amber-600" : "text-green-600"}`}
-        >
-          {syncMessage}
         </p>
       )}
     </div>

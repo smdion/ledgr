@@ -12,6 +12,7 @@ import {
 } from "@/lib/pure/contributions/cap-pass";
 import type { ContributionRow } from "@/lib/pure/contributions/contribution-rows";
 import { withLeftThisYear } from "@/lib/pure/contributions/cap-request";
+import { isCountedRow } from "@/lib/pure/contributions/row-pay";
 import type { CapJob, JobYearPay } from "@/lib/pure/contributions/job-year-pay";
 import {
   type IrsLimitYears,
@@ -64,17 +65,9 @@ export function capContributions<
     filingStatus: capFilingStatus,
     taxYear: currentYear,
   };
-  // A jobless row is active when its person is known, or when it has no
-  // person: a joint account (contribution/accounts.ts), which
-  // would otherwise drop out of every total.
   const capped = capEffectiveContribs(
     allContributions
-      .filter(
-        (c) =>
-          activeJobs.some((j) => j.id === c.jobId) ||
-          (c.jobId === null &&
-            (c.personId === null || people.some((p) => p.id === c.personId))),
-      )
+      .filter((c) => isCountedRow(c, activeJobs, people))
       .map((c) => ({ ...c, accountType: c.accountType as AccountCategory })),
     { ...capHousehold, activeJobs, jobSalaries },
   );

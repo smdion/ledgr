@@ -5,6 +5,7 @@ import { GlidePathSourcesText } from "./glide-path-sources-text";
 import { ReturnSamplingText } from "./return-sampling-text";
 import { AssetClassFiguresText } from "./asset-class-figures-text";
 import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/simulation-method-figures";
+import { CLASS_FORECAST_SOURCE } from "@/lib/config/class-forecasts";
 
 export function MethodologyContent() {
   return (
@@ -162,12 +163,12 @@ export function MethodologyContent() {
         <p>
           In Advanced mode, the engine calculates the after-tax cost of each
           withdrawal. For traditional account withdrawals, it applies the
-          estimated effective income tax rate (computed from W-4 withholding
-          brackets, not a flat rate). For brokerage withdrawals, it taxes only
-          the gains portion (withdrawal minus proportional cost basis) at the
-          applicable LTCG rate. The total expense need is &ldquo;grossed
-          up&rdquo; to cover these taxes — meaning you need to withdraw more
-          than your expenses to net the right amount after tax.
+          estimated effective income tax rate (computed from the federal
+          withholding tables, not a flat rate). For brokerage withdrawals, it
+          taxes only the gains portion (withdrawal minus proportional cost
+          basis) at the applicable LTCG rate. The total expense need is
+          &ldquo;grossed up&rdquo; to cover these taxes — meaning you need to
+          withdraw more than your expenses to net the right amount after tax.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -237,7 +238,7 @@ export function MethodologyContent() {
               </tr>
               <tr>
                 <td className="py-1.5 pr-2">Multi-asset</td>
-                <td className="pr-2 font-medium">5 correlated classes</td>
+                <td className="pr-2 font-medium">6 correlated classes</td>
                 <td className="pr-2">Stocks + bonds</td>
                 <td className="pr-2">Stocks + bonds</td>
                 <td className="pr-2">Stocks + bonds</td>
@@ -435,13 +436,13 @@ export function MethodologyContent() {
             <strong>
               ACA awareness is reporting-only; IRMAA caps conversions.
             </strong>{" "}
-            The engine charges the IRMAA surcharge for anyone 65+, whether IRMAA
-            awareness is on or off (none in Simple tax mode: no filing status);
-            ACA awareness reports how close pre-65 years come to the subsidy
-            cliff. IRMAA awareness adds one thing: Roth conversions are capped
-            to stay under the next IRMAA cliff. ACA never caps a conversion or
-            withdrawal — use its warning to adjust by hand with a change by
-            year. Neither ever reduces a Traditional withdrawal amount.
+            The engine charges each retired person the IRMAA surcharge from the
+            month they turn 65, with awareness on or off. Simple tax mode (no
+            filing status) charges none. ACA awareness reports how close years
+            with retired months before Medicare come to the subsidy cliff. IRMAA
+            awareness caps Roth conversions under the next IRMAA cliff. ACA
+            never caps a conversion or withdrawal: adjust by hand with a change
+            by year. Neither ever reduces a Traditional withdrawal amount.
           </li>
           <li>
             <strong>Parametric vs historical.</strong> Log-normal returns can
@@ -473,7 +474,9 @@ export function MethodologyContent() {
             Karsten / Big ERN (2016-present). Safe Withdrawal Rate Series
             (earlyretirementnow.com)
           </li>
-          <li>Vanguard VCMM 10-Year Capital Market Forecasts</li>
+          <li>
+            {CLASS_FORECAST_SOURCE.publisher}, {CLASS_FORECAST_SOURCE.product}
+          </li>
           <li>JP Morgan 2026 Long-Term Capital Market Assumptions</li>
         </ul>
       </ProseSection>

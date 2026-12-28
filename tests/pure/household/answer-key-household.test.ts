@@ -1,9 +1,7 @@
 /**
  * Answer key, household: net worth, the emergency fund, the FI number and
  * progress, the wealth formula and Coast FIRE (the private
- * answer key, § Household math; rulings in `reviews/2026-11-01/
- * rebuild/household-verdicts.md`, worked cases in `reviews/2026-11-01/
- * specs/household-math.md` §§ 5, 7, 9, 13). Ids are the spec's own,
+ * answer key, § Household math). Ids are the spec's own,
  * prefixed `household/`; the bracketed part is the docs/CALCULATIONS.md
  * row.
  *
@@ -11,7 +9,7 @@
  * - Net worth = everything owned − everything owed (Money Guy, "Net worth
  *   by age, 2025 edition"); at cost, the home is what was paid plus
  *   improvements (same page; S70). Retirement is inside Portfolio and
- *   counted once (DESIGN § Account Categories; S68).
+ *   counted once (DESIGN § Retirement money and Portfolio money; S68).
  * - Emergency fund months = balance ÷ essential monthly spending (S86);
  *   no figure at 0 essentials (decision H6: the screen asks for them).
  * - FI number = annual expenses ÷ withdrawal rate, 25× at 4% (Money Guy,
@@ -22,7 +20,7 @@
  * - Wealth formula `(age × income) ÷ (10 + years until 40)` (Money Guy,
  *   "Are you a Prodigious Accumulator of Wealth": the "enhanced
  *   Millionaire Next Door calculation"; verdict G5).
- * - Coast FIRE reads retirement money only (DESIGN § Account Categories;
+ * - Coast FIRE reads retirement money only (DESIGN § Retirement money and Portfolio money;
  *   S154).
  * - A sinking fund's upcoming withdrawals are its planned rows' unsettled
  *   occurrences from today through the months shown, each recurring row
@@ -46,7 +44,7 @@ import { describe, expect, it } from "vitest";
 import { cents, present } from "../../fixtures/answer-key";
 import { calculateNetWorth } from "@/lib/pure/net-worth/net-worth";
 import { calculateEFund } from "@/lib/pure/savings/efund";
-import { calculateSavings } from "@/lib/pure/savings/savings";
+import { monthsToTarget } from "@/lib/pure/savings/goal-status";
 import { fillSavingsPool } from "@/lib/pure/savings/savings-capacity";
 import {
   plannedWithdrawals,
@@ -472,32 +470,34 @@ describe("household: sinking funds and brokerage goals", () => {
     expect(r.balances).toEqual([1_200, 1_400, 1_600, 300, 500]);
   });
 
-  const goal = (current: number, target: number, monthly: number) =>
-    calculateSavings({
-      goals: [
-        {
-          id: 1,
-          name: "Goal",
-          currentBalance: current,
-          targetBalance: target,
-          allocationPercent: 1,
-          isEmergencyFund: false,
-          isActive: true,
-        },
-      ],
-      monthlySavingsPool: monthly,
-      essentialMonthlyExpenses: 0,
-      asOfDate: AS_OF,
-    }).goals[0];
+  const months = (
+    current: number,
+    target: number,
+    monthlyAllocation: number,
+  ) => {
+    const walk = projectGoalBalances(
+      { id: 1, current, monthlyAllocation },
+      { now: AS_OF, projectionMonths: 36, plannedTransactions: [] },
+    );
+    return monthsToTarget({
+      ...walk,
+      current,
+      target,
+      targetMode: "fixed",
+      targetDate: null,
+      efundNeeded: null,
+      monthlyAllocation,
+    });
+  };
 
-  it("household/C88 [HH-32] 1,000 of 5,000 at 300 a month: 14 months", () => {
+  it("household/C88 [HH-34] 1,000 of 5,000 at 300 a month: 14 months", () => {
     // (5,000 − 1,000) / 300 = 13.33, rounded up to 14 (S93).
-    expect(goal(1_000, 5_000, 300)?.monthsToTarget).toBe(14);
+    expect(months(1_000, 5_000, 300)).toBe(14);
   });
 
-  it("household/C89 [HH-32] 5,000 of 5,000: met, 0 months", () => {
+  it("household/C89 [HH-34] 5,000 of 5,000: met, 0 months", () => {
     // A goal is met when balance ≥ target (S93).
-    expect(goal(5_000, 5_000, 300)?.monthsToTarget).toBe(0);
+    expect(months(5_000, 5_000, 300)).toBe(0);
   });
 
   it("household/C90 [ENG-20] 20,000 drawn from 100,000 with 60,000 basis at 15%: 1,200 tax", () => {

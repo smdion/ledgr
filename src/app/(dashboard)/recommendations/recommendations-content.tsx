@@ -27,11 +27,15 @@ import {
   type Recommendation,
 } from "@/lib/pure/advice/recommendations";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
-import { yearSaving } from "@/lib/pure/retirement/year-saving";
+import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import type { MilestoneResult } from "@/lib/pure/advice/milestones/milestones.types";
 
 /** How many lead the page before the full list. */
 const TOP_COUNT = 3;
+
+/** Whether a plan year saves: a working year, or a retirement year with work months. */
+const savesIn = (y: EngineYearProjection) =>
+  y.phase === "accumulation" || y.workShare !== undefined;
 
 export function RecommendationsContent() {
   const advice = useRecommendations();
@@ -42,7 +46,7 @@ export function RecommendationsContent() {
   );
   // A yearly amount in retirement terms, at the return rates of the plan's years that save.
   const planYears = useDashboardProjection().data?.result?.projectionByYear;
-  const saving = (planYears ?? []).filter((y) => yearSaving(y) !== null);
+  const saving = (planYears ?? []).filter(savesIn);
   const firstRetired = planYears?.find((y) => y.phase === "decumulation");
   const retirementOf = (r: Recommendation) => {
     const amount = retirementValue(
@@ -136,7 +140,7 @@ export function RecommendationsContent() {
     return (
       <div>
         {header}
-        <NoRecommendations results={results} />
+        <NoRecommendations results={results} dismissed={dismissed.length} />
         {dismissedList}
         <Disclaimer className="mt-3" />
       </div>
@@ -238,15 +242,23 @@ function RowGroup({
 /** No item: nothing to do, unless milestones still wait for their data. */
 function NoRecommendations({
   results,
+  dismissed,
 }: {
   results: readonly Pick<MilestoneResult, "status">[];
+  dismissed: number;
 }) {
   const unjudged = results.filter((m) => m.status === "unknown").length;
   if (unjudged === 0)
     return (
       <EmptyState
-        message="Nothing to do right now."
-        hint="Every milestone Ledgr can judge is reached or on track."
+        message={
+          dismissed > 0 ? "Nothing new to do." : "Nothing to do right now."
+        }
+        hint={
+          dismissed > 0
+            ? "What you dismissed or snoozed is listed below."
+            : "Every milestone Ledgr can judge is reached or on track."
+        }
       />
     );
   return (

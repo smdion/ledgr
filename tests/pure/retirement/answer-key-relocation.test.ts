@@ -2,7 +2,7 @@
  * Answer key, HH-46: Relocation's purchases, their cash in their year, and
  * the FI target they raise.
  *
- * The rules, and where they come from (DESIGN § Relocation Calculator):
+ * The rules, and where they come from (DESIGN § Relocation's purchases):
  * - In its purchase year, retirement money pays the price × the down
  *   payment share and gets the sale proceeds: one net a year.
  * - A loan payment is the monthly amortization payment of the financed part,

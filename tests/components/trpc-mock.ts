@@ -1,6 +1,6 @@
 /**
- * A stand-in for `@/lib/trpc` in component and hook tests (RULES §
- * Refactoring: "mount with mocked tRPC"). Every procedure exists: a query
+ * A stand-in for `@/lib/trpc` in component and hook tests ("mount
+ * with mocked tRPC"). Every procedure exists: a query
  * answers with the data a test registered for its path (undefined
  * otherwise), a mutation records its calls and succeeds. Real hooks built on
  * tRPC (persisted settings, active profile, plans) run unchanged on top of it.

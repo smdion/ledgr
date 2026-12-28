@@ -11,6 +11,7 @@ import {
   type ContributionRow,
 } from "@/lib/pure/contributions/contribution-rows";
 import {
+  isCountedRow,
   isJointPayrollRow,
   isJointPercentRow,
   noPayThisYear,
@@ -48,6 +49,17 @@ const pay = [
     bonusGross: 10_000,
   },
 ];
+
+it("isCountedRow: an active job's row, a household person's with no job, and a joint one with neither", () => {
+  const counted = (jobId: number | null, personId: number | null) =>
+    isCountedRow({ jobId, personId }, jobs, [{ id: 1 }]);
+  expect(counted(1, 1)).toBe(true);
+  expect(counted(null, 1)).toBe(true);
+  expect(counted(null, null)).toBe(true);
+  // An ended job, and a person who isn't in the household.
+  expect(counted(2, 1)).toBe(false);
+  expect(counted(null, 9)).toBe(false);
+});
 
 describe("fixed-monthly / fixed-annual accounts taken from the bonus check", () => {
   it("resolves the job's real pay periods for every method", () => {

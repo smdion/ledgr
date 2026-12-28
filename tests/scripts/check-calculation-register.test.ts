@@ -1,8 +1,7 @@
 /**
  * scripts/check-calculation-register.ts keeps docs/CALCULATIONS.md the
- * register of every calculation: each calculator, engine and lib/pure
- * export has a row (the ones without one today may only shrink), and the
- * high-risk rows with no answer-key case may only shrink. Checked on a
+ * register of every calculation: each lib/pure export has a row or is listed
+ * as having none, and the high-risk rows with no answer-key case may only shrink. Checked on a
  * small invented register, then on the real one.
  */
 import { describe, it, expect } from "vitest";

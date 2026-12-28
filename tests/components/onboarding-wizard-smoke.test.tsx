@@ -1,6 +1,6 @@
 /**
- * Smoke test before the split of onboarding/onboarding-wizard.tsx (RULES §
- * Refactoring: smoke tests before any split; target-architecture § 8.7:
+ * Smoke test before the split of onboarding/onboarding-wizard.tsx (
+ * smoke tests before any split; target-architecture § 8.7:
  * each step renders; final save). A dated temporary net: the split that
  * replaces the file replaces this test. The Admin step's server-driven
  * behavior is covered by onboarding-wizard.test.tsx.

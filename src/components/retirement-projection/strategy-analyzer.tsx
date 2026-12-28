@@ -1,4 +1,4 @@
-import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
+import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { MEANINGFUL_CHANGE } from "@/lib/pure/retirement/strategy-levers";
 import type { RouterOutputs } from "@/lib/trpc";
 import { formatSuccessPercent } from "@/lib/utils/format";
@@ -58,11 +58,14 @@ export function StrategyAnalyzer({
           Running scenario analysis...
         </div>
       ) : data && !data.baseline ? (
-        <Callout tone="warn">
-          {"notConfigured" in data
-            ? SIMULATION_NOT_CONFIGURED_MESSAGE[data.notConfigured]
-            : "Add a person and configure retirement settings to analyze your strategy."}
-        </Callout>
+        "notConfigured" in data ? (
+          <NotConfiguredNotice reason={data.notConfigured} />
+        ) : (
+          <Callout tone="warn">
+            Add a person and configure retirement settings to analyze your
+            strategy.
+          </Callout>
+        )
       ) : data?.baseline && data.recommendations.length > 0 ? (
         <Callout tone="info">
           <div className="mb-3 flex items-center justify-between">

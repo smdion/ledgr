@@ -1,9 +1,9 @@
 /**
  * RULES.md violations sweep.
  *
- * Static-string scan of src/ for the Data-Driven Architecture violations
- * enumerated in docs/TESTING.md § "Violations to Watch For". Each rule pairs
- * with a numbered bullet in that section.
+ * Static-string scan of src/ for breaks of RULES § Code standards 4
+ * (behaviour that is really data lives in config). The checked rules are
+ * listed below, each with its number.
  *
  * Checked rules:
  *    1. Hardcoded category string equality (`=== '401k'`, `'401k' ===`, `.includes('hsa')`, `case 'hsa':`)
@@ -140,7 +140,7 @@ let REPO_ROOT = path.resolve(__dirname, "../..");
 let SRC_DIR = path.join(REPO_ROOT, "src");
 // Rules 25/26's citation checks also scan these two — a citation rots
 // exactly the same way in a test comment or a script comment as it does
-// in src/ (RULES.md's "comments explain the code, not its history" isn't
+// in src/ (RULES.md's Code standards 7, comments say why, isn't
 // scoped to shipped app code). Every other rule in this file stays
 // src/-only on purpose: they check data-driven-architecture violations
 // (hardcoded category strings, etc.) that legitimately look different —
@@ -296,7 +296,7 @@ function findPatternViolations(
 }
 
 // A category literal compared either way round, looked up with
-// `.includes(…)` or switched on (`case "hsa":`): RULES Data-Driven 1.
+// `.includes(…)` or switched on (`case "hsa":`): RULES § Code standards 4.
 // A switch on a custom-goal metric is not a category switch.
 function findCategoryEqualityViolations(): Violation[] {
   const cat = `['"](?:${categoryAlternation()})['"]`;
@@ -487,7 +487,7 @@ function findHardcodedClosedSetArrayViolations(): Violation[] {
     const lines = readFileLines(file);
     const code = codeOnly(lines);
     // A tag's converter keeps its own copy of each set as of its tag (DESIGN
-    // § Data-converting migrations: Frozen), beside the config's.
+    // § The two databases, migrations and backups), beside the config's.
     if (rel.startsWith("src/lib/db/migrate/v")) continue;
     for (const set of CLOSED_SETS) {
       if (rel === set.definedIn) continue;
@@ -521,7 +521,7 @@ function findParentCategoryStringEqualityViolations(): Violation[] {
   );
 }
 
-// RULES Data-Driven 7: a tax key (a portfolio tax type, a tax treatment,
+// RULES § Code standards 4: a tax key (a portfolio tax type, a tax treatment,
 // read at scan time, or a Roth/Traditional side) compared, switched on or
 // looked up under any name. isRothType / isTraditionalType read a side.
 function findTaxTypeStringEqualityViolations(): Violation[] {
@@ -847,13 +847,13 @@ function findMissingDemoOnlyGuardViolations(): Violation[] {
 // Rule 23 (R43): a `{ MFJ: <figure> … Single: <figure> … HOH: <figure> }`-
 // shaped object literal outside src/lib/config/. Every filing-status-keyed
 // tax FIGURE (a rate, threshold, or bracket table) belongs in a config
-// module (see docs/RULES.md § Data-Driven Architecture and the R43 audit)
+// module (see docs/RULES.md § Code standards 4 and the R43 audit)
 // — a re-declared one outside config/ is exactly the class of duplication
 // that let `SS_TAX_THRESHOLDS` sit inline in an engine module with no
 // config home (F4). Deliberately scoped to FIGURE values (the value after
 // `MFJ:` must start with a digit, `[`, or `{` — a number, array, or nested
 // object) so it does NOT flag `{ MFJ: "Married Filing Jointly", … }`-style
-// UI display-label maps, which are a real but separate concern (TESTING.md's
+// UI display-label maps, which are a real but separate concern (the
 // "local label map duplicating config" rule already covers those) —
 // several exist in Settings editor components and are legitimate there.
 // Whole-file regex (not line-by-line — a real multi-line literal spans
@@ -948,7 +948,7 @@ function findRedeclaredConfigExportViolations(): Violation[] {
 }
 
 // Rule 25 (R17): review-history citations in comments — docs/RULES.md's
-// "Comments explain the code, not its history" rule. Deliberately scoped to
+// § Code standards 7 (comments say why). Deliberately scoped to
 // the highest-confidence, lowest-false-positive shapes only (same reasoning
 // as R43f's narrow lint guard): a finding-ID tag in parens (H10)/(M42)/
 // (L130)/(T24)/(C2), and literal references to the two dead-doc/tool names
@@ -962,8 +962,7 @@ function findRedeclaredConfigExportViolations(): Violation[] {
 // `household/C1`) names an answer-key case: every answer-key test title
 // starts with its id, and a file's header lists its closed cases by id
 // (tests/fixtures/answer-key.ts). That makes it a code reference, not
-// provenance (RULES.md "Comments explain the code, not its
-// history", exceptions), so both citation rules read a comment with those
+// provenance (RULES.md § Code standards 7), so both citation rules read a comment with those
 // ids removed. A bare `R12` or `(C1)` is still caught.
 const ANSWER_KEY_ID_REF =
   /\b(?:tax|paycheck|limits|ret|engine|strategies|sim|household)\/[A-Za-z0-9][A-Za-z0-9.:†-]*/g;
@@ -1421,8 +1420,8 @@ describe("RULES.md violations sweep", () => {
       expect.fail(
         `Found ${violations.length} review-history-citation violations. ` +
           `Comments explain the code to a cold reader, not which review ` +
-          `session/finding produced the line (docs/RULES.md "Comments ` +
-          `explain the code, not its history"). Keep the technical reasoning, ` +
+          `session/finding produced the line (docs/RULES.md § Code ` +
+          `standards 7). Keep the technical reasoning, ` +
           `drop the citation — it belongs in the commit message.\n` +
           formatViolations("Violations", violations),
       );
@@ -1435,8 +1434,8 @@ describe("RULES.md violations sweep", () => {
       expect.fail(
         `Found ${violations.length} broad review-history-citation violations. ` +
           `Same rule as "no review-history citation" above, widened to the ` +
-          `shapes that rule's regex can't safely catch (docs/RULES.md ` +
-          `"Comments explain the code, not its history"): "advisor-caught"/` +
+          `shapes that rule's regex can't safely catch (docs/RULES.md § ` +
+          `Code standards 7): "advisor-caught"/` +
           `"live-user finding"/"code-review ... finding" attribution phrases, ` +
           `bare ISO date-stamps, and bare roadmap R## tags. Keep the ` +
           `technical reasoning, drop the citation — it belongs in the commit ` +
@@ -1951,7 +1950,7 @@ describe("config facts the engine relies on", () => {
 
 // ── One config entry adds an account type ──────────────────────────
 //
-// RULES.md § Account Types promises that adding an account type is one
+// RULES.md § Code standards 4 promises that adding an account type is one
 // ACCOUNT_TYPE_CONFIG entry. These tests add a synthetic category to the
 // config object for the length of one test. The entry is added at run
 // time, so a list derived when its module loads would miss it too: a fix

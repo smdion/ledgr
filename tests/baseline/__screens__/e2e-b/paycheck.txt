@@ -81,11 +81,11 @@ Federal (supplemental)?
 at 22%
 -$6,600.00
 Social Security + Medicare
--$576.30
+-$2,295.00
 No contributions are taken from this bonus. Turn on “Also taken from bonus checks” on an account under Contributions.
 Net
-76.1% take-home
-$22,823.70
+70.3% take-home
+$21,105.00
 Check against a pay stub
 Contribution Accounts?(2)
 Social Security stops at check 23 of 26: pay has reached the wage base.The bonus in check 6 brings it sooner.
@@ -168,7 +168,7 @@ HSA(Family)
 Jordan
 $7,800.00
 89% of $8,750.00-$950.00
-Maxed out
+Nearly set to max
 Riley
 Covered via Jordan
 Joint Brokerage(Joint)

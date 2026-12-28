@@ -148,7 +148,7 @@ export type StoredYearReturn = {
 };
 
 /** A year row's return: its stored one, else computed from its flows. A
- *  stored return is trusted; null means none was stored (DESIGN § Return %). */
+ *  stored return is trusted; null means none was stored (DESIGN § Year-end history and returns). */
 export function storedOrComputedReturn(row: StoredYearReturn): number | null {
   if (row.annualReturnPct !== null) return toNumber(row.annualReturnPct);
   return computeReturn(

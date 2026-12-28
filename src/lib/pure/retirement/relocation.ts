@@ -65,7 +65,6 @@ export function purchaseMonthlyForYear(
   for (const pc of pcs) {
     if (year < pc.purchaseYear) continue;
     total += pc.ongoingMonthlyCost * priceIndex;
-    // Loan payments for years within the loan term
     if (year >= pc.paymentStartYear && year < pc.paymentEndYear) {
       total += pc.monthlyPayment;
     }
@@ -80,18 +79,18 @@ export function purchasePortfolioImpactForYear(
 ): number {
   let impact = 0;
   for (const pc of pcs) {
-    if (pc.purchaseYear === year) {
-      impact += -pc.cashOutlay + pc.saleProceeds;
-    }
+    if (pc.purchaseYear === year) impact += pc.saleProceeds - pc.cashOutlay;
   }
   return roundToCents(impact);
 }
 
-/** Steady-state monthly cost in today's dollars: ongoing costs + loan payments for loans still active at the last purchase year. */
-export function steadyStateMonthly(pcs: PurchasePrecomputed[]): number {
-  if (pcs.length === 0) return 0;
-  const maxYear = Math.max(...pcs.map((pc) => pc.purchaseYear));
-  return purchaseMonthlyForYear(maxYear, pcs, 1);
+/** Steady-state monthly cost in today's dollars of the purchases `made`, out of those `listed`: ongoing costs, and payments of loans still running in the last listed purchase year. */
+export function steadyStateMonthly(
+  listed: PurchasePrecomputed[],
+  made: PurchasePrecomputed[],
+): number {
+  const lastYear = Math.max(...listed.map((pc) => pc.purchaseYear));
+  return purchaseMonthlyForYear(lastYear, made, 1);
 }
 
 export function calculateRelocation(input: RelocationInput): RelocationResult {
@@ -106,8 +105,9 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
   // A decimal fraction (0.40 = 40%), as every *Percent/*Rate field in the engine.
   const percentIncrease = safeDivide(annualDelta, currentAnnual, 0);
 
-  // Steady-state ongoing monthly cost from purchases (for FI target adjustment)
-  const ssMonthly = steadyStateMonthly(precomputePurchases(largePurchases));
+  // No projection here says which move is shown, so every purchase counts.
+  const purchases = precomputePurchases(largePurchases);
+  const ssMonthly = steadyStateMonthly(purchases, purchases);
 
   // Left over after spending, as a share of salary (not a savings rate)
   const currentLeftOverRate =

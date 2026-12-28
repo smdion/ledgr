@@ -1,6 +1,6 @@
 /**
  * Smoke test before the split of the savings page's All Transactions tab
- * (RULES § Refactoring: mount with mocked tRPC, assert key elements, one
+ * (mount with mocked tRPC, assert key elements, one
  * mutation-plumbing test per write). It pins every cell the table renders
  * for an invented household's history, upcoming, transfer and extra-paycheck
  * rows, with the formatters the tab uses, and each write's input.

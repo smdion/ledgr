@@ -22,15 +22,11 @@ import {
 } from "@/server/services/budget/app-history";
 import { cachedSpendGroups } from "@/server/services/budget/spend-groups";
 
-/** The two years' spending, in time order whichever way they are given. `withBudget` adds what the
- *  app budgeted: a request per month compared, so only the page asks for it. */
+/** The two years' spending, in time order whichever way they are given, beside what the app
+ *  budgeted, which takes a request per month compared. */
 export async function yearCompareSpendingReading(
   ctx: AppHistoryCtx,
-  {
-    yearA,
-    yearB,
-    withBudget,
-  }: { yearA: number; yearB: number; withBudget?: boolean },
+  { yearA, yearB }: { yearA: number; yearB: number },
 ): Promise<YearSpendingReading> {
   const service = await getActiveBudgetApi(ctx.db);
   if (service === "none") return noYearSpending(null);
@@ -60,7 +56,7 @@ export async function yearCompareSpendingReading(
     older,
   };
   const reading = yearSpendingOf(history, calendarYear(ctx.scope.today));
-  if (!withBudget || !reading.spending) return reading;
+  if (!reading.spending) return reading;
   const wanted = Object.values(budgetMonths(history)).flat();
   // An app that just failed isn't asked again.
   const read =

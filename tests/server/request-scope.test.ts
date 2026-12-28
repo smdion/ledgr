@@ -1,5 +1,5 @@
 /**
- * RequestScope: RULES § Time Resolution ("now" is resolved once and
+ * RequestScope: RULES § Code standards 9 ("now" is resolved once and
  * passed through; today is the household's day). Every procedure call
  * gets its own scope, built after the demo-schema switch, so one caller
  * reused across two dates (tests/baseline/sync-writes.test.ts) sees each.

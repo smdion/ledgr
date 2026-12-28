@@ -81,6 +81,7 @@ function TaxSummaryCardBody({ summary }: { summary: LifetimeTaxSummary }) {
               help={[
                 "Sum of every retirement year's estimated withdrawal tax, in today's purchasing power — traditional withdrawals taxed at ordinary rates plus brokerage gains at capital-gains rates.",
                 "Accumulation-phase (working years) taxes aren't included — those are paid via paycheck withholding, which this projection doesn't model as a separate year-by-year bill yet.",
+                "Also left out: tax on Roth conversions, Medicare surcharges (IRMAA) and early-withdrawal penalties. The lifetime tax on the Roth & conversions page counts all three.",
               ]}
               note={
                 <>

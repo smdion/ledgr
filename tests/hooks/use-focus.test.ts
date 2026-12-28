@@ -1,7 +1,7 @@
 /**
  * A focus link opens a page in a state and marks a section; the page's own
- * choices take over from there (lib/config/focus-topics, DESIGN.md § Links
- * into Pages).
+ * choices take over from there (lib/config/focus-topics, DESIGN.md § Where a
+ * setting lives and how pages link).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";

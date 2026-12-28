@@ -8,7 +8,7 @@ import {
   formatPercent,
   formatSavingsRate,
 } from "@/lib/utils/format";
-import { safeDivide } from "@/lib/utils/math";
+import { safeDivide, sumBy } from "@/lib/utils/math";
 import { isHighInterestDebt } from "@/lib/config/debts";
 import { UNTIL_FILING_DEADLINE } from "@/lib/config/display-labels";
 import {
@@ -25,6 +25,8 @@ import type {
 } from "@/lib/pure/advice/milestones/milestones.types";
 import { owesMortgage } from "@/lib/pure/advice/milestones/housing";
 
+type KnownLimit = MilestoneLimit & { limit: number };
+
 function limitStep(
   id: "foo5" | "foo6",
   input: MilestoneInput,
@@ -37,10 +39,11 @@ function limitStep(
     });
   // Step 5: the IRA and HSA. Step 6: every Retirement-category limit, employee money
   // only (employer money only where the IRS limit itself counts it, e.g. HSA).
-  const rows = input.limits.filter((l) =>
+  const inStep = input.limits.filter((l) =>
     step === 5 ? l.fooStep5 : l.retirement,
   );
-  if (rows.some((l) => l.limit <= 0))
+  const rows = inStep.filter((l): l is KnownLimit => !!l.limit);
+  if (rows.length < inStep.length)
     return result(id, {
       status: "unknown",
       headline: "This year's IRS limits aren't entered",
@@ -62,11 +65,8 @@ function limitStep(
           headline: "No retirement accounts with an IRS limit",
         });
   }
-  const contributed = rows.reduce(
-    (s, r) => s + Math.min(r.contributed, r.limit),
-    0,
-  );
-  const limit = rows.reduce((s, r) => s + r.limit, 0);
+  const contributed = sumBy(rows, (r) => Math.min(r.contributed, r.limit));
+  const limit = sumBy(rows, (r) => r.limit);
   const open = rows.filter(
     (r) => r.contributed < r.limit * LIMIT_FILLED_TOLERANCE,
   );
@@ -118,7 +118,7 @@ function limitStep(
 
 /** One IRS-limit gap: through payroll, over the owner's checks left, within a check's room (each
  *  limit judged alone); outside payroll (an IRA, a direct HSA), until the filing deadline. */
-function limitGapStep(r: MilestoneLimit, year: number): string {
+function limitGapStep(r: KnownLimit, year: number): string {
   const gap = r.limit - r.contributed;
   const base = `${r.owner} ${r.label}: ${formatCurrency(gap)} more reaches the ${year} IRS limit`;
   if (r.payroll === false)
@@ -247,7 +247,7 @@ function highInterestDebtStep(
             "Pay off any card balance you carry, and loans above Money Guy's age line",
           nextStepFocus: { topic: "debts" },
         });
-  const open = debts.filter((d) => d.open && d.balance > 0);
+  const open = debts.filter((d) => d.open);
   const manual = input.otherDebt?.manual ?? 0;
   const cardsNote =
     (input.otherDebt?.creditCardMapped ?? 0) > 0
@@ -333,7 +333,7 @@ function debtFreeStep(
         : "Other debt in progress",
     });
   }
-  const open = debts.filter((d) => d.open && d.balance > 0);
+  const open = debts.filter((d) => d.open);
   const manual = input.otherDebt?.manual ?? 0;
   if (!mortgage && open.length === 0 && manual <= 0)
     return result("foo9", {

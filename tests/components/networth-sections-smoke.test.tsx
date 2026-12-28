@@ -168,6 +168,14 @@ describe("FinancialIndependenceCard smoke", () => {
     } satisfies FiSpendingBasis,
   };
 
+  it("shows the FI rate as typed, not rounded to a whole percent", () => {
+    renderWithApp(
+      <FinancialIndependenceCard {...baseProps} fiRate={0.038} />,
+      ADMIN,
+    );
+    expect(screen.getByText("3.8%")).toBeInTheDocument();
+  });
+
   it("names the spending the target covers, with no note when it is the one chosen", () => {
     renderWithApp(<FinancialIndependenceCard {...baseProps} />, ADMIN);
     expect(
@@ -233,7 +241,9 @@ describe("FinancialIndependenceCard smoke", () => {
       screen.getByText(/An admin can set it again on Profiles → Retirement\.$/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/An admin can add a primary person and Retirement/),
+      screen.getByText(
+        /An admin can add a primary person, Retirement settings and a Retirement budget/,
+      ),
     ).toBeInTheDocument();
   });
 

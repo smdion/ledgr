@@ -130,7 +130,7 @@ const NOTE: Record<string, string> = {
     "The saved active Salary Profile is gone or can't be read, so none is active and no salaries are counted. Make one active in Profiles and Plans.",
 };
 
-// RULES § Review rules, rule 4: a corrupt stored active-profile id reads as
+// RULES § How Ledgr calculates 7: a corrupt stored active-profile id reads as
 // no profile chosen; Ledgr shows a note and writes nothing.
 describe.each(BAD)(
   "a stored active id of %s reads as none chosen",

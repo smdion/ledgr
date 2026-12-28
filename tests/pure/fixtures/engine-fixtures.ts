@@ -325,6 +325,15 @@ export function makeContributionSpec(
   };
 }
 
+/** A retired `year` with nobody at work in it, as the reported contributions read its setup. */
+export const retiredYearSetup = (year: number, spendingShare: number) => ({
+  year,
+  spendingShare,
+  planShare: spendingShare,
+  effectiveSalary: 0,
+  effectiveSalaryByPerson: new Map<number, number>(),
+});
+
 // ---------------------------------------------------------------------------
 // IndividualAccountInput
 // ---------------------------------------------------------------------------

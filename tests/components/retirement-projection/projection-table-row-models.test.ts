@@ -51,7 +51,10 @@ import {
   salaryTooltip,
 } from "@/components/retirement-projection/table/projection-table-accum-row.model";
 import { taxTypeContributionShown } from "@/components/retirement-projection/table/tax-type-contribution.model";
-import { totalContributionTooltip } from "@/components/retirement-projection/table/projection-table-accum-balances.model";
+import {
+  accountBalanceTooltip,
+  totalContributionTooltip,
+} from "@/components/retirement-projection/table/projection-table-accum-balances.model";
 import {
   categoryCellColor,
   categoryCellText,
@@ -328,6 +331,33 @@ describe("accumulation row view model", () => {
     expect(person.withdrawals).toBeUndefined();
     expect(person.meta).toBeUndefined();
   });
+
+  it("accountBalanceTooltip names the yearly return with no months left, and in no whole year", () => {
+    const meta = (proRateFraction: number | null, returnRate: number) =>
+      moneyOf(
+        accountBalanceTooltip(
+          [],
+          [],
+          0,
+          deflate,
+          {
+            ...accum(2027),
+            proRateFraction,
+            returnRate,
+            annualizedReturnRate: 0.07,
+          },
+          "401k",
+          renderTooltip,
+          { key: "401k", val: 0, color: "", label: "401(k)" },
+          0,
+          0,
+          0,
+          0,
+        ),
+      ).meta;
+    expect(meta(0, 0)).toContain("0.0% return (7.0% annual)");
+    expect(meta(null, 0.07)).toMatch(/7\.0% return$/);
+  });
 });
 
 describe("decumulation row view model", () => {
@@ -532,6 +562,12 @@ describe("the salary and savings rate a row shows", () => {
     expect(rate.employeeRate).toBeCloseTo(9000 / 60000, 9);
     expect(rate.ofHousehold).toBe(false);
     expect(savingsRateShown(year(null), "all", false).ofHousehold).toBe(true);
+  });
+
+  it("rates against no salary when the year has no months left", () => {
+    const rate = savingsRateShown(year(0), "all", false);
+    expect(rate.salary).toBe(0);
+    expect(rate.fullSalary).toBe(200000);
   });
 
   it("compares only the household's rate with the household's target", () => {

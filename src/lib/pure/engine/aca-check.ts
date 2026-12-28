@@ -7,8 +7,8 @@ import type { EngineDecumulationYear } from "./types/projection-result";
 
 export interface AcaInput {
   enableAcaAwareness: boolean | undefined;
-  /** Anyone under 65 (Medicare ends the credit only for the person on it). */
-  anyPersonUnder65: boolean;
+  /** Anyone has a retired month before Medicare (it ends the credit only for the person on it). */
+  monthBeforeMedicare: boolean;
   householdSize: number;
   /** The year's income; ACA's MAGI adds the whole Social Security benefit. */
   income: MagiIncome<"aca">;
@@ -32,7 +32,7 @@ interface AcaResult {
 export function checkAca(input: AcaInput): AcaResult {
   const {
     enableAcaAwareness,
-    anyPersonUnder65,
+    monthBeforeMedicare,
     householdSize,
     income,
     fplGrowthFactor,
@@ -41,7 +41,7 @@ export function checkAca(input: AcaInput): AcaResult {
 
   const warnings: ProjectionReason[] = [];
 
-  if (!enableAcaAwareness || !anyPersonUnder65) {
+  if (!enableAcaAwareness || !monthBeforeMedicare) {
     return { acaStatus: "not_checked", acaMagiHeadroom: 0, warnings };
   }
 

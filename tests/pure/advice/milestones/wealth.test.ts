@@ -36,6 +36,17 @@ describe("income-multiple checkpoints", () => {
     expect(r.expectedYear).toBe(2031);
   });
 
+  it("dates a checkpoint this December's balance meets to this year", () => {
+    // $450,000 on December 31 over $150,000 of pay is 3×, the next checkpoint.
+    const input = makeInput();
+    const years = input.projection!.years.map((y, i) =>
+      i === 0 ? { ...y, salary: 150_000, liquid: 450_000 } : y,
+    );
+    const projection = { ...input.projection!, years };
+    const r = byId(run({ projection }), "moneyGuyCheckpoints");
+    expect(r.expectedYear).toBe(2026);
+  });
+
   it("shows only the household's chosen table", () => {
     const ids = run().map((r) => r.id);
     expect(ids).toContain("moneyGuyCheckpoints");

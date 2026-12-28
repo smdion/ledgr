@@ -16,13 +16,15 @@ import { buildEnginePayload } from "@/server/services/projection/engine-payload/
 
 /** The choice's figures from a payload built for the active Retirement
  *  Profile. With no payload (no primary person, or no settings for the
- *  profile) no projection runs, and the target covers Today's Budget, saying so. */
+ *  profile) or no Retirement budget no projection runs, and the target covers
+ *  Today's Budget, saying so. */
 export function fiSpendingFromPayload(
   mode: FiSpendingMode,
   payload: Awaited<ReturnType<typeof buildEnginePayload>>,
 ): FiSpending {
   if (mode === "todays_budget") return TODAYS_BUDGET_SPENDING;
-  if (!payload) return { mode: "todays_budget", noProjection: true };
+  if (!payload || payload.noRetirementBudget)
+    return { mode: "todays_budget", noProjection: true };
   const spending = retirementBudgetSpending(
     payload.decumulationExpenses,
     buildSocialSecurityEntries(payload.perPersonSettings, payload.filingStatus),

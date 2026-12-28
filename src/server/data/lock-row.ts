@@ -47,7 +47,7 @@ export function lockSavingsFunds(tx: DbOrTx): Promise<void> {
 }
 
 /** Deleting a profile and every save that picks one (making it active, a Plan, the Retirement
- *  budget, the budget app's link) hold this one lock, taken first: a delete sees every pick of
+ *  budget, a salary change by year, the budget app's link) hold this one lock, taken first: a delete sees every pick of
  *  its profile, and a pick sees the profile still there. */
 export function lockProfileChoices(tx: DbOrTx): Promise<void> {
   return lockForTransaction(tx, "profile-choices");

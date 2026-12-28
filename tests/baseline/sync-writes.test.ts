@@ -39,6 +39,7 @@ import {
   replay,
   runSyncs,
   withoutTimestamps,
+  withSortedKeys,
   type Service,
 } from "./pin-runs";
 
@@ -75,7 +76,10 @@ describe.each<Service>(["ynab", "actual"])("sync writes: %s", (service) => {
     const file = path.join(SYNC_DIR, `${service}.json`);
     if (REGENERATE) {
       fs.mkdirSync(SYNC_DIR, { recursive: true });
-      fs.writeFileSync(file, `${JSON.stringify(written, null, 1)}\n`);
+      fs.writeFileSync(
+        file,
+        `${JSON.stringify(withSortedKeys(written), null, 1)}\n`,
+      );
       return;
     }
     expect(written).toEqual(JSON.parse(fs.readFileSync(file, "utf8")));
@@ -84,7 +88,10 @@ describe.each<Service>(["ynab", "actual"])("sync writes: %s", (service) => {
   it("previews the pinned figures from the cached feed", () => {
     const file = path.join(SYNC_DIR, `${service}.preview.json`);
     if (REGENERATE) {
-      fs.writeFileSync(file, `${JSON.stringify(preview, null, 1)}\n`);
+      fs.writeFileSync(
+        file,
+        `${JSON.stringify(withSortedKeys(preview), null, 1)}\n`,
+      );
       return;
     }
     expect(preview).toEqual(JSON.parse(fs.readFileSync(file, "utf8")));

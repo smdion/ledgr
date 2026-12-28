@@ -140,7 +140,7 @@ describe("getLatestSnapshot", () => {
  * `getLatestSnapshotHead` (server/data/snapshots.ts): the one read
  * behind the "latest snapshot only" guards (editing or adding a balance,
  * resyncing to the budget API) and the plan's first day. Guards the data-write
- * boundary (TESTING keep rule 3): the latest is by snapshot date, not by id,
+ * boundary: the latest is by snapshot date, not by id,
  * and none is null.
  */
 describe("getLatestSnapshotHead", () => {

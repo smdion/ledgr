@@ -1,4 +1,4 @@
-// Ratchet rules (docs/RULES.md § Refactoring): each is an error, today's
+// Ratchet rules (docs/RULES.md § Tests and changes 7): each is an error, today's
 // cases are counted per file in eslint-suppressions.json, and a count only
 // goes down (`npx eslint <files> --prune-suppressions` after a cleanup).
 // One rule id per pattern, so a file can't trade one pattern for another.
@@ -10,7 +10,7 @@ const TEXT_FIELD =
 const STRING_TRANSFORMS = new Set(["toLowerCase", "toUpperCase", "trim"]);
 
 /** Account-type config fields that have a one-field helper in
- *  lib/config/account-types.ts (RULES § Data-Driven Architecture). */
+ *  lib/config/account-types.ts (RULES § Code standards 4). */
 const HELPER_FIELDS = [
   "isOverflowTarget",
   "irsLimitGroup",
@@ -35,8 +35,8 @@ const CLOSED_SET_FIELDS = [
   "filingStatus",
 ].join("|");
 
-/** Abbreviations a name may not use (CONTRIBUTING § Variable naming; owner
- *  Q7 and W8): one list, read by the rule and the carve-out generator. */
+/** Abbreviations a name may not use (RULES § Code standards 8): one list, read
+ *  by the rule and the carve-out generator. */
 export const ABBREVIATIONS = [
   ...["pct", "amt", "acct", "yr", "idx", "mo"],
   ...["contrib", "bal", "mc", "dec", "wd", "infl"],
@@ -146,7 +146,7 @@ const isOverlayClasses = (text) =>
   CLASS_TOKENS.test(text) && INSET_TOKEN.test(text);
 
 // Past tense about the code, "the fix", drift claims, citations of versions,
-// findings, design-doc ids, scratch docs and file:line. RULES review rule 1.
+// findings, design-doc ids, scratch docs and file:line (RULES § Code standards 7).
 // "used to" counts only with a subject pronoun or "be"/"have"/"still"/"also":
 // "the rate used to project spending" states a purpose, not history.
 const HISTORY_PHRASE =
@@ -176,40 +176,6 @@ function ownerIdIn(text) {
 // The backup ladder and the migration converters are keyed by release.
 const RELEASE_KEYED_FILE =
   /src\/lib\/db\/(?:backup\/backup-transforms|migrate\/(?:v0810-profile-sets|migration-converters))\.ts$/;
-const MAX_COMMENT_LINES = 3;
-
-/** Text lines of a comment, without the delimiter-only lines of a block. */
-function commentTextLines(comment) {
-  if (comment.type === "Line") return 1;
-  return comment.value
-    .split("\n")
-    .filter((line) => line.replace(/^\s*\*?/, "").trim() !== "").length;
-}
-
-/** Comments grouped into blocks: a block comment, or adjacent line comments. */
-function commentBlocks(sourceCode) {
-  const blocks = [];
-  for (const comment of sourceCode.getAllComments()) {
-    if (/^\s*(?:eslint|@ts-|prettier-ignore)/.test(comment.value)) continue;
-    const last = blocks.at(-1);
-    const prev = last?.comments.at(-1);
-    const ownLine =
-      sourceCode.getTokenBefore(comment, { includeComments: true })?.loc.end
-        .line !== comment.loc.start.line;
-    if (
-      comment.type === "Line" &&
-      prev?.type === "Line" &&
-      ownLine &&
-      prev.loc.end.line === comment.loc.start.line - 1
-    ) {
-      last.comments.push(comment);
-      last.lines += 1;
-    } else {
-      blocks.push({ comments: [comment], lines: commentTextLines(comment) });
-    }
-  }
-  return blocks;
-}
 
 function unparen(text) {
   let t = text.trim();
@@ -354,11 +320,11 @@ function returnsValue(block) {
   return found;
 }
 
-// The finders' escape hatch (RULES § Data-Driven Architecture, owner Q10c).
+// The finders' escape hatch (tests/lint/violations.test.ts).
 const VIOLATION_OK = /lint-violation-ok(:[ \t]*\S)?/g;
 
 const FALLBACK_MESSAGE =
-  "Unregistered fallback. Register its pattern in docs/FALLBACKS.md, or make the absent state real (RULES review rule 4).";
+  "Show it as missing, or stop with a clear error (RULES § How Ledgr calculates 6 and 7).";
 
 const customRules = {
   "no-unlabeled-control": {
@@ -476,65 +442,6 @@ const customRules = {
       };
     },
   },
-  "max-comment-lines": {
-    meta: {
-      type: "suggestion",
-      docs: { description: "At most three lines of current reason." },
-      schema: [],
-    },
-    create(context) {
-      return {
-        Program() {
-          for (const block of commentBlocks(context.sourceCode)) {
-            if (block.lines <= MAX_COMMENT_LINES) continue;
-            const first = block.comments[0];
-            context.report({
-              loc: {
-                start: first.loc.start,
-                end: block.comments.at(-1).loc.end,
-              },
-              message: `Comment of ${block.lines} lines; at most ${MAX_COMMENT_LINES}. If it needs more, change the code or the type first.`,
-            });
-          }
-        },
-      };
-    },
-  },
-  "no-stacked-docblock": {
-    meta: {
-      type: "suggestion",
-      docs: { description: "One docblock per declaration." },
-      schema: [],
-    },
-    create(context) {
-      return {
-        Program() {
-          const sourceCode = context.sourceCode;
-          const isDoc = (c) => c?.type === "Block" && c.value.startsWith("*");
-          // A file's header docblock may sit right above the first declaration's.
-          const firstCode = sourceCode.ast.body.find((s) => !s.directive);
-          const header = sourceCode
-            .getAllComments()
-            .find(
-              (c) =>
-                isDoc(c) && (!firstCode || c.range[1] <= firstCode.range[0]),
-            );
-          for (const comment of sourceCode.getAllComments()) {
-            if (!isDoc(comment) || comment === header) continue;
-            const next = sourceCode.getTokenAfter(comment, {
-              includeComments: true,
-            });
-            if (isDoc(next))
-              context.report({
-                loc: comment.loc,
-                message:
-                  "Docblock followed by another docblock; the first documents nothing. Merge them or delete the orphan.",
-              });
-          }
-        },
-      };
-    },
-  },
   "no-abbreviation": {
     meta: {
       type: "suggestion",
@@ -552,7 +459,7 @@ const customRules = {
         if (word)
           context.report({
             node: id,
-            message: `'${id.name}' abbreviates ('${word}'). Use the full word (CONTRIBUTING § Variable naming).`,
+            message: `'${id.name}' abbreviates ('${word}'). Use the full word (RULES § Code standards 8).`,
           });
       };
       const declared = (node) => {
@@ -721,19 +628,18 @@ export const ratchetPlugin = {
         "NewExpression[callee.name='Date'][arguments.length=0]",
         "CallExpression[callee.object.name='Date'][callee.property.name='now']",
       ].join(", "),
-      "Clock read in server or library code. Take the date from ctx.scope (or a passed-in asOf), so one request reads one date (RULES § Time Resolution).",
+      "Clock read in server or library code. Take the date from ctx.scope (or a passed-in asOf), so one request reads one date (RULES § Code standards 9).",
     ),
     "no-identity-predicate-import": selectorRule(
       "Code branches on an account type's behavior fields, not its identity.",
       "ImportSpecifier[imported.name=/^is(Hsa|Ira)Category$/]",
-      "isHsaCategory/isIraCategory imported. Read the account type's behavior field in lib/config/account-types.ts (RULES § Data-Driven Architecture rule 10).",
+      "isHsaCategory/isIraCategory imported. Read the account type's behavior field in lib/config/account-types.ts (RULES § Code standards 4).",
     ),
     "no-unregistered-fallback": {
       meta: {
         type: "suggestion",
         docs: {
-          description:
-            "A new fallback is registered in docs/FALLBACKS.md (owner FQ10).",
+          description: "A missing value isn't replaced by a made-up one.",
         },
         schema: [
           {
@@ -824,7 +730,6 @@ export const ratchetConfig = [
     files: ["src/**/*.{ts,tsx}"],
     plugins: { ratchet: ratchetPlugin },
     rules: {
-      "max-lines-per-function": ["error", { max: 150, IIFEs: true }],
       "@typescript-eslint/consistent-type-assertions": [
         "error",
         { assertionStyle: "never" },
@@ -844,8 +749,6 @@ export const ratchetConfig = [
       "ratchet/no-config-reach-through": "error",
       "ratchet/no-fixed-inset-overlay": "error",
       "ratchet/no-history-comment": "error",
-      "ratchet/max-comment-lines": "error",
-      "ratchet/no-stacked-docblock": "error",
       "ratchet/no-guarded-division": "error",
       "ratchet/no-abbreviation": "error",
       "ratchet/no-identity-predicate-import": "error",

@@ -228,10 +228,17 @@ exports[`engine snapshot parity > fixture 43: high income, RMDs and IRMAA-capped
 
 exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-RMD without enableRothConversions set (self-contained toggle) 1`] = `
 {
-  "accountDepletions": [],
+  "accountDepletions": [
+    {
+      "category": "brokerage",
+      "depletionAge": 75,
+      "depletionYear": 2035,
+      "subType": undefined,
+    },
+  ],
   "finalYear": {
     "age": 80,
-    "allAccountsBalance": 4433839.59,
+    "allAccountsBalance": 4433839.68,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -240,7 +247,7 @@ exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-R
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 2860008.89,
+    "allAccountsBalance": 2836934.54,
     "projectedExpenses": 75000,
     "totalWithdrawal": 84700,
   },
@@ -248,7 +255,7 @@ exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-R
   "totalYears": 16,
   "warningCount": 1,
   "year0": {
-    "allAccountsBalance": 2860008.89,
+    "allAccountsBalance": 2836934.54,
     "phase": "decumulation",
     "projectedExpenses": 75000,
     "totalWithdrawal": 84700,

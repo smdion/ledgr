@@ -27,10 +27,7 @@ import {
   relocationExpenseSchedule,
   type TypedAmounts,
 } from "@/lib/pure/retirement/relocation-spending";
-import {
-  purchaseCash,
-  purchaseImpactByYear,
-} from "@/lib/pure/retirement/relocation-purchase-cash";
+import { purchaseCash } from "@/lib/pure/retirement/relocation-purchase-cash";
 import {
   annualScenarioAmounts,
   scenarioYearAdjustments,
@@ -88,7 +85,7 @@ export async function computeRelocationFiProjection(
     accumulationExpenseOverride: typed.current,
   });
   if (!currentPayload) return null;
-  // No return rate: a state the card words, not an engine throw.
+  // Not set up: a state the card words, not an engine throw.
   if (currentPayload.notConfigured)
     return { notConfigured: currentPayload.notConfigured };
 
@@ -228,20 +225,21 @@ export async function computeRelocationFiProjection(
     relocAccRows[relocAccRows.length - 1]?.retirementBalance ?? 0;
 
   // Both arms from one function and the current arm's payload, so the added nest egg compares like figures.
-  const relocationSpending =
-    relocationAnnualExpenses + steadyStateMonthly(purchasePrecomp) * 12;
   const { allAppSettings, retProfiles: profiles } = currentData;
   const fiSpendingMode = activeFiSpendingMode(allAppSettings, profiles);
-  const { relocation: relocationFiTarget, current: currentFiTarget } =
-    relocationFiTargets(
-      { current: currentAnnualExpenses, relocation: relocationSpending },
-      fiSpendingFromPayload(fiSpendingMode, currentPayload),
-      relocPayload.fiRate,
-    );
+  const fiSpending = fiSpendingFromPayload(fiSpendingMode, currentPayload);
+  const fiTargetsFor = (purchaseMonthlyCost: number) => {
+    const relocation = relocationAnnualExpenses + purchaseMonthlyCost * 12;
+    const spending = { current: currentAnnualExpenses, relocation };
+    return relocationFiTargets(spending, fiSpending, relocPayload.fiRate);
+  };
+  // The search reads its target only when no move works: every purchase counts.
+  const { relocation: everyPurchaseTarget } = fiTargetsFor(
+    steadyStateMonthly(purchasePrecomp, purchasePrecomp),
+  );
 
   const isViableNow = moveHolds(engineBaseYear);
   const adjustmentYears = new Set(resolved.adjustments.map((a) => a.year));
-  const largePurchaseImpactByYear = purchaseImpactByYear(purchasePrecomp);
 
   // The search never reads input.moveYear, so it is cached by every value it reads
   // (moveRun's and the current run's inputs): a new move year reruns only the blend.
@@ -263,7 +261,7 @@ export async function computeRelocationFiProjection(
       adjustments: resolved.adjustments,
       largePurchases: typed.largePurchases,
       relocProfileDiffers,
-      relocationFiTarget,
+      everyPurchaseTarget,
       isViableNow,
       currentAge,
       portfolioTotal: currentPayload.portfolioTotal,
@@ -272,7 +270,7 @@ export async function computeRelocationFiProjection(
       earliestSafeMove(
         moveHolds,
         currentAccRows,
-        relocationFiTarget,
+        everyPurchaseTarget,
         engineBaseYear,
         currentAge,
         currentPayload,
@@ -288,9 +286,9 @@ export async function computeRelocationFiProjection(
     moveRun,
     accumulation: { current: currentAccRows, relocation: relocAccRows },
     adjustmentYears,
-    purchaseImpactByYear: largePurchaseImpactByYear,
     skippedBy: cash.skippedBy,
-    fiTargets: { current: currentFiTarget, relocation: relocationFiTarget },
+    purchases: purchasePrecomp,
+    fiTargetsFor,
     prices: { planStart, annualInflation },
   });
 
@@ -299,8 +297,6 @@ export async function computeRelocationFiProjection(
   return {
     currentBalanceAtRetirement,
     relocationBalanceAtRetirement,
-    relocationFiTarget,
-    currentFiTarget,
     isViableNow,
     earliestRelocateAge,
     earliestRelocateYear,

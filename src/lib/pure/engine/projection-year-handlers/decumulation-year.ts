@@ -3,8 +3,6 @@ import { socialSecurityForYear } from "../social-security-income";
 import { retirementBrokerageBasisRatio } from "../brokerage-basis";
 import { yearTaxRates } from "../bracket-growth";
 import { sumBy } from "../../../utils/math";
-import { countPeople, countReachingAgeRule } from "@/lib/pure/household/age";
-import { countOnReturn } from "../return-people";
 import { decumulationYearConfig } from "./helpers";
 import { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import type {
@@ -41,7 +39,7 @@ export function runDecumulationYear(
   const { age, year } = worked.setup;
   const { input, indAccounts, indKey } = ctx;
   const { balances, indBalance, indBasis, brokBasis } = state;
-  const { decumulationDefaults, perPersonBirthYears } = input;
+  const { decumulationDefaults } = input;
 
   const config = decumulationYearConfig(ctx, year);
 
@@ -93,7 +91,6 @@ export function runDecumulationYear(
       ? Math.max(0, retirementPreTax) / setup.retirementBalance
       : 0;
 
-  const personsAge65Plus = countOnReturn(input, age, "medicare", year);
   const thisYear: DecumulationYear = {
     year,
     age,
@@ -103,11 +100,6 @@ export function runDecumulationYear(
     taxRates,
     tables,
     ssIncome,
-    personsAge65Plus,
-    // IRMAA's 65+ count is the return's; the ACA cliff's under-65 count, the household's.
-    personsUnder65:
-      countPeople(perPersonBirthYears) -
-      countReachingAgeRule(perPersonBirthYears, age, "medicare", year),
     retirementBasisRatio,
     ssIncomeByPerson,
     estTraditionalPortion,
@@ -124,7 +116,7 @@ export function runDecumulationYear(
   const settle = reinvestYearSurplus(ctx, state, thisYear, flow, shortfall);
   const contributions = decumulationPortfolioContributions(ctx, state, {
     yearIndex,
-    spendingShare: setup.spendingShare,
+    setup,
     workPart: worked.workPart,
   });
   const yearFlow = { ...flow, contributions, saving: worked.saving };
