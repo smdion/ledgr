@@ -33,7 +33,7 @@ Contribution basis$0.00penalty-freetax-free
 Growth$120,000.0010% penaltytaxable
 Edit basis
 Basis (contributions — what you can pull out anytime, tax and penalty-free) []
-Conversion basis — each conversion locks for 5 years; your yearly entries date it (estimated when a year also had a withdrawal) []
+Conversion basis — everything you converted into this account and haven't taken out. Counted as locked until 59½. []
 Most recent conversion year []
 Save
 Alex IRA (Schwab)AlexRoth IRA
@@ -43,7 +43,7 @@ Contribution basis$0.00penalty-freetax-free
 Growth$80,000.0010% penaltytaxable
 Edit basis
 Basis (contributions — what you can pull out anytime, tax and penalty-free) []
-Conversion basis — each conversion locks for 5 years; your yearly entries date it (estimated when a year also had a withdrawal) []
+Conversion basis — everything you converted into this account and haven't taken out. Counted as locked until 59½. []
 Most recent conversion year []
 Save
 Brokerage

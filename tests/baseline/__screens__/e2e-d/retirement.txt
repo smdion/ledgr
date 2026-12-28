@@ -14,7 +14,7 @@ Range $2,380,557.42 – $2,432,747.36
 Fixed-return plan: $2,290,416.67
 End Balance
 $0.00
-Range $0.00 – $1,025,006.67 in 2073
+Range $0.00 – $1,025,006.66 in 2073
 Fixed-return plan: $0.00
 Coast FIRE?
 Not reachable
@@ -151,17 +151,16 @@ $2,136,673.59
 DRAW
 ---
 ---
--$107,550.00
 ---
 ---
 -$107,550.00
-$542,450.00
+-$107,550.00
+$650,000.00
 $200,000.00
 $40,000.00
-$518,955.77
+$411,405.77
 $1,301,405.77
 $2,171,035.43
-~$8,410.00 tax (7.8% eff.)
 2040
 DRAW
 ---
@@ -170,10 +169,10 @@ DRAW
 ---
 ---
 -$107,550.00
-$4,700.00
+$112,250.00
 $200,000.00
 $40,000.00
-$518,955.77
+$411,405.77
 $763,655.77
 $1,813,193.89
 ~$8,410.00 tax (7.8% eff.)
@@ -190,7 +189,7 @@ $0.00
 $40,000.00
 $185,905.77
 $225,905.77
-$1,490,864.43
+$1,490,864.46
 2048
 DRAW
 ---
@@ -204,7 +203,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$1,368,122.09
+$1,368,122.10
 1 warning
 2050
 DRAW
@@ -219,7 +218,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$1,212,582.75
+$1,212,582.78
 1 warning
 2055
 DRAW
@@ -234,7 +233,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$844,978.84
+$844,978.88
 1 warning
 2060
 DRAW
@@ -249,7 +248,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$480,774.45
+$480,774.50
 1 warning
 2065
 DRAW
@@ -264,7 +263,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$46,805.87
+$46,805.91
 1 warning
 2070
 DRAW
@@ -296,7 +295,7 @@ $0.00
 $0.00
 $0.00
 1 warning
-Lifetime Tax Paid (Retirement)$54,097.63(2.3% effective)
+Lifetime Tax Paid (Retirement)$53,893.63(2.3% effective)
 How contributions & distributions are projected
 How Contributions Are Projected?
 Account
@@ -340,6 +339,7 @@ Pensions, annuities, and the dividends and interest a taxable brokerage pays eac
 Yearly tax on a taxable brokerage's dividends and interest: Ledgr charges none, so a brokerage balance can read high. Ledgr also leaves that income out of the income tests for ACA premium credits, Medicare surcharges and the 3.8% net investment income tax.
 A first death: both spouses are planned to the end. Ledgr shows no survivor benefit and no lower spending. The survivor would file as single, so tax on the same income would be higher than shown.
 An heir's step-up in basis: the Bracket Ceiling and withdrawal-strategy rankings value the money left at the end as if sold. So a brokerage's gain left then is taxed.
+Roth conversion ladders, 72(t) payments and the five-year clocks: Ledgr counts money converted to a Roth account (a backdoor Roth included) as locked until 59½. If you plan to use one of these, the penalty shown can be too high.
 Medical use of HSA money in retirement: Ledgr taxes every HSA withdrawal as non-medical, so the tax shown can be high.
 Timing inside a year: each year's contributions earn a full year of growth, and each retirement year's withdrawals leave in January.
 457(b), SIMPLE IRA and SEP IRA accounts: each has its own limit, so an account entered as another type gets the wrong limit.
