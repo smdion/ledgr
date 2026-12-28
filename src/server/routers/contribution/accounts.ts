@@ -242,17 +242,15 @@ export const contributionAccountsProcedures = {
             ? data.performanceAccountId
             : stored.performanceAccountId;
         const master = await trackedAccount(ctx.db, perfAccountId);
+        const countedSubType = contributionSubType(
+          { ...stored, ...sent },
+          master?.subType,
+        );
         // A sent parentCategory, else the row's; a linked master account's wins.
         const resolvedData = {
           ...sent,
           ...accountMatchWrite(
-            {
-              accountType: data.accountType,
-              subType: contributionSubType(
-                { ...stored, ...sent },
-                master?.subType,
-              ),
-            },
+            { accountType: data.accountType, subType: countedSubType },
             data.employerMatchType,
             data,
             stored,
@@ -264,12 +262,14 @@ export const contributionAccountsProcedures = {
 
         // A change to the account itself (type, owner, coverage, job,
         // bonus or payroll election) can push its contribution over the
-        // IRS limit, or add a matched split to a profile — refused.
+        // IRS limit, or add a matched split to a profile — refused. The
+        // checks read the sub-type the row counts by, as every read does.
+        const rowAfter = { ...resolvedData, subType: countedSubType };
         await assertContributionSave(
           ctx.db,
           {
             profileId: null,
-            rowsAfter: new Map([[id, resolvedData as ContribRowPatch]]),
+            rowsAfter: new Map([[id, rowAfter as ContribRowPatch]]),
             touched: [id],
           },
           ctx.scope.asOf,

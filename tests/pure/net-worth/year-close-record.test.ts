@@ -145,6 +145,7 @@ const matchRow = (overrides: Partial<MatchRow>): MatchRow => ({
   personId: 1,
   performanceAccountId: 1,
   accountType: "401k",
+  subType: null,
   parentCategory: "Retirement",
   account: "Alex 401(k)",
   person: "Alex",

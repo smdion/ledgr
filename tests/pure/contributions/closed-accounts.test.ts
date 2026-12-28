@@ -28,6 +28,7 @@ function row(
     personId: 7,
     performanceAccountId,
     accountType: "401k",
+    subType: null as string | null,
     parentCategory: "Retirement",
     employerMatchType: NO_MATCH,
     employerMatchValue: null as string | null,
@@ -111,6 +112,29 @@ describe("byAccountOpen", () => {
       asOf,
     ).counting;
     expect(own.map((r) => r.matchTermsFrom)).toEqual([undefined]);
+  });
+
+  it("never gives a closed stock plan's discount to a brokerage on the same job", () => {
+    const brokerage = {
+      accountType: "brokerage",
+      parentCategory: "Portfolio",
+    } as const;
+    const plan = {
+      ...row(1, 1, 90, {
+        employerMatchType: "percent_of_contribution",
+        employerMatchValue: "15",
+      }),
+      ...brokerage,
+      subType: "ESPP",
+    };
+    const split = byAccountOpen(
+      [plan, { ...row(2, 1, 91), ...brokerage }],
+      closedIds,
+      jobs,
+      asOf,
+    );
+    expect(ids(split.counting)).toEqual([2]);
+    expect(split.counting[0]!.matchTermsFrom).toBeUndefined();
   });
 
   it("marks nothing in another job's group", () => {

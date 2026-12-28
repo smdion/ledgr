@@ -12,6 +12,7 @@ import {
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
+  seedPerformanceAccount,
   seedPerson,
   seedSavingsGoal,
 } from "./setup";
@@ -275,6 +276,39 @@ describe("an account save that adds a matched split to a profile", () => {
       await expect(
         t.updateAccount(moving, { ...MATCH, jobId: t.jobId }),
       ).rejects.toThrow(REFUSED_IN_SPLITS);
+    });
+  });
+
+  // The stock plan's contribution has no sub-type of its own: its account says what it is.
+  it("saves a stock plan's discount beside a matched brokerage on the same job", async () => {
+    await withCaller(twoSplits, async (t) => {
+      const brokerage = {
+        accountType: "brokerage",
+        parentCategory: "Portfolio",
+      } as const;
+      const taxable = {
+        ...brokerage,
+        personId: t.personId,
+        jobId: t.jobId,
+        taxTreatment: "after_tax",
+      } as const;
+      const performanceAccountId = seedPerformanceAccount(t.db, {
+        ...brokerage,
+        ownerPersonId: t.personId,
+        subType: "ESPP",
+      });
+      const stock = seedContributionAccount(t.db, {
+        ...taxable,
+        performanceAccountId,
+      });
+      const plain = seedContributionAccount(t.db, taxable);
+      t.profile({ [stock]: AMOUNT, [plain]: { ...AMOUNT, ...STORED_MATCH } });
+      await t.updateAccount(stock, {
+        ...taxable,
+        subType: null,
+        employerMatchType: "percent_of_contribution",
+        employerMatchRate: "0.15",
+      });
     });
   });
 

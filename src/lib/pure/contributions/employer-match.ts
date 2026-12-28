@@ -213,12 +213,16 @@ type GroupedMatchResult = {
 };
 
 /** One physical account's match group: job (or person, when jobless; or the tracked account,
- *  when joint) + account type + parent category. Capped per group, on the group's pay. */
+ *  when joint) + account type + parent category + what the employer's money is. A stock plan's
+ *  discount and a match come from different plans, so neither counts the other's contributions.
+ *  Capped per group, on the group's pay. */
 export function matchGroupKey(r: {
   jobId: number | null;
   personId: number | null;
   performanceAccountId: number | null;
   accountType: string;
+  /** The sub-type the row counts by (contributionSubType). */
+  subType: string | null;
   parentCategory: string | null;
 }): string {
   // An unlinked joint row keeps person:null: the account it pays into is unknown.
@@ -228,7 +232,8 @@ export function matchGroupKey(r: {
       : r.personId == null && r.performanceAccountId != null
         ? `joint:${r.performanceAccountId}`
         : `person:${r.personId}`;
-  return `${jobKey}:${r.accountType}:${r.parentCategory}`;
+  const kind = getDisplayConfig(r.accountType, r.subType).employerContribKind;
+  return `${jobKey}:${r.accountType}:${r.parentCategory}:${kind}`;
 }
 
 /**
@@ -241,6 +246,7 @@ export function matchPayGroupsWithBonus(
     personId: number | null;
     performanceAccountId: number | null;
     accountType: string;
+    subType: string | null;
     parentCategory: string | null;
     isPayrollDeducted?: boolean | null;
     ownership: AccountOwnership;
@@ -328,7 +334,7 @@ export function computeGroupedEmployerMatch(
       if (Math.abs(m.salary - winner.salary) > 0.01) {
         throw new Error(
           `Contribution rows ${winner.id} and ${m.id} grouped as the same ` +
-            `account (job/person + accountType + parentCategory) resolved ` +
+            `account (matchGroupKey) resolved ` +
             `to different salaries (${winner.salary} vs ${m.salary}) — the ` +
             `grouping key assumes siblings share one job's salary.`,
         );
