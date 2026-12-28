@@ -122,7 +122,7 @@ export function PortfolioSurvivalCard({
       reading="planVerdict"
       help={[
         `Percentage of simulated futures where every retirement year is funded — money doesn't run out or fall short — funded from age ${engineSettings.retirementAge} through age ${engineSettings.endAge}. This is the industry-standard metric (Trinity Study, cFIREsim).`,
-        "90%+ — Strong. Most planners consider this the target.",
+        "90%+ — Strong. This is Ledgr's bar.",
         "75–89% — Moderate. Workable but with meaningful risk.",
         "Below 75% — Elevated risk. Review your assumptions.",
         ...(retirementYears > 30 ? [horizonTip] : []),

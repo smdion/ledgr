@@ -103,7 +103,7 @@ describe("the Simulation bar's top line", () => {
   );
 
   it.each([
-    ["ownRates", "Centred on Money Guy's yearly rates"],
+    ["ownRates", "Centred on yearly rates based on Money Guy's"],
     ["centred", "Centred on your growth rates"],
   ] as const)(
     "names what the run grows at while it doesn't take the pick (%s)",

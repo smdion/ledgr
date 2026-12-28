@@ -167,7 +167,9 @@ describe("plan_settings meets the reading contract", () => {
       const k = byKey(await envelopeFor(reading));
       return k["planSettings.simulationCentre"]?.[0]?.display;
     };
-    expect(await centreOn("moneyGuy")).toBe("Money Guy's yearly rates");
+    expect(await centreOn("moneyGuy")).toBe(
+      "Yearly rates based on Money Guy's",
+    );
     expect(await centreOn("conservative")).toBe("Your growth rate table");
   });
 

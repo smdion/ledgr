@@ -5,6 +5,7 @@ import { GlidePathSourcesText } from "./glide-path-sources-text";
 import { ReturnSamplingText } from "./return-sampling-text";
 import { AssetClassFiguresText } from "./asset-class-figures-text";
 import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/simulation-method-figures";
+import { CLASS_FORECAST_SOURCE } from "@/lib/config/class-forecasts";
 
 export function MethodologyContent() {
   return (
@@ -237,7 +238,7 @@ export function MethodologyContent() {
               </tr>
               <tr>
                 <td className="py-1.5 pr-2">Multi-asset</td>
-                <td className="pr-2 font-medium">5 correlated classes</td>
+                <td className="pr-2 font-medium">6 correlated classes</td>
                 <td className="pr-2">Stocks + bonds</td>
                 <td className="pr-2">Stocks + bonds</td>
                 <td className="pr-2">Stocks + bonds</td>
@@ -473,7 +474,9 @@ export function MethodologyContent() {
             Karsten / Big ERN (2016-present). Safe Withdrawal Rate Series
             (earlyretirementnow.com)
           </li>
-          <li>Vanguard VCMM 10-Year Capital Market Forecasts</li>
+          <li>
+            {CLASS_FORECAST_SOURCE.publisher}, {CLASS_FORECAST_SOURCE.product}
+          </li>
           <li>JP Morgan 2026 Long-Term Capital Market Assumptions</li>
         </ul>
       </ProseSection>
