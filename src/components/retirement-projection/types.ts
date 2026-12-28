@@ -216,12 +216,6 @@ export type AccountSplit = {
 // Misc computation input types
 // ---------------------------------------------------------------------------
 
-export type SpecFracInput = {
-  baseAnnual: number;
-  specTotal: number;
-  specCount: number;
-};
-export type MatchFracInput = { matchAnnual: number; allMatchAnnual: number };
 export type ColumnChangeInput = {
   deflate: Deflate;
   balance: number;

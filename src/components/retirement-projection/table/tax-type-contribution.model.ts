@@ -1,23 +1,14 @@
 /** A working-year row's contribution cell for one tax type: what the parts
  *  the row shows in that bucket took in, and the cell's tooltip. */
 import type { EngineAccumulationYear } from "@/lib/pure/engine/types";
-import { getDisplayConfig } from "@/lib/config/account-types";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
-import { catDisplayLabel } from "../projection-display";
-import { ownSaving } from "@/lib/pure/retirement/own-saving";
-import { itemTaxType, proRateMonths } from "./projection-columns";
-import { ownerAccountLabel } from "./account-notes";
+import { proRateMonths } from "./projection-columns";
 import { filterSpecsForBucket } from "./bucket-slots";
+import { contributionLines } from "./contribution-lines.model";
 import { annualShown } from "./contribution-total.model";
-import {
-  inTaxBucket,
-  moneyInShown,
-  partsShown,
-  rowsShown,
-  specsShown,
-} from "./parts-shown.model";
+import { inTaxBucket, moneyInShown } from "./parts-shown.model";
 
 type TaxBucket = "preTax" | "taxFree" | "hsa" | "afterTax";
 
@@ -26,30 +17,11 @@ export type TaxTypeContributionShown = {
   /** Own saving (ownSaving: the ramp apart). */
   saving: number;
   match: number;
-  /** One line per account row in the bucket that took money in; by part
-   *  when the year lists no rows. Deflated. */
+  /** The bucket's lines (contributionLines). */
   items: TooltipLineItem[];
   /** A full year of the specs paying the shown parts (annualShown). */
   annual: number | undefined;
 };
-
-/** What an account type's employer money is called: the sub-type's word
- *  (an ESPP's "disc.") when the shown specs bringing it in (specsShown)
- *  share one sub-type, else the account type's. A part names no sub-type. */
-function employerMoneyLabel(
-  category: string,
-  specs: NonNullable<ProjectionState["contribSpecs"]>,
-  personFilter: ProjectionState["personFilter"],
-): string {
-  const subTypes = new Set(
-    specsShown(specs, personFilter)
-      .filter((sp) => sp.category === category && (sp.matchAnnual ?? 0) > 0)
-      .map((sp) => (sp.name !== category ? sp.name : undefined)),
-  );
-  const [only] = subTypes;
-  return getDisplayConfig(category, subTypes.size === 1 ? only : undefined)
-    .employerMatchLabel;
-}
 
 /** One tax type's contribution cell: the parts the row shows (partsShown)
  *  in the bucket their tax type books to (inTaxBucket), as the balance
@@ -62,35 +34,15 @@ export function taxTypeContributionShown(
   deflate: ProjectionState["deflate"],
 ): TaxTypeContributionShown {
   const inBucket = inTaxBucket(bucket);
-  const rows = rowsShown(yearRow, personFilter).filter(inBucket);
-  const lines =
-    rows.length > 0
-      ? rows.map((ia) => ({ label: ownerAccountLabel(ia), part: ia }))
-      : partsShown(yearRow, personFilter)
-          .filter(inBucket)
-          .map((part) => ({
-            label: catDisplayLabel[part.category] ?? part.category,
-            part,
-          }));
-  const items = lines
-    .filter(({ part }) => ownSaving(part) > 0 || part.employerMatch > 0)
-    .map(({ label, part }) => ({
-      label,
-      amount: deflate(ownSaving(part), yearRow.year),
-      taxType: itemTaxType(part.category, part.taxType),
-      match:
-        part.employerMatch > 0
-          ? deflate(part.employerMatch, yearRow.year)
-          : undefined,
-      matchLabel: employerMoneyLabel(
-        part.category,
-        contributionSpecs ?? [],
-        personFilter,
-      ),
-    }));
   return {
     ...moneyInShown(yearRow, personFilter, inBucket),
-    items,
+    items: contributionLines(
+      yearRow,
+      personFilter,
+      inBucket,
+      contributionSpecs,
+      deflate,
+    ),
     annual: annualShown(
       filterSpecsForBucket(contributionSpecs ?? [], bucket),
       personFilter,
