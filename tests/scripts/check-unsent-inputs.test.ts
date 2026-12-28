@@ -84,7 +84,8 @@ describe("unsentInputs", () => {
 });
 
 describe("the real tree", () => {
+  // Parses every source file: about 10 s on a CI runner.
   it("has no query input that no page sends, beyond the known ones", () => {
     expect(treeProblems()).toEqual([]);
-  });
+  }, 60_000);
 });
