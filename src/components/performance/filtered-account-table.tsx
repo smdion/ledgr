@@ -19,6 +19,8 @@ type FilteredYearRow = {
   fees: number;
   rollovers: number;
   returnPct: number | null;
+  /** AnnualRow's: its money in and gain are missing. */
+  nothingTyped: boolean;
   /** The accounts it sums. */
   accounts?: readonly Pick<AccountRow, "gainsBehind">[];
 };
@@ -60,12 +62,12 @@ export function FilteredAccountTable({ rows }: { rows: FilteredYearRow[] }) {
                 {formatCurrency(r.beginBal)}
               </td>
               <td className="text-secondary py-1.5 pr-3 text-right tabular-nums">
-                {formatCurrency(r.contribs)}
+                {r.nothingTyped ? "—" : formatCurrency(r.contribs)}
               </td>
               <td
-                className={`py-1.5 pr-3 text-right font-medium tabular-nums ${gainLossTextColor(r.gainLoss, "good")}`}
+                className={`py-1.5 pr-3 text-right font-medium tabular-nums ${r.nothingTyped ? "text-faint" : gainLossTextColor(r.gainLoss, "good")}`}
               >
-                {formatCurrency(r.gainLoss)}
+                {r.nothingTyped ? "—" : formatCurrency(r.gainLoss)}
               </td>
               <td className="text-primary py-1.5 pr-3 text-right font-semibold tabular-nums">
                 {formatCurrency(r.endBal)}

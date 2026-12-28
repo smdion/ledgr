@@ -217,7 +217,76 @@ describe("a new install", () => {
       });
       expect(await compared("end")).toMatchObject({ later: 50000 });
       expect(await benchmarked()).toEqual([]);
+      /** Performance's rows of a year: [is nothing typed, return], the category rows and the account. */
+      const onPage = async (year: number) => {
+        const { annualRows, accountRows } =
+          await h.performance.computeSummary();
+        const missing = annualRows
+          .filter((r) => r.year === year)
+          .map((r) => [r.nothingTyped, r.annualReturnPct === null]);
+        const account = accountRows.find((r) => r.year === year)!;
+        return { missing, accountReturn: account.annualReturnPct };
+      };
+      const lifetime = async () =>
+        (await h.performance.computeSummary()).lifetimeTotals;
+      const chatYear = async (year: number) =>
+        (await h.projection.readings.getPerformance({})).years.find(
+          (y) => y.year === year,
+        );
+      const untyped = {
+        missing: [
+          [true, true],
+          [true, true],
+          [true, true],
+        ],
+        accountReturn: null,
+      };
+      expect(await onPage(2025)).toEqual(untyped);
+      expect(await onPage(2026)).toEqual(untyped);
+      expect(await lifetime()).toEqual({
+        gains: null,
+        contributions: null,
+        match: null,
+        fees: null,
+        distributions: null,
+        endingBalance: 50000,
+      });
+      expect(await chatYear(2026)).toMatchObject({
+        flows: null,
+        annualReturnPct: null,
+        endingBalance: 50000,
+      });
+      // A typed $0 stays $0: it says the rise is all gain, 50,000 - 49,000.
+      const { accountRows } = await h.performance.computeSummary();
+      await h.performance.updateAccount({
+        id: accountRows.find((r) => r.year === 2026)!.id,
+        totalContributions: "0",
+      });
+      expect((await chatYear(2026))?.flows).toMatchObject({
+        totalContributions: 0,
+        yearlyGainLoss: 1000,
+      });
       await typeMoneyIn(h, 2026, [[first, 100]]);
+      expect(await onPage(2025)).toEqual(untyped);
+      const typed = await onPage(2026);
+      expect(typed.missing).toEqual([
+        [false, false],
+        [false, false],
+        [false, false],
+      ]);
+      // 900 / (49,000 + 100 / 2).
+      expect(typed.accountReturn).toBeCloseTo(900 / 49_050, 6);
+      // The $0 match and fees are real once the year is typed into.
+      expect(await lifetime()).toMatchObject({
+        gains: 900,
+        contributions: 100,
+        match: 0,
+        fees: 0,
+      });
+      expect((await chatYear(2026))?.flows).toMatchObject({
+        totalContributions: 100,
+        fees: 0,
+      });
       // 50,000 - 49,000 - 100.
       expect(await live()).toMatchObject({
         perfContributions: 100,

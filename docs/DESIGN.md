@@ -256,7 +256,7 @@ Around them sit stored totals. `annual_performance` holds a row per category and
 - A new record begins at the account's ending in the year before. Without one, it begins at the last snapshot before the year; an account that snapshot doesn't list was opened since, and begins at $0. With no snapshot before the year, it begins at the account's own first balance in it. Until someone types into the record, that beginning follows the snapshots as they are corrected or added. Money in, withdrawals, fees and gain start at $0.
 - While a year is open, and when it closes, the next year's records begin at its endings. A typed record that balanced stays balanced.
 - The year Performance is on is the first open year with a record. It is worked out on each read. The stored `is_current_year` mark is no longer read.
-- Until someone types into one of a year's records, that year has balances alone. Net Worth, Compare Years and Benchmarks leave its $0 money in, fees and gains out as missing.
+- Until someone types into one of a year's records, that year has balances alone (`untypedYears`). Performance shows its money in and out, fees, gain and return as "—", and the lifetime totals too while no year has any. Net Worth, Compare Years and Benchmarks leave them out as missing. Once one figure in the year is typed, the rest of its $0s are real.
 - An account marked closed gets no new record. A closed year, and any year before one, never gains a record: an account left out of it stays out.
 - Before any year is closed, a year whose last snapshot is deleted loses its records, unless someone typed into one. An account can be deleted while its records are open and nobody typed into them.
 

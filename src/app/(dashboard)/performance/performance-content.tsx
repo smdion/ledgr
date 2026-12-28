@@ -387,6 +387,9 @@ export function PerformanceContent() {
       {notesAccount ? (
         <AccountNotesDialog
           account={notesAccount}
+          nothingTyped={annualRows.some(
+            (r) => r.year === notesAccount.year && r.nothingTyped,
+          )}
           onClose={() => setNotesAccountId(null)}
           onChanged={() => utils.performance.computeSummary.invalidate()}
         />

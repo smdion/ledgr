@@ -49,14 +49,23 @@ export function YearRow({
   canEdit = true,
   onOpenNotes,
 }: YearRowProps) {
-  const gainColor = gainLossTextColor(row.yearlyGainLoss, "good");
+  /** The money in and out, fees and gain of a year, which are missing until someone types one. */
+  const typedMoney = (amount: number) =>
+    row.nothingTyped ? "—" : formatCurrency(amount);
+  const gainColorOf = (gain: number) =>
+    row.nothingTyped ? "" : gainLossTextColor(gain, "good");
+  // A missing gain has nothing to compare with the balances, on a row or its year's line.
+  const comparesGain = !onlyBasis && !row.nothingTyped;
+  const gainColor = gainColorOf(row.yearlyGainLoss);
   // Per account, never by category (Brokerage mixes after-tax sub-types). Not on
   // rollups: they blend discount and match employer money, needing a labeled toggle.
   const discountAccountsForYear = accounts.filter((a) =>
     isDiscountBasisEmployerContribution(a.accountType ?? "", a.subType),
   );
   const yearCashBasisAnnotation =
-    !isRollupCategory(row.category) && discountAccountsForYear.length > 0 ? (
+    !isRollupCategory(row.category) &&
+    discountAccountsForYear.length > 0 &&
+    !row.nothingTyped ? (
       <HelpTip
         text={`${formatCurrency(
           combineCashBasisGainLoss(
@@ -134,7 +143,7 @@ export function YearRow({
             )}
             {!onlyBasis && <UncountedNote row={row} />}
           </span>
-          {!onlyBasis && <GainsBehindLine accounts={accounts} />}
+          {comparesGain && <GainsBehindLine accounts={accounts} />}
         </td>
         {!onlyBasis && (
           <>
@@ -145,7 +154,7 @@ export function YearRow({
               <EditableCell
                 label={`Total Contributions, ${row.year}`}
                 value={row.totalContributions}
-                formatter={formatCurrency}
+                formatter={typedMoney}
                 isEditing={isEditingAnnual("totalContributions")}
                 editValue={editValue}
                 onStartEdit={() =>
@@ -162,14 +171,14 @@ export function YearRow({
               />
             ) : (
               <td className="px-4 py-3 text-right">
-                {formatCurrency(row.totalContributions)}
+                {typedMoney(row.totalContributions)}
               </td>
             )}
             {isEditable ? (
               <EditableCell
                 label={`Employer Match, ${row.year}`}
                 value={row.employerContributions}
-                formatter={formatCurrency}
+                formatter={typedMoney}
                 isEditing={isEditingAnnual("employerContributions")}
                 editValue={editValue}
                 onStartEdit={() =>
@@ -186,14 +195,14 @@ export function YearRow({
               />
             ) : (
               <td className="px-4 py-3 text-right">
-                {formatCurrency(row.employerContributions)}
+                {typedMoney(row.employerContributions)}
               </td>
             )}
             {isEditable ? (
               <EditableCell
                 label={`Distributions, ${row.year}`}
                 value={row.distributions}
-                formatter={formatCurrency}
+                formatter={typedMoney}
                 isEditing={isEditingAnnual("distributions")}
                 editValue={editValue}
                 onStartEdit={() =>
@@ -210,14 +219,14 @@ export function YearRow({
               />
             ) : (
               <td className="px-4 py-3 text-right">
-                {formatCurrency(row.distributions)}
+                {typedMoney(row.distributions)}
               </td>
             )}
             {isEditable ? (
               <EditableCell
                 label={`Rollovers, ${row.year}`}
                 value={row.rollovers}
-                formatter={formatCurrency}
+                formatter={typedMoney}
                 isEditing={isEditingAnnual("rollovers")}
                 editValue={editValue}
                 onStartEdit={() =>
@@ -229,14 +238,14 @@ export function YearRow({
               />
             ) : (
               <td className="px-4 py-3 text-right">
-                {formatCurrency(row.rollovers)}
+                {typedMoney(row.rollovers)}
               </td>
             )}
             {isEditable ? (
               <EditableCell
                 label={`Fees, ${row.year}`}
                 value={row.fees}
-                formatter={formatCurrency}
+                formatter={typedMoney}
                 isEditing={isEditingAnnual("fees")}
                 editValue={editValue}
                 onStartEdit={() =>
@@ -247,15 +256,13 @@ export function YearRow({
                 onKeyDown={onKeyDown}
               />
             ) : (
-              <td className="px-4 py-3 text-right">
-                {formatCurrency(row.fees)}
-              </td>
+              <td className="px-4 py-3 text-right">{typedMoney(row.fees)}</td>
             )}
             {isEditable ? (
               <EditableCell
                 label={`Gain/Loss, ${row.year}`}
                 value={row.yearlyGainLoss}
-                formatter={formatCurrency}
+                formatter={typedMoney}
                 isEditing={isEditingAnnual("yearlyGainLoss")}
                 editValue={editValue}
                 onStartEdit={() =>
@@ -276,7 +283,7 @@ export function YearRow({
               <td
                 className={`px-4 py-3 text-right font-medium whitespace-nowrap ${gainColor}`}
               >
-                {formatCurrency(row.yearlyGainLoss)}
+                {typedMoney(row.yearlyGainLoss)}
                 {yearCashBasisAnnotation}
               </td>
             )}
@@ -347,7 +354,7 @@ export function YearRow({
         accounts.map((a, index) => {
           const accountEditable = row.isCurrentYear && canEdit;
           const figuresEditable = canEdit; // any year: a past year's change is previewed first
-          const accountGainColor = gainLossTextColor(a.yearlyGainLoss, "good");
+          const accountGainColor = gainColorOf(a.yearlyGainLoss);
           const isHistoricalDivider =
             activeAccountCount !== undefined &&
             index === activeAccountCount &&
@@ -365,7 +372,8 @@ export function YearRow({
             accountType: a.accountType ?? undefined,
           });
           const accountLabel = `${accountName} ${row.year}`;
-          const cashBasisAnnotation = isDiscountBasis ? (
+          const showsCashBasis = isDiscountBasis && !row.nothingTyped;
+          const cashBasisAnnotation = showsCashBasis ? (
             <HelpTip
               text={`${formatCurrency(cashBasisGainLoss)} ${CASH_BASIS_HELP}`}
             />
@@ -410,7 +418,7 @@ export function YearRow({
                       />
                     )}
                   </span>
-                  {!onlyBasis && <AccountDifference account={a} />}
+                  {comparesGain && <AccountDifference account={a} />}
                 </td>
                 {!onlyBasis && (
                   <>
@@ -443,7 +451,7 @@ export function YearRow({
                       <EditableCell
                         label={`Total Contributions, ${accountLabel}`}
                         value={a.totalContributions}
-                        formatter={formatCurrency}
+                        formatter={typedMoney}
                         isEditing={isEditingAccount(a.id, "totalContributions")}
                         editValue={editValue}
                         onStartEdit={() =>
@@ -461,14 +469,14 @@ export function YearRow({
                       />
                     ) : (
                       <td className="text-muted px-4 py-2 text-right">
-                        {formatCurrency(a.totalContributions)}
+                        {typedMoney(a.totalContributions)}
                       </td>
                     )}
                     {figuresEditable ? (
                       <EditableCell
                         label={`Employer Match, ${accountLabel}`}
                         value={a.employerContributions}
-                        formatter={formatCurrency}
+                        formatter={typedMoney}
                         isEditing={isEditingAccount(
                           a.id,
                           "employerContributions",
@@ -489,14 +497,14 @@ export function YearRow({
                       />
                     ) : (
                       <td className="text-muted px-4 py-2 text-right">
-                        {formatCurrency(a.employerContributions)}
+                        {typedMoney(a.employerContributions)}
                       </td>
                     )}
                     {figuresEditable ? (
                       <EditableCell
                         label={`Distributions, ${accountLabel}`}
                         value={a.distributions}
-                        formatter={formatCurrency}
+                        formatter={typedMoney}
                         isEditing={isEditingAccount(a.id, "distributions")}
                         editValue={editValue}
                         onStartEdit={() =>
@@ -514,14 +522,14 @@ export function YearRow({
                       />
                     ) : (
                       <td className="text-muted px-4 py-2 text-right">
-                        {formatCurrency(a.distributions)}
+                        {typedMoney(a.distributions)}
                       </td>
                     )}
                     {figuresEditable ? (
                       <EditableCell
                         label={`Rollovers, ${accountLabel}`}
                         value={a.rollovers}
-                        formatter={formatCurrency}
+                        formatter={typedMoney}
                         isEditing={isEditingAccount(a.id, "rollovers")}
                         editValue={editValue}
                         onStartEdit={() =>
@@ -534,14 +542,14 @@ export function YearRow({
                       />
                     ) : (
                       <td className="text-muted px-4 py-2 text-right">
-                        {formatCurrency(a.rollovers)}
+                        {typedMoney(a.rollovers)}
                       </td>
                     )}
                     {figuresEditable ? (
                       <EditableCell
                         label={`Fees, ${accountLabel}`}
                         value={a.fees}
-                        formatter={formatCurrency}
+                        formatter={typedMoney}
                         isEditing={isEditingAccount(a.id, "fees")}
                         editValue={editValue}
                         onStartEdit={() =>
@@ -554,14 +562,14 @@ export function YearRow({
                       />
                     ) : (
                       <td className="text-muted px-4 py-2 text-right">
-                        {formatCurrency(a.fees)}
+                        {typedMoney(a.fees)}
                       </td>
                     )}
                     {figuresEditable ? (
                       <EditableCell
                         label={`Gain/Loss, ${accountLabel}`}
                         value={a.yearlyGainLoss}
-                        formatter={formatCurrency}
+                        formatter={typedMoney}
                         isEditing={isEditingAccount(a.id, "yearlyGainLoss")}
                         editValue={editValue}
                         onStartEdit={() =>
@@ -582,7 +590,7 @@ export function YearRow({
                       <td
                         className={`px-4 py-2 text-right whitespace-nowrap ${accountGainColor}`}
                       >
-                        {formatCurrency(a.yearlyGainLoss)}
+                        {typedMoney(a.yearlyGainLoss)}
                         {cashBasisAnnotation}
                       </td>
                     )}

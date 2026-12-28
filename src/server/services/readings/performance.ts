@@ -26,12 +26,17 @@ export async function performanceReading(
     .map((r) => ({
       year: r.year,
       beginningBalance: r.beginningBalance,
-      totalContributions: r.totalContributions,
-      employerContributions: r.employerContributions,
-      distributions: r.distributions,
-      fees: r.fees,
-      rollovers: r.rollovers,
-      yearlyGainLoss: r.yearlyGainLoss,
+      /** Null when nobody typed into the year, as the page's dashes are. */
+      flows: r.nothingTyped
+        ? null
+        : {
+            totalContributions: r.totalContributions,
+            employerContributions: r.employerContributions,
+            distributions: r.distributions,
+            rollovers: r.rollovers,
+            fees: r.fees,
+            yearlyGainLoss: r.yearlyGainLoss,
+          },
       endingBalance: r.endingBalance,
       annualReturnPct: r.annualReturnPct,
       returnState: returnCapitalState(r),

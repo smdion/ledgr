@@ -28,6 +28,7 @@ describe("FilteredAccountTable", () => {
       fees: 100,
       rollovers: 0,
       returnPct: 0.08,
+      nothingTyped: false,
     };
     const gainsBehind = { gainsOn: "2026-10-24", balancesOn: "2026-12-12" };
     render(
@@ -71,6 +72,7 @@ describe("FilteredAccountTable", () => {
             fees: 100,
             rollovers: 0,
             returnPct: 0.08,
+            nothingTyped: false,
           },
           {
             year: 2025,
@@ -83,6 +85,7 @@ describe("FilteredAccountTable", () => {
             fees: 100,
             rollovers: 0,
             returnPct: null,
+            nothingTyped: false,
           },
         ]}
       />,

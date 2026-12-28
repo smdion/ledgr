@@ -43,6 +43,8 @@ export type CategoryAnnualRow = {
   isFinalized: boolean;
   /** Holds money that no account row of its year counts (flagUncountedRows). */
   uncountedByAccounts: boolean;
+  /** Nobody typed into its year (untypedYears): its money in and out, fees and gain are missing. */
+  nothingTyped: boolean;
 };
 
 /** A Retirement rollup row: no lifetime of its own, since its categories'
@@ -217,8 +219,9 @@ export type UpdatePerformanceFormProps = {
 
 export type LifetimeTotals = {
   endingBalance: number;
-  gains: number;
-  contributions: number;
-  match: number;
-  fees: number;
+  /** Null while nobody has typed into any year. */
+  gains: number | null;
+  contributions: number | null;
+  match: number | null;
+  fees: number | null;
 };

@@ -17,7 +17,10 @@ import { loadPerformanceChecks } from "@/server/services/performance/performance
 import { withGainsBehind } from "@/lib/pure/investments/performance-checks";
 import { withRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
 import { flagUncountedRows } from "@/lib/pure/investments/uncounted-rows";
-import { currentRecordYear } from "@/lib/pure/investments/year-records";
+import {
+  currentRecordYear,
+  untypedYears,
+} from "@/lib/pure/investments/year-records";
 import { calendarYear } from "@/lib/utils/date";
 import {
   performanceAnnualRows,
@@ -65,12 +68,25 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
     currentYear,
   );
 
-  const { annualRows, unsplitYears } = withRetirementRollup(
+  const { annualRows: shownRows, unsplitYears } = withRetirementRollup(
     categoryRows,
     accounts,
     perfLookups,
     currentYear,
   );
+  // A category row can hold money no account row counts, so both say whether a year is typed into.
+  const untyped = untypedYears([
+    ...accounts,
+    ...shownRows.map((r) => ({ ...r, note: null })),
+  ]);
+  /** A row's return, missing in a year nobody typed into; its $0 flows are missing there too. */
+  const returnOf = (r: { year: number; annualReturnPct: number | null }) =>
+    untyped.has(r.year) ? null : r.annualReturnPct;
+  const annualRows = shownRows.map((r) => ({
+    ...r,
+    annualReturnPct: returnOf(r),
+    nothingTyped: untyped.has(r.year),
+  }));
 
   // Categories in annualRows, the Retirement rollup rows included
   const { categories, accountTypeCategories, parentCategories } =
@@ -79,20 +95,23 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
   // Reconciliation checks (one path: also what "accept this gap" reads).
   const checksByRow = await loadPerformanceChecks(db, accounts);
 
-  const { accountRows } = performanceAccountRows(
+  const accountRows = performanceAccountRows(
     accounts,
     perfLookups,
     basisRows,
     basisByKey,
     peopleMap,
     checksByRow,
-  );
+  ).accountRows.map((r) => ({ ...r, annualReturnPct: returnOf(r) }));
 
   // Lifetime totals: the most recent Portfolio row's
   const portfolioRows = categoryRows
     .filter((r) => r.category === PERF_CATEGORY_ALL)
     .sort((a, b) => b.year - a.year);
   const latestPortfolio = portfolioRows[0] ?? null;
+  // They add up the years typed into; with none, they are missing.
+  const lifetime = (total: number) =>
+    annualRows.every((r) => r.nothingTyped) ? null : total;
 
   const snapshotData = await getLatestSnapshot(db);
   const currentPortfolioValue = snapshotData?.total ?? null;
@@ -142,11 +161,11 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
     notes,
     lifetimeTotals: latestPortfolio
       ? {
-          gains: latestPortfolio.lifetimeGains,
-          contributions: latestPortfolio.lifetimeContributions,
-          match: latestPortfolio.lifetimeMatch,
-          fees: lifetimeFees,
-          distributions: lifetimeDistributions,
+          gains: lifetime(latestPortfolio.lifetimeGains),
+          contributions: lifetime(latestPortfolio.lifetimeContributions),
+          match: lifetime(latestPortfolio.lifetimeMatch),
+          fees: lifetime(lifetimeFees),
+          distributions: lifetime(lifetimeDistributions),
           endingBalance: currentPortfolioValue ?? latestPortfolio.endingBalance,
         }
       : null,

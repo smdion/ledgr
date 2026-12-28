@@ -225,15 +225,21 @@ export function performanceFigures(read: Read) {
   const summary = read("performance.computeSummary");
   const close = read("performance.getYearCloseFigures");
   const lifetime = summary?.lifetimeTotals;
+  const untyped = new Set(
+    summary?.annualRows.filter((r) => r.nothingTyped).map((r) => r.year),
+  );
+  /** Missing in a year nobody typed into, as the page's dash is. */
+  const typed = (r: { year: number }, amount: number) =>
+    untyped.has(r.year) ? null : amount;
   return page({
     "Lifetime: gains": lifetime?.gains,
     "Lifetime: contributions": lifetime?.contributions,
     "Lifetime: match": lifetime?.match,
     ...table(summary?.annualRows, (r) => `${r.year}, ${r.category}`, {
       "By year: beginning": (r) => r.beginningBalance,
-      "By year: contributions": (r) => r.totalContributions,
-      "By year: match": (r) => r.employerContributions,
-      "By year: gain": (r) => r.yearlyGainLoss,
+      "By year: contributions": (r) => typed(r, r.totalContributions),
+      "By year: match": (r) => typed(r, r.employerContributions),
+      "By year: gain": (r) => typed(r, r.yearlyGainLoss),
       "By year: ending": (r) => r.endingBalance,
       "By year: return": (r) => r.annualReturnPct,
     }),
@@ -242,8 +248,8 @@ export function performanceFigures(read: Read) {
       (r) => `${r.year}, ${r.accountLabel}, ${r.parentCategory}`,
       {
         "Account: beginning": (r) => r.beginningBalance,
-        "Account: contributions": (r) => r.totalContributions,
-        "Account: gain": (r) => r.yearlyGainLoss,
+        "Account: contributions": (r) => typed(r, r.totalContributions),
+        "Account: gain": (r) => typed(r, r.yearlyGainLoss),
         "Account: ending": (r) => r.endingBalance,
         "Account: return": (r) => r.annualReturnPct,
       },
