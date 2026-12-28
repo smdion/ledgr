@@ -587,7 +587,7 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - FI milestones count every account plus cash, Portfolio money included.
 - Where two published sources differ, a household setting picks one for every surface: the checkpoints by age, and the savings-rate target.
 - The savings-rate milestone counts the employer match below a high-income line and leaves it out above. It is judged to whole percents, so 14.5% meets 15% (`meetsRateTarget`).
-- The savings target uses the primary person's age on the Dashboard and the household's average age on Milestones. **Changes.**
+- The savings target uses the household's average age, on the Dashboard and on Milestones.
 - Net Worth shows two scores: the Wealth Score, net worth over lifetime earnings, and the AAW score, Money Guy's formula on the household's average age. The Milestones card named "Wealth Score" shows the AAW score. **Changes.**
 
 ### Relocation's purchases
@@ -690,7 +690,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 - The "Money Guy" choice is one rate for the whole plan, set by the primary person's age today, as Money Guy publishes it. Balanced supplies its swings.
 - The Simulation runs 1,000 trials on one seed per plan, if they fit in the 30-second limit; if not, the largest round count that does. The headline and the strategy comparison share one run.
 - Changes by year belong to the profile.
-- The Wealth Score goes, and Money Guy's accumulator score (today's AAW score) takes its place, with no score when there is no income. The savings target uses the household's average age, as that score already does.
+- The Wealth Score goes, and Money Guy's accumulator score (today's AAW score) takes its place, with no score when there is no income.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.
 - The Projection's notes say what the plan did. Notes about unreadable stored values go at the stop.
 - The tax lines behind a year are shown to everyone, not only in an admin mode.

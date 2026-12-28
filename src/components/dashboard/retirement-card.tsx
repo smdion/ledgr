@@ -7,7 +7,6 @@ import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { trpc } from "@/lib/trpc";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
-import { DEFAULT_CHECKPOINT_SOURCE } from "@/lib/config/milestones";
 import { Card } from "@/components/ui/card";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { RetirementBenchmarks } from "./retirement-benchmarks";
@@ -34,9 +33,10 @@ function RetirementCardImpl() {
   const { engineInput, ready, data, gate } = projection;
   // The household's checkpoint table and today's figures for Readiness —
   // the same query (and input) the Milestones engine reads.
-  const milestoneInputs = trpc.milestones.computeInputs.useQuery(
+  const { data: milestones } = trpc.milestones.computeInputs.useQuery(
     useYearEndTargetingInput(),
   );
+  const thisYear = milestones?.years.at(-1);
   // The match switch shared with every savings rate and contribution total.
   const household = useHighIncomeHousehold();
   const { excludeMatch } = useSavingsRateOptions(household.highIncome === true);
@@ -136,14 +136,15 @@ function RetirementCardImpl() {
           <RetirementBenchmarks
             data={{ ...data, result: retirementResult }}
             currentAge={currentAge}
-            retirementSavings={portfolioTotal}
-            checkpoint={{
-              source:
-                milestoneInputs.data?.checkpointSource ??
-                DEFAULT_CHECKPOINT_SOURCE,
-              now: milestoneInputs.data?.years.at(-1) ?? null,
-              allAccountsByYear: data.result.projectionByYear,
-            }}
+            checkpoint={
+              milestones && thisYear
+                ? {
+                    source: milestones.checkpointSource,
+                    now: thisYear,
+                    allAccountsByYear: data.result.projectionByYear,
+                  }
+                : null
+            }
           />
         </div>
       </div>
