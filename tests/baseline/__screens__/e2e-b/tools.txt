@@ -30,7 +30,7 @@ Left Over After Spending?
 77% → 77%
 Portfolio at Retirement?
 +$0.00
-$3,759,715.09 → $3,759,715.09
+$3,759,715.13 → $3,759,715.13
 Ready to relocate: With your current portfolio of $618,000.00 and the relocation budget, your money lasts through retirement, from 2046.
 Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Large Purchases?
@@ -60,9 +60,9 @@ $5,200.00/mo
 2029
 45
 $50,089.17
-$714,061.92
+$714,061.93
 $50,089.17
-$714,061.92
+$714,061.93
 $0.00
 $5,200.00/mo
 2034
@@ -76,33 +76,33 @@ $5,200.00/mo
 2039
 55
 $50,089.18
-$1,520,041.82
+$1,520,041.83
 $50,089.18
-$1,520,041.82
+$1,520,041.83
 $0.00
 $5,200.00/mo
 2040
 56RetireRetire (reloc)
 $50,089.19
-$1,618,836.36
+$1,618,836.38
 $50,089.19
-$1,618,836.36
+$1,618,836.38
 $0.00
 $5,200.00/mo
 2044
 60
 $6,300.00
-$2,013,930.82
+$2,013,930.83
 $6,300.00
-$2,013,930.82
+$2,013,930.83
 $0.00
 $5,200.00/mo
 2045
 61
 $6,300.00
-$2,091,943.64
+$2,091,943.66
 $6,300.00
-$2,091,943.64
+$2,091,943.66
 $0.00
 $5,200.00/mo
 RetirePortfolio meets current expense target?Retire (reloc)Portfolio meets relocation expense target?MOVEEarliest year to relocate and still retire on budget?*Custom expense amount applies this year?$A large purchase hits this year?
