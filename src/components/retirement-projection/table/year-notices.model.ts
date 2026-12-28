@@ -8,11 +8,8 @@ import { UNMET_PART_LABEL, unmetBasisNote } from "@/lib/config/display-labels";
 import { EARLY_ACCESS_NOT_COVERED } from "@/lib/config/eligibility-labels";
 import { nonMedicalPenaltyRate } from "@/lib/config/account-types";
 import { formatCurrency } from "@/lib/utils/format";
-import { sumBy } from "@/lib/utils/math";
+import { yearPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import type { ProjectionState } from "../projection-table-types";
-
-/** A penalty under a dollar is rounding, not a warning. */
-const LEAST_PENALTY_NAMED = 1;
 
 /**
  * The household's unmet need, by the year's materiality test, under any row
@@ -48,13 +45,10 @@ export function penaltyNotice(
   deflate: ProjectionState["deflate"],
 ): string | undefined {
   const money = (amount: number) => formatCurrency(deflate(amount, year.year));
-  const drawn = year.individualAccountBalances.flatMap((a) =>
-    a.draw?.penalized ? [{ ...a.draw.penalized, category: a.category }] : [],
-  );
-  const cost = sumBy(drawn, (d) => d.cost);
-  if (cost < LEAST_PENALTY_NAMED) return undefined;
-  const lead = `${money(sumBy(drawn, (d) => d.amount))} of this year's withdrawals is locked money, taken because open money ran out: ${money(cost)} early-withdrawal penalty.`;
-  return drawn.some((d) => nonMedicalPenaltyRate(d.category) === null)
+  const penalty = yearPenalty(year);
+  if (penalty === null) return undefined;
+  const lead = `${money(penalty.amount)} of this year's withdrawals is locked money, taken because open money ran out: ${money(penalty.cost)} early-withdrawal penalty.`;
+  return penalty.categories.some((c) => nonMedicalPenaltyRate(c) === null)
     ? `${lead} Not covered: ${EARLY_ACCESS_NOT_COVERED}`
     : lead;
 }

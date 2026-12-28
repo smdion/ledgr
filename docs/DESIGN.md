@@ -610,6 +610,7 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - Loan payments join the relocation's spending from the purchase year, for the loan's term. A financed purchase with no term counts as paid in full, with a note. **Changes.**
 - Ongoing costs join from the purchase year on. They are typed in today's dollars and grow with inflation.
 - The FI target rises by the ongoing costs, and by the payments of loans still running in the last purchase year. **Changes.**
+- A move is safe when its plan holds and its purchases are paid from open money. A purchase that draws locked retirement money, with a penalty, makes the move unsafe, and the page says so (`moveProblem`).
 - The page shows the planned move year, else the earliest safe one (`shownMove`).
 
 ### The financial philosophy and its stated deviations

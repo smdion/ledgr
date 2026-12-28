@@ -7,11 +7,20 @@ import type {
   AccountEligibility,
   EligibilityRecord,
 } from "@/lib/pure/accounts/eligibility";
-import { getAccountTypeConfig } from "@/lib/config/account-types";
+import {
+  getAccountTypeConfig,
+  type AccountCategory,
+} from "@/lib/config/account-types";
 import { earlyWithdrawalPenaltyRate } from "@/lib/config/early-withdrawal-penalty-rate";
-import type { PenalizedDraw } from "@/lib/pure/accounts/account-balances.types";
+import type {
+  IndividualAccountYearBalance,
+  PenalizedDraw,
+} from "@/lib/pure/accounts/account-balances.types";
 import { proRataBasisShare } from "@/lib/pure/accounts/roth-basis-tracking";
-import { roundToCents } from "@/lib/utils/math";
+import { roundToCents, sumBy } from "@/lib/utils/math";
+
+/** A year's penalty under a dollar is rounding, not a warning. */
+const LEAST_PENALTY_NAMED = 1;
 
 type EarlyWithdrawalPenalty = {
   /** Sum of every account's penalty cost this year. */
@@ -67,5 +76,25 @@ export function computeEarlyWithdrawalPenalty(input: {
     penaltyCost: roundToCents(penaltyCost),
     penalizedAmount: roundToCents(penalizedAmount),
     byKey,
+  };
+}
+
+/** A projected year's penalty, in either phase: the locked dollars drawn, their cost and the
+ *  account types they came from. Null when there is none to speak of. */
+export function yearPenalty(year: {
+  individualAccountBalances: readonly Pick<
+    IndividualAccountYearBalance,
+    "category" | "draw"
+  >[];
+}): (PenalizedDraw & { categories: AccountCategory[] }) | null {
+  const drawn = year.individualAccountBalances.flatMap((a) =>
+    a.draw?.penalized ? [{ ...a.draw.penalized, category: a.category }] : [],
+  );
+  const cost = sumBy(drawn, (d) => d.cost);
+  if (cost < LEAST_PENALTY_NAMED) return null;
+  return {
+    amount: sumBy(drawn, (d) => d.amount),
+    cost,
+    categories: drawn.map((d) => d.category),
   };
 }
