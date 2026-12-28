@@ -3,6 +3,7 @@
 import type { EnginePerson } from "./engine-person";
 import type { GapYearDraw } from "./gap-year-draw";
 import type { OwnerRmd, WorkingYearRmd } from "./rmd";
+import type { PlanJob } from "../../household/job-pay";
 import type { EarnerPaychecks } from "../../paycheck/paycheck.types";
 import type { IrsLimitYears } from "../../tax/stored-tax-year";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -78,12 +79,11 @@ export type ProjectionInput = {
   /** Each earner's months of `retirementYear` still worked (personId → 0–12, UD-02; year 0's
    *  inside its months left): it spends after the last earner's (`yearSpendingShare`). Absent = none. */
   retirementYearWorkMonths?: Record<number, number>;
-  /** Each earner whose work starts in year 0 (the as-of year): personId → its months before (0–11). */
-  firstYearJobStarts?: Record<number, number>;
-  /** Year-0 pay of jobs ended before the as-of day, of people with no job followed (personId → $). */
+  /** The household's jobs still to be worked in the plan, now or later: each pays in the months
+   *  between its dates. An earner with none here is paid throughout (`planJobsOf`). */
+  jobs?: readonly PlanJob[];
+  /** Year-0 pay of jobs ended before the as-of day, which `jobs` leaves out (personId → $). */
   firstYearWagesBefore?: Record<number, number>;
-  /** Each earner's followed job's federally taxable other pay for year 0, at year-0 salary. */
-  otherWagesByPerson?: Record<number, number>;
   /** Each earner's own retirement year (personId → year). Someone retiring
    *  before `retirementYear` has no pay from then and their contributions
    *  stop, while the accumulation handler runs on for the others. */
@@ -117,14 +117,6 @@ export type ProjectionInput = {
   }[];
   /** Per-year budget overrides (monthly, today's dollars). Sticky-forward. */
   budgetOverrides: BudgetYearOverride[];
-  /**
-   * Each person's whole years at work (`start` null = working now, `end` null = no end). Outside
-   * them pay, contributions and match stop while salary keeps growing. Absent = always working.
-   */
-  workingYearsByPerson?: Record<
-    number,
-    { start: number | null; end: number | null }
-  >;
 
   // --- IRS limits ---
   /** Inputs for the IRS-limit caps (contribution-caps.ts): each stored year's limits (grown at

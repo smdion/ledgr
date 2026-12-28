@@ -31,6 +31,7 @@ import { runOneYear } from "./answer-key";
 import { makeAccumulationDefaults } from "../pure/fixtures/engine-fixtures";
 import { engineInput, type FixtureInput } from "../pure/fixtures/engine-input";
 import { fixturePaychecks } from "../pure/fixtures/fixture-paychecks";
+import { planJobs } from "../pure/fixtures/plan-jobs";
 import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 
 const YEAR = 2026;
@@ -343,6 +344,7 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
     currentSalary: totalPay,
+    salaryPersonId: multi ? undefined : earners[0]?.id,
     salaryGrowthRate: 0,
     salaryGrowthRateByPerson: multi
       ? Object.fromEntries(earners.map((p) => [p.id, 0]))
@@ -353,11 +355,14 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       ? Object.fromEntries(earners.map((p) => [p.id, p.job!.salary]))
       : undefined,
     perPersonSalaryOverrides: multi ? [] : undefined,
-    workingYearsByPerson: earners.length
-      ? Object.fromEntries(
-          earners.map((p) => [p.id, { start: null, end: p.job!.lastYear }]),
-        )
-      : undefined,
+    jobs: planJobs(
+      Object.fromEntries(
+        earners.map((p) => [
+          p.id,
+          { pay: p.job!.salary, end: p.job!.lastYear },
+        ]),
+      ),
+    ),
     budgetOverrides: (h.budgetFrom ?? []).map((b) => ({
       year: b.year,
       value: b.monthly,

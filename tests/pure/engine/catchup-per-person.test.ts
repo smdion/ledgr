@@ -24,6 +24,7 @@ import {
 } from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput, type FixtureInput } from "../fixtures/engine-input";
+import { planJobs } from "../fixtures/plan-jobs";
 
 const AS_OF = new Date("2025-01-01");
 
@@ -327,10 +328,10 @@ describe("year 0 — a contribution over its IRS limit, late in the year", () =>
           ],
           salaryByPerson: { 1: 100000, 2: 50000 },
           // Person 1's job ends this year; person 2's ended last year (a gap year).
-          workingYearsByPerson: {
-            1: { start: null, end: 2025 },
-            2: { start: null, end: 2024 },
-          },
+          jobs: planJobs({
+            1: { pay: 100_000, end: 2025 },
+            2: { pay: 50_000, end: 2024 },
+          }),
           gapYearStopSaving,
         }),
       ).projectionByYear[0]!;

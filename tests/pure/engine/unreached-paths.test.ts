@@ -26,6 +26,7 @@ import {
   paysInto,
 } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
+import { planJobs } from "../fixtures/plan-jobs";
 import { matchWithoutPool } from "../fixtures/match-without-pool";
 import { noteTexts } from "../../helpers/note-texts";
 
@@ -506,12 +507,17 @@ describe("the retirement-rate ceiling (A2 L3.3)", () => {
   });
 });
 
+const ENDED_2025 = {
+  salaryPersonId: 1,
+  jobs: planJobs({ 1: { pay: 100_000, end: 2025 } }),
+};
+
 describe("a gap year in year 0 (A2 L3.5)", () => {
   // Ann's job ended in 2025; she retires in 2036. Year 0 is March to
   // December, so the budget is drawn for that part of the year, from the
   // brokerage (her 401k is locked at 50).
   const y = accum(
-    worker({ workingYearsByPerson: { 1: { start: null, end: 2025 } } }, [
+    worker(ENDED_2025, [
       acct("Ann 401k", "401k", 200000, 1),
       {
         ...retirementBrokerage("Ann brokerage", 300000, 1),
@@ -538,7 +544,7 @@ describe("a gap year in year 0, drawn from a 401k with no owner", () => {
   // The same year from a 401k with no owner, so no age gates it: taxed at
   // the fallback rate.
   const y = accum(
-    worker({ workingYearsByPerson: { 1: { start: null, end: 2025 } } }, [
+    worker(ENDED_2025, [
       acct("Ann 401k", "401k", 200000, undefined),
       retirementBrokerage("Ann brokerage", 300000, 1),
     ]),

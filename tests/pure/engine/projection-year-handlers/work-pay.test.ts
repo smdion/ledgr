@@ -4,7 +4,9 @@ import {
   yearWorkPay,
   type WorkMonthsSaving,
 } from "@/lib/pure/engine/projection-year-handlers/work-pay";
+import type { PlanJob } from "@/lib/pure/household/job-pay";
 import { makeAccumulationSlot } from "../../fixtures/engine-fixtures";
+import { planJobs } from "../../fixtures/plan-jobs";
 
 /** Each earner's salary and work months, for a household that tracks each one's pay. */
 type PerPerson = {
@@ -12,12 +14,19 @@ type PerPerson = {
   effectiveSalaryByPerson: Map<number, number>;
 };
 
-/** Year 0's months left (`planShare`) and each earner's months of it before their first day at
- *  work; a later year's is all of it. */
+/** Year 0's months left (`planShare`), from the plan's day, and the earners' jobs; a later year's
+ *  is all of it. */
 type YearZero = {
   planShare: number;
-  firstYearJobStarts?: Record<number, number>;
+  asOfDate?: Date;
+  jobs?: PlanJob[];
 };
+/** Year 0 as of April 1: 9 months left, 3 before the plan. */
+const fromApril = (jobs: PlanJob[]): YearZero => ({
+  planShare: 0.75,
+  asOfDate: new Date(2026, 3, 1),
+  jobs,
+});
 
 /** A retirement year whose salary is 100,000, with `workShare` of it work
  *  months; a flat 10% with no brackets. */
@@ -25,15 +34,14 @@ const run = (
   workShare: number,
   saving: WorkMonthsSaving = { slots: [] },
   perPerson?: PerPerson,
-  { planShare, firstYearJobStarts }: YearZero = { planShare: 1 },
+  { planShare, asOfDate = new Date(2026, 0, 1), jobs = [] }: YearZero = {
+    planShare: 1,
+  },
 ) =>
   yearWorkPay(
     {
-      input: {
-        filingStatus: "MFJ",
-        firstYearJobStarts,
-        asOfDate: new Date(2026, 0, 1),
-      },
+      input: { filingStatus: "MFJ", asOfDate },
+      jobs,
       hasPerPersonSalary: perPerson !== undefined,
     } as never,
     { balances: { afterTax: 0, afterTaxBasis: 0 } } as never,
@@ -44,6 +52,11 @@ const run = (
         planShare,
         effectiveSalary: 100_000,
         effectiveSalaryByPerson: new Map<number, number>(),
+        jobsPay: {
+          total: 100_000,
+          byPerson: new Map(perPerson?.effectiveSalaryByPerson),
+          otherByPerson: new Map(),
+        },
         ...perPerson,
       },
       taxRates: {
@@ -175,7 +188,11 @@ describe("yearWorkPay", () => {
         [2, 120_000],
       ]),
     };
-    const pay = run(8 / 12, undefined, people, { planShare: 0.75 });
+    const jobs = planJobs({
+      1: { pay: 240_000, end: "2026-11-30" },
+      2: { pay: 120_000, end: "2026-06-30" },
+    });
+    const pay = run(8 / 12, undefined, people, fromApril(jobs));
     expect(pay).toMatchObject({ gross: 190_000, wages: 280_000 });
     expect(pay.taxAlone).toBeCloseTo(28_000, 2);
     expect(pay.onRow.workPay?.total).toBe(190_000);
@@ -189,8 +206,10 @@ describe("yearWorkPay", () => {
       workMonths: { 1: 8 },
       effectiveSalaryByPerson: new Map([[1, 300_000]]),
     };
-    const year0 = { planShare: 0.75, firstYearJobStarts: { 1: 1 } };
-    expect(run(8 / 12, undefined, one, year0).wages).toBe(250_000);
+    const jobs = planJobs({
+      1: { pay: 300_000, start: "2026-02-01", end: "2026-11-30" },
+    });
+    expect(run(8 / 12, undefined, one, fromApril(jobs)).wages).toBe(250_000);
   });
 
   // As of April 1, an earner at 120,000 whose job ends in March has 0 work
@@ -201,7 +220,8 @@ describe("yearWorkPay", () => {
       workMonths: { 1: 0 },
       effectiveSalaryByPerson: new Map([[1, 120_000]]),
     };
-    const pay = run(0, undefined, none, { planShare: 0.75 });
+    const jobs = planJobs({ 1: { pay: 120_000, end: "2026-03-31" } });
+    const pay = run(0, undefined, none, fromApril(jobs));
     expect(pay).toMatchObject({ gross: 0, wages: 30_000 });
     expect(pay.taxAlone).toBeCloseTo(3_000, 2);
   });

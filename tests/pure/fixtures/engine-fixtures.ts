@@ -332,6 +332,11 @@ export const retiredYearSetup = (year: number, spendingShare: number) => ({
   planShare: spendingShare,
   effectiveSalary: 0,
   effectiveSalaryByPerson: new Map<number, number>(),
+  jobsPay: {
+    total: 0,
+    byPerson: new Map<number, number>(),
+    otherByPerson: new Map<number, number>(),
+  },
 });
 
 // ---------------------------------------------------------------------------

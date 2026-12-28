@@ -29,7 +29,7 @@ import { buildProfileContribData } from "@/lib/pure/contributions/profile-contri
 import { unlinkedSpecsNote } from "@/lib/pure/contributions/unlinked-specs";
 import { contributionProfileNotes } from "@/server/services/contributions/active-field-notes";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import { openingParts } from "@/lib/pure/engine";
+import { openingParts, todaysPayByYear } from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";
 import { profileFiRate } from "@/lib/pure/net-worth/net-worth";
 import {
@@ -43,7 +43,7 @@ import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-securit
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
 import { resolvePhaseExpenses, typedBudgets } from "./budget-expenses";
 import { buildProfileSwitches, loadSwitchProfiles } from "./profile-switches";
-import { ageStepAt, capAgeSteps, profileSwitchFrom } from "./age-steps";
+import { ageStepAt, profileYearSteps, rowPayOf } from "./age-steps";
 import { retirementContributions } from "@/lib/pure/contributions/retirement-contributions";
 import { applyProfiles, contributionsOn, type RetirementData } from "./load";
 import { earnerPaychecks, payloadPaycheckData } from "./paychecks";
@@ -52,9 +52,12 @@ import { budgetSummaries } from "./display";
 import { resolveTaxYear } from "@/lib/pure/tax/resolve-tax-year";
 import { startingAccounts } from "./accounts";
 import { capContributions } from "@/lib/pure/contributions/cap-contributions";
-import { projectionJobs } from "@/lib/pure/household/profiles";
+import { heldInYear } from "@/lib/pure/contributions/cap-request";
+import { isCountedRow } from "@/lib/pure/contributions/row-pay";
+import { lastJobStepYear } from "@/lib/pure/contributions/year-job-shares";
+import { plannedJobs, todaysJobs } from "@/lib/pure/household/profiles";
 import { payloadJobYears } from "./job-years";
-import { payByJob, salariesByPerson } from "./pay";
+import { payByJob, planJobsOn, salariesByPerson } from "./pay";
 import { growthSettings } from "./growth-settings";
 import { simpleModeParts, splitsOf } from "./savings-defaults";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
@@ -174,8 +177,10 @@ export async function buildEnginePayload(
     profileOpts,
   );
 
-  // Each person's current job, or the next one they start; its dates bound the years worked.
-  const activeJobs = projectionJobs(patchedJobs, asOfDate);
+  // The jobs the plan pays, each between its own dates, read against today (the balances are the
+  // snapshot's), and the ones that are each person's pay today.
+  const planned = plannedJobs(patchedJobs, opts.asOf);
+  const activeJobs = todaysJobs(planned, opts.asOf);
   // Every date in the plan, from each person's own age and dates.
   const timeline = householdTimeline({
     people: perPersonSettings,
@@ -194,17 +199,22 @@ export async function buildEnginePayload(
   const growth = planGrowth(growthModel, planDates);
   const paycheckData = await payloadPaycheckData(db, asOfDate, data, opts);
   const years = payloadJobYears(
-    activeJobs,
+    planned,
     patchedJobs,
-    { retirementYear: timeline.retirementYear, asOf: asOfDate },
+    {
+      retirementYear: timeline.retirementYear,
+      asOf: asOfDate,
+      today: opts.asOf,
+    },
     salaryProfileActiveMap,
     { ...data, paycheckData },
   );
-  const { jobSalaries, totalCompensation, endedThisYear } = payByJob(
-    { activeJobs, patchedJobs, asOf: asOfDate },
-    salaryProfileActiveMap,
-    currentYear,
-  );
+  const { jobSalaries, plannedSalaries, totalCompensation, endedThisYear } =
+    payByJob(
+      { activeJobs, planned, patchedJobs, today: opts.asOf },
+      salaryProfileActiveMap,
+      currentYear,
+    );
 
   const {
     portfolioByTaxType,
@@ -260,6 +270,28 @@ export async function buildEnginePayload(
     dbSalaryOverrides,
     perPersonSalaryOverrides,
   } = salariesByPerson(jobSalaries, primaryPerson, salaryOverrideRows);
+  // What each plan year's pay is read from, here and in the engine.
+  const payInput = {
+    asOfDate,
+    retirementYear: timeline.retirementYear,
+    retirementYearByPerson: hasMultiplePeople
+      ? timeline.retirementYearByPerson
+      : undefined,
+    ...years.splitMonths,
+    jobs: planJobsOn(
+      planned,
+      salaryProfileActiveMap,
+      currentYear,
+      years.otherWages,
+    ),
+    currentSalary: totalCompensation,
+    salaryByPerson: hasMultiplePeople ? salaryByPerson : undefined,
+    salaryPersonId: hasMultiplePeople ? undefined : soleEarnerId,
+    salaryOverrides: dbSalaryOverrides,
+    perPersonSalaryOverrides: hasMultiplePeople
+      ? perPersonSalaryOverrides
+      : undefined,
+  };
 
   const { switchProfileMap, switchSalaryProfileMap, switchWarnings } =
     await loadSwitchProfiles(db, profileSwitchOverrides, data.allJobs);
@@ -334,21 +366,17 @@ export async function buildEnginePayload(
   };
 
   // The row as the profile's contribution data reads it: its type narrowed, no label as null.
-  const toContribDataRow = (c: (typeof activeContribs)[number]) => ({
+  const toContribDataRow = <C extends (typeof allContribs)[number]>(c: C) => ({
     ...c,
     accountType: c.accountType as AccountCategory,
     label: c.label ?? null,
   });
-  const contribDataJobs = activeJobs.map((j) => ({
-    id: j.id,
-    personId: j.personId,
-    payPeriod: j.payPeriod,
-  }));
   const contributionData = buildProfileContribData(
     activeContribs.map(toContribDataRow),
-    contribDataJobs,
+    activeJobs,
     jobSalaries,
     profileContribCtx,
+    rowPayOf(todaysPayByYear(payInput)(currentYear)),
   );
   const contributionSpecs = contributionData.contributionSpecs;
 
@@ -358,17 +386,17 @@ export async function buildEnginePayload(
       switchProfileMap,
       switchSalaryProfileMap,
       data,
-      activeJobs,
-      jobs: patchedJobs,
+      planned,
+      payInput,
       salaryProfileActiveMap,
       perPersonSettings,
       hasMultiplePeople,
       profileContribCtx,
       capHousehold: { ...capHousehold, asOf: asOfDate },
-      lastAccumulationYear: timeline.retirementYear - 1,
     });
-  // The active profile capped at each year's ages until the first switch: step 0 is year 0; a
-  // later year capping it differently (ages 50, 60–63, 64; a split year's parts) switches.
+  // The active profile on each year's jobs, capped at its ages, until the first switch: step 0 is
+  // year 0; a later year that differs (a job's start or end, ages 50, 60–63, 64; a split year's
+  // parts) switches.
   const firstContribSwitchYear = Math.min(
     ...profileSwitchOverrides
       .filter(
@@ -378,21 +406,40 @@ export async function buildEnginePayload(
       )
       .map((o) => o.projectionYear),
   );
-  const activeAgeSteps = capAgeSteps(
-    activeContribs,
-    { ...capHousehold, activeJobs, jobSalaries },
-    currentYear,
-    Math.min(firstContribSwitchYear - 1, timeline.retirementYear),
-    years.splitYear,
-  ).map((step) =>
-    profileSwitchFrom(
-      step.year,
-      step.capped.map(toContribDataRow),
-      { activeJobs: contribDataJobs, jobSalaries },
-      profileContribCtx,
-    ),
+  const endedJobIds = new Set(endedThisYear.map((e) => e.job.id));
+  const activeAgeSteps = profileYearSteps(
+    allContribs
+      .filter((c) => isCountedRow(c, planned, people))
+      .map((c) => toContribDataRow(c)),
+    { jobs: planned, pays: plannedSalaries },
+    {
+      ...capHousehold,
+      asOf: asOfDate,
+      split: years.splitYear,
+      ended: {
+        pay: endedThisYear,
+        rows: allContribs.filter((c) => c.jobId && endedJobIds.has(c.jobId)),
+      },
+    },
+    payInput,
+    {
+      from: currentYear,
+      through: Math.min(
+        firstContribSwitchYear - 1,
+        lastJobStepYear(planned, timeline.retirementYear, currentYear),
+      ),
+    },
+    profileContribCtx,
   );
-  profileSwitches.push(...activeAgeSteps.slice(1));
+  // Year 0 runs on `contributionSpecs`, today's jobs' rows, unless another job starts in it.
+  const startsInYear0 = planned.some(
+    (j) => !activeJobs.includes(j) && heldInYear(j, currentYear),
+  );
+  profileSwitches.push(
+    ...(startsInYear0 && firstContribSwitchYear > currentYear
+      ? activeAgeSteps
+      : activeAgeSteps.slice(1)),
+  );
   profileSwitches.sort((a, b) => a.year - b.year);
   addAccountNotes(unlinkedSpecsNote(contributionSpecs, profileSwitches));
   // A switch row's salary goes after the plain rows, so it wins a year both set.
@@ -457,16 +504,12 @@ export async function buildEnginePayload(
 
   // Base engine input (without accumulationOverrides, decumulationOverrides, decumulationDefaults)
   const baseEngineInput = {
+    ...payInput,
     accumulationDefaults: derivedAccumulationDefaults,
     currentAge: age,
-    retirementYear: timeline.retirementYear,
-    retirementYearByPerson: hasMultiplePeople
-      ? timeline.retirementYearByPerson
-      : undefined,
     projectionEndYear: timeline.projectionEndYear,
-    paychecks: earnerPaychecks(paycheckData, activeJobs),
+    paychecks: earnerPaychecks(paycheckData, jobSalaries),
     budgetContributionLines: accumulationContributionLines,
-    currentSalary: totalCompensation,
     // The sole earner's own rate, else the primary person's.
     salaryGrowthRate: toNumber(
       (
@@ -483,14 +526,6 @@ export async function buildEnginePayload(
         )
       : undefined,
     salaryCap: settings.salaryCap ? toNumber(settings.salaryCap) : null,
-    salaryOverrides: dbSalaryOverrides,
-    salaryByPerson: hasMultiplePeople ? salaryByPerson : undefined,
-    salaryPersonId: hasMultiplePeople ? undefined : soleEarnerId,
-    workingYearsByPerson: years.workingYearsByPerson,
-    ...years.splitMonths,
-    perPersonSalaryOverrides: hasMultiplePeople
-      ? perPersonSalaryOverrides
-      : undefined,
     budgetOverrides: typed.dbBudgetOverrides,
     irsLimitCaps: {
       ...irsLimitYears,
@@ -551,7 +586,6 @@ export async function buildEnginePayload(
         age,
         planEndAge(planDates),
       ) ?? undefined,
-    asOfDate,
   };
 
   return {
@@ -561,6 +595,8 @@ export async function buildEnginePayload(
     settings,
     filingStatus,
     people,
+    /** The day the plan's jobs are read against. */
+    today: opts.asOf,
     activeJobs,
     activeContribs,
     jobSalaries,

@@ -24,6 +24,7 @@ import { rowPaySchedule } from "./row-pay";
 import { aggregateContributionsByCategory } from "./category-totals";
 import { configuredFields, maximizePart, partYearFields } from "./cap-request";
 import { byAccount, specAccountOf } from "./spec-account";
+import type { RowPay } from "./year-job-shares";
 
 /** Context needed from the main buildEnginePayload for spec building. */
 type ProfileContributionContext = {
@@ -78,7 +79,7 @@ type ContributionInputRow = {
   /** Set by the IRS-limit cap pass; calculations read computeValue(c). */
   cappedValue?: number;
   partYear?: ContributionSpec["partYear"];
-  /** A job the plan doesn't follow that ends in the retirement year stops there (capOnYearJobs). */
+  /** A job other than its person's last that ends in the retirement year stops there (capOnYearJobs). */
   retirementBehavior?: "stops_at_owner_retirement";
   /** The part of the year its job is held, which its amounts are at (capOnYearJobs). */
   yearShare?: number;
@@ -102,11 +103,20 @@ export function buildProfileContribData(
     ownRowsOnly?: true;
   }[],
   ctx: ProfileContributionContext,
+  /** The pay the rates are a share of, in a plan year; absent: each job's in `jobSalaries`. */
+  yearPay?: Pick<RowPay, "total" | "byPerson">,
 ): ProfileContributionData {
   // salary: base; bonusGross: the bonus (an account takes its share when fromBonus); totalComp:
-  // with the bonus, for the rates, which are a share of the one job each person is followed on.
-  const followed = jobSalaries.filter((js) => !js.ownRowsOnly);
-  const totalCompensation = sumBy(followed, (js) => js.totalComp);
+  // with the bonus, for the rates.
+  const payOf = (personId: number) =>
+    yearPay
+      ? (yearPay.byPerson.get(personId) ?? 0)
+      : sumBy(
+          jobSalaries.filter((x) => x.job.personId === personId),
+          (x) => x.totalComp,
+        );
+  const totalCompensation =
+    yearPay?.total ?? sumBy(jobSalaries, (js) => js.totalComp);
   const others = jobSalaries.filter((js) => js.ownRowsOnly);
   const isOther = new Set(others.map((js) => js.job.id));
   const ownJobs = activeJobs.filter((j) => !isOther.has(j.id));
@@ -189,10 +199,7 @@ export function buildProfileContribData(
       }
       let salaryFraction = 1;
       const js = jobPayFor(c, jobSalaries);
-      const personTotal = sumBy(
-        followed.filter((x) => x.job.personId === js?.job.personId),
-        (x) => x.totalComp,
-      );
+      const personTotal = js ? payOf(js.job.personId) : 0;
       let personPayShare: number | undefined;
       if (method === "percent_of_salary") {
         value = fractionFromPercent(cv);

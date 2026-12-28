@@ -244,11 +244,11 @@ describe("the Auto Maximize suggestion counts money already in this year", () =>
   });
 });
 
-/** The projection's first year: capContributions with the jobs the plan follows (one per person)
- *  and the jobs that ended this year, whose money is already in. */
+/** The projection's first year: capContributions with the plan's jobs and the jobs that ended this
+ *  year, whose money is already in. */
 function firstYear(
   h: Household,
-  followed: ReturnType<typeof job>[],
+  planned: ReturnType<typeof job>[],
   ended: ReturnType<typeof job>[],
 ) {
   const pay = (j: ReturnType<typeof job>): JobYearPay & { job: CapJob } => ({
@@ -265,8 +265,8 @@ function firstYear(
     { status: h.filingStatus },
     h.asOf,
     h.rows,
-    followed,
-    { jobSalaries: followed.map(pay), endedThisYear: ended.map(pay) },
+    planned,
+    { jobSalaries: planned.map(pay), endedThisYear: ended.map(pay) },
   );
   return activeContribs;
 }
@@ -316,19 +316,6 @@ describe("the projection's first year counts money already in through an ended j
   it("with no ended job the year is as before", () => {
     const [b] = firstYear(sam, [jobB], []);
     expect(b!.partYear?.[YEAR]?.left).toBeCloseTo(14_000 - paidAtB(), 2);
-  });
-
-  it("a second job held now, which the plan doesn't follow, is left out as before", () => {
-    // Job C runs beside Job B; the plan follows B only, so C's $12,000 neither enters nor counts.
-    const both: Household = {
-      ...sam,
-      jobs: [...sam.jobs, job(3, 1, `${YEAR - 1}-01-01`)],
-      pay: { ...sam.pay, 3: 40_000 },
-      rows: [...sam.rows, row(31, 1, 3, "401k", "fixed_per_period", 1_000)],
-    };
-    const out = firstYear(both, [jobB], [jobA]);
-    expect(out.map((r) => r.id)).toEqual([21]);
-    expect(out[0]!.partYear?.[YEAR]?.left).toBeCloseTo(8_500 - paidAtB(), 2);
   });
 
   it("a spouse with no job keeps their own IRA's year", () => {

@@ -3,7 +3,6 @@ import { salaryEntry } from "../../helpers/salary-entry";
 import {
   computeBonusGross,
   contributionPay,
-  getTotalCompensation,
   applyActiveSalary,
   applyActiveBonusTerms,
   resolveCompensation,
@@ -68,7 +67,7 @@ describe("computeBonusGross", () => {
 });
 
 // ---------------------------------------------------------------------------
-// contributionPay / getTotalCompensation (pure)
+// contributionPay (pure)
 // ---------------------------------------------------------------------------
 
 describe("contributionPay", () => {
@@ -113,23 +112,6 @@ describe("contributionPay", () => {
     expect(contributionPay(120000, bonusTerms, 1_234.567).bonusGross).toBe(
       1_234.57,
     );
-  });
-});
-
-describe("getTotalCompensation", () => {
-  const bonusTerms: BonusTerms = {
-    bonusPercent: "0.10",
-    bonusMultiplier: "1",
-    monthsInBonusYear: 12,
-  };
-
-  it("returns salary + bonus", () => {
-    expect(getTotalCompensation(120000, bonusTerms)).toBe(132000);
-  });
-
-  it("returns just salary when no bonus", () => {
-    const noBonus: BonusTerms = { ...bonusTerms, bonusPercent: "0" };
-    expect(getTotalCompensation(120000, noBonus)).toBe(120000);
   });
 });
 

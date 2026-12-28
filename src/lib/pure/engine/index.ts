@@ -8,7 +8,11 @@ export {
 } from "@/lib/pure/retirement/spending-years";
 export { isWorkingYear } from "./projection-year-handlers/year-phase";
 export { retiredShareOfYear } from "./projection-year-handlers/stated-need";
-export { workingYearsOf } from "./projection-year-handlers/at-work";
+export {
+  type PayInput,
+  todaysPayByYear,
+} from "./projection-year-handlers/at-work";
+export type { YearPay } from "./types/year-pay";
 export { planYearSaving } from "./plan-year-saving";
 export { openingParts, syntheticOpeningParts } from "./opening-parts";
 export { specOwners } from "./opening-state";

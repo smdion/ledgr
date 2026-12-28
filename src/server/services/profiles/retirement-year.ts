@@ -1,5 +1,5 @@
 import { planWithdrawalsStartYear } from "@/lib/pure/household/household-timeline";
-import { projectionJobs } from "@/lib/pure/household/profiles";
+import { plannedJobs } from "@/lib/pure/household/profiles";
 import { pickProfileSettingsRow } from "@/lib/pure/household/retirement-profile";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import * as schema from "@/lib/db/schema";
@@ -43,6 +43,6 @@ export async function householdWithdrawalsStart(
   const planned = await plannedRetirements(db, reads);
   if (planned.length === 0) return null;
   const jobs = await listJobs(db);
-  const earnerIds = projectionJobs(jobs, asOf).map((j) => j.personId);
+  const earnerIds = plannedJobs(jobs, asOf).map((j) => j.personId);
   return planWithdrawalsStartYear(planned, earnerIds);
 }

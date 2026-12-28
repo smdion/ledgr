@@ -1,76 +1,105 @@
 import type {
   CappedRowFields,
-  CapPassContext,
   CapPassRow,
 } from "@/lib/pure/contributions/cap-pass";
+import type { CapJob, JobYearPay } from "@/lib/pure/contributions/job-year-pay";
 import {
-  capWithSplit,
+  capOnYearJobs,
+  type RowPay,
   yearSteps,
 } from "@/lib/pure/contributions/year-job-shares";
 import { buildProfileContribData } from "@/lib/pure/contributions/profile-contrib-data";
-import type { SplitYear } from "@/lib/pure/household/work-months";
+import {
+  type PayInput,
+  todaysPayByYear,
+  type YearPay,
+} from "@/lib/pure/engine";
 import type { ProfileSwitch } from "@/lib/pure/engine/types";
 import { safeDivide } from "@/lib/utils/math";
 import { FALLBACK_CONTRIBUTION_RATE } from "@/lib/constants";
 import { retirementContributions } from "@/lib/pure/contributions/retirement-contributions";
 
+type RowsDataArgs = Parameters<typeof buildProfileContribData>;
+
+/** A year's pay as its contribution rows read it (`RowPay`). */
+export const rowPayOf = ({ jobsPay, jobsPayHeld }: YearPay): RowPay => ({
+  total: jobsPay.total,
+  held: jobsPayHeld,
+  byPerson: jobsPay.byPerson,
+});
+
 /**
- * A profile's rows capped at the IRS limits at each year's ages, `fromYear` through `lastYear`:
- * the first year, then each year whose ages or split-year parts (capWithSplit) cap them
- * differently. Limits and pay stay today's; the engine grows both and caps the growth (capSpecs).
+ * A profile's rows on each year's jobs, capped at the IRS limits at that year's ages
+ * (`capOnYearJobs`), as the engine's switches: the first year of `years`, then each year whose
+ * rows, money or pay differ. Limits and pay stay today's; the engine grows both and caps the
+ * growth (capSpecs). `payInput`'s jobs are at the profile's own pay.
  */
-export function capAgeSteps<R extends CapPassRow>(
+export function profileYearSteps<
+  R extends CapPassRow & Omit<RowsDataArgs[0][number], keyof CappedRowFields>,
+>(
   rows: readonly R[],
-  ctx: CapPassContext,
-  fromYear: number,
-  lastYear: number,
-  split?: SplitYear,
-): { year: number; capped: (R & CappedRowFields)[] }[] {
-  const capYear = (taxYear: number) => ({
-    capped: capWithSplit(rows, { ...ctx, taxYear }, split),
-  });
-  return yearSteps(capYear, fromYear, lastYear);
+  on: { jobs: readonly CapJob[]; pays: readonly JobYearPay[] },
+  household: Omit<
+    Parameters<typeof capOnYearJobs<R>>[1],
+    "taxYear" | "retirementYear" | "paidByHand"
+  >,
+  payInput: PayInput,
+  years: { from: number; through: number },
+  rowsContext: RowsDataArgs[3],
+): ProfileSwitch[] {
+  const payIn = todaysPayByYear(payInput);
+  const { retirementYear } = payInput;
+  const steps = yearSteps(
+    (taxYear) => {
+      const pay = payIn(taxYear);
+      const { paidByHand } = pay;
+      const year = { ...household, taxYear, retirementYear, paidByHand };
+      const onJobs = capOnYearJobs(rows, year, on.jobs, on.pays);
+      return { ...onJobs, pay: rowPayOf(pay) };
+    },
+    years.from,
+    years.through,
+  );
+  return steps.map((step) => profileSwitchFrom(step, rowsContext));
 }
 
 /** The engine's switch to a profile's capped rows from `year`: its specs,
  *  match and retirement contribution rate on that profile's pay. */
-export function profileSwitchFrom(
-  year: number,
-  capped: Parameters<typeof buildProfileContribData>[0],
-  resolved: {
-    activeJobs: Parameters<typeof buildProfileContribData>[1];
-    jobSalaries: Parameters<typeof buildProfileContribData>[2];
+function profileSwitchFrom(
+  step: {
+    year: number;
+    capped: RowsDataArgs[0];
+    activeJobs: RowsDataArgs[1];
+    jobSalaries: RowsDataArgs[2];
+    pay: RowPay;
   },
-  profileContribCtx: Parameters<typeof buildProfileContribData>[3],
+  rowsContext: RowsDataArgs[3],
 ): ProfileSwitch {
+  const { year, capped, activeJobs, jobSalaries, pay } = step;
   const data = buildProfileContribData(
     capped,
-    resolved.activeJobs,
-    resolved.jobSalaries,
-    profileContribCtx,
+    activeJobs,
+    jobSalaries,
+    rowsContext,
+    pay,
   );
 
-  // The profile's rate ceiling, on retirement contributions only.
-  const switchedTotalComp = data.totalCompensation;
-  const switchedContribRate = safeDivide(
-    retirementContributions(data.contributionSpecs),
-    switchedTotalComp,
-    0,
-  );
-
-  // Rate ceiling for the switched profile: the real ratio when comp and
-  // contribs > 0; 0 when comp > 0 but contribs = 0 (an intentionally zero
-  // profile); the fallback only when comp is missing.
-  const rateForSwitch =
-    switchedTotalComp > 0 ? switchedContribRate : FALLBACK_CONTRIBUTION_RATE;
+  // Rate ceiling for the switched profile, on retirement contributions only: their share of the
+  // pay of the people at work (0 with nobody at work, or with no contributions, whatever pay a
+  // salary change adds later); the fallback only when there are contributions and no pay.
+  const { contributionSpecs } = data;
+  const contributionRate =
+    pay.total > 0 || contributionSpecs.length === 0
+      ? safeDivide(retirementContributions(contributionSpecs), pay.held, 0)
+      : FALLBACK_CONTRIBUTION_RATE;
 
   return {
     year,
-    contributionSpecs: data.contributionSpecs,
+    contributionSpecs,
     employerMatchRateByCategory: data.employerMatchRateByCategory,
     baseYearContributions: data.baseYearContributions,
     baseYearEmployerMatch: data.baseYearEmployerMatch,
-    contributionRate: rateForSwitch,
+    contributionRate,
     retirementOnly: data.retirementOnly,
   };
 }

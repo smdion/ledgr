@@ -97,11 +97,14 @@ describe("salaryProfile router", () => {
 
     it("counts jobs with an entry, sums only their salaries", async () => {
       await withCaller(createTestCaller, async ({ caller, db }) => {
+        const alex = seedJob(db, await seedPerson(db, "Alex"));
+        const sam = seedJob(db, await seedPerson(db, "Sam"));
+        seedJob(db, await seedPerson(db, "Kit"));
         seedSalaryProfile(db, {
           name: "Mixed",
           salaries: {
-            "1": entry({ salary: 150000 }),
-            "2": entry({ salary: 160000 }),
+            [String(alex)]: entry({ salary: 150000 }),
+            [String(sam)]: entry({ salary: 160000 }),
           },
         });
 
@@ -310,22 +313,6 @@ describe("salaryProfile router", () => {
         expect(
           await opensOn("Others priced", priced({ [later]: 90_000 })),
         ).toMatchObject({ jobId: next, total: null });
-      });
-    });
-
-    it("with no current or coming job, opens on the ended job this profile prices", async () => {
-      await withCaller(createTestCaller, async ({ caller, db }) => {
-        const personId = await seedPerson(db, "Alex");
-        const ended = seedJob(db, personId, {
-          startDate: "2020-01-01",
-          endDate: "2025-12-31",
-        });
-        const id = seedSalaryProfile(db, {
-          name: "Priced",
-          salaries: { [String(ended)]: entry() },
-        });
-        const view = await caller.salaryProfile.getById({ id });
-        expect(view!.salaryDetails[0]!.jobId).toBe(ended);
       });
     });
 

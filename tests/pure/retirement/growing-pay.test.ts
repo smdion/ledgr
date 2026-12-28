@@ -1,6 +1,7 @@
 /** Whose pay the projection grows: pay in a year after this one, below the cap, at a stored raise. */
 import { describe, expect, it } from "vitest";
 import { growingPay } from "@/lib/pure/retirement/growing-pay";
+import { planJobs } from "../fixtures/plan-jobs";
 
 type Input = Parameters<typeof growingPay>[0];
 
@@ -16,7 +17,9 @@ const BO = { name: "Bo", rate: 0.02 };
 const input = (changes: Partial<Input> = {}): Input => ({
   asOfDate: new Date("2026-06-01T12:00:00"),
   retirementYear: 2046,
+  currentSalary: 160_000,
   salaryByPerson: PAY,
+  salaryOverrides: [],
   salaryCap: null,
   ...changes,
 });
@@ -64,7 +67,7 @@ describe("growingPay", () => {
   it("leaves out a person whose job ends this year, and keeps one ending next year", () => {
     const ending = (end: number) =>
       growingPay(
-        input({ workingYearsByPerson: { 1: { start: null, end } } }),
+        input({ jobs: planJobs({ 1: { pay: 90_000, end } }) }),
         PAY,
         PEOPLE,
       );
@@ -87,7 +90,7 @@ describe("growingPay", () => {
       growingPay(
         input({
           retirementYear,
-          workingYearsByPerson: { 2: { start: 2029, end: null } },
+          jobs: planJobs({ 2: { pay: 70_000, start: 2029 } }),
         }),
         PAY,
         PEOPLE,
@@ -101,7 +104,8 @@ describe("growingPay", () => {
       growingPay(
         input({
           retirementYear: 2027,
-          workingYearsByPerson: { 1: { start: null, end: 2027 } },
+          retirementYearWorkMonths: { 1: 6 },
+          jobs: planJobs({ 1: { pay: 90_000, end: "2027-06-30" } }),
         }),
         PAY,
         PEOPLE,

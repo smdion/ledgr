@@ -9,6 +9,7 @@ import type { ContributionSpec } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
+import { planJobs } from "../fixtures/plan-jobs";
 import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
 import {
   bands,
@@ -400,7 +401,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
     const y = workMonths({
       currentSalary: 150_000,
       salaryByPerson: { 1: 50_000, 2: 100_000 },
-      workingYearsByPerson: { 1: { start: null, end: 2026 } },
+      jobs: planJobs({ 1: { pay: 50_000, end: 2026 } }),
     });
     cents(
       {
@@ -526,14 +527,16 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
       });
     expect(year0(11)).toThrow(/work months must each be 0 to 10/);
     expect(year0(10)).not.toThrow();
-    // A start of work in year 0 is whole months into it, 0 to 11, for one
-    // of the household's people.
-    for (const start of [12, -1, 1.5])
-      expect(run({ firstYearJobStarts: { 1: start } })).toThrow(/job starts/);
-    expect(run({ firstYearJobStarts: { 3: 2 } })).toThrow(
-      /isn't among the household's people/,
-    );
-    expect(run({ firstYearJobStarts: { 1: 2 } })).not.toThrow();
+    // A job's pay and other wages are 0 or more, and it is someone's who has a salary.
+    const job = (id: number, pay: number, otherWages = 0) =>
+      run({ salaryPersonId: 1, jobs: planJobs({ [id]: { pay, otherWages } }) });
+    for (const bad of [-1, Number.NaN, Infinity]) {
+      expect(job(1, bad)).toThrow(/must each be 0 or more/);
+      expect(job(1, 100_000, bad)).toThrow(/must each be 0 or more/);
+    }
+    expect(job(1, 0, 5_000)).toThrow(/no pay to hold them/);
+    expect(job(3, 100_000)).toThrow(/has no salary/);
+    expect(job(1, 100_000)).not.toThrow();
     // Year 0's wages before the plan are an amount, 0 or more, for one of
     // the household's people.
     for (const wages of [-1, Number.NaN, Infinity])

@@ -1,94 +1,264 @@
-/** Who is at work in a projected year, and the pay left: pre-year setup's pay reads it. */
+/** Who is at work in a projected year, and each one's pay in it, from their jobs' dates. */
+import {
+  jobShares,
+  lastJob,
+  monthsAtWork,
+  monthsHeld,
+  paidWithoutJob,
+  planMonths,
+  type PlanJob,
+  sumOfShares,
+  wholeYear,
+} from "@/lib/pure/household/job-pay";
+import { MONTHS_PER_YEAR } from "../../../constants";
+import { sumBy } from "../../../utils/math";
 import type { ProjectionInput } from "../types/projection-result";
+import type { JobsPay, PayTrack, YearPay } from "../types/year-pay";
 import { hasPerPersonSalary } from "./other-wages";
 import type { ProjectionContext } from "./types";
 
-type WorkContext = Pick<
-  ProjectionContext,
-  | "input"
-  | "workingYearsByPerson"
-  | "perPersonSalaryOverrides"
-  | "hasPerPersonSalary"
->;
+/** Before any plan: the start of a job given with no dates. */
+const ALWAYS = { startDate: "1900-01-01", endDate: null };
 
-/** A year's pay once the people away are taken out (`payAtWork`). */
-export type YearPay = {
-  salary: number;
-  byPerson: Map<number, number>;
-  /** The people with working years who aren't at work this year. */
-  away: number[];
-  /** Everyone with pay is away (or the household's one earner): no pay to save from. */
-  nobodyAtWork: boolean;
-};
-
-/** Each person's working years: their job's, ending the year before their own retirement when
- *  that precedes the plan's. Outside them they have no pay and all their contributions stop
- *  (pre-year-setup). */
-export function workingYearsOf(
+/** The household's jobs as the engine pays them: the input's, and pay with no job listed as a job
+ *  held throughout (each person's, or the household's one salary's). */
+function planJobsOf(
   input: Pick<
     ProjectionInput,
-    | "workingYearsByPerson"
-    | "retirementYearByPerson"
-    | "retirementYear"
-    | "salaryByPerson"
+    "jobs" | "salaryByPerson" | "salaryPersonId" | "currentSalary"
   >,
-): ProjectionContext["workingYearsByPerson"] {
-  const working = { ...input.workingYearsByPerson };
-  if (!input.retirementYearByPerson || !hasPerPersonSalary(input))
-    return working;
-  for (const [id, retirementYear] of Object.entries(
-    input.retirementYearByPerson,
-  )) {
-    if (retirementYear >= input.retirementYear) continue;
-    const job = working[Number(id)];
-    working[Number(id)] = {
-      start: job?.start ?? null,
-      end: Math.min(job?.end ?? Infinity, retirementYear - 1),
-    };
-  }
-  return working;
+): readonly PlanJob[] {
+  const listed = input.jobs ?? [];
+  const always = (personId: number | null, pay: number): PlanJob => ({
+    ...ALWAYS,
+    personId,
+    pay,
+    otherWages: 0,
+  });
+  if (!hasPerPersonSalary(input))
+    return listed.length > 0
+      ? listed
+      : [always(input.salaryPersonId ?? null, input.currentSalary)];
+  return Object.entries(input.salaryByPerson!).flatMap(([id, pay]) => {
+    const own = listed.filter((job) => job.personId === Number(id));
+    return own.length > 0 ? own : [always(Number(id), pay)];
+  });
 }
 
-/** Whether a person is at work in `year`: inside their working years (none = always), or,
- *  outside them, their latest salary override from the as-of year to `year` is above $0. */
-function atWork(ctx: WorkContext, personId: number, year: number): boolean {
-  const w = ctx.workingYearsByPerson[personId];
-  if (!w) return true;
-  const inWindow = (y: number) =>
-    (w.start === null || y >= w.start) && (w.end === null || y <= w.end);
-  if (inWindow(year)) return true;
-  const baseYear = ctx.input.asOfDate.getFullYear();
-  for (let y = year; y >= baseYear && !inWindow(y); y--) {
-    const own = ctx.perPersonSalaryOverrides.get(y)?.get(personId);
-    if (own !== undefined) return own > 0;
-  }
-  return false;
-}
+/** What a year's pay reads of the plan's input. */
+export type PayInput = Pick<
+  ProjectionInput,
+  | "asOfDate"
+  | "retirementYear"
+  | "retirementYearByPerson"
+  | "retirementYearWorkMonths"
+  | "jobs"
+  | "salaryByPerson"
+  | "salaryPersonId"
+  | "currentSalary"
+  | "perPersonSalaryOverrides"
+> & {
+  salaryOverrides: readonly { year: number; value: number }[];
+};
 
-/** `year`'s pay with the people away taken out: per person, each one's own; a household-run
- *  salary (one earner, not tracked per person) is $0 when anyone with working years is away. */
-export function payAtWork(
-  ctx: WorkContext,
-  year: number,
-  salary: number,
-  salaryByPerson: ReadonlyMap<number, number>,
-): YearPay {
-  const byPerson = new Map(salaryByPerson);
-  const away = Object.keys(ctx.workingYearsByPerson)
-    .map(Number)
-    .filter((id) => !atWork(ctx, id, year));
-  if (away.length === 0) return { salary, byPerson, away, nobodyAtWork: false };
-  if (!ctx.hasPerPersonSalary)
-    return { salary: 0, byPerson, away, nobodyAtWork: true };
-  let left = salary;
-  for (const id of away) {
-    left -= byPerson.get(id) ?? 0;
-    if (byPerson.has(id)) byPerson.set(id, 0);
+/** The jobs, and the salary changes by year: the household's, and each person's by person id. */
+type PayRules = Pick<
+  ProjectionContext,
+  | "jobs"
+  | "hasPerPersonSalary"
+  | "salaryOverrideMap"
+  | "perPersonSalaryOverrides"
+>;
+
+export function payRulesOf(input: PayInput): PayRules {
+  const perPersonSalaryOverrides = new Map<number, Map<number, number>>();
+  for (const change of input.perPersonSalaryOverrides ?? []) {
+    const { year, personId, value } = change;
+    const own = perPersonSalaryOverrides.get(year) ?? new Map<number, number>();
+    perPersonSalaryOverrides.set(year, own.set(personId, value));
   }
   return {
-    salary: Math.max(0, left),
-    byPerson,
-    away,
-    nobodyAtWork: [...byPerson.keys()].every((id) => away.includes(id)),
+    jobs: planJobsOf(input),
+    hasPerPersonSalary: hasPerPersonSalary(input),
+    salaryOverrideMap: new Map(
+      input.salaryOverrides.map((o) => [o.year, o.value]),
+    ),
+    perPersonSalaryOverrides,
   };
+}
+
+/** One earner: their jobs' places in `jobs`, and whose pay it is (null: the household's one
+ *  salary). */
+type Earner = { id: number | null; places: readonly number[] };
+
+/** The earners the plan pays. */
+export function earnersOf({
+  jobs,
+  hasPerPersonSalary,
+}: Pick<PayRules, "jobs" | "hasPerPersonSalary">): Earner[] {
+  const places = jobs.map((_, i) => i);
+  if (!hasPerPersonSalary) return [{ id: null, places }];
+  const ids = [...new Set(jobs.map((job) => job.personId))];
+  return ids.map((id) => ({
+    id,
+    places: places.filter((i) => jobs[i]!.personId === id),
+  }));
+}
+
+/** The plan's dates that an earner's pay in `year` reads. */
+function payYearOf(input: PayInput, jobs: readonly PlanJob[], year: number) {
+  const personId = jobs[0]?.personId ?? null;
+  return {
+    year,
+    asOf: input.asOfDate,
+    retirementYear: input.retirementYear,
+    workMonths:
+      personId === null
+        ? undefined
+        : input.retirementYearWorkMonths?.[personId],
+  };
+}
+
+/** Whether an earner's own retirement year, before the plan's, has come by `year`. */
+export function hasRetiredEarly(
+  input: Pick<PayInput, "retirementYear" | "retirementYearByPerson">,
+  id: number | null,
+  year: number,
+): boolean {
+  const own = id === null ? undefined : input.retirementYearByPerson?.[id];
+  return own !== undefined && own < input.retirementYear && year >= own;
+}
+
+/** Whether an earner is at work in `year`: a job of theirs is held in it, before they retire
+ *  early. */
+function isAtWork(
+  input: PayInput,
+  id: number | null,
+  jobs: readonly PlanJob[],
+  year: number,
+): boolean {
+  if (hasRetiredEarly(input, id, year)) return false;
+  return jobShares(jobs, payYearOf(input, jobs, year)).worked > 0;
+}
+
+/** Whether a job has started by the end of `year`, over since or not. */
+const startedBy = (job: PlanJob, year: number) =>
+  monthsHeld({ ...job, endDate: null }, wholeYear(year)) > 0;
+
+/** `year`'s pay: each earner's jobs at their pay with its raises (`track`), for the months each is
+ *  held. A salary change is a yearly rate, paid for the months with any job; one set in a year with
+ *  none (`paidWithoutJob`) is paid whole. */
+export function payInYear(
+  { input, ...rules }: PayRules & { input: PayInput },
+  track: PayTrack,
+  year: number,
+): YearPay {
+  const planYear = input.asOfDate.getFullYear();
+  const paid = earnersOf(rules).map(({ id, places }) => {
+    const jobs = places.map((i) => rules.jobs[i]!);
+    const { shares, worked } = jobShares(jobs, payYearOf(input, jobs, year));
+    const inYear = (of: (job: PlanJob, k: number) => number) =>
+      sumOfShares(shares, (k) => of(jobs[k]!, k));
+    const atWork = isAtWork(input, id, jobs, year);
+    const changeIn = (y: number) =>
+      id === null
+        ? rules.salaryOverrideMap.get(y)
+        : rules.perPersonSalaryOverrides.get(y)?.get(id);
+    const byHand =
+      !atWork &&
+      paidWithoutJob(
+        { year, planYear },
+        (y) => isAtWork(input, id, jobs, y),
+        changeIn,
+      );
+    // An earner has at least one job (planJobsOf).
+    const jobsPay = worked > 0 ? inYear((job) => job.pay) : lastJob(jobs)!.pay;
+    const typed = track.typed.get(id);
+    const pay = () => {
+      if (byHand) return typed ?? jobsPay;
+      if (!atWork) return 0;
+      return typed === undefined
+        ? inYear((_, k) => track.byJob[places[k]!]!)
+        : typed * worked;
+    };
+    return {
+      id: id ?? jobs[0]?.personId ?? null,
+      pay: pay(),
+      away: !atWork && !byHand,
+      byHand,
+      held: worked > 0 || byHand,
+      started: jobs.some((job) => startedBy(job, year)),
+      jobsPay,
+      other: inYear((job) => job.otherWages),
+    };
+  });
+  const named = paid.flatMap((p) =>
+    p.id === null ? [] : [{ ...p, id: p.id }],
+  );
+  const mapOf = (of: (p: (typeof named)[number]) => number) =>
+    new Map(named.map((p) => [p.id, of(p)] as const));
+  return {
+    salary: sumBy(paid, (p) => p.pay),
+    byPerson: rules.hasPerPersonSalary ? mapOf((p) => p.pay) : new Map(),
+    jobsPay: {
+      total: sumBy(paid, (p) => p.jobsPay),
+      byPerson: mapOf((p) => p.jobsPay),
+      otherByPerson: mapOf((p) => p.other),
+    },
+    jobsPayHeld: sumBy(
+      paid.filter((p) => p.held),
+      (p) => p.jobsPay,
+    ),
+    away: named.filter((p) => p.away).map((p) => p.id),
+    nobodyAtWork: paid.every((p) => p.away),
+    someoneStopped: paid.some((p) => p.away && p.started),
+    paidByHand: named.filter((p) => p.byHand).map((p) => p.id),
+  };
+}
+
+/** Each year's pay at today's pay, before raises (`payInYear`): what sizes that year's
+ *  contribution rows, and who is paid in it. */
+export function todaysPayByYear(input: PayInput): (year: number) => YearPay {
+  const rules = payRulesOf(input);
+  const track: PayTrack = {
+    byJob: rules.jobs.map((job) => job.pay),
+    typed: new Map(),
+  };
+  return (year) => payInYear({ input, ...rules }, track, year);
+}
+
+/** A person's jobs; pay that names no one is theirs. */
+const jobsOf = (ctx: Pick<ProjectionContext, "jobs">, personId: number) =>
+  ctx.jobs.filter((job) => (job.personId ?? personId) === personId);
+
+/** The months from January a person worked before the plan starts, at jobs still in it (one that
+ *  ended before has its own wages, `firstYearWagesBefore`). */
+export function monthsBeforePlan(
+  ctx: Pick<ProjectionContext, "input" | "jobs">,
+  personId: number,
+): number {
+  const { asOfDate } = ctx.input;
+  const year = asOfDate.getFullYear();
+  const { start } = planMonths(year, asOfDate);
+  return monthsAtWork(jobsOf(ctx, personId), { year, start: 0, end: start });
+}
+
+/** A person's pay over year 0's whole calendar year, for each dollar of its yearly rate in the plan
+ *  (`payInYear`): their jobs' for the months each is held. 1 for pay with no job. */
+export function yearZeroPayShare(
+  ctx: Pick<ProjectionContext, "input" | "jobs">,
+  personId: number,
+  jobsPay: JobsPay,
+): number {
+  const months = wholeYear(ctx.input.asOfDate.getFullYear());
+  const jobs = jobsOf(ctx, personId);
+  const inPlan =
+    (jobsPay.byPerson.get(personId) ?? 0) +
+    (jobsPay.otherByPerson.get(personId) ?? 0);
+  if (inPlan <= 0 || monthsAtWork(jobs, months) === 0) return 1;
+  const inYear = sumBy(
+    jobs,
+    (job) => (job.pay + job.otherWages) * monthsHeld(job, months),
+  );
+  return inYear / MONTHS_PER_YEAR / inPlan;
 }

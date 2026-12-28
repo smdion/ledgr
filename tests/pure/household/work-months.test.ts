@@ -52,8 +52,14 @@ const salaryOf = paidFrom({
     bonusDayOfMonth: null,
   },
 });
-const split = (jobs: ReturnType<typeof job>[], active = jobs) => {
-  const years = jobYears(active, jobs, 2027, AS_OF, salaryOf);
+/** A plan retiring in 2027, or in the year given, whose balances are today's. */
+const on = (day: Date, retirementYear = 2027) => ({
+  retirementYear,
+  asOf: day,
+  today: day,
+});
+const split = (jobs: ReturnType<typeof job>[]) => {
+  const years = jobYears(jobs, jobs, on(AS_OF), salaryOf);
   return { ...years, workMonths: years.splitMonths.retirementYearWorkMonths };
 };
 
@@ -69,7 +75,7 @@ describe("jobYears: the retirement year's last days at work", () => {
   it("a spouse ending earlier in the year has their own months", () => {
     const { workMonths } = split([
       job({ id: 1, personId: 1, endDate: "2027-06-30" }),
-      job({ id: 2, personId: 2, endDate: "2027-03-15" }),
+      job({ id: 2, personId: 2, endDate: "2027-03-31" }),
     ]);
     expect(workMonths).toEqual({ 1: 6, 2: 3 });
   });
@@ -90,35 +96,12 @@ describe("jobYears: the retirement year's last days at work", () => {
       startDate: "2027-04-01",
       endDate: "2027-09-30",
     });
-    expect(split([first, next], [first]).workMonths).toEqual({ 1: 9 });
+    expect(split([first, next]).workMonths).toEqual({ 1: 9 });
   });
 
-  it("a job started in year 0 on February 1 and followed by another: at work from February, 1 month before", () => {
-    const first = job({
-      id: 1,
-      personId: 1,
-      startDate: "2026-02-01",
-      endDate: "2026-03-31",
-    });
-    const next = job({
-      id: 2,
-      personId: 1,
-      startDate: "2026-04-01",
-      endDate: "2027-09-30",
-    });
-    const { splitMonths } = split([first, next], [first]);
-    expect(splitMonths.firstYearJobStarts).toEqual({ 1: 1 });
-  });
-
-  it("a working year 0 whose job started February 1 sends its start with no work months", () => {
-    const { splitMonths } = split([
-      job({ id: 1, personId: 1, startDate: "2026-02-01", endDate: null }),
-    ]);
-    expect(splitMonths).toEqual({ firstYearJobStarts: { 1: 1 } });
-  });
-
-  it("a first job starting and ending in a later retirement year counts from its start month: April–June, 3 months, and sends no year-0 start", () => {
-    const { workMonths, splitMonths } = split([
+  // The months its own dates leave out (January to March) are its pay's to leave out (jobShares).
+  it("a first job starting April 1 and ending June 30 of the retirement year: work ends with month 6", () => {
+    const { workMonths } = split([
       job({
         id: 1,
         personId: 1,
@@ -126,61 +109,54 @@ describe("jobYears: the retirement year's last days at work", () => {
         endDate: "2027-06-30",
       }),
     ]);
-    expect(workMonths).toEqual({ 1: 3 });
-    expect(splitMonths.firstYearJobStarts).toBeUndefined();
+    expect(workMonths).toEqual({ 1: 6 });
   });
 
-  it("a job held from before year 0 sends no start", () => {
-    const { splitMonths } = split([
-      job({ id: 1, personId: 1, endDate: "2027-06-30" }),
+  it("a job ending June 15 works half of June: 5.5 months", () => {
+    const { workMonths } = split([
+      job({ id: 1, personId: 1, endDate: "2027-06-15" }),
     ]);
-    expect(splitMonths.firstYearJobStarts).toBeUndefined();
+    expect(workMonths).toEqual({ 1: 5.5 });
   });
 
   it("a job change to a job with no end: no entry", () => {
     const first = job({ id: 1, personId: 1, endDate: "2027-03-31" });
     const next = job({ id: 2, personId: 1, startDate: "2027-04-01" });
-    expect(split([first, next], [first]).splitYear).toBeUndefined();
+    expect(split([first, next]).splitYear).toBeUndefined();
   });
 
   it("no end date: no entry, and the map is absent, not empty", () => {
     const years = split([job({ id: 1, personId: 1 })]);
     expect(years.splitYear).toBeUndefined();
-    expect(years.workingYearsByPerson).toBeUndefined();
     expect(years.splitMonths).toEqual({});
   });
 
   it("a job ending in another year than the plan's retirement year: no entry", () => {
     const years = split([job({ id: 1, personId: 1, endDate: "2028-06-30" })]);
     expect(years.splitYear).toBeUndefined();
-    expect(years.workingYearsByPerson).toEqual({
-      1: { start: null, end: 2028 },
-    });
+    expect(years.splitMonths).toEqual({});
   });
 
   // Year 0's work months are those inside its months left (UD-01): as of
   // March 7, March–June, 4; as of March 20 (March gone), April–June, 3; as
-  // of January 10, January–June, 6. A first job starting May 1 and ending
-  // August 31 works May–August, 4. Its rows keep their checks left (no
-  // split-year entry). A first job starting February 1 sends its start, 1
-  // month in, so the whole tax year counts February–March before the plan.
+  // of January 10, January–June, 6. One ending August 31 runs March–August,
+  // 6, whenever it starts. Its rows keep their checks left (no split-year
+  // entry). As of June 20 a job ending June 30 has no month left.
   it.each([
-    ["2027-03-07", "2010-01-01", "2027-06-30", 4, undefined],
-    ["2027-03-20", "2010-01-01", "2027-06-30", 3, undefined],
-    ["2027-01-10", "2010-01-01", "2027-06-30", 6, undefined],
-    ["2027-03-07", "2027-05-01", "2027-08-31", 4, { 1: 4 }],
-    ["2027-03-07", "2027-02-01", "2027-08-31", 6, { 1: 1 }],
-    ["2027-08-07", "2010-01-01", "2027-06-30", 0, undefined],
+    ["2027-03-07", "2010-01-01", "2027-06-30", 4],
+    ["2027-03-20", "2010-01-01", "2027-06-30", 3],
+    ["2027-01-10", "2010-01-01", "2027-06-30", 6],
+    ["2027-03-07", "2027-05-01", "2027-08-31", 6],
+    ["2027-03-07", "2027-02-01", "2027-08-31", 6],
+    ["2027-06-20", "2010-01-01", "2027-06-30", 0],
   ])(
     "a retirement year that is the as-of year (year 0), as of %s, a job %s to %s: %i work months",
-    (asOf, startDate, endDate, months, starts) => {
+    (asOf, startDate, endDate, months) => {
       const jobs = [job({ id: 1, personId: 1, startDate, endDate })];
       const [y, m, d] = asOf.split("-").map(Number);
-      const day = new Date(y!, m! - 1, d);
-      const years = jobYears(jobs, jobs, 2027, day, salaryOf);
+      const years = jobYears(jobs, jobs, on(new Date(y!, m! - 1, d)), salaryOf);
       expect(years.splitMonths).toEqual({
         retirementYearWorkMonths: { 1: months },
-        ...(starts && { firstYearJobStarts: starts }),
       });
       expect(years.splitYear).toBeUndefined();
     },
@@ -190,16 +166,15 @@ describe("jobYears: the retirement year's last days at work", () => {
 describe("jobYears: year 0's wages of a job that ended before the plan", () => {
   // As of April 1, 2026 (retiring 2026). A job at 120,000, paid monthly,
   // ended February 28: its checks of January and February, 120,000 × 2/12 =
-  // 20,000. It is sent only for a person the projection follows no job of: a
-  // current or a later job's own months before the plan already count at its
-  // pay.
-  const APRIL = new Date(2026, 3, 1);
+  // 20,000. A current job's own months before the plan count at its own pay,
+  // from its own start.
+  const APRIL = on(new Date(2026, 3, 1), 2026);
   const ended = job({ id: 1, personId: 1, endDate: "2026-02-28" });
-  const wagesBefore = (active: ReturnType<typeof job>[]) =>
-    jobYears(active, [ended, ...active], 2026, APRIL, salaryOf).splitMonths
+  const wagesBefore = (planned: ReturnType<typeof job>[]) =>
+    jobYears(planned, [ended, ...planned], APRIL, salaryOf).splitMonths
       .firstYearWagesBefore;
 
-  it("no job followed: 20,000 before the plan", () => {
+  it("no job since: 20,000 before the plan", () => {
     expect(wagesBefore([])).toEqual({ 1: 20_000 });
   });
 
@@ -218,7 +193,7 @@ describe("jobYears: year 0's wages of a job that ended before the plan", () => {
         bonusDayOfMonth: 1,
       },
     });
-    const sent = jobYears([], [ended], 2026, APRIL, payOf).splitMonths
+    const sent = jobYears([], [ended], APRIL, payOf).splitMonths
       .firstYearWagesBefore;
     expect(sent).toEqual({ 1: 29_076.92 });
   });
@@ -229,31 +204,33 @@ describe("jobYears: year 0's wages of a job that ended before the plan", () => {
       bonusUndated: false,
       grossOnly: true,
     });
-    const years = jobYears([], [ended], 2026, APRIL, payOf);
+    const years = jobYears([], [ended], APRIL, payOf);
     expect(years.splitMonths.firstYearWagesBefore).toEqual({ 1: 18_000 });
     expect(years.grossOnlyJobs.map((j) => j.id)).toEqual([1]);
   });
 
-  it("a job change (a current job from March 1): none", () => {
+  it("after a job change (from March 1), or with a job to start in September: the same 20,000", () => {
     const next = job({ id: 2, personId: 1, startDate: "2026-03-01" });
-    expect(wagesBefore([next])).toBeUndefined();
+    expect(wagesBefore([next])).toEqual({ 1: 20_000 });
+    const later = job({ id: 2, personId: 1, startDate: "2026-09-01" });
+    expect(wagesBefore([later])).toEqual({ 1: 20_000 });
   });
 
-  it("a later job starting September 1: none", () => {
-    const later = job({ id: 2, personId: 1, startDate: "2026-09-01" });
-    expect(wagesBefore([later])).toBeUndefined();
+  // Balances of February 1, read on April 1: the job is over, so its pay is in the past.
+  it("one that ended since the balances' date counts the same", () => {
+    const stale = { ...APRIL, asOf: new Date(2026, 1, 1) };
+    const years = jobYears([], [ended], stale, salaryOf);
+    expect(years.splitMonths).toEqual({ firstYearWagesBefore: { 1: 20_000 } });
   });
 
   it("no salary for the ended job (no Salary Profile entry): none sent, the job named", () => {
-    const years = jobYears([], [ended], 2026, APRIL, () => undefined);
+    const years = jobYears([], [ended], APRIL, () => undefined);
     expect(years.splitMonths.firstYearWagesBefore).toBeUndefined();
     expect(years.unpricedJobs.map((j) => j.id)).toEqual([1]);
   });
 
   it("a salary for it: no job named", () => {
-    expect(jobYears([], [ended], 2026, APRIL, salaryOf).unpricedJobs).toEqual(
-      [],
-    );
+    expect(jobYears([], [ended], APRIL, salaryOf).unpricedJobs).toEqual([]);
   });
 });
 
@@ -293,14 +270,13 @@ const row = (
 function entries(
   jobs: ReturnType<typeof job>[],
   rows: ReturnType<typeof row>[],
-  allJobs = jobs,
 ) {
   const jobSalaries = jobs.map((j) => ({
     job: j,
     salary: 120_000,
     totalComp: 120_000,
   }));
-  const { splitYear } = jobYears(jobs, allJobs, 2027, AS_OF, salaryOf);
+  const { splitYear } = jobYears(jobs, jobs, on(AS_OF), salaryOf);
   const capped = capWithSplit(
     rows,
     { ...household, taxYear: 2027, activeJobs: jobs, jobSalaries },
@@ -344,8 +320,7 @@ describe("withWorkMonths: the split year's entry on each row", () => {
     expect(b?.left).toBeCloseTo(3_000, 2);
   });
 
-  it("a job change: the first job's row counts its own monthly checks through the person's last day, 9 of 12", () => {
-    // The projection follows the first job (to 2027-03-31); the next one runs to 2027-09-30.
+  it("a job change: each job's row counts its own monthly checks, 3 and 6 of 12", () => {
     const first = job({ id: 1, personId: 1, endDate: "2027-03-31" });
     const next = job({
       id: 2,
@@ -353,9 +328,14 @@ describe("withWorkMonths: the split year's entry on each row", () => {
       startDate: "2027-04-01",
       endDate: "2027-09-30",
     });
-    const [entry] = entries([first], [row(1, 1, 1, 12_000)], [first, next]);
-    expect(entry?.share).toBeCloseTo(9 / 12, 10);
-    expect(entry?.left).toBeCloseTo(9_000, 2);
+    const [a, b] = entries(
+      [first, next],
+      [row(1, 1, 1, 12_000), row(2, 1, 2, 12_000)],
+    );
+    expect(a?.share).toBeCloseTo(3 / 12, 10);
+    expect(a?.left).toBeCloseTo(3_000, 2);
+    expect(b?.share).toBeCloseTo(6 / 12, 10);
+    expect(b?.left).toBeCloseTo(6_000, 2);
   });
 
   it("an earner at work with no last day in the year works none of it: share 0", () => {

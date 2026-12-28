@@ -1,37 +1,57 @@
-/** The engine payload's pay: each followed job's pay this year, and the salaries set by year. */
+/** The engine payload's pay: each job's this year, and the salaries set by year. */
 import { NO_YEAR_PAY, thisYearJobPay } from "@/lib/pure/household/compensation";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
+import type { PlanJob } from "@/lib/pure/household/job-pay";
 import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { toNumber } from "@/lib/utils/numbers";
 import { sumBy } from "@/lib/utils/math";
 import type { applyProfiles, RetirementData } from "./load";
 import { heldInYear } from "@/lib/pure/contributions/cap-request";
-import { hasJobEnded } from "@/lib/pure/household/profiles";
+import { hasJobEnded, type JobLike } from "@/lib/pure/household/profiles";
 
 type PayloadJob = Awaited<
   ReturnType<typeof applyProfiles>
 >["patchedJobs"][number];
 
-/** Each followed job's pay on the active Salary Profile, the household's total, and this year's
- *  pay at each job that ended before `asOf` this year (`endedThisYear`: its money is already in). */
+/** The plan's jobs as the engine pays them, on a Salary Profile: base salary plus the formula bonus,
+ *  its compounding baseline, and their other wages (by job id). */
+export const planJobsOn = (
+  planned: readonly (JobLike & { id: number })[],
+  salaries: SalaryProfileActiveMap,
+  year: number,
+  otherWages: ReadonlyMap<number, number>,
+): PlanJob[] =>
+  planned.map((job) => ({
+    personId: job.personId,
+    startDate: job.startDate,
+    endDate: job.endDate,
+    pay: projectedJobPay(salaries, job.id, year).totalComp,
+    otherWages: otherWages.get(job.id) ?? 0,
+  }));
+
+/** Each job's pay on the active Salary Profile: the planned jobs', today's and the household's total
+ *  today; and this year's at each job that ended before `today` this year (`endedThisYear`: its
+ *  money is already in). */
 export function payByJob(
   jobs: {
+    /** `todaysJobs`, of the `planned` ones. */
     activeJobs: PayloadJob[];
+    planned: PayloadJob[];
     patchedJobs: readonly PayloadJob[];
-    asOf: Date;
+    today: Date;
   },
   salaryProfileActiveMap: SalaryProfileActiveMap,
   currentYear: number,
 ) {
-  const { activeJobs, patchedJobs, asOf } = jobs;
+  const { activeJobs, planned, patchedJobs, today } = jobs;
   // A job with no pay recorded counts as $0, and payloadJobYears names it.
   const thisYearPay = (j: { id: number }) =>
     thisYearJobPay(j, salaryProfileActiveMap, undefined, currentYear) ??
     NO_YEAR_PAY;
   const endedThisYear = patchedJobs
-    .filter((j) => heldInYear(j, currentYear) && hasJobEnded(j, asOf))
+    .filter((j) => heldInYear(j, currentYear) && hasJobEnded(j, today))
     .map((job) => ({ job, ...thisYearPay(job) }));
-  const jobSalaries = activeJobs.map((j) => ({
+  const plannedSalaries = planned.map((j) => ({
     job: j,
     // An account takes from the bonus only when set to (fromBonus).
     ...projectedJobPay(salaryProfileActiveMap, j.id, currentYear),
@@ -39,11 +59,14 @@ export function payByJob(
     // (display specs), never for growth.
     bonusGrossThisYear: thisYearPay(j).bonusGross,
   }));
+  const jobSalaries = plannedSalaries.filter((js) =>
+    activeJobs.includes(js.job),
+  );
   // Base salaries plus the formula bonus: the engine's compounding baseline. Percent-of-pay
   // contributions and the match read base pay (projectedJobPay's `salary`).
   const totalCompensation = sumBy(jobSalaries, (js) => js.totalComp);
 
-  return { jobSalaries, totalCompensation, endedThisYear };
+  return { jobSalaries, plannedSalaries, totalCompensation, endedThisYear };
 }
 
 /** Each earner's salary, the salaries set by year, and the rows that switch profiles instead. */
@@ -52,14 +75,19 @@ export function salariesByPerson(
   primaryPerson: { id: number },
   salaryOverrideRows: RetirementData["salaryOverrideRows"],
 ) {
-  // Each person's one followed job's pay (`projectionJobs`): the engine's compounding
-  // baseline, with the formula bonus (the pinned one is this year's lines only).
+  // Each person's pay today, with the formula bonus (the pinned one is this year's lines only).
+  const earnerIds = [...new Set(jobSalaries.map((js) => js.job.personId))];
   const salaryByPerson: Record<number, number> = Object.fromEntries(
-    jobSalaries.map((js) => [js.job.personId, js.totalComp]),
+    earnerIds.map((id) => [
+      id,
+      sumBy(
+        jobSalaries.filter((js) => js.job.personId === id),
+        (js) => js.totalComp,
+      ),
+    ]),
   );
-  const hasMultiplePeople = Object.keys(salaryByPerson).length > 1;
+  const hasMultiplePeople = earnerIds.length > 1;
   // One earner: the household salary is theirs (maybe not the primary's).
-  const earnerIds = Object.keys(salaryByPerson).map(Number);
   const soleEarnerId =
     earnerIds.length === 1 ? earnerIds[0]! : primaryPerson.id;
 

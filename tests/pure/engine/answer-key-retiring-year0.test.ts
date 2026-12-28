@@ -10,6 +10,7 @@ import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
+import { planJobs } from "../fixtures/plan-jobs";
 import { noteTexts } from "../../helpers/note-texts";
 import {
   bands,
@@ -320,7 +321,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
   // 275,000, would be the second, 5,769.60). A job starting June 1 has no
   // months before the plan: June–November, 150,000, under 218,000: none.
   it("engine/Y0-split-record-job-start [RET-16] a first job starting in year 0 counts from its start: 250,000, 2,296.80; from June, 150,000, none", () => {
-    const irmaa2028 = (start: number, months: number) =>
+    const irmaa2028 = (start: string, months: number) =>
       retiredRow(
         years(
           {
@@ -330,7 +331,8 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
             decumulationAnnualExpenses: 0,
             asOfDate: new Date(2026, 3, 1),
             retirementYearWorkMonths: { 1: months },
-            firstYearJobStarts: { 1: start },
+            salaryPersonId: 1,
+            jobs: planJobs({ 1: { pay: 300_000, start, end: "2026-11-30" } }),
           },
           [acct("Bo IRA", "ira", 2_000_000, 2)],
           taxRates({
@@ -341,7 +343,10 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
         2028,
       ).irmaaCost;
     cents(
-      { february: irmaa2028(1, 8), june: irmaa2028(5, 6) },
+      {
+        february: irmaa2028("2026-02-01", 8),
+        june: irmaa2028("2026-06-01", 8),
+      },
       { february: 2_296.8, june: 0 },
     );
   });

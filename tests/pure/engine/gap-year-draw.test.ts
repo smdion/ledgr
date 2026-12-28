@@ -25,6 +25,7 @@ import {
 } from "../fixtures/gap-year-couple";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
+import { planJobs } from "../fixtures/plan-jobs";
 import { noteTexts } from "../../helpers/note-texts";
 
 const year = (i: ProjectionInput, y: number) => {
@@ -88,7 +89,8 @@ describe("gap-year draw", () => {
       decumulationAnnualExpenses: 60000,
       inflationRate: 0,
       returnRates,
-      workingYearsByPerson: { 1: { start: null, end: 2028 } },
+      salaryPersonId: 1,
+      jobs: planJobs({ 1: { pay: 80_000, end: 2028 } }),
     });
     expect(year(single, 2028).gapDraw).toBeUndefined();
     expect(year(single, 2030).gapDraw?.need).toBeCloseTo(60000, -2);
@@ -97,7 +99,7 @@ describe("gap-year draw", () => {
   it("a job that hasn't started changes nothing", () => {
     const input = couple({
       retirementYearByPerson: undefined,
-      workingYearsByPerson: { 2: { start: 2032, end: null } },
+      jobs: planJobs({ 2: { pay: 60_000, start: 2032 } }),
     });
     expect(year(input, 2030).gapDraw).toBeUndefined();
   });

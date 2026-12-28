@@ -11,8 +11,8 @@ import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts"
 import { resolveReturnRateForAge } from "../growth-application";
 import { scopedBalances } from "../balance-utils";
 import { yearPhase } from "./year-phase";
-import { payAtWork, type YearPay } from "./at-work";
-import { projectSalary } from "./year-salary";
+import { payInYear } from "./at-work";
+import { projectPay } from "./year-salary";
 import { spendingSourceOf } from "./spending-source";
 import { sizeStrategyYear, strategyYearSpending } from "./strategy-year";
 import type { ContributionSpec } from "../types/contribution-spec";
@@ -96,76 +96,30 @@ export function runPreYearSetup(
     }
   }
 
-  // Salary projection (paid years only)
-  if (paid) {
-    const next = projectSalary(
-      ctx,
-      {
-        salary: state.projectedSalary,
-        byPerson: state.projectedSalaryByPerson,
-      },
-      year,
-      yearIndex,
-    );
-    state.projectedSalary = next.salary;
-    next.byPerson.forEach((own, pid) =>
-      state.projectedSalaryByPerson.set(pid, own),
-    );
-    // Each per-person spec's salaryFraction follows the year's proportions.
-    if (hasPerPersonSalary && state.contributionSpecs && next.salary > 0) {
-      for (const spec of state.contributionSpecs) {
-        if (spec.method === "percent_of_salary" && spec.personId != null) {
-          const personSalary = next.byPerson.get(spec.personId) ?? 0;
-          spec.salaryFraction =
-            (personSalary * (spec.personPayShare ?? 1)) / next.salary;
-        }
-      }
-    }
-  }
-
-  const salary = state.projectedSalary;
-  const byPerson = new Map(state.projectedSalaryByPerson);
-
-  // People not at work this year get no salary and no contributions; tracked salary keeps growing.
-  const workingYears = ctx.workingYearsByPerson;
-  const pay: YearPay = paid
-    ? payAtWork(ctx, year, salary, byPerson)
-    : { salary, byPerson, away: [], nobodyAtWork: false };
-  const {
-    salary: effectiveSalary,
-    byPerson: effectiveSalaryByPerson,
-    away,
-    nobodyAtWork,
-  } = pay;
+  // The year's pay from the jobs held in it. Raises run in paid years only.
+  if (paid) state.pay = projectPay(ctx, state.pay, year, yearIndex);
+  const pay = payInYear(ctx, state.pay, year);
+  const { salary: effectiveSalary, byPerson: effectiveSalaryByPerson } = pay;
+  // A retired year has nobody left to be away.
+  const away = paid ? pay.away : [];
+  const nobodyAtWork = paid && pay.nobodyAtWork;
+  const gapYear = paid && pay.someoneStopped;
+  // Each per-person spec's salaryFraction follows the year's proportions.
+  if (paid && hasPerPersonSalary && effectiveSalary > 0)
+    for (const spec of state.contributionSpecs ?? [])
+      if (spec.method === "percent_of_salary" && spec.personId != null)
+        spec.salaryFraction =
+          ((effectiveSalaryByPerson.get(spec.personId) ?? 0) *
+            (spec.personPayShare ?? 1)) /
+          effectiveSalary;
+  // People not at work this year get no contributions.
   let yearSpecs: ContributionSpec[] | undefined;
-  if (away.length > 0) {
-    yearSpecs = state.contributionSpecs?.map((spec) => {
-      if (
-        nobodyAtWork ||
-        (spec.personId != null && away.includes(spec.personId))
-      )
-        return { ...spec, ...NO_MONEY_THIS_YEAR };
-      // The others' share of this year's (smaller) household pay.
-      if (
-        hasPerPersonSalary &&
-        spec.method === "percent_of_salary" &&
-        spec.personId != null &&
-        effectiveSalary > 0
-      )
-        return {
-          ...spec,
-          salaryFraction:
-            ((effectiveSalaryByPerson.get(spec.personId) ?? 0) *
-              (spec.personPayShare ?? 1)) /
-            effectiveSalary,
-        };
-      return spec;
-    });
-  }
-  const gapYear = away.some((id) => {
-    const start = workingYears[id]?.start ?? null;
-    return start === null || year >= start;
-  });
+  if (away.length > 0)
+    yearSpecs = state.contributionSpecs?.map((spec) =>
+      nobodyAtWork || (spec.personId != null && away.includes(spec.personId))
+        ? { ...spec, ...NO_MONEY_THIS_YEAR }
+        : spec,
+    );
   const savingStopped =
     nobodyAtWork || (gapYear && input.gapYearStopSaving === true);
   if (savingStopped && !nobodyAtWork)
@@ -271,6 +225,7 @@ export function runPreYearSetup(
     totalBalance,
     effectiveSalary,
     effectiveSalaryByPerson,
+    jobsPay: pay.jobsPay,
     yearSpecs,
     gapYear,
     savingStopped,

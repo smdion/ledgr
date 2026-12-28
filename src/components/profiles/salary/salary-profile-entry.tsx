@@ -148,7 +148,8 @@ export function JobPicker({
   rawSd: Detail;
   onChange: (jobId: number) => void;
 }) {
-  if (rawSd.jobOptions.length <= 1) {
+  // Nothing else to pick than the job the row opens on (none, for someone with no job).
+  if (rawSd.jobOptions.every((jo) => jo.id === rawSd.jobId)) {
     return <>{sd.employerName ?? "No active job"}</>;
   }
   return (
@@ -158,6 +159,11 @@ export function JobPicker({
       onChange={(e) => onChange(Number(e.target.value))}
       className="bg-surface-primary text-primary max-w-[10rem] rounded border px-1 py-0.5 text-xs"
     >
+      {sd.jobId === null && (
+        <option value="" disabled>
+          No active job
+        </option>
+      )}
       {rawSd.jobOptions.map((jo) => (
         <option key={jo.id} value={jo.id}>
           {jo.employerName}

@@ -92,18 +92,16 @@ The Retirement page calls `projection.computeProjection`. The path is:
 
 - **The profile.** The Retirement Profile and its settings row ([Profiles and Plans](#profiles-and-plans)).
 - **The start date.** The plan starts on the date of the snapshot it reads: the selected one, else the latest. A snapshot is a dated set of account balances. With no snapshot, the plan starts today.
-- **The jobs.** `projectionJobs` (`src/lib/pure/household/profiles.ts`) picks one job per person: the job held on the start date, else the next one to start. That job's end year ends the person's work.
+- **The jobs.** `plannedJobs` (`src/lib/pure/household/profiles.ts`) takes every job that hasn't ended by the household's today, whatever the snapshot's date. Each one pays in the months between its own dates, so a person can change jobs, hold two, or start one later. The rule is one file, `src/lib/pure/household/job-pay.ts`: a month a job starts or ends in counts by its days. The engine pays each year from it (`payInYear`), and the contributions are sized on the same pay.
 - **The dates.** `householdTimeline` gives the retirement year and the end year. Withdrawals start when the last person with a job retires.
 - **The pay.** `payByJob` and `salariesByPerson` (`engine-payload/pay.ts`), with each person's raise.
 - **This year's contributions.** The paycheck's own totals per account type (`baseYearContributions`, `baseYearEmployerMatch`).
-- **Later years' contributions.** Each contribution row becomes a `ContributionSpec` (`buildProfileContribData`). `capContributions` holds the specs to the limits. `capAgeSteps` caps them again at each later age that changes a limit, and sends each result as a "profile switch".
+- **Later years' contributions.** Each contribution row becomes a `ContributionSpec` (`buildProfileContribData`). `capContributions` holds the specs to the limits. `profileYearSteps` builds them again for each later year whose jobs, pay or age limits differ, and sends each result as a "profile switch".
 - **The opening balances.** `startingAccounts` and `openingParts` turn the snapshot's rows into `individualAccounts`: one entry per account part.
 - **Tax tables.** `resolveTaxYear` picks the tax year and its tables (`src/lib/pure/tax/resolve-tax-year.ts`).
 - **Growth, budgets and Changes by year.** The growth rates by age, the budget for working years and the Retirement budget, and the saved Changes by year for salary, budget and profiles. `prepareEngineInput` adds the contribution and withdrawal ones.
 
 The result is cached. `projectionResultFor` (`projection-result.ts`, with the reads and writes in `projection-cache.ts`) keys the `projection_cache` table by a hash of the exact engine input and a hash of the engine's source. A changed input or a changed engine misses the cache.
-
-**Known wrong answer.** A job with a future start date counts on Paycheck and Taxes. The Projection drops it, because it follows the one job held on the start date. A job change entered ahead of time ends that person's work in the plan.
 
 ### 4. The yearly loop
 
@@ -177,7 +175,7 @@ A typed salary crosses many files and changes shape many times before it reaches
 - **One-person and two-person fields.** `ProjectionInput` (`engine/types/projection-result.ts`) has dozens of fields, most optional. With one earner it uses `salaryPersonId`; with two, `salaryByPerson`. With one person it uses `socialSecurityAnnual` and `ssStartAge`; with two, `socialSecurityEntries`. A couple with one earner uses one of each. A person's age has several copies. The engine branches on `hasPerPersonSalary` in many files.
 - **Three contribution paths.** One `if` in `contribution-slots.ts` picks. The first year reads the paycheck's totals. Later years read the specs. A household with no contribution rows gets a savings-rate split (`contribution-routing.ts`).
 - **Tax reached three ways.** The tax data holds the published rate table. Startup shifts it into a withholding table and stores that. This year's return shifts it back (`toTaxableIncomeBrackets`). The engine shifts the income (`deduction-residual.ts`) and walks the table with its own loop (`tax-estimation.ts`). All three give the same tax.
-- **Limits applied in three places.** On the pages (`capForRequest`), in the payload at each later age (`capAgeSteps`), and in the engine every year (`capSpecs`). The rule itself is shared.
+- **Limits applied in three places.** On the pages (`capForRequest`), in the payload for each later year that differs (`profileYearSteps`), and in the engine every year (`capSpecs`). The rule itself is shared.
 - **Long argument lists in the working year.** Its stages pass many positional arguments. The retirement year's stages pass one named object, which is easier to follow.
 - **Many words for a part year.** "Year 0", "part year", "split year", "work months", "pro rate" and "first-year fraction" name parts of one idea.
 
@@ -530,7 +528,7 @@ Each of these settles one figure that could reasonably have gone another way.
 - A job's extra paychecks fall only inside its own days, first to last (`findExtraPaycheckMonths`).
 - A budget line linked to a loan holds the loan's principal and interest flat in dollars, and drops it the year after payoff. The rest of the line, such as taxes and insurance, grows with the budget and stays. A budget typed as an amount has no lines, so all of it grows (`expense-endings.ts`).
 - Guardrails' capital-preservation cut stops in the Projection's final 15 years. It counts back from the Projection's last year, not from anyone's age (`guyton-klinger.ts`).
-- With pay and no contributions entered, a household saves nothing. The 25% default is used only when no pay is known (`profileSwitchFrom`).
+- With pay and no contributions entered, a household saves nothing. The 25% default is used only when there are contributions and no pay is known (`profileSwitchFrom`).
 - When a changed contribution rate has no contribution to follow, its money goes to Retirement accounts of that kind, by balance. With $0 in them, it follows each person's other part of the same account, then goes in equal shares (`partShares`).
 - A contribution that runs into a retirement year and passes its limit is listed as overflow, as in a working year. It is reported and never added to a balance (`decumulation-spec-contributions.ts`).
 - Spending stability compares what a year delivered with its Retirement budget, never with the balance left (`stability-reading.ts`).

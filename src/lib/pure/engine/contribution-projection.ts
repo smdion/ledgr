@@ -46,14 +46,14 @@ export function rowLimitGrowth(
 
 interface ProjectSpecAmountParams {
   projectedSalary: number;
-  /** Salary the growth factor is measured against (the base year's). */
+  /** Salary the growth factor is measured against: the year's jobs at today's pay. */
   salaryBase: number;
   limitGrowthFactor: LimitGrowth;
-  /** Each person's pay this year and in the base year, when the household
+  /** Each person's pay this year and the same jobs' today, when the household
    *  tracks them: a person's fixed saving scales with their own pay. */
   personPay?: {
     projected: ReadonlyMap<number, number>;
-    base: Readonly<Record<number, number>>;
+    base: ReadonlyMap<number, number>;
   };
 }
 
@@ -289,7 +289,9 @@ export function projectSpecAmount(
   }
   if (contributionGrowth(spec) === "pay") {
     const ownBase =
-      spec.personId != null ? params.personPay?.base[spec.personId] : undefined;
+      spec.personId != null
+        ? params.personPay?.base.get(spec.personId)
+        : undefined;
     const salaryGrowthFactor = ownBase
       ? safeDivide(
           params.personPay!.projected.get(spec.personId!) ?? 0,

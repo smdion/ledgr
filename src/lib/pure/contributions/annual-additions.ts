@@ -43,8 +43,8 @@ export function planFields(
   };
 }
 
-/** A projected row's job and its pay (`jobPay`) as a share of its person's followed pay
- *  (`personPay`), so the pay grows with theirs; no share when either isn't known. */
+/** A projected row's job and its pay (`jobPay`) as a share of its person's pay from all their
+ *  jobs (`personPay`), so the pay grows with theirs; no share when either isn't known. */
 export function specEmployer(
   jobId: number | null,
   js: JobPay | undefined,

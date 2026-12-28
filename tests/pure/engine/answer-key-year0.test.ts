@@ -16,6 +16,16 @@ import {
   workingRow,
   years,
 } from "./answer-key-behaviors-helpers";
+import { planJobs } from "../fixtures/plan-jobs";
+
+/** Ann's and Bo's jobs both ended in 2025. */
+const BOTH_ENDED = {
+  salaryByPerson: { 1: 60_000, 2: 40_000 },
+  jobs: planJobs({
+    1: { pay: 60_000, end: 2025 },
+    2: { pay: 40_000, end: 2025 },
+  }),
+};
 
 describe("answer key: year 0 of a retired household (decision D2)", () => {
   // Retired since 2013, need 40,000. D2: year 0 spends the year's
@@ -196,10 +206,7 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
         decumulationAnnualExpenses: 180_000,
         annualExpenses: 180_000,
         asOfDate: OCTOBER,
-        workingYearsByPerson: {
-          1: { start: null, end: 2025 },
-          2: { start: null, end: 2025 },
-        },
+        ...BOTH_ENDED,
       },
       BO_IRA(),
       tenPercent(),
@@ -342,10 +349,7 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
         decumulationAnnualExpenses: 240_000,
         annualExpenses: 240_000,
         asOfDate: new Date(2026, 11, 20),
-        workingYearsByPerson: {
-          1: { start: null, end: 2025 },
-          2: { start: null, end: 2025 },
-        },
+        ...BOTH_ENDED,
       },
       BO_IRA(),
       noTax,
@@ -387,7 +391,7 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
         retirementYear: 2028,
         decumulationAnnualExpenses: 0,
         asOfDate: new Date(2026, 3, 1),
-        firstYearJobStarts: { 1: 2 },
+        jobs: planJobs({ 1: { pay: 300_000, start: "2026-03-01" } }),
       },
       BO_IRA(),
       noTax,
@@ -410,7 +414,7 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
         retirementYear: 2028,
         decumulationAnnualExpenses: 0,
         asOfDate: new Date(2026, 6, 1),
-        firstYearJobStarts: { 2: 5 },
+        jobs: planJobs({ 2: { pay: 100_000, start: "2026-06-01" } }),
       },
       BO_IRA(),
       noTax,
@@ -459,10 +463,7 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
         decumulationAnnualExpenses: 240_000,
         annualExpenses: 240_000,
         asOfDate: OCTOBER,
-        workingYearsByPerson: {
-          1: { start: null, end: 2025 },
-          2: { start: null, end: 2025 },
-        },
+        ...BOTH_ENDED,
       },
       BO_IRA(),
       noTax,

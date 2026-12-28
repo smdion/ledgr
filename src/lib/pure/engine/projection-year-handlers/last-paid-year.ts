@@ -11,7 +11,7 @@ import type {
 type PayContext = Pick<ProjectionContext, "input" | "hasPerPersonSalary">;
 type PaidYears = Pick<ProjectionLoopState, "lastPaidYears">;
 
-/** A person's base-year pay, when pay is tracked per person. */
+/** A person's pay today, when pay is tracked per person. */
 const ownBasePay = (ctx: PayContext, personId: number | null | undefined) =>
   ctx.hasPerPersonSalary && personId != null
     ? ctx.input.salaryByPerson?.[personId]
@@ -20,7 +20,6 @@ const ownBasePay = (ctx: PayContext, personId: number | null | undefined) =>
 /** Records a paid year (a working year, or a retirement year's work months) for each person paid
  *  in it, and for the household (null). */
 export function recordPaidYear(
-  ctx: PayContext,
   state: PaidYears,
   setup: Pick<
     PreYearSetup,
@@ -30,9 +29,10 @@ export function recordPaidYear(
     | "workMonths"
     | "effectiveSalary"
     | "effectiveSalaryByPerson"
+    | "jobsPay"
   >,
 ): void {
-  const { year, effectiveSalary, effectiveSalaryByPerson } = setup;
+  const { year, effectiveSalary, effectiveSalaryByPerson, jobsPay } = setup;
   if (!setup.isAccumulation && setup.workShare <= 0) return;
   // A retirement year pays only the earners with work months in it.
   const paid = (personId: number) => {
@@ -40,14 +40,14 @@ export function recordPaidYear(
     return setup.isAccumulation || (months !== undefined && months > 0);
   };
   for (const [personId, pay] of effectiveSalaryByPerson) {
-    const base = ownBasePay(ctx, personId);
+    const base = jobsPay.byPerson.get(personId);
     if (pay > 0 && base && paid(personId))
       state.lastPaidYears.set(personId, { year, growth: pay / base });
   }
   if (effectiveSalary > 0)
     state.lastPaidYears.set(null, {
       year,
-      growth: safeDivide(effectiveSalary, ctx.input.currentSalary, 1),
+      growth: safeDivide(effectiveSalary, jobsPay.total, 1),
     });
 }
 

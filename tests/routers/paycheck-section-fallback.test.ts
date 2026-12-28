@@ -83,7 +83,7 @@ async function paycheck2027(tables: "copied" | "none" | "single only") {
     );
     const engine = earnerPaychecks(
       await payloadPaycheckData(ctx.rawDb, AS_OF, { readUnder: {} }),
-      [{ id: jobId, personId }],
+      [{ job: { id: jobId, personId }, totalComp: 1 }],
     );
     return { asOfYear, picked, netPay, engine };
   } finally {

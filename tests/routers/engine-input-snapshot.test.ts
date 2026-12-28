@@ -189,6 +189,7 @@ describe("engine input snapshot guard", () => {
         "inflationRate",
         "irmaaOnTopOfBudget",
         "irsLimitCaps",
+        "jobs",
         "limitGrowthRate",
         "paychecks",
         "people",
@@ -211,7 +212,6 @@ describe("engine input snapshot guard", () => {
         "socialSecurityEntries",
         "ssStartAge",
         "stockShareByAge",
-        "workingYearsByPerson",
       ]
     `);
 
