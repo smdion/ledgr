@@ -84,7 +84,8 @@ export interface Household {
     monthly: number;
     essential: boolean;
   }[];
-  /** Per person: retirement age, end age, Social Security. */
+  /** Per person: retirement age, end age, Social Security (`ssMonthly` is the monthly benefit
+   *  at full retirement age). */
   retirement: Record<
     string,
     {
@@ -97,12 +98,11 @@ export interface Household {
   /** Household-wide retirement settings, written on every person's row. */
   settings: Omit<
     RetirementInput,
-    | "personId"
-    | "retirementAge"
-    | "endAge"
-    | "socialSecurityMonthly"
-    | "ssStartAge"
-  >;
+    "personId" | "retirementAge" | "endAge" | "socialSecurityPia" | "ssStartAge"
+  > & {
+    /** Every person's raise, typed after the profile is made. */
+    salaryAnnualIncrease: string;
+  };
   returnRates: [age: number, rate: string][];
 }
 
@@ -125,6 +125,24 @@ const SNAPSHOT_DATE = "2026-03-01";
 function need<T>(value: T | undefined | null, what: string): T {
   if (value == null) throw new Error(`seed: no ${what}`);
   return value;
+}
+
+/** The household's accounts as a snapshot save sends them. */
+export function snapshotRows(
+  h: Household,
+  ids: Pick<SeededIds, "people" | "perf">,
+): SnapshotRow[] {
+  return h.accounts.flatMap((a) =>
+    a.snapshot.map(({ owner, ...row }) => ({
+      ...row,
+      institution: a.perf.institution,
+      accountType: a.perf.accountType,
+      parentCategory: a.perf.parentCategory,
+      ownerPersonId:
+        owner === null ? null : need(ids.people[owner], `person ${owner}`),
+      performanceAccountId: ids.perf[a.key],
+    })),
+  );
 }
 
 /** The household's own growth rate table, saved whole as Settings saves it (a new install has
@@ -236,16 +254,7 @@ export async function seedHousehold(
     contributionActiveFields: { contributionAccounts, deductions },
   });
 
-  const rows: SnapshotRow[] = h.accounts.flatMap((a) =>
-    a.snapshot.map(({ owner, ...row }) => ({
-      ...row,
-      institution: a.perf.institution,
-      accountType: a.perf.accountType,
-      parentCategory: a.perf.parentCategory,
-      ownerPersonId: person(owner),
-      performanceAccountId: perf[a.key],
-    })),
-  );
+  const rows = snapshotRows(h, { people, perf });
   if (rows.length > 0)
     await call.netWorth.portfolioSnapshots.create({
       snapshotDate: SNAPSHOT_DATE,
@@ -299,10 +308,11 @@ export async function seedHousehold(
     await call.budget.updateItemAmount({ id, colIndex: 0, amount: b.monthly });
   }
 
+  const { salaryAnnualIncrease, ...settings } = h.settings;
   for (const p of h.people) {
     const r = need(h.retirement[p.key], `retirement for ${p.key}`);
     await call.retirement.retirementSettings.upsert({
-      ...h.settings,
+      ...settings,
       // The baseline households stand for installs saved before tag 0022,
       // which its converter left with the overlay on.
       rothBracketOverlay: true,
@@ -323,8 +333,13 @@ export async function seedHousehold(
       profileId,
       personId: need(person(p.key), p.key),
       retirementAge: r.retirementAge,
-      socialSecurityMonthly: r.ssMonthly,
+      socialSecurityPia: r.ssMonthly,
       ssStartAge: r.ssStartAge,
+    });
+    await call.retirement.retirementSettings.upsertPersonRaiseRate({
+      profileId,
+      personId: need(person(p.key), p.key),
+      salaryAnnualIncrease,
     });
     endAge = r.endAge;
   }

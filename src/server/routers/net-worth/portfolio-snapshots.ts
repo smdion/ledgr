@@ -9,6 +9,8 @@ import {
   getLastSnapshotRow,
   getSnapshotRows,
 } from "@/server/data/snapshot-rows";
+import { removeYearWithoutSnapshot } from "@/server/services/performance/year-records";
+import { calendarYear } from "@/lib/utils/date";
 
 export const portfolioSnapshotProcedures = {
   /** The latest snapshot with its accounts, to fill in a form; with a day, the last one on or before it. */
@@ -26,12 +28,17 @@ export const portfolioSnapshotProcedures = {
     .input(portfolioSnapshotInput)
     .mutation(({ ctx, input }) => createCheckedPortfolioSnapshot(ctx, input)),
 
-  /** Delete a snapshot (cascades to its accounts). */
+  /** Delete a snapshot (cascades to its accounts); before any year is closed, year records nobody typed into go with the year's last one. */
   delete: portfolioProcedure
     .input(z.object({ id: zId }))
     .mutation(({ ctx, input }) =>
-      ctx.db
-        .delete(schema.portfolioSnapshots)
-        .where(eq(schema.portfolioSnapshots.id, input.id)),
+      ctx.db.transaction(async (tx) => {
+        const [deleted] = await tx
+          .delete(schema.portfolioSnapshots)
+          .where(eq(schema.portfolioSnapshots.id, input.id))
+          .returning({ date: schema.portfolioSnapshots.snapshotDate });
+        if (deleted)
+          await removeYearWithoutSnapshot(tx, calendarYear(deleted.date));
+      }),
     ),
 };

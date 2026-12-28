@@ -164,6 +164,30 @@
           "$ref": "#/$defs/limit",
           "description": "Phase-out ends, head of household (Roth IRA eligibility; inflation-indexed, currency)"
         },
+        "ira_deduction_phaseout_start_mfj": {
+          "$ref": "#/$defs/limit",
+          "description": "Plan at work: phase-out starts, married filing jointly (Traditional IRA deduction; inflation-indexed, currency)"
+        },
+        "ira_deduction_phaseout_end_mfj": {
+          "$ref": "#/$defs/limit",
+          "description": "Plan at work: phase-out ends, married filing jointly (Traditional IRA deduction; inflation-indexed, currency)"
+        },
+        "ira_deduction_phaseout_start_single": {
+          "$ref": "#/$defs/limit",
+          "description": "Plan at work: phase-out starts, single (Traditional IRA deduction; inflation-indexed, currency)"
+        },
+        "ira_deduction_phaseout_end_single": {
+          "$ref": "#/$defs/limit",
+          "description": "Plan at work: phase-out ends, single (Traditional IRA deduction; inflation-indexed, currency)"
+        },
+        "ira_deduction_phaseout_start_hoh": {
+          "$ref": "#/$defs/limit",
+          "description": "Plan at work: phase-out starts, head of household (Traditional IRA deduction; inflation-indexed, currency)"
+        },
+        "ira_deduction_phaseout_end_hoh": {
+          "$ref": "#/$defs/limit",
+          "description": "Plan at work: phase-out ends, head of household (Traditional IRA deduction; inflation-indexed, currency)"
+        },
         "hdhp_min_deductible_self": {
           "$ref": "#/$defs/limit",
           "description": "Minimum deductible, self-only (HSA eligibility (HDHP); inflation-indexed, currency)"

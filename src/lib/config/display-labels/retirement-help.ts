@@ -43,11 +43,9 @@ export const GLIDE_PATH_TIP = `The yearly growth rate the fixed-return plan assu
 /** The Income section's tips. */
 export const INCOME_TIPS = {
   householdSalary:
-    "Combined yearly pay from your jobs, salary and bonus. This is your starting income — grows each year by the Pre-Retirement Raise rate until retirement.",
-  personRaise:
-    "Annual salary raise % during working years, set per person. Affects future contributions and employer match.",
+    "Combined yearly pay from your jobs, salary and bonus. This is your starting income. It grows each year by the Pre-Retirement Raise until retirement.",
   raise:
-    "Annual salary raise % during working years. Affects future contributions and employer match.",
+    "Yearly raise while working, set per person. With none typed, pay follows Inflation. Type 0 for no raise. Contributions and employer match that are a share of pay grow with it.",
   salaryCap: "Growth stops at this amount. Leave blank for no cap.",
   salaryProfile:
     "The Salary Profile this projection reads pay from. Picking one here makes it the active Salary Profile on every page.",
@@ -62,9 +60,8 @@ export const SS_TAXABLE_SHARE = `Up to ${SS_TOP_SHARE}`;
 
 /** The Social Security section's tips. */
 export const SOCIAL_SECURITY_TIPS = {
-  monthlyBenefit:
-    "Estimated benefit in today's dollars (find yours at ssa.gov). It grows with your Inflation rate each year, as Social Security's cost-of-living adjustment.",
-  pia: "Primary Insurance Amount — the benefit at Full Retirement Age, from your SSA statement. Entering it lets the app adjust for early/delayed claiming and compare claiming ages below. Leave blank to keep using the flat Monthly Benefit above unadjusted.",
+  amount:
+    "Your benefit at full retirement age, in today's dollars, from your statement at ssa.gov. Ledgr adjusts it for your start age and grows it with Inflation. A spouse's benefit is worked out from it and added in the projection. Already getting checks? Change this amount until the line under it matches your check.",
   startAge:
     "62 is the earliest (reduced). Full retirement age is 66 to 67, by birth year. Each year you wait past it adds 8%, up to 70.",
   taxablePortion: `Federal tax counts up to ${SS_TOP_SHARE} of the benefit. The share depends on your other income, so the projection works it out each year.`,

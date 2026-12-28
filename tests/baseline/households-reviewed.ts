@@ -447,7 +447,13 @@ export const REVIEWED_HOUSEHOLDS: Household[] = [
       ["Lifestyle", "Misc", 800, false],
     ]),
     retirement: {
-      A: { retirementAge: 55, endAge: 95, ssMonthly: "3300", ssStartAge: 70 },
+      // Pays 3,300 from 70 (full age 67).
+      A: {
+        retirementAge: 55,
+        endAge: 95,
+        ssMonthly: "2661.29",
+        ssStartAge: 70,
+      },
     },
     settings: plainSettings("Single", "constant_percentage"),
     returnRates: [[0, "0.07"]],
@@ -561,7 +567,7 @@ export const REVIEWED_HOUSEHOLDS: Household[] = [
       A: {
         retirementAge: 65,
         endAge: 95,
-        ssMonthly: "3166.67",
+        ssMonthly: "2932.10", // pays 3,166.67 from 67 (full age 66)
         ssStartAge: 67,
       },
       B: {
@@ -604,7 +610,13 @@ export const REVIEWED_HOUSEHOLDS: Household[] = [
     cash: 10000,
     budget: budgetLines([["Living", "Household spending", 4166.67]]),
     retirement: {
-      A: { retirementAge: 65, endAge: 95, ssMonthly: "2500", ssStartAge: 67 },
+      // Pays 2,500 from 67 (full age 66).
+      A: {
+        retirementAge: 65,
+        endAge: 95,
+        ssMonthly: "2314.81",
+        ssStartAge: 67,
+      },
     },
     settings: plainSettings("Single", "rmd_spending", flat),
     returnRates: [[0, "0"]],

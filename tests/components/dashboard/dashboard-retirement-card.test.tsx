@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { renderWithApp } from "../../helpers/render-with-app";
 import { resetTrpcMock, setQuery, type MockOutput } from "../trpc-mock";
 import { formatCurrency } from "@/lib/utils/format";
@@ -168,6 +168,16 @@ describe("RetirementCard dashboard cache-peek features", () => {
       "2021",
     );
     expect(screen.queryByText("Years to retirement")).toBeNull();
+    // Nor what a dollar grows to by a retirement already past.
+    expect(screen.queryByText(/per \$1/)).toBeNull();
+  });
+
+  it("says what a dollar grows to by a retirement still ahead", () => {
+    renderWithApp(<RetirementCard />, { role: "viewer" });
+    // Age 40 in 2026, retiring at 65, at 7% a year.
+    expect(
+      screen.getByText(/^per \$1 in 2051 · 25 yrs at 7\.0%$/),
+    ).toBeInTheDocument();
   });
 
   it("shows nothing extra when neither peek query has cached data", () => {
@@ -458,6 +468,52 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
     // 450k / 200k = 2.25×
     expect(screen.getByText("2.3x")).toBeInTheDocument();
     expect(screen.getByText(/pay · Fidelity/)).toBeInTheDocument();
+  });
+
+  // A couple of 42 and 40 on $110,000: the average age is 41. Money Guy's table is 3× at 40 and
+  // 6.5× at 50, so 41 is 3 + 3.5 ÷ 10 = 3.35×, $368,500. At the primary person's 42 it would be
+  // 3.7×, $407,000.
+  it("sets the target at the household's average age, as Milestones does", () => {
+    milestoneInputsAre({
+      checkpointSource: "moneyGuy",
+      years: [{ ...now, age: 41, liquid: 268_500, grossIncome: 110_000 }],
+    });
+    renderWithApp(<RetirementCard />, { role: "viewer" });
+    expect(
+      screen.getByText(/^Target 3\.\dx at average age 41 · gap \$100,000\.00$/),
+    ).toBeInTheDocument();
+  });
+
+  it("moves the average age on with the year picked", () => {
+    const [first] = engineData.result.projectionByYear as object[];
+    setQuery("projection.computeProjection", {
+      ...engineData,
+      result: {
+        ...engineData.result,
+        projectionByYear: [
+          { ...first, age: 42 },
+          {
+            ...first,
+            age: 51,
+            year: 2035,
+            phase: "accumulation",
+            projectedSalary: 100_000,
+            allAccountsBalance: 680_000,
+          },
+        ],
+      },
+    } as MockOutput<"projection.computeProjection">);
+    milestoneInputsAre({
+      checkpointSource: "moneyGuy",
+      years: [{ ...now, age: 41, grossIncome: 110_000 }],
+    });
+    renderWithApp(<RetirementCard />, { role: "viewer" });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "51" } });
+    // Nine years on the couple is 51 and 49, average 50: 6.5× of $100,000 is $650,000, against
+    // $680,000 invested and $20,000 cash.
+    expect(
+      screen.getByText("Target 6.5x at average age 50 · ahead by $50,000.00"),
+    ).toBeInTheDocument();
   });
 
   it("needs income when the year's isn't known", () => {

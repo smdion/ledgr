@@ -13,11 +13,11 @@ import type { AccountOwnership } from "@/lib/config/enum-values";
 import { type CapPassed, computeValue } from "./contribution-caps";
 import { specEmployer } from "./annual-additions";
 import { fractionFromPercent } from "./contribution-amount";
-import { toNumber } from "@/lib/utils/numbers";
 import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import {
   jobPayFor,
   annualContributionWithBonus,
+  bringsMoneyIn,
   type ContributionRow,
 } from "./contribution-rows";
 import { rowPaySchedule } from "./row-pay";
@@ -43,7 +43,6 @@ type ProfileContributionData = {
   baseYearContributions: Record<AccountCategory, number>;
   baseYearEmployerMatch: Record<AccountCategory, number>;
   employerMatchRateByCategory: Record<AccountCategory, number>;
-  employerMatchByParentCat: Map<AccountCategory, Map<string, number>>;
   /** Base-year amounts and match rates over retirement money only. */
   retirementOnly: RetirementContributionSlice;
   totalCompensation: number;
@@ -155,7 +154,6 @@ export function buildProfileContribData(
     contribByCategory,
     employerMatchByCategory,
     employerMatchById,
-    employerMatchByParentCat,
     retirementOnly,
     incompleteAccountIds: aggregationIncompleteIds,
   } = aggregateContributionsByCategory(
@@ -184,7 +182,7 @@ export function buildProfileContribData(
   // and reported in specBuilderIncompleteIds instead.
   const specBuilderIncompleteIds: number[] = [];
   const contributionSpecs: ContributionSpec[] = activeContributions
-    .filter((c) => toNumber(String(c.contributionValue ?? "0")) > 0)
+    .filter((c) => bringsMoneyIn(c, employerMatchById.get(c.id)!))
     .map((c): ContributionSpec | null => {
       const cat = c.accountType;
       const cv = computeValue(c);
@@ -294,7 +292,6 @@ export function buildProfileContribData(
     baseYearContributions,
     baseYearEmployerMatch: employerMatchByCategory,
     employerMatchRateByCategory,
-    employerMatchByParentCat,
     retirementOnly: {
       baseYearContributions: annuals(retirementOnly.contribByCategory),
       baseYearEmployerMatch: retirementOnly.employerMatchByCategory,

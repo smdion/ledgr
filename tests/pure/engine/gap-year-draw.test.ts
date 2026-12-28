@@ -261,7 +261,7 @@ describe("what goes into a gap year's shortfall", () => {
     const input = (lines: number) =>
       couple({
         budgetContributionLines: lines,
-        expenseEndings: [{ year: 2028, accumulation: 0.2, decumulation: 0 }],
+        expenseEndings: [{ year: 2028, accumulation: 20000, decumulation: 0 }],
       });
     expect(needIn(input(0)) - needIn(input(10000))).toBeCloseTo(10000, -1);
   });
@@ -516,11 +516,10 @@ describe("a gap year's stock-plan discount", () => {
   const run = (
     annualExpenses: number,
     contributionSpecs: ProjectionInput["contributionSpecs"] = [purchase],
-    byParent: [string, number][] = [["Portfolio", 1200]],
+    match = 1200,
     accounts = [annRoth(), plan],
     more: Partial<ProjectionInput> = {},
   ) => {
-    const match = byParent.reduce((sum, [, dollars]) => sum + dollars, 0);
     const row = year(
       couple(
         {
@@ -530,7 +529,6 @@ describe("a gap year's stock-plan discount", () => {
             "401k": 0,
             brokerage: match / 160000,
           },
-          employerMatchByParentCat: new Map([["brokerage", new Map(byParent)]]),
           annualExpenses,
           ...more,
         },
@@ -600,10 +598,7 @@ describe("a gap year's stock-plan discount", () => {
             account: paysInto(withAccountId(retirement)),
           },
         ],
-        [
-          ["Portfolio", 1200],
-          ["Retirement", 1200],
-        ],
+        2400,
         [annRoth(), plan, retirement],
         more,
       );
@@ -639,15 +634,6 @@ describe("a gap year's stock-plan discount", () => {
               "401k": 0,
               brokerage: 0.015,
             },
-            employerMatchByParentCat: new Map([
-              [
-                "brokerage",
-                new Map([
-                  ["Portfolio", 1200],
-                  ["Retirement", 1200],
-                ]),
-              ],
-            ]),
             retirementYearWorkMonths: { 2: 6 },
           },
           [annRoth(), plan, retirement],
@@ -761,7 +747,7 @@ describe("a gap year's stock-plan discount", () => {
           account: paysInto(withAccountId(other)),
         },
       ],
-      [],
+      0,
       [annRoth(), own, other],
       { employerMatchRateByCategory: { ...boMatch, "401k": 0, hsa: 0.0125 } },
     );

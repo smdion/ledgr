@@ -198,7 +198,7 @@ function HouseholdIncomeCardImpl() {
           </span>
         </div>
         {data?.householdTax && (
-          <RothIraLine wageAgi={data.householdTax.wageAgi} />
+          <RothIraLine wageAgi={data.householdTax.agiBeforeIraDeduction} />
         )}
       </div>
       <TaxesSummary data={data} viewMode={viewMode} />

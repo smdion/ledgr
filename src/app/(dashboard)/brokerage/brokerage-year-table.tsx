@@ -6,6 +6,7 @@ import { formatCurrency, returnText } from "@/lib/utils/format";
 import { type BrokerageGoalYear } from "@/lib/pure/savings/brokerage-goals";
 import type { TooltipData } from "@/components/retirement-projection/types";
 import { renderTooltip } from "@/components/retirement-projection/tooltip-renderer";
+import { computeColumnChange } from "@/lib/pure/simulation/column-change";
 import type { Deflate } from "@/lib/pure/simulation/dollars";
 import { yearInDollars } from "./brokerage-year-dollars";
 import { YearTableHead } from "./brokerage-year-table-head";
@@ -96,9 +97,28 @@ function withdrawalTooltip(yearRow: BrokerageGoalYear): TooltipData {
   };
 }
 
+/** A year's change in balance, by the Projection table's rule: the first year starts from
+ *  today's balance. The rows hold the year's own amounts, before `deflate`. */
+const balanceChange = (
+  row: BrokerageGoalYear,
+  previous: BrokerageGoalYear | undefined,
+  deflate: Deflate,
+) =>
+  computeColumnChange({
+    deflate,
+    balance: row.endBalance,
+    year: row.year,
+    prev: previous
+      ? { balance: previous.endBalance, year: previous.year }
+      : null,
+    splitContribution: row.contribution + row.overflow,
+    splitGrowth: row.growth,
+    splitWithdrawal: row.totalWithdrawal,
+  }).displayChange;
+
 function balanceTooltip(
   yearRow: BrokerageGoalYear,
-  prevBalance: number,
+  change: number,
 ): TooltipData {
   const items = yearRow.individualAccounts.map((ia) => ({
     label: ia.name,
@@ -110,27 +130,7 @@ function balanceTooltip(
     header: "End Balance",
     meta: returnText(yearRow),
     items,
-    yearChange: {
-      total: yearRow.endBalance,
-      change: yearRow.endBalance - prevBalance,
-      parts: [
-        {
-          label: "Contributions",
-          amount: yearRow.contribution + yearRow.overflow,
-          color: "blue",
-        },
-        { label: "Growth", amount: yearRow.growth, color: "emerald" },
-        ...(yearRow.totalWithdrawal > 0
-          ? [
-              {
-                label: "Withdrawals",
-                amount: -yearRow.totalWithdrawal,
-                color: "red" as const,
-              },
-            ]
-          : []),
-      ],
-    },
+    yearChange: { total: yearRow.endBalance, change },
   };
 }
 
@@ -154,7 +154,11 @@ export function YearByYearTable({
         <tbody>
           {shown.map((yearRow, index) => {
             const hasWithdrawals = yearRow.totalWithdrawal > 0;
-            const prevBalance = index > 0 ? shown[index - 1]!.endBalance : 0;
+            const change = balanceChange(
+              years[index]!,
+              years[index - 1],
+              deflate,
+            );
             const hasAccounts = yearRow.individualAccounts.length > 0;
             return (
               <tr
@@ -249,9 +253,7 @@ export function YearByYearTable({
                 <td className="text-primary py-1.5 pr-3 text-right font-medium">
                   {hasAccounts ? (
                     <Tooltip
-                      content={renderTooltip(
-                        balanceTooltip(yearRow, prevBalance),
-                      )}
+                      content={renderTooltip(balanceTooltip(yearRow, change))}
                       side="top"
                     >
                       <span className="cursor-help border-b border-dotted border-current">

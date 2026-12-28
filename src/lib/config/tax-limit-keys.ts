@@ -261,6 +261,50 @@ const OTHER_KEYS: TaxLimitKey[] = [
     kind: "indexed",
     format: "currency",
   },
+  // Traditional IRA deduction for a person with a plan at work (IRC 219(g)(3)(B)). When only
+  // their spouse has one, the range is the joint Roth IRA's above.
+  {
+    key: "ira_deduction_phaseout_start_mfj",
+    label: "Plan at work: phase-out starts, married filing jointly",
+    group: "Traditional IRA deduction",
+    kind: "indexed",
+    format: "currency",
+  },
+  {
+    key: "ira_deduction_phaseout_end_mfj",
+    label: "Plan at work: phase-out ends, married filing jointly",
+    group: "Traditional IRA deduction",
+    kind: "indexed",
+    format: "currency",
+  },
+  {
+    key: "ira_deduction_phaseout_start_single",
+    label: "Plan at work: phase-out starts, single",
+    group: "Traditional IRA deduction",
+    kind: "indexed",
+    format: "currency",
+  },
+  {
+    key: "ira_deduction_phaseout_end_single",
+    label: "Plan at work: phase-out ends, single",
+    group: "Traditional IRA deduction",
+    kind: "indexed",
+    format: "currency",
+  },
+  {
+    key: "ira_deduction_phaseout_start_hoh",
+    label: "Plan at work: phase-out starts, head of household",
+    group: "Traditional IRA deduction",
+    kind: "indexed",
+    format: "currency",
+  },
+  {
+    key: "ira_deduction_phaseout_end_hoh",
+    label: "Plan at work: phase-out ends, head of household",
+    group: "Traditional IRA deduction",
+    kind: "indexed",
+    format: "currency",
+  },
   // HSA eligibility
   {
     key: "hdhp_min_deductible_self",

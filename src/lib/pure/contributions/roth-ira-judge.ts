@@ -3,10 +3,10 @@
  * (Pub 590-A Worksheet 2-2), judged once for every reader.
  */
 import {
-  ROTH_IRA_REDUCED_LIMIT_FLOOR,
-  ROTH_IRA_REDUCED_LIMIT_ROUNDING,
-} from "@/lib/config/tax-params";
-import { roundToCents, sumBy } from "@/lib/utils/math";
+  reducedIraLimit,
+  type PhaseOutRange,
+} from "@/lib/pure/contributions/ira-phase-out";
+import { sumBy } from "@/lib/utils/math";
 
 type RothIraVerdict = "direct" | "tooClose" | "backdoor";
 
@@ -55,32 +55,10 @@ export type RothIraResult = {
   people: RothIraPersonResult[];
 };
 
-/** Pub 590-A Worksheet 2-2: the reduced Roth IRA limit inside the
- *  phase-out. `base` is the smaller of the IRA limit and compensation —
- *  the worksheet reduces that, not the limit. */
-export function rothIraAllowed(
-  magi: number,
-  phaseOut: { start: number; end: number },
-  base: number,
-): number {
-  if (base <= 0) return 0;
-  if (magi <= phaseOut.start) return base;
-  if (magi >= phaseOut.end) return 0;
-  const reduction =
-    (base * (magi - phaseOut.start)) / (phaseOut.end - phaseOut.start);
-  // Round UP to the next $10 (cents first, so float error can't add $10);
-  // any amount above $0 and under $200 becomes $200.
-  const step = ROTH_IRA_REDUCED_LIMIT_ROUNDING;
-  const allowed = Math.ceil(roundToCents(base - reduction) / step) * step;
-  return allowed > 0
-    ? Math.min(base, Math.max(allowed, ROTH_IRA_REDUCED_LIMIT_FLOOR))
-    : 0;
-}
-
 export function judgeRothIra(args: {
   magi: number;
   /** null when the tax data lacks the year's phase-out rows → no verdict. */
-  phaseOut: { start: number; end: number } | null;
+  phaseOut: PhaseOutRange | null;
   /** Household setting; null = the phase-out range's width. */
   marginOverride: number | null;
   /** The two spouses whose combined compensation funds a spousal IRA (returnSpouses); none: []. */
@@ -120,7 +98,7 @@ export function judgeRothIra(args: {
     // Worksheet 2-2 lines 9–11: one limit across both kinds (408A(c)(2)),
     // so the smaller of line 8 and the base less the other IRA money.
     const allowed = Math.min(
-      rothIraAllowed(magi, phaseOut, base),
+      reducedIraLimit(magi, phaseOut, base),
       Math.max(0, base - other),
     );
     maxDirect.set(p.personId, allowed);

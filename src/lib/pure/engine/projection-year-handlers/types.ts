@@ -78,10 +78,13 @@ export type ProjectionLoopState = {
   // Salary/expense tracking
   /** Each job's yearly pay and each salary change, raises included, held or not this year. */
   pay: PayTrack;
+  /** This year's spending, and the strategy-blind budget line (the raise's or inflation's growth,
+   *  overrides) that "vs budget" needs, since a strategy sets its own spending. Each is its
+   *  `growing` part plus the year's flat loan payments (expense-endings.ts). */
   projectedExpenses: number;
-  /** The strategy-blind budget line (the raise's or inflation's growth, overrides, endings); reactive
-   *  strategies overwrite `projectedExpenses` with their target, so "vs budget" needs this. */
   budgetOnlyExpenses: number;
+  /** What next year grows from: both amounts without their loan payments. */
+  growing: { spending: number; budget: number };
   /** This year's amount as the gross portfolio withdrawal (Social Security
    *  on top) — set when the strategy sized it that way and the household's
    *  `ssInAmount` switch is off; null = the amount is spending. */
@@ -106,8 +109,6 @@ export type ProjectionLoopState = {
   activeEmployerMatchRateByCategory: Record<AccountCategory, number>;
   activeBaseYearContributions: Record<AccountCategory, number> | undefined;
   activeBaseYearEmployerMatch: Record<AccountCategory, number> | undefined;
-  activeEmployerMatchByParentCat:
-    Map<AccountCategory, Map<string, number>> | undefined;
   accumulationDefaults: AccumulationDefaults;
 
   // Spending strategy
@@ -155,7 +156,8 @@ export type ProjectionContext = {
   lumpSumsByYear: LumpSumsByYear;
 
   // Validated rates
-  salaryGrowthRate: number;
+  /** Null: pay follows `inflation`. */
+  salaryGrowthRate: number | null;
   /** The plan's rate, for what must not follow a trial's realized path:
    *  forecasts. Everything else reads `inflation`. */
   planInflationRate: number;

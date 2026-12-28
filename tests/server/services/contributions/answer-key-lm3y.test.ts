@@ -104,7 +104,6 @@ function paycheckCount(job: Job, asOf = MAR_1) {
     day,
     job.payPeriod,
     dates.anchorPayDate,
-    periods,
     dates.startDate,
   );
   return { total, paid };

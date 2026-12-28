@@ -148,9 +148,10 @@ describe("contributions: the as-of is the household's calendar day", () => {
   });
 
   it("the data's date is its local day: a payday after it is a check to fill (Chicago)", async () => {
-    // Data from the evening of Aug 6, read on Aug 7: the Aug 7 check is missing.
+    // Data from the evening of Aug 6, read on Aug 7: 15 checks of $300 are in, and Aug 7's and
+    // the 10 after it are to come.
     const alex = await alexAt("America/Chicago", "2026-08-07T12:00:00-05:00");
-    expect(alex.accountTypes.some((a) => a.ytdDataStale)).toBe(true);
+    expect(alex.accountTypes[0]!.views.blended.totalContrib).toBe(7_800);
   });
 
   it("the year-end history's YTD ratio reads the data's local day (Chicago)", async () => {

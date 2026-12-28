@@ -174,11 +174,14 @@ export function PerformanceContent() {
     );
   }
 
-  if (!data) {
+  if (
+    !data ||
+    (data.accountRows.length === 0 && data.annualRows.length === 0)
+  ) {
     return (
       <EmptyState
-        message="No performance data available."
-        hint="Close a year in the Performance page after adding portfolio snapshots."
+        message="No performance data yet."
+        hint="Save a snapshot on the Portfolio page. Each account in it then has a record for the year here."
       />
     );
   }
@@ -384,6 +387,9 @@ export function PerformanceContent() {
       {notesAccount ? (
         <AccountNotesDialog
           account={notesAccount}
+          nothingTyped={annualRows.some(
+            (r) => r.year === notesAccount.year && r.nothingTyped,
+          )}
           onClose={() => setNotesAccountId(null)}
           onChanged={() => utils.performance.computeSummary.invalidate()}
         />

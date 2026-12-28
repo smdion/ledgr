@@ -23,6 +23,8 @@ function makeGKInput(
   return {
     params: DEFAULT_PARAMS,
     projectedExpenses: 50000,
+    loanPayments: 0,
+    priorLoanPayments: 0,
     portfolioBalance: 1000000,
     ssIncome: 0,
     effectiveInflation: 0.03,
@@ -226,7 +228,7 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
       effectiveInflation: 0.03,
       cpiInflation: 0.03,
       hasBudgetOverride: false,
-      expenseEndingFactor: 1,
+      loanPayments: 0,
       rmdOwners: () => [],
       yearIndex: 0,
       yearsToProjectionEnd: 30,
@@ -247,7 +249,7 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
       effectiveInflation: 0,
       cpiInflation: 0,
       hasBudgetOverride: false,
-      expenseEndingFactor: 1,
+      loanPayments: 0,
       rmdOwners: () => [],
       yearIndex: 1,
       yearsToProjectionEnd: 30,
@@ -274,7 +276,7 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
       effectiveInflation: 0.03,
       cpiInflation: 0.03,
       hasBudgetOverride: false,
-      expenseEndingFactor: 1,
+      loanPayments: 0,
       rmdOwners: () => [],
       yearIndex: 1,
       yearsToProjectionEnd: 30,
@@ -289,6 +291,73 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
     const result = applyGuytonKlingerStrategy({}, input);
     // Default params: upperGuardrail=0.8, so currentRate 0.025 < 0.05*0.8=0.04 → increase
     expect(result.action).toBe("increase");
+  });
+});
+
+describe("applyGuytonKlinger — a flat loan payment beside the spending that grows", () => {
+  it("is part of the draw the rate reads, and a cut lands on the rest", () => {
+    // 61,000 + 24,000 − 50,000 of Social Security: the portfolio pays 35,000 of 500,000, 7%,
+    // past the 6% guardrail (5% × 1.2). 10% of the 35,000 comes off the 61,000.
+    const r = applyGuytonKlinger(
+      makeGKInput({
+        projectedExpenses: 61000,
+        loanPayments: 24000,
+        priorLoanPayments: 24000,
+        ssIncome: 50000,
+        priorSsIncome: 50000,
+        portfolioBalance: 500000,
+      }),
+    );
+    expect(r.guardrailTriggered).toBe("decrease");
+    expect(r.projectedExpenses).toBe(57500);
+  });
+
+  it("a payoff restates the anchor, so it sets off no raise", () => {
+    // 85,000 on 1,000,000 was 8.5%. Paid off, 61,000 is 6.1%, under 8.5% × 0.8 = 6.8%.
+    const r = applyGuytonKlinger(
+      makeGKInput({
+        projectedExpenses: 61000,
+        loanPayments: 0,
+        priorLoanPayments: 24000,
+        priorSsIncome: 0,
+        initialWithdrawalRate: 0.085,
+      }),
+    );
+    expect(r.guardrailTriggered).toBeNull();
+    expect(r.projectedExpenses).toBe(61000);
+    expect(r.initialWithdrawalRate).toBeCloseTo(0.061, 6);
+    expect(r.loanPaymentsJudged).toBe(0);
+  });
+
+  it("a payment losing value to inflation restates the anchor the same way", () => {
+    // Prices up 3%: 24,000 would be 24,720. Draw 61,000 + 24,720 before, 61,000 + 24,000 after.
+    const r = applyGuytonKlinger(
+      makeGKInput({
+        projectedExpenses: 61000,
+        loanPayments: 24000,
+        priorLoanPayments: 24000,
+        ssGrowthFactor: 1.03,
+        priorSsIncome: 0,
+        initialWithdrawalRate: 0.085,
+      }),
+    );
+    expect(r.initialWithdrawalRate).toBeCloseTo((0.085 * 85000) / 85720, 8);
+    expect(r.loanPaymentsJudged).toBeCloseTo(24000 / 1.03, 6);
+  });
+
+  it("a typed figure takes the payment in: the same draw leaves the anchor alone", () => {
+    const r = applyGuytonKlinger(
+      makeGKInput({
+        projectedExpenses: 85000,
+        loanPayments: 0,
+        priorLoanPayments: 24000,
+        priorSsIncome: 0,
+        initialWithdrawalRate: 0.085,
+        hasBudgetOverride: true,
+      }),
+    );
+    expect(r.guardrailTriggered).toBeNull();
+    expect(r.initialWithdrawalRate).toBe(0.085);
   });
 });
 
@@ -389,7 +458,7 @@ describe("applyGuytonKlinger — the withdrawal rate is what the portfolio pays"
         effectiveInflation: 0.025,
         cpiInflation: 0.025,
         hasBudgetOverride: false,
-        expenseEndingFactor: 1,
+        loanPayments: 0,
         rmdOwners: () => [],
         yearIndex: year,
         yearsToProjectionEnd: 30,

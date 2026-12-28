@@ -353,13 +353,13 @@ export const LEDGER_HOUSEHOLDS: Household[] = [
       A: {
         retirementAge: 72,
         endAge: 83,
-        ssMonthly: "2833.33",
+        ssMonthly: "2623.45", // pays 2,833.33 from 67 (full age 66)
         ssStartAge: 67,
       },
       B: {
         retirementAge: 66,
         endAge: 77,
-        ssMonthly: "1833.33",
+        ssMonthly: "2619.04", // pays 1,833.33 from 62 (full age 67)
         ssStartAge: 62,
       },
     },
@@ -626,7 +626,7 @@ export const LEDGER_HOUSEHOLDS: Household[] = [
       A: {
         retirementAge: 70,
         endAge: 80,
-        ssMonthly: "1666.67",
+        ssMonthly: "1582.28", // pays 1,666.67 from 67 (full age 66 and 4 months)
         ssStartAge: 67,
       },
     },

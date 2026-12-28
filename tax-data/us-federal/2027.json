@@ -1,6 +1,6 @@
 {
   "$schema": "../schema/year.schema.json",
-  "revision": 3,
+  "revision": 4,
   "source": "IRS Notice 2026-66; IRS Rev. Proc. 2026-24; IRC 223(b)(3); IRC 3101(a); IRC 3101(b)(1); IRC 3101(b)(2); IRC 3102(f)(1); Treas. Reg. 31.3402(g)-1; IRC 1(j); IRS Rev. Proc. 2026-35; IRS Publication 15-T (2027); IRS Publication 15 (2027); OBBBA §70103; CMS 2027 Medicare Parts A & B Premiums and Deductibles; HHS 2026 Poverty Guidelines; SSA 2027 COLA Fact Sheet",
   "sources": {
     "IRS Notice 2026-66": "https://www.irs.gov/pub/irs-drop/n-26-66.pdf",
@@ -171,6 +171,36 @@
       "source": "IRS Notice 2026-66",
       "notes": "Roth IRA contribution MAGI phase-out end, HOH"
     },
+    "ira_deduction_phaseout_start_mfj": {
+      "value": 133000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Traditional IRA deduction MAGI phase-out start, MFJ, for a person with a plan at work (IRC 219(g)(3)(B)(i))"
+    },
+    "ira_deduction_phaseout_end_mfj": {
+      "value": 153000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Traditional IRA deduction MAGI phase-out end, MFJ, for a person with a plan at work"
+    },
+    "ira_deduction_phaseout_start_single": {
+      "value": 83000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Traditional IRA deduction MAGI phase-out start, Single, for a person with a plan at work (IRC 219(g)(3)(B)(ii))"
+    },
+    "ira_deduction_phaseout_end_single": {
+      "value": 93000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Traditional IRA deduction MAGI phase-out end, Single, for a person with a plan at work"
+    },
+    "ira_deduction_phaseout_start_hoh": {
+      "value": 83000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Traditional IRA deduction MAGI phase-out start, HOH, for a person with a plan at work (IRC 219(g)(3)(B)(ii))"
+    },
+    "ira_deduction_phaseout_end_hoh": {
+      "value": 93000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Traditional IRA deduction MAGI phase-out end, HOH, for a person with a plan at work"
+    },
     "hdhp_min_deductible_self": {
       "value": 1750,
       "source": "IRS Rev. Proc. 2026-24",
@@ -204,7 +234,7 @@
     "obbba_senior_deduction_phaseout_start_unmarried": {
       "value": 75000,
       "source": "OBBBA §70103",
-      "notes": "Senior deduction MAGI phase-out start, Single / HOH / MFS"
+      "notes": "Senior deduction MAGI phase-out start, Single / HOH"
     },
     "obbba_senior_deduction_phaseout_rate": {
       "value": 0.06,

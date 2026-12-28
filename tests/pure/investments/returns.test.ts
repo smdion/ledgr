@@ -1,7 +1,7 @@
 /**
  * Tests for pure business logic extracted from performance router's finalizeYear.
  * Covers: resolveCategoryValues (year-row-values.ts), filterAccountsForNextYear,
- * buildAccountKeys, assembleNetWorthValues, computePortfolioTotal,
+ * assembleNetWorthValues, computePortfolioTotal,
  * (the dated job rule moved to lib/pure/household/profiles.ts — tests/pure/household/profiles.test.ts).
  * computeHomeImpCumulative (formerly a duplicate here as
  * computeHomeImprovementsCumulative) now lives in lib/pure/net-worth/historical.ts —
@@ -18,7 +18,6 @@ import {
 import type { AccountRowLike } from "@/lib/pure/investments/returns";
 import {
   filterAccountsForNextYear,
-  buildAccountKeys,
   assembleNetWorthValues,
   computePortfolioTotal,
 } from "@/lib/pure/investments/year-close";
@@ -157,18 +156,6 @@ describe("filterAccountsForNextYear", () => {
       { isActive: true, performanceAccountId: null, name: "legacy" },
     ];
     expect(filterAccountsForNextYear(accts, activeMasterIds)).toHaveLength(1);
-  });
-});
-
-describe("buildAccountKeys", () => {
-  it("builds dedup keys", () => {
-    const keys = buildAccountKeys([
-      { institution: "Vanguard", accountLabel: "401k", ownerPersonId: 1 },
-      { institution: "Fidelity", accountLabel: "IRA", ownerPersonId: null },
-    ]);
-    expect(keys.has("Vanguard:401k:1")).toBe(true);
-    expect(keys.has("Fidelity:IRA:")).toBe(true);
-    expect(keys.has("Schwab:401k:1")).toBe(false);
   });
 });
 

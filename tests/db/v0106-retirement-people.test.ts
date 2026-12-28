@@ -32,7 +32,7 @@ const BEFORE = TAGS[TAGS.indexOf(MONEY_TAG) - 1]!;
 
 function backup(): Tables {
   return structuredClone({
-    people: PEOPLE,
+    people: PEOPLE.map((p) => ({ ...p, date_of_birth: "1980-01-02" })),
     retirement_profiles: PROFILES,
     retirement_settings: [...SETTINGS, ...BACKUP_ONLY_SETTINGS],
     retirement_profile_people: HELD,
@@ -108,6 +108,15 @@ describe("the money tag's per-person retirement rows", () => {
       rows
         .slice(HELD.length, HELD.length + ADDED.length)
         .map(({ id: _id, ...r }) => withoutRate(r)),
-    ).toEqual(ADDED.map(withoutRate));
+    ).toEqual(
+      // The v0.12.2 tag turns each Benefit into the full-age amount that pays it (full
+      // retirement age 67: ÷ 1.24 at 70, as it is at 67).
+      ADDED.map(({ social_security_monthly: _benefit, ...r }, i) =>
+        withoutRate({
+          ...r,
+          social_security_pia: ["1629.03", "2030.00", "0.00", "2050.00"][i],
+        }),
+      ),
+    );
   });
 });

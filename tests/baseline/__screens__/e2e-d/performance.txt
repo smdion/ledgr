@@ -1,7 +1,31 @@
 Annual Performance
 Last snapshot: 3/1/2026
+Update Performance
+Update Basis
+Close 2026
+?
+Portfolio Value?
+$2,390,000
+As of Mar 1 snapshot
+Lifetime Gains?
+—
+Investment gains
+Lifetime Contributions
+—
+Employee + employer combined
+Lifetime Match
+—
+Employer match
+Lifetime Account fees?
+—
+Charged to your accounts
 By Account?
+401k/IRA
+Brokerage
+HSA
 Rollup?
+Retirement
+All accounts
 Basis?
 Basis
 Unrealized
@@ -18,3 +42,13 @@ Fees?
 Gain/Loss?
 Ending?
 Return?
+2026In Progress
+$2,390,000.00
+—
+—
+—
+—
+—
+—
+$2,390,000.00
+—

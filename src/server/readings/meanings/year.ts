@@ -108,7 +108,7 @@ export const YEAR_MEANINGS = {
     ...M.salaryRaise,
     label: plan(L.rates.salaryRaise),
     means:
-      "The household's yearly salary raise. Not set: salary doesn't grow. The Simulation draws no salary raise.",
+      "The household's yearly salary raise. \"Follow inflation\": no raise is typed, so salary grows with the plan's inflation, and in the Simulation with each run's own. The Simulation draws no separate salary raise.",
   },
   spendingRaiseRate: { ...M.spendingRaise, label: plan(L.rates.spendingRaise) },
   spendingRaiseDrawn: {

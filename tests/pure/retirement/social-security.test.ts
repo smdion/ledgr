@@ -228,8 +228,7 @@ describe("computeSpousalBenefit — greater-of logic", () => {
   const spouseBirthYear = 1963; // claiming spouse — FRA 67
 
   it("returns the spousal amount when it exceeds the spouse's own benefit", () => {
-    // Spouse's own adjusted benefit is small; spousal (50% of 40000 = 20000
-    // at FRA) dwarfs it.
+    // Spouse's own benefit is small; spousal (50% of 40000 = 20000 at FRA) dwarfs it.
     const result = computeSpousalBenefit(
       2000,
       workerPia,
@@ -287,34 +286,26 @@ describe("computeSpousalBenefit — greater-of logic", () => {
     expect(correct).not.toBeCloseTo(workerPia * 0.5 * 0.7, 0);
   });
 
-  describe("exact own+excess formula (with spouseOwnPia)", () => {
-    it("matches max() at FRA", () => {
+  describe("own + excess", () => {
+    it("adds up to half the worker's PIA at FRA", () => {
       // Own PIA 12k, worker PIA 48k, both at FRA 67.
-      // exact: reducedOwn 12000*1 + excess max(0,24000-12000)*1 = 24000.
-      // max(): max(12000, 24000) = 24000. Identical.
-      const exact = computeSpousalBenefit(12000, 48000, 1963, 67 * 12, 12000);
-      const shortcut = computeSpousalBenefit(12000, 48000, 1963, 67 * 12);
-      expect(exact).toBeCloseTo(24000, 2);
-      expect(exact).toBeCloseTo(shortcut, 2);
+      // Own 12000 + excess (24000 - 12000) = 24000.
+      const total = computeSpousalBenefit(12000, 48000, 1963, 67 * 12);
+      expect(total).toBeCloseTo(24000, 2);
     });
 
-    it("exceeds max() for an early claimer (the two reduction schedules differ)", () => {
+    it("reduces the own benefit and the excess on their own schedules for an early claimer", () => {
       // Own PIA 12k, worker PIA 48k, claim at 62 (FRA 67).
-      // reducedOwn = 12000 * 0.70 = 8400.
-      // excess = max(0, 24000 - 12000) = 12000; spousal mult at 62 = 0.65.
-      // reducedExcess = 12000 * 0.65 = 7800. total = 16200.
-      // shortcut max(): max(8400, 24000*0.65=15600) = 15600.
-      const exact = computeSpousalBenefit(8400, 48000, 1963, 62 * 12, 12000);
-      const shortcut = computeSpousalBenefit(8400, 48000, 1963, 62 * 12);
-      expect(exact).toBeCloseTo(16200, 2);
-      expect(shortcut).toBeCloseTo(15600, 2);
-      expect(exact).toBeGreaterThan(shortcut);
+      // Own: 12000 * 0.70 = 8400. Excess: (24000 - 12000) * 0.65 = 7800. Total 16200,
+      // where the greater of 8400 and 24000 * 0.65 would be 15600.
+      const total = computeSpousalBenefit(12000, 48000, 1963, 62 * 12);
+      expect(total).toBeCloseTo(16200, 2);
     });
 
     it("no spousal top-up when own PIA already exceeds half the worker's PIA", () => {
       // Own PIA 30k > 0.5 * 48k = 24k -> excess is 0 -> just the reduced
       // own benefit (delayed here: claim at 70, FRA 67 -> 1.24).
-      const result = computeSpousalBenefit(37200, 48000, 1963, 70 * 12, 30000);
+      const result = computeSpousalBenefit(30000, 48000, 1963, 70 * 12);
       expect(result).toBeCloseTo(30000 * 1.24, 2);
     });
   });
@@ -659,23 +650,9 @@ describe("sweepClaimingAges", () => {
   });
 });
 
-// Proves the integration is equivalent, not a parallel code path with its
-// own bugs: a person with socialSecurityPia set must produce the same
-// result as manually pre-computing the adjusted amount and passing it via
-// the existing flat field. Run at the true engine level
-// (calculateProjection), not just checking build-engine-payload's output
-// shape — an earlier version of the server-side wiring passed a
-// shape-only check like that while still silently changing RMD behavior
-// via a different field (socialSecurityEntries also drives per-person RMD
-// tracking). This test
-// exercises the SINGLE-PERSON path specifically — build-engine-payload.ts
-// routes a single person's PIA through the scalar socialSecurityAnnual
-// field precisely so this equivalence holds with zero side effects; a
-// version that routed it through socialSecurityEntries instead would still
-// pass this test's assertions (annualAmount is correct either way) while
-// failing the RMD side of the picture, which is why
-// tests/server/services/projection/engine-payload/build-engine-payload-social-security.test.ts separately asserts
-// socialSecurityEntries stays undefined for a single-person household.
+// One person's adjusted amount runs through the engine as the hand-worked figure does.
+// build-engine-payload-social-security.test.ts separately asserts socialSecurityEntries stays
+// undefined for one person, since those entries also drive per-person RMD tracking.
 describe("PIA wiring equivalence (plan §8) — engine level", () => {
   it("a PIA-derived annualAmount produces an identical projection to manually passing the same pre-computed amount", () => {
     const pia = 30000;

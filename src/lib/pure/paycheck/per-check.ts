@@ -217,6 +217,7 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
   const payFrequencyLabel = buildPayFrequencyLabel(
     input.payPeriod,
     input.payWeek,
+    input.anchorPayDate,
   );
 
   return {

@@ -196,6 +196,8 @@ describe("distributeContributions", () => {
       slots,
       contributionSpecs: specs,
       cappedAmounts: uncappedAmounts(specs, PAY_120K),
+      // The $6,000 match, shared by the two rows' money.
+      matchBySpec: [3750, 2250],
       indAccounts: accounts,
       indKey,
       indBalance,
@@ -232,13 +234,21 @@ describe("distributeContributions", () => {
     expect(input.indBalance.get(tradKey)!).toBeGreaterThan(startBal);
   });
 
-  it("distributes employer match to preTax accounts", () => {
+  it("puts each row's match in the pre-tax part of its own account", () => {
     const input = makeInput();
+    const [trad, roth] = input.indAccounts as [
+      IndividualAccountInput,
+      IndividualAccountInput,
+    ];
+    // The Roth account gains the pre-tax part its match goes to.
+    const rothPreTax = { ...roth, taxType: "preTax" as const };
+    input.indAccounts.push(rothPreTax);
+    input.indBalance.set(indKey(rothPreTax), 0);
     const result = distributeContributions(input);
 
-    const tradKey = indKey(input.indAccounts[0]!);
-    // Employer match of 6000 should go to preTax account
-    expect(result.indMatch.get(tradKey)).toBe(6000);
+    expect(result.indMatch.get(indKey(trad))).toBe(3750);
+    expect(result.indMatch.get(indKey(rothPreTax))).toBe(2250);
+    expect(result.indMatch.get(indKey(roth)) ?? 0).toBe(0);
   });
 
   it("distributes single-bucket category contribs by spec weight", () => {
@@ -303,6 +313,7 @@ describe("distributeContributions", () => {
       slots,
       contributionSpecs: specs,
       cappedAmounts: uncappedAmounts(specs, PAY_120K),
+      matchBySpec: specs.map(() => 0),
       indAccounts: accounts,
       indKey,
       indBalance,
@@ -356,6 +367,7 @@ describe("distributeContributions", () => {
       slots: [makeAccumulationSlot("brokerage", { employeeContrib: 5000 })],
       contributionSpecs: specs,
       cappedAmounts: uncappedAmounts(specs, PAY_120K),
+      matchBySpec: specs.map(() => 0),
       indAccounts: accounts,
       indKey,
       indBalance,
@@ -403,6 +415,7 @@ describe("distributeContributions", () => {
       slots: [],
       contributionSpecs: specs,
       cappedAmounts: uncappedAmounts(specs, PAY_120K),
+      matchBySpec: specs.map(() => 0),
       indAccounts: accounts,
       indKey,
       indBalance,
@@ -438,6 +451,7 @@ describe("distributeContributions", () => {
       slots: [],
       contributionSpecs: [],
       cappedAmounts: [],
+      matchBySpec: [],
       indAccounts: accounts,
       indKey,
       indBalance,
@@ -486,6 +500,7 @@ describe("distributeContributions", () => {
       slots: [],
       contributionSpecs: specs,
       cappedAmounts: uncappedAmounts(specs, PAY_120K),
+      matchBySpec: specs.map(() => 0),
       indAccounts: accounts,
       indKey,
       indBalance,
@@ -541,6 +556,7 @@ describe("distributeContributions", () => {
       slots: [],
       contributionSpecs: specs,
       cappedAmounts: uncappedAmounts(specs, PAY_120K),
+      matchBySpec: specs.map(() => 0),
       indAccounts: [brokA],
       indKey,
       indBalance,
@@ -596,6 +612,7 @@ describe("distributeContributions", () => {
         salaryBase: 120000,
         limitGrowthFactor: 1.03,
       }),
+      matchBySpec: specs.map(() => 0),
       indAccounts: [brokA],
       indKey,
       indBalance,
@@ -645,6 +662,7 @@ describe("distributeContributions", () => {
         salaryBase: 120000,
         limitGrowthFactor: 1,
       }),
+      matchBySpec: specs.map(() => 0),
       indAccounts: [brokA],
       indKey,
       indBalance,
@@ -693,6 +711,7 @@ describe("distributeContributions", () => {
       slots: [makeAccumulationSlot("hsa", { employeeContrib: 5000 })],
       contributionSpecs: specs,
       cappedAmounts: uncappedAmounts(specs, PAY_120K),
+      matchBySpec: specs.map(() => 0),
       indAccounts: [hsaA!, hsaB!],
       indKey,
       indBalance: new Map([
@@ -718,6 +737,7 @@ describe("distributeContributions", () => {
       slots: [],
       contributionSpecs: [],
       cappedAmounts: [],
+      matchBySpec: [],
       indAccounts: [],
       indKey,
       indBalance: new Map(),

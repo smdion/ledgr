@@ -1,8 +1,8 @@
 /**
  * The plan's salary raise: one rate, or each person's when they differ (salaries grow at each
- * person's own rate), and its label. None stored reads "Not set".
+ * person's own rate), and its label. A null rate is none typed: that pay follows inflation.
  */
-import { RAISE_RATE_NOT_SET } from "@/lib/config/display-labels/retirement-projection";
+import { RAISE_WORDS } from "@/lib/config/display-labels/spending-raise";
 import { formatPercent } from "@/lib/utils/format";
 
 type RaisePeople = ReadonlyArray<{
@@ -42,14 +42,18 @@ export function peopleShown<P extends { personId: number }>(
   return people.filter((p) => p.personId === personFilter);
 }
 
-const rateLabel = (rate: number | null) =>
-  rate == null ? RAISE_RATE_NOT_SET : formatPercent(rate, 1);
+const rateLabel = (rate: number | null, blank: string) =>
+  rate == null ? blank : formatPercent(rate, 1);
 
-/** The salary raise as one label: "3.0%", or "Alex 3.0%, Sam 2.0%". */
+/** The salary raise as one label: "3.0%", or "Alex 3.0%, Sam follows inflation". */
 export const salaryRaisesLabel = ({ rate, perPerson }: SalaryRaises) =>
   perPerson
-    ? perPerson.map((r) => `${r.name} ${rateLabel(r.rate)}`).join(", ")
-    : rateLabel(rate);
+    ? perPerson
+        .map(
+          (r) => `${r.name} ${rateLabel(r.rate, RAISE_WORDS.followsInflation)}`,
+        )
+        .join(", ")
+    : rateLabel(rate, RAISE_WORDS.followInflation);
 
 export const annualRaiseLabel = (
   householdRate: number | null,

@@ -48,6 +48,7 @@ import {
   matchedMixLevels,
   matchedMixRun,
 } from "@/lib/pure/contributions/matched-mix";
+import { untypedYears } from "@/lib/pure/investments/year-records";
 import { toNumber } from "@/lib/utils/numbers";
 import { toFactRows } from "@/server/data/fund-facts";
 import {
@@ -186,10 +187,12 @@ export const investmentComparisonRouter = createTRPCRouter({
   computeComparison: portfolioProcedure
     .input(z.object({ fromYear: zYear.optional() }))
     .query(async ({ ctx, input }) => {
-      const rows = await ctx.db
+      const records = await ctx.db
         .select()
         .from(schema.accountPerformance)
         .orderBy(asc(schema.accountPerformance.id));
+      const untyped = untypedYears(records);
+      const rows = records.filter((r) => !untyped.has(r.year));
       const allYears = yearlyResultsFrom(
         rows.map((r) => ({
           year: r.year,

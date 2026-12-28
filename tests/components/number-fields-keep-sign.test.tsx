@@ -51,19 +51,16 @@ const income = (
 ): React.ReactElement => (
   <IncomeSection
     settings={makeSettings({ salaryAnnualIncrease: rate })}
-    perPersonSettings={
-      perPerson
-        ? [
-            makePersonSettings({ salaryAnnualIncrease: rate }),
-            makePersonSettings({ personId: 2, name: "Blair" }),
-          ]
-        : null
-    }
+    perPersonSettings={[
+      makePersonSettings({ salaryAnnualIncrease: rate }),
+      ...(perPerson
+        ? [makePersonSettings({ personId: 2, name: "Blair" })]
+        : []),
+    ]}
     combinedSalary={100_000}
     upsertSettings={{ mutate: vi.fn() }}
     isEditable
     canPickProfiles
-    handleSettingPercentUpdate={save}
     handlePerPersonRaiseRate={save}
     contributionProfiles={[]}
     contributionProfileId={null}

@@ -5,12 +5,14 @@ import { computeTaxFromSlots } from "../tax-estimation";
 import { NO_INCOME_BESIDE, type IncomeBeside } from "../draw-cost";
 import { monthsBeforePlan } from "./at-work";
 import {
+  lessIraDeduction,
   payrollTaxSkipped,
   taxYearWages,
   wagesBeforePlan,
 } from "./working-year-wages";
 import { otherWagesOn } from "./other-wages";
 import type { GainsYear } from "../year-gains-tax";
+import type { IraDeductionOn } from "@/lib/pure/tax/ira-deduction";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 import type {
   EngineDecumulationYear,
@@ -25,10 +27,12 @@ import type {
   ProjectionLoopState,
 } from "./types";
 
-/** What the work months save: their slots (whose pre-tax money the wages leave out) and what
- *  each part was credited, as a working year's records hold it; no credits with no work months. */
+/** What the work months save: their slots (whose pre-tax money the wages leave out), the
+ *  Traditional IRA deduction on the year's money, and what each part was credited, as a working
+ *  year's records hold it; only empty slots with no work months. */
 export type WorkMonthsSaving = {
   slots: AccumulationSlot[];
+  iraDeductionOn?: IraDeductionOn;
   credits?: ReturnType<typeof distributeYearContributions>;
 };
 
@@ -56,17 +60,22 @@ function creditedTotals(
 }
 
 /** A retirement year's work months (UD-02) are paid each earner's share of their salary; wages are
- *  that pay and its other pay (`otherWagesOn`) less the pre-tax and HSA payroll money `skipped`
- *  (W-2), plus year 0's `wagesBeforePlan`. */
+ *  that pay and its other pay (`otherWagesOn`) less the pre-tax and HSA payroll money they save
+ *  (W-2), plus year 0's `wagesBeforePlan`, less the year's IRA deduction. */
 export function workMonthsWages(
   ctx: ProjectionContext,
   setup: PreYearSetup,
-  skipped: number,
+  { slots, iraDeductionOn }: Pick<WorkMonthsSaving, "slots" | "iraDeductionOn">,
 ) {
   const pay = workMonthsPay(ctx, setup);
   const gross = roundToCents(pay.total);
   const before = wagesBeforePlan(ctx, setup);
-  if (gross <= 0) return { pay, gross, wages: before };
+  const taxed = (wages: number) =>
+    iraDeductionOn
+      ? lessIraDeduction(wages, iraDeductionOn)
+      : roundToCents(wages);
+  if (gross <= 0) return { pay, gross, wages: taxed(before) };
+  const skipped = payrollTaxSkipped(slots);
   const other = otherWagesOn(setup.jobsPay, payByPerson(ctx.input, pay));
   const monthsWages = roundToCents(gross + other.total - skipped);
   const earned = {
@@ -74,7 +83,7 @@ export function workMonthsWages(
     ...(pay.byPerson && { byPerson: other.withOther }),
   };
   const worked = splitYearWages(ctx, setup, monthsWages, earned);
-  return { pay, gross, wages: roundToCents(worked + before) };
+  return { pay, gross, wages: taxed(worked + before) };
 }
 
 /** The work months' pay and wages (`workMonthsWages`); their own tax is the year's brackets and
@@ -87,11 +96,7 @@ export function yearWorkPay(
 ): WorkPay {
   const { workShare } = thisYear.setup;
   const share = workShare > 0 ? { workShare } : {};
-  const { pay, gross, wages } = workMonthsWages(
-    ctx,
-    thisYear.setup,
-    payrollTaxSkipped(saving.slots),
-  );
+  const { pay, gross, wages } = workMonthsWages(ctx, thisYear.setup, saving);
   if (gross <= 0) {
     const onRow = payLeftOut(ctx.input, thisYear.setup)
       ? { ...share, payLeftOut: true as const }

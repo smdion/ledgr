@@ -4,7 +4,7 @@
  */
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import {
-  capForRequest,
+  capForRequestWithYearMoney,
   heldInYear,
   partYearJob,
 } from "@/lib/pure/contributions/cap-request";
@@ -63,6 +63,7 @@ import {
 } from "@/server/services/contributions/profile";
 import { annualContributionWithBonus } from "@/lib/pure/contributions/contribution-rows";
 import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
+import { yearPlansByAccount } from "@/lib/pure/contributions/yearly-amounts-left";
 import { jobBonusPayday } from "@/lib/pure/paycheck/bonus-check";
 import type { Db } from "@/lib/db";
 
@@ -222,14 +223,24 @@ async function loadMixRows(db: Db, asOf: PayCalendarDay, reads: Reads) {
     asOf.getFullYear(),
     reads,
   );
-  const rows = capForRequest(
+  const pass = capForRequestWithYearMoney(
     effective,
     capHousehold,
     jobs,
     active,
     new Map(),
-  ).filter((c) => c.performanceAccountId != null);
-  return { allJobs, allRows, jobs, active, capHousehold, rows };
+  );
+  const rows = pass.rows.filter((c) => c.performanceAccountId != null);
+  const yearMoney = pass.yearMoney();
+  return {
+    allJobs,
+    allRows,
+    jobs,
+    active,
+    capHousehold,
+    rows,
+    yearMoney,
+  };
 }
 
 export async function loadContributionMix(
@@ -248,6 +259,13 @@ export async function loadContributionMix(
   );
   if (!loaded) return new Map();
   const { allJobs, allRows, jobs, active, capHousehold, rows } = loaded;
+  const yearPlans = yearPlansByAccount(
+    rows,
+    jobs,
+    loaded.yearMoney,
+    () => asOf,
+    contributedThrough,
+  );
   // The employer matches what's deferred, on the pay it came from — the
   // bonus counts for accounts taken from bonus checks (one rule).
   const bonusGroups = matchPayGroupsWithBonus(rows);
@@ -340,6 +358,7 @@ export async function loadContributionMix(
       ...empty(),
       byPerson: new Map(),
       remainingThisYear: 0,
+      yearPlans: yearPlans.get(c.performanceAccountId!) ?? [],
       yearParts: [],
       perContribution: 0,
       paidThisYear: false,

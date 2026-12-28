@@ -24,7 +24,7 @@ projection-year-handlers/    one year of work
   at-work.ts                 payInYear: who is at work in a year and each one's pay in it, from their jobs' dates
   last-paid-year.ts          each earner's last paid year: what a pay-following row carries into retirement
   contribution-target.ts     a working year's year-0 basis, contribution target and employer match
-  spec-match.ts              each spec's match when pay is per person, and its split by parent when the year has its own specs
+  spec-match.ts              each spec's match when pay is per person, and whether a pause stops it
   contribution-slots.ts      the IRS limits per slot, then the slots routed
   rate-ceiling.ts            the retirement-rate ceiling on the spec slots
   over-limit-tax.ts          the income tax on pre-tax pay over a limit, taken before the rest is invested
@@ -110,7 +110,7 @@ spending-strategies/         the eight spending strategies, each (params, input)
 | `individual-accounts/spec-accounts.ts`    | Which individual account each contribution spec pays into.                                                                                                                  |
 | `individual-accounts/contributions.ts`    | Contributions, match, overflow and ramp spread to each account.                                                                                                             |
 | `individual-accounts/overflow-credits.ts` | The year's IRS overflow onto the overflow target's accounts: by spec priority, then the joint ones.                                                                         |
-| `individual-accounts/other-tax-part.ts`   | Slot money of a tax type no spec in its category carries, onto the spec account's part of that tax type.                                                                    |
+| `individual-accounts/other-tax-part.ts`   | Employer match, and slot money of a tax type no spec in its category carries, onto the spec account's part of that tax type.                                                |
 | `individual-accounts/withdrawals.ts`      | Withdrawals and brokerage goal draws spread to each account.                                                                                                                |
 | `individual-accounts/reconcile.ts`        | Year end per account: each account's record and the clamps.                                                                                                                 |
 | `individual-accounts/year-view.ts`        | The year's account view from those records: the rows a page lists, and the money by slice (parent, account type, tax type) for every run.                                   |
@@ -197,7 +197,7 @@ spending-strategies/         the eight spending strategies, each (params, input)
 
 **RMDs before withdrawals start** — every accumulation year with a real account takes each owner's RMD: `sizeYearContributions` reads it (`rmdIncomeByOwner`), and a year that owes one draws (`runGapYearDraw`) even when pay covers its spending. The RMD is taken before the need is tested: the QCD (`qcdStep`), the RMD floor (`yearRmdFloor`), the Portfolio parts' share (`withPortfolioRmd`, `portfolio-rmd.ts`), then the year's draw with the floor routed first (UD-04). Its money past the need and the draw's cost is reinvested or spent (`reinvestRmdExcess`), and the row reports it (`rmd`). An employer plan of a job still worked owes nothing until its owner's separation year (`owesRmdIn`, `projectedSeparationYear`; IRC 401(a)(9)(C)(i)(II)); an IRA always owes. The whole tax year keeps the RMD money whole (`YearPart`). Runs with no real account take no RMD before withdrawals start.
 
-**Budget lines that end** — `expense-endings.ts`: a loan's line leaves as a share of each phase's budget the year after payoff. Typed figures are left alone.
+**Loan payments in the budget** — `expense-endings.ts`: a linked loan's payment is fixed in dollars and leaves the year after payoff. `state.growing` carries the rest of the budget from year to year, and pre-year setup adds the payments due. A strategy raises and cuts the growing part; `strategyYearSpending` adds the payments, unless the amount was sized from the balance, which pays them out of itself. RMD smoothing's later years (`later-need.ts`) and Relocation's schedule read the same two functions. A typed figure has no such part: all of it grows.
 
 **Decumulation** — `runDecumulationYear` (`decumulation-year.ts`) calls its stages in this order. What the year settles before its first draw (config, eligibility, the grown tax tables, Social Security) is one `DecumulationYear` (`types.ts`); each later stage takes it and the earlier stages' results it reads, by name (`DecumulationFlow` in `tax-year-settlement.ts`, `RepricedFlow` in `conversion-year-reprice.ts`):
 

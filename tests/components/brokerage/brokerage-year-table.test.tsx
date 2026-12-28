@@ -112,15 +112,40 @@ describe("YearByYearTable's hovers", () => {
     expect(new Set(amounts(withdrawals))).toEqual(
       new Set(["$5,000.00", "$3,000.00", "$2,000.00", "$500.00"]),
     );
-    // The close, its change from 2026's close ($80,000), and the year's flows.
+    // The close, and its change from 2026's close ($80,000).
     expect(amounts(balance)).toEqual([
       "$100,000.00",
       "$100,000.00",
       "$20,000.00",
-      "$13,000.00",
-      "$20,000.00",
-      "$5,000.00",
     ]);
+  });
+
+  // One person, 30, has $50,000 on January 1 and puts in $6,000 this year at 7%: 56,000 × 7% =
+  // $3,920 of growth, so $59,920 at the close and $9,920 more than it started with.
+  it("count the first year's change from today's balance", () => {
+    const first: BrokerageGoalYear = {
+      ...year2026,
+      contribution: 6_000,
+      growth: 3_920,
+      endBalance: 59_920,
+      individualAccounts: [
+        {
+          name: "Alex Brokerage",
+          category: "brokerage",
+          balance: 59_920,
+          contribution: 6_000,
+          employerMatch: 0,
+          growth: 3_920,
+        },
+      ],
+    };
+    render(
+      <TooltipProvider>
+        <YearByYearTable years={[first]} deflate={(amount) => amount} />
+      </TooltipProvider>,
+    );
+    const balance = screen.getAllByTestId("hover").at(-1)!.textContent;
+    expect(balance).toContain("Change: +$9,920.00");
   });
 
   // 1 of 12 months left puts in 200 here: 12 times that isn't the year's money.
@@ -177,9 +202,6 @@ describe("YearByYearTable's hovers", () => {
       "$133,100.00",
       "$133,100.00",
       "$45,100.00",
-      "$15,730.00",
-      "$24,200.00",
-      "$6,050.00",
     ]);
   });
 });

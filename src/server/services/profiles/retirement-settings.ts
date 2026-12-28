@@ -65,11 +65,11 @@ export const retirementSettingsInput = z.object({
   /** Which retirement profile this write targets; key presence matters (see `upsertRetirementSettings`).
    *  Omitted by the UI's first save (no profile yet) and by API callers without profiles. */
   profileId: zId.nullable().optional(),
-  /** The saver's ages and optional Social Security amount, read only when this save
+  /** The saver's ages and optional Social Security at full retirement age, read only when this save
    *  makes their per-person row (the usual case is a first save), which refuses without the ages. */
   retirementAge: z.number().int().min(18).max(100).optional(),
   endAge: z.number().int().min(30).max(120).optional(),
-  socialSecurityMonthly: zNonNegativeDecimal.optional(),
+  socialSecurityPia: zNonNegativeDecimal.optional(),
   /** These two are sent only when edited, so a stored value outside its range
    *  can't refuse another field's save. A new row must send them. */
   returnAfterRetirement: zDecimal.optional(),
@@ -83,9 +83,6 @@ export const retirementSettingsInput = z.object({
   )
     .nullable()
     .optional(),
-  /** This person's raise rate: written to their per-person row. Null (none
-   *  stored yet) writes nothing. */
-  salaryAnnualIncrease: salaryRaiseInput.nullable().optional(),
   salaryCap: zDecimal.nullable().optional(),
   taxMultiplier: zDecimal
     .refine((v) => Number(v) >= 0 && Number(v) <= MAX_TAX_MULTIPLIER, {
@@ -279,8 +276,7 @@ export async function upsertRetirementSettings(
       rothBracketTarget,
       retirementAge,
       endAge,
-      socialSecurityMonthly,
-      salaryAnnualIncrease,
+      socialSecurityPia,
       ...inputFields
     } = input;
     const resolvedInput = {
@@ -337,12 +333,7 @@ export async function upsertRetirementSettings(
       await fillEmptyFiRate(tx, resolvedProfileId);
 
     // A first save makes the first profile, the saver's per-person row from what they sent.
-    const sent = {
-      retirementAge,
-      endAge,
-      socialSecurityMonthly,
-      salaryAnnualIncrease,
-    };
+    const sent = { retirementAge, endAge, socialSecurityPia };
     const adopted =
       firstSave && resolvedProfileId == null
         ? await adoptFirstRetirementProfile(

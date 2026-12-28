@@ -1,4 +1,4 @@
-/** Data-driven tooltip renderer with a fixed 17-section visual order — call sites supply a TooltipData shape and this module handles all layout, formatting, and recursive line-item rendering. */
+/** Data-driven tooltip renderer with a fixed section order — call sites supply a TooltipData shape and this module handles all layout, formatting, and recursive line-item rendering. */
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { UNMET_PART_LINE, unmetBasisNote } from "@/lib/config/display-labels";
 import { isRothType } from "@/lib/config/account-types";
@@ -69,8 +69,8 @@ function renderLineItem(
 }
 
 /**
- * Data-driven tooltip renderer: call sites provide data only and the 17
- * sections (header … legend) always render in the same fixed order.
+ * Data-driven tooltip renderer: call sites provide data only and the
+ * sections (header … balance) always render in the same fixed order.
  */
 export function renderTooltip(data: TooltipData): React.ReactNode {
   if (data.kind === "info") {
@@ -303,21 +303,6 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
             {d.yearChange.change >= 0 ? "+" : ""}
             {formatCurrency(d.yearChange.change)}
           </span>
-          {d.yearChange.parts && d.yearChange.parts.length > 0 && (
-            <span className={`${tipColorClass.gray} text-caption ml-1`}>
-              (
-              {d.yearChange.parts.map((p, i) => (
-                <span key={p.label}>
-                  {i > 0 && " ·"}
-                  <span className={tipColorClass[p.color]}>
-                    {p.amount >= 0 ? "+" : ""}
-                    {formatCurrency(p.amount)} {p.label}
-                  </span>
-                </span>
-              ))}
-              )
-            </span>
-          )}
         </div>
       )}
       {/* 12. RATE CEILING */}
@@ -364,17 +349,6 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
       {d.balance != null && (
         <div className={`${tipColorClass.gray} text-caption`}>
           Balance: {formatCurrency(d.balance)}
-        </div>
-      )}
-      {/* 17. LEGEND */}
-      {d.legend && d.legend.length > 0 && (
-        <div className={`${tipColorClass.gray} text-caption`}>
-          {d.legend.map((e, ei) => (
-            <span key={e.label}>
-              {ei > 0 && " ·"}
-              <span className={tipColorClass[e.color]}>{e.label}</span>
-            </span>
-          ))}
         </div>
       )}
     </div>

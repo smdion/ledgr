@@ -169,13 +169,13 @@ export function findActiveJob<T extends JobLike & { id: number }>(
     .sort(startedFirst)[0];
 }
 
-/** Whether a person held a job on any day of `year`, going by its dates; never a speculative one. */
-export function workedInYear(
-  jobs: readonly JobLike[],
+/** A person's jobs held on any day of `year`, going by their dates; never a speculative one. */
+export function jobsInYear<T extends JobLike>(
+  jobs: readonly T[],
   personId: number,
   year: number,
-): boolean {
-  return jobs.some(
+): T[] {
+  return jobs.filter(
     (job) =>
       job.personId === personId &&
       !job.isSpeculative &&
@@ -183,6 +183,13 @@ export function workedInYear(
       (job.endDate === null || calendarYear(job.endDate) >= year),
   );
 }
+
+/** Whether a person held a job on any day of `year` (`jobsInYear`). */
+export const workedInYear = (
+  jobs: readonly JobLike[],
+  personId: number,
+  year: number,
+): boolean => jobsInYear(jobs, personId, year).length > 0;
 
 /** Each person's one counted job on `asOf` (findActiveJob), the one started first leading. */
 export function countedJobs<T extends JobLike & { id: number }>(

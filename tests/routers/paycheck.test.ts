@@ -336,7 +336,6 @@ describe("people.create fans out to every existing retirement profile", () => {
       endAge: 92,
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.04",
     });
     profileId = await seedRetirementProfile(db, "Current Plan");
     await seedRetirementProfilePerson(db, profileId, personA, {
@@ -409,7 +408,6 @@ describe("people.create fans out to every existing retirement profile", () => {
     db.update(schema.retirementProfilePeople)
       .set({
         salaryAnnualIncrease: "0.04",
-        socialSecurityMonthly: "2100",
         socialSecurityPia: "2400",
       })
       .where(eq(schema.retirementProfilePeople.personId, personA))
@@ -423,7 +421,6 @@ describe("people.create fans out to every existing retirement profile", () => {
     );
     expect(dRow).toBeDefined();
     expect(dRow!.salaryAnnualIncrease).toBeNull();
-    expect(dRow!.socialSecurityMonthly).toBeNull();
     expect(dRow!.socialSecurityPia).toBeNull();
     // The start age is the clone's: a claiming age, not a benefit.
     expect(dRow!.ssStartAge).toBe(68);

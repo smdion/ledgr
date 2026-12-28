@@ -164,7 +164,7 @@ describe.each(CASES)("$name", ({ instant, browser, household, today }) => {
           additionalMedicare: 0.009,
         }}
         payPeriod="biweekly"
-        anchor={`${year}-01-02`}
+        anchor={new Date(`${year}-01-02`)}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /pay stub/i }));

@@ -18,7 +18,7 @@ const PRICED_WITH_THEIR_FLOW = [
   "lib/pure/advice/report/withdrawal-strategy-narrative.ts: p.priorYearEndTradBalance!",
   "lib/pure/advice/report/withdrawal-strategy-narrative.ts: yearRow.priorYearEndTradBalance",
   // Year 0 opens today: the start is the close less the year's own flows.
-  "components/retirement-projection/table/column-year.model.ts: balance - splitContribution - splitGrowth + splitWithdrawal",
+  "lib/pure/simulation/column-change.ts: balance - splitContribution - splitGrowth + splitWithdrawal",
   // The debug line's balances before the draw, beside that year's draws.
   "components/retirement-projection/table/projection-table-decum-row.tsx: (balance as unknown as Record<string, number>).traditional ?? 0",
   "components/retirement-projection/table/projection-table-decum-row.tsx: (balance as unknown as Record<string, number>).roth ?? 0",

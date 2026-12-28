@@ -5,6 +5,9 @@ import { WITHDRAWALS_START_LABEL } from "@/lib/config/display-labels/withdrawal"
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import {
   RAISE_WORDS,
+  SOCIAL_SECURITY_AMOUNT_LABEL,
+  SOCIAL_SECURITY_NOT_SET,
+  socialSecurityPaysText,
   spendingRaiseText,
 } from "@/lib/config/display-labels/retirement-projection";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -16,7 +19,6 @@ import type {
   PerPersonSettings,
   Settings,
 } from "@/components/retirement/sections/types";
-import { parseAnnualPia } from "@/lib/config/social-security";
 
 /** A settings number: decimal columns arrive as strings, the rest as numbers. */
 type NumLike = number | string;
@@ -70,8 +72,8 @@ export function ReportAssumptionsSummary({
   settings: ReportEngineSettings | undefined;
   /** The profile's FI target spending; undefined until its row loads. */
   fiSpending?: FiSpendingMode;
-  /** Per-person retirement settings: a single-person household's SS start age and benefit
-   *  come from here. Undefined = fall back to `settings`. */
+  /** Per-person retirement settings: each person's raise and Social Security. Undefined until
+   *  loaded. */
   perPersonSettings?: ReportPerPersonSettings;
   /** Years where RMD forced out more than the strategy needed, reinvested into brokerage;
    *  a plan-level count only. 0 = don't show the note. */
@@ -127,19 +129,6 @@ export function ReportAssumptionsSummary({
   );
   const salaryCap = num(settings.salaryCap);
   const rothConversionTarget = num(settings.rothConversionTarget);
-  // Single-person household: SS benefit, start age and PIA come from the per-person row the
-  // UI writes; the household `settings` scalar can be stale.
-  const soloPerson =
-    perPersonSettings?.length === 1 ? perPersonSettings[0] : undefined;
-  const socialSecurityMonthly = num(
-    soloPerson?.socialSecurityMonthly ?? settings.socialSecurityMonthly,
-  );
-  const ssStartAge = num(soloPerson?.ssStartAge ?? settings.ssStartAge);
-  // Display value stays MONTHLY (the row is labelled "/mo"); `hasPia` is
-  // the canonical opt-in check (same `parseAnnualPia` the engine and the
-  // live UI use — so an empty-string or "0" PIA reads as not-set here too).
-  const socialSecurityPia = num(soloPerson?.socialSecurityPia);
-  const hasPia = parseAnnualPia(soloPerson?.socialSecurityPia) != null;
 
   return (
     <div className="mt-6 break-before-page border-t pt-4">
@@ -223,31 +212,26 @@ export function ReportAssumptionsSummary({
         )}
       </Section>
 
-      {(socialSecurityMonthly != null || ssStartAge != null || hasPia) && (
+      {perPersonSettings && (
         <Section title="Social Security">
-          {hasPia && socialSecurityPia != null ? (
+          {perPersonSettings.map((p) => (
             <Row
-              label="PIA (benefit at Full Retirement Age)"
-              value={`${formatCurrency(socialSecurityPia)}/mo`}
-            />
-          ) : (
-            socialSecurityMonthly != null && (
-              <Row
-                label="Estimated monthly benefit (today's dollars)"
-                value={formatCurrency(socialSecurityMonthly)}
-              />
-            )
-          )}
-          {ssStartAge != null && (
-            <Row
+              key={p.personId}
               label={
-                hasPia
-                  ? "Claiming age (benefit adjusted for early/delayed)"
-                  : "Claiming age"
+                perPersonSettings.length > 1
+                  ? `${p.name}: ${SOCIAL_SECURITY_AMOUNT_LABEL}`
+                  : SOCIAL_SECURITY_AMOUNT_LABEL
               }
-              value={String(ssStartAge)}
+              value={
+                p.socialSecurityMonthlyAtStart == null
+                  ? SOCIAL_SECURITY_NOT_SET
+                  : `${formatCurrency(Number(p.socialSecurityPia))}. ${socialSecurityPaysText(
+                      formatCurrency(p.socialSecurityMonthlyAtStart),
+                      p.ssStartAge,
+                    )}`
+              }
             />
-          )}
+          ))}
         </Section>
       )}
 

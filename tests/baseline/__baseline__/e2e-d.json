@@ -42,6 +42,7 @@
   "Federal wages": null,
   "Federal wages by person": null,
   "Social Security wages": null,
+  "Traditional IRA deduction": null,
   "Adjusted gross income from wages": null,
   "Taxable income": null,
   "Federal tax": null,
@@ -140,10 +141,10 @@
   "Other liabilities": 0,
   "FI target": 2250000,
   "FI progress": 1.084444,
-  "Wealth score": 0,
-  "Wealth score at cost basis": 0,
-  "Accumulator score": 0,
-  "Accumulator score at cost basis": 0,
+  "Wealth score": null,
+  "Wealth score at cost basis": null,
+  "Accumulator score": null,
+  "Accumulator score at cost basis": null,
   "Compared with January 1: then": {"Investment Portfolio":2390000},
   "Compared with January 1: now": {"Investment Portfolio":2390000,"Home Value":0,"Cash":50000,"Other Assets":0,"Mortgage":0,"Other Liabilities":0},
   "Compared with January 1: change": {"Investment Portfolio":0},
@@ -156,7 +157,7 @@
   "Milestones: average age": {"2026":49},
   "Milestones: money you can reach": {"2026":2440000},
   "Milestones: retirement money": {"2026":2390000},
-  "Milestones: accumulator score": {"2026":0},
+  "Milestones: accumulator score": null,
   "Milestones: FI progress": {"2026":1.084444},
   "Milestones: FI target": 2250000
  },
@@ -209,6 +210,20 @@
   "Expected return, high": {"2026":0.199329,"2030":0.176791,"2040":0.172332}
  },
  "Performance": {
+  "Lifetime: gains": null,
+  "Lifetime: contributions": null,
+  "Lifetime: match": null,
+  "By year: beginning": {"2026, 401k/IRA":850000,"2026, Brokerage":1500000,"2026, HSA":40000,"2026, Portfolio":2390000,"2026, Retirement":2390000},
+  "By year: contributions": null,
+  "By year: match": null,
+  "By year: gain": null,
+  "By year: ending": {"2026, 401k/IRA":850000,"2026, Brokerage":1500000,"2026, HSA":40000,"2026, Portfolio":2390000,"2026, Retirement":2390000},
+  "By year: return": null,
+  "Account: beginning": {"2026, Sam HSA (Fidelity), Retirement":40000,"2026, Sam & Alex IRA (Schwab), Retirement":850000,"2026, Joint Brokerage (Vanguard), Retirement":1500000},
+  "Account: contributions": null,
+  "Account: gain": null,
+  "Account: ending": {"2026, Sam HSA (Fidelity), Retirement":40000,"2026, Sam & Alex IRA (Schwab), Retirement":850000,"2026, Joint Brokerage (Vanguard), Retirement":1500000},
+  "Account: return": null,
   "Closing the year: cash": 50000,
   "Closing the year: home value": 0,
   "Closing the year: mortgage balance": 0,
@@ -245,6 +260,7 @@
   "Starting balance by tax type": {"preTax":650000,"taxFree":200000,"hsa":40000,"afterTax":1500000,"afterTaxBasis":900000},
   "Growth rate now": 0,
   "Growth rate in retirement": 0,
+  "Social Security a month from the start age, own": {"Sam":2400,"Alex":1900},
   "Pay by person": null
  },
  "Retirement by year": {
@@ -734,6 +750,7 @@
   "Net worth by year": {"2026":2440000},
   "The year so far": {
    "Net Worth": {"Net worth":2440000},
+   "Investments": {"Start of year":2390000,"End of year":2390000},
    "Taxes": {"Gross income":0,"Traditional balance":650000,"Roth balance":200000,"HSA balance":40000,"After-tax balance":1500000},
    "Retirement Outlook": {"FI target":2250000,"FI progress":1.084444}
   },

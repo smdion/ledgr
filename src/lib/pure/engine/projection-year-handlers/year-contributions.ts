@@ -7,8 +7,10 @@ import {
   heldThisPart,
   type LimitGrowth,
   partOverLimit,
+  specsSizeSaving,
 } from "../contribution-projection";
 import { overflowByParent, scaleRetirementPart } from "../overflow-by-parent";
+import { yearIraDeduction } from "../spec-caps";
 import { untaxedOver, untaxedShares } from "../spec-routing";
 import { overflowAfterTax } from "./over-limit-tax";
 import { yearContributionTotals } from "./contribution-credits";
@@ -113,6 +115,7 @@ export function sizeYearContributions(
     proRate,
     lateYearCut,
     skippedShare,
+    iraDeductionOn,
     targetContribution,
     contribution,
     slots,
@@ -139,7 +142,6 @@ export function sizeYearContributions(
   } = yearContributionTotals(
     slots,
     useRealContributions,
-    contributionSpecs,
     specOverflow,
     state,
     projectedSalary,
@@ -157,6 +159,7 @@ export function sizeYearContributions(
     proRate,
     lateYearCut,
     skippedShare,
+    iraDeductionOn,
     targetContribution,
     contribution,
     slots,
@@ -173,7 +176,7 @@ export function sizeYearContributions(
     contributionSpecs,
     cappedAmounts,
     specCuts,
-    matchByParent: funded.sized.matchByParent,
+    matchBySpec: funded.sized.matchBySpec,
     /** Year 0's wages before the plan (`wagesBeforePlan`); 0 after year 0. */
     wagesBefore: before,
   };
@@ -227,6 +230,7 @@ export function routeYearContributions(
   });
   const { targetContribution, yearEmployerMatch, personPay, contribution } =
     target;
+  const sizedBySpecs = specsSizeSaving(state.contributionSpecs);
   const { capped, yearLimits, capRun } = yearContributionLimits(
     contributionSpecs,
     year,
@@ -240,6 +244,7 @@ export function routeYearContributions(
     useRealContributions,
     activeBaseYearContributions,
     target.employerWeight,
+    sizedBySpecs,
   );
   const cappedAmounts = capped?.capped.map((c) => c.cappedAnnual) ?? [];
   const { lateYearCut, specCuts } = basis.inYearMoney(capped?.capped ?? []);
@@ -271,17 +276,24 @@ export function routeYearContributions(
     yearLimits,
     config,
     contributionSpecs,
-    capped,
+    sizedBySpecs ? capped : null,
     contribution,
     projectedSalary,
     targetContribution,
     overLimit,
   );
-  const skippedShare = untaxedShares(
+  const fullYear = specs.map((s, i) =>
+    useRealContributions ? s.baseAnnual : cappedAmounts[i]!,
+  );
+  const skippedShare = untaxedShares(specs, fullYear);
+  // The tax year's IRA money: a split retirement year's stops at the last work month (its months
+  // before the plan count, as its wages' do), and the rate ceiling cuts every row alike.
+  const { workShare, planShare } = setup;
+  const paidShare = workShare > 0 ? 1 - planShare + workShare : 1;
+  const iraDeductionOn = yearIraDeduction(
     specs,
-    specs.map((s, i) =>
-      useRealContributions ? s.baseAnnual : cappedAmounts[i]!,
-    ),
+    fullYear.map((money) => money * paidShare * (rateCeilingScale ?? 1)),
+    capRun.year,
   );
   // The rate ceiling scaled Retirement's overflow, so its untaxed part too.
   const limitUntaxed = untaxedOver(specs, overLimit);
@@ -293,7 +305,7 @@ export function routeYearContributions(
     ctx,
     state,
     setup,
-    { slots, proRate, lateYearCut, skippedShare },
+    { slots, proRate, lateYearCut, skippedShare, iraDeductionOn },
     routed.specOverflow,
     untaxed,
   );
@@ -303,6 +315,7 @@ export function routeYearContributions(
     proRate,
     lateYearCut,
     skippedShare,
+    iraDeductionOn,
     targetContribution,
     contribution,
     slots,
@@ -315,9 +328,8 @@ export function routeYearContributions(
     specCuts,
     /** What the part holds of each spec's capped money, in spec order, and the year's cap run. */
     capsHeld: { held, capRun },
-    /** The match's split by category and parent: this year's own when only some is paid, else the
-     *  base year's. */
-    matchByParent: target.matchByParent,
+    /** Each spec's employer match for the year, in spec order. */
+    matchBySpec: target.matchBySpec,
   };
 }
 

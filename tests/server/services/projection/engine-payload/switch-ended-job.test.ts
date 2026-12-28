@@ -91,7 +91,7 @@ async function switched(
     seedFirstProfileWithRaise(db, null, {
       retirementAge: 65,
       endAge: 95,
-      socialSecurityMonthly: "2000",
+      socialSecurityPia: "2000",
       ssStartAge: 67,
     });
     const contributionProfileId = seedContributionProfile(db, {

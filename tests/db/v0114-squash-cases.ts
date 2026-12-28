@@ -19,6 +19,14 @@ import {
   LOAN_IDS,
   MERGED,
 } from "./property-tax-years-cases";
+import {
+  AFTER as SS_AFTER,
+  amounts,
+  PEOPLE as SS_PEOPLE,
+  PERSON_ROWS as SS_PERSON_ROWS,
+  PROFILES as SS_PROFILES,
+  SETTINGS as SS_SETTINGS,
+} from "./social-security-amount-cases";
 
 type Row = Record<string, unknown>;
 type Entry = { idx: number; tag: string; when: number };
@@ -243,6 +251,41 @@ export function squashCases(db: SquashDatabase): void {
       expect(await stored()).toEqual(after);
       await db.migrate();
       expect(await stored()).toEqual(after);
+    });
+
+    it("an install's typed Social Security Benefits become one amount at full retirement age", async () => {
+      await install(lineHashes);
+      const insert = async (table: string, rows: readonly object[]) => {
+        for (const row of rows)
+          await db.exec(
+            `INSERT INTO "${table}" (${Object.keys(row)
+              .map((c) => `"${c}"`)
+              .join(", ")}) VALUES (${Object.values(row)
+              .map((v) => (typeof v === "string" ? `'${v}'` : String(v)))
+              .join(", ")})`,
+          );
+      };
+      // The household already holds Alex, person 1.
+      await insert("people", SS_PEOPLE.slice(1));
+      await db.exec(`UPDATE "people" SET "is_primary_user" = true`);
+      await db.exec(
+        `UPDATE "people" SET "is_primary_user" = false WHERE "id" > 1`,
+      );
+      await insert("retirement_profiles", SS_PROFILES);
+      await insert(
+        "retirement_settings",
+        SS_SETTINGS.map((s) => ({ ...s, withdrawal_rate: "0.040000" })),
+      );
+      await insert("retirement_profile_people", SS_PERSON_ROWS);
+      const stored = async () =>
+        amounts(await db.rows(`SELECT * FROM "retirement_profile_people"`));
+      await db.migrate();
+      expect(await stored()).toEqual(SS_AFTER);
+      expect(
+        (await db.columns()).get("retirement_profile_people"),
+      ).not.toContain("social_security_monthly");
+      await db.migrate();
+      expect(await stored()).toEqual(SS_AFTER);
     });
 
     it("a v0.11.3 install moves onto the journal, backed up, every row kept; a second start changes nothing", async () => {

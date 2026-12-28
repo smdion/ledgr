@@ -77,21 +77,26 @@ describe("loadExpenseEndings", () => {
     expect(await run([])).toEqual([]);
   });
 
-  it("ends the year after payoff, as a share of each phase's budget", async () => {
+  it("ends the year after payoff, a year's payments in each phase", async () => {
     const [e] = await run([item(1, 1, 1000, 1)]);
     expect(e!.year).toBeGreaterThan(2026);
-    expect(e!.accumulation).toBeCloseTo(0.2);
-    expect(e!.decumulation).toBeCloseTo(0.2);
+    expect(e!.accumulation).toBe(12000);
+    expect(e!.decumulation).toBe(12000);
   });
 
   it("a line holding escrow too gives up only principal and interest", async () => {
     const [e] = await run([item(1, 1, 1400, 1)]);
-    expect(e!.accumulation).toBeCloseTo(0.2);
+    expect(e!.accumulation).toBe(12000);
+  });
+
+  it("a line smaller than the payment gives up only itself", async () => {
+    const [e] = await run([item(1, 1, 700, 1)]);
+    expect(e!.accumulation).toBe(8400);
   });
 
   it("typed-in retirement spending has no lines to end", async () => {
     const [e] = await run([item(1, 1, 1000, 1)], [loan(1)], { typed: true });
-    expect(e!.accumulation).toBeCloseTo(0.2);
+    expect(e!.accumulation).toBe(12000);
     expect(e!.decumulation).toBe(0);
   });
 

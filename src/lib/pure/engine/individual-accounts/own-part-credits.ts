@@ -77,14 +77,15 @@ export function unclaimedRest(
   );
 }
 
-/** One slice's money no spec claims: its Retirement-parented parts take it
- *  by weight (`creditByWeight`). Credits contributions too. */
-function unclaimedMoney(
+/** One slice's money no spec claims, a contribution or an employer match: its
+ *  Retirement-parented parts take it by weight (`creditByWeight`). Credits
+ *  `credited` too. */
+export function unclaimedMoney(
   ledger: Ledger,
   category: AccumulationSlot["category"],
   taxType: string,
   amount: number,
-  contributions: Map<string, number>,
+  credited: Map<string, number>,
 ): void {
   const parts = ledger.indAccounts.filter(
     (ia) =>
@@ -95,5 +96,5 @@ function unclaimedMoney(
       ),
   );
   if (amount === 0) return;
-  creditByWeight(ledger, parts, amount, [contributions, ledger.indBalance]);
+  creditByWeight(ledger, parts, amount, [credited, ledger.indBalance]);
 }

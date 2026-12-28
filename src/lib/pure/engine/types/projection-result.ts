@@ -56,7 +56,7 @@ export type ProjectionInput = {
   // --- Defaults (from Projection Assumptions) ---
   accumulationDefaults: AccumulationDefaults;
   decumulationDefaults: DecumulationDefaults;
-  /** Spending that ends: a loan paid off (expense-endings.ts). */
+  /** Loan payments in the budget, flat until each ends (expense-endings.ts). */
   expenseEndings?: ExpenseEnding[];
   // --- Per-year overrides ---
   /**
@@ -94,11 +94,13 @@ export type ProjectionInput = {
   /** The projection's last year, its last row (the last person's end age). */
   projectionEndYear: number;
   currentSalary: number;
-  salaryGrowthRate: number;
+  /** The yearly raise. Null: none is typed, so pay follows each year's inflation (a trial's own).
+   *  0 is a typed freeze. */
+  salaryGrowthRate: number | null;
   /** Each person's own raise rate, by person id, for per-person salaries
-   *  (`salaryByPerson`); a person missing here grows at `salaryGrowthRate`.
+   *  (`salaryByPerson`), null as above; a person missing here grows at `salaryGrowthRate`.
    *  A scenario that sets one household rate leaves this undefined. */
-  salaryGrowthRateByPerson?: Record<number, number>;
+  salaryGrowthRateByPerson?: Record<number, number | null>;
   salaryCap: number | null;
   salaryOverrides: RetirementYearOverride[];
   /** Per-person starting salaries (personId → annual), summing to currentSalary; lets per-person
@@ -137,9 +139,6 @@ export type ProjectionInput = {
   // --- Employer match ---
   /** Employer match as rate of salary per category (for salary-linked growth). */
   employerMatchRateByCategory: Record<AccountCategory, number>;
-  /** Employer match broken down by category → parentCategory → amount.
-   *  Used to distribute match only to individual accounts from the correct parentCategory. */
-  employerMatchByParentCat?: Map<AccountCategory, Map<string, number>>;
 
   // --- Per-account contribution specs (from paycheck/contributions page) ---
   /**
@@ -251,8 +250,9 @@ export type ProjectionInput = {
 
 // --- Engine Output ---
 
-/** A budget line that stops: its share of each phase's budget, from `year`
- *  on. Zero for a phase whose spending was typed in, not built from lines. */
+/** A loan payment in the budget: the dollars a year it takes of each phase's budget, the same
+ *  every year until it stops. `year` is the first year without it. Zero for a phase whose
+ *  spending was typed in, not built from lines. */
 export type ExpenseEnding = {
   year: number;
   accumulation: number;

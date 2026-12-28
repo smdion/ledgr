@@ -474,12 +474,12 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     salaryAnnualIncrease: "0.03",
     fiRate: "0.038",
     withdrawalStrategy: "guyton_klinger",
-    socialSecurityMonthly: "3200",
+    socialSecurityPia: "3200",
     ssStartAge: 67,
   },
 
   perPersonRetirementSettings: [
-    { personName: "Taylor", socialSecurityMonthly: "3200", ssStartAge: 67 },
+    { personName: "Taylor", socialSecurityPia: "3200", ssStartAge: 67 },
   ],
 
   returnRates: [

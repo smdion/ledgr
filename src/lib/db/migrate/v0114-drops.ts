@@ -13,6 +13,8 @@ const DROPPED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   // Tag 0045's converter first copies it to each Retirement Profile's FI rate.
   retirement_settings: ["withdrawal_rate"],
   property_taxes: ["loan_id"],
+  // Tag 0012's converter first turns it into the amount at full retirement age.
+  retirement_profile_people: ["social_security_monthly"],
 };
 
 /** Restore, after every converter has read them: an older backup loses what the tags drop. */

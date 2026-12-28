@@ -8,6 +8,7 @@ import {
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { TAX_TREATMENT_TO_TAX_TYPE } from "@/lib/config/tax-treatment-buckets";
+import type { IraDeductionOn } from "@/lib/pure/tax/ira-deduction";
 import type { IncomeBesideWages, YearIncome } from "@/lib/pure/tax/year-income";
 import type { AccumulationSlot } from "../types/routing";
 import { monthsBeforePlan, yearZeroPayShare } from "./at-work";
@@ -53,6 +54,10 @@ export type SavedPart = {
   lateYearCut: Readonly<Record<AccountCategory, number>>;
   skippedShare: Readonly<Record<AccountCategory, number>>;
 };
+
+/** What a year saves, with the Traditional IRA deduction its whole tax year's money earns
+ *  (`yearIraDeduction`): what comes off its pay. */
+export type YearSaving = SavedPart & { iraDeductionOn: IraDeductionOn };
 
 /** A working year's full-year W-2 wages: its full-year pay less a full
  *  year's skipped payroll money (`fullYearSkippedIn`). */
@@ -104,14 +109,22 @@ export function taxYearWages(
   return roundToCents(safeDivide(wages * worked, paid, wages));
 }
 
+/** A tax year's `wages` as its income tax reads them: less its Traditional IRA deduction, which
+ *  phases out on the wages before it. */
+export const lessIraDeduction = (
+  wages: number,
+  iraDeductionOn: IraDeductionOn,
+): number => roundToCents(wages - iraDeductionOn(wages));
+
 /** A working year's wages as its whole tax year, from its salary and its jobs' other pay
- *  (`otherWagesOn`), what its slots save (`fullYearWages`) and its `wagesBeforePlan` (`before`): what
- *  its record writes and its draw's tax stacks on. Year 0's pay is a rate over its months left, so
- *  each earner's counts for the months of the calendar year their jobs are held. */
+ *  (`otherWagesOn`), what its slots save (`fullYearWages`) and its `wagesBeforePlan` (`before`), less
+ *  its IRA deduction: what its record writes and its draw's tax stacks on. Year 0's pay is a rate
+ *  over its months left, so each earner's counts for the months of the calendar year their jobs are
+ *  held. */
 export function workingYearWages(
   ctx: YearZeroContext,
   setup: YearZeroSetup,
-  saved: SavedPart,
+  saved: YearSaving,
   before: number,
 ): number {
   const salary = setup.effectiveSalary;
@@ -119,13 +132,16 @@ export function workingYearWages(
   const other = otherWagesOn(setup.jobsPay, salaries);
   const wages = fullYearWages(salary + other.total, saved);
   if (setup.year !== ctx.input.asOfDate.getFullYear())
-    return roundToCents(wages + before);
+    return lessIraDeduction(wages + before, saved.iraDeductionOn);
   const earners = Object.entries(other.withOther ?? {}).map(([id, pay]) => ({
     pay,
     months: 1,
     worked: yearZeroPayShare(ctx, Number(id), setup.jobsPay),
   }));
-  return roundToCents(taxYearWages(wages, earners) + before);
+  return lessIraDeduction(
+    taxYearWages(wages, earners) + before,
+    saved.iraDeductionOn,
+  );
 }
 
 type YearZeroContext = Pick<

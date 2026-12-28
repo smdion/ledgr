@@ -43,6 +43,7 @@ export const settingsProcedures = {
       }),
 
     // Writes only one (profile, person)'s per-person raise rate; never fan it out.
+    // Null clears it: that person's pay follows inflation.
     // UPDATE-only: the completeness invariant guarantees the row, so a missing
     // one is an error, not a guessed insert.
     upsertPersonRaiseRate: adminProcedure
@@ -51,7 +52,7 @@ export const settingsProcedures = {
           .object({
             profileId: zId,
             personId: zId,
-            salaryAnnualIncrease: salaryRaiseInput,
+            salaryAnnualIncrease: salaryRaiseInput.nullable(),
           })
           .superRefine(settingsBounds),
       )

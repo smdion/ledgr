@@ -14,18 +14,19 @@ import { household, perfLookups } from "../../helpers/performance-household";
 
 function summarize() {
   const { accounts, annual } = household();
-  const { currentYear, annualRows: categoryRows } = performanceAnnualRows(
+  const { annualRows: categoryRows } = performanceAnnualRows(
     annual,
     accounts,
     perfLookups,
+    2025,
   );
   const { annualRows } = withRetirementRollup(
     categoryRows,
     accounts,
     perfLookups,
-    currentYear,
+    2025,
   );
-  return { accounts, currentYear, annualRows, categoryRows };
+  return { accounts, annualRows, categoryRows };
 }
 
 const row = (
@@ -36,8 +37,10 @@ const row = (
 
 describe("performance summary annual rows", () => {
   it("builds each category's row from the account rows, and Portfolio from the categories", () => {
-    const { currentYear, annualRows, accounts } = summarize();
-    expect(currentYear).toBeNull();
+    const { annualRows, accounts } = summarize();
+    expect(annualRows.every((r) => r.isCurrentYear === (r.year === 2025))).toBe(
+      true,
+    );
     expect(row(annualRows, 2025, "401k/IRA")?.endingBalance).toBe(1145);
     expect(row(annualRows, 2025, "Brokerage")?.endingBalance).toBe(715);
     const portfolio = row(annualRows, 2025, "Portfolio");
@@ -82,6 +85,7 @@ describe("performance summary annual rows", () => {
       ],
       accounts,
       perfLookups,
+      null,
     );
     // 401k/IRA 1,000 + 50; Brokerage 20 + 10 (2025 is open).
     expect(row(annualRows, 2025, "401k/IRA")?.lifetimeGains).toBe(1050);
@@ -104,6 +108,7 @@ describe("performance summary annual rows", () => {
       ],
       accounts,
       perfLookups,
+      null,
     );
     // 2024 as stored (900 carried in + 100); 2025 adds its 50.
     expect(row(annualRows, 2024, "401k/IRA")?.lifetimeGains).toBe(1000);
@@ -126,6 +131,7 @@ describe("performance summary annual rows", () => {
       [open2023(10, "401k/IRA", "900"), open2023(11, "Brokerage", "500")],
       accounts,
       perfLookups,
+      null,
     );
     const portfolio = row(annualRows, 2023, "Portfolio");
     expect(portfolio?.endingBalance).toBe(1400);
@@ -149,6 +155,7 @@ describe("performance summary annual rows", () => {
       ],
       accounts,
       perfLookups,
+      null,
     );
     // 2023 as stored (600 carried in + 100); 2025's categories (gains 80,
     // opening at 0) carry the 700 as Portfolio-only history.

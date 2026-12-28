@@ -22,7 +22,11 @@ export function LifetimeSummaryCards({
   totals,
   snapshotDate,
 }: LifetimeSummaryCardsProps) {
-  const isGain = totals.gains >= 0;
+  const { gains } = totals;
+  const isGain = gains !== null && gains >= 0;
+  /** A tile's amount, or a dash while nobody has typed into any year. */
+  const amount = (total: number | null) =>
+    total === null ? { children: "—" } : { money: total };
   return (
     <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-5">
       <div className={FIGURE_TILE_BOX}>
@@ -40,12 +44,18 @@ export function LifetimeSummaryCards({
         <FigureTile
           name="Lifetime Gains"
           tip={<HelpTip text={PERFORMANCE_TIPS.lifetimeGains} />}
-          note={isGain ? "Investment gains" : "Investment losses"}
+          note={
+            isGain || gains === null ? "Investment gains" : "Investment losses"
+          }
         >
-          <span className={gainLossTextColor(totals.gains, "good")}>
-            <span aria-hidden="true">{isGain ? "▲ " : "▼ "}</span>
-            {formatCurrency(totals.gains, TILE_MONEY_DECIMALS)}
-          </span>
+          {gains === null ? (
+            "—"
+          ) : (
+            <span className={gainLossTextColor(gains, "good")}>
+              <span aria-hidden="true">{isGain ? "▲ " : "▼ "}</span>
+              {formatCurrency(gains, TILE_MONEY_DECIMALS)}
+            </span>
+          )}
         </FigureTile>
       </div>
       <div className={FIGURE_TILE_BOX} data-reading="performance">
@@ -53,7 +63,7 @@ export function LifetimeSummaryCards({
           name="Lifetime Contributions"
           tip={null}
           note="Employee + employer combined"
-          money={totals.contributions}
+          {...amount(totals.contributions)}
         />
       </div>
       <div className={FIGURE_TILE_BOX}>
@@ -61,7 +71,7 @@ export function LifetimeSummaryCards({
           name="Lifetime Match"
           tip={null}
           note="Employer match"
-          money={totals.match}
+          {...amount(totals.match)}
         />
       </div>
       <div className={FIGURE_TILE_BOX}>
@@ -73,7 +83,7 @@ export function LifetimeSummaryCards({
             />
           }
           note="Charged to your accounts"
-          money={totals.fees}
+          {...amount(totals.fees)}
         />
       </div>
     </div>

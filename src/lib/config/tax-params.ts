@@ -8,11 +8,12 @@ import {
   type ReturnFilingStatus,
 } from "./filing-status";
 
-/** Pub 590-A Worksheet 2-2: a reduced Roth IRA limit rounds UP to the next
- *  multiple of this, and any amount above $0 but below the floor becomes
- *  the floor (statutory, IRC 408A(c)(3) — not indexed). */
-export const ROTH_IRA_REDUCED_LIMIT_ROUNDING = 10;
-export const ROTH_IRA_REDUCED_LIMIT_FLOOR = 200;
+/** Pub 590-A Worksheets 1-2 and 2-2: an IRA limit reduced by income, for the
+ *  Traditional deduction or a Roth IRA, rounds UP to the next multiple of
+ *  this, and any amount above $0 but below the floor becomes the floor
+ *  (statutory, IRC 219(g)(2)(B)-(C), 408A(c)(3)(A) — not indexed). */
+export const IRA_REDUCED_LIMIT_ROUNDING = 10;
+export const IRA_REDUCED_LIMIT_FLOOR = 200;
 
 /** The senior deduction's phase-out start row: joint returns have their own (IRC
  *  151(d)(5)(C)(iii)), every other return the unmarried one. */
@@ -34,6 +35,19 @@ export function rothIraPhaseoutKeys(filingStatus: ReturnFilingStatus): {
   return {
     start: `roth_ira_phaseout_start_${s}`,
     end: `roth_ira_phaseout_end_${s}`,
+  };
+}
+
+/** The yearly range rows a Traditional IRA deduction phases out over, for a person with a plan at
+ *  work (IRC 219(g)(3)(B)): a surviving spouse reads the joint range. */
+export function iraDeductionPhaseoutKeys(filingStatus: ReturnFilingStatus): {
+  start: string;
+  end: string;
+} {
+  const s = filingRules(filingStatus).survivorRow.toLowerCase();
+  return {
+    start: `ira_deduction_phaseout_start_${s}`,
+    end: `ira_deduction_phaseout_end_${s}`,
   };
 }
 

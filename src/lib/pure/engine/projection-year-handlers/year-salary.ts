@@ -9,6 +9,7 @@ type SalaryContext = Pick<
   | "input"
   | "jobs"
   | "salaryGrowthRate"
+  | "inflation"
   | "salaryOverrideMap"
   | "perPersonSalaryOverrides"
   | "hasPerPersonSalary"
@@ -23,7 +24,8 @@ export const startingPay = (
 });
 
 /** A paid year's pay from the year before's: each earner's salary change for the year, else, after
- *  year 0, their own raise (the household's when none; a cut too), capped and floored at $0. */
+ *  year 0, their own raise (the household's for a person not listed; a cut too), capped and floored
+ *  at $0. With no raise typed, pay follows the year's inflation, as the working budget does. */
 export function projectPay(
   ctx: SalaryContext,
   prior: PayTrack,
@@ -34,9 +36,9 @@ export function projectPay(
   const byJob = [...prior.byJob];
   const typed = new Map(prior.typed);
   for (const { id, places } of earnersOf(ctx)) {
-    const rate =
-      (id === null ? undefined : input.salaryGrowthRateByPerson?.[id]) ??
-      salaryGrowthRate;
+    const own = id === null ? undefined : input.salaryGrowthRateByPerson?.[id];
+    const typedRate = own === undefined ? salaryGrowthRate : own;
+    const rate = typedRate ?? ctx.inflation.rate(yearIndex);
     const raised = (pay: number) => {
       if (yearIndex === 0 || rate === 0) return pay;
       const grown = Math.max(0, pay * (1 + rate));

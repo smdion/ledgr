@@ -571,6 +571,8 @@ export function withAccountsAndSpecs(input: ProjectionInput): ProjectionInput {
     parentCategory: "Retirement",
     contributionAccountId: i + 1,
     account: accountNamed(name),
+    // The 401(k) match follows each row's share of the 401(k) money.
+    employerShare: category === "401k" ? share / 0.7 : 0,
   }));
   const base = (c: AccountCategory) =>
     specs

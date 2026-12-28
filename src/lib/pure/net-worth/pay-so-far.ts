@@ -1,72 +1,70 @@
 /** The current year's pay so far, as Net Worth's contribution rate divides by it, and its share
  *  of the year, as the year-over-year comparison prorates flows by it. */
-import { PAY_PERIOD_CONFIG } from "@/lib/config/pay-periods";
-import { jobPaySoFar, type PayJob } from "@/lib/pure/paycheck/ended-job-pay";
-import {
-  checksPaidYtd,
-  periodsBeforeStart,
-} from "@/lib/pure/paycheck/pay-periods-in-year";
-import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
+import { jobPayThrough } from "@/lib/pure/paycheck/ended-job-pay";
+import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import {
   type PersonYearIncome,
   yearIncomeTotal,
 } from "@/lib/pure/household/year-income";
-import type { PayCalendarDay } from "@/lib/utils/date";
-import { safeDivide } from "@/lib/utils/math";
+import { type PayCalendarDay, payCalendarDayOf } from "@/lib/utils/date";
+import { safeDivide, sumBy } from "@/lib/utils/math";
 
-/** A person's counted job this year (`countedJobs`) with its Salary Profile calendar. */
-type CountedJob = Omit<PayJob, "payPeriod"> & {
-  id: number;
-  personId: number;
-  payPeriod: PayJob["payPeriod"] | null | undefined;
-};
+/** Each person's income for the year (`yearGrossIncome`). */
+type PerPerson = readonly { income: PersonYearIncome | null }[];
+
+/** A typed year's pay so far: its salary for the share of the year's salary the jobs have paid by
+ *  `day`, and its bonus once one of them has paid its own. */
+function typedPaySoFar(
+  { salary, bonus, jobs }: PersonYearIncome,
+  day: PayCalendarDay,
+): number {
+  const yearEnd = payCalendarDayOf(`${day.getUTCFullYear()}-12-31`);
+  const paidBy = (on: PayCalendarDay) =>
+    sumBy(jobs, ({ job, terms }) => jobPayThrough(job, terms, on).salary);
+  const bonusPaid = jobs.some(
+    ({ job, terms }) =>
+      jobPayThrough(job, { ...terms, bonusGross: bonus }, day).bonus > 0,
+  );
+  const share = safeDivide(paidBy(day), paidBy(yearEnd), 0);
+  return salary * share + (bonusPaid ? bonus : 0);
+}
 
 /**
- * Each person's pay for the year (the year's gross income counts the same salary, bonus and
- * other pay) through `day`, on their counted job's calendar (`jobPaySoFar`). Null when a person
- * with pay has no counted job with a pay schedule to time it.
+ * Each person's pay for the year (the year's gross income counts the same jobs, salary, bonus and
+ * other pay) through `day`. Null when a person with pay has no job in the year to time it by.
  */
 export function householdPaySoFar(
-  perPerson: readonly {
-    person: { id: number };
-    income: PersonYearIncome | null;
-  }[],
-  jobs: readonly CountedJob[],
+  perPerson: PerPerson,
   day: PayCalendarDay,
 ): number | null {
   let total = 0;
-  for (const { person, income } of perPerson) {
+  for (const { income } of perPerson) {
     if (!income || yearIncomeTotal(income) === 0) continue;
-    const job = jobs.find((j) => j.personId === person.id);
-    if (!job?.payPeriod) return null;
-    const terms = { ...income, bonusGross: income.bonus };
-    total += jobPaySoFar({ ...job, payPeriod: job.payPeriod }, terms, day);
+    if (income.jobs.length === 0) return null;
+    total += income.typed
+      ? typedPaySoFar(income, day)
+      : sumBy(
+          income.jobs,
+          ({ job, terms }) => jobPayThrough(job, terms, day).gross,
+        );
   }
   return total;
 }
 
-/** The share of the year's checks paid by `day`, weighted across jobs by each one's year of
- *  pay (`payOf`). */
+/** The share of the year's checks paid by `day`, across the jobs held in the year: each job's
+ *  checks weighed by its salary and bonus, out of the checks it pays this year. 0 before the first
+ *  check; null with no job's pay to time the year by. */
 export function paidShareOfYear(
-  jobs: readonly CountedJob[],
-  payOf: (job: CountedJob) => number | undefined,
+  perPerson: PerPerson,
   day: PayCalendarDay,
-): number {
-  let totalSalary = 0;
-  let weightedRatio = 0;
-  for (const job of jobs) {
-    // No pay recorded (or an unknown pay period): no schedule, so left out.
-    const pay = payOf(job);
-    if (job.payPeriod == null || !pay) continue;
-    const ppy = PAY_PERIOD_CONFIG[job.payPeriod].periodsPerYear;
-    // Out of the checks this job pays this year, so YTD ÷ ratio is the year's total.
-    const anchor = jobScheduleDates(job).anchorPayDate;
-    const paid = checksPaidYtd(day, job.payPeriod, anchor, ppy, job.startDate);
-    const thisYear =
-      ppy - periodsBeforeStart(day, job.payPeriod, anchor, job.startDate);
-    const ratio = safeDivide(paid, thisYear, 0);
-    weightedRatio += ratio * pay;
-    totalSalary += pay;
+): number | null {
+  let paidPay = 0;
+  let yearPay = 0;
+  for (const { job, terms } of perPerson.flatMap((p) => p.income?.jobs ?? [])) {
+    const pay = terms.salary + terms.bonusGross;
+    const { paid, periods, share } = jobChecksLeft(job, job.payPeriod, day);
+    paidPay += pay * safeDivide(paid, periods, 0);
+    yearPay += pay * share;
   }
-  return safeDivide(weightedRatio, totalSalary, 0);
+  return safeDivide(paidPay, yearPay, null);
 }

@@ -33,37 +33,7 @@ const page = seededPage(
 
 describe("Performance page", () => {
   it("refreshes every page that reads the year-end history once a year is closed", async () => {
-    // An open 2026 (the seeder writes no Performance rows).
-    const { db } = page.household();
-    const account = db.select().from(schema.performanceAccounts).limit(1).get();
-    const figures = {
-      year: 2026,
-      beginningBalance: "1000",
-      totalContributions: "0",
-      yearlyGainLoss: "100",
-      endingBalance: "1100",
-    };
-    db.insert(schema.accountPerformance)
-      .values({
-        ...figures,
-        performanceAccountId: account!.id,
-        institution: "Example Bank",
-        accountLabel: "Brokerage",
-        parentCategory: "Portfolio",
-      })
-      .run();
-    db.insert(schema.annualPerformance)
-      .values({
-        ...figures,
-        category: "Brokerage",
-        lifetimeGains: "100",
-        lifetimeContributions: "0",
-        lifetimeMatch: "0",
-        isCurrentYear: true,
-      })
-      .run();
-    clearSharedBuilds();
-    page.fresh();
+    // The household's one snapshot, in March 2026, opened 2026.
     await page.mount();
     // Asked for once the window opens, after the mount has settled.
     setQuery(

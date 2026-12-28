@@ -47,6 +47,7 @@ const annualRows: AnnualRow[] = [
     isCurrentYear: true,
     isFinalized: false,
     uncountedByAccounts: false,
+    nothingTyped: false,
   },
 ];
 

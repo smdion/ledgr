@@ -479,9 +479,12 @@ describe("an account changing type in an open year leaves its old category", () 
 describe("snapshots set ending balances only when they're the year's latest", () => {
   const sync = (date: string, amount: string) =>
     t.rawDb.transaction((tx) =>
-      refreshSnapshotYearDerivatives(tx, date, [
-        { performanceAccountId: brokerage, amount },
-      ]),
+      refreshSnapshotYearDerivatives(
+        tx,
+        date,
+        [{ performanceAccountId: brokerage, amount }],
+        date,
+      ),
     );
 
   it("a back-dated snapshot leaves the year's ending alone", async () => {

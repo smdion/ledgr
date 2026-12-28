@@ -72,7 +72,7 @@ export function StrategyPickerSection({
   const rec = recommendWithdrawalStrategy({
     retirementHorizonYears: settings.endAge - settings.retirementAge,
     hasBudgetLink,
-    hasSocialSecurity: Number(settings.socialSecurityMonthly) > 0,
+    hasSocialSecurity: Number(settings.socialSecurityPia) > 0,
     mostlyTaxAdvantaged: false,
   });
   return (

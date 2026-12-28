@@ -10,8 +10,8 @@ export const TAKE_HOME_SAYS =
   "Take-home pay is Ledgr's estimate for the whole year, after federal taxes and paycheck deductions. State and local income taxes aren't taken out. Closing a year keeps that day's estimate. Gross income is under Taxes.";
 
 /** This year's pay, for anyone with no pay entered on Historical for it. */
-export const payRateSays = (year: number) =>
-  `${year}'s salary is the current job's yearly rate, with its expected bonus. Pay from a job that has ended isn't in it.`;
+export const payEstimateSays = (year: number) =>
+  `${year}'s pay is Ledgr's estimate for the whole year: each job's paychecks and expected bonus, from its first day to its last.`;
 
 export const takeHomeTaxYearSays = (year: number, taxYear: number) =>
   `${year}'s take-home pay uses ${taxYear}'s tax tables.`;

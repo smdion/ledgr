@@ -13,6 +13,7 @@ import { matchDollarsRow } from "./groupable-match-row";
 import {
   jobPayFor,
   annualContributionWithBonus,
+  bringsMoneyIn,
   type ContributionRow,
   type JobRef,
   type JobSalaryRef,
@@ -51,15 +52,11 @@ export function buildContributionDisplaySpecs(
   jobSalaries: JobSalaryRef[],
   limits: Readonly<Record<string, number>>,
 ): ContributionDisplaySpec[] {
-  const filtered = activeContributions.filter(
-    (c) => Number(c.contributionValue) > 0,
-  );
-
   const salaryById = new Map<number, number>();
   const annualById = new Map<number, number>();
   const incompleteById = new Map<number, boolean>();
-  const bonusGroups = matchPayGroupsWithBonus(filtered);
-  for (const c of filtered) {
+  const bonusGroups = matchPayGroupsWithBonus(activeContributions);
+  for (const c of activeContributions) {
     const js = jobPayFor(c, jobSalaries);
     const salary = js?.salary ?? 0;
     const schedule = rowPaySchedule(c, activeJobs);
@@ -94,13 +91,17 @@ export function buildContributionDisplaySpecs(
 
   // computeGroupedEmployerMatch shares each account group's match back by contribution.
   const matchByRow = computeGroupedEmployerMatch(
-    filtered.map((c) =>
+    activeContributions.map((c) =>
       matchDollarsRow(c, annualById.get(c.id)!, salaryById.get(c.id)!, null),
     ),
     limits,
   );
 
-  return filtered.map((c) => {
+  // The plan's own contributions (profile-contrib-data.ts), by the same rule.
+  const shown = activeContributions.filter((c) =>
+    bringsMoneyIn(c, matchByRow.get(c.id)!.matchAnnual),
+  );
+  return shown.map((c) => {
     const ownerPerson = people.find((p) => p.id === c.personId);
     const cv = computeValue(c);
     const method = c.contributionMethod ?? "percent_of_salary"; // a stored profile entry may omit it

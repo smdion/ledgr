@@ -3,6 +3,7 @@
  */
 import { seedBrokerageBasis } from "../brokerage-basis";
 import { noteHeldParts } from "../balance-deduction";
+import { growingBudget } from "../expense-endings";
 import type { ProjectionInput } from "../types/projection-result";
 import { isTaxFreeBucket } from "../../../config/account-types";
 import { openingTotals } from "../../accounts/opening-totals";
@@ -33,7 +34,6 @@ export function buildProjectionState(
   const activeEmployerMatchRateByCategory = input.employerMatchRateByCategory;
   const activeBaseYearContributions = input.baseYearContributions;
   const activeBaseYearEmployerMatch = input.baseYearEmployerMatch;
-  const activeEmployerMatchByParentCat = input.employerMatchByParentCat;
 
   // Running balances: the per-category balances and the tax buckets the
   // opening parts hold (the one starting input).
@@ -79,6 +79,12 @@ export function buildProjectionState(
     ctx.indKey,
   );
 
+  const growing = growingBudget(
+    input.annualExpenses,
+    input.expenseEndings,
+    "accumulation",
+  );
+
   return {
     balances,
     accountBalance,
@@ -87,6 +93,7 @@ export function buildProjectionState(
     pay: startingPay(ctx),
     projectedExpenses: input.annualExpenses,
     budgetOnlyExpenses: input.annualExpenses,
+    growing: { spending: growing, budget: growing },
     portfolioWithdrawal: null,
     lastPaidYears: new Map(),
     indBalance,
@@ -98,7 +105,6 @@ export function buildProjectionState(
     activeEmployerMatchRateByCategory,
     activeBaseYearContributions,
     activeBaseYearEmployerMatch,
-    activeEmployerMatchByParentCat,
     accumulationDefaults,
     spendingState,
     taxYears: new Map(),

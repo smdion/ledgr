@@ -42,6 +42,7 @@
   "Federal wages": null,
   "Federal wages by person": null,
   "Social Security wages": null,
+  "Traditional IRA deduction": null,
   "Adjusted gross income from wages": null,
   "Taxable income": null,
   "Federal tax": null,
@@ -140,10 +141,10 @@
   "Other liabilities": 0,
   "FI target": 1500000,
   "FI progress": 1.066667,
-  "Wealth score": 0,
-  "Wealth score at cost basis": 0,
-  "Accumulator score": 0,
-  "Accumulator score at cost basis": 0,
+  "Wealth score": null,
+  "Wealth score at cost basis": null,
+  "Accumulator score": null,
+  "Accumulator score at cost basis": null,
   "Compared with January 1: then": {"Investment Portfolio":1600000},
   "Compared with January 1: now": {"Investment Portfolio":1600000,"Home Value":0,"Cash":0,"Other Assets":0,"Mortgage":0,"Other Liabilities":0},
   "Compared with January 1: change": {"Investment Portfolio":0},
@@ -156,7 +157,7 @@
   "Milestones: average age": {"2026":48},
   "Milestones: money you can reach": {"2026":1600000},
   "Milestones: retirement money": {"2026":1600000},
-  "Milestones: accumulator score": {"2026":0},
+  "Milestones: accumulator score": null,
   "Milestones: FI progress": {"2026":1.066667},
   "Milestones: FI target": 1500000
  },
@@ -209,6 +210,20 @@
   "Expected return, high": {"2026":0.257092,"2030":0.230115,"2040":0.206569}
  },
  "Performance": {
+  "Lifetime: gains": null,
+  "Lifetime: contributions": null,
+  "Lifetime: match": null,
+  "By year: beginning": {"2026, 401k/IRA":600000,"2026, Brokerage":1000000,"2026, Portfolio":1600000,"2026, Retirement":1600000},
+  "By year: contributions": null,
+  "By year: match": null,
+  "By year: gain": null,
+  "By year: ending": {"2026, 401k/IRA":600000,"2026, Brokerage":1000000,"2026, Portfolio":1600000,"2026, Retirement":1600000},
+  "By year: return": null,
+  "Account: beginning": {"2026, Rowan Brokerage (Index Funds Brokerage), Retirement":1000000,"2026, Rowan IRA (Index Funds IRA), Retirement":600000},
+  "Account: contributions": null,
+  "Account: gain": null,
+  "Account: ending": {"2026, Rowan Brokerage (Index Funds Brokerage), Retirement":1000000,"2026, Rowan IRA (Index Funds IRA), Retirement":600000},
+  "Account: return": null,
   "Closing the year: cash": 0,
   "Closing the year: home value": 0,
   "Closing the year: mortgage balance": 0,
@@ -245,6 +260,7 @@
   "Starting balance by tax type": {"preTax":500000,"taxFree":100000,"hsa":0,"afterTax":1000000,"afterTaxBasis":600000},
   "Growth rate now": 0.05,
   "Growth rate in retirement": 0.05,
+  "Social Security a month from the start age, own": {"Rowan":1666.67},
   "Pay by person": null
  },
  "Retirement by year": {
@@ -667,6 +683,7 @@
   "Net worth by year": {"2026":1600000},
   "The year so far": {
    "Net Worth": {"Net worth":1600000},
+   "Investments": {"Start of year":1600000,"End of year":1600000},
    "Taxes": {"Gross income":0,"Traditional balance":500000,"Roth balance":100000,"After-tax balance":1000000},
    "Retirement Outlook": {"FI target":1500000,"FI progress":1.066667}
   },

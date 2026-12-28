@@ -7,7 +7,12 @@ import { TRPCError } from "@trpc/server";
 import { and, eq, gte } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { HALF_CENT } from "@/lib/constants";
-import { computeGainLoss } from "@/lib/pure/investments/returns";
+import {
+  beginningMovedTo,
+  gainOf,
+  isBalanced,
+  isTypedInto,
+} from "@/lib/pure/investments/year-records";
 import type { PerfCheck } from "@/lib/pure/investments/performance-checks";
 import { parseAcceptedChecks } from "@/lib/pure/investments/performance-annotations";
 import {
@@ -73,22 +78,10 @@ export type EditPreview = {
   checks: Record<number, PerfCheck[]>;
 };
 
-const figures = (r: AccountPerfRow) => ({
-  beginningBalance: toNumber(r.beginningBalance),
-  totalContributions: toNumber(r.totalContributions),
-  distributions: toNumber(r.distributions),
-  rollovers: toNumber(r.rollovers),
-  fees: toNumber(r.fees),
-  endingBalance: toNumber(r.endingBalance),
-});
-const balanced = (r: AccountPerfRow) =>
-  Math.abs(computeGainLoss(figures(r)) - toNumber(r.yearlyGainLoss)) <
-  HALF_CENT;
-
 /** A stored acceptance of the row's own difference ends once a save leaves the row with none. */
 export function endedAcceptance(row: AccountPerfRow) {
   const { unbalanced, ...rest } = parseAcceptedChecks(row.acceptedChecks);
-  return unbalanced && balanced(row) ? { acceptedChecks: rest } : {};
+  return unbalanced && isBalanced(row) ? { acceptedChecks: rest } : {};
 }
 
 function diff<T extends Record<string, unknown>>(
@@ -163,12 +156,13 @@ export async function editAccountRow(
     .from(schema.annualPerformance)
     .where(gte(schema.annualPerformance.year, row.year));
 
-  // The edited row.
+  // The edited row. The first figure typed into one starts its gain, too.
   const updates: Record<string, string> = { ...edit };
-  if (edit.yearlyGainLoss === undefined && balanced(row)) {
-    const merged = { ...row, ...updates } as AccountPerfRow;
-    updates.yearlyGainLoss = computeGainLoss(figures(merged)).toFixed(2);
-  }
+  if (
+    edit.yearlyGainLoss === undefined &&
+    (isBalanced(row) || !isTypedInto(row))
+  )
+    updates.yearlyGainLoss = gainOf({ ...row, ...updates }).toFixed(2);
   await tx
     .update(schema.accountPerformance)
     .set({ ...updates, ...endedAcceptance({ ...row, ...updates }) })
@@ -176,13 +170,7 @@ export async function editAccountRow(
 
   // Next year begins where this one now ends.
   if (chain && next) {
-    const nextUpdates: Record<string, string> = {
-      beginningBalance: toNumber(edit.endingBalance).toFixed(2),
-    };
-    if (balanced(next)) {
-      const merged = { ...next, ...nextUpdates } as AccountPerfRow;
-      nextUpdates.yearlyGainLoss = computeGainLoss(figures(merged)).toFixed(2);
-    }
+    const nextUpdates = beginningMovedTo(next, toNumber(edit.endingBalance));
     await tx
       .update(schema.accountPerformance)
       .set({ ...nextUpdates, ...endedAcceptance({ ...next, ...nextUpdates }) })

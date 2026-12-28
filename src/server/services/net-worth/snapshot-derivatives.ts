@@ -2,108 +2,61 @@
  * The values derived from a portfolio snapshot's balances (Performance ending balances and
  * rollups, the budget-API push), in one place for both the create and single-balance edit paths.
  */
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { log } from "@/lib/logger";
 import { userMessageFor } from "@/lib/budget-api/errors";
 import type { NotSentPart } from "@/lib/config/snapshot-sync-labels";
 import { NO_READER } from "@/lib/config/display-labels";
 import { computeSnapshotEndingBalances } from "@/lib/pure/accounts/portfolio";
-import {
-  ownerKey,
-  type YearEndSnapshot,
-} from "@/lib/pure/investments/performance-checks";
 import { parseEstimatedFields } from "@/lib/pure/investments/performance-annotations";
-import { toNumber } from "@/lib/utils/numbers";
+import { calendarYear } from "@/lib/utils/date";
 import { getAccountRowsOfYear } from "@/server/data/performance-rows";
+import { lastSnapshotPerYear } from "@/server/services/net-worth/year-end-snapshots";
 import {
   captureYearRollups,
-  lockPerformanceYear,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
+import {
+  beginNextYear,
+  lockOpenYears,
+  makeYearRecords,
+} from "@/server/services/performance/year-records";
 import { pushSnapshotToBudgetApi } from "@/server/services/sync/budget-api-push";
 import type { PushSnapshotMode } from "@/server/services/sync/budget-api-push";
 import type { DbOrTx } from "@/lib/db";
 
-/**
- * Each year's latest snapshot — the one that sets that year's ending
- * balances. The single rule for "the year's snapshot", shared by the sync
- * below and the Performance checks so they can't disagree.
- */
-async function lastSnapshotPerYear(
-  db: DbOrTx,
-): Promise<Map<number, { id: number; date: string }>> {
-  const all = await db
-    .select({
-      id: schema.portfolioSnapshots.id,
-      date: schema.portfolioSnapshots.snapshotDate,
-    })
-    .from(schema.portfolioSnapshots);
-  const last = new Map<number, { id: number; date: string }>();
-  for (const s of all) {
-    const y = parseInt(s.date.substring(0, 4), 10);
-    const cur = last.get(y);
-    if (!cur || s.date > cur.date) last.set(y, s);
-  }
-  return last;
-}
-
-/** Each year's latest snapshot balances, per account (as the sync totals
- *  them) and per account + person (for accounts held in parts). */
-export async function loadYearEndSnapshots(
-  db: DbOrTx,
-): Promise<YearEndSnapshot[]> {
-  const last = await lastSnapshotPerYear(db);
-  if (last.size === 0) return [];
-  const rows = await db
-    .select({
-      snapshotId: schema.portfolioAccounts.snapshotId,
-      performanceAccountId: schema.portfolioAccounts.performanceAccountId,
-      ownerPersonId: schema.portfolioAccounts.ownerPersonId,
-      amount: schema.portfolioAccounts.amount,
-    })
-    .from(schema.portfolioAccounts)
-    .where(
-      inArray(
-        schema.portfolioAccounts.snapshotId,
-        Array.from(last.values(), (v) => v.id),
-      ),
-    )
-    .orderBy(asc(schema.portfolioAccounts.id));
-  return Array.from(last, ([year, snap]) => {
-    const own = rows.filter((a) => a.snapshotId === snap.id);
-    const byAccountOwner = new Map<string, number>();
-    for (const a of own)
-      if (a.performanceAccountId != null) {
-        const k = ownerKey(a.performanceAccountId, a.ownerPersonId);
-        byAccountOwner.set(
-          k,
-          (byAccountOwner.get(k) ?? 0) + toNumber(a.amount),
-        );
-      }
-    return {
-      year,
-      date: snap.date,
-      byAccount: computeSnapshotEndingBalances(own),
-      byAccountOwner,
-    };
-  });
-}
-
-/**
- * Re-derive the year's `ending_balance` and `annual_performance` rollups from the snapshot when
- * it is the year's latest and the year isn't finalized; `accounts` is the full resolved set.
- * Leaves `performance_last_updated` alone. Run inside the balance write's transaction.
- */
 type SnapshotPerformanceSync = "synced" | "earlier-snapshot" | "year-finalized";
 
+/**
+ * After a snapshot's balances are written, in the same transaction: every open year's accounts have
+ * their records (makeYearRecords), the snapshot's year ends at its balances, and each next year
+ * begins where the one before ends. `accounts` is the snapshot's full resolved set; `today` is the
+ * household's day. Leaves `performance_last_updated` alone.
+ */
 export async function refreshSnapshotYearDerivatives(
   tx: DbOrTx,
   snapshotDate: string,
   accounts: { performanceAccountId: number | null; amount: string }[],
+  today: string,
 ): Promise<SnapshotPerformanceSync> {
-  const snapshotYear = parseInt(snapshotDate.substring(0, 4), 10);
-  await lockPerformanceYear(tx, snapshotYear);
+  const openYears = await lockOpenYears(tx, calendarYear(today), [
+    calendarYear(snapshotDate),
+  ]);
+  await makeYearRecords(tx, openYears);
+  const performance = await endYearAtSnapshot(tx, snapshotDate, accounts);
+  for (const year of openYears) await beginNextYear(tx, year);
+  return performance;
+}
+
+/** Re-derive the year's `ending_balance` and `annual_performance` rollups from the snapshot when it
+ *  is the year's latest and the year isn't finalized. Under the year's lock. */
+async function endYearAtSnapshot(
+  tx: DbOrTx,
+  snapshotDate: string,
+  accounts: { performanceAccountId: number | null; amount: string }[],
+): Promise<SnapshotPerformanceSync> {
+  const snapshotYear = calendarYear(snapshotDate);
   const last = (await lastSnapshotPerYear(tx)).get(snapshotYear);
   if (last && last.date > snapshotDate) return "earlier-snapshot";
   const [finalized] = await tx

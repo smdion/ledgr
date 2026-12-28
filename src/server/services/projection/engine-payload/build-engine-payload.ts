@@ -32,7 +32,7 @@ import { unlinkedSpecsNote } from "@/lib/pure/contributions/unlinked-specs";
 import { contributionProfileNotes } from "@/server/services/contributions/active-field-notes";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { openingParts, todaysPayByYear } from "@/lib/pure/engine";
-import { toNumber } from "@/lib/utils/numbers";
+import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { profileFiRate } from "@/lib/pure/net-worth/net-worth";
 import {
   resolveRetirementProfileIdFrom,
@@ -403,6 +403,7 @@ export async function buildEnginePayload(
       payInput,
       salaryProfileActiveMap,
       perPersonSettings,
+      inflationRate: toNumber(settings.annualInflation),
       hasMultiplePeople,
       profileContribCtx,
       capHousehold: { ...capHousehold, asOf: asOfDate },
@@ -509,6 +510,12 @@ export async function buildEnginePayload(
     annualExpensesVal: accumulationExpenses,
   });
 
+  // No start-age shift: the real plan.
+  const socialSecurity = buildSocialSecurityEntries(
+    perPersonSettings,
+    filingStatus,
+  );
+
   // Base engine input (without accumulationOverrides, decumulationOverrides, decumulationDefaults)
   const baseEngineInput = {
     ...payInput,
@@ -517,8 +524,9 @@ export async function buildEnginePayload(
     projectionEndYear: timeline.projectionEndYear,
     paychecks: earnerPaychecks(paycheckData, jobSalaries),
     budgetContributionLines: accumulationContributionLines,
-    // The sole earner's own rate, else the primary person's.
-    salaryGrowthRate: toNumber(
+    // The sole earner's own rate, else the primary person's. Null (none typed): pay follows
+    // inflation, which the engine reads by year.
+    salaryGrowthRate: toNumberOrNull(
       (
         perPersonSettings.find((p) => p.personId === soleEarnerId) ??
         perPersonSettings.find((p) => p.personId === primaryPerson.id)
@@ -528,7 +536,7 @@ export async function buildEnginePayload(
       ? Object.fromEntries(
           perPersonSettings.map((p) => [
             p.personId,
-            toNumber(p.salaryAnnualIncrease),
+            toNumberOrNull(p.salaryAnnualIncrease),
           ]),
         )
       : undefined,
@@ -545,7 +553,6 @@ export async function buildEnginePayload(
     contributionSpecs,
     baseYearContributions: contributionData.baseYearContributions,
     baseYearEmployerMatch: contributionData.baseYearEmployerMatch,
-    employerMatchByParentCat: contributionData.employerMatchByParentCat,
     profileSwitches: profileSwitches.length > 0 ? profileSwitches : undefined,
     brokerageContributionRamp: rises.brokerageContributionRamp,
     brokerageGoals: brokerageGoalRows.map((g) => ({
@@ -567,20 +574,14 @@ export async function buildEnginePayload(
       ? toNumber(settings.spendingRaise)
       : undefined,
     returnRates: growth.rates,
-    // The household person's own values; with 2+ people the engine reads
-    // socialSecurityEntries instead.
-    socialSecurityAnnual:
-      perPersonSettings.length === 1
-        ? buildSocialSecurityEntries([perPersonSettings[0]!], filingStatus)[0]!
-            .annualAmount
-        : toNumber(householdPerson.socialSecurityMonthly) * 12,
+    // The household person's; with 2+ people the engine reads socialSecurityEntries instead.
+    socialSecurityAnnual: socialSecurity.find(
+      (e) => e.personId === profileRows.household.personId,
+    )!.annualAmount,
     ssStartAge: householdPerson.ssStartAge,
-    // Multi-person households only: one person's SS goes through socialSecurityAnnual.
-    // No start-age shift: the real plan.
+    // Two or more people, whoever earns: one person's SS goes through socialSecurityAnnual.
     socialSecurityEntries:
-      perPersonSettings.length > 1
-        ? buildSocialSecurityEntries(perPersonSettings, filingStatus)
-        : undefined,
+      perPersonSettings.length > 1 ? socialSecurity : undefined,
     birthYear: calendarYear(primaryPerson.dateOfBirth),
     filingStatus,
     enableIrmaaAwareness: settings.enableIrmaaAwareness,
@@ -629,7 +630,6 @@ export async function buildEnginePayload(
     personNameById,
     contribByCategory,
     employerMatchByCategory,
-    employerMatchByParentCat: contributionData.employerMatchByParentCat,
     employerMatchRateByCategory: contributionData.employerMatchRateByCategory,
     salaryByPerson,
     hasMultiplePeople,

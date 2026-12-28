@@ -126,7 +126,7 @@ export async function createPortfolioSnapshot(
         );
       }
 
-      // Ending balances + annual rollups for the snapshot's year, shared with
+      // Year records, ending balances + annual rollups, shared with
       // the latest-snapshot balance edit (RULES § How Ledgr calculates 1), from
       // the same `resolvedAccounts` as the insert.
       await refreshSnapshotYearDerivatives(
@@ -136,6 +136,7 @@ export async function createPortfolioSnapshot(
           performanceAccountId: a.performanceAccountId ?? null,
           amount: a.amount,
         })),
+        ctx.scope.today,
       );
 
       return snap;
@@ -165,7 +166,11 @@ export async function createPortfolioSnapshot(
     };
   let apiPullResult: { pulled: number; error?: string };
   try {
-    apiPullResult = await pullSnapshotBalances(ctx.db, snapshot);
+    apiPullResult = await pullSnapshotBalances(
+      ctx.db,
+      snapshot,
+      ctx.scope.today,
+    );
   } catch (e) {
     apiPullResult = {
       pulled: 0,

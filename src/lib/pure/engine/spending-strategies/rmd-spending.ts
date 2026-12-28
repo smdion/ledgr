@@ -35,8 +35,11 @@ export function applyRmdSpending(
     (sum, o) => (started(o) ? sum + o.balance / ownFactor(o) : sum),
     0,
   );
+  const wholeBudget = budget + input.loanPayments;
   const netBudget =
-    ssInAmount === true ? budget : Math.max(0, budget - input.ssIncome);
+    ssInAmount === true
+      ? wholeBudget
+      : Math.max(0, wholeBudget - input.ssIncome);
   const budgeted = owners.reduce(
     (sum, o) => (started(o) ? sum : sum + netBudget * share(o)),
     0,
@@ -50,17 +53,14 @@ export function applyRmdSpending(
   };
 }
 
-/** The Retirement budget for the year: a typed figure, else last year's budget grown by one year
- *  of CPI (the orchestrator skips inflation for this strategy), on its own track. With no
- *  track yet (a direct caller), last year's amount is the budget. */
+/** The Retirement budget for the year without its loan payments: a typed figure, else last year's
+ *  grown by one year of CPI (the orchestrator skips inflation for this strategy), on its own
+ *  track. With no track yet (a direct caller), last year's amount is the budget. */
 function budgetPath(input: SpendingStrategyInput): number {
   const { decumulationYearCount, rmdBudget } = input.crossYearState;
   if (decumulationYearCount === 0 || input.hasBudgetOverride)
     return input.projectedExpenses;
-  const last =
-    rmdBudget === null
-      ? input.projectedExpenses
-      : rmdBudget * input.expenseEndingFactor;
+  const last = rmdBudget ?? input.projectedExpenses;
   return roundToCents(last * (1 + input.cpiInflation));
 }
 

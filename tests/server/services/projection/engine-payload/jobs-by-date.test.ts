@@ -52,7 +52,7 @@ async function plan(jobs: Job[], snapshot = "2026-01-01") {
     seedFirstProfileWithRaise(db, "0", {
       retirementAge: 65,
       endAge: 95,
-      socialSecurityMonthly: "2000",
+      socialSecurityPia: "2000",
       ssStartAge: 67,
     });
     const account = seedPerformanceAccount(db, {

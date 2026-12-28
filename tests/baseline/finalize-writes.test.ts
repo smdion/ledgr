@@ -4,9 +4,9 @@
  * pins queries only, and this mutation is the one the plan stages.
  *
  * Each household (households.ts) is seeded as the router baseline seeds
- * it, on its clock (BASELINE_NOW) with no network. Each of its performance
- * accounts gets a 2025 account_performance row, invented from its snapshot
- * total, and each person a 2025 salary (their job's, or 0); 2025 is
+ * it, on its clock (BASELINE_NOW) with no network. A year-end 2025 snapshot
+ * gives each of its performance accounts a 2025 record, an invented year is
+ * typed into each, and each person gets a 2025 salary (their job's, or 0); 2025 is
  * finalized, then 2026 from the rows that finalize made (its salary from
  * the active Salary Profile), so the second finalize reads the first
  * one's lifetime figures. Every row
@@ -131,13 +131,20 @@ describe(`finalize writes: ${FINALIZE_VARIANT.key}`, () => {
       taxesPaid: "12345",
       portfolioByTaxLocation: { retirement: {}, portfolio: {} },
     });
-    // 2026's existing account row and annual rows were kept, not added.
+    // 2026's existing account row keeps its money in and begins at 2025's
+    // ending; the two others are added, and Portfolio counts all three.
     const next = (table: string) =>
       first[table]!.written.filter((r) => r.year === 2026);
-    expect(next("account_performance")).toHaveLength(2);
-    expect(next("annual_performance").map((r) => r.category)).not.toContain(
-      "Portfolio",
-    );
+    const records = next("account_performance");
+    expect(records).toHaveLength(3);
+    const sum = (field: string) =>
+      records.reduce((total, r) => total + Number(r[field]), 0);
+    const portfolio = next("annual_performance").find(
+      (r) => r.category === "Portfolio",
+    )!;
+    expect(sum("totalContributions")).toBe(60);
+    for (const field of ["beginningBalance", "endingBalance"])
+      expect(Number(portfolio[field])).toBeCloseTo(sum(field), 2);
     // The second finalize was refused and wrote nothing.
     const again = written["2025 again"] as { $threw: string; wrote: object };
     expect(again.$threw).toContain("already finalized");

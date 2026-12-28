@@ -43,7 +43,7 @@ Change
 Change %
 Start of year
 Not recorded
-Not recorded
+$2,390,000.00
 —
 —
 Money in
@@ -58,7 +58,7 @@ Not recorded
 —
 End of year
 Not recorded
-Not recorded
+$2,390,000.00
 —
 —
 Return
@@ -66,7 +66,84 @@ Not recorded
 Not recorded
 —
 —
-Performance has no records for these two years.
+Sam HSA (Fidelity)
+Start of year
+Not recorded
+$40,000.00
+—
+—
+Money in
+Not recorded
+Not recorded
+—
+—
+Growth
+Not recorded
+Not recorded
+—
+—
+End of year
+Not recorded
+$40,000.00
+—
+—
+Return
+Not recorded
+Not recorded
+—
+—
+Sam & Alex IRA (Schwab)
+Start of year
+Not recorded
+$850,000.00
+—
+—
+Money in
+Not recorded
+Not recorded
+—
+—
+Growth
+Not recorded
+Not recorded
+—
+—
+End of year
+Not recorded
+$850,000.00
+—
+—
+Return
+Not recorded
+Not recorded
+—
+—
+Joint Brokerage (Vanguard)
+Start of year
+Not recorded
+$1,500,000.00
+—
+—
+Money in
+Not recorded
+Not recorded
+—
+—
+Growth
+Not recorded
+Not recorded
+—
+—
+End of year
+Not recorded
+$1,500,000.00
+—
+—
+Return
+Not recorded
+Not recorded
+—
+—
 Contributions
 Figure
 2025 (no record)
@@ -150,7 +227,7 @@ Not recorded
 —
 —
 Savings rate is the money put into investment accounts, the employer's included, divided by gross pay. Net Worth calls it Portfolio Contribution Rate.
-2026 so far is divided by the pay so far. A job that has ended, or money put in from outside pay, can make it read high.
+2026 so far is divided by the pay so far. Money put in from outside pay can make it read high.
 The Contributions page works out its savings rate from the accounts' settings, so it can differ.
 Spending and Budget
 Retirement Outlook
@@ -221,4 +298,5 @@ $1,000.00
 $1,000.00
 +$0.00
 +0.0%
+Closing 2026 sets each account's starting balance for 2027.
 Estimates from the figures and assumptions you entered. Not financial, tax or legal advice.

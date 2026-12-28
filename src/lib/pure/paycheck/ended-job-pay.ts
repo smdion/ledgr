@@ -1,7 +1,6 @@
 /** A job's pay through a day this year: the checks it paid by then and a bonus paid by then. An
  *  ended job's year (to its last day: Paycheck's ended-job year, the Projection's year-0 wages)
  *  and the current year's pay so far (Net Worth's contribution rate, Contributions' Year to date) read it. */
-import { getPeriodsPerYear } from "../../config/pay-periods";
 import type { PayCalendarDay } from "../../utils/date";
 import { bonusCheckNumber, bonusOnSchedule } from "./bonus-check";
 import { checksPaidYtd, countPeriodsElapsed } from "./pay-periods-in-year";
@@ -48,7 +47,6 @@ export function jobChecksThrough(
     day,
     job.payPeriod,
     dates.anchorPayDate,
-    getPeriodsPerYear(job.payPeriod),
     job.startDate,
   );
   const divisor = salaryDivisor({
@@ -96,16 +94,22 @@ export function payOnChecks(
   };
 }
 
-/** A job's pay so far (payOnChecks' `gross`): its checks paid through `day` and its bonus once
- *  paid (`jobChecksThrough`). Salary, bonus and other pay are the year's, as its gross counts them. */
-export function jobPaySoFar(
+/** A job's pay in `day`'s year through that day (payOnChecks): its checks paid by then, or by its
+ *  last day when that is earlier, and its bonus once paid (`jobChecksThrough`). Through December
+ *  31 it is the job's whole year, as Paycheck and Taxes count it. */
+export function jobPayThrough(
   job: PayJob,
   terms: EndedJobTerms,
   day: PayCalendarDay,
-): number {
-  const paid = jobChecksThrough(job, terms.bonusGross, day);
+) {
+  const { startDate, endDate } = jobScheduleDates(job);
+  const last = endDate && endDate < day ? endDate : day;
+  const paid = jobChecksThrough(job, terms.bonusGross, last);
   const { checks, salaryDivisor: divisor, bonusPaid } = paid;
-  return payOnChecks(terms, checks, divisor, bonusPaid).gross;
+  // In a year before its start the job's calendar has paydays too, but none of them are its own.
+  return startDate <= day
+    ? payOnChecks(terms, checks, divisor, bonusPaid)
+    : payOnChecks(terms, 0, divisor, false);
 }
 
 /** Its checks (`endedJobChecks`) and `wages`: its pay on them (payOnChecks' `limitPay`, Paycheck's

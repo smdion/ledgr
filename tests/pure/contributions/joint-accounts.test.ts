@@ -67,6 +67,7 @@ function jointMatches(rows: ContributionAccountRow[], names = accountNames) {
     payCalendarDayOf("2026-03-01"),
     new Map(),
     new Map(),
+    new Map(),
     {},
     out,
     single,
@@ -169,6 +170,13 @@ function snapshots(
     asOf,
     actual ? accountMoneyShares(actual, paying).shares : new Map(),
     new Map(),
+    // Six months of a monthly amount are to come on Jun 15. No schedule brings a once-a-year one.
+    new Map(
+      rows.map((r) => [
+        r.id,
+        r.contributionMethod === "fixed_monthly" ? 1 / 2 : 0,
+      ]),
+    ),
     limits,
     out,
     single,

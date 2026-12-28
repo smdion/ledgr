@@ -5,7 +5,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
-import { zDecimal, zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
+import { zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { definedFields } from "@/lib/utils/defined-fields";
 import { personForSave } from "@/server/services/household/person-for-save";
@@ -15,11 +15,8 @@ export const retirementProfilePersonInput = z.object({
   personId: zId,
   retirementAge: z.number().int().min(18).max(100).optional(),
   endAge: z.number().int().min(30).max(120).optional(),
-  socialSecurityMonthly: zNonNegativeDecimal.optional(),
-  // PIA (monthly benefit at Full Retirement Age), per person and
-  // opt-in; independent of socialSecurityMonthly. null means "not
-  // opted in", never a household-wide default.
-  socialSecurityPia: zDecimal.nullable().optional(),
+  // The monthly benefit at full retirement age. null clears it back to "Not set".
+  socialSecurityPia: zNonNegativeDecimal.nullable().optional(),
   ssStartAge: z.number().int().min(62).max(70).optional(),
   ruleOf55Override: z.boolean().nullable().optional(),
 });
@@ -32,16 +29,15 @@ export const missingAgesError = () =>
       "Retirement age and end age are required to add a person to a new profile.",
   });
 
-/** After a settings save in a profile: the sent raise rate goes to the saver's per-person row.
- *  A saver with no row gets one from the sent ages and amount, refused without the ages. */
+/** After a settings save in a profile: a saver with no per-person row gets one from the sent ages
+ *  and amount, refused without the ages. A row that exists is left as it is. */
 export async function syncProfilePerson(
   tx: DbOrTx,
   target: { profileId: number | null; personId: number },
   sent: {
     retirementAge?: number;
     endAge?: number;
-    socialSecurityMonthly?: string;
-    salaryAnnualIncrease?: string | null;
+    socialSecurityPia?: string;
   },
 ) {
   const { profileId, personId } = target;
@@ -55,21 +51,10 @@ export async function syncProfilePerson(
         eq(schema.retirementProfilePeople.personId, personId),
       ),
     );
-  if (own && sent.salaryAnnualIncrease == null) return;
+  if (own) return;
   await upsertRetirementProfilePerson({
     ctx: { db: tx },
-    input: {
-      profileId,
-      personId,
-      ...(!own && {
-        retirementAge: sent.retirementAge,
-        endAge: sent.endAge,
-        socialSecurityMonthly: sent.socialSecurityMonthly,
-      }),
-      ...(sent.salaryAnnualIncrease != null && {
-        salaryAnnualIncrease: sent.salaryAnnualIncrease,
-      }),
-    },
+    input: { profileId, personId, ...sent },
   });
 }
 
@@ -99,10 +84,8 @@ async function upsertRetirementProfilePerson({
   input,
 }: {
   ctx: { db: DbOrTx };
-  // The raise rate: only a settings save's (syncProfilePerson), never the API's.
-  input: z.output<typeof retirementProfilePersonInput> & {
-    salaryAnnualIncrease?: string;
-  };
+  // Without the raise rate: `upsertPersonRaiseRate` is its one save.
+  input: z.output<typeof retirementProfilePersonInput>;
 }) {
   const [existing] = await ctx.db
     .select()
@@ -123,18 +106,12 @@ async function upsertRetirementProfilePerson({
     personId,
     retirementAge: patch.retirementAge ?? existing!.retirementAge,
     endAge: patch.endAge ?? existing!.endAge,
-    ...("socialSecurityMonthly" in patch
-      ? { socialSecurityMonthly: patch.socialSecurityMonthly }
-      : {}),
     ...("socialSecurityPia" in patch
       ? { socialSecurityPia: patch.socialSecurityPia }
       : {}),
     ...("ssStartAge" in patch ? { ssStartAge: patch.ssStartAge } : {}),
     ...("ruleOf55Override" in patch
       ? { ruleOf55Override: patch.ruleOf55Override }
-      : {}),
-    ...(patch.salaryAnnualIncrease !== undefined
-      ? { salaryAnnualIncrease: patch.salaryAnnualIncrease }
       : {}),
   };
   return existing

@@ -43,8 +43,6 @@ import {
 import { formatPercent } from "@/lib/utils/percent";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
-import { computeAdjustedBenefit } from "@/lib/pure/retirement/social-security";
-import { fraBirthYear, parseAnnualPia } from "@/lib/config/social-security";
 
 /** The mean of `values`; 0 when there are none. */
 function average(values: readonly number[]): number {
@@ -432,38 +430,19 @@ export async function analyzeStrategy(
         // "Delay claiming by N years": shift every person's SS start age by the same
         // delta from `ssStartAgeBaseline` (not the possibly stale scalar) and
         // re-derive the benefit amounts.
-        const delta = rounded - ssStartAgeBaseline;
-        variantInput = { ...variantInput, ssStartAge: rounded };
-
-        if (perPersonSettings.length > 1) {
-          // Multi-person: the engine reads `socialSecurityEntries[].startAge`, not the
-          // scalar, so rebuild the entries via the payload's own helper, keeping PIA
-          // claiming-age adjustment and MFJ spousal math consistent with the baseline.
-          variantInput = {
-            ...variantInput,
-            socialSecurityEntries: buildSocialSecurityEntries(
-              perPersonSettings,
-              payload.filingStatus,
-              delta,
-            ),
-          };
-        } else {
-          // Single-person: scalar path. A PIA benefit responds to claiming age
-          // (delayed-retirement credits), so recompute it; a flat
-          // `socialSecurityMonthly` doesn't.
-          const solo = perPersonSettings[0];
-          const soloPia = parseAnnualPia(solo?.socialSecurityPia);
-          if (solo && soloPia != null) {
-            variantInput = {
-              ...variantInput,
-              socialSecurityAnnual: computeAdjustedBenefit(
-                soloPia,
-                fraBirthYear(solo.dateOfBirth),
-                rounded * 12,
-              ),
-            };
-          }
-        }
+        const entries = buildSocialSecurityEntries(
+          perPersonSettings,
+          payload.filingStatus,
+          rounded - ssStartAgeBaseline,
+        );
+        // As the payload passes them: one person's as the household figure, more as entries.
+        variantInput = {
+          ...variantInput,
+          ssStartAge: rounded,
+          ...(entries.length === 1
+            ? { socialSecurityAnnual: entries[0]!.annualAmount }
+            : { socialSecurityEntries: entries }),
+        };
       }
     }
 

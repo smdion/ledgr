@@ -45,7 +45,7 @@ const stop = (e: React.SyntheticEvent) => {
  *  for Money Guy's liquid-investments measure. */
 type ReadinessCheckpoint = {
   source: CheckpointSource;
-  now: MilestoneYear | null;
+  now: MilestoneYear;
   allAccountsByYear: { age: number; allAccountsBalance: number }[];
 };
 
@@ -57,12 +57,10 @@ type ReadinessCheckpoint = {
 function Readiness({
   data,
   currentAge,
-  retirementSavings,
   checkpoint,
 }: {
   data: Projection;
   currentAge: number;
-  retirementSavings: number;
   checkpoint: ReadinessCheckpoint;
 }) {
   const [projectedAge, setProjectedAge] = useState<number | null>(null);
@@ -72,7 +70,9 @@ function Readiness({
   const table =
     source === "moneyGuy" ? MONEY_GUY_CHECKPOINTS : FIDELITY_CHECKPOINTS;
   const currentYear = useToday().getFullYear();
-  const viewAge = projectedAge ?? currentAge;
+  // The years are picked by the plan's age (the primary person's); the target reads the
+  // household's average age that year, as Milestones does.
+  const averageAge = now.age + (projectedAge ?? currentAge) - currentAge;
   const projecting = projectedAge !== null && projectedAge > currentAge;
   const yearData = projecting
     ? result.projectionByYear.find((y) => y.age === projectedAge)
@@ -82,19 +82,17 @@ function Readiness({
   const projectedBalance =
     source === "moneyGuy"
       ? (checkpoint.allAccountsByYear.find((y) => y.age === projectedAge)
-          ?.allAccountsBalance ?? 0) + (now?.cash ?? 0)
+          ?.allAccountsBalance ?? 0) + now.cash
       : yearData?.retirementBalance;
   const portfolio = projecting
     ? (projectedBalance ?? 0)
-    : now
-      ? checkpointBalance(source, now)
-      : retirementSavings;
+    : checkpointBalance(source, now);
   const salary =
     yearData?.phase === "accumulation"
       ? yearData.projectedSalary
-      : !projecting && now
-        ? now.grossIncome
-        : combinedSalary;
+      : projecting
+        ? combinedSalary
+        : now.grossIncome;
   const maxAge = Math.max(settings.retirementAge, table[table.length - 1]!.age);
   const { label, measures } = CHECKPOINT_SOURCES[source];
 
@@ -104,7 +102,7 @@ function Readiness({
         <label htmlFor={`${id}-projected-age`} className="text-muted text-sm">
           Readiness
           <HelpTip
-            text={`${measures[0]!.toUpperCase()}${measures.slice(1)} as a multiple of gross pay, against ${label}'s age targets (${table.map((t) => `${t.multiple}× by ${t.age}`).join(", ")}). Ages are the primary person's. Change the table on the Milestones page. Pick a future year to see your projected standing.`}
+            text={`${measures[0]!.toUpperCase()}${measures.slice(1)} as a multiple of gross pay, against ${label}'s age targets (${table.map((t) => `${t.multiple}× by ${t.age}`).join(", ")}). The age is your household's average. Change the table on the Milestones page. Pick a future year to see your projected standing.`}
           />
         </label>
         <select
@@ -132,7 +130,7 @@ function Readiness({
       {portfolio === null ? (
         <p className="mt-1 text-xs text-amber-600">
           Readiness not known.{" "}
-          {now && unsplitYearsNote([now], (y) => checkpointBalance(source, y))}
+          {unsplitYearsNote([now], (y) => checkpointBalance(source, y))}
         </p>
       ) : salary === null ? (
         <p className="mt-1 text-xs text-amber-600">Needs income</p>
@@ -142,7 +140,7 @@ function Readiness({
           table={table}
           portfolio={portfolio}
           salary={salary}
-          viewAge={viewAge}
+          averageAge={averageAge}
           projected={projectedAge !== null}
         />
       )}
@@ -156,18 +154,18 @@ function Standing({
   table,
   portfolio,
   salary,
-  viewAge,
+  averageAge,
   projected,
 }: {
   source: CheckpointSource;
   table: readonly IncomeCheckpoint[];
   portfolio: number;
   salary: number;
-  viewAge: number;
+  averageAge: number;
   projected: boolean;
 }) {
   const actual = safeDivide(portfolio, salary, 0);
-  const targetMultiple = incomeMultipleTarget(table, viewAge);
+  const targetMultiple = incomeMultipleTarget(table, averageAge);
   const gap = portfolio - salary * targetMultiple;
   const onTrack = gap >= 0;
   const { label, milestoneId } = CHECKPOINT_SOURCES[source];
@@ -188,7 +186,7 @@ function Standing({
       </div>
       <ProgressBar
         value={Math.min(safeDivide(actual, targetMultiple, 0), 1)}
-        label={`Target ${formatNumber(targetMultiple, 1)}x at age ${viewAge} · ${onTrack ? "ahead by" : "gap"} ${formatCurrency(Math.abs(gap))}`}
+        label={`Target ${formatNumber(targetMultiple, 1)}x at average age ${Math.round(averageAge)} · ${onTrack ? "ahead by" : "gap"} ${formatCurrency(Math.abs(gap))}`}
         variant={onTrack ? "success" : "warning"}
       />
       <div className="mt-2 flex flex-wrap gap-1">
@@ -196,9 +194,9 @@ function Standing({
           <span
             key={t.age}
             className={`text-caption rounded px-1.5 py-0.5 ${
-              viewAge >= t.age && actual >= t.multiple
+              averageAge >= t.age && actual >= t.multiple
                 ? "bg-green-100 text-green-700"
-                : viewAge >= t.age
+                : averageAge >= t.age
                   ? "bg-amber-100 text-amber-700"
                   : "bg-surface-elevated text-faint"
             }`}
@@ -211,7 +209,8 @@ function Standing({
   );
 }
 
-/** What a dollar invested now grows to by retirement at the plan's average return. */
+/** What a dollar invested now grows to by retirement at the plan's average return; nothing once
+ *  retired. */
 function Growth({
   data,
   currentAge,
@@ -222,10 +221,10 @@ function Growth({
   const [amount, setAmount] = useState("");
   const currentYear = useToday().getFullYear();
   const retirementAge = data.settings.retirementAge;
-  const years = Math.max(0, retirementAge - currentAge);
+  const years = retirementAge - currentAge;
   const avgReturn = data.returnRateSummary.avgAccumulation;
-  // No growth rate before retirement: nothing to compound.
-  if (avgReturn === null) return null;
+  // Retired, or no growth rate before retirement: nothing to compound.
+  if (years <= 0 || avgReturn === null) return null;
   const perDollar = growthOfOneDollar(avgReturn, years);
   const amt = parseFloat(amount) || 0;
 
@@ -278,20 +277,30 @@ function Growth({
 }
 
 /** The Retirement card's benchmarks column: readiness vs age targets, and growth. */
-export function RetirementBenchmarks(props: {
+export function RetirementBenchmarks({
+  data,
+  currentAge,
+  checkpoint,
+}: {
   data: Projection;
   currentAge: number;
-  retirementSavings: number;
-  checkpoint: ReadinessCheckpoint;
+  /** Null until Milestones' figures are in. */
+  checkpoint: ReadinessCheckpoint | null;
 }) {
   return (
     <div className="space-y-4">
-      <Readiness {...props} />
-      <Growth data={props.data} currentAge={props.currentAge} />
+      {checkpoint && (
+        <Readiness
+          data={data}
+          currentAge={currentAge}
+          checkpoint={checkpoint}
+        />
+      )}
+      <Growth data={data} currentAge={currentAge} />
       <RetirementBridge
-        projection={props.data.result.projectionByYear}
-        people={props.data.people}
-        prices={props.data.settings}
+        projection={data.result.projectionByYear}
+        people={data.people}
+        prices={data.settings}
       />
     </div>
   );

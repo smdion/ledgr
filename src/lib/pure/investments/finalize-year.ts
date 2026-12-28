@@ -1,103 +1,16 @@
-/** What finalizing a Performance year writes: the finalized annual rows,
- *  next year's opening rows and the year's gross income.
- *  finalizePerformanceYear writes them in one transaction. */
-import { toNumber } from "@/lib/utils/numbers";
-import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
+/** What finalizing a Performance year writes: the finalized annual rows, and
+ *  which snapshot stands for Dec 31. finalizePerformanceYear writes them in
+ *  one transaction; next year's records are year-records'. */
 import { rowColumns, type YearRow } from "./year-row-values";
-import {
-  getEffectiveCategory,
-  type AnnualCategory,
-  type StoredParentCategory,
-} from "./annual-rollups";
 
 /** A category's (or Portfolio's) annual_performance columns once finalized. */
 export function finalizedAnnualFields(row: YearRow) {
   return {
     isFinalized: true,
+    // Nothing reads the mark (currentRecordYear works the year out), but a row an earlier version
+    // marked can't be finalized with it on: the table's check refuses both.
     isCurrentYear: false,
     ...rowColumns(row),
-  };
-}
-
-/** Next year's account_performance row for an active account: it opens at
- *  this year's ending balance, with no flows yet. */
-export function nextYearAccountRow(
-  a: {
-    institution: string;
-    accountLabel: string;
-    ownerPersonId: number | null;
-    parentCategory: StoredParentCategory;
-    performanceAccountId: number;
-    endingBalance: string;
-  },
-  allPerfAccounts: { id: number; parentCategory: StoredParentCategory }[],
-  nextYear: number,
-) {
-  const masterAccount = a.performanceAccountId
-    ? allPerfAccounts.find((m) => m.id === a.performanceAccountId)
-    : null;
-  return {
-    year: nextYear,
-    institution: a.institution,
-    accountLabel: a.accountLabel,
-    ownerPersonId: a.ownerPersonId,
-    parentCategory: masterAccount?.parentCategory ?? a.parentCategory,
-    isActive: true,
-    performanceAccountId: a.performanceAccountId,
-    beginningBalance: a.endingBalance, // prev year ending = next year beginning
-    totalContributions: "0",
-    yearlyGainLoss: "0",
-    endingBalance: a.endingBalance, // start with same as beginning
-    employerContributions: "0",
-    fees: "0",
-    distributions: "0",
-  };
-}
-
-/** Next year's annual_performance row for a category (Portfolio: every
- *  active account), carrying this year's finalized lifetime totals. */
-export function nextYearAnnualRow(
-  nextYear: number,
-  category: string,
-  activeAccounts: (Parameters<typeof getEffectiveCategory>[0] & {
-    endingBalance: string;
-  })[],
-  finalizeLookups: Parameters<typeof getEffectiveCategory>[1],
-  finalizedAnnualRows: {
-    category: AnnualCategory;
-    lifetimeGains: string;
-    lifetimeContributions: string;
-    lifetimeMatch: string;
-  }[],
-) {
-  const catAccounts =
-    category === PERF_CATEGORY_ALL
-      ? activeAccounts
-      : activeAccounts.filter(
-          (a) => getEffectiveCategory(a, finalizeLookups) === category,
-        );
-
-  const beginBalance = catAccounts.reduce(
-    (sum, a) => sum + toNumber(a.endingBalance),
-    0,
-  );
-  const prev = finalizedAnnualRows.find((r) => r.category === category);
-
-  return {
-    year: nextYear,
-    category,
-    beginningBalance: beginBalance.toFixed(2),
-    totalContributions: "0",
-    yearlyGainLoss: "0",
-    endingBalance: beginBalance.toFixed(2),
-    employerContributions: "0",
-    fees: "0",
-    distributions: "0",
-    lifetimeGains: prev?.lifetimeGains ?? "0",
-    lifetimeContributions: prev?.lifetimeContributions ?? "0",
-    lifetimeMatch: prev?.lifetimeMatch ?? "0",
-    isCurrentYear: true,
-    isFinalized: false,
   };
 }
 

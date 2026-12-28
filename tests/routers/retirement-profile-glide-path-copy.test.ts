@@ -22,7 +22,6 @@ describe("a Retirement Profile's glide path on duplicate and delete", () => {
         endAge: 95,
         returnAfterRetirement: "0.05",
         annualInflation: "0.025",
-        salaryAnnualIncrease: "0.03",
       });
       const source = db.select().from(s.retirementProfiles).all()[0]!.id;
       const stocks = db.select().from(s.assetClassParams).all()[0]!.id;

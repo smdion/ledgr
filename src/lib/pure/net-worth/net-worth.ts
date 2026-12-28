@@ -95,9 +95,10 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
   const totalAssets = liquidAssets + homeValueEstimated;
 
   // Wealth Score: net worth as % of lifetime earnings (savings efficiency)
-  // Computed for both market and cost basis views; null when the earnings aren't known
+  // Computed for both market and cost basis views; null when the earnings aren't known, or
+  // there are none: a score measures net worth against pay.
   const scoreAgainst = (netWorthView: number, divisor: number | null) =>
-    divisor === null ? null : Number(safeDivide(netWorthView, divisor));
+    divisor === null ? null : safeDivide(netWorthView, divisor, null);
   const wealthScoreMarket = scoreAgainst(netWorthMarket, lifetimeEarnings);
   const wealthScoreCostBasis = scoreAgainst(
     netWorthCostBasis,
@@ -106,7 +107,7 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
 
   // AAW Score: Money Guy formula — (avgAge × income) / (10 + yearsUntil40)
   // Score >= 2.0 = PAW, 1.0 = AAW, <= 0.5 = UAW (thresholds, not in formula)
-  // Computed for both market and cost basis views; null when the income isn't known
+  // Computed for both market and cost basis views; null with no income, or none known
   const expected =
     effectiveIncome === null
       ? null

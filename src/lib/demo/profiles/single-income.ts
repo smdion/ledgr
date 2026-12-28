@@ -317,7 +317,7 @@ export const singleIncomeProfile: DemoProfile = {
     salaryAnnualIncrease: "0.03",
     fiRate: "0.04",
     withdrawalStrategy: "fixed",
-    socialSecurityMonthly: "2200",
+    socialSecurityPia: "2200",
     ssStartAge: 67,
   },
 

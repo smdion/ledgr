@@ -97,16 +97,15 @@ export const retirementProfilePeople = sqliteTable(
       .references(() => people.id, { onDelete: "cascade" }),
     retirementAge: integer("retirement_age").notNull(),
     endAge: integer("end_age").notNull(),
-    socialSecurityMonthly: decimalText("social_security_monthly"),
-    /** PIA (monthly benefit at Full Retirement Age), entered by the user;
-     *  the claiming-age optimizer computes from it. Opt-in and independent
-     *  of socialSecurityMonthly: null until the household fills it in. */
+    /** PIA: the monthly benefit at full retirement age, in today's dollars. What it pays follows
+     *  from `ssStartAge`; a spouse's top-up is worked out from it. Null until it is filled in. */
     socialSecurityPia: decimalText("social_security_pia"),
     ssStartAge: integer("ss_start_age"),
     /** Rule of 55 override: true or null = the computed status; false = this person's employer
      *  plans are ineligible ("what if I'm not at a qualifying job"). Never forces eligibility on. */
     ruleOf55Override: integer("rule_of_55_override", { mode: "boolean" }),
-    /** This person's yearly raise while working; the only copy. Null = none stored, warned. */
+    /** This person's yearly raise while working; the only copy. Null = none typed: pay follows
+     *  inflation. 0 is a typed answer: no raise. */
     salaryAnnualIncrease: decimalText("salary_annual_increase"),
   },
   (table) => [

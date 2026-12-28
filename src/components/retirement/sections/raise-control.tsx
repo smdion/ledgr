@@ -31,29 +31,39 @@ const raiseEdit = ({ settings, upsertSettings, editable }: RaiseProps) => ({
   isEditable: editable,
 });
 
-/** Clears a set raise. It shows only while there is one to clear. */
-function FollowInflationButton({
-  settings,
-  upsertSettings,
+/** Clears a set raise, on spending or pay. It shows only while there is one to clear. */
+export function FollowInflationButton({
+  raise,
+  onClear,
   editable,
   className,
-}: RaiseProps & { className: string }) {
-  if (!editable || settings.spendingRaise == null) return null;
+}: {
+  raise: string | null;
+  onClear: () => void;
+  editable: boolean;
+  className: string;
+}) {
+  if (!editable || raise == null) return null;
   return (
-    <Button
-      variant="ghost"
-      size="xs"
-      className={className}
-      onClick={() =>
-        upsertSettings.mutate(
-          buildSettingsPatch(settings, { spendingRaise: null }),
-        )
-      }
-    >
+    <Button variant="ghost" size="xs" className={className} onClick={onClear}>
       {RAISE_WORDS.followInflation}
     </Button>
   );
 }
+
+/** The Spending raise's own use of it. */
+const spendingRaiseClear = ({
+  settings,
+  upsertSettings,
+  editable,
+}: RaiseProps) => ({
+  raise: settings.spendingRaise,
+  onClear: () =>
+    upsertSettings.mutate(
+      buildSettingsPatch(settings, { spendingRaise: null }),
+    ),
+  editable,
+});
 
 /** The Spending raise's control: typing a rate sets it; the button clears it. */
 export function RaiseControl({
@@ -63,7 +73,7 @@ export function RaiseControl({
   return (
     <>
       <InlineEdit {...raiseEdit(raise)} className={className} />
-      <FollowInflationButton {...raise} className="ml-1" />
+      <FollowInflationButton {...spendingRaiseClear(raise)} className="ml-1" />
     </>
   );
 }
@@ -78,7 +88,10 @@ export function RaiseChip(raise: RaiseProps) {
   return (
     <SettingChip label={RAISE_WORDS.spending} tip={tip}>
       <ChipEdit {...raiseEdit(raise)} />
-      <FollowInflationButton {...raise} className="-my-0.5" />
+      <FollowInflationButton
+        {...spendingRaiseClear(raise)}
+        className="-my-0.5"
+      />
     </SettingChip>
   );
 }

@@ -58,6 +58,7 @@
   "Federal wages": 97000,
   "Federal wages by person": {"Dana":97000},
   "Social Security wages": 114999.82,
+  "Traditional IRA deduction": 0,
   "Adjusted gross income from wages": 97000,
   "Taxable income": 64800,
   "Federal tax": 7280,
@@ -91,8 +92,8 @@
   "Room left": {"Dana, 401k, Retirement":14500,"Dana, HSA, Retirement":4750,"Dana, Dana Brokerage, Portfolio":0},
   "Percent of pay to reach the limit": {"Dana, 401k, Retirement":12.0833,"Dana, HSA, Retirement":3.9583},
   "Percent of pay for the full match": {"Dana, 401k, Retirement":6},
-  "Total, blended view": {"Dana, 401k, Retirement":21600,"Dana, HSA, Retirement":5000,"Dana, Dana Brokerage, Portfolio":6000},
-  "Total, year-to-date view": {"Dana, 401k, Retirement":21600,"Dana, HSA, Retirement":5000,"Dana, Dana Brokerage, Portfolio":6000},
+  "Total, blended view": {"Dana, 401k, Retirement":21351.9,"Dana, HSA, Retirement":5000,"Dana, Dana Brokerage, Portfolio":6000},
+  "Total, year-to-date view": {"Dana, 401k, Retirement":3905.75,"Dana, HSA, Retirement":904.11,"Dana, Dana Brokerage, Portfolio":1084.93},
   "Prior-year room": {"Dana, HSA, Retirement":8550},
   "Person's total with the match": {"Dana":32600,"Lee":0},
   "Person's total without the match": {"Dana":29000,"Lee":0},
@@ -105,14 +106,14 @@
   "Saved with the match": 32600,
   "Saved without the match": 29000,
   "Savings rate verdict": "matchCounted",
-  "Saved so far": {"Dana 401k (Plan Co 401(k))":0,"Dana Brokerage (Index Funds Brokerage)":0,"Dana HSA (Health Savings Co)":0},
+  "Saved so far": {"Dana 401k (Plan Co 401(k))":3905.75,"Dana Brokerage (Index Funds Brokerage)":1084.93,"Dana HSA (Health Savings Co)":904.11},
   "Not posted yet": {"Dana 401k (Plan Co 401(k))":0,"Dana Brokerage (Index Funds Brokerage)":0,"Dana HSA (Health Savings Co)":0},
   "Planned for the year": {"Dana 401k (Plan Co 401(k))":21600,"Dana Brokerage (Index Funds Brokerage)":6000,"Dana HSA (Health Savings Co)":5000},
-  "Expected at year end": {"Dana 401k (Plan Co 401(k))":17446.15,"Dana Brokerage (Index Funds Brokerage)":0,"Dana HSA (Health Savings Co)":0},
-  "All accounts: saved so far": 0,
+  "Expected at year end": {"Dana 401k (Plan Co 401(k))":21351.9,"Dana Brokerage (Index Funds Brokerage)":6000,"Dana HSA (Health Savings Co)":5000},
+  "All accounts: saved so far": 5894.79,
   "All accounts: not posted yet": 0,
   "All accounts: planned for the year": 32600,
-  "All accounts: expected at year end": 17446.15
+  "All accounts: expected at year end": 32351.9
  },
  "Budget": {
   "Monthly total": {"Standard":5833.33},
@@ -230,6 +231,20 @@
   "Expected return, high": {"2026":0.304449,"2030":0.289394,"2040":0.222261}
  },
  "Performance": {
+  "Lifetime: gains": null,
+  "Lifetime: contributions": null,
+  "Lifetime: match": null,
+  "By year: beginning": {"2026, 401k/IRA":980000,"2026, Brokerage":100000,"2026, HSA":30000,"2026, Portfolio":1110000,"2026, Retirement":1010000},
+  "By year: contributions": null,
+  "By year: match": null,
+  "By year: gain": null,
+  "By year: ending": {"2026, 401k/IRA":980000,"2026, Brokerage":100000,"2026, HSA":30000,"2026, Portfolio":1110000,"2026, Retirement":1010000},
+  "By year: return": null,
+  "Account: beginning": {"2026, Dana HSA (Health Savings Co), Retirement":30000,"2026, Dana Brokerage (Index Funds Brokerage), Portfolio":100000,"2026, Dana IRA (Index Funds IRA), Retirement":80000,"2026, Dana 401k (Plan Co 401(k)), Retirement":900000},
+  "Account: contributions": null,
+  "Account: gain": null,
+  "Account: ending": {"2026, Dana HSA (Health Savings Co), Retirement":30000,"2026, Dana Brokerage (Index Funds Brokerage), Portfolio":100000,"2026, Dana IRA (Index Funds IRA), Retirement":80000,"2026, Dana 401k (Plan Co 401(k)), Retirement":900000},
+  "Account: return": null,
   "Closing the year: cash": 0,
   "Closing the year: home value": 0,
   "Closing the year: mortgage balance": 0,
@@ -266,6 +281,7 @@
   "Starting balance by tax type": {"preTax":900000,"taxFree":80000,"hsa":30000,"afterTax":100000,"afterTaxBasis":70000},
   "Growth rate now": 0.06,
   "Growth rate in retirement": 0.06,
+  "Social Security a month from the start age, own": {"Dana":3000,"Lee":1500},
   "Pay by person": {
    "Dana": {"2026":120000,"2027":123600,"2028":127308,"2029":131127.24,"2030":135061.06,"2031":139112.89,"2032":143286.28,"2033":147584.86,"2034":152012.41,"2035":156572.78}
   }
@@ -660,7 +676,7 @@
   "Withdrawal order: runs out": null,
   "Claiming age suggested": 65,
   "Claiming age: benefit": {"62":2100,"63":2250,"64":2400,"65":2600,"66":2800,"67":3000,"68":3240,"69":3480,"70":3720},
-  "Claiming age: money at the end": {"62":3293060.27,"63":3297322.73,"64":3301585.2,"65":3307268.57,"66":3305225.11,"67":3302312.18,"68":3299384.34,"69":3295462.49,"70":3290591.87},
+  "Claiming age: money at the end": {"62":3398579.66,"63":3402733.14,"64":3406886.53,"65":3412424.5,"66":3410310.89,"67":3407336.32,"68":3400197.5,"69":3392074.31,"70":3370148.49},
   "Claiming age: runs out": {"62":false,"63":false,"64":false,"65":false,"66":false,"67":false,"68":false,"69":false,"70":false}
  },
  "Tax Buckets": {
@@ -717,6 +733,7 @@
   "Net worth by year": {"2026":1110000},
   "The year so far": {
    "Net Worth": {"Net worth":1110000},
+   "Investments": {"Start of year":1110000,"End of year":1110000},
    "Taxes": {"Gross income":120000,"Traditional balance":900000,"Roth balance":80000,"HSA balance":30000,"After-tax balance":100000},
    "Retirement Outlook": {"FI target":1749999,"FI progress":0.634286}
   },

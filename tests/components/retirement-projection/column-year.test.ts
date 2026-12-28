@@ -58,8 +58,8 @@ describe("columnYear", () => {
       balance: 50000,
       prev: null,
     });
-    expect(annYear.displayContribution).toBe(12000);
-    expect(annYear.boyBalance).toBe(37500);
+    // 50,000 − (10,000 + 2,000) − 500.
+    expect(annYear.startBalance).toBe(37500);
     const household = columnYear({
       yearRow: year,
       personFilter: "all",
@@ -68,8 +68,8 @@ describe("columnYear", () => {
       balance: 80000,
       prev: null,
     });
-    expect(household.displayContribution).toBe(19000);
-    expect(household.boyBalance).toBe(60200);
+    // 80,000 − 19,000 − 800.
+    expect(household.startBalance).toBe(60200);
   });
 
   it("counts a gap year's draw as money out of the column", () => {
@@ -110,7 +110,6 @@ describe("columnYear", () => {
       balance: 6000,
       prev: null,
     });
-    expect(result.displayContribution).toBe(6000);
-    expect(result.boyBalance).toBe(0);
+    expect(result.startBalance).toBe(0);
   });
 });

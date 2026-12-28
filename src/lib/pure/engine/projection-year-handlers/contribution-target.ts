@@ -5,12 +5,13 @@ import {
 } from "../../../config/account-types";
 import { roundToCents, safeDivide, sumBy } from "../../../utils/math";
 import type { ContributionSpec } from "../types/contribution-spec";
-import { matchByParent, pauseStopsMatch, specMatchOf } from "./spec-match";
+import { pauseStopsMatch, specMatchOf } from "./spec-match";
 import {
   basisCuts,
   contributionPart,
   configuredMoney,
   partYearMatchShares,
+  specsSizeSaving,
   type LimitGrowth,
 } from "../contribution-projection";
 import type { resolveAccumulationConfig } from "../override-resolution";
@@ -84,7 +85,7 @@ export function yearContributionTarget(
         proRate -
         totalLateYearCut,
     );
-  } else if (contributionSpecs && contributionSpecs.length > 0) {
+  } else if (contributionSpecs && specsSizeSaving(state.contributionSpecs)) {
     // Each row's yearly money as configured, before the IRS caps (capSpecs reads the same).
     targetContribution = roundToCents(
       sumBy(configuredMoney(contributionSpecs, amounts), (m) => m) * proRate,
@@ -136,10 +137,20 @@ export function yearContributionTarget(
       yearEmployerMatch[cat] = roundToCents(yearEmployerMatch[cat]);
   }
   // Stopped: no contributions and no match, whichever path sized them.
-  if (contribution.kind === "stopped") {
+  const stopped = contribution.kind === "stopped";
+  if (stopped) {
     targetContribution = 0;
     for (const cat of getAllCategories()) yearEmployerMatch[cat] = 0;
   }
+  // Each spec's own match, which its account is credited: its own pay's, or its weight in the
+  // category's match as it stands before a pause takes the paused specs' money out.
+  const matchBySpec = specs.map((spec) => {
+    if (stopped) return 0;
+    if (specMatch) return specMatch(spec);
+    const weight = match.weight(spec);
+    if (!weight || (paused && pauseStopsMatch(spec))) return 0;
+    return yearEmployerMatch[spec.category] * weight;
+  });
   // Paused: no match that depends on contributing; flat employer money stays (specMatch does this itself).
   if (paused && !(specMatch && specs.length > 0)) {
     if (!contributionSpecs?.length) {
@@ -158,18 +169,15 @@ export function yearContributionTarget(
   const { personPay } = amounts;
   const sized = { targetContribution, yearEmployerMatch, personPay };
   // A year with specs of its own (someone away, or Portfolio saving cut) pays only some of a
-  // category's match: each spec's weight in it, and its split by parent, come from the year's own
-  // dollars.
+  // category's match: each spec's weight in it comes from the year's own dollars.
   const ownMatch = terms.hasOwnSpecs ? specMatch : undefined;
   return {
     ...sized,
     contribution,
+    matchBySpec,
     employerWeight: ownMatch
       ? (spec: ContributionSpec) =>
           safeDivide(ownMatch(spec), yearEmployerMatch[spec.category], 0)
       : match.weight,
-    matchByParent: ownMatch
-      ? matchByParent(specs, ownMatch)
-      : state.activeEmployerMatchByParentCat,
   };
 }

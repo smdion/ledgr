@@ -68,7 +68,6 @@ async function summary(
       endAge: 95,
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.03",
       filingStatus: status,
     });
     return await ctx.caller.paycheck.computeSummary();
@@ -82,7 +81,7 @@ async function summary(
 function rothView(s: Awaited<ReturnType<typeof summary>>) {
   return buildRothIraView({
     rothIra: s.rothIra!,
-    wageAgi: s.householdTax!.wageAgi,
+    wageAgi: s.householdTax!.agiBeforeIraDeduction,
     investmentIncome: 0,
     preTaxIraByPerson: [],
     otherIraByPerson: s.people.map((p) => ({

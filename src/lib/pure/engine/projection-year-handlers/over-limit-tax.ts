@@ -9,10 +9,9 @@ import type { OverflowByParent } from "../overflow-by-parent";
 import type { AccumulationSlot } from "../types/routing";
 import { taxAloneOn, workMonthsWages } from "./work-pay";
 import {
-  payrollTaxSkipped,
   wagesBeforePlan,
   workingYearWages,
-  type SavedPart,
+  type YearSaving,
 } from "./working-year-wages";
 import { growYearTaxTables } from "./year-tax-tables";
 import type {
@@ -28,7 +27,7 @@ export function overflowAfterTax(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   setup: PreYearSetup,
-  saved: SavedPart & { slots: AccumulationSlot[] },
+  saved: YearSaving & { slots: AccumulationSlot[] },
   overflow: OverflowByParent,
   untaxed: OverflowByParent,
 ): OverflowByParent {
@@ -38,7 +37,7 @@ export function overflowAfterTax(
   if (over <= 0 || !slot || !ctx.input.filingStatus) return overflow;
   const wages =
     setup.workShare > 0
-      ? workMonthsWages(ctx, setup, payrollTaxSkipped(slots)).wages
+      ? workMonthsWages(ctx, setup, saved).wages
       : workingYearWages(ctx, setup, saved, wagesBeforePlan(ctx, setup));
   const { year, age } = setup;
   const rates = ctx.input.decumulationDefaults.distributionTaxRates;

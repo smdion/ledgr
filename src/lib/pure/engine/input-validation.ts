@@ -22,7 +22,7 @@ export function validateEngineInputs(
   input: ProjectionInput,
   warnings: ProjectionNote[],
 ): {
-  salaryGrowthRate: number;
+  salaryGrowthRate: number | null;
   inflationRate: number;
   postRetirementRaise: number | undefined;
 } {
@@ -51,14 +51,14 @@ export function validateEngineInputs(
   validateWorkMonths(input);
   validateJobs(input);
   validateWagesBefore(input);
-  // A blank raise stays absent; the inflation path and RMD smoothing read it.
+  // A blank raise, on spending or pay, stays blank: each year reads its inflation in its place.
   let { salaryGrowthRate, inflationRate, postRetirementRaise } = input;
 
   // Each earner's raise is their own, else the household's (year-salary.ts, where pay floors at
   // $0, so a rate below -100% reads as -100%). Each rate the year reads warns once.
   const earners = Object.keys(input.salaryByPerson ?? {});
   const own = earners.map((pid) => input.salaryGrowthRateByPerson?.[+pid]);
-  if (salaryGrowthRate < -1) {
+  if (salaryGrowthRate !== null && salaryGrowthRate < -1) {
     if (earners.length === 0 || own.includes(undefined))
       warnings.push({
         kind: "salary-growth-clamped",
@@ -68,7 +68,7 @@ export function validateEngineInputs(
     salaryGrowthRate = -1;
   }
   for (const rate of own)
-    if (rate !== undefined && rate < -1)
+    if (rate != null && rate < -1)
       warnings.push({ kind: "salary-growth-clamped", whose: "person", rate });
 
   const clampedInflation = clampInflationRate(inflationRate);
@@ -97,7 +97,9 @@ export function validateEngineInputs(
   if (
     input.contributionSpecs &&
     input.contributionSpecs.length > 0 &&
-    input.contributionSpecs.every((s) => s.baseAnnual === 0 && s.value === 0)
+    input.contributionSpecs.every(
+      (s) => s.baseAnnual === 0 && s.value === 0 && !s.employerShare,
+    )
   ) {
     warnings.push({ kind: "contributions-all-zero" });
   }

@@ -56,6 +56,7 @@
   "Federal wages": 130000,
   "Federal wages by person": {"Emery":130000},
   "Social Security wages": 130000,
+  "Traditional IRA deduction": 0,
   "Adjusted gross income from wages": 130000,
   "Taxable income": 113900,
   "Federal tax": 19934,
@@ -89,7 +90,7 @@
   "Percent of pay to reach the limit": {"Emery, 401k, Retirement":0},
   "Percent of pay for the full match": {"Emery, 401k, Retirement":3},
   "Total, blended view": {"Emery, 401k, Retirement":28400,"Emery, Emery Brokerage (Index Funds Brokerage), Portfolio":6000},
-  "Total, year-to-date view": {"Emery, 401k, Retirement":28400,"Emery, Emery Brokerage (Index Funds Brokerage), Portfolio":6000},
+  "Total, year-to-date view": {"Emery, 401k, Retirement":5135.35,"Emery, Emery Brokerage (Index Funds Brokerage), Portfolio":1084.93},
   "Prior-year room": null,
   "Person's total with the match": {"Emery":34400},
   "Person's total without the match": {"Emery":30500},
@@ -102,14 +103,14 @@
   "Saved with the match": 34400,
   "Saved without the match": 30500,
   "Savings rate verdict": "matchLeftOutAboveLine",
-  "Saved so far": {"Emery 401k (Plan Co 401(k))":0,"Emery Brokerage (Index Funds Brokerage)":0},
+  "Saved so far": {"Emery 401k (Plan Co 401(k))":5135.35,"Emery Brokerage (Index Funds Brokerage)":1084.93},
   "Not posted yet": {"Emery 401k (Plan Co 401(k))":0,"Emery Brokerage (Index Funds Brokerage)":0},
   "Planned for the year": {"Emery 401k (Plan Co 401(k))":28400,"Emery Brokerage (Index Funds Brokerage)":6000},
-  "Expected at year end": {"Emery 401k (Plan Co 401(k))":0,"Emery Brokerage (Index Funds Brokerage)":0},
-  "All accounts: saved so far": 0,
+  "Expected at year end": {"Emery 401k (Plan Co 401(k))":28400,"Emery Brokerage (Index Funds Brokerage)":6000},
+  "All accounts: saved so far": 6220.28,
   "All accounts: not posted yet": 0,
   "All accounts: planned for the year": 34400,
-  "All accounts: expected at year end": 0
+  "All accounts: expected at year end": 34400
  },
  "Budget": {
   "Monthly total": {"Standard":5166.67},
@@ -227,6 +228,20 @@
   "Expected return, high": {"2026":0.314925,"2030":0.303026,"2040":0.247059}
  },
  "Performance": {
+  "Lifetime: gains": null,
+  "Lifetime: contributions": null,
+  "Lifetime: match": null,
+  "By year: beginning": {"2026, 401k/IRA":750000,"2026, Brokerage":100000,"2026, Portfolio":850000,"2026, Retirement":790000},
+  "By year: contributions": null,
+  "By year: match": null,
+  "By year: gain": null,
+  "By year: ending": {"2026, 401k/IRA":750000,"2026, Brokerage":100000,"2026, Portfolio":850000,"2026, Retirement":790000},
+  "By year: return": null,
+  "Account: beginning": {"2026, Emery Brokerage (Index Funds Brokerage), Retirement":40000,"2026, Emery Brokerage (Index Funds Brokerage), Portfolio":60000,"2026, Emery 401k (Plan Co 401(k)), Retirement":750000},
+  "Account: contributions": null,
+  "Account: gain": null,
+  "Account: ending": {"2026, Emery Brokerage (Index Funds Brokerage), Retirement":40000,"2026, Emery Brokerage (Index Funds Brokerage), Portfolio":60000,"2026, Emery 401k (Plan Co 401(k)), Retirement":750000},
+  "Account: return": null,
   "Closing the year: cash": 0,
   "Closing the year: home value": 0,
   "Closing the year: mortgage balance": 0,
@@ -263,6 +278,7 @@
   "Starting balance by tax type": {"preTax":700000,"taxFree":50000,"hsa":0,"afterTax":100000,"afterTaxBasis":80000},
   "Growth rate now": 0.07,
   "Growth rate in retirement": 0.05,
+  "Social Security a month from the start age, own": {"Emery":2500},
   "Pay by person": {
    "Emery": {"2026":130000,"2027":133900,"2028":137917,"2029":142054.51,"2030":146316.15,"2031":150705.63,"2032":155226.8,"2033":159883.6,"2034":164680.11,"2035":169620.51,"2036":174709.13,"2037":179950.4,"2038":185348.92}
   }
@@ -696,6 +712,7 @@
   "Net worth by year": {"2026":850000},
   "The year so far": {
    "Net Worth": {"Net worth":850000},
+   "Investments": {"Start of year":850000,"End of year":850000},
    "Taxes": {"Gross income":130000,"Traditional balance":700000,"Roth balance":50000,"After-tax balance":100000},
    "Retirement Outlook": {"FI target":1550001,"FI progress":0.548387}
   },

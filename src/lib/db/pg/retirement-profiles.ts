@@ -104,13 +104,8 @@ export const retirementProfilePeople = pgTable(
       .references(() => people.id, { onDelete: "cascade" }),
     retirementAge: integer("retirement_age").notNull(),
     endAge: integer("end_age").notNull(),
-    socialSecurityMonthly: decimal("social_security_monthly", {
-      precision: 14,
-      scale: 2,
-    }),
-    /** PIA (monthly benefit at Full Retirement Age), entered by the user;
-     *  the claiming-age optimizer computes from it. Opt-in and independent
-     *  of socialSecurityMonthly: null until the household fills it in. */
+    /** PIA: the monthly benefit at full retirement age, in today's dollars. What it pays follows
+     *  from `ssStartAge`; a spouse's top-up is worked out from it. Null until it is filled in. */
     socialSecurityPia: decimal("social_security_pia", {
       precision: 14,
       scale: 2,
@@ -119,7 +114,8 @@ export const retirementProfilePeople = pgTable(
     /** Rule of 55 override: true or null = the computed status; false = this person's employer
      *  plans are ineligible ("what if I'm not at a qualifying job"). Never forces eligibility on. */
     ruleOf55Override: boolean("rule_of_55_override"),
-    /** This person's yearly raise while working; the only copy. Null = none stored, warned. */
+    /** This person's yearly raise while working; the only copy. Null = none typed: pay follows
+     *  inflation. 0 is a typed answer: no raise. */
     salaryAnnualIncrease: decimal("salary_annual_increase", {
       precision: 8,
       scale: 6,

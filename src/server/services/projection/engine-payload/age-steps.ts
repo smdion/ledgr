@@ -99,7 +99,6 @@ function profileSwitchFrom(
     employerMatchRateByCategory: data.employerMatchRateByCategory,
     baseYearContributions: data.baseYearContributions,
     baseYearEmployerMatch: data.baseYearEmployerMatch,
-    employerMatchByParentCat: data.employerMatchByParentCat,
     contributionRate,
     retirementOnly: data.retirementOnly,
   };

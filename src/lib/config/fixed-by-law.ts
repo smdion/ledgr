@@ -22,8 +22,8 @@ import {
 import { getRmdStartAge } from "./rmd-tables";
 import {
   ROTH_IRA_MFS_PHASEOUT,
-  ROTH_IRA_REDUCED_LIMIT_FLOOR,
-  ROTH_IRA_REDUCED_LIMIT_ROUNDING,
+  IRA_REDUCED_LIMIT_FLOOR,
+  IRA_REDUCED_LIMIT_ROUNDING,
 } from "./tax-params";
 import {
   SS_EARLIEST_CLAIMING_AGE_MONTHS,
@@ -201,9 +201,9 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
           citation: "IRC §408A(d)(3)(F)",
         },
         {
-          label: "Reduced Roth IRA limit",
-          value: `rounded up to the next ${money(ROTH_IRA_REDUCED_LIMIT_ROUNDING)}, at least ${money(ROTH_IRA_REDUCED_LIMIT_FLOOR)}`,
-          citation: "IRC §408A(c)(3)(A); Pub. 590-A",
+          label: "Reduced IRA limit (Roth, or the Traditional deduction)",
+          value: `rounded up to the next ${money(IRA_REDUCED_LIMIT_ROUNDING)}, at least ${money(IRA_REDUCED_LIMIT_FLOOR)}`,
+          citation: "IRC §408A(c)(3)(A), §219(g)(2); Pub. 590-A",
         },
         {
           label: "Roth IRA phase-out, married filing separately",

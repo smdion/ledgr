@@ -13,7 +13,7 @@ import {
   acceptedAmounts,
   parseAcceptedChecks,
 } from "@/lib/pure/investments/performance-annotations";
-import { loadYearEndSnapshots } from "@/server/services/net-worth/snapshot-derivatives";
+import { loadYearEndSnapshots } from "@/server/services/net-worth/year-end-snapshots";
 import { toNumber } from "@/lib/utils/numbers";
 import type { DbOrTx } from "@/lib/db";
 
