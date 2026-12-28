@@ -1,242 +1,614 @@
 {
- "synced": true,
+ "accounts": {
+  "byType": {
+   "other": {
+    "balance": 411651.41000000003,
+    "count": 8
+   }
+  },
+  "onBudget": 3,
+  "total": 8,
+  "tracking": 5
+ },
+ "apiCategories": [
+  {
+   "budgeted": 350,
+   "groupName": "Bills",
+   "id": "cat-utilities",
+   "name": "Utilities"
+  },
+  {
+   "budgeted": 1600,
+   "groupName": "Bills",
+   "id": "cat-childcare",
+   "name": "Childcare"
+  },
+  {
+   "budgeted": 1100,
+   "groupName": "Everyday",
+   "id": "cat-groceries",
+   "name": "Grocery store"
+  },
+  {
+   "budgeted": 400,
+   "groupName": "Everyday",
+   "id": "cat-dining",
+   "name": "Dining out"
+  },
+  {
+   "budgeted": 1500,
+   "groupName": "Savings Goals",
+   "id": "cat-efund",
+   "name": "Emergency fund"
+  },
+  {
+   "budgeted": 600,
+   "groupName": "Savings Goals",
+   "id": "cat-roof",
+   "name": "New roof"
+  }
+ ],
+ "budget": {
+  "matches": [
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 1,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Housing",
+    "ledgrName": "Mortgage/Rent",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 2,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Housing",
+    "ledgrName": "Property Taxes",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 3,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Housing",
+    "ledgrName": "HOA",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 4,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Utilities",
+    "ledgrName": "Electric",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 5,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Utilities",
+    "ledgrName": "Gas",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 6,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Utilities",
+    "ledgrName": "Water/Sewer",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 7,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Utilities",
+    "ledgrName": "Internet",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 8,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Utilities",
+    "ledgrName": "Cell Phone",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 9,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Food",
+    "ledgrName": "Groceries",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 10,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Food",
+    "ledgrName": "Restaurants",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 11,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Transportation",
+    "ledgrName": "Fuel",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 12,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Transportation",
+    "ledgrName": "Car Maintenance",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 13,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Insurance",
+    "ledgrName": "Car Insurance",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 14,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Insurance",
+    "ledgrName": "Homeowners Insurance",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 15,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Insurance",
+    "ledgrName": "Life Insurance",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 16,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "House Upkeep",
+    "ledgrName": "General Household",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 17,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "House Upkeep",
+    "ledgrName": "Home Improvement",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 18,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "House Upkeep",
+    "ledgrName": "Lawn/Garden",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 19,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Personal",
+    "ledgrName": "Clothing",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 20,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Personal",
+    "ledgrName": "Self Care",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 21,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Fun Money",
+    "ledgrName": "Subscriptions",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 22,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Fun Money",
+    "ledgrName": "Entertainment",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 23,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Fun Money",
+    "ledgrName": "Gifts",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 24,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Not in Emergency Fund",
+    "ledgrName": "Giving",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 25,
+    "contributionAccountId": null,
+    "ledgrAmount": 0,
+    "ledgrCategory": "Not in Emergency Fund",
+    "ledgrName": "Investments",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": -288.15,
+    "apiBudgeted": 1100,
+    "apiCategoryId": "cat-groceries",
+    "apiCategoryName": "Grocery store",
+    "apiGroupName": "Everyday",
+    "budgetItemId": 26,
+    "contributionAccountId": null,
+    "ledgrAmount": 1100,
+    "ledgrCategory": "Food",
+    "ledgrName": "Grocery store",
+    "status": "suggested",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": -96.4,
+    "apiBudgeted": 350,
+    "apiCategoryId": "cat-utilities",
+    "apiCategoryName": "Utilities",
+    "apiGroupName": "Bills",
+    "budgetItemId": 27,
+    "contributionAccountId": null,
+    "ledgrAmount": 350,
+    "ledgrCategory": "Housing",
+    "ledgrName": "Utilities",
+    "status": "suggested",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": -800,
+    "apiBudgeted": 1600,
+    "apiCategoryId": "cat-childcare",
+    "apiCategoryName": "Childcare",
+    "apiGroupName": "Bills",
+    "budgetItemId": 28,
+    "contributionAccountId": null,
+    "ledgrAmount": 1600,
+    "ledgrCategory": "Family",
+    "ledgrName": "Childcare",
+    "status": "suggested",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 29,
+    "contributionAccountId": null,
+    "ledgrAmount": 600,
+    "ledgrCategory": "Transportation",
+    "ledgrName": "Cars and gas",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 30,
+    "contributionAccountId": null,
+    "ledgrAmount": 250,
+    "ledgrCategory": "Insurance",
+    "ledgrName": "Auto and umbrella",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": -61.25,
+    "apiBudgeted": 400,
+    "apiCategoryId": "cat-dining",
+    "apiCategoryName": "Dining out",
+    "apiGroupName": "Everyday",
+    "budgetItemId": 31,
+    "contributionAccountId": null,
+    "ledgrAmount": 400,
+    "ledgrCategory": "Lifestyle",
+    "ledgrName": "Dining out",
+    "status": "suggested",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 32,
+    "contributionAccountId": null,
+    "ledgrAmount": 500,
+    "ledgrCategory": "Lifestyle",
+    "ledgrName": "Travel",
+    "status": "unmatched",
+    "syncDirection": null
+   },
+   {
+    "apiActivity": null,
+    "apiBudgeted": null,
+    "apiCategoryId": null,
+    "apiCategoryName": null,
+    "apiGroupName": null,
+    "budgetItemId": 33,
+    "contributionAccountId": null,
+    "ledgrAmount": 400,
+    "ledgrCategory": "Lifestyle",
+    "ledgrName": "Misc",
+    "status": "unmatched",
+    "syncDirection": null
+   }
+  ],
+  "skippedApiCategories": [],
+  "summary": {
+   "apiOnly": 0,
+   "linked": 0,
+   "orphaned": 0,
+   "suggested": 4,
+   "unmatched": 29
+  },
+  "unmatchedApiCategories": []
+ },
  "cash": {
-  "manual": 40000,
   "api": 30450.25,
   "apiAccounts": [
    {
-    "name": "Joint Checking",
     "balance": 8450.25,
+    "name": "Joint Checking",
     "type": "other"
    },
    {
-    "name": "High-Yield Savings",
     "balance": 22000,
+    "name": "High-Yield Savings",
     "type": "other"
    }
-  ]
- },
- "accounts": {
-  "total": 8,
-  "onBudget": 3,
-  "tracking": 5,
-  "byType": {
-   "other": {
-    "count": 8,
-    "balance": 411651.41000000003
-   }
-  }
+  ],
+  "manual": 40000
  },
  "categories": {
   "groups": 3,
   "total": 6
  },
- "apiCategories": [
-  {
-   "id": "cat-utilities",
-   "name": "Utilities",
-   "groupName": "Bills",
-   "budgeted": 350
-  },
-  {
-   "id": "cat-childcare",
-   "name": "Childcare",
-   "groupName": "Bills",
-   "budgeted": 1600
-  },
-  {
-   "id": "cat-groceries",
-   "name": "Grocery store",
-   "groupName": "Everyday",
-   "budgeted": 1100
-  },
-  {
-   "id": "cat-dining",
-   "name": "Dining out",
-   "groupName": "Everyday",
-   "budgeted": 400
-  },
-  {
-   "id": "cat-efund",
-   "name": "Emergency fund",
-   "groupName": "Savings Goals",
-   "budgeted": 1500
-  },
-  {
-   "id": "cat-roof",
-   "name": "New roof",
-   "groupName": "Savings Goals",
-   "budgeted": 600
-  }
- ],
- "profile": {
-  "linkedProfileId": null,
-  "staleLink": false,
-  "linkedProfileName": "Household budget",
-  "linkedColumnIndex": 0,
-  "columnLabels": [
-   "Standard"
-  ],
-  "availableProfiles": [
-   {
-    "id": 1,
-    "name": "Household budget",
-    "isActive": true,
-    "columnLabels": [
-     "Standard"
-    ]
-   }
-  ]
- },
  "portfolio": {
-  "snapshotDate": "2026-03-01",
-  "localAccounts": [
+  "allAccounts": [
    {
-    "label": "Jordan 401k (Contoso 401(k) plan)",
-    "balance": 310000,
-    "performanceAccountId": 1,
-    "ownerPersonId": 1
+    "balance": 8450.25,
+    "id": "acct-checking",
+    "name": "Joint Checking",
+    "type": "other"
    },
    {
-    "label": "Joint Brokerage (Schwab)",
-    "balance": 140000,
-    "performanceAccountId": 5,
-    "ownerPersonId": null
+    "balance": 22000,
+    "id": "acct-savings",
+    "name": "High-Yield Savings",
+    "type": "other"
    },
    {
-    "label": "Riley 401k (Fabrikam 401(k) plan)",
-    "balance": 95000,
-    "performanceAccountId": 2,
-    "ownerPersonId": 2
+    "balance": -1234.56,
+    "id": "acct-visa",
+    "name": "Rewards Visa",
+    "type": "other"
    },
    {
-    "label": "Riley IRA (Vanguard)",
-    "balance": 45000,
-    "performanceAccountId": 4,
-    "ownerPersonId": 2
+    "balance": -451683.88,
+    "id": "acct-mortgage",
+    "name": "Home Loan",
+    "type": "other"
    },
    {
-    "label": "Jordan HSA (HealthEquity)",
-    "balance": 28000,
-    "performanceAccountId": 3,
-    "ownerPersonId": 1
+    "balance": 685000,
+    "id": "acct-home",
+    "name": "Home Value",
+    "type": "other"
+   },
+   {
+    "balance": -13580.4,
+    "id": "acct-carloan",
+    "name": "Car Loan",
+    "type": "other"
+   },
+   {
+    "balance": 21500,
+    "id": "acct-car",
+    "name": "Family Car",
+    "type": "other"
+   },
+   {
+    "balance": 141200,
+    "id": "acct-brokerage",
+    "name": "Joint Brokerage",
+    "type": "other"
    }
   ],
   "assetAccounts": [
    {
-    "label": "Family Car",
     "balance": 21500,
-    "id": 1
-   }
-  ],
-  "mortgageAccounts": [
-   {
-    "label": "Home loan — Property Value",
     "id": 1,
-    "type": "propertyValue",
-    "value": 685000
-   },
-   {
-    "label": "Home loan — Loan Balance",
-    "id": 1,
-    "type": "loanBalance",
-    "value": -451683.88,
-    "calculatedBalance": 456396.14,
-    "apiBalance": 451683.88,
-    "apiBalanceDate": "2026-03-07",
-    "fedBySimplefin": false
+    "label": "Family Car"
    }
   ],
   "debtAccounts": [
    {
-    "label": "Car loan",
-    "id": 1,
-    "value": -13580.4,
-    "enteredBalance": 14000,
     "apiBalance": 13580.4,
-    "apiBalanceDate": "2026-03-07"
-   }
-  ],
-  "trackingAccounts": [
-   {
-    "id": "acct-mortgage",
-    "name": "Home Loan",
-    "balance": -451683.88,
-    "type": "other"
-   },
-   {
-    "id": "acct-home",
-    "name": "Home Value",
-    "balance": 685000,
-    "type": "other"
-   },
-   {
-    "id": "acct-carloan",
-    "name": "Car Loan",
-    "balance": -13580.4,
-    "type": "other"
-   },
-   {
-    "id": "acct-car",
-    "name": "Family Car",
-    "balance": 21500,
-    "type": "other"
-   },
-   {
-    "id": "acct-brokerage",
-    "name": "Joint Brokerage",
-    "balance": 141200,
-    "type": "other"
-   }
-  ],
-  "allAccounts": [
-   {
-    "id": "acct-checking",
-    "name": "Joint Checking",
-    "balance": 8450.25,
-    "type": "other"
-   },
-   {
-    "id": "acct-savings",
-    "name": "High-Yield Savings",
-    "balance": 22000,
-    "type": "other"
-   },
-   {
-    "id": "acct-visa",
-    "name": "Rewards Visa",
-    "balance": -1234.56,
-    "type": "other"
-   },
-   {
-    "id": "acct-mortgage",
-    "name": "Home Loan",
-    "balance": -451683.88,
-    "type": "other"
-   },
-   {
-    "id": "acct-home",
-    "name": "Home Value",
-    "balance": 685000,
-    "type": "other"
-   },
-   {
-    "id": "acct-carloan",
-    "name": "Car Loan",
-    "balance": -13580.4,
-    "type": "other"
-   },
-   {
-    "id": "acct-car",
-    "name": "Family Car",
-    "balance": 21500,
-    "type": "other"
-   },
-   {
-    "id": "acct-brokerage",
-    "name": "Joint Brokerage",
-    "balance": 141200,
-    "type": "other"
+    "apiBalanceDate": "2026-03-07",
+    "enteredBalance": 14000,
+    "id": 1,
+    "label": "Car loan",
+    "value": -13580.4
    }
   ],
   "existingMappings": [
@@ -259,549 +631,177 @@
     "syncDirection": "pull"
    },
    {
+    "loanId": 1,
+    "loanMapType": "loanBalance",
     "localId": "mortgage:1:loanBalance",
     "localName": "Home loan",
     "remoteAccountId": "acct-mortgage",
-    "syncDirection": "pull",
-    "loanId": 1,
-    "loanMapType": "loanBalance"
+    "syncDirection": "pull"
    },
    {
+    "loanId": 1,
+    "loanMapType": "propertyValue",
     "localId": "mortgage:1:propertyValue",
     "localName": "Home value",
     "remoteAccountId": "acct-home",
-    "syncDirection": "pull",
-    "loanId": 1,
-    "loanMapType": "propertyValue"
+    "syncDirection": "pull"
    },
    {
+    "debtId": 1,
     "localId": "debt:1",
     "localName": "Car loan",
     "remoteAccountId": "acct-carloan",
-    "syncDirection": "pull",
-    "debtId": 1
+    "syncDirection": "pull"
    },
    {
     "localId": "performance:5",
     "localName": "Joint brokerage",
+    "performanceAccountId": 5,
     "remoteAccountId": "acct-brokerage",
-    "syncDirection": "push",
-    "performanceAccountId": 5
+    "syncDirection": "push"
    },
    {
+    "assetId": 1,
     "localId": "asset:1",
     "localName": "Family Car",
     "remoteAccountId": "acct-car",
-    "syncDirection": "pull",
-    "assetId": 1
+    "syncDirection": "pull"
+   }
+  ],
+  "localAccounts": [
+   {
+    "balance": 310000,
+    "label": "Jordan 401k (Contoso 401(k) plan)",
+    "ownerPersonId": 1,
+    "performanceAccountId": 1
+   },
+   {
+    "balance": 140000,
+    "label": "Joint Brokerage (Schwab)",
+    "ownerPersonId": null,
+    "performanceAccountId": 5
+   },
+   {
+    "balance": 95000,
+    "label": "Riley 401k (Fabrikam 401(k) plan)",
+    "ownerPersonId": 2,
+    "performanceAccountId": 2
+   },
+   {
+    "balance": 45000,
+    "label": "Riley IRA (Vanguard)",
+    "ownerPersonId": 2,
+    "performanceAccountId": 4
+   },
+   {
+    "balance": 28000,
+    "label": "Jordan HSA (HealthEquity)",
+    "ownerPersonId": 1,
+    "performanceAccountId": 3
+   }
+  ],
+  "mortgageAccounts": [
+   {
+    "id": 1,
+    "label": "Home loan — Property Value",
+    "type": "propertyValue",
+    "value": 685000
+   },
+   {
+    "apiBalance": 451683.88,
+    "apiBalanceDate": "2026-03-07",
+    "calculatedBalance": 456396.14,
+    "fedBySimplefin": false,
+    "id": 1,
+    "label": "Home loan — Loan Balance",
+    "type": "loanBalance",
+    "value": -451683.88
+   }
+  ],
+  "snapshotDate": "2026-03-01",
+  "trackingAccounts": [
+   {
+    "balance": -451683.88,
+    "id": "acct-mortgage",
+    "name": "Home Loan",
+    "type": "other"
+   },
+   {
+    "balance": 685000,
+    "id": "acct-home",
+    "name": "Home Value",
+    "type": "other"
+   },
+   {
+    "balance": -13580.4,
+    "id": "acct-carloan",
+    "name": "Car Loan",
+    "type": "other"
+   },
+   {
+    "balance": 21500,
+    "id": "acct-car",
+    "name": "Family Car",
+    "type": "other"
+   },
+   {
+    "balance": 141200,
+    "id": "acct-brokerage",
+    "name": "Joint Brokerage",
+    "type": "other"
    }
   ]
  },
- "budget": {
-  "matches": [
+ "profile": {
+  "availableProfiles": [
    {
-    "budgetItemId": 1,
-    "ledgrName": "Mortgage/Rent",
-    "ledgrCategory": "Housing",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 2,
-    "ledgrName": "Property Taxes",
-    "ledgrCategory": "Housing",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 3,
-    "ledgrName": "HOA",
-    "ledgrCategory": "Housing",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 4,
-    "ledgrName": "Electric",
-    "ledgrCategory": "Utilities",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 5,
-    "ledgrName": "Gas",
-    "ledgrCategory": "Utilities",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 6,
-    "ledgrName": "Water/Sewer",
-    "ledgrCategory": "Utilities",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 7,
-    "ledgrName": "Internet",
-    "ledgrCategory": "Utilities",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 8,
-    "ledgrName": "Cell Phone",
-    "ledgrCategory": "Utilities",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 9,
-    "ledgrName": "Groceries",
-    "ledgrCategory": "Food",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 10,
-    "ledgrName": "Restaurants",
-    "ledgrCategory": "Food",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 11,
-    "ledgrName": "Fuel",
-    "ledgrCategory": "Transportation",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 12,
-    "ledgrName": "Car Maintenance",
-    "ledgrCategory": "Transportation",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 13,
-    "ledgrName": "Car Insurance",
-    "ledgrCategory": "Insurance",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 14,
-    "ledgrName": "Homeowners Insurance",
-    "ledgrCategory": "Insurance",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 15,
-    "ledgrName": "Life Insurance",
-    "ledgrCategory": "Insurance",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 16,
-    "ledgrName": "General Household",
-    "ledgrCategory": "House Upkeep",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 17,
-    "ledgrName": "Home Improvement",
-    "ledgrCategory": "House Upkeep",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 18,
-    "ledgrName": "Lawn/Garden",
-    "ledgrCategory": "House Upkeep",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 19,
-    "ledgrName": "Clothing",
-    "ledgrCategory": "Personal",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 20,
-    "ledgrName": "Self Care",
-    "ledgrCategory": "Personal",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 21,
-    "ledgrName": "Subscriptions",
-    "ledgrCategory": "Fun Money",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 22,
-    "ledgrName": "Entertainment",
-    "ledgrCategory": "Fun Money",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 23,
-    "ledgrName": "Gifts",
-    "ledgrCategory": "Fun Money",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 24,
-    "ledgrName": "Giving",
-    "ledgrCategory": "Not in Emergency Fund",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 25,
-    "ledgrName": "Investments",
-    "ledgrCategory": "Not in Emergency Fund",
-    "ledgrAmount": 0,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 26,
-    "ledgrName": "Grocery store",
-    "ledgrCategory": "Food",
-    "ledgrAmount": 1100,
-    "status": "suggested",
-    "apiCategoryId": "cat-groceries",
-    "apiCategoryName": "Grocery store",
-    "apiGroupName": "Everyday",
-    "apiBudgeted": 1100,
-    "apiActivity": -288.15,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 27,
-    "ledgrName": "Utilities",
-    "ledgrCategory": "Housing",
-    "ledgrAmount": 350,
-    "status": "suggested",
-    "apiCategoryId": "cat-utilities",
-    "apiCategoryName": "Utilities",
-    "apiGroupName": "Bills",
-    "apiBudgeted": 350,
-    "apiActivity": -96.4,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 28,
-    "ledgrName": "Childcare",
-    "ledgrCategory": "Family",
-    "ledgrAmount": 1600,
-    "status": "suggested",
-    "apiCategoryId": "cat-childcare",
-    "apiCategoryName": "Childcare",
-    "apiGroupName": "Bills",
-    "apiBudgeted": 1600,
-    "apiActivity": -800,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 29,
-    "ledgrName": "Cars and gas",
-    "ledgrCategory": "Transportation",
-    "ledgrAmount": 600,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 30,
-    "ledgrName": "Auto and umbrella",
-    "ledgrCategory": "Insurance",
-    "ledgrAmount": 250,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 31,
-    "ledgrName": "Dining out",
-    "ledgrCategory": "Lifestyle",
-    "ledgrAmount": 400,
-    "status": "suggested",
-    "apiCategoryId": "cat-dining",
-    "apiCategoryName": "Dining out",
-    "apiGroupName": "Everyday",
-    "apiBudgeted": 400,
-    "apiActivity": -61.25,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 32,
-    "ledgrName": "Travel",
-    "ledgrCategory": "Lifestyle",
-    "ledgrAmount": 500,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
-   },
-   {
-    "budgetItemId": 33,
-    "ledgrName": "Misc",
-    "ledgrCategory": "Lifestyle",
-    "ledgrAmount": 400,
-    "status": "unmatched",
-    "apiCategoryId": null,
-    "apiCategoryName": null,
-    "apiGroupName": null,
-    "apiBudgeted": null,
-    "apiActivity": null,
-    "syncDirection": null,
-    "contributionAccountId": null
+    "columnLabels": [
+     "Standard"
+    ],
+    "id": 1,
+    "isActive": true,
+    "name": "Household budget"
    }
   ],
-  "unmatchedApiCategories": [],
-  "skippedApiCategories": [],
-  "summary": {
-   "linked": 0,
-   "suggested": 4,
-   "unmatched": 29,
-   "orphaned": 0,
-   "apiOnly": 0
-  }
+  "columnLabels": [
+   "Standard"
+  ],
+  "linkedColumnIndex": 0,
+  "linkedProfileId": null,
+  "linkedProfileName": "Household budget",
+  "staleLink": false
  },
  "savings": {
   "matches": [
    {
-    "goalId": 1,
-    "goalName": "Emergency fund",
-    "status": "linked",
+    "apiBalance": 38000,
     "apiCategoryId": "cat-efund",
     "apiCategoryName": "Emergency fund",
-    "apiBalance": 38000,
-    "nameDrifted": false,
+    "goalId": 1,
+    "goalName": "Emergency fund",
     "isEmergencyFund": true,
-    "reimbursementApiCategoryId": null
+    "nameDrifted": false,
+    "reimbursementApiCategoryId": null,
+    "status": "linked"
    },
    {
-    "goalId": 2,
-    "goalName": "New roof",
-    "status": "linked",
+    "apiBalance": 3550,
     "apiCategoryId": "cat-roof",
     "apiCategoryName": "New roof",
-    "apiBalance": 3550,
-    "nameDrifted": false,
+    "goalId": 2,
+    "goalName": "New roof",
     "isEmergencyFund": false,
-    "reimbursementApiCategoryId": null
+    "nameDrifted": false,
+    "reimbursementApiCategoryId": null,
+    "status": "linked"
    }
   ],
   "summary": {
    "linked": 2,
+   "orphaned": 0,
    "suggested": 0,
-   "unmatched": 0,
-   "orphaned": 0
+   "unmatched": 0
   }
- }
+ },
+ "synced": true
 }
