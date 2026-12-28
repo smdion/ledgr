@@ -65,6 +65,7 @@ Brokerage
 $0.00
 Total
 $3,600.00
+Saved so far this year $650.96Estimated
 Retirement
 $376,062.93
 Nest egg in 2053 (today's $, fixed-return plan)

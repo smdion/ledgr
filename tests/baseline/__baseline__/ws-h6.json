@@ -720,6 +720,7 @@
   "Net worth by year": {"2026":1530000},
   "The year so far": {
    "Net Worth": {"Net worth":1530000},
+   "Investments": {"Start of year":1500000,"End of year":1500000},
    "Taxes": {"Gross income":0,"Traditional balance":1200000,"Roth balance":100000,"After-tax balance":200000},
    "Retirement Outlook": {"FI target":2000001,"FI progress":0.765}
   },

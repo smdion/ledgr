@@ -88,8 +88,8 @@
   "Room left": {"Emery, 401k, Retirement":0,"Emery, Emery Brokerage (Index Funds Brokerage), Portfolio":0},
   "Percent of pay to reach the limit": {"Emery, 401k, Retirement":0},
   "Percent of pay for the full match": {"Emery, 401k, Retirement":3},
-  "Total, blended view": {"Emery, 401k, Retirement":28400,"Emery, Emery Brokerage (Index Funds Brokerage), Portfolio":6000},
-  "Total, year-to-date view": {"Emery, 401k, Retirement":28400,"Emery, Emery Brokerage (Index Funds Brokerage), Portfolio":6000},
+  "Total, blended view": {"Emery, 401k, Retirement":5135.35,"Emery, Emery Brokerage (Index Funds Brokerage), Portfolio":1084.93},
+  "Total, year-to-date view": {"Emery, 401k, Retirement":5135.35,"Emery, Emery Brokerage (Index Funds Brokerage), Portfolio":1084.93},
   "Prior-year room": null,
   "Person's total with the match": {"Emery":34400},
   "Person's total without the match": {"Emery":30500},
@@ -102,14 +102,14 @@
   "Saved with the match": 34400,
   "Saved without the match": 30500,
   "Savings rate verdict": "matchLeftOutAboveLine",
-  "Saved so far": {"Emery 401k (Plan Co 401(k))":0,"Emery Brokerage (Index Funds Brokerage)":0},
+  "Saved so far": {"Emery 401k (Plan Co 401(k))":5135.35,"Emery Brokerage (Index Funds Brokerage)":1084.93},
   "Not posted yet": {"Emery 401k (Plan Co 401(k))":0,"Emery Brokerage (Index Funds Brokerage)":0},
   "Planned for the year": {"Emery 401k (Plan Co 401(k))":28400,"Emery Brokerage (Index Funds Brokerage)":6000},
-  "Expected at year end": {"Emery 401k (Plan Co 401(k))":0,"Emery Brokerage (Index Funds Brokerage)":0},
-  "All accounts: saved so far": 0,
+  "Expected at year end": {"Emery 401k (Plan Co 401(k))":5135.35,"Emery Brokerage (Index Funds Brokerage)":1084.93},
+  "All accounts: saved so far": 6220.28,
   "All accounts: not posted yet": 0,
   "All accounts: planned for the year": 34400,
-  "All accounts: expected at year end": 0
+  "All accounts: expected at year end": 6220.28
  },
  "Budget": {
   "Monthly total": {"Standard":5166.67},
@@ -696,6 +696,7 @@
   "Net worth by year": {"2026":850000},
   "The year so far": {
    "Net Worth": {"Net worth":850000},
+   "Investments": {"Start of year":850000,"End of year":850000},
    "Taxes": {"Gross income":130000,"Traditional balance":700000,"Roth balance":50000,"After-tax balance":100000},
    "Retirement Outlook": {"FI target":1550001,"FI progress":0.548387}
   },

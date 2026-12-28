@@ -90,8 +90,8 @@
   "Room left": {"Cameron, 401k, Retirement":10500,"Cameron, HSA, Retirement":0},
   "Percent of pay to reach the limit": {"Cameron, 401k, Retirement":7.5,"Cameron, HSA, Retirement":0},
   "Percent of pay for the full match": null,
-  "Total, blended view": {"Cameron, 401k, Retirement":14000,"Cameron, HSA, Retirement":8750},
-  "Total, year-to-date view": {"Cameron, 401k, Retirement":14000,"Cameron, HSA, Retirement":8750},
+  "Total, blended view": {"Cameron, 401k, Retirement":13839.2,"Cameron, HSA, Retirement":8649.5},
+  "Total, year-to-date view": {"Cameron, 401k, Retirement":2531.51,"Cameron, HSA, Retirement":1582.19},
   "Prior-year room": {"Cameron, HSA, Retirement":8550},
   "Person's total with the match": {"Cameron":22750,"Jesse":0},
   "Person's total without the match": {"Cameron":21800,"Jesse":0},
@@ -104,14 +104,14 @@
   "Saved with the match": 22750,
   "Saved without the match": 21800,
   "Savings rate verdict": "matchCounted",
-  "Saved so far": {"Cameron 401k (Granite 401(k) plan)":0,"Cameron HSA (HealthEquity)":0},
+  "Saved so far": {"Cameron 401k (Granite 401(k) plan)":2531.51,"Cameron HSA (HealthEquity)":1582.19},
   "Not posted yet": {"Cameron 401k (Granite 401(k) plan)":0,"Cameron HSA (HealthEquity)":0},
   "Planned for the year": {"Cameron 401k (Granite 401(k) plan)":14000,"Cameron HSA (HealthEquity)":8750},
-  "Expected at year end": {"Cameron 401k (Granite 401(k) plan)":11307.69,"Cameron HSA (HealthEquity)":7067.31},
-  "All accounts: saved so far": 0,
+  "Expected at year end": {"Cameron 401k (Granite 401(k) plan)":13839.2,"Cameron HSA (HealthEquity)":8649.5},
+  "All accounts: saved so far": 4113.7,
   "All accounts: not posted yet": 0,
   "All accounts: planned for the year": 22750,
-  "All accounts: expected at year end": 18375
+  "All accounts: expected at year end": 22488.7
  },
  "Budget": {
   "Monthly total": {"Standard":4400},
@@ -751,6 +751,7 @@
   "Net worth by year": {"2026":352000},
   "The year so far": {
    "Net Worth": {"Net worth":352000},
+   "Investments": {"Start of year":327000,"End of year":327000},
    "Taxes": {"Gross income":166384.615385,"Traditional balance":260000,"Roth balance":0,"HSA balance":22000,"After-tax balance":45000},
    "Retirement Outlook": {"FI target":1320000,"FI progress":0.266667}
   },

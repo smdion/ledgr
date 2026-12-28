@@ -87,8 +87,8 @@
   "Room left": {"Taylor, 401k, Retirement":20900},
   "Percent of pay to reach the limit": {"Taylor, 401k, Retirement":29.0278},
   "Percent of pay for the full match": null,
-  "Total, blended view": {"Taylor, 401k, Retirement":3600},
-  "Total, year-to-date view": {"Taylor, 401k, Retirement":3600},
+  "Total, blended view": {"Taylor, 401k, Retirement":3500.96},
+  "Total, year-to-date view": {"Taylor, 401k, Retirement":650.96},
   "Prior-year room": null,
   "Person's total with the match": {"Taylor":3600},
   "Person's total without the match": {"Taylor":3600},
@@ -101,14 +101,14 @@
   "Saved with the match": 3600,
   "Saved without the match": 3600,
   "Savings rate verdict": "matchCounted",
-  "Saved so far": {"Taylor 401k (Lakeside 401(k) plan)":0},
+  "Saved so far": {"Taylor 401k (Lakeside 401(k) plan)":650.96},
   "Not posted yet": {"Taylor 401k (Lakeside 401(k) plan)":0},
   "Planned for the year": {"Taylor 401k (Lakeside 401(k) plan)":3600},
-  "Expected at year end": {"Taylor 401k (Lakeside 401(k) plan)":2850},
-  "All accounts: saved so far": 0,
+  "Expected at year end": {"Taylor 401k (Lakeside 401(k) plan)":3500.96},
+  "All accounts: saved so far": 650.96,
   "All accounts: not posted yet": 0,
   "All accounts: planned for the year": 3600,
-  "All accounts: expected at year end": 2850
+  "All accounts: expected at year end": 3500.96
  },
  "Budget": {
   "Monthly total": {"Standard":3650},
@@ -693,6 +693,7 @@
   "Net worth by year": {"2026":77000},
   "The year so far": {
    "Net Worth": {"Net worth":77000},
+   "Investments": {"Start of year":85000,"End of year":85000},
    "Taxes": {"Gross income":72000,"Traditional balance":85000,"Roth balance":0,"After-tax balance":0},
    "Retirement Outlook": {"FI target":1095000,"FI progress":0.083105}
   },

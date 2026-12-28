@@ -48,7 +48,7 @@ Change
 Change %
 Start of year
 Not recorded
-Not recorded
+$85,000.00
 —
 —
 Money in
@@ -63,7 +63,7 @@ Not recorded
 —
 End of year
 Not recorded
-Not recorded
+$85,000.00
 —
 —
 Return
@@ -71,7 +71,32 @@ Not recorded
 Not recorded
 —
 —
-Performance has no records for these two years.
+Taylor 401k (Lakeside 401(k) plan)
+Start of year
+Not recorded
+$85,000.00
+—
+—
+Money in
+Not recorded
+Not recorded
+—
+—
+Growth
+Not recorded
+Not recorded
+—
+—
+End of year
+Not recorded
+$85,000.00
+—
+—
+Return
+Not recorded
+Not recorded
+—
+—
 Contributions
 Figure
 2025 (no record)
@@ -228,4 +253,5 @@ $1,000.00
 $1,000.00
 +$0.00
 +0.0%
+Closing 2026 sets each account's starting balance for 2027.
 Estimates from the figures and assumptions you entered. Not financial, tax or legal advice.
