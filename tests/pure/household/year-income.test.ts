@@ -64,27 +64,27 @@ describe("resolvePersonYearIncome", () => {
 
   it("this year with no recorded row: the entry's salary and its set bonus, 4,000", () => {
     expect(
-      resolvePersonYearIncome(2026, 2026, undefined, job, map, []),
+      resolvePersonYearIncome(2026, 2026, undefined, [job], map, []),
     ).toMatchObject({ salary: 100_000, bonus: 4_000, recorded: true });
   });
 
   it("a new year with no recorded row: last year's set bonus gives way to the formula, 10,000", () => {
     expect(
-      resolvePersonYearIncome(2027, 2027, undefined, job, map, []),
+      resolvePersonYearIncome(2027, 2027, undefined, [job], map, []),
     ).toMatchObject({ salary: 100_000, bonus: 10_000, recorded: true });
   });
 
   it("is null, not $0, when the profile has no entry for the job", () => {
     const none: SalaryProfileActiveMap = new Map();
-    expect(resolvePersonYearIncome(2026, 2026, undefined, job, none, [])).toBe(
-      null,
-    );
+    expect(
+      resolvePersonYearIncome(2026, 2026, undefined, [job], none, []),
+    ).toBe(null);
   });
 
   it("a typed row keeps what was typed, with no other pay", () => {
     const row = { salary: "90000", bonus: "1000" };
     expect(
-      resolvePersonYearIncome(2026, 2026, row, job, map, []),
+      resolvePersonYearIncome(2026, 2026, row, [job], map, []),
     ).toMatchObject({ salary: 90_000, bonus: 1_000, otherCash: 0 });
   });
 });
@@ -108,7 +108,6 @@ describe("yearGrossIncome: the current year's cash other pay", () => {
     ficaTaxable: true,
   });
   const earnings = [line(1, true), line(2, false)];
-  const asOf = new Date(2026, 4, 15);
   const gross = (rows: Map<number, { salary: string; bonus: string }>) =>
     yearGrossIncome(
       2026,
@@ -117,7 +116,6 @@ describe("yearGrossIncome: the current year's cash other pay", () => {
       [job],
       rows,
       new Map([[1, entry]]),
-      asOf,
       earnings,
     ).grossIncome;
 

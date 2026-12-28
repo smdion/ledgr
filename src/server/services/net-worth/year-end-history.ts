@@ -14,10 +14,7 @@ import {
 } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
-import {
-  applySalaryProfileRow,
-  mergeSalaryProfileJobFields,
-} from "@/lib/pure/household/compensation";
+import { applySalaryProfileRow } from "@/lib/pure/household/compensation";
 import { fetchSalaryProfile } from "@/server/data/salaries";
 import { salaryProfileNotes } from "@/server/services/profiles/salary-profile-notes";
 import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
@@ -41,9 +38,9 @@ import {
   PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 import { sumAccounts, computeReturn } from "@/lib/pure/investments/returns";
+import { recordedThrough } from "@/lib/pure/investments/recorded-through";
 import { isTypedInto } from "@/lib/pure/investments/year-records";
 import { storedOrComputedReturn } from "@/lib/pure/investments/annual-rollups";
-import { countedJobs } from "@/lib/pure/household/profiles";
 import { isDiscountBasisEmployerContribution } from "@/lib/config/account-types";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import type { Db } from "@/lib/db";
@@ -114,7 +111,6 @@ async function computeYearEndHistory(
     mortgageLoans,
     extraPayments,
     settings,
-    jobs,
     snapshotData,
     propTaxRows,
     people,
@@ -139,10 +135,6 @@ async function computeYearEndHistory(
     getMortgageLoans(db),
     getExtraPayments(db),
     db.select().from(schema.appSettings).orderBy(asc(schema.appSettings.key)),
-    db
-      .select()
-      .from(schema.jobs)
-      .orderBy(asc(schema.jobs.startDate), asc(schema.jobs.id)),
     getLatestSnapshot(db),
     db
       .select()
@@ -277,14 +269,11 @@ async function computeYearEndHistory(
       asOfDate,
     );
 
-    // Each person's one counted job (`findActiveJob`), as this year's gross counts it.
-    const paidJobs = mergeSalaryProfileJobFields(
-      countedJobs(jobs, asOfDate),
-      salaryProfileActiveMap,
-    );
     gross = await loadYearGross(reads, salaryProfileActiveMap, asOfDate);
-    // Pay so far: on the day performance data was recorded, not today.
-    const payDay = payCalendarDay(perfStamp ? new Date(perfStamp) : asOfDate);
+    const payDay = recordedThrough(
+      perfStamp ? payCalendarDay(new Date(perfStamp)) : null,
+      payCalendarDay(asOfDate),
+    );
     payNotes = salaryProfileNotes(salaryProfile, gross.unpaid, gross.unpaid);
 
     const balances = {
@@ -394,8 +383,8 @@ async function computeYearEndHistory(
       performanceByParentCategory:
         perfByParentCategoryByYear.get(currentYear) ?? {},
       portfolioByTaxLocation: portfolioByTaxLocationFrom(snapshotData.accounts),
-      ytdRatio: paidShareOfYear(paidJobs, gross.jobPay, payDay),
-      paySoFar: householdPaySoFar(gross.perPerson, paidJobs, payDay),
+      ytdRatio: paidShareOfYear(gross.perPerson, payDay),
+      paySoFar: householdPaySoFar(gross.perPerson, payDay),
       // Placeholders — computed in final pass
       wealthScoreMarket: 0,
       wealthScoreCostBasis: 0,

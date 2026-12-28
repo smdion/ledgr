@@ -84,7 +84,7 @@ export function incomeNote(
   const { estimate, known, missing } = income;
   if (estimate !== null)
     return known.length > 0 && missing.length === 0
-      ? "Ledgr's estimate, from your Salary Profile or the pay on Historical. It counts a full year's pay for a current job. Change it if you know the real figure."
+      ? "Ledgr's estimate: the pay entered on Historical, or else each job's paychecks on your Salary Profile, from its first day to its last. A job that is in neither isn't counted. Change it if you know the real figure."
       : `The income already recorded for ${year}.`;
   const noPay = `no ${year} pay for ${andList(missing)}. Enter the total if you know it.`;
   if (known.length > 0) {

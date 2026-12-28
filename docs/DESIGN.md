@@ -475,7 +475,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 
 ### This year's income and tax
 
-- Paycheck and tax read one model of the year's income: `computeAnnualEarnings`. It gives salary with the resolved bonus and other cash pay, the pre-tax money, and the FICA wages. Net Worth and the year close read a second one, `yearGrossIncome`: the typed income for the year, else each person's one current job.
+- Paycheck and tax read one model of the year's income: `computeAnnualEarnings`. It gives salary with the resolved bonus and other cash pay, the pre-tax money, and the FICA wages. Net Worth and the year close read `yearGrossIncome`: the typed income for the year, else every job's pay in it, on the same paychecks as `computeAnnualEarnings`.
 - A job counts in a year when it is held on any day of it (`heldInYear` for the limits, `workedInYear` for a year close). It counts only the paychecks it pays inside the year.
 - Wage AGI is wages less pre-tax payroll money, HSA money paid outside payroll and the Traditional IRA deduction. It is wages only, by choice.
 - The effective rate is federal income tax over wage AGI. Social Security and Medicare are their own line.

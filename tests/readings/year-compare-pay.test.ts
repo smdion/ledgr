@@ -6,7 +6,7 @@ import "../routers/setup-mocks";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   notedAtClose,
-  payRateSays,
+  payEstimateSays,
   TAKE_HOME_NO_CHANGE,
   TAKE_HOME_SAYS,
   takeHomeGapSays,
@@ -209,7 +209,7 @@ describe("Compare Years' Pay card", () => {
       ["Sam", ["Salary", null, salaryDetails["Sam"]!.base]],
     ]);
     expect(groups![1]!.rows[0]!.change).toBeNull();
-    expect(about).toContain(payRateSays(year));
+    expect(about).toContain(payEstimateSays(year));
   });
 
   it("reads this year's typed pay, and leaves out someone with no job or pay", async () => {
@@ -228,7 +228,7 @@ describe("Compare Years' Pay card", () => {
       ["Alex", 121_000],
       ["Sam", 82_000],
     ]);
-    expect(about).not.toContain(payRateSays(year));
+    expect(about).not.toContain(payEstimateSays(year));
   });
 
   it("keeps this year's pay after an early close, with the take-home it recorded", async () => {

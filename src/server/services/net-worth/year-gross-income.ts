@@ -1,19 +1,16 @@
 /** A year's gross income, as closing a year estimates it and the live year-end row shows it. */
 import { eq } from "drizzle-orm";
-import { findActiveJob } from "@/lib/pure/household/profiles";
+import { jobsInYear } from "@/lib/pure/household/profiles";
 import * as schema from "@/lib/db/schema";
 import { getAllPeople } from "@/server/data/people";
-import {
-  thisYearJobPay,
-  type SalaryProfileActiveMap,
-} from "@/lib/pure/household/compensation";
+import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
 import { yearGrossIncome } from "@/lib/pure/household/year-income";
 import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import type { RequestScope } from "@/server/data/request-scope";
 
 /** `year`'s gross income (`yearGrossIncome`): each person's historical_salaries row for the year,
- *  else (the as-of year only) their current job's pay on the active Salary Profile (`salaries`).
- *  Reads go through `scope`. `unpaid`: jobs with no pay; `jobPay`: a job's salary and bonus. */
+ *  else (the as-of year only) what each job they hold in it pays on the active Salary Profile
+ *  (`salaries`). Reads go through `scope`. `unpaid`: the jobs it needs that have no pay there. */
 export async function loadYearGross(
   scope: Pick<RequestScope, "db" | "load">,
   salaries: SalaryProfileActiveMap,
@@ -37,13 +34,11 @@ export async function loadYearGross(
     jobs,
     byPerson,
     salaries,
-    asOf,
     earnings,
   );
-  const unpaid = income.perPerson.flatMap(({ person, income: pay }) =>
-    pay === null ? [findActiveJob(jobs, person.id, asOf)!] : [],
-  );
-  const jobPay = (job: { id: number }) =>
-    thisYearJobPay(job, salaries, undefined, asOf.getFullYear())?.totalComp;
-  return { ...income, jobs, unpaid, jobPay };
+  const unpaid = people
+    .filter((person) => !byPerson.has(person.id))
+    .flatMap((person) => jobsInYear(jobs, person.id, year))
+    .filter((job) => !salaries.has(job.id));
+  return { ...income, jobs, unpaid };
 }

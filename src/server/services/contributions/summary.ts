@@ -19,6 +19,7 @@ import {
   yearlyAmountsLeft,
   yearPlansByAccount,
 } from "@/lib/pure/contributions/yearly-amounts-left";
+import { recordedThrough } from "@/lib/pure/investments/recorded-through";
 import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { accountDisplayName, shortAccountLabels } from "@/lib/utils/format";
@@ -249,7 +250,7 @@ export async function computeContributionSummary(
   const activeJobs = filterActiveJobs(effectiveJobs, asOfDate); // the engine's job list
   // The day an account's money so far is known through: the last Performance update for stored
   // actuals, today for live ones. The plan after it is still to come.
-  const storedDay = dataDay?.getFullYear() === currentYear ? dataDay : asOfDate;
+  const storedDay = recordedThrough(dataDay, asOfDate);
   const knownThrough = (accountId: number) =>
     liveThroughToday.has(accountId) ? asOfDate : storedDay;
   const plans = yearPlansByAccount(
