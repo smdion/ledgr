@@ -2048,7 +2048,7 @@
         "authority": "Arithmetic on HH-01",
         "status": "Arithmetic",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "Months saved are per active loan, over its chain: the active loan's ancestors through inactive loans. A loan outside the chain never counts. A payoff's months count only in the months saved by extras, not by the refinance"
+        "gaps": "Months saved are per active loan, over its chain: the active loan's ancestors through inactive loans. A loan outside the chain never counts. A payoff's months count only in the months saved by extras, not by the refinance. With a linked lender's balance, the payments due after its date run from it: months left, the payoff date, the interest left, the refinance comparison and the what-ifs all follow. Months ahead and interest saved compare that with the original schedule"
       },
       {
         "id": "HH-03",

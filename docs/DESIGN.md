@@ -274,7 +274,6 @@ The history is one reader, `buildYearEndHistory` (`src/server/services/net-worth
 **Odd today.**
 
 - **A home with no mortgage counts as $0**, because the value has no place to live without a loan row.
-- A linked lender balance is shown, but months left, the payoff date and the refinance figures still come from the original schedule.
 - `net_worth_annual` is not the single source for a closed year. The reader prefers the account rows for the investment total, the loan's schedule for the mortgage, and the property-tax table for that figure. Some of its columns have no reader.
 - The Wealth Score divides by lifetime earnings, so it is wrong until every working year is entered. A second score beside it uses a different formula.
 
@@ -631,7 +630,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - A mortgage line in the Retirement budget stays flat until payoff. Today it rises with inflation.
 - The employer match is credited to the account whose contribution earns it.
 - A Traditional IRA contribution is deducted from the year's tax, with the law's phase-out.
-- Mortgage payoff and refinance figures run from the linked lender balance.
 - Social Security is one amount per person at full retirement age. It is adjusted for the claiming age and feeds the spousal benefit.
 - Twice-a-month pay follows the "A known payday" setting.
 - Take-home pay in a year one spouse has retired comes from the year's tax, not from withholding.

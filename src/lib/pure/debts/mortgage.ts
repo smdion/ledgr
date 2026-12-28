@@ -2,8 +2,7 @@
  * Mortgage calculator: amortizes each loan independently, follows refinance chains
  * (`refinancedFromId`), and compares extra-payment and what-if schedules against the baseline.
  */
-import { payCalendarDay, utcDayOf } from "../../utils/date";
-import { calendarDateOf } from "../../utils/calendar-date";
+import { payCalendarDay } from "../../utils/date";
 import type {
   MortgageInput,
   MortgageResult,
@@ -27,6 +26,7 @@ import {
   payoff,
   rowsBefore,
 } from "./loan-dates";
+import { liveBalanceOf, type LiveBalance } from "./live-balance";
 import { loanRefinance, refinanceChain } from "./refinance-chain";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import { AMORTIZATION_BALANCE_TOLERANCE } from "../../constants";
@@ -101,6 +101,7 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
         payCalendarDay(asOfDate),
         scenario,
         baseline.paidOffDate,
+        liveBalanceOf(loan, asOfDate, currentDate, baseline.paidOffDate),
       );
       whatIfResults.push({
         scenarioId: scenario.id,
@@ -134,7 +135,8 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
 /**
  * Amortizes one loan with and without its extra payments (interest saved, months ahead) and
  * computes current status. An ended loan's schedule stops at `endDate` (`rowsBefore`); the
- * standard one too only when a refinance ended it, so a payoff counts as paid ahead.
+ * standard one too only when a refinance ended it, so a payoff counts as paid ahead. A lender's
+ * balance (`liveBalanceOf`) is what is owed now, and the rest of the schedule runs from it.
  */
 function amortizeLoan(
   loan: MortgageLoanInput,
@@ -145,7 +147,11 @@ function amortizeLoan(
   refinanced = false,
 ): MortgageLoanResult {
   const loanExtras = extraPayments.filter((ep) => ep.loanId === loan.id);
-  const schedule = rowsBefore(buildAmortization(loan, loanExtras), endDate);
+  const live = liveBalanceOf(loan, asOfDate, currentDate, endDate);
+  const schedule = rowsBefore(
+    buildAmortization(loan, loanExtras, live),
+    endDate,
+  );
   const fullStandardSchedule = buildAmortization(loan, []); // baseline without extras (full term)
   const standardSchedule = refinanced
     ? rowsBefore(fullStandardSchedule, endDate)
@@ -153,37 +159,21 @@ function amortizeLoan(
 
   // Walk the schedule to find where we are today (or end of loan life for historical)
   const effectiveDate = endDate && endDate < asOfDate ? endDate : asOfDate;
-  let currentBalance = loan.originalBalance;
-  let totalInterestPaid = 0;
-  for (const entry of schedule) {
-    if (entry.date > effectiveDate) break;
-    currentBalance = entry.balance;
-    totalInterestPaid += entry.interest;
-  }
+  const paid = paidThrough(loan, schedule, effectiveDate);
+  let currentBalance = live?.balance ?? paid.balance;
+  let totalInterestPaid = paid.interest;
 
   if (endDate && endDate < asOfDate && schedule.length > 0) {
     currentBalance = schedule[schedule.length - 1]!.balance;
     totalInterestPaid = sumBy(schedule, (e) => e.interest);
   }
 
-  // A feed balance wins for a present-day query of a running loan; the schedule's is kept to compare.
-  let apiBalance: number | undefined;
-  let apiBalanceDate: Date | undefined;
-  let calculatedBalance: number | undefined;
-  // A date before the live balance's own date is history: the schedule's.
-  const beforeLiveBalance =
-    loan.apiBalanceDate != null &&
-    calendarDateOf(asOfDate) < utcDayOf(loan.apiBalanceDate);
-  const isCurrentPeriod =
-    !endDate &&
-    currentDate.getFullYear() - asOfDate.getFullYear() <= 0 &&
-    !beforeLiveBalance;
-  if (loan.apiBalance != null && isCurrentPeriod) {
-    calculatedBalance = roundToCents(currentBalance);
-    apiBalance = loan.apiBalance;
-    apiBalanceDate = loan.apiBalanceDate;
-    currentBalance = loan.apiBalance;
-  }
+  // The balance with no lender's, kept to compare.
+  const calculatedBalance =
+    live &&
+    roundToCents(
+      paidThrough(loan, buildAmortization(loan, loanExtras), asOfDate).balance,
+    );
 
   const payoffPercent = Number(
     safeDivide(loan.originalBalance - currentBalance, loan.originalBalance) ??
@@ -230,21 +220,36 @@ function amortizeLoan(
     amortizationSchedule: schedule,
     fullTermStandardInterest,
     fullTermStandardRemainingMonths,
-    apiBalance,
-    apiBalanceDate,
+    apiBalance: live?.balance,
+    apiBalanceDate: live && loan.apiBalanceDate,
     calculatedBalance,
   };
 }
 
+/** What a schedule's payments through `date` leave owed, and the interest they paid. */
+function paidThrough(
+  loan: MortgageLoanInput,
+  schedule: AmortizationEntry[],
+  date: Date,
+): { balance: number; interest: number } {
+  const made = schedule.filter((entry) => entry.date <= date);
+  return {
+    balance: made.at(-1)?.balance ?? loan.originalBalance,
+    interest: sumBy(made, (entry) => entry.interest),
+  };
+}
+
 /** What-if: the extras already made, plus from next month (or the first payment's, if later)
- *  the scenario's one-time payment once and its monthly extra every month, cut at the loan's
- *  end. Returns the payoff date, total interest and months, to compare with the baseline. */
+ *  the scenario's one-time payment once and its monthly extra every month, from the lender's
+ *  balance as the baseline runs, cut at the loan's end. Returns the payoff date, total interest
+ *  and months, to compare with the baseline. */
 function amortizeWhatIf(
   loan: MortgageLoanInput,
   existingExtras: MortgageExtraPayment[],
   asOfDate: ReturnType<typeof payCalendarDay>,
   scenario: MortgageWhatIf,
   end: Date | undefined,
+  live: LiveBalance | undefined,
 ): { payoffDate: Date; totalInterestLife: number; totalMonths: number } {
   const whatIfExtras = existingExtras.filter((ep) => ep.loanId === loan.id);
   const monthOf = (d: Date, ahead: number) =>
@@ -264,7 +269,7 @@ function amortizeWhatIf(
   if (oneTime)
     whatIfExtras.push({ loanId: loan.id, date: startMonth, amount: oneTime });
 
-  const schedule = rowsBefore(buildAmortization(loan, whatIfExtras), end);
+  const schedule = rowsBefore(buildAmortization(loan, whatIfExtras, live), end);
   const totalInterestLife = sumBy(schedule, (e) => e.interest);
   const lastEntry = schedule[schedule.length - 1];
 
@@ -278,21 +283,35 @@ function amortizeWhatIf(
 /**
  * Month-by-month schedule: fixed P&I, same-month extras summed and capped at the balance left
  * after base principal; month `termMonths` pays what is left. A row's payment is what it paid.
- * Stops below $0.005 so float dust can't add a final month.
+ * Stops below $0.005 so float dust can't add a final month. With a lender's balance, the
+ * payments due after its day run from it, the first one taking any extra made since that day;
+ * the ones before stay as scheduled.
  */
 function buildAmortization(
   loan: MortgageLoanInput,
   extraPayments: MortgageExtraPayment[],
+  live?: LiveBalance,
 ): AmortizationEntry[] {
   let balance = loan.originalBalance;
+  let fromLive = false;
   const schedule: AmortizationEntry[] = [];
 
-  for (
-    let m = 1;
-    m <= loan.termMonths && balance > AMORTIZATION_BALANCE_TOLERANCE;
-    m++
-  ) {
+  for (let m = 1; m <= loan.termMonths; m++) {
     const paymentDate = addMonths(loan.startDate, m - 1);
+    const firstFromLive = !!live && !fromLive && paymentDate > live.asOf;
+    if (firstFromLive) {
+      balance = live.balance;
+      fromLive = true;
+    }
+    if (balance <= AMORTIZATION_BALANCE_TOLERANCE) {
+      // The schedule can run out before a lender who is still owed money.
+      if (!live || fromLive) break;
+      continue;
+    }
+    const isPaidWith = (ep: MortgageExtraPayment) =>
+      (isSameMonth(ep.date, paymentDate) ||
+        (firstFromLive && ep.date < paymentDate)) &&
+      (!live || ep.date > live.asOf === fromLive);
 
     const interest = monthlyInterest(balance, loan.interestRate);
     // P&I less interest, capped at the balance; the last payment clears it.
@@ -302,9 +321,7 @@ function buildAmortization(
         : Math.min(roundToCents(loan.monthlyPI - interest), balance);
 
     const extraForMonth = sumBy(
-      extraPayments.filter(
-        (ep) => isSameMonth(ep.date, paymentDate) && ep.amount > 0,
-      ),
+      extraPayments.filter((ep) => isPaidWith(ep) && ep.amount > 0),
       (ep) => ep.amount,
     );
     // Extra principal can't exceed what's left after base principal
