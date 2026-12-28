@@ -17,6 +17,7 @@ import {
   accountTextColor,
 } from "@/lib/utils/colors";
 import { useScenario } from "@/lib/context/scenario-context";
+import { hasPermission, useUser } from "@/lib/context/user-context";
 import { OVER_LIMIT_THRESHOLD } from "@/lib/constants";
 import { safeDivide } from "@/lib/utils/math";
 import {
@@ -54,11 +55,12 @@ function ContributionsCardImpl() {
     useContributionSummaryInput(),
   );
   const { data } = summary;
-  // Live status per tracked account (needs the portfolio permission; the
-  // card works without it).
+  // Live status per tracked account, asked only with the portfolio permission
+  // its procedure checks; the card works without it.
+  const user = useUser();
   const { data: pace } = trpc.investments.computeSavingsThisYear.useQuery(
     undefined,
-    { retry: false },
+    { enabled: hasPermission(user, "portfolio"), retry: false },
   );
   const paceOf = (ids: readonly number[]) => {
     const a = pace?.accounts.find(

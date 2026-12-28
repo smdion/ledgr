@@ -1,7 +1,13 @@
 /** Portfolio account card → Holdings & Deposits. Invented data only. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { holdMutation, mutationCalls, resetTrpcMock } from "./trpc-mock";
+import {
+  holdMutation,
+  mutationCalls,
+  queryOptions,
+  resetTrpcMock,
+  setQueryState,
+} from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -17,7 +23,7 @@ vi.mock("@/lib/context/user-context", async (importOriginal) => ({
 import type { AccountInsight } from "@/components/portfolio/account-live-data";
 import type { Holding } from "@/components/investments/fund-holding-row";
 
-const { AccountLiveSection, AccountLiveSummary } =
+const { AccountLiveSection, AccountLiveSummary, SinceSnapshotBanner } =
   await import("@/components/portfolio/account-live-data");
 
 const zero = {
@@ -95,6 +101,30 @@ beforeEach(() => {
   // The writes don't settle: the test reads what was sent.
   holdMutation("investments.confirmStandIn");
   holdMutation("performance.updateCostBasis");
+});
+
+describe("SinceSnapshotBanner", () => {
+  it.each([
+    [[], false],
+    [["portfolio"], true],
+  ])(
+    "asks for its figures only with Portfolio access (%j)",
+    (permissions, asks) => {
+      user.current = { name: "Sam", role: "viewer", permissions };
+      // A query that is switched off stays "pending": nothing may wait on it.
+      if (!asks)
+        setQueryState("investments.computeAccountInsights", {
+          isPending: true,
+        });
+      const { container } = render(<SinceSnapshotBanner />);
+      const sent = queryOptions("investments.computeAccountInsights").map(
+        (o) => (o as { enabled?: boolean }).enabled !== false,
+      );
+      expect(sent.length).toBeGreaterThan(0);
+      expect(sent.every((s) => s === asks)).toBe(true);
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
 });
 
 describe("AccountLiveSection", () => {
