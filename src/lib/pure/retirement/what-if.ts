@@ -42,7 +42,7 @@ export type WhatIfPlan = {
 };
 
 /** The plan a refusal reads, from the saved plan's payload: its earners are the people with a
- *  job in the plan, as the timeline counts them. */
+ *  job today. */
 export function whatIfPlanOf(input: {
   firstYear: number;
   earnerIds: readonly number[];
