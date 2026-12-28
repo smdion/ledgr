@@ -1,32 +1,23 @@
-import type {
-  EngineAccumulationYear,
-  EngineDecumulationYear,
-} from "@/lib/pure/engine/types/index";
+import type { ProjectionResult } from "@/lib/pure/engine/types/index";
+import { firstSpendingYear } from "./spending-years";
 import { yearlyRate } from "./yearly-rate";
 
 /**
  * First-year rate: the first retirement year's portfolio draw a year (yearlyRate) over the balance
- * carried in. The draw is spending less Social Security, or a withdrawal-sized year's amount
- * (Social Security on top). Null while Social Security covers it, or with no such year or balance.
+ * carried in: the year before's end, or the plan's opening money when it starts retired. The draw
+ * is spending less Social Security, or a withdrawal-sized year's amount (Social Security on top).
+ * Null while Social Security covers it, or with no such year or balance.
  */
 export function yearOneRate(
-  years: readonly (
-    | Pick<EngineAccumulationYear, "phase" | "retirementBalance">
-    | Pick<
-        EngineDecumulationYear,
-        | "phase"
-        | "retirementBalance"
-        | "projectedExpenses"
-        | "ssIncome"
-        | "withdrawalSized"
-        | "proRateFraction"
-      >
-  )[],
+  run: Pick<ProjectionResult, "projectionByYear" | "openingRetirementBalance">,
 ): number | null {
-  const i = years.findIndex((y) => y.phase === "decumulation");
-  const first = years[i];
-  if (i <= 0 || first?.phase !== "decumulation") return null;
-  const carriedIn = years[i - 1]!.retirementBalance;
+  const years = run.projectionByYear;
+  const first = firstSpendingYear(years);
+  if (!first) return null;
+  const before = years[years.indexOf(first) - 1];
+  const carriedIn = before
+    ? before.retirementBalance
+    : run.openingRetirementBalance;
   const draw = first.withdrawalSized
     ? first.projectedExpenses
     : first.projectedExpenses - first.ssIncome;

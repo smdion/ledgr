@@ -1612,7 +1612,7 @@
       {
         "id": "WDR-09",
         "section": "Strategies",
-        "computes": "First-year rate: the first retirement year's draw a year over the balance carried in; the Simulation's anchor rate range, from each run's Guardrails anchor; the band the Simulation bar shows around the anchor",
+        "computes": "First-year rate: the first retirement year's draw a year over the balance carried in: the year before's end, or the plan's opening money when it starts retired; the Simulation's anchor rate range, from each run's Guardrails anchor; the band the Simulation bar shows around the anchor",
         "authority": "Ledgr's own rule (GLOSSARY: Guyton-Klinger)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
