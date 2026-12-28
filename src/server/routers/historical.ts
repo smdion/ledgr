@@ -24,7 +24,7 @@ import {
   bonusNeedsSalaryRefusal,
   bonusNeedsYearSalaryRefusal,
 } from "@/lib/config/pay-refusals";
-import { countedJobs, findActiveJob } from "@/lib/pure/household/profiles";
+import { jobsInYear } from "@/lib/pure/household/profiles";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 
@@ -47,20 +47,20 @@ export const historicalRouter = createTRPCRouter({
       const years = await withYearJustEnded(ctx.db, ctx.scope.asOf, loaded);
 
       const currentYear = ctx.scope.asOf.getFullYear();
-      // A person's recorded row for the year stands in for their job's pay, so it needs no note.
+      // A person's recorded row for the year stands in for their jobs' pay, so it needs no note.
       const recorded = new Set(
         historicalSalaryRows
           .filter((row) => row.year === currentYear)
           .map((row) => row.personId),
       );
-      const counted = countedJobs(jobs, ctx.scope.asOf).filter(
-        (job) => !recorded.has(job.personId),
-      );
+      const counted = people
+        .filter((person) => !recorded.has(person.id))
+        .flatMap((person) => jobsInYear(jobs, person.id, currentYear));
       const { salaryMap: salaryProfileActiveMap, notes: payNotes } =
         await loadEffectiveSalaryProfileNoted(ctx.db, null, counted, counted);
 
       // Past years come only from historical_salaries; the current year shows each person's
-      // yearly salary rate and bonus (`yearGrossIncome`), so it reads no other-pay rows.
+      // salary and bonus from the year's jobs (`yearGrossIncome`), so it reads no other-pay rows.
       const salaryDetailsByYear = new Map<
         number,
         Map<string, { base: number; bonus: number; total: number }>
@@ -79,7 +79,6 @@ export const historicalRouter = createTRPCRouter({
             .map((row) => [row.personId, row]),
         ),
         salaryProfileActiveMap,
-        ctx.scope.asOf,
         [],
       );
       for (const pay of personPayByYear(
@@ -213,24 +212,27 @@ export const historicalRouter = createTRPCRouter({
           loadEffectiveSalaryProfile(ctx.db, null),
           listPaycheckEarnings(ctx.db),
         ]);
-        const activeJob = findActiveJob(jobs, input.personId, ctx.scope.asOf);
+        const held = jobsInYear(jobs, input.personId, currentYear);
+        const unpaid = held.find((job) => !salaryProfileActiveMap.has(job.id));
+        // A salary filled in without one job's pay would be recorded as the whole year's.
+        if (input.salary === undefined && unpaid)
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: bonusNeedsSalaryRefusal(unpaid.employerName),
+          });
         // The row stores salary and bonus; other pay stays on the Salary Profile.
-        const comp = resolvePersonYearIncome(
-          input.year,
-          ctx.scope.asOf.getFullYear(),
+        const income = resolvePersonYearIncome(
+          currentYear,
+          currentYear,
           undefined,
-          activeJob,
+          held,
           salaryProfileActiveMap,
           earnings,
         );
-        if (comp) {
-          fallbackSalary = comp.salary;
-          fallbackBonus = comp.bonus;
-        } else if (input.salary === undefined && activeJob)
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: bonusNeedsSalaryRefusal(activeJob.employerName),
-          });
+        if (income) {
+          fallbackSalary = income.salary;
+          fallbackBonus = income.bonus;
+        }
       }
 
       const salary = (input.salary ?? fallbackSalary).toFixed(2);

@@ -9,13 +9,15 @@ const alex = { id: 1, name: "Alex" };
 const sam = { id: 2, name: "Sam" };
 const paid = (salary: number, bonus = 0, otherCash = 0) => ({
   salary,
-  salaryPaid: salary,
   bonus,
   otherCash,
-  earnings: [],
   recorded: true,
+  typed: false,
+  missingPay: false,
+  jobs: [],
 });
 const noRecord = { ...paid(0), recorded: false };
+const oneJobMissing = { ...paid(70000), missingPay: true };
 
 describe("closingIncome", () => {
   const worked = () => true;
@@ -43,6 +45,7 @@ describe("closingIncome", () => {
   it.each([
     ["has no pay for the job held", null],
     ["has no record", noRecord],
+    ["has no pay for one of two jobs", oneJobMissing],
   ])(
     "gives no part-total when one person %s, and names both",
     (_, samIncome) => {

@@ -109,7 +109,7 @@ describe("buildYearEndHistory", () => {
   });
 
   // This year's live row counts gross income as finalizing records it (`yearGrossIncome`): each
-  // person's historical_salaries row for the year first, else their current job's pay.
+  // person's historical_salaries row for the year first, else what their jobs pay in it.
   it("the live row's gross income reads this year's recorded salary first, as finalizing does", async () => {
     await withCaller(createTestDb, async (other) => {
       seedSnapshot(other.db, "2026-02-01");
@@ -128,9 +128,8 @@ describe("buildYearEndHistory", () => {
     });
   });
 
-  // One current job per person, as finalizing and Paycheck count it (`findActiveJob`): the one
-  // started first. A second current job is left out (CALCULATIONS PAY-27, HH-21).
-  it("the live row counts one current job per person, the one started first", async () => {
+  // Every job held in the year, as finalizing, Paycheck and Taxes count it (CALCULATIONS HH-21).
+  it("the live row counts both of a person's jobs", async () => {
     await withCaller(createTestDb, async (other) => {
       seedSnapshot(other.db, "2026-02-01");
       const sam = await seedPerson(other.db, "Sam");
@@ -140,30 +139,29 @@ describe("buildYearEndHistory", () => {
         startDate: "2024-01-01",
       });
       const rows = await buildYearEndHistory(other.rawDb, AS_OF);
-      expect(rows.find((r) => r.year === 2026)?.grossIncome).toBe(50_000);
+      expect(rows.find((r) => r.year === 2026)?.grossIncome).toBe(70_000);
     });
   });
 
-  // The YTD ratio weights the same jobs gross counts: a second current job is left out.
-  it("the live row's YTD ratio weights one current job per person, as gross counts", async () => {
-    const ytdRatioOf = async (secondJob: boolean) => {
-      return withCaller(createTestDb, async (other) => {
-        seedSnapshot(other.db, "2026-02-01");
-        const sam = await seedPerson(other.db, "Sam");
-        seedJob(other.db, sam, { annualSalary: "50000", payPeriod: "monthly" });
-        if (secondJob)
-          seedJob(other.db, sam, {
-            annualSalary: "20000",
-            startDate: "2026-02-01",
-          });
-        const rows = await buildYearEndHistory(other.rawDb, AS_OF);
-        return rows.find((r) => r.year === 2026)!.ytdRatio;
+  // The YTD ratio weighs the same jobs gross counts, each by its pay this year. By March 7 the
+  // first job has paid 3 of its 12 monthly checks: 50,000 × 3/12 = 12,500. The second, from
+  // February 15, has paid 1 (March 1) of its 10: 24,000 × 1/12 = 2,000 of 20,000.
+  it("the live row's YTD ratio weighs both of a person's jobs, as gross counts", async () => {
+    await withCaller(createTestDb, async (other) => {
+      seedSnapshot(other.db, "2026-02-01");
+      const sam = await seedPerson(other.db, "Sam");
+      seedJob(other.db, sam, { annualSalary: "50000", payPeriod: "monthly" });
+      seedJob(other.db, sam, {
+        annualSalary: "24000",
+        payPeriod: "monthly",
+        startDate: "2026-02-15",
       });
-    };
-    const firstJobOnly = await ytdRatioOf(false);
-    expect(firstJobOnly).toBeGreaterThan(0);
-    clearSharedBuilds();
-    expect(await ytdRatioOf(true)).toBe(firstJobOnly);
+      const rows = await buildYearEndHistory(other.rawDb, AS_OF);
+      expect(rows.find((r) => r.year === 2026)!.ytdRatio).toBeCloseTo(
+        14_500 / 70_000,
+        9,
+      );
+    });
   });
 
   // A Salary Profile entry with a pay period this version doesn't know is unreadable, so its

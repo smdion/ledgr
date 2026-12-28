@@ -11,7 +11,6 @@ import {
   adminSession,
   createTestCallerFor,
   seedAppSetting,
-  seedJob,
   seedPerformanceAccount,
   seedPerson,
   viewerSession,
@@ -264,8 +263,16 @@ describe("Historical in January, before the year that ended is closed", () => {
     household(async (ctx) => {
       const sam = await seedPerson(ctx.db, "Sam");
       const robin = await seedPerson(ctx.db, "Robin", "1988-05-01");
-      // Robin's job ended in June, so the Salary Profile gives no pay for the year.
-      seedJob(ctx.db, robin, { endDate: "2026-06-30" });
+      // The Salary Profile has no pay for the job Robin held to June.
+      ctx.db
+        .insert(schema.jobs)
+        .values({
+          personId: robin,
+          employerName: "Quiet Co",
+          startDate: "2020-01-01",
+          endDate: "2026-06-30",
+        })
+        .run();
       ctx.db
         .insert(schema.historicalSalaries)
         .values({ personId: sam, year: 2026, salary: "90000" })
