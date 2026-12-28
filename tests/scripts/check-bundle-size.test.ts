@@ -12,10 +12,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
 import {
-  budgetBlock,
   buildPageChunks,
+  overLimit,
   pageChunks,
-  overBudget,
   pageSizes,
   parseClientReferenceManifest,
 } from "../../scripts/check-bundle-size";
@@ -170,7 +169,7 @@ describe("check-bundle-size: reading the build", () => {
   });
 });
 
-describe("check-bundle-size: sizes and budgets", () => {
+describe("check-bundle-size: sizes and the limit", () => {
   const pages = pageChunks(
     SHARED,
     { "/(dashboard)/retirement/page": { entryJSFiles: RETIREMENT_ENTRIES } },
@@ -185,61 +184,25 @@ describe("check-bundle-size: sizes and budgets", () => {
       : 100 * 1024;
 
   it("adds lazy chunks to the first load and checks the total", () => {
-    const [p] = pageSizes(pages, gz, {}, 700);
+    const [p] = pageSizes(pages, gz);
     expect(p).toEqual({
       route: "/(dashboard)/retirement/page",
       firstLoadKb: 600,
       lazyKb: 150,
       totalKb: 750,
       totalBytes: 750 * 1024,
-      budgetKb: 700,
     });
   });
 
-  it("checks bytes: one byte over a budget fails, and shows as the next KB", () => {
-    const budget = { "/(dashboard)/retirement/page": 750 };
-    const [at] = pageSizes(pages, gz, budget, 460);
-    expect(overBudget(at!)).toBe(false);
+  it("checks bytes: one byte over the limit fails, and shows as the next KB", () => {
+    const [at] = pageSizes(pages, gz);
+    expect(overLimit(at!, 750)).toBe(false);
     const [over] = pageSizes(
       pages,
       (f) => gz(f) + (f.endsWith("/charts.js") ? 1 : 0),
-      budget,
-      460,
     );
     expect(over!.totalBytes).toBe(750 * 1024 + 1);
     expect(over!.totalKb).toBe(751);
-    expect(overBudget(over!)).toBe(true);
-  });
-
-  it("uses a page's own budget over the default", () => {
-    const [p] = pageSizes(
-      pages,
-      gz,
-      { "/(dashboard)/retirement/page": 750 },
-      460,
-    );
-    expect(p!.budgetKb).toBe(750);
-  });
-
-  it("--rebase's block is each page's measured bytes + 2 KB, rounded up (owner Q15)", () => {
-    const block = budgetBlock([
-      ...pageSizes(pages, gz, {}, 460),
-      {
-        route: "/(dashboard)/budget/page",
-        firstLoadKb: 300,
-        lazyKb: 0,
-        totalKb: 300,
-        totalBytes: 300 * 1024 - 100,
-        budgetKb: 460,
-      },
-    ]);
-    expect(block).toBe(
-      [
-        "const PAGE_BUDGET_KB: Record<string, number> = {",
-        '  "/(dashboard)/budget/page": 302,',
-        '  "/(dashboard)/retirement/page": 752,',
-        "};",
-      ].join("\n"),
-    );
+    expect(overLimit(over!, 750)).toBe(true);
   });
 });

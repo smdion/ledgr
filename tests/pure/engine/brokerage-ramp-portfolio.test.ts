@@ -1,6 +1,6 @@
 /**
- * The brokerage ramp is Portfolio saving (DESIGN § What Portfolio money may
- * and may not affect): it lands in the Portfolio brokerages, a projected one
+ * The brokerage ramp is Portfolio saving (DESIGN § Retirement money and
+ * Portfolio money): it lands in the Portfolio brokerages, a projected one
  * when the household has none, and never in a Retirement brokerage.
  * The gap-year couple (Ann and Bo, 50 in 2026; Ann retires in 2030, Bo in
  * 2035) with a $1,000 ramp: $3,000 in 2029, a year both work. Fictional.

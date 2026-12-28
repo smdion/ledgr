@@ -1,7 +1,7 @@
 /**
  * The label of one snapshot sub-row (a portfolio_accounts row under its
  * performance account), shared by the Portfolio page's snapshot table and
- * the New Snapshot form. DESIGN.md "Snapshot Display".
+ * the New Snapshot form.
  */
 import { getDisplayConfig } from "@/lib/config/account-types";
 import { taxTypeLabel } from "@/lib/config/display-labels";

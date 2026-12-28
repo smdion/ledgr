@@ -1,114 +1,67 @@
 # Ledgr — Working Style
 
-## Rules & design
+## Read first
 
-- **Authoritative rules:** `docs/RULES.md`, imported below: every session has
-  all of it.
-- **Architecture reference:** `docs/DESIGN.md`. Read sections on demand, not the
-  whole file.
-- **Code conventions:** `CONTRIBUTING.md`.
-- **Test inventory:** `docs/TESTING.md`. Tests live in `tests/` mirroring the
-  source layout, plus `tests/e2e/` for Playwright.
-- **Install, deploy, backups, release:** `docs/OPS.md` (generic; host
-  specifics stay in the maintainer's private ops runbook).
+- **The rules:** `docs/RULES.md`, imported below, so every session has all of it. It says what Ledgr is, what it
+  covers, and how to decide whether to build something.
+- **How the app works:** `docs/DESIGN.md`. Read the section you need.
+- **Choices already made:** `docs/DECISIONS.md`.
+- **Conventions and commands:** `CONTRIBUTING.md`. **Install, deploy, release:** `docs/OPS.md`.
 
 @docs/RULES.md
 
 ## The working loop
 
 ```
-change → stage → pnpm gate → fresh reviewer → commit → push → CI → deploy
+ask → change → gate → review → commit → push → CI → deploy
 ```
 
-1. **Before risky work only:** the advisor (below), on whether the approach
-   is sound.
-2. **Change one behavior.** A behavior change starts from a failing test.
-3. **Stage it and run `pnpm gate`**: lint, the type-aware lint and format
-   on the staged files, the type-checks (`src`, tests and scripts),
-   `tests/lint` and the tests related to the staged files. It also runs
-   the tests `scripts/gate-tests.json` maps to the staged files.
-   Fix every failure before review.
-4. **Fresh review.** Spawn the `reviewer` agent with one line of intent and
-   the gate's output. Never give it the plan, the advisor's report, your
-   reasoning or an earlier round. It answers PASS, or BLOCK citing a rule.
-   On a BLOCK, fix, re-stage, re-run the gate and spawn a new reviewer. Two
-   rounds at most. After a second-round BLOCK you agree with: a docs- or
-   staging-only fix lands as committed; a code fix gets one more fresh
-   reviewer. Only a BLOCK you disagree with goes to the owner.
-   Needs review: any staged change to `src/`, unless it is under 20 changed
-   lines and outside the engine, `lib/config`, `lib/db`, router procedure
-   types and tax data. Tests-only, docs-only and generated changes need none.
-5. **Commit, push.** CI runs on every push; deploy only after it is green.
+1. **Ask the five questions** in the RULES section on whether to build or fix. Write the answers down. If the case isn't
+   common, or nobody would decide differently, the work is a "not covered" line or nothing. Stop there.
+2. **Change one behaviour.** Start from a failing test. For a calculation, the expected value comes from the law or
+   the source, worked before you read the code.
+3. **Stage it and run `pnpm gate`.** Fix every failure.
+4. **One fresh review** for a change to `src/`. Give the `reviewer` agent one line of intent and the gate's output,
+   and nothing else. On a block you agree with: fix, gate again, and get one more review if the fix changed code.
+   A block you disagree with goes to the maintainer. Tests-only, docs-only and generated changes need no review.
+5. **Commit and push.** The message says what figure moves, what API changes and what the user sees, where any
+   applies. CI runs on every push. Deploy only after it is green.
 
-## AI session rules
+## Rules for AI sessions
 
-These hold for every session, the cleanup included. No hook enforces them;
-the reviewer and the owner do.
-
-- Every change goes through the loop above; nothing in `src/` is committed
-  without a PASS (or the owner's call after two rounds).
-- **Second fix:** a second fix in one function within 30 days names the
-  missing concept (`Concept:` trailer, or `Concept: none, <reason>`) before
-  the code is written; a third goes to the advisor first.
-- **Commit size:** at most 600 changed `src/` lines, and at most 12 `src/`
-  code files in an engine or tax commit. Docs and generated files don't
-  count toward the 12. A pure move, rename or split (code moved unchanged)
-  carries a `Mechanical:` line and is exempt. The other commit rules and
-  every trailer's form: CONTRIBUTING § Commit rules.
-- **Shape pass on bug fixes:** why was the bug possible, and where else does
-  it exist? Fix the cause there, not one call site.
-
-RULES holds the rest and is not repeated here: no growth (§ Review rules,
-rule 2, and § Refactoring) and § Writing.
+- **A figure moves only with a signed table.** Before and after, in dollars, on a stated household. The maintainer
+  signs it before the change lands.
+- **Found something else? Ask the five questions.** If it passes, tell the maintainer in one line. If it fails, drop
+  it. Don't keep a list of cases nobody meets.
+- **Don't add on your own:** a setting, a note or warning, a fallback, a saved copy of a figure, a second way to
+  reach a number, or a counted check. Each needs the maintainer to ask for it.
+- **The old way goes in the same change.** Two ways never run side by side.
+- **Fix the cause.** Ask why the bug was possible. If the same spot needs a second fix, the model is missing an
+  idea: name it before writing code.
+- **Say what you didn't check.** Report what ran and what didn't, plainly.
 
 ## When to consult the advisor
 
-The `advisor` subagent (`.claude/agents/advisor.md`) runs on Opus and exists
-to push back. Use it before committing when:
+The `advisor` agent (`.claude/agents/advisor.md`) is for risk, once. Ask it before a change that moves a figure in
+the engine, changes the schema or a migration, changes a permission gate, or rolls back a release. One round. Tell
+it what you plan and why, with enough detail for it to disagree. Its sibling agents are in `.claude/agents/` too:
+`release`, `reviewer`, `schema-reviewer` and `test-writer`.
 
-- Changing anything in `lib/pure/engine/`, `lib/db/pg/*.ts` or `lib/db/schema*.ts`
-- Editing `lib/config/account-types.ts` or any `lib/config/*tables*.ts` —
-  these are the data-driven foundation the engine reads; a wrong helper here
-  silently corrupts every consumer
-- Editing permission gates (procedure types in routers)
-- Deciding whether to roll back a release
-- Stuck on the same bug after two wrong guesses
-- About to break a RULES.md rule and think it's justified
+## Local docs and planning
 
-Frame the question as "here's what I plan to do and why" — not "is this ok?"
-Give the advisor enough context to disagree.
-
-The advisor's four sibling subagents are in `.claude/agents/` too: `release`,
-`reviewer`, `schema-reviewer` and `test-writer`.
-
-## Local docs & planning
-
-The maintainer's private docs (not shipped) cover what this repo doesn't:
-
-- `TODO.md` and `FEATURE-ROADMAP.md`: what's next.
-- `ops/OPS.md`: this household's hosts, deploy, CI and security.
-- The per-feature implementation plans.
-
-Check them before starting new feature work or asking "has this already been
-designed."
+The maintainer's private docs (not shipped) hold what is next and the host specifics. Check them before starting
+feature work or asking whether something is already designed.
 
 ## Project shortcuts
 
-- **Schema is generated.** The PostgreSQL schema is the source of truth:
-  tables live by domain in `src/lib/db/pg/*.ts`, re-exported by
-  `src/lib/db/schema-pg.ts` (a new domain file gets an `export *` line
-  there). After editing, run `npx tsx scripts/gen-sqlite-schema.ts` to
-  regenerate `src/lib/db/sqlite/` and `schema-sqlite.ts`. Never edit those
-  directly — your change will be silently overwritten on the next regen.
-- After touching engine modules, routers, or schema files, run
-  `pnpm docs:verify` so DESIGN.md auto-gen counts stay accurate.
-  Use `pnpm docs:update` to rewrite the markers in place. The PostToolUse
-  hook in `.claude/settings.json` (`.claude/hooks/verify-docs.sh`) runs
-  `docs:verify` after each edit there and fails loudly on drift. After a
-  router or schema edit it also regenerates `docs/API_ROUTERS.md` and
-  `docs/SCHEMA.md`.
-- Prefer `pnpm test tests/pure/engine` (or another scoped path) over the full
-  `pnpm test` suite. Run `pnpm lint` before committing.
+- **The schema is generated.** PostgreSQL is the source: tables live by domain in `src/lib/db/pg/*.ts`, re-exported
+  by `src/lib/db/schema-pg.ts`. After an edit, run `npx tsx scripts/gen-sqlite-schema.ts`. Never edit
+  `src/lib/db/sqlite/` or `schema-sqlite.ts` by hand.
+- **After touching the engine, a router or the schema,** run `pnpm docs:verify`. It checks the generated docs:
+  SCHEMA, API_ROUTERS, FIGURES, the chat's docs and the Tested column of CALCULATIONS. `pnpm docs:update` rewrites
+  them. After an edit to a router or the schema, the hook in `.claude/settings.json` rewrites SCHEMA and
+  API_ROUTERS only.
+- **Run scoped tests** (`pnpm test tests/pure/engine`), not the whole suite. Run `pnpm lint` before committing.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

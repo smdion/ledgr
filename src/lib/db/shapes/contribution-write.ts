@@ -76,8 +76,8 @@ function refuseAccountEntry(
 
 type AccountFields = z.output<typeof contribAccountActiveFieldsSchema>;
 
-/** A dollar contribution (any method but a percent of salary) to whole cents (RULES § Pure
- *  Business Logic Boundary, rule 6); a percent keeps its digits. */
+/** A dollar contribution (any method but a percent of salary) to whole cents (RULES § Data
+ *  and installs 3); a percent keeps its digits. */
 function dollarValueToCents(fields: AccountFields): AccountFields {
   const value = fields.contributionValue;
   if (value === undefined || fields.contributionMethod === "percent_of_salary")

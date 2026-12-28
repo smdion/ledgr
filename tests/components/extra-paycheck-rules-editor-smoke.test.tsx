@@ -1,6 +1,6 @@
 /**
  * Smoke test before the split of savings/extra-paycheck-rules-editor.tsx
- * (RULES § Refactoring: smoke tests before any split; target-architecture
+ * (smoke tests before any split; target-architecture
  * § 8.7: smoke + one save). A dated temporary net: the split that replaces
  * the file replaces this test.
  *

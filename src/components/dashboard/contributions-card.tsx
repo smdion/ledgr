@@ -27,7 +27,11 @@ import {
 } from "@/components/contributions/contrib-period-toggle";
 import { JointAccountBar } from "../contributions/joint-account-bar";
 import { MaxedOutNote } from "../contributions/cap-note";
-import { showsMatch, shownPeople } from "../contributions/shown-people";
+import {
+  savedIn,
+  showsMatch,
+  shownPeople,
+} from "../contributions/shown-people";
 import {
   getAllCategories,
   getAccountTypeConfig,
@@ -38,7 +42,7 @@ import type {
   SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import type { AccountCategory } from "@/lib/config/account-types";
-import { FundingBar } from "@/components/paycheck/funding-bar";
+import { LimitBar } from "../contributions/limit-bar";
 import { PaceStatusText } from "./pace-status";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
@@ -66,8 +70,7 @@ function ContributionsCardImpl() {
       </span>
     ) : null;
   };
-  const [contributionPeriod, setContributionPeriod] =
-    useState<ContributionPeriod>("annual");
+  const [period, setPeriod] = useState<ContributionPeriod>("annual");
   const { reading } = useSavingsRateReading();
   const queries = [summary, reading];
   if (queryPending(queries) || !reading.data)
@@ -76,6 +79,7 @@ function ContributionsCardImpl() {
   const { people, avgPeriodsPerYear } = shownPeople(
     data?.people ?? [],
     viewMode,
+    period,
   );
 
   // The joint accounts with the view's money in place of the planned year's.
@@ -84,7 +88,7 @@ function ContributionsCardImpl() {
     ...a.views[viewMode],
   }));
   // Footer totals: the savings rate reading's, with and without the match.
-  const { withMatch, withoutMatch, switches } = reading.data;
+  const { withMatch, withoutMatch, switches } = savedIn(reading.data, period);
   const { excludeMatch, includePortfolio } = switches;
   const groupTotal = (sv: HouseholdSavings, g: SavingsGroup) =>
     sv.groups.find((x) => x.group === g)?.total ?? 0;
@@ -111,11 +115,8 @@ function ContributionsCardImpl() {
     },
   ];
 
-  const householdMult = getContributionMultiplier(
-    contributionPeriod,
-    avgPeriodsPerYear,
-  );
-  const suffix = getPeriodSuffix(contributionPeriod);
+  const householdMult = getContributionMultiplier(period, avgPeriodsPerYear);
+  const suffix = getPeriodSuffix(period);
   // A year-to-date amount isn't a rate.
   const jointSuffix = viewMode === "ytd" ? "" : suffix;
 
@@ -124,18 +125,12 @@ function ContributionsCardImpl() {
       title="Contributions"
       href={focusHref({ topic: "contributionElections" })}
       headerRight={
-        <ContributionPeriodToggle
-          value={contributionPeriod}
-          onChange={setContributionPeriod}
-        />
+        <ContributionPeriodToggle value={period} onChange={setPeriod} />
       }
     >
       <div className="space-y-3">
         {people.map((p, personIndex) => {
-          const mult = getContributionMultiplier(
-            contributionPeriod,
-            p.checksThisYear,
-          );
+          const mult = getContributionMultiplier(period, p.checksThisYear);
           return (
             <div
               key={p.person.id}
@@ -146,7 +141,8 @@ function ContributionsCardImpl() {
               </p>
               <div className="space-y-2.5">
                 {p.accountTypes.map((at) => {
-                  const hasLimit = at.limit > 0;
+                  // A missing limit (null) is still one: only 0 has none.
+                  const hasLimit = at.limit !== 0;
                   const own = at.views[viewMode].employeeContrib;
                   const { preTax, taxFree } = at.taxSides[viewMode];
                   const isKnownCategory = (
@@ -156,10 +152,6 @@ function ContributionsCardImpl() {
                     ? getAccountTypeConfig(at.categoryKey as AccountCategory)
                         .matchCountsTowardLimit
                     : false;
-                  const matchPercentOfLimit =
-                    hasLimit && at.views[viewMode].employerMatch > 0
-                      ? at.views[viewMode].employerMatch / at.limit
-                      : undefined;
 
                   return (
                     <div key={at.groupKey}>
@@ -189,42 +181,23 @@ function ContributionsCardImpl() {
 
                       {hasLimit && (
                         <div className="mt-1">
-                          <FundingBar
-                            pct={at.views[viewMode].fundingPct}
-                            matchPercent={matchPercentOfLimit}
+                          <LimitBar
+                            limit={at.limit}
+                            view={at.views[viewMode]}
+                            mult={mult}
                             matchCountsTowardLimit={matchCountsTowardLimit}
                             accountType={at.categoryKey}
                             limitMarker
-                          />
-                          <div className="text-caption mt-0.5 flex justify-between">
-                            <span
-                              className={
-                                at.views[viewMode].fundingPct >
-                                OVER_LIMIT_THRESHOLD
-                                  ? "font-medium text-red-600"
-                                  : at.views[viewMode].fundingPct >= 1
-                                    ? "font-medium text-green-600"
-                                    : "text-muted"
-                              }
-                            >
-                              {formatPercent(at.views[viewMode].fundingPct)} of{" "}
-                              {formatCurrency(at.limit)}
-                              {at.views[viewMode].fundingPct >
+                            className="text-caption"
+                            overBadge={
+                              at.views[viewMode].fundingPct >
                                 OVER_LIMIT_THRESHOLD && (
                                 <Badge color="red" className="ml-1">
                                   Over
                                 </Badge>
-                              )}
-                            </span>
-                            {at.views[viewMode].fundingMissing > 0 && (
-                              <span className="text-red-500">
-                                -
-                                {formatCurrency(
-                                  at.views[viewMode].fundingMissing * mult,
-                                )}
-                              </span>
-                            )}
-                          </div>
+                              )
+                            }
+                          />
                           {/* Employer match IRS context */}
                           {at.employerMatch > 0 && (
                             <p className="text-caption mt-0.5 text-blue-500">

@@ -1,4 +1,4 @@
-/** Per-tag data converters (DESIGN § Data-converting migrations): one copy
+/** Per-tag data converters (DESIGN § The two databases, migrations and backups): one copy
  *  serves the live migration (db-migrate.ts: pending loop and both squash
  *  replays, in the migration's transaction) and the restore step. */
 
@@ -103,7 +103,7 @@ export type DataConverter = {
   };
   /** Idempotent: gates on structure or a closed set, rewrites in place only
    *  as a projection, never infers "done" or a unit from a magnitude (DESIGN
-   *  § Data-converting migrations: "What a converter may decide by"). */
+   *  § The two databases, migrations and backups: "What a converter can decide by"). */
   readonly convert: (
     tables: ConverterTables,
     context: ConverterContext,

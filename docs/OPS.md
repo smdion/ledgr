@@ -42,7 +42,7 @@ A version is deployed before it is released, so a deploy problem is fixed on the
 4. Set `ENCRYPTION_KEY` to the new key in `.env`.
 5. Start Ledgr and check an integration still connects.
 
-On a Docker install (§ Backups: the image has no `pnpm`), stop the container. Run the tool from a checkout of the same version (`pnpm install` there) against the same database: `DATABASE_URL` for PostgreSQL, or `SQLITE_PATH` pointing at the database file in the data volume. Backup files made before the rotation still hold credentials under the old key: keep the old key with them (§ Backups).
+On a Docker install (§ Backups: the image has no `pnpm`), stop the container. Run the tool from a checkout of the same version (`pnpm install` there) against the same database: `DATABASE_URL` for PostgreSQL, or `SQLITE_PATH` pointing at the database file in the data volume. With no checkout, change the key without the tool: set the new `ENCRYPTION_KEY`, start Ledgr, and enter each bank and budget key again in Settings → Integrations. Backup files made before the rotation still hold credentials under the old key: keep the old key with them (§ Backups).
 
 ## Monitoring
 
@@ -62,7 +62,7 @@ On a Docker install (§ Backups: the image has no `pnpm`), stop the container. R
 
 `package.json`'s version is the single source of truth (baked into the bundle and the image via `APP_VERSION`). Deploy, then release:
 
-1. On the version branch: all checks green, a dated `## [X.Y.Z] - YYYY-MM-DD` CHANGELOG section, the version set in `package.json`.
+1. On the version branch: all checks green, a dated `## [X.Y.Z] - YYYY-MM-DD` CHANGELOG section, the version set in `package.json`. Run `pnpm check:engine-cpu --release`: engine speed is checked here, not on each push.
 2. Dump the database if a migration is pending (§ Backups), then `pnpm run deploy X.Y.Z` (§ Deploy gate).
 3. Push the branch and open a pull request into `main`; wait for CI.
 4. Merge only with the owner's explicit OK.
@@ -79,7 +79,7 @@ Each release checks the Simulation's asset class figures against Vanguard's newe
 1. Open `https://corporate.vanguard.com/content/corporatesite/us/en/corp/vemo/vemo-return-forecasts.html`. Select 30 years, then Table.
 2. Read each class's 50th percentile and median volatility. Read the run's date. `src/lib/config/class-forecasts.ts` gives Vanguard's name for each class.
 3. If the run is newer, change the figures and the date in that file and in `reference-data/simulation-presets.json`. A test holds the two equal. Both methodology pages read the first.
-4. Add a migration tag with a converter. It moves only a row that holds the last run's figures and names that run as its source. Do not copy the check on `kind` in `v0113-vanguard-returns.ts`: every shipped row is now compounded.
+4. Add a migration tag with a converter. It moves only a row that holds the last run's figures and names that run as its source. Do not copy the check on `kind` in `v0113-vanguard-returns.ts`: every shipped row is now compounded. No migration ships between the bridge and v0.13.0.
 5. Change `docs/CALCULATIONS.md` SIM-06 and the answer-key cases `sim/SM5`.
 6. Give the owner the before and after success rates. The owner signs them before the release.
 
@@ -113,17 +113,11 @@ new release's own migrations stay incremental after the baseline. Rules:
   already exists, and checks the schema. It then applies the new release's
   migrations strictly and checks again. A failure stops startup with nothing
   changed, the old record included.
-- Keep every old tag and hash (backups name them). Before the journal goes,
-  freeze the outgoing line in `src/lib/db/migrate/` (v0.11.4's is
-  `v09-line-migrations.json`) and add it to `squashed-lines.ts`. Its tags
-  stay in order before the journal's (`schema-tags.ts`).
-- Keep every converter registered: a restore runs them all.
+- Until v0.13.0, keep the old tags, hashes and converters: the bridge and its
+  restores run them. v0.13.0 deletes them.
 - The release that squashes the line also drops a table or column of its own
   baseline (`v0114-drops.test.ts` checks it). The line's last release then
   refuses the upgraded database instead of replaying its old line on it.
 - Verify on a restored prod dump, a fresh install from the new chain and one
   from the old chain (`pg_dump -s`, by name, and the rows), both dialects,
   plus a refused older install.
-
-To go back to v0.11.3 from v0.11.4, restore the database first. v0.11.3
-refuses a v0.11.4 database, and its message names v0.8.15 by mistake.

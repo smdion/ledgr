@@ -4,7 +4,7 @@
  *
  * The rules, and where they come from:
  * - A portfolio snapshot is the most accurate figure: a feed replaces it
- *   only from a strictly later close (DESIGN § SimpleFIN investment data).
+ *   only from a strictly later close.
  * - The balance then moves to the target close by each fund's
  *   total-return prices: shares × close on the start day × (adjusted
  *   close at the target ÷ adjusted close on the start day − 1). The start

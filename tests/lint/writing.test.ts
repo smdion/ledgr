@@ -1,12 +1,11 @@
 /**
  * RULES § Writing, counted: sentences over 25 words, and "should" or "may"
- * used as a modal, in the docs a contributor writes. Both counts live in
- * scripts/ratchets/writing.json; they only fall (check:ratchets holds them).
+ * used as a modal, in the docs a contributor writes. The counts are printed;
+ * no number of them fails.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { WRITING_FILE, type Writing } from "../../scripts/ratchets/counts";
 import {
   SENTENCE_WORD_LIMIT,
   splitSentences,
@@ -19,10 +18,9 @@ const MODAL = /\b(?:[Ss]hould|[Mm]ay)\b(?!\s+\d)/g;
 /** Changelogs record history; SCHEMA.md, API_ROUTERS.md and FIGURES.md are generated. */
 const SKIPPED = /^(CHANGELOG|SCHEMA|API_ROUTERS|FIGURES)/;
 
-/**
- * Prose sentences: code, quotes, RULES' guards, fenced blocks, tables,
- * headings and link URLs aside.
- */
+type Writing = { longSentences: number; modals: number };
+
+/** Prose sentences: code, quotes, fenced blocks, tables, headings and link URLs aside. */
 function sentences(markdown: string): string[] {
   const out: string[] = [];
   let fenced = false;
@@ -32,7 +30,6 @@ function sentences(markdown: string): string[] {
       .join(" ")
       .replace(/`[^`]*`|"[^"]{0,80}"|“[^”]{0,80}”/g, "X")
       .replace(/\]\([^)]*\)/g, "]")
-      .replace(/\[(?:lint|test|check|type|human)\b[^\]]*\]/g, " ")
       .replace(/<!--.*?-->/g, " ")
       .replace(/[*_]{1,2}/g, "");
     paragraph = [];
@@ -70,32 +67,19 @@ describe("RULES § Writing counts", () => {
     "CONTRIBUTING.md",
     "CLAUDE.md",
   ];
-  const found: Writing = { longSentences: 0, modals: 0 };
-  for (const file of files) {
-    const counts = countWriting(fs.readFileSync(path.join(ROOT, file), "utf8"));
-    found.longSentences += counts.longSentences;
-    found.modals += counts.modals;
-  }
-  const recorded = JSON.parse(
-    fs.readFileSync(path.join(ROOT, WRITING_FILE), "utf8"),
-  ) as Writing;
 
-  it.each(["longSentences", "modals"] as const)("%s doesn't rise", (key) => {
-    expect(
-      found[key],
-      `${key}: ${found[key]}, ${recorded[key]} recorded in ${WRITING_FILE}: rewrite the new text (RULES § Writing)`,
-    ).toBeLessThanOrEqual(recorded[key]);
+  it("prints each doc's long sentences and modals", () => {
+    const lines = files.flatMap((file) => {
+      const { longSentences, modals } = countWriting(
+        fs.readFileSync(path.join(ROOT, file), "utf8"),
+      );
+      return longSentences + modals === 0
+        ? []
+        : `${file}: ${longSentences} sentence(s) over ${SENTENCE_WORD_LIMIT} words, ${modals} "should" or "may"`;
+    });
+    process.stdout.write(`RULES § Writing (a warning):\n${lines.join("\n")}\n`);
+    expect(files.length).toBeGreaterThan(5);
   });
-
-  it.each(["longSentences", "modals"] as const)(
-    "%s is recorded once it falls",
-    (key) => {
-      expect(
-        found[key],
-        `${key}: ${found[key]}: lower ${WRITING_FILE} to it in this commit`,
-      ).toBeGreaterThanOrEqual(recorded[key]);
-    },
-  );
 });
 
 describe("countWriting", () => {

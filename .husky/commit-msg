@@ -1,2 +1,2 @@
-# Commit rules (CONTRIBUTING.md § Commit rules): a breach blocks the commit.
+# CONTRIBUTING.md § Commits: a missing Figure-change, API or Visible line blocks the commit.
 npx tsx scripts/check-commit.ts --strict --message-file "$1"

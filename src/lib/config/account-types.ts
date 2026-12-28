@@ -1,6 +1,6 @@
 // Account types: one ACCOUNT_TYPE_CONFIG entry per category and the helpers
 // that read it (types: account-types.types.ts; balances: account-balance.ts).
-// Code asks about properties, never a category (RULES.md § Data-Driven Architecture).
+// Code asks about properties, never a category (RULES.md § Code standards 4).
 
 import type {
   AccountTypeConfig,
@@ -490,7 +490,7 @@ export function getEffectiveLimit(
 export function isOverflowTarget(category: AccountCategory): boolean {
   return ACCOUNT_TYPE_CONFIG[category].isOverflowTarget;
 }
-/** The one overflow-target category; a config test holds it at one (RULES § Known Gaps). */
+/** The one overflow-target category; a config test holds it at one. */
 export const overflowTargetCategory = (): AccountCategory =>
   getAllCategories().find(isOverflowTarget)!;
 

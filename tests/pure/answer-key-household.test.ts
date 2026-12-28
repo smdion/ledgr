@@ -1,15 +1,13 @@
 /**
  * Answer key, household: a year's return, linked returns, rollups, a
  * fund's total return, the matched mix and fund cost (the private
- * answer key, § Household math; rulings in `reviews/2026-11-01/
- * rebuild/household-verdicts.md`, worked cases in `reviews/2026-11-01/
- * specs/household-math.md` §§ 3, 11, 12). Ids are the spec's own,
+ * answer key, § Household math). Ids are the spec's own,
  * prefixed `household/`; the bracketed part is the docs/CALCULATIONS.md
  * row.
  *
  * Every figure is worked by hand, never read from `src/`:
- * - Gain `G = E − B − C + D − R + F` (DESIGN § ESPP Accounting 6; spec
- *   S28) and Return % `G / (B + (C + R − D − F) / 2)` (DESIGN § Return %;
+ * - Gain `G = E − B − C + D − R + F` (DESIGN § ESPP accounting 6; spec
+ *   S28) and Return % `G / (B + (C + R − D − F) / 2)` (DESIGN § Year-end history and returns;
  *   S34): Simple Dietz, the midpoint case of Modified Dietz (Wikipedia,
  *   "Modified Dietz method" and "Simple Dietz method"; GIPS Q&A, Cash
  *   Flows Q6). A zero denominator is no figure (S40).
@@ -21,10 +19,10 @@
  *   splits (Wikipedia, "Total return"; S146).
  * - The matched mix compounds each month's weighted index returns:
  *   entered weights are fixed (rebalanced monthly), observed ones drift;
- *   accounts weigh by beginning balance (DESIGN § Holding history; S147,
+ *   accounts weigh by beginning balance (DESIGN § One source for each shared figure; S147,
  *   S148).
- * - Fund cost = Σ value × expense ratio, blended = cost ÷ value (DESIGN
- *   § Current glide path; S150).
+ * - Fund cost = Σ value × expense ratio, blended = cost ÷ value
+ *   (S150).
  * - The income-multiple checkpoints, the savings-rate target and the debt
  *   line: their sources at the end of the file.
  *

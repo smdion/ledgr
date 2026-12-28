@@ -1,8 +1,6 @@
 /**
  * Answer key, strategies: withdrawal routing and the gross-up
- * (the private answer key, § Strategies; rulings in
- * `reviews/2026-11-01/rebuild/strategies-verdicts.md`, rules and cases in
- * `reviews/2026-11-01/specs/strategies.md` §§ 12-13 and § 15 C57-C69).
+ * (the private answer key, § Strategies).
  * Ids are the spec's own, prefixed `strategies/` like the spending cases
  * in `answer-key-strategies.test.ts`; the bracketed part is the
  * docs/CALCULATIONS.md row.

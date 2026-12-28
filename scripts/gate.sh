@@ -33,7 +33,12 @@ echo "== staged change"
 git diff --cached --shortstat
 src_lines=$(git diff --cached --numstat -- src/ ':(exclude)src/lib/db/sqlite/' ':(exclude)src/lib/db/schema-sqlite.ts' |
   awk '$1 != "-" { n += $1 + $2 } END { print n + 0 }')
-echo "   src/ lines changed (generated SQLite excluded): $src_lines (limit 600 unless Mechanical:)"
+echo "   src/ lines changed (generated SQLite excluded): $src_lines"
+mapfile -t srcfiles < <(printf '%s\n' "${staged[@]}" | grep -E '^src/.*\.tsx?$')
+if [[ ${#srcfiles[@]} -gt 0 ]]; then
+  # Prints long files and functions; never fails.
+  pnpm -s check:file-size "${srcfiles[@]}" | sed 's/^/   /'
+fi
 
 if [[ ${#lintable[@]} -gt 0 ]]; then
   step "eslint (staged files)" npx eslint --max-warnings 0 "${lintable[@]}"

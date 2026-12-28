@@ -112,7 +112,7 @@ export type ProjectionReason =
       penalty: number;
     }
   | { kind: "rmd-owner-missing" }
-  /** A Roth conversion that moved its year's MAGI over a Medicare surcharge cliff. */
+  /** A Roth conversion that moved its year's MAGI over a cliff, and the surcharge it added. */
   | {
       kind: "irmaa-conversion-over-cliff";
       magiYear: number;

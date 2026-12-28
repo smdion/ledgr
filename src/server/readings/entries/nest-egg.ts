@@ -30,9 +30,10 @@ const simulated = { basis: "simulation", dollars: today } as const;
 /** One point's five money figures; the End Balance's name their own card. */
 const pointSpecs = (
   m: typeof N.nestEgg,
+  period: string,
   shownOn?: { page: string; card: string },
 ) => {
-  const at = shownOn ? { shownOn } : {};
+  const at = { period, ...(shownOn && { shownOn }) };
   return {
     fixed: { meaning: m.fixed, ...fixed, dollars: today, ...at },
     fixedNominal: { meaning: m.fixedNominal, ...fixed, ...at },
@@ -41,7 +42,10 @@ const pointSpecs = (
     high: { meaning: m.high, ...simulated, ...at },
   };
 };
-const [egg, end] = [pointSpecs(N.nestEgg), pointSpecs(N.endBalance, END_CARD)];
+const [egg, end] = [
+  pointSpecs(N.nestEgg, "at retirement"),
+  pointSpecs(N.endBalance, "at the plan's end", END_CARD),
+];
 const SPECS = {
   nestEggYear: { meaning: N.nestEggYear, ...setting },
   nestEgg: egg.fixed,
@@ -60,9 +64,15 @@ const SPECS = {
     meaning: N.peak,
     ...fixed,
     dollars: today,
+    period: "at its peak",
     shownOn: PEAK_CARD,
   },
-  peakBalanceNominal: { meaning: N.peakNominal, ...fixed, shownOn: PEAK_CARD },
+  peakBalanceNominal: {
+    meaning: N.peakNominal,
+    ...fixed,
+    period: "at its peak",
+    shownOn: PEAK_CARD,
+  },
 } satisfies Record<string, FigureSpec>;
 
 type F = FigureBuilder<keyof typeof SPECS>;

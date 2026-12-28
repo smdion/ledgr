@@ -34,7 +34,7 @@ describe("rankStrategyLevers", () => {
   });
 
   it('keeps a "vs budget" gain at exactly the 0.90 bar and drops it just under', () => {
-    // RULES § Product standards: one bar for the Simulation, 0.90.
+    // RULES § How Ledgr calculates 12: one bar for the Simulation, 0.90.
     const ranked = rankStrategyLevers([
       lever("at the bar", 0.9, -0.01, 0.2),
       lever("just under the bar", 0.8999, -0.01, 0.2),

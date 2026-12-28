@@ -145,11 +145,7 @@ echo -e "\n${BOLD}[5/7] Lint: covered by CI${NC}"
 
 # Step 6: Run docs verification
 echo -e "\n${BOLD}[6/7] Verifying docs freshness...${NC}"
-if [[ -f "scripts/verify-docs.ts" ]]; then
-  pnpm docs:verify || echo -e "${YELLOW}  Docs verification found drift (non-blocking)${NC}"
-else
-  echo -e "${YELLOW}  verify-docs.ts not found, skipping${NC}"
-fi
+pnpm docs:verify || echo -e "${YELLOW}  Docs verification found drift (non-blocking)${NC}"
 
 # --- Dry-run exits here ---
 if $DRY_RUN; then

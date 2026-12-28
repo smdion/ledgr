@@ -1,7 +1,11 @@
 /** Where a job's monthly rows stop (jobChecksLeft's `lastMonth`), in the cap pass's unit: 12 × the
- *  job's last check over the schedule's year of checks. Invented dates only. */
+ *  job's last check over the schedule's year of checks. And a row's year from its first paid day
+ *  (rowYearFromStart). Invented dates only. */
 import { describe, expect, it } from "vitest";
-import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
+import {
+  jobChecksLeft,
+  rowYearFromStart,
+} from "@/lib/pure/paycheck/job-last-check";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
 import { payCalendarDayOf } from "@/lib/utils/date";
 
@@ -17,6 +21,27 @@ const lastMonth = (
     payPeriod,
     AS_OF,
   ).lastMonth;
+
+describe("a row's year from the first day it is paid, 27 biweekly paydays from January 1", () => {
+  const job = {
+    anchorPayDate: "2026-01-01",
+    startDate: "2020-01-02",
+    endDate: null,
+    payPeriod: "biweekly" as const,
+  };
+  const share = (startsOn: string | null, everyCheck?: number) =>
+    rowYearFromStart(job, AS_OF, 26, startsOn, everyCheck).checksLeft;
+
+  it("a row an extra payday adds to plans all 27 checks; another plans 26", () => {
+    expect(share(null, 26)).toBeCloseTo(27 / 26, 10);
+    expect(share(null)).toBe(1);
+  });
+
+  it("paid from July 1: the 14 checks after June 30's 13", () => {
+    expect(share("2026-07-01", 26)).toBeCloseTo(14 / 26, 10);
+    expect(share("2026-07-01")).toBeCloseTo(13 / 26, 10);
+  });
+});
 
 describe("a job's last month", () => {
   it("a job that doesn't end this year runs through December", () => {

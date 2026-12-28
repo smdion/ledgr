@@ -9,6 +9,7 @@ import {
 import { MAX_JSON_BODY_BYTES, withBodyLimit } from "@/lib/http/body-limit";
 import { log } from "@/lib/logger";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { failureForLog, failureMessage } from "@/server/chat/model-failure";
 import type { Context } from "@/server/trpc";
 import {
   answerQuestion,
@@ -55,23 +56,6 @@ const threadSchema = z.strictObject({
 /** The route's `{ error }` answer. */
 export function refuse(status: number, error: string): Response {
   return Response.json({ error }, { status });
-}
-
-/** An API error's HTTP status, if it has one; never its message. */
-function statusOf(error: unknown): number | null {
-  if (typeof error !== "object" || error === null || !("status" in error))
-    return null;
-  return typeof error.status === "number" ? error.status : null;
-}
-
-/** What a failed model call tells the person: the setting to check when
- *  Anthropic refused the key or the model, else to try again. */
-function failureMessage(status: number | null): string {
-  if (status === 401 || status === 403)
-    return "Anthropic refused the chat's key. Ask the admin to check it in Settings → Integrations.";
-  if (status === 404)
-    return "Anthropic didn't accept the chat's model setting. Ask the admin to check it in Settings → Integrations.";
-  return "The chat couldn't reach Claude. Try again.";
 }
 
 /** A response that sends `run`'s events as they happen, pinging while it is
@@ -157,9 +141,12 @@ export function createChatRoute<Block extends ReplyBlock>(
       if (settled.status === "rejected") {
         // Stopped because the person left: nothing failed.
         if (signal.aborted) return;
-        const status = statusOf(settled.reason);
-        log("warn", "chat_model_failed", { status });
-        send({ type: "error", error: failureMessage(status) });
+        log("warn", "chat_model_failed", failureForLog(settled.reason));
+        const isAdmin = ctx.session?.user.role === "admin";
+        send({
+          type: "error",
+          error: failureMessage(settled.reason, isAdmin),
+        });
       } else if ("answer" in settled.value)
         send({ type: "answer", answer: settled.value.answer });
       else

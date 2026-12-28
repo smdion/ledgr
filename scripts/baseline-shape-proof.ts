@@ -1,8 +1,8 @@
 /**
- * The proof a shape-only baseline re-record carries (v0.10.3 owner Q3:
- * a response that changes shape without a value changing is re-recorded
- * under `Baseline-rerecord: shape`, with a check that flattening the new
- * shape gives back the old files' values).
+ * The proof a shape-only baseline re-record carries: a response that changes
+ * shape without a value changing is re-recorded under
+ * `Figure-change: none, <reason>`, with a check that flattening the new
+ * shape gives back the old files' values.
  *
  *   pnpm tsx scripts/baseline-shape-proof.ts --base <rev> --shape <name>
  *

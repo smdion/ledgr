@@ -17,7 +17,7 @@ import {
   typedForModel,
   type Untrusted,
 } from "@/server/tools/privacy";
-import { citable, withDollars } from "./cite-render";
+import { citable, inFull } from "./cite-render";
 
 /** Every figure one question has sent, by its id, and the envelopes as sent. */
 export type QuestionFigures = {
@@ -101,8 +101,15 @@ export function forModel(content: unknown): unknown {
   return typedForModel({
     ...envelope,
     figures: content.figures.map((figure) => {
-      const { value: _value, dollars: _dollars, ...rest } = figure;
-      return { ...rest, display: withDollars(citable(figure)) };
+      const {
+        value: _value,
+        dollars: _dollars,
+        period: _period,
+        every: _every,
+        namesDollarYear: _namesDollarYear,
+        ...rest
+      } = figure;
+      return { ...rest, display: inFull(citable(figure)) };
     }),
   });
 }

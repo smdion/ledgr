@@ -1,6 +1,6 @@
 /**
  * The IRMAA surcharge choice shows whether or not IRMAA awareness is on (the
- * surcharge is computed for anyone 65+) and saves through the settings patch.
+ * surcharge is computed either way) and saves through the settings patch.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";

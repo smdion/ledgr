@@ -2,7 +2,7 @@
  * A file's text as a git rev holds it, and a rev as a report shows it, for
  * the scripts that compare a rev with another.
  */
-import type { Git } from "./check-commit";
+import type { Git } from "./commit-log";
 
 /** A file's text at `rev`, or null when the rev has no such file. `cat-file`, not `show`:
  *  `show` reads a missing `rev:path` with brackets as a pathspec and prints nothing. */

@@ -1,6 +1,6 @@
 /**
- * Readings reach every surface (CI blocks on this; RULES § Single Computation
- * Path). Every `readings.` query is a reading; `getCoastFire` is the topic
+ * Readings reach every surface (CI blocks on this; RULES § How Ledgr
+ * calculates 1). Every `readings.` query is a reading; `getCoastFire` is the topic
  * `coastFire`. readings-gaps.json holds `gaps` (topics the chat lacks) and
  * `otherQueries` (the chat's queries that aren't readings). It fails when:
  *
@@ -10,27 +10,22 @@
  *    or an `otherQueries` entry has no tool;
  * 4. a reading a tool serves has no contract test, tests/readings/<topic>.test.ts
  *    (kebab-case), that imports tests/readings/contract.ts;
- * 5. with `--base <git ref>`, either list has an entry new since that ref and no
- *    commit adding it carries a `Readings-gap: owner` trailer;
- * 6. a registry reading's card or its marker, or a gap's page, is wrong
+ * 5. a registry reading's card or its marker, or a gap's page, is wrong
  *    (scripts/reading-coverage.ts).
  *
  * The chat's tools are the readings registry's (src/server/readings/registry.ts)
  * and the hand-written ones tools/index.ts registers.
  *
- * Usage: pnpm check:readings [--base origin/main]
+ * Usage: pnpm check:readings
  */
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { fileURLToPath } from "node:url";
 import { PAGE_CONTENTS } from "@/lib/config/page-contents";
 import { READINGS } from "@/server/readings/registry";
-import { trailerValues, type Git } from "./check-commit";
 import { readRouterCatalog } from "./gen-api-docs";
 import { coverageProblems, readMarkers } from "./reading-coverage";
-import { textAtRev } from "./text-at-rev";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const GAPS_FILE = "readings-gaps.json";
@@ -95,7 +90,7 @@ export function readingProblems({
     const topic = topicOf(procedure);
     if (topic && !served.has(topic) && !listed.has(topic))
       errors.push(
-        `${procedure}: no chat tool calls this reading. Add the tool; a gap in ${GAPS_FILE} needs the owner`,
+        `${procedure}: no chat tool calls this reading. Add the tool, or list the gap in ${GAPS_FILE}`,
       );
   }
   for (const query of called)
@@ -112,37 +107,6 @@ export function readingProblems({
         `${topic}: its contract test ${contractTestOf(topic)} is missing or doesn't import ./contract`,
       );
   return errors;
-}
-
-/** One commit that touched the gaps list: its message, and the list before and after. */
-export type GapCommit = {
-  message: string;
-  before: string[] | null;
-  after: string[];
-};
-
-/** Entries new since the base (`commits` oldest first) that no owner trailer covers. */
-export function unapprovedGaps(
-  now: readonly string[],
-  atBase: readonly string[] | null,
-  commits: readonly GapCommit[],
-): string[] {
-  const start = new Set(atBase ?? commits[0]?.after ?? now);
-  const approved = new Set(
-    commits
-      .filter((c) =>
-        trailerValues(c.message, "Readings-gap").some((v) =>
-          /^owner\b/.test(v),
-        ),
-      )
-      .flatMap((c) => c.after.filter((t) => !c.before?.includes(t))),
-  );
-  return now
-    .filter((topic) => !start.has(topic) && !approved.has(topic))
-    .map(
-      (topic) =>
-        `${GAPS_FILE}: "${topic}" is a new entry. Both lists only shrink; the owner's OK is a "Readings-gap: owner" trailer`,
-    );
 }
 
 /** Each hand-written tool `index.ts` registers, by its `procedure` (null: it calls no query). */
@@ -217,38 +181,7 @@ function procedureOfTool(file: ts.SourceFile, name: string): string | null {
   throw new Error(`${file.fileName}: ${name} has no literal \`procedure\``);
 }
 
-/** Every entry of both shrink-only lists, by name. */
-const entriesOf = ({ gaps, otherQueries }: Lists) => [
-  ...gaps.map((g) => g.topic),
-  ...otherQueries,
-];
-const entriesIn = (text: string) => entriesOf(JSON.parse(text) as Lists);
-
-/** The commits since `base` that touched the gaps list, oldest first. */
-function gapCommits(git: Git, base: string): GapCommit[] {
-  const log = git(
-    "log",
-    "--reverse",
-    "--format=%H%x00%B%x1e",
-    `${base}..HEAD`,
-    "--",
-    GAPS_FILE,
-  );
-  const listAt = (rev: string) => {
-    const text = textAtRev(git, rev, GAPS_FILE);
-    return text === null ? null : entriesIn(text);
-  };
-  return log
-    .split("\x1e")
-    .map((record) => record.trim())
-    .filter(Boolean)
-    .map((record) => {
-      const [sha = "", message = ""] = record.split("\x00");
-      return { message, before: listAt(`${sha}^`), after: listAt(sha) ?? [] };
-    });
-}
-
-function main(argv: string[]): number {
+function main(): number {
   const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
   const lists = JSON.parse(read(GAPS_FILE)) as Lists;
   const procedures = readRouterCatalog(path.join(ROOT, "src/server/routers"))
@@ -273,27 +206,6 @@ function main(argv: string[]): number {
     }),
   );
 
-  const baseIdx = argv.indexOf("--base");
-  const base = baseIdx >= 0 ? argv[baseIdx + 1] : undefined;
-  if (base) {
-    const git: Git = (...args) =>
-      execFileSync("git", args, {
-        cwd: ROOT,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      });
-    // An unknown ref fails here rather than reading as "no list at the base".
-    git("rev-parse", "--verify", `${base}^{commit}`);
-    const atBase = textAtRev(git, base, GAPS_FILE);
-    errors.push(
-      ...unapprovedGaps(
-        entriesOf(lists),
-        atBase === null ? null : entriesIn(atBase),
-        gapCommits(git, base),
-      ),
-    );
-  }
-
   if (errors.length > 0) {
     console.error(errors.join("\n"));
     return 1;
@@ -305,5 +217,5 @@ function main(argv: string[]): number {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = main();
 }

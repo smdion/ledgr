@@ -1,6 +1,6 @@
 /**
  * The household's sub-accounts (snapshot rows keyed by snapshotAccountKey; DESIGN.md
- * "Performance Accounts") as of the latest snapshot: what a SimpleFIN account links to.
+ * "Accounts, parts and owners") as of the latest snapshot: what a SimpleFIN account links to.
  */
 import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";

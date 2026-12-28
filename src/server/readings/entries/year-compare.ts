@@ -13,11 +13,12 @@ import type {
 } from "@/lib/pure/net-worth/year-compare";
 import type { Missing } from "@/lib/pure/readings/reading-state";
 import { defineReading } from "@/server/readings/define";
-import type {
-  EnvelopeParts,
-  FigureBuilder,
-  FigureId,
-  FigureSpec,
+import {
+  inDollarYear,
+  type EnvelopeParts,
+  type FigureBuilder,
+  type FigureId,
+  type FigureSpec,
 } from "@/server/readings/envelope";
 import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
 import { YEAR_COMPARE_MEANINGS as M } from "@/server/readings/meanings/year-compare";
@@ -85,6 +86,30 @@ type Reading = {
   > | null;
 };
 
+/** The rows that state a balance on a day; every other amount is a year's. */
+const BALANCE_ROWS: ReadonlySet<RowName> = new Set([
+  "netWorth",
+  "mortgageBalance",
+  "end",
+  "preTax",
+  "taxFree",
+  "hsa",
+  "afterTax",
+  "otherTaxType",
+  "fiTarget",
+]);
+
+/** The time a year's amount is for. */
+function periodOf(name: RowName, { year, state }: CompareYear): string {
+  if (name === "start") return `at the start of ${year}`;
+  const running = state === "soFar";
+  if (BALANCE_ROWS.has(name))
+    return running ? `as it stands in ${year}` : `at the end of ${year}`;
+  // Gross income of a running year is the whole year's estimate.
+  if (name === "grossIncome") return `for ${year}`;
+  return running ? `in ${year} so far` : `in ${year}`;
+}
+
 /** One row's figures: each year's, and the change between them. */
 function rowFigures(
   row: CompareRow<RowName>,
@@ -97,13 +122,22 @@ function rowFigures(
     const own = { row: ledgr(compareYearLabel(y)) };
     return unit === "rate"
       ? [f.rateTenths(name, value, own)]
-      : [f.money(name, value, { ...own, dollars: { yearOf: y.year } })];
+      : [
+          f.money(name, value, {
+            ...own,
+            dollars: { yearOf: y.year },
+            period: inDollarYear(periodOf(name, y)),
+          }),
+        ];
   };
   const both = { row: ledgr(`${label}: ${comparePairLabel(pair)}`) };
   const changeFigure = (value: number) =>
     unit === "rate"
       ? f.points("changePoints", value, both)
-      : f.money("change", value, both);
+      : f.money("change", value, {
+          ...both,
+          period: `from ${pair.earlier.year} to ${pair.later.year}`,
+        });
   return [
     ...inYear(pair.earlier, earlier),
     ...inYear(pair.later, later),

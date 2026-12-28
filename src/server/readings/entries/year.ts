@@ -225,14 +225,18 @@ function fixedAnswer(f: F, r: Reading, views: Views): Answer {
     figures: [
       f.year("year", t),
       f.yesNo("retired", t.retired),
-      ...pairOf(f, t.year)(
-        "fixedReturnPlan",
-        t.fixedReturnPlan,
-        n.fixedReturnPlan,
+      ...f.during(`at the end of ${t.year}`, () =>
+        pairOf(f, t.year)(
+          "fixedReturnPlan",
+          t.fixedReturnPlan,
+          n.fixedReturnPlan,
+        ),
       ),
       ...t.rates.flatMap((rate) => planRate(f, rate)),
-      ...gapOf(f, views),
-      ...flowsOf(f, views),
+      ...f.during(`in ${t.year}`, () => [
+        ...gapOf(f, views),
+        ...flowsOf(f, views),
+      ]),
     ],
   };
 }
@@ -249,16 +253,18 @@ function simulatedAnswer(f: F, r: Reading, views: Views): Answer | null {
     basis: "simulation",
     leads: r.leads === "simulated",
     figures: [
-      ...pair("median", s.median, ns.median),
-      ...pair("bandLow", s.band.low, ns.band.low),
-      ...pair("bandHigh", s.band.high, ns.band.high),
-      ...(runs && nominalRuns
-        ? [
-            ...pair("runLow", runs.low, nominalRuns.low),
-            ...pair("runMiddle", runs.middle, nominalRuns.middle),
-            ...pair("runHigh", runs.high, nominalRuns.high),
-          ]
-        : []),
+      ...f.during(`at the end of ${t.year}`, () => [
+        ...pair("median", s.median, ns.median),
+        ...pair("bandLow", s.band.low, ns.band.low),
+        ...pair("bandHigh", s.band.high, ns.band.high),
+        ...(runs && nominalRuns
+          ? [
+              ...pair("runLow", runs.low, nominalRuns.low),
+              ...pair("runMiddle", runs.middle, nominalRuns.middle),
+              ...pair("runHigh", runs.high, nominalRuns.high),
+            ]
+          : []),
+      ]),
       ...(s.lostMoneyShare === null
         ? []
         : [f.rate("negativeReturnShare", s.lostMoneyShare)]),

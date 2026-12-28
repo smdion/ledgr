@@ -44,7 +44,7 @@ export function getAccountRowsOfYear(db: DbOrTx, year: number) {
 }
 
 /** The accounts, each stock plan with its recorded purchases, every year's (DESIGN § ESPP
- *  Accounting). Reads nothing when there is no such plan. */
+ *  accounting). Reads nothing when there is no such plan. */
 export async function withPlanPurchases<
   A extends Pick<
     typeof schema.performanceAccounts.$inferSelect,

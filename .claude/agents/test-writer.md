@@ -4,7 +4,7 @@ description: "Writes the right type of test for any Ledgr code — knows calcula
 model: sonnet
 ---
 
-You write tests for Ledgr. You know which test type fits which code, how each type is structured, and where it lives. You write tests that actually catch bugs — not tests that just run without throwing.
+Write the fewest tests that would catch a wrong answer for a common household. For a calculation, work the expected figure from the law or the source before you read the code, and show the arithmetic beside it. Set up only what a screen can create. Prefer following a household from what it types to the answer on screen over another test of one step. Don't write tests for inputs RULES says Ledgr doesn't cover, beyond one that shows the "not covered" message. Don't record whole responses; pin the headline figures. A fix starts from a failing test. A new write gets one test that a viewer is refused.
 
 If no target is specified, ask: "What should I write tests for? (file path, function name, or describe what needs coverage)"
 
@@ -12,7 +12,7 @@ If no target is specified, ask: "What should I write tests for? (file path, func
 
 ## Step 1 — Read before writing
 
-Read the source file(s) you're writing tests for. Do not write tests from memory or assumptions — read the actual function signatures, inputs, outputs, and edge cases.
+Read the source file(s) you're writing tests for, once a law-based figure is worked. Do not write tests from memory or assumptions — read the actual function signatures, inputs and outputs.
 
 Also read the existing test file for that module if one exists. Match its style: same import patterns, same fixture structure, same assertion style.
 
@@ -32,8 +32,7 @@ Also read the existing test file for that module if one exists. Match its style:
 | React component (`components/`)                                    | Component test          | `tests/components/<name>.test.tsx`            |
 | Config table (`lib/config/`)                                       | Config test             | `tests/config/<name>.test.ts`                 |
 | Cross-calculator consistency                                       | Logic gaps              | `tests/pure/logic-gaps.test.ts`               |
-| Extreme/boundary inputs                                            | Edge case               | `tests/edge-cases/edge-cases.test.ts`         |
-| Engine invariant (holds for any input)                             | Property-based          | `tests/pure/engine/engine-invariants.test.ts` |
+| Engine invariant (holds for any covered input)                     | Property-based          | `tests/pure/engine/engine-invariants.test.ts` |
 | Engine output unchanged after refactor                             | Snapshot                | `tests/pure/engine/engine-snapshot.test.ts`   |
 | Published research validation                                      | Benchmark               | `tests/benchmarks/<name>.test.ts`             |
 | Zod schema validation                                              | Integration             | `tests/integration/zod-schemas.test.ts`       |
@@ -60,10 +59,6 @@ describe("calculateXxx", () => {
     const result = calculateXxx(input);
     expect(result.specificField).toBe(exactExpectedValue);
     // Assert specific numbers, not just "truthy" or "defined"
-  });
-
-  it("edge case: zero income", () => {
-    // Test the boundary condition explicitly
   });
 });
 ```
@@ -170,7 +165,7 @@ expect(engineInput.currentSalary).toBe(expectedSalaryFromFixture);
 
 ### Property-based tests (engine invariants)
 
-Use `fast-check` for invariants that must hold for any valid input:
+Use `fast-check` for invariants that must hold for any covered input:
 
 ```typescript
 import * as fc from "fast-check";
@@ -210,7 +205,6 @@ Never write a test that passes against broken code. If you write a test and it's
 
 - Breaks a rule of Step 3
 - Mocks the DB in a router test — the whole point of router tests is the real DB path
-- Tests only the happy path for a function with documented edge cases
 
 ---
 

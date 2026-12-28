@@ -1,10 +1,7 @@
 /**
  * Answer key, Simulation: the sampler's parts, percentiles, the plan judge,
  * today's dollars, the shipped presets and "vs budget"
- * (the private answer key, § Simulation; rulings in
- * `reviews/2026-11-01/rebuild/simulation-verdicts.md` § "Cases ready to
- * become answer-key tests", worked rules in `reviews/2026-11-01/specs/
- * simulation.md`, cited by SP id). Ids are the verdict's own, prefixed
+ * (the private answer key, § Simulation; rules cited by SP id). Ids are the verdict's own, prefixed
  * `sim/`; the bracketed part is the docs/CALCULATIONS.md row.
  *
  * Every figure is worked by hand from the rule, never read from `src/`.
@@ -199,8 +196,8 @@ describe("answer key: the plan judge and today's dollars", () => {
     // - 1,200,000: the last withdrawal leaves exactly $0 and no later year
     //   needs money (SP-46): success.
     // - 1,199,999: year 30 is $1 short; the materiality floor is
-    //   max($50, 1% × 40,000) = $400 (decumulation-year.ts, DESIGN § the
-    //   plan judge; decision F7 keeps it), so $1 isn't material: success.
+    //   max($50, 1% × 40,000) = $400 (decumulation-year.ts, DESIGN § Retirement
+    //   money and Portfolio money; decision F7 keeps it), so $1 isn't material: success.
     // - 1,195,000: 1,195,000 − 29 × 40,000 = 35,000 left for year 30
     //   (2055, age 94), $5,000 short ≥ $400 with the money gone: fails,
     //   `depleted`.
@@ -659,7 +656,7 @@ describe("answer key: the shipped presets", () => {
 
   describe("sim/SM5 [SIM-06] every class from market history, 1961 to 2026", () => {
     // Ledgr's own calculation from public market history, July 1961 to October 2026 (DESIGN §
-    // Simulation): each class's compounded growth above US consumer prices and the deviation of
+    // The Simulation's method and sources): each class's compounded growth above US consumer prices and the deviation of
     // its 12-month return. The yearly average is worked by hand from them:
     // A² = (G² + √(G⁴ + 4G²σ²)) / 2 with G = 1 + median, mean A − 1.
     const HISTORY = [

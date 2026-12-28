@@ -11,7 +11,7 @@ import {
   ROTH_CONVERSION_SEASONING_YEARS,
   RULE_OF_55_AGE,
 } from "@/lib/constants";
-import { AGE_RULES } from "./age-rules";
+import { AGE_RULES, MEDICARE_AGE } from "./age-rules";
 import { ESTIMATED_TAX_OWED_THRESHOLD } from "./estimated-tax";
 import { NIIT_RATE, NIIT_THRESHOLDS } from "./niit";
 import {
@@ -152,7 +152,7 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
         },
         {
           label: "Medicare (and IRMAA) from",
-          value: `${AGE_RULES.medicare.age}`,
+          value: `${MEDICARE_AGE}`,
           citation: "Social Security Act §226",
         },
         {

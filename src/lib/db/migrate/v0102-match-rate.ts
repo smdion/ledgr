@@ -1,6 +1,6 @@
 /** Migration 0016 and its restore step: a percent match's rate, as a
  *  fraction, beside the whole-percent value (0017 then clears that; DESIGN
- *  § Data-converting migrations). Rules: MATCH_RATE_CONVERTER. */
+ *  § The two databases, migrations and backups). Rules: MATCH_RATE_CONVERTER. */
 // No import from migration-converters.ts, which registers this one.
 import {
   PERCENT_MATCH as PERCENT,

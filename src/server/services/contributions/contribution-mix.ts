@@ -8,6 +8,7 @@ import {
   heldInYear,
   partYearJob,
 } from "@/lib/pure/contributions/cap-request";
+import { everyCheckOf } from "@/lib/pure/contributions/extra-check-room";
 import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
 import {
   listActiveContributionAccounts,
@@ -134,9 +135,9 @@ function paysFrom(
   return [job.startDate, ...handovers].sort().at(-1)!;
 }
 
-/** Of a row's yearly amount, the share still to come after `asOf`, as the engine and Contributions'
- *  Year-end estimate count it (partYearJob). `onJob`: that share, and all of it from the job's
- *  first day (`planned`), on the checks of the job that pays the row: $0 once that job has ended. */
+/** Of a row's yearly amount, the share to come after `asOf`, as Contributions' Year-end estimate has
+ *  it (partYearJob, everyCheckOf), and one paycheck's (`step`). `onJob`: that share, and all of it from
+ *  the job's first day (`planned`), on the checks of the job that pays it: $0 once that has ended. */
 function yearShares(
   c: MixRow,
   jobs: readonly CapJob[],
@@ -144,7 +145,7 @@ function yearShares(
   asOf: PayCalendarDay,
   row: { payPeriods: number; regularShare: number },
   latestContributionDay: string | undefined,
-): { remaining: number; onJob: YearPart } {
+): { remaining: number; step: number; onJob: YearPart } {
   const { payPeriods, regularShare } = row;
   const { job } = rowPaySchedule(c, jobs);
   const engineJob = partYearJob(c, jobs, asOf.getFullYear());
@@ -154,10 +155,17 @@ function yearShares(
     : undefined;
   const startsOn = payer ? paysFrom(c, payer, allJobs, asOf) : null;
   const left = (schedule: typeof engineJob) => ({
-    ...rowYearLeft(schedule, asOf, payPeriods),
+    ...rowYearLeft(schedule, asOf, payPeriods, everyCheckOf(c, schedule, asOf)),
     monthsElapsed: monthsDoneYtd(asOf, latestContributionDay),
   });
-  const whole = rowYearFromStart(payingJob, asOf, payPeriods, startsOn);
+  const engineLeft = left(engineJob);
+  const whole = rowYearFromStart(
+    payingJob,
+    asOf,
+    payPeriods,
+    startsOn,
+    everyCheckOf(c, payingJob, asOf),
+  );
   // The bonus check's part is still to come until its payday (unknown date: like the paychecks).
   const bonusDate = job ? jobBonusPayday(job, asOf) : null;
   const share = (
@@ -171,7 +179,8 @@ function yearShares(
   };
   const ended = payer !== undefined && hasJobEnded(payer, asOf);
   return {
-    remaining: share(left(engineJob), asOf),
+    remaining: share(engineLeft, asOf),
+    step: contribStepFraction(c.contributionMethod, engineLeft.periods),
     onJob: {
       startsOn,
       remaining: ended ? 0 : share(left(payingJob), asOf),
@@ -274,7 +283,6 @@ export async function loadContributionMix(
         { payPeriods, regularShare },
         contributedThrough?.get(c.performanceAccountId!),
       ),
-      step: contribStepFraction(c.contributionMethod, payPeriods),
     };
   });
 

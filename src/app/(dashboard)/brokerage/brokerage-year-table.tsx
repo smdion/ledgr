@@ -2,7 +2,7 @@
 import { Tooltip } from "@/components/ui/tooltip";
 import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { TABLE_FIXED_CARD } from "@/components/ui/table-frame";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatCurrency, returnText } from "@/lib/utils/format";
 import { type BrokerageGoalYear } from "@/lib/pure/savings/brokerage-goals";
 import type { TooltipData } from "@/components/retirement-projection/types";
 import { renderTooltip } from "@/components/retirement-projection/tooltip-renderer";
@@ -58,7 +58,7 @@ function growthTooltip(yearRow: BrokerageGoalYear): TooltipData {
   return {
     kind: "money",
     header: "Investment Growth",
-    meta: `Return rate: ${formatPercent(yearRow.returnRate)}`,
+    meta: returnText(yearRow),
     items,
     growth: { amount: yearRow.growth },
   };
@@ -105,15 +105,14 @@ function balanceTooltip(
     amount: ia.balance,
     color: "blue" as const,
   }));
-  const change = yearRow.endBalance - prevBalance;
   return {
     kind: "money",
     header: "End Balance",
-    meta: `Return rate: ${formatPercent(yearRow.returnRate)}`,
+    meta: returnText(yearRow),
     items,
     yearChange: {
       total: yearRow.endBalance,
-      change,
+      change: yearRow.endBalance - prevBalance,
       parts: [
         {
           label: "Contributions",

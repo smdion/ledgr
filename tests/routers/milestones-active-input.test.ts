@@ -3,7 +3,7 @@
  * buying months are read only for a viewer with the portfolio permission,
  * brokerage goals only with the brokerage permission (admins hold all), as
  * the Milestones page gates them (use-milestones.ts); a failed optional
- * read becomes null with a warning (RULES § Permission & Security Gates).
+ * read becomes null with a warning (RULES § Security 1).
  */
 import "./setup-mocks";
 import { describe, it, expect, vi, beforeEach } from "vitest";

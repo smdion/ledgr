@@ -5,20 +5,20 @@ import {
   type IrmaaBracket,
 } from "../../config/irmaa-tables";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import { medicareShareOfYear } from "@/lib/pure/household/medicare";
 import { yearMagi } from "@/lib/pure/tax/year-income";
 import { conversionIncome, type ConversionYear } from "./conversion-income";
 import { largestUnder } from "./conversion-tax";
-import { countOnReturn } from "./return-people";
+import { returnPeople } from "./return-people";
 
 /** Whether anyone on the return is on Medicare in the premium year that reads `year`'s
- *  MAGI, two years on (42 USC 1395r(i)(4)(B)(i)): only an enrollee pays
- *  IRMAA, so without one a conversion can't raise a premium. */
+ *  MAGI, two years on (42 USC 1395r(i)(4)(B)(i)): only an enrollee pays IRMAA, so without one a
+ *  conversion can't raise a premium. An input with no people never gets here (`primaryPerson`). */
 export function premiumYearHasEnrollee(
-  input: Parameters<typeof countOnReturn>[0],
-  age: number,
+  input: Parameters<typeof returnPeople>[0],
   year: number,
 ): boolean {
-  return countOnReturn(input, age + 2, "medicare", year + 2) > 0;
+  return returnPeople(input).some((p) => medicareShareOfYear(p, year + 2) > 0);
 }
 
 /** What the cap reads: its terms when on (`irmaaCapTerms`) and the return's status. */

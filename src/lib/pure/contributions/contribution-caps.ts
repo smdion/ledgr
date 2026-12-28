@@ -6,6 +6,7 @@ import {
   getLimitGroup,
   type AccountCategory,
 } from "@/lib/config/account-types";
+import { LIMIT_NOT_SIZED } from "@/lib/config/display-labels/irs-limit-notes";
 import { returnSpouses } from "@/lib/config/filing-status";
 import {
   irsLimitBaseKey,
@@ -39,8 +40,7 @@ type CapReason =
   | "over-compensation"
   /** Capped at the most any age allows: the owner's birth year is unknown. */
   | "no-birth-date"
-  /** The limit depends on a coverage type the row doesn't have — sized at
-   *  the base (self-only) limit, the lower bound, until one is chosen. */
+  /** The row has no coverage type: sized at the base (self-only) limit, the lower bound. */
   | "no-coverage"
   /** A joint row: its account is held to the most room any one owner has
    *  left after their own rows (joint-caps.ts); needs an owner. */
@@ -264,7 +264,6 @@ export function capContributionsByLimitGroup(
       .map(([pid, idx]) => ({ pid, idx, size: sizeFor(pid) }));
     const unsized = sized.find((s) => typeof s.size === "string");
     if (unsized) {
-      // Only a missing limit row gets here (coverage is family).
       sized.forEach((s) => flag(s.idx, unsized.size as CapReason));
     } else if (sized.length > 0) {
       const sizes = sized.map((s) => s.size as LimitSize);
@@ -292,8 +291,8 @@ export function capContributionsByLimitGroup(
     }
 
     // Joint rows: each account held to one owner's room after everyone's own rows (flagged to
-    // choose an owner). An unsizable household leaves them. On a shared family limit they are the
-    // spouses': anyone else counts only with HSA rows.
+    // choose an owner), or not held when the tax data lacks someone's limit. On a shared family
+    // limit they are the spouses': anyone else counts only with HSA rows.
     if (joint.length === 0) continue;
     const counted = ctx.people.filter(
       (p) => !sharedFamily || inPool(p.id) || byPerson.has(p.id),
@@ -301,7 +300,8 @@ export function capContributionsByLimitGroup(
     const householdSizes = counted.map((p) =>
       sizeFor(p.id, coverage.limitFor(p.id) ?? coverage.joint),
     );
-    const unsizable = householdSizes.some((z) => typeof z === "string");
+    const unsizable = householdSizes.find((z) => typeof z === "string");
+    if (unsizable) joint.forEach((i) => (reasonOf[i] = unsizable));
     if (unsizable || householdSizes.length === 0) continue;
     const owners = counted.map((p, k) => ({
       size: householdSizes[k] as LimitSize,
@@ -458,9 +458,5 @@ export function capMessage(row: {
       return `Employer money alone fills the IRS limit — set it to ${most}.`;
     return `${at(cap.overBy)} over the IRS limit — set it to at most ${most}.`;
   }
-  if (cap.reason === "no-owner")
-    return "IRS limits are per person — choose who owns this account.";
-  if (cap.reason === "no-coverage")
-    return "Choose the HSA coverage (self-only or family) — sized at the self-only limit until then.";
-  return null;
+  return (cap.reason && LIMIT_NOT_SIZED[cap.reason]) ?? null;
 }

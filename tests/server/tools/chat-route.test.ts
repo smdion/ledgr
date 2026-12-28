@@ -23,8 +23,14 @@ import {
 } from "@/lib/config/chat-stream";
 import { CUT_OFF_NOTE } from "@/server/chat/answer";
 import type { ChatModel, ModelRequest } from "@/server/tools/chat";
-import { seedStandardDataset, viewerSession } from "../../routers/setup";
+import { ASK_THE_ADMIN, CHAT_FAILURE_SAYS } from "@/lib/config/chat-failures";
+import {
+  adminSession,
+  seedStandardDataset,
+  viewerSession,
+} from "../../routers/setup";
 import { createTestCaller } from "../../routers/setup-app";
+import { apiError } from "../chat/api-error";
 
 const log = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/logger", async (original) => ({
@@ -545,8 +551,8 @@ describe("POST /api/chat answers", () => {
   it("with an error, logging neither the question nor the model's message", async () => {
     const failing: ChatModel = {
       create: vi.fn(async () => {
-        throw Object.assign(new Error(`bad request about ${QUESTION}`), {
-          status: 400,
+        throw apiError(400, "invalid_request_error", {
+          message: `bad request about ${QUESTION}`,
         });
       }),
     };
@@ -557,7 +563,11 @@ describe("POST /api/chat answers", () => {
     });
     expect(JSON.stringify(failed)).not.toContain("Rent");
     expect(log).toHaveBeenCalledWith("warn", "chat_model_failed", {
+      cause: "refusedRequest",
       status: 400,
+      type: "invalid_request_error",
+      code: null,
+      requestId: "req_invented",
     });
     expect(JSON.stringify(log.mock.calls)).not.toContain("Rent");
 
@@ -567,26 +577,25 @@ describe("POST /api/chat answers", () => {
     });
   });
 
-  it("naming the setting to check when Anthropic refuses the key or the model", async () => {
-    const failingWith = (status: number | null): ChatModel => ({
+  it("telling an admin what to check, and anyone else to ask one", async () => {
+    const failure = apiError(401, "authentication_error");
+    const failing: ChatModel = {
       create: vi.fn(async () => {
-        throw Object.assign(new Error("refused"), { status });
+        throw failure;
       }),
+    };
+    const told = async (session: Context["session"]) =>
+      (await (await route(failing, { session })).ask(question)).body;
+    expect(await told(adminSession)).toEqual({
+      error: CHAT_FAILURE_SAYS.key.says,
     });
-    const errorFor = async (status: number | null) =>
-      JSON.stringify(
-        (await (await route(failingWith(status))).ask(question)).body,
-      );
-    expect(await errorFor(401)).toContain("key");
-    expect(await errorFor(404)).toContain("model setting");
-    expect(await errorFor(529)).toContain("Try again");
-    expect(await errorFor(null)).toContain("Try again");
+    expect(await told(viewerSession)).toEqual({ error: ASK_THE_ADMIN });
   });
 });
 
 describe("POST /api/chat streams the reply as it is written", () => {
   it("in pieces, before the answer that replaces them", async () => {
-    const reply = "You spend the most each month on Rent, then on food.";
+    const reply = "You spend each month on Rent, then on food, then on fuel.";
     const { model } = scriptedModel(text(reply));
     const { send } = await route(model);
     const response = await send(question);
@@ -623,7 +632,7 @@ describe("POST /api/chat streams the reply as it is written", () => {
     };
     const { model, requests } = scriptedModel(
       preamble,
-      text("The budget comes to {f1} a year."),
+      text("The budget comes to {f1} for the household."),
     );
     const { send } = await route(model);
     const events = await eventsOf(await send(question));

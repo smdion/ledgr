@@ -1,18 +1,16 @@
 /** The year's IRMAA charge, settled once from the tax year its premiums read. */
 import { roundToCents } from "../../../utils/math";
-import {
-  checkHouseholdIrmaa,
-  countMedicareWithoutPartD,
-} from "../household-irmaa";
+import { checkHouseholdIrmaa } from "../household-irmaa";
 import { returnPeople } from "../return-people";
 import { irmaaLookbackYear, type IrmaaTaxYear } from "./irmaa-lookback";
+import { retiredMedicareShare } from "./medicare-year";
 import type {
   DecumulationYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
 
-/** A year's surcharge for every person 65+ (Part B's only, off Part D), the
+/** A year's surcharge for each person's retired months on Medicare (Part B's only, off Part D), the
  *  on-top part, and the tax year it read (known at the year's start if earlier); `warnings` names
  *  a conversion there that crossed a tier and, for a worked year, SSA-44. */
 export type IrmaaCharge = {
@@ -30,21 +28,17 @@ export function settleIrmaaCharge(
   taxYear: IrmaaTaxYear,
 ): IrmaaCharge {
   const { input } = ctx;
-  const { irmaaCost, warnings } = checkHouseholdIrmaa({
+  const { irmaaCost: cost, warnings } = checkHouseholdIrmaa({
     filingStatus: input.filingStatus,
-    personsAge65Plus: thisYear.personsAge65Plus,
-    personsAge65PlusWithoutPartD: countMedicareWithoutPartD(
-      returnPeople(input),
-      thisYear.year,
-    ),
+    people: returnPeople(input).map((p) => ({
+      medicarePartD: p.medicarePartD,
+      share: retiredMedicareShare(p, thisYear.setup),
+    })),
     projectedMagi: taxYear.magi,
     magiTaxYear: taxYear.year,
     rothConversionAmount: taxYear.rothConversion,
     irmaaBrackets: thisYear.tables.grownIrmaaBracketsForCheck,
   });
-  // A retired year 0 pays its share of the year's premiums, in cents (UD-01).
-  const share = thisYear.setup.spendingShare;
-  const cost = share < 1 ? roundToCents(irmaaCost * share) : irmaaCost;
   const onTop = input.irmaaOnTopOfBudget === true ? cost : 0;
   const atYearStart = taxYear.year < thisYear.year;
   // Stopping work is a life-changing event, so Form SSA-44 asks SSA to read

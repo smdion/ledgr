@@ -5,8 +5,8 @@ import { useEffectiveProfileId } from "./use-effective-profile-id";
 import { useActiveContributionProfile } from "./use-active-contrib-profile";
 
 /**
- * The Contribution Profile axis, resolved once (see docs/DESIGN.md "Profile
- * Resolution"). Returns the id plus a query-input fragment to spread.
+ * The Contribution Profile axis, resolved once (see docs/DESIGN.md "Profiles
+ * and Plans: the rules"). Returns the id plus a query-input fragment to spread.
  */
 export function useEffectiveContributionProfileId(): {
   contributionProfileId: number | null;

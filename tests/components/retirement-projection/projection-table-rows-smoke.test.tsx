@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-syntax -- as unknown as casts build the engine query payload and the card state without every unrelated field */
 /**
  * Smoke test before the split of projection-table-accum-row.tsx and
- * projection-table-decum-row.tsx (RULES § Refactoring: smoke tests before
+ * projection-table-decum-row.tsx (smoke tests before
  * any split; target-architecture § 8.7). A dated temporary net: the split
  * that replaces these two files replaces this test.
  *
@@ -195,6 +195,8 @@ describe("AccumulationRow smoke", () => {
     try {
       const { yr, row } = renderAccum(2026);
       expect(yr.proRateFraction).toBe(0);
+      // No pay is left to save from: no savings rate, not 0%.
+      expect(within(row).getAllByRole("cell")[3]).toHaveTextContent("---");
       const tips = within(row)
         .getAllByRole("cell")
         .map((cell) => {
@@ -308,6 +310,40 @@ describe("DecumulationRow smoke", () => {
     expect(row).toHaveTextContent(`-${formatCurrency(yr.totalWithdrawal)}`);
     expect(yr.totalWithdrawal).toBeGreaterThan(0);
   });
+
+  it.each(["taxType", "account"] as const)(
+    "a retired first year with no months left names its yearly return (%s view)",
+    (balanceView) => {
+      projection = wordedRun(
+        calculateProjection(
+          annAndBo({
+            asOfDate: new Date(2026, 11, 20),
+            retirementYear: 2026,
+            retirementYearByPerson: { 1: 2026, 2: 2026 },
+          }),
+        ),
+      );
+      state = { ...stateFor(projection), balanceView };
+      try {
+        const { yr, row } = renderDecum(2026);
+        expect(yr.returnRate).toBe(0);
+        const tips = within(row)
+          .getAllByRole("cell")
+          .map((cell) => {
+            fireEvent.focus(cell);
+            return screen.queryAllByRole("tooltip").map((t) => t.textContent);
+          })
+          .flat()
+          .filter((tip) => tip?.includes("of portfolio"));
+        expect(tips.length).toBeGreaterThan(0);
+        for (const tip of tips)
+          expect(tip).toMatch(/0\.0% return \([1-9][\d.]*% annual\)/);
+      } finally {
+        projection = wordedRun(calculateProjection(annAndBo()));
+        state = stateFor(projection);
+      }
+    },
+  );
 
   it("the penalty-locked year: the unmet need excludes the locked money", () => {
     const { yr, row } = renderDecum(2035);

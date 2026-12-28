@@ -298,8 +298,7 @@ describe("useContributionAccountsMutations", () => {
   // ---------------------------------------------------------------------
 
   it("createPerfMut's onSuccess invalidates performanceAccounts", async () => {
-    // No parent-UI-state callback here (RULES.md Mutation Hook Convention
-    // rule 3) — a caller that wants to react to success (e.g. closing a
+    // No parent-UI-state callback here: a caller that wants to react to success (e.g. closing a
     // form) passes its own onSuccess at the .mutate() call site instead.
     const useContributionAccountsMutations = await importHook();
     const { result } = renderHook(() =>

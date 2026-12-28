@@ -1,7 +1,7 @@
 /**
  * The snapshot sub-row label: one function for the Portfolio page's
  * snapshot history and the New Snapshot form (they were two copies).
- * DESIGN.md "Snapshot Display".
+ * The snapshot row's label.
  */
 import { describe, it, expect } from "vitest";
 import {

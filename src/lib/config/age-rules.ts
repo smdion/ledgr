@@ -17,11 +17,13 @@ export const AGE_RULES = {
    *  70½ (a QCD that year can come after the date); independent of the RMD
    *  start age, which SECURE 2.0 moved. */
   qcd: { age: 70.5, measuredOn: "dec31ByMonth" },
-  /** Medicare (Social Security Act §226): IRMAA starts, ACA subsidies end. */
-  medicare: { age: 65, measuredOn: "dec31" },
   /** A return's 65+ deductions: the IRC §63(f)(1) add-on and the senior
    *  deduction (§151(d)(5)(C)), each per person 65+ on the return. */
   taxAge65: { age: 65, measuredOn: "dec31" },
 } as const satisfies Record<string, AgeRule>;
 
 export type AgeRuleKey = keyof typeof AGE_RULES;
+
+/** Medicare's age (Social Security Act §226): IRMAA starts, ACA subsidies end.
+ *  It runs from a month, not a year: lib/pure/household/medicare.ts. */
+export const MEDICARE_AGE = 65;

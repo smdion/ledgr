@@ -6,7 +6,7 @@ COMMON = {
     "taxYearBase": 2026,               # tax-data/us-federal/2026.json, set as the pinned tax year
     "inflation": "0.03",               # one flat general rate
     "limitGrowth": "0.02",             # ENG-38 default; unrounded (UD-12)
-    "taxMultiplier": 1,                # DESIGN: "with a tax multiplier"; 1 = none
+    "taxMultiplier": 1,                # a tax multiplier; 1 = none
     "spendingStrategy": "fixed",       # wave 4 owns the others
     "withdrawalRouting": "waterfall",  # wave 4 owns bracket filling and percentage
     "rothConversions": "off",          # UD-08: no ledger until the tax source is decided

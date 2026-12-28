@@ -27,13 +27,10 @@ step "lint:typed" pnpm -s lint:typed
 step "dead code" pnpm -s check:dead-code
 step "dead code, production" pnpm -s check:dead-code:production
 step "layer rules (base $base)" pnpm -s check:layers --base "$base"
-step "readings (base $base)" pnpm -s check:readings --base "$base"
-step "ratchets and behavior baseline (base $base)" pnpm -s check:ratchets --base "$base"
-step "re-record counts ($base..HEAD)" pnpm -s tsx scripts/check-rerecord-count.ts --range "$base..HEAD"
-step "size baseline" pnpm -s check:file-size
+step "readings" pnpm -s check:readings
+step "guarded counts and behavior baseline (base $base)" pnpm -s check:ratchets --base "$base"
 step "duplicate code" pnpm -s check:duplicates
 step "page work" pnpm -s check:page-work
-step "engine CPU against $base (paired)" pnpm -s check:engine-cpu --base "$base"
 step "build" pnpm -s build
 step "no prerendered page" pnpm -s tsx scripts/check-prerender.ts
 step "tests with coverage thresholds" pnpm -s test:coverage

@@ -1,6 +1,6 @@
 /** The rows a restore or import writes to the tables of access and credentials:
- *  `version` manages household data, not access (RULES § Permission & Security
- *  Gates, rule 4): a non-admin keeps today's, and today's links where they hold. */
+ *  `version` manages household data, not access (RULES § Security
+ *  6): a non-admin keeps today's, and today's links where they hold. */
 import { sql } from "drizzle-orm";
 import { queryRaw } from "../compat";
 import { VERSION_TABLES } from "./version-tables";

@@ -3,7 +3,7 @@
  * who can open Settings → Integrations. Each control shows for the permission
  * its save asks for (accounts: performance; sub-accounts: portfolio). The
  * contribution's own fields and Integrations stay admin-only (RULES
- * § Permission & Security Gates, rule 1).
+ * § Security 1).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";

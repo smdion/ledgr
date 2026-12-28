@@ -2,16 +2,16 @@
  * Answer key, HH-20: a snapshot's totals and each account's ending balance.
  *
  * The rules, and where they come from:
- * - Today's balances are the latest snapshot by its date (DESIGN § Shared
- *   State Sources: "Latest `portfolio_snapshots` row"), not the one saved
+ * - Today's balances are the latest snapshot by its date (DESIGN § One
+ *   source for each shared figure: "the latest snapshot"), not the one saved
  *   last.
- * - A snapshot's total is the sum of its rows, to the cent (RULES § Product
- *   standards: money is summed in whole cents). The list and today's
+ * - A snapshot's total is the sum of its rows, to the cent (RULES § Data
+ *   and installs 1: money is summed in whole cents). The list and today's
  *   balances read one snapshot, so they state one total.
  * - An account held in parts is handled per part (owner rule), and its
  *   ending balance is the sum of its parts.
  * - The account's parent category decides, not a row's stored copy (DESIGN
- *   § Account Categories).
+ *   § Accounts, parts and owners).
  *
  * The household is invented. Every figure below is an entered amount, or a
  * sum of entered amounts worked by hand.

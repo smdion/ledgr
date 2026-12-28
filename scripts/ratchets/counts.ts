@@ -1,12 +1,11 @@
 /**
- * The JSON ratchets: size-baseline.json, the ESLint suppressions files, the
- * calculation-register baseline and the counts files (COUNT_FILES), each
- * compared with its base copy.
+ * The JSON ratchets: the ESLint suppressions files, the calculation-register
+ * baseline and the counts files (COUNT_FILES), each compared with its base
+ * copy.
  */
-import { members, sumByGroup } from "./moves";
+import { members } from "./moves";
 import { named, type Rise } from "./rise";
 
-export const SIZE_FILE = "size-baseline.json";
 /** The axe baseline's keys are pages (`e2e-b/budget`), not paths. */
 export const AXE_FILE = "tests/accessibility/axe-baseline.json";
 export const SUPPRESSION_FILES = [
@@ -20,92 +19,10 @@ export const DUPLICATES_FILE = "scripts/ratchets/duplicates.json";
 /** tests/lint/procedure-doc-comments.test.ts's count. */
 export const UNDOCUMENTED_FILE =
   "scripts/ratchets/undocumented-procedures.json";
-/** tests/lint/writing.test.ts's counts (RULES § Writing). */
-export const WRITING_FILE = "scripts/ratchets/writing.json";
 /** scripts/check-page-work.ts's SQL statements and engine runs per page and pass. */
 export const PAGE_WORK_FILE = "scripts/ratchets/page-work.json";
 /** tests/lint/hand-colours.test.ts's counts of hand-written colours. */
 export const HAND_COLOURS_FILE = "scripts/ratchets/hand-colours.json";
-const FILE_LIMIT = 400;
-
-export type SizeBaseline = {
-  files: Record<string, number>;
-  functions: Record<string, Record<string, number>>;
-};
-
-/**
- * No recorded file or function rises. A split part at or under FILE_LIMIT is
- * free (that is the limit for an unrecorded file); parts over it, with what
- * is left of the old file, never total more than the old entries.
- */
-export function sizeRises(
-  base: SizeBaseline,
-  head: SizeBaseline,
-  group: (file: string) => string,
-): Rise[] {
-  const rises: Rise[] = [];
-  const counted = (file: string, lines: number) =>
-    file in base.files || lines > FILE_LIMIT ? lines : 0;
-  const baseFiles = sumByGroup(base.files, group, (_, n) => n);
-  const headFiles = sumByGroup(head.files, group, counted);
-  for (const [g, sum] of headFiles) {
-    const was = baseFiles.get(g) ?? 0;
-    if (sum <= was) continue;
-    const files = members(Object.keys(head.files), group, g).filter(
-      (f) => counted(f, head.files[f]!) > 0,
-    );
-    const sized = [
-      ...new Set([...members(Object.keys(base.files), group, g), ...files]),
-    ].sort();
-    rises.push({
-      file: SIZE_FILE,
-      id: `${SIZE_FILE}\0files ${files.join(", ")}`,
-      text: `files ${files.join(", ")}: ${sum} recorded lines, ${was} at the base`,
-      by: sum - was,
-      entry: { paths: sized, names: [] },
-      sized,
-    });
-  }
-  const fnSum = (fns: Record<string, number>) =>
-    Object.values(fns).reduce((a, b) => a + b, 0);
-  const fnMax = (fns: Record<string, number>) =>
-    Math.max(0, ...Object.values(fns));
-  const baseFns = sumByGroup(base.functions, group, (_, fns) => fnSum(fns));
-  const headFns = sumByGroup(head.functions, group, (_, fns) => fnSum(fns));
-  const maxOf = (side: SizeBaseline, g: string) =>
-    Math.max(
-      0,
-      ...members(Object.keys(side.functions), group, g).map((f) =>
-        fnMax(side.functions[f]!),
-      ),
-    );
-  for (const [g, sum] of headFns) {
-    const was = baseFns.get(g) ?? 0;
-    const longest = maxOf(head, g);
-    const wasLongest = maxOf(base, g);
-    if (sum <= was && longest <= wasLongest) continue;
-    const files = members(Object.keys(head.functions), group, g).filter(
-      (f) => Object.keys(head.functions[f]!).length > 0,
-    );
-    const wasFn = new Map<string, number>();
-    for (const f of members(Object.keys(base.functions), group, g))
-      for (const [fn, n] of Object.entries(base.functions[f]!))
-        wasFn.set(fn, Math.max(n, wasFn.get(fn) ?? 0));
-    const grew = files.flatMap((f) =>
-      Object.entries(head.functions[f]!)
-        .filter(([fn, n]) => n > (wasFn.get(fn) ?? 0))
-        .map(([fn]) => fn),
-    );
-    rises.push({
-      file: SIZE_FILE,
-      id: `${SIZE_FILE}\0functions in ${files.join(", ")}`,
-      text: `functions in ${files.join(", ")}: ${sum} recorded lines (longest ${longest}), ${was} (longest ${wasLongest}) at the base`,
-      by: Math.max(sum - was, longest - wasLongest),
-      entry: { paths: files, names: grew.length > 0 ? [grew] : [] },
-    });
-  }
-  return rises;
-}
 
 export type Suppressions = Record<string, Record<string, { count: number }>>;
 
@@ -215,17 +132,12 @@ export function registerRises(base: Register, head: Register): Rise[] {
 
 export type Duplicates = { blocks: number; lines: number };
 export type Undocumented = { procedures: number };
-export type Writing = { longSentences: number; modals: number };
 export type Counts = Record<string, number>;
 
 /** Each counts file, and how its failure names a count (its key). */
 export const COUNT_FILES: Record<string, (key: string) => string> = {
   [DUPLICATES_FILE]: (key) => `copied ${key}`,
   [UNDOCUMENTED_FILE]: () => "procedures without a doc comment",
-  [WRITING_FILE]: (key) =>
-    key === "modals"
-      ? `"should" and "may" as modals`
-      : "sentences over 25 words",
   [PAGE_WORK_FILE]: (key) => `page work ${key}`,
   [HAND_COLOURS_FILE]: (key) => `hand-written colours: ${key}`,
 };

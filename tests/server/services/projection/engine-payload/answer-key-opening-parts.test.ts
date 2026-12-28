@@ -7,17 +7,16 @@
  *
  * The rules, and where they come from:
  * - An account held in parts is handled per part: one part per owner and
- *   tax type, never pooled (DESIGN § Sub-accounts and SimpleFIN links, a
+ *   tax type, never pooled (DESIGN § Accounts, parts and owners, a
  *   joint IRA holding each person's money; owner rule).
  * - The account's parent category decides, not its type and not a row's
- *   stored copy (DESIGN § Account Categories: "its `parentCategory`, not its
- *   type, decides"; "A row's stored `parentCategory` is its account's").
+ *   stored copy (DESIGN § Accounts, parts and owners).
  *   Money never crosses parent categories (owner rule).
  * - A closed account holds no money: a snapshot saved after it closed holds
  *   $0 for it, whatever was entered (docs/CHANGELOG-pre-0.8.md: a closed
  *   account's balance is zeroed once a new snapshot is saved).
- * - Basis is tracked per brokerage account at average cost (DESIGN § 3.
- *   Long-Term Goals (Brokerage)), so each part holds the account's basis in
+ * - Basis is tracked per brokerage account at average cost,
+ *   so each part holds the account's basis in
  *   proportion to its money.
  *
  * The household is invented. Every figure below is an entered amount, or a

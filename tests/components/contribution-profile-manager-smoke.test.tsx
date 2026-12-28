@@ -1,6 +1,6 @@
 /**
- * Smoke test before the split of contribution-profile-manager.tsx (RULES §
- * Refactoring: smoke tests before any split; target-architecture § 8.7:
+ * Smoke test before the split of contribution-profile-manager.tsx (
+ * smoke tests before any split; target-architecture § 8.7:
  * smoke + one mutation per editor). A dated temporary net: the split that
  * replaces the file replaces this test.
  *

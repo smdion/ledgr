@@ -1,5 +1,5 @@
-/** Name patterns suggesting which sub-account (owner, tax type, kind; DESIGN.md "Performance
- *  Accounts") a SimpleFIN account is. Generic institution words, never household names; first
+/** Name patterns suggesting which sub-account (owner, tax type, kind; DESIGN.md "Accounts,
+ *  parts and owners") a SimpleFIN account is. Generic institution words, never household names; first
  *  match wins, so more specific patterns come first. */
 import type { AccountCategory } from "./account-types";
 import type { PortfolioTaxType } from "./enum-values";

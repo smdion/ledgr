@@ -522,7 +522,7 @@ describe("sync core — syncAll", () => {
   });
 
   /** The real YNAB client over stand-in answers built from the YNAB spec,
-   *  one of them broken (RULES § Product standards: a bad shape fails
+   *  one of them broken (RULES § Data and installs 5: a bad shape fails
    *  before anything is written). */
   describe("a YNAB answer Ledgr can't read", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- reshaping spec-built JSON

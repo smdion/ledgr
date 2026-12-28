@@ -352,8 +352,7 @@ describe("answer key: whose deductions an engine year counts", () => {
 
   describe("tax/TXC-NOPAIR [TAX-21]", () => {
     // MFJ, the same three people with no pair stored: the return's spouses
-    // are unknown, so nobody's add-on counts (understated; RULES § Known
-    // Gaps): 32,200; tax = 0.12W − 4,360; W = 55,640 / 0.88 = 63,227.27,
+    // are unknown, so nobody's add-on counts (understated): 32,200; tax = 0.12W − 4,360; W = 55,640 / 0.88 = 63,227.27,
     // tax 3,227.27.
     it("tax/TXC-NOPAIR [TAX-21] three people, no pair stored: 32,200", () => {
       cents(

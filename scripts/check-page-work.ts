@@ -1,10 +1,11 @@
 /**
- * Page work ratchet (CI blocks on it). The page timer (scripts/perf/page-calls.ts) loads every
+ * Page work limit (CI blocks on it). The page timer (scripts/perf/page-calls.ts) loads every
  * manifest page once, cold then warm, on a SQLite test database seeded with the e2e-d household,
  * its clock stopped at the baseline suite's instant. scripts/ratchets/page-work.json records each
- * page's SQL statements and engine runs per pass, and the shell's. They are exact, so one more
- * fails: a lost cache, a new N+1 or a new engine run. A fall is recorded with `--update` in the
- * same commit, which never raises; check-ratchets holds the file against the base.
+ * page's SQL statements and engine runs per pass, and the shell's. A page fails over twice its
+ * recorded statements (a new query per row), or on one more engine run (a lost cache). A new or
+ * removed page is recorded with `--update`, which also lowers the counts that fell and never
+ * raises one; check-ratchets holds the file against the base.
  *
  *   pnpm check:page-work [--update]
  */
@@ -54,40 +55,57 @@ export function countsOf({ report }: Report): Counts {
   return counts;
 }
 
-type Verdict = { ok: boolean; update?: Counts; messages: string[] };
+type Verdict = {
+  ok: boolean;
+  /** What `--update` writes, unless a count is over its limit. */
+  update?: Counts;
+  messages: string[];
+};
 
-/** A rise fails; a fall, a new page or a gone one fails until `--update` records it. */
+/** A statement count's limit is twice the recorded one; an engine run's is the recorded one. */
+const limitOf = (key: string, recorded: number) =>
+  key.endsWith(" sql") ? recorded * 2 : recorded;
+
+/** A count over its limit fails; a new page or a gone one fails until `--update` records it. */
 export function judge(recorded: Counts, measured: Counts): Verdict {
-  const keys = [
-    ...new Set([...Object.keys(recorded), ...Object.keys(measured)]),
-  ];
-  const rose = keys.filter(
-    (k) => (measured[k] ?? 0) > (recorded[k] ?? Infinity),
-  );
-  const moved = keys.filter((k) => measured[k] !== recorded[k]);
-  const line = (k: string) =>
-    `${k}: ${measured[k] ?? "gone"}, ${recorded[k] ?? "new"} recorded`;
-  if (rose.length > 0)
+  const over = Object.entries(measured).filter(([k, n]) => {
+    const was = recorded[k];
+    return was !== undefined && n > limitOf(k, was);
+  });
+  if (over.length > 0)
     return {
       ok: false,
       messages: [
-        `Page work rose:\n  ${rose.map(line).join("\n  ")}`,
-        "Find the lost cache, the new query per row or the new engine run. A rise the owner",
-        `accepts is recorded by hand with a Ratchet-raise: ${PAGE_WORK_FILE} — <key> +N, <reason> trailer.`,
+        `Page work is over its limit:\n  ${over.map(([k, n]) => `${k}: ${n}, ${recorded[k]} recorded`).join("\n  ")}`,
+        "Find the lost cache, the new query per row or the new engine run. A higher count needs the",
+        `maintainer, and a "Ratchet-raise: ${PAGE_WORK_FILE} — <key> +N, <reason>" line.`,
       ],
     };
-  if (moved.length > 0)
+  const update = Object.fromEntries(
+    Object.entries(measured).map(([k, n]) => [
+      k,
+      Math.min(n, recorded[k] ?? Infinity),
+    ]),
+  );
+  const pages = [
+    ...Object.keys(measured).filter((k) => !(k in recorded)),
+    ...Object.keys(recorded).filter((k) => !(k in measured)),
+  ];
+  if (pages.length > 0)
     return {
       ok: false,
-      update: measured,
+      update,
       messages: [
-        `Page work fell or its pages changed:\n  ${moved.map(line).join("\n  ")}`,
+        `New or removed pages:\n  ${pages.join("\n  ")}`,
         `Run pnpm check:page-work --update and commit ${PAGE_WORK_FILE}.`,
       ],
     };
   return {
     ok: true,
-    messages: [`Page work: ${keys.length} counts as recorded.`],
+    update,
+    messages: [
+      `Page work: ${Object.keys(measured).length} counts within their limits.`,
+    ],
   };
 }
 

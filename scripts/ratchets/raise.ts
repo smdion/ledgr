@@ -10,8 +10,7 @@
  * paths of the parts after it that have none. Text in parentheses after a
  * space is reason, not entries.
  */
-import ts from "typescript";
-import { trailerValues } from "../check-commit";
+import { trailerValues } from "../commit-log";
 import type { Rise } from "./rise";
 
 export const RAISE = "Ratchet-raise";
@@ -134,36 +133,4 @@ export function excuse(rise: Rise, message: string): Verdict {
       why: `its ${RAISE} trailer gives +${total}, the entry rose +${rise.by}`,
     };
   return { ok: true, trailer: trailers.join(" | ") };
-}
-
-/**
- * Lines of import statements (and `export … from`) in a source file, and
- * the lines past its first that each type holding an `import("…")` spans.
- */
-export function importLines(
-  file: string,
-  text: string | undefined,
-): { statements: number; types: number } {
-  const lines = { statements: 0, types: 0 };
-  if (text === undefined || !/\.(?:tsx?|jsx?|mjs|cjs)$/.test(file))
-    return lines;
-  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-  const span = (node: ts.Node) =>
-    sf.getLineAndCharacterOfPosition(node.getEnd()).line -
-    sf.getLineAndCharacterOfPosition(node.getStart(sf)).line;
-  for (const stmt of sf.statements)
-    if (
-      ts.isImportDeclaration(stmt) ||
-      ts.isImportEqualsDeclaration(stmt) ||
-      (ts.isExportDeclaration(stmt) && stmt.moduleSpecifier)
-    )
-      lines.statements += span(stmt) + 1;
-  const hasImportType = (node: ts.Node): boolean =>
-    ts.isImportTypeNode(node) || ts.forEachChild(node, hasImportType) === true;
-  const visit = (node: ts.Node) => {
-    if (ts.isTypeNode(node) && hasImportType(node)) lines.types += span(node);
-    else ts.forEachChild(node, visit);
-  };
-  visit(sf);
-  return lines;
 }

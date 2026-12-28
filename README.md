@@ -1,6 +1,6 @@
 # Ledgr
 
-A self-hosted personal finance dashboard for tracking income, budgets, investments, net worth, and retirement projections — all in one place. Runs on SQLite with zero configuration, or PostgreSQL for larger deployments. No external SaaS dependencies; budget-provider sync is an optional integration.
+A self-hosted personal finance dashboard for tracking income, budgets, investments, net worth, and retirement projections — all in one place. Runs on SQLite with zero configuration, or PostgreSQL; both are supported equally. No external SaaS dependencies; budget-provider sync is an optional integration.
 
 ## Features
 
@@ -45,6 +45,10 @@ A self-hosted personal finance dashboard for tracking income, budgets, investmen
 - **Raw Data Browser** — Admin-only live database table viewer with row counts, column metadata, pagination, and JSON export.
 - **Help & Guide** — A walkthrough of every feature by section, plus an in-app glossary for finance jargon.
 - **Health checks** — `/api/health` for container orchestration; `/api/health/detailed` (gated by `CRON_SECRET`) exposes pool stats, integration status and each scheduled job's last result.
+
+## What Ledgr covers
+
+Ledgr covers what is common to American households: one or two adults on one federal return, with W-2 pay. It does not cover everyone: state income tax, self-employment and separate returns are not in it. The full list is in [RULES § What Ledgr covers](docs/RULES.md#what-ledgr-covers).
 
 ## Quick Start
 
@@ -170,7 +174,7 @@ YNAB, Actual Budget, SimpleFIN and Tiingo credentials and the SEC contact are **
 **Key design decisions** (the full list: [docs/DECISIONS.md](docs/DECISIONS.md)):
 
 - **End-to-end type safety** — TypeScript strict mode from the database schema (Drizzle) through the API (tRPC) to the UI (React).
-- **Data-driven design** — Account-type behavior is declared in one config record. The target is that a new account type is one entry, not code changes; [RULES § Known Gaps](docs/RULES.md#known-gaps) lists what isn't there yet. Tax tables and limits are data, versioned by year.
+- **Data-driven design** — Account-type behavior is declared in one config record. A look-alike account type is one entry; new tax behaviour is engine work. Tax tables and limits are data, versioned by year.
 - **Single source of truth for schema** — `src/lib/db/pg/*.ts` (re-exported by `schema-pg.ts`) define the model; `schema-sqlite.ts` is generated from it. Each release line starts from a squashed baseline; later migrations are incremental.
 - **Self-hosted** — No external SaaS dependencies. SQLite by default, PostgreSQL supported. Budget-provider sync is optional.
 
@@ -284,7 +288,7 @@ Sign-in runs on `next-auth` **5.0.0-beta.32**, a pre-release of Auth.js v5, pinn
 
 ## Testing
 
-Vitest unit and integration tests plus Playwright end-to-end specs cover the financial calculators, retirement benchmarks, server and router logic, UI components, database migrations and backup transforms, theme-token regressions, and full browser flows ([docs/TESTING.md](docs/TESTING.md) lists the suites). CI enforces coverage thresholds on the calculation code (`src/lib/pure/`, the engine included) of 90% statements / 80% branches / 90% functions / 90% lines, and also runs the lint/type-check, a file-size guard, a tax-parameter freshness check, a migration safety check, and a documentation-freshness check.
+Vitest unit and integration tests plus Playwright end-to-end specs cover the financial calculators, retirement benchmarks, server and router logic, UI components, database migrations and backup transforms, theme-token regressions, and full browser flows ([CONTRIBUTING § Tests](CONTRIBUTING.md#tests) says where each goes). CI enforces coverage thresholds on the calculation code (`src/lib/pure/`, the engine included) of 90% statements / 80% branches / 90% functions / 90% lines, and also runs the lint/type-check, a tax-parameter freshness check, a migration safety check, and a documentation-freshness check.
 
 ```bash
 pnpm test          # Run once
@@ -308,7 +312,7 @@ pnpm test:coverage # Run with coverage thresholds
 
 ## Contributing
 
-Contributions are welcome. Please open an issue to discuss before submitting a PR.
+Contributions are welcome. Start with [CONTRIBUTING](CONTRIBUTING.md), and answer the five questions in [RULES § Should we build or fix this?](docs/RULES.md#should-we-build-or-fix-this) in an issue before you send a pull request.
 
 ## License
 

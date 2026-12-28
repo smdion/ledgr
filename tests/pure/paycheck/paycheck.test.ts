@@ -654,7 +654,28 @@ describe("contribution schedule helpers", () => {
     expect(rowYearLeft(undefined, asOf, 26)).toEqual({
       checksLeft: (26 - Math.round((3 / 12) * 26)) / 26,
       lastMonth: 12,
+      periods: 26,
     });
+  });
+
+  it("counts a 27th payday only for a row whose covered checks are given", () => {
+    // Biweekly from Jan 1 2026 pays 27 times, the last on Dec 31; 7 are paid by Apr 8.
+    const job = {
+      anchorPayDate: "2026-01-01",
+      startDate: "2015-01-01",
+      endDate: null,
+      payPeriod: "biweekly" as const,
+    };
+    const asOf = payCalendarDayOf("2026-04-08");
+    expect(rowYearLeft(job, asOf, 26).checksLeft).toBeCloseTo(19 / 26);
+    const over26 = rowYearLeft(job, asOf, 26, 26);
+    expect(over26.checksLeft).toBeCloseTo(20 / 26);
+    // The 27th of 26 checks is still in December.
+    expect(over26.lastMonth).toBe(12);
+    // A yearly amount divided by 27: one check is 1/27 of it.
+    const over27 = rowYearLeft(job, asOf, 26, 27);
+    expect(over27.checksLeft).toBeCloseTo(20 / 27);
+    expect(over27.periods).toBe(27);
   });
 });
 

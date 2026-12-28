@@ -3,8 +3,8 @@ Work out the Simulation's shipped asset-class figures from public market history
 each class's compounded growth above US consumer prices and the standard deviation
 of its 12-month return above them (src/lib/config/class-history.ts), and the 15
 correlations of 12-month returns (src/lib/config/class-correlations.ts). The same
-values are in reference-data/simulation-presets.json. DESIGN § Simulation has the
-method; CALCULATIONS SIM-03 and SIM-06 hold the results.
+values are in reference-data/simulation-presets.json. DESIGN § The
+Simulation's method and sources has the method; CALCULATIONS SIM-03 and SIM-06 hold the results.
 
 The repo never holds the data: Kenneth French's terms forbid redistribution. Fetch
 each file yourself into one folder, under these names:

@@ -1,7 +1,7 @@
 /**
  * Shared label resolution for a portfolio snapshot account row, so every
  * reader labels a jointly-tracked account's per-owner rows the same way
- * (RULES.md Single Computation Path).
+ * (RULES.md § How Ledgr calculates 1).
  */
 import { accountDisplayName } from "@/lib/utils/account-name";
 import { ownerFromParts } from "@/lib/utils/part-owners";

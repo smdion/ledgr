@@ -49,15 +49,6 @@ export function shareOfYearBeforeAge(
   return Math.min(12, Math.max(0, monthsBefore)) / 12;
 }
 
-/** How many people the household has: one per birth year, else one. */
-export function countPeople(
-  perPersonBirthYears: readonly number[] | undefined,
-): number {
-  return perPersonBirthYears && perPersonBirthYears.length > 0
-    ? perPersonBirthYears.length
-    : 1;
-}
-
 /**
  * How many people meet `rule` in `year`. Without per-person birth years,
  * the household's one representative age (already the age in `year`)

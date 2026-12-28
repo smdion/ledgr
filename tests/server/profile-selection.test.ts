@@ -1,5 +1,5 @@
 /**
- * resolveProfileSelection (DESIGN § Profile Resolution): a budget or
+ * resolveProfileSelection (DESIGN § Profiles and Plans: the rules): a budget or
  * savings request runs on each pay profile the page picked, else the
  * active one; null picks none.
  */

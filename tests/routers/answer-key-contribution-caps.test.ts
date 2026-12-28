@@ -1,7 +1,6 @@
 /**
  * Answer key: contribution limits through the real routers
- * (the private answer key, § Limits, expected failures;
- * rulings in `reviews/2026-11-01/rebuild/limits-verdicts.md`). Invented
+ * (the private answer key, § Limits, expected failures). Invented
  * households on the seeded test database; every expected figure is worked
  * by hand from IRC 415(c), 414(v), 219 and Notice 2025-67, never read from
  * `src/`.
@@ -283,7 +282,10 @@ function iraHousehold(birthDate: string) {
   });
   return async () => {
     const ira = await summaryFor(t, profileId, personId, "ira");
-    return { limit: ira.limit, priorYearLimit: ira.priorYear?.limit ?? NaN };
+    return {
+      limit: ira.limit ?? NaN,
+      priorYearLimit: ira.priorYear?.limit ?? NaN,
+    };
   };
 }
 

@@ -314,6 +314,15 @@ describe("input builders", () => {
       ).toMatchObject([
         { owner: "Household", contributed: 10_500, limit: householdLimit },
       ]);
+    // One missing limit leaves the household's missing, whichever card lacks it.
+    const [pat, sam] = people as [(typeof people)[0], (typeof people)[0]];
+    const missing = { ...ira(1_000, 0), limit: null };
+    expect(milestoneLimits(people, [missing], "MFJ")).toMatchObject([
+      { owner: "Household", limit: null },
+    ]);
+    expect(
+      milestoneLimits([{ ...pat, accountTypes: [missing] }, sam], [joint], ""),
+    ).toMatchObject([{ owner: "Household", limit: null }]);
     // With no joint account, each limit is a person's own.
     expect(milestoneLimits(people, [], "MFJ")).toMatchObject([
       { owner: "Pat", contributed: 7_500, limit: 7_500 },

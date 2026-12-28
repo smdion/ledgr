@@ -3,7 +3,7 @@ import type {
   AccountViewMetrics,
   ViewAwareTotals,
 } from "@/lib/pure/contributions/view-metrics";
-import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import type { ExtraPayday, ViewMode } from "./view-mode";
 import type { TaxSideMoney } from "./tax-side-money";
 
 export type AccountTypeSnapshot = {
@@ -11,22 +11,21 @@ export type AccountTypeSnapshot = {
   groupKey: string; // the group's identity (contributionGroup): one label under two parents is two groups
   categoryKey: string; // base config key for color and IRS limit (e.g. 'brokerage' for all brokerage sub-types, 'espp' for ESPP)
   parentCategory: string; // 'Retirement' or 'Portfolio' — from DB parentCategory column
-  limit: number;
+  limit: number | null; // 0: the type has none; null: the year's tax data lacks it
   householdLimit?: number; // on a joint card: the limit group's household limit, which everyone's money counts against
   limitCoverage: string | null; // the HSA coverage `limit` is sized at (a person's: Family on a shared limit)
   /** The rows' own HSA coverage (family if any has it), not the limit's; null if none or not HSA. */
   hsaCoverageType: string | null;
-  /** How much the configured contributions are over the IRS limit (the
-   *  figures above already show the capped amounts). */
-  overBy: number;
-  /** What to fix on this type's contributions (capMessage), if anything. */
-  capMessages: string[];
+  overBy: number; // how much the configured contributions are over the IRS limit (the figures show the capped amounts)
+  capMessages: string[]; // what to fix on this type's contributions (capMessage), if anything
+  isLimitMissing: boolean; // a row went uncapped: the year's tax data lacks a limit it needs
   employeeContrib: number;
   employerMatch: number;
   /** The full match at the plan's cap: employerMatch when nothing is left on the table (FOO step 2). */
   employerMatchAvailable: number;
   totalContrib: number; // employee + employer (toward limit where applicable)
   views: Record<ViewMode, AccountViewMetrics>;
+  extraPayday?: ExtraPayday; // the part of `views` an extra payday adds; absent when none does
   ytdDataStale: boolean; // true when YTD actual < expected — performance data may be behind
   /** The percent-of-pay election (whole number, e.g. 15); null for fixed-amount contributions. */
   currentPctOfSalary: number | null;
@@ -61,7 +60,7 @@ export type PerContributionData = {
   contribId: number;
   annualAmount: number; // employee money, the bonus check's included
   employerMatchAnnual: number;
-  limit: number; // resolved IRS limit (with coverage variant + catchup)
+  limit: number | null; // resolved IRS limit (with coverage variant + catchup); 0 and null as on the card
   siblingAnnualTotal: number; // the person's other rows in the limit group, plus others' money on a shared limit
   limitGroup: string | null;
   priorYear?: {
@@ -78,7 +77,7 @@ export type PersonSnapshot = {
   totalCompensation: number | null;
   bonusGross: number;
   periodsPerYear: number;
-  checksThisYear: number; // the checks the job pays this tax year: the per-paycheck divisor
+  checksThisYear: number; // the job's regular checks this tax year (no extra payday): the per-paycheck divisor
   checksLeft: number;
   accountTypes: AccountTypeSnapshot[];
   perContribData: PerContributionData[];

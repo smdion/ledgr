@@ -1,8 +1,6 @@
 /**
  * Answer key, Simulation: the statistical and replay cases
- * (the private answer key, § Simulation; rulings in
- * `reviews/2026-11-01/rebuild/simulation-verdicts.md`; reference figures
- * in `reviews/2026-11-01/specs/simulation.md` § 11.6, § 11.7, § 12, cited
+ * (the private answer key, § Simulation; reference figures cited
  * by SP id). Ids are the verdict's own, prefixed `sim/`; the bracketed
  * part is the docs/CALCULATIONS.md row. The fast cases are in
  * `tests/pure/simulation/answer-key-simulation.test.ts`.

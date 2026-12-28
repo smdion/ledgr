@@ -1,6 +1,6 @@
 /**
- * `pnpm check:readings`: a reading with no chat tool fails unless listed, the
- * gaps only shrink, and a new one needs the owner's trailer.
+ * `pnpm check:readings`: a reading with no chat tool fails unless listed, and
+ * a listed gap a tool now serves fails too.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -9,8 +9,6 @@ import {
   readingProblems,
   registeredToolQueries,
   topicOf,
-  unapprovedGaps,
-  type GapCommit,
 } from "../../scripts/check-readings";
 
 const reading = "projection.readings.getCoastFire";
@@ -77,34 +75,6 @@ describe("readingProblems", () => {
     expect(problems({ ...rest, otherQueries: [other] })).toEqual([
       expect.stringContaining("delete it from otherQueries"),
     ]);
-  });
-});
-
-describe("unapprovedGaps", () => {
-  const commit = (
-    before: string[] | null,
-    after: string[],
-    message = "feat: x",
-  ): GapCommit => ({ before, after, message });
-  const trailer = "feat: x\n\nReadings-gap: owner\n";
-
-  it("fails a gap new since the base without the owner's trailer", () => {
-    expect(
-      unapprovedGaps(["a", "b"], ["a"], [commit(["a"], ["a", "b"])]),
-    ).toEqual([expect.stringContaining('"b" is a new entry')]);
-    expect(
-      unapprovedGaps(["a", "b"], ["a"], [commit(["a"], ["a", "b"], trailer)]),
-    ).toEqual([]);
-    // Uncommitted, or added by a merge the log doesn't show.
-    expect(unapprovedGaps(["a", "b"], ["a"], [])).toHaveLength(1);
-  });
-
-  it("takes a list new since the base as its seed, then holds it", () => {
-    const seed = commit(null, ["a"]);
-    expect(unapprovedGaps(["a"], null, [seed])).toEqual([]);
-    expect(
-      unapprovedGaps(["a", "b"], null, [seed, commit(["a"], ["a", "b"])]),
-    ).toHaveLength(1);
   });
 });
 

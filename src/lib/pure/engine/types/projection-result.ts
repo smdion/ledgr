@@ -449,9 +449,9 @@ export type EngineDecumulationYear = YearRowBase & {
   balanceByTaxType: TaxBuckets;
   /** Balance breakdown by account category (401k/IRA split tracked separately). */
   balanceByAccount: AccountBalances;
-  /** The return rate applied this year. */
+  /** What the year grew by: a part year's share of its return. */
   returnRate: number;
-  /** The annualized return rate (same as returnRate in decumulation — no pro-rating). */
+  /** The year's return as a rate a year, whatever part of year 0 is left. */
   annualizedReturnRate: number;
   // --- RMD fields ---
   /** Required Minimum Distribution amount for this year (0 if not applicable). */
@@ -503,7 +503,7 @@ export type EngineDecumulationYear = YearRowBase & {
   /** The year's NIIT (3.8% × min(gains, MAGI − threshold)), in `taxCost` + `rothConversionTaxCost`. */
   niitAmount: number;
   // --- IRMAA fields ---
-  /** The IRMAA surcharge for everyone 65+ (times that count); 0 below tier 1 or with no filing status. */
+  /** The IRMAA surcharge, each person's for their retired months on Medicare; 0 below tier 1 or with no filing status. */
   irmaaCost: number;
   /** What of `irmaaCost` is charged on top of the budget (a part the year can't pay is in `unmetNeed`); absent when none. */
   irmaaPaid?: number;

@@ -13,10 +13,11 @@ import {
 } from "@/lib/pure/budget/merchant-spend";
 import type { Missing } from "@/lib/pure/readings/reading-state";
 import { defineReading } from "@/server/readings/define";
-import type {
-  Answer,
-  EnvelopeParts,
-  FigureBuilder,
+import {
+  inDollarYear,
+  type Answer,
+  type EnvelopeParts,
+  type FigureBuilder,
 } from "@/server/readings/envelope";
 import { ledgr, type LedgrText } from "@/server/readings/ledgr-text";
 import { MERCHANT_MEANINGS as M } from "@/server/readings/meanings/merchant-spending";
@@ -94,7 +95,18 @@ function yearAnswers(r: MerchantSpendingReading, f: F): Answer[] {
       leads: i === 0,
       figures: [
         year,
-        f.moneyIn("spent", y.spent, y.year),
+        // A year the search stopped part way through is still running.
+        f.moneyIn(
+          "spent",
+          y.spent,
+          y.year,
+          inDollarYear(
+            r.through?.startsWith(String(y.year)) &&
+              !r.through.endsWith("-12-31")
+              ? `in ${y.year} so far`
+              : `in ${y.year}`,
+          ),
+        ),
         f.count("count", y.count),
       ],
     };

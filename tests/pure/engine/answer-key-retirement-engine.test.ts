@@ -3,8 +3,7 @@
  * files check alone, run here through `calculateProjection` so the
  * engine's own wiring is under test (the private answer key,
  * § Retirement rules, "Retirement test audit": "Through the engine, not
- * pure tests" and the boundary cases; audit mutants in
- * `reviews/2026-11-01/rebuild/retirement-verdicts.md` § Test audit). Ids
+ * pure tests" and the boundary cases, with the audit mutants). Ids
  * are the function-level case's own with an `:engine` suffix, or the audit
  * mutant's (`ret/RT08`, `ret/RT38`) for a boundary the key has no case
  * for; the bracketed part is the docs/CALCULATIONS.md row. No new case ids

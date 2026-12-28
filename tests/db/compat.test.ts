@@ -108,7 +108,7 @@ describe("excluded", () => {
 });
 
 describe("moneySum", () => {
-  // RULES § Product standards: a database sum of a money column is exact to
+  // RULES § Data and installs 1: a database sum of a money column is exact to
   // the cent, though SQLite's sum() reads decimal text as floats.
   const moneyRows = sqliteTable("money_sum_rows", {
     group: integer("group_id").notNull(),

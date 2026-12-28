@@ -13,11 +13,11 @@ export const TIMELINE_TIPS = {
 /** The Healthcare section's tips. */
 export const HEALTHCARE_TIPS = {
   irmaa:
-    "Medicare Part B+D surcharges triggered by MAGI cliffs. Crossing a cliff by $1 costs $1,000-$6,900+/year per person. The projection charges the surcharge for anyone 65+ whether this is on or off, except in Simple tax mode, which has no filing status and charges none. On: Roth conversions stop below the next cliff.",
+    "Medicare Part B+D surcharges triggered by MAGI cliffs. Crossing a cliff by $1 costs $1,000-$6,900+/year per person. The projection charges each retired person the surcharge from the month they turn 65, whether this is on or off. Simple tax mode has no filing status and charges none. On: Roth conversions stop below the next cliff.",
   irmaaSurcharge:
     "Covers only the income-based surcharge. Standard Part B and D premiums aren't modeled: put them in your budget. On top of your budget, the surcharge raises what the year needs from the portfolio; with a percentage-of-balance strategy it comes out of what the withdrawal delivers, and Guyton-Klinger's withdrawal rate doesn't count it.",
   acaSubsidy:
-    "ACA health insurance subsidy cliff. Going $1 over 400% FPL costs $15,000-$25,000+ in lost subsidies. The engine reports how close MAGI is to the cliff and warns when a year crosses it; it never changes a withdrawal or conversion to stay under.",
+    "ACA health insurance subsidy cliff. Going $1 over 400% FPL costs $15,000-$25,000+ in lost subsidies. The engine reports how close MAGI is to the cliff and warns when a year with retired months before Medicare crosses it. It never changes a withdrawal or conversion to stay under.",
 };
 
 /** The Retirement budget section's tips. */

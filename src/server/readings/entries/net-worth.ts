@@ -7,12 +7,13 @@ import {
   NO_SUCH_YEAR,
 } from "@/server/readings/meanings/net-worth";
 import type { Meaning } from "@/server/tools/figures";
-import type {
-  Answer,
-  EnvelopeParts,
-  FigureBuilder,
-  FigureId,
-  FigureSpec,
+import {
+  inDollarYear,
+  type Answer,
+  type EnvelopeParts,
+  type FigureBuilder,
+  type FigureId,
+  type FigureSpec,
 } from "@/server/readings/envelope";
 import { defineReading } from "@/server/readings/define";
 import { ledgr, type LedgrText } from "@/server/readings/ledgr-text";
@@ -81,18 +82,39 @@ function headlines(years: readonly Year[], f: F): FigureId[] {
   return [...years]
     .sort((a, b) => a.year - b.year)
     .flatMap((y) => {
-      const own = { row: ledgr(String(y.year)), dollars: dollarsOf(y) };
+      const own = {
+        row: ledgr(String(y.year)),
+        dollars: dollarsOf(y),
+        period: balanceAt(y),
+      };
       return [
         f.year("year", planYear(y.year, []), own.row),
         f.money("netWorth", y.netWorth, own),
-        ...(y.change === null ? [] : [f.money("change", y.change, own)]),
+        ...(y.change === null
+          ? []
+          : [
+              f.money("change", y.change, {
+                ...own,
+                period: inDollarYear(
+                  y.isCurrent ? `in ${y.year} so far` : `in ${y.year}`,
+                ),
+              }),
+            ]),
         ...(y.changePercent === null
           ? []
           : [f.change("changePercent", y.changePercent, { row: own.row })]),
-        f.money("changeToLatest", y.changeToLatest, own),
+        f.money("changeToLatest", y.changeToLatest, {
+          ...own,
+          period: inDollarYear(`from ${y.year} to the latest year`),
+        }),
         ...(y.taxesPaid === null
           ? []
-          : [f.money("taxesPaid", y.taxesPaid, own)]),
+          : [
+              f.money("taxesPaid", y.taxesPaid, {
+                ...own,
+                period: inDollarYear(`for ${y.year}`),
+              }),
+            ]),
         ...(y.isCurrent && y.snapshotDate
           ? [f.date("snapshotDate", y.snapshotDate, { row: own.row })]
           : []),
@@ -102,9 +124,19 @@ function headlines(years: readonly Year[], f: F): FigureId[] {
 
 const dollarsOf = (y: Year): Dollars => ({ yearOf: y.year });
 
+/** When a year's balance stands: the current year isn't at its end yet. */
+const balanceAt = (y: Year) =>
+  inDollarYear(
+    y.isCurrent ? `as it stands in ${y.year}` : `at the end of ${y.year}`,
+  );
+
 /** One year's every part. */
 function detail(y: Year, f: F): FigureId[] {
-  const own = { row: ledgr(String(y.year)), dollars: dollarsOf(y) };
+  const own = {
+    row: ledgr(String(y.year)),
+    dollars: dollarsOf(y),
+    period: balanceAt(y),
+  };
   const money = (name: keyof typeof SPECS, value: number) =>
     f.money(name, value, own);
   return [
@@ -116,7 +148,14 @@ function detail(y: Year, f: F): FigureId[] {
     money("mortgageBalance", y.mortgageBalance),
     money("otherAssets", y.otherAssets),
     money("otherLiabilities", y.otherLiabilities),
-    ...(y.grossIncome === null ? [] : [money("grossIncome", y.grossIncome)]),
+    ...(y.grossIncome === null
+      ? []
+      : [
+          f.money("grossIncome", y.grossIncome, {
+            ...own,
+            period: inDollarYear(`for ${y.year}`),
+          }),
+        ]),
   ];
 }
 

@@ -235,8 +235,8 @@ describe("Monte Carlo honesty (acceptance criterion 11)", () => {
     expect(withoutExclusion.penaltyAvoidedShortfallRate).toBe(0);
   }, 60_000); // two runs of 100 trials: slow under coverage instrumentation in CI
 
-  it("its failing futures fail for the locked money, and the reasons partition the failures (SIM-14)", () => {
-    // DESIGN § the plan judge: a year short while money remains is a
+  it("its failing futures fail for the locked money, and the reasons partition the failures (SIM-10)", () => {
+    // DESIGN § Retirement money and Portfolio money: a year short while money remains is a
     // penaltyGap when the money is locked, never "depleted" (November's
     // S17, every failure counted as depleted, survived every test).
     const r = calculateMonteCarlo(

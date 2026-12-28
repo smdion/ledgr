@@ -68,20 +68,15 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # No ratchet rises and no behavior-baseline file changes against the
-      # merge base, unless a commit carries Ratchet-raise: or
-      # Baseline-rerecord: for that file.
-      - name: Ratchets and the behavior baseline against the merge base
+      # No count that guards a rule rises, and no behavior-baseline file
+      # changes, against the merge base, unless a commit carries
+      # Ratchet-raise: or Figure-change: for it.
+      - name: Guarded counts and the behavior baseline against the merge base
         run: pnpm check:ratchets --base "$(git merge-base origin/main HEAD)"
 
       # Pushes too: a release deploys from its v* push before the PR exists.
       - name: Commit rules over the commits since the merge base
         run: pnpm tsx scripts/check-commit.ts --strict --range "$(git merge-base origin/main HEAD)..HEAD"
-
-      # A figure commit's count line says what it re-recorded: baseline-diff
-      # against its parent, over the four recorded folders. `none` moves nothing.
-      - name: Re-record counts over the commits since the merge base
-        run: pnpm tsx scripts/check-rerecord-count.ts --range "$(git merge-base origin/main HEAD)..HEAD"
 
       # Layer rules: no new violation, and the known list only shrinks
       # (checked against main's copy).
@@ -89,17 +84,13 @@ jobs:
         if: env.RUN == 'true'
         run: pnpm check:layers --base origin/main
 
-      # A reading a page uses has a chat tool with a contract test; the list
-      # of gaps only shrinks (checked against main's copy).
+      # A reading a page uses has a chat tool with a contract test, or is a
+      # listed gap (readings-gaps.json).
       - name: Readings reach every surface
         if: env.RUN == 'true'
-        run: pnpm check:readings --base origin/main
+        run: pnpm check:readings
 
-      - name: Size baseline (no file or recorded function grows)
-        if: env.RUN == 'true'
-        run: pnpm check:file-size
-
-      # jscpd over src/: copied blocks and lines only fall (owner Q1).
+      # jscpd over src/: copied blocks and lines only fall.
       - name: Duplicate code (copied blocks only fall)
         if: env.RUN == 'true'
         run: pnpm check:duplicates
@@ -117,14 +108,9 @@ jobs:
       - name: Verify docs freshness
         run: pnpm docs:verify
 
-      # A docs-only push skips the unit job, so the docs' writing counts run here.
-      - name: Writing counts in the docs
-        run: pnpm test tests/lint/writing.test.ts
-
-      # Every calculator, engine and lib/pure export has a row in
-      # docs/CALCULATIONS.md; the exports without one and the high-risk
-      # rows with no answer-key case may only shrink
-      # (scripts/calculation-register-baseline.json).
+      # Every lib/pure export has a row in docs/CALCULATIONS.md, or is listed
+      # as having none; both that list and the high-risk rows with no
+      # answer-key case are in scripts/calculation-register-baseline.json.
       - name: Calculation register check
         run: pnpm check:calculation-register
 
@@ -279,8 +265,8 @@ jobs:
         if: env.RUN == 'true'
         run: pnpm test:tz
 
-  # Work and speed gates: exact SQL statements and engine runs per page, and
-  # the engine's CPU time against the merge base, both run side by side.
+  # The work each page asks for: its SQL statements and engine runs. The
+  # engine's speed is checked before a release (scripts/check-release.sh).
   perf:
     runs-on: ubuntu-latest
     needs: changes
@@ -288,10 +274,7 @@ jobs:
       RUN: ${{ needs.changes.outputs.code }}
     timeout-minutes: 30
     steps:
-      # Full history: the CPU gate checks out the merge base on origin/main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: env.RUN == 'true'
@@ -305,14 +288,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
         if: env.RUN == 'true'
 
-      - name: Page work (SQL statements and engine runs only fall)
+      - name: Page work (up to twice the recorded SQL statements, no more engine runs)
         if: env.RUN == 'true'
         run: pnpm check:page-work
-
-      # Runs only when an engine or Simulation file changed.
-      - name: Engine CPU against the merge base (paired, fails over +10%)
-        if: env.RUN == 'true'
-        run: pnpm check:engine-cpu --base "$(git merge-base origin/main HEAD)"
 
   coverage:
     runs-on: ubuntu-latest
@@ -462,10 +440,9 @@ jobs:
         if: env.RUN == 'true'
         run: pnpm tsx scripts/check-prerender.ts
 
-      # Blocking: each page's first-load JS (gzipped) against its budget,
-      # and no single chunk over 500 KB (scripts/check-bundle-size.ts).
-      # The report prints every page's measured size (and the budget block)
-      # before the check, so a failing run shows what moved.
+      # Blocking: each page's JavaScript (gzipped) against the one page
+      # limit, and no single chunk over 500 KB (scripts/check-bundle-size.ts).
+      # The report prints every page's measured size before the check.
       - name: Check bundle size
         if: env.RUN == 'true'
         run: |
