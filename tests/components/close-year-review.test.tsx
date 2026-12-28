@@ -79,7 +79,6 @@ const account: AccountRow = {
   year: 2026,
   contributionBasis: null,
   conversionBasis: null,
-  latestConversionYear: null,
   checks: [],
   estimatedFields: [],
 };

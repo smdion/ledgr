@@ -6,7 +6,7 @@
  *
  * The mapping fills the fields the way `build-engine-payload.ts` (the
  * only production caller, which needs a database) fills them for the same
- * household, with three exceptions the ledgers' README asks for:
+ * household, with two exceptions the ledgers' README asks for:
  *
  * - `rothBracketTarget` is left unset (the payload always sets 0.12, which
  *   replaces a waterfall's order; engine verdict E2). Single-year cases
@@ -15,8 +15,6 @@
  *   `baseYear` is asked for. The payload fills them, which sends year 0
  *   through the slot path (`accumulation-year.ts`); the ledgers match
  *   either way except for verdict E3, which only that path shows.
- * - `allowPenalizedWithdrawals` goes on every account only when asked for
- *   (H6: the default draws $0 before 59 1/2).
  *
  * The tax tables are the shipped 2026 file through the production
  * `buildDistributionTaxRates`. The plan starts 2026-01-01, so 2026 is a
@@ -160,8 +158,6 @@ export function rmdTotal(cell: string | undefined): number {
 }
 
 export interface LedgerInputOptions {
-  /** Every account allows penalized withdrawals (engine/H6). */
-  allowPenalizedWithdrawals?: boolean;
   /** Fill `baseYearContributions` / `baseYearEmployerMatch` as the payload
    *  does (E3). */
   baseYear?: boolean;
@@ -362,9 +358,6 @@ export function ledgerInput(
       parentCategory: a.parent,
       ...(owner.jobs.length
         ? { ownerRetirementYear: lastJobYear(owner) + 1 }
-        : {}),
-      ...(opts.allowPenalizedWithdrawals
-        ? { allowPenalizedWithdrawals: true }
         : {}),
     } as IndividualAccountInput;
   });

@@ -87,7 +87,6 @@ export type AccountRow = {
    *  year yet. See tracksRothBasis() in lib/config/account-types.ts. */
   contributionBasis: number | null;
   conversionBasis: number | null;
-  latestConversionYear: number | null;
   /** Each person's Roth basis for this account and year (a joint-labeled
    *  account can hold two people's Roth); the fields above are the total. */
   basisByOwner?: {
@@ -95,7 +94,6 @@ export type AccountRow = {
     ownerName: string | null;
     contributionBasis: number;
     conversionBasis: number;
-    latestConversionYear: number | null;
     /** False when no basis row exists yet for this person and year. */
     recorded?: boolean;
     /** The stored figures below zero that read as 0 (`readStoredRothBasis`). */

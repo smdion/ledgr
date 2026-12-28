@@ -26,8 +26,6 @@ function mcResult(overrides: Partial<MonteCarloResult> = {}): MonteCarloResult {
   return {
     successRate: 0.9,
     budgetStabilityRate: 0.95,
-    penaltyAvoidedShortfallRate: 0,
-    medianPenaltyAvoidedShortfallPV: 0,
     medianEndBalance: 500000,
     meanEndBalance: 520000,
     percentileBands: [

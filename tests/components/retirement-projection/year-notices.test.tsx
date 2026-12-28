@@ -5,9 +5,11 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import {
+  penaltyNotice,
   unmetNeedNotice,
   yearNotices,
 } from "@/components/retirement-projection/table/year-notices.model";
+import { EARLY_ACCESS_NOT_COVERED } from "@/lib/config/eligibility-labels";
 import { YearNoticesBadge } from "@/components/retirement-projection/table/year-notices-badge";
 import { renderTooltip } from "@/components/retirement-projection/tooltip-renderer";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -15,10 +17,16 @@ import { retiree } from "../../fixtures/answer-key-simulation";
 
 const asIs = (amount: number) => amount;
 
+/** One account's draw as the notices read it; `penalized` when it took locked money. */
+type Drawn = {
+  category: "401k" | "ira" | "hsa" | "brokerage";
+  draw?: { penalized?: { amount: number; cost: number } };
+};
+
 function retirementYear(facts: {
   unmetNeed?: number;
   unmetNeedMaterial?: boolean;
-  penaltyAvoidedShortfall?: number;
+  individualAccountBalances?: Drawn[];
   nonRetirementShortfall?: number;
   retirementBalance?: number;
   payLeftOut?: true;
@@ -29,19 +37,101 @@ function retirementYear(facts: {
     phase: "decumulation",
     shortfallMaterialityFloor: 412,
     retirementBalance: 2_200_000,
+    individualAccountBalances: [],
     warnings: [],
     ...facts,
   } as unknown as Worded<EngineYearProjection>;
 }
 
-function gapYear(gapDraw: { need: number; unmetNeed: number }) {
+function gapYear(
+  gapDraw: { need: number; unmetNeed: number },
+  individualAccountBalances: Drawn[] = [],
+) {
   return {
     year: 2031,
     phase: "accumulation",
     gapDraw,
+    individualAccountBalances,
     warnings: ["Traditional withdrawal cap hit"],
   } as unknown as Worded<EngineYearProjection>;
 }
+
+describe("a year's early-withdrawal penalty in the table row's notices", () => {
+  const open: Drawn = { category: "brokerage", draw: {} };
+  const ira: Drawn = {
+    category: "ira",
+    draw: { penalized: { amount: 12_000, cost: 1_200 } },
+  };
+  const hsa: Drawn = {
+    category: "hsa",
+    draw: { penalized: { amount: 3_000, cost: 600 } },
+  };
+
+  it("states a 10% penalty's locked draw and cost, and the rules not covered", () => {
+    expect(
+      penaltyNotice(
+        retirementYear({ individualAccountBalances: [open, ira] }),
+        asIs,
+      ),
+    ).toBe(
+      `$12,000.00 of this year's withdrawals is locked money, taken because open money ran out: $1,200.00 early-withdrawal penalty. Not covered: ${EARLY_ACCESS_NOT_COVERED}`,
+    );
+  });
+
+  it("names no rules when only an HSA is penalized: none would avoid its 20%", () => {
+    expect(
+      penaltyNotice(retirementYear({ individualAccountBalances: [hsa] }), asIs),
+    ).toBe(
+      "$3,000.00 of this year's withdrawals is locked money, taken because open money ran out: $600.00 early-withdrawal penalty.",
+    );
+  });
+
+  it("adds the accounts' draws and costs, in the tooltip's dollars", () => {
+    expect(
+      penaltyNotice(
+        retirementYear({ individualAccountBalances: [ira, hsa] }),
+        (amount) => amount / 2,
+      ),
+    ).toBe(
+      `$7,500.00 of this year's withdrawals is locked money, taken because open money ran out: $900.00 early-withdrawal penalty. Not covered: ${EARLY_ACCESS_NOT_COVERED}`,
+    );
+  });
+
+  it("says nothing for a penalty under $1, or a year with none", () => {
+    const costing = (cost: number) =>
+      penaltyNotice(
+        retirementYear({
+          individualAccountBalances: [
+            {
+              category: "ira",
+              draw: { penalized: { amount: cost * 10, cost } },
+            },
+          ],
+        }),
+        asIs,
+      );
+    expect(costing(0.99)).toBeUndefined();
+    expect(costing(1)).toContain("$1.00 early-withdrawal penalty");
+    expect(
+      penaltyNotice(
+        retirementYear({ individualAccountBalances: [open] }),
+        asIs,
+      ),
+    ).toBeUndefined();
+  });
+
+  it("states it for a working year that draws, after the unmet need and before the engine's warnings", () => {
+    const year = gapYear({ need: 60000, unmetNeed: 20000 }, [
+      { category: "401k" },
+      hsa,
+    ]);
+    expect(yearNotices(year, asIs)).toEqual([
+      "$20,000.00 of this year's spending can't be funded with a paycheck gone.",
+      "$3,000.00 of this year's withdrawals is locked money, taken because open money ran out: $600.00 early-withdrawal penalty.",
+      "Traditional withdrawal cap hit",
+    ]);
+  });
+});
 
 describe("a year's unmet need in the table row's notices", () => {
   it("states the unmet need alone when no part explains it and money remains", () => {
@@ -70,21 +160,6 @@ describe("a year's unmet need in the table row's notices", () => {
     );
   });
 
-  it("states what penalty-locked money could cover, of it", () => {
-    expect(
-      unmetNeedNotice(
-        retirementYear({
-          unmetNeed: 24055.56,
-          unmetNeedMaterial: true,
-          penaltyAvoidedShortfall: 24055.56,
-        }),
-        asIs,
-      ),
-    ).toBe(
-      "$24,055.56 of this year's spending can't be funded. Penalty-locked money could cover $24,055.56 of it.",
-    );
-  });
-
   it("states what Portfolio money could cover, of it", () => {
     expect(
       unmetNeedNotice(
@@ -97,22 +172,6 @@ describe("a year's unmet need in the table row's notices", () => {
       ),
     ).toBe(
       "$30,000.00 of this year's spending can't be funded. Portfolio money could cover $12,000.00 of it.",
-    );
-  });
-
-  it("states both parts, locked first, each of the whole, never added", () => {
-    expect(
-      unmetNeedNotice(
-        retirementYear({
-          unmetNeed: 5000,
-          unmetNeedMaterial: true,
-          penaltyAvoidedShortfall: 5000,
-          nonRetirementShortfall: 5000,
-        }),
-        asIs,
-      ),
-    ).toBe(
-      "$5,000.00 of this year's spending can't be funded. Penalty-locked money could cover $5,000.00 of it. Portfolio money could cover $5,000.00 of it.",
     );
   });
 

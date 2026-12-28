@@ -8,7 +8,6 @@ import {
   HSA_NON_MEDICAL_PENALTY_RATE,
   PENALTY_FREE_AGE,
   RMD_EXCISE_TAX_RATE,
-  ROTH_CONVERSION_SEASONING_YEARS,
   RULE_OF_55_AGE,
 } from "@/lib/constants";
 import { AGE_RULES, MEDICARE_AGE } from "./age-rules";
@@ -194,11 +193,6 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
           label: "No underpayment penalty when the tax still owed is under",
           value: money(ESTIMATED_TAX_OWED_THRESHOLD),
           citation: "IRC §6654(e)(1) — not indexed",
-        },
-        {
-          label: "Roth conversion waiting period (before age 59½)",
-          value: `${ROTH_CONVERSION_SEASONING_YEARS} years`,
-          citation: "IRC §408A(d)(3)(F)",
         },
         {
           label: "Reduced IRA limit (Roth, or the Traditional deduction)",

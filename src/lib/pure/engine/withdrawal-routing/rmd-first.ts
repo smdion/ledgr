@@ -10,6 +10,7 @@ import { placeWhole } from "@/lib/pure/accounts/place-whole";
 import { roundToCents, safeDivide, sumBy } from "../../../utils/math";
 import { applySlotsToBalances } from "../balance-utils";
 import { capsLeftAfter } from "./caps";
+import { bracketInfoAfter } from "./bracket-info-after";
 import { bracketRoomFor } from "./bracket-room";
 import { mergeDecumulationSlots, routeForMode } from "./index";
 import type { RouteBracketInfo, RouteResult } from "./types";
@@ -49,12 +50,11 @@ export function rmdFirstStart(
 ) {
   const { rmdFloor, config, accountBalance: balances } = year;
   if (rmdFloor.length === 0)
-    return { first: null, drawn: 0, rest: targetWithdrawal, config, balances };
+    return { first: null, rest: targetWithdrawal, config, balances };
   const first = rmdFirstSlots(rmdFloor, targetWithdrawal);
   const drawn = sumBy(first, (s) => s.traditionalWithdrawal);
   return {
     first,
-    drawn,
     rest: roundToCents(targetWithdrawal - drawn),
     config: capsLeftAfter(config, first),
     balances: applySlotsToBalances(balances, first),
@@ -68,7 +68,7 @@ export function routeFromStart(
   exposure: EligibilityRecord | undefined,
   nonRetirement: NonRetirementExclusion,
 ): RouteResult {
-  const { first, drawn, config, balances } = start;
+  const { first, config, balances } = start;
   if (first === null)
     return routeForMode(
       start.rest,
@@ -82,7 +82,7 @@ export function routeFromStart(
     start.rest,
     config,
     balances,
-    withIncomeBeside(bracketInfo, drawn),
+    bracketInfoAfter(bracketInfo, first),
     exposure,
     nonRetirement,
   );
@@ -120,29 +120,4 @@ function rmdFirstSlots(
       remainingNeed: 0,
     }))
     .filter((s) => s.withdrawal > 0);
-}
-
-/** Routing's bracket input with the RMD's draw as income beside the rest of
- *  the draw: in the bracket room and Social Security's provisional income,
- *  and out of the Traditional a conversion can still take. */
-function withIncomeBeside(
-  info: RouteBracketInfo,
-  drawn: number,
-): RouteBracketInfo {
-  return {
-    ...info,
-    taxableSS: info.taxableSS + drawn,
-    ...(info.ssIncome && {
-      ssIncome: {
-        ...info.ssIncome,
-        otherIncome: info.ssIncome.otherIncome + drawn,
-      },
-    }),
-    ...(info.magiBeforeThisDraw !== undefined && {
-      magiBeforeThisDraw: info.magiBeforeThisDraw + drawn,
-    }),
-    ...(info.conversionSource !== undefined && {
-      conversionSource: Math.max(0, info.conversionSource - drawn),
-    }),
-  };
 }

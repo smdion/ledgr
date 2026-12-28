@@ -33,8 +33,8 @@ type BasisFormRow = {
   belowZero?: BasisBelowZero;
 } & BasisEntry;
 
-/** Bulk Roth basis entry: UpdatePerformanceForm's batch-save shape for the 3
- *  basis fields, writing through taxBuckets.batchUpdateRothBasis (the one
+/** Bulk Roth basis entry: UpdatePerformanceForm's batch-save shape for the
+ *  two basis fields, writing through taxBuckets.batchUpdateRothBasis (the one
  *  write path for account_basis rows). */
 export function UpdateBasisForm({
   currentYear,
@@ -156,10 +156,6 @@ export function UpdateBasisForm({
           conversionBasis: untouched("conversionBasis")
             ? s.suggested.conversionBasis.toFixed(2)
             : r.conversionBasis,
-          latestConversionYear:
-            s.suggested.latestConversionYear != null
-              ? String(s.suggested.latestConversionYear)
-              : "",
         };
       }),
     );
@@ -228,7 +224,7 @@ export function UpdateBasisForm({
                 {fillNotes.get(rowKey(row))}
               </p>
             )}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <div>
                 <label
                   htmlFor={`${id}-${rowKey(row)}-contrib`}
@@ -274,25 +270,6 @@ export function UpdateBasisForm({
                     className="text-primary focus-visible:ring-offset-surface-primary min-w-0 flex-1 rounded bg-transparent px-1 py-1 text-right text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-1"
                   />
                 </div>
-              </div>
-              <div>
-                <label
-                  htmlFor={`${id}-${rowKey(row)}-year`}
-                  className="text-caption text-muted mb-0.5 block font-medium"
-                >
-                  Latest conversion year
-                </label>
-                <input
-                  id={`${id}-${rowKey(row)}-year`}
-                  type="number"
-                  step="1"
-                  value={row.latestConversionYear}
-                  onChange={(e) =>
-                    updateRow(index, "latestConversionYear", e.target.value)
-                  }
-                  placeholder="none"
-                  className="border-default text-primary w-full rounded border bg-transparent px-1.5 py-1 text-right text-xs focus-within:ring-1 focus-within:ring-blue-500 focus:outline-none"
-                />
               </div>
             </div>
           </div>

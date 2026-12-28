@@ -7,10 +7,9 @@ import { gapUnmetNeedMaterial } from "../engine/gap-year-draw";
 import { moneyGone, stillDue } from "../engine";
 import type { EngineDecumulationYear, ProjectionResult } from "../engine/types";
 
-/** Why a plan failed: `depleted` (retirement money ran out), `penaltyGap` (money locked behind
- *  early-withdrawal penalties, e.g. a 401(k) before 59½), or `shortfall` (spending unmet while
- *  retirement money remained). */
-export type PlanFailureReason = "depleted" | "penaltyGap" | "shortfall";
+/** Why a plan failed: `depleted` (retirement money ran out) or `shortfall` (spending unmet while
+ *  retirement money remained, held back by a yearly cap). */
+export type PlanFailureReason = "depleted" | "shortfall";
 
 type PlanOutcome =
   | {
@@ -32,16 +31,6 @@ const SUCCEEDED: PlanOutcome = {
   failureYear: null,
   failureReason: null,
 };
-
-/** Why a year with unmet spending failed: `depleted` when money is gone, else `penaltyGap` when
- *  penalty-locked money is at least half of `unmetNeed` (the year's whole shortfall). */
-function shortfallReason(y: EngineDecumulationYear): PlanFailureReason {
-  if (moneyGone(y)) return "depleted";
-  const unmet = y.unmetNeed ?? 0;
-  return unmet > 0 && (y.penaltyAvoidedShortfall ?? 0) >= unmet / 2
-    ? "penaltyGap"
-    : "shortfall";
-}
 
 export function assessPlan(
   result: Pick<ProjectionResult, "projectionByYear">,
@@ -70,7 +59,7 @@ export function assessPlan(
         succeeded: false,
         failureAge: y.age,
         failureYear: y.year,
-        failureReason: shortfallReason(y),
+        failureReason: moneyGone(y) ? "depleted" : "shortfall",
       };
     // Out of money with spending still to fund in a later year: the plan
     // runs out here. With nothing left to fund (a final-year spend-down,
@@ -86,12 +75,12 @@ export function assessPlan(
   return SUCCEEDED;
 }
 
-/** The most common failure reason among failing trials (ties: depleted,
- *  then penaltyGap). Null when nothing failed. */
+/** The most common failure reason among failing trials (ties: depleted).
+ *  Null when nothing failed. */
 export function dominantFailureReason(
   rates: Record<PlanFailureReason, number>,
 ): PlanFailureReason | null {
-  const order: PlanFailureReason[] = ["depleted", "penaltyGap", "shortfall"];
+  const order: PlanFailureReason[] = ["depleted", "shortfall"];
   const best = order.reduce((a, b) => (rates[b] > rates[a] ? b : a));
   return rates[best] > 0 ? best : null;
 }
@@ -107,8 +96,6 @@ export function describePlanFailure(
   switch (outcome.failureReason) {
     case "depleted":
       return `runs out in ${when}`;
-    case "penaltyGap":
-      return `falls short in ${when} — money locked by early-withdrawal penalties`;
     case "shortfall":
       return `can't fully fund spending in ${when}`;
   }

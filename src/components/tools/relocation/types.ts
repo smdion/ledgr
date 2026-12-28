@@ -13,6 +13,7 @@ import type { PlanStart } from "@/lib/pure/household/household-timeline";
 import type { RouterOutputs } from "@/lib/trpc";
 import type { RelocationMoveSource } from "@/lib/pure/retirement/relocation-move";
 import type {
+  MoveProblem,
   RelocationNote,
   RelocationReason,
 } from "@/lib/config/relocation-reasons";
@@ -113,8 +114,8 @@ export type RelocationEngineResult = {
     rows: BlendedProjectionRow[];
     /** Portfolio balance at retirement age on this path. */
     balanceAtRetirement: number;
-    /** Whether the plan holds on this path (assessPlan). */
-    succeeds: boolean;
+    /** What is wrong with this move; null when it works. */
+    problem: MoveProblem | null;
   } | null;
   /** The year the move path switches: the planned move year, else the earliest safe move. */
   move: { year: number; source: RelocationMoveSource } | null;

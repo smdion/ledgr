@@ -15,14 +15,12 @@ const row = {
       ownerName: "Alice",
       contributionBasis: 100,
       conversionBasis: 10,
-      latestConversionYear: 2024,
     },
     {
       ownerPersonId: 2,
       ownerName: "Bob",
       contributionBasis: 200,
       conversionBasis: 0,
-      latestConversionYear: null,
     },
   ],
 } as Pick<AccountRow, "basisByOwner"> as AccountRow;
@@ -68,7 +66,6 @@ describe("BasisCell", () => {
           ownerName: "Alice",
           contributionBasis: 0,
           conversionBasis: 10,
-          latestConversionYear: 2024,
           belowZero: { contributionBasis: -500 },
         },
       ],
@@ -115,7 +112,6 @@ describe("BasisCell", () => {
       ownerName: "Alice",
       contributionBasis,
       conversionBasis: 0,
-      latestConversionYear: null,
       ...(stored != null && { belowZero: { contributionBasis: stored } }),
     });
     const { rerender } = render(

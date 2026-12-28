@@ -2280,12 +2280,10 @@ describe("one config entry adds an account type", () => {
           earlyAccessSlices(earlyAccessRuleOf(like), {
             balance,
             currentAge,
-            age59HalfMet: false,
-            currentYear: 2030,
             isRoth: false,
             ruleOf55Met: false,
             contributionBasis: 0,
-            conversionLayers: [],
+            conversionBasis: 0,
           });
         const { now, atRetirement } = syntheticTaxBucketEntries(like);
         expect(now.slices, like).toEqual(engineSlices(1000, 50));

@@ -352,8 +352,6 @@ describe("the chat's tools", () => {
           successRate: 0.91,
           stopNowSuccessRate: 0.65,
           confidenceThreshold: 0.9,
-          stopNowPenaltyAvoidedShortfallRate: 0,
-          stopNowMedianPenaltyAvoidedShortfallPV: 0,
         },
         computedAt: "2026-01-01T00:00:00.000Z",
       },
@@ -467,9 +465,6 @@ describe("the chat's tools", () => {
         ["fixedReturns", RETIRED_PLAN_HOLDS],
         ["simulation", RETIRED_PLAN_HOLDS],
       ]),
-    );
-    expect(held.figures.map((f) => f.key)).not.toContain(
-      "coastFire.stopTodayShortfall",
     );
   });
 

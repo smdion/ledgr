@@ -4,9 +4,9 @@
  * for it. The engine runs for real; only the router around it is stood in.
  *
  * Ann and Bo, both 50 in 2026. Ann stops work in 2029, Bo in 2033 (the plan
- * retires then). Ann's 401k and Roth IRA stay locked until she turns 59½ in
- * 2036; Bo's brokerage is the only money reachable before then, and runs out
- * in 2035. The accounts are performance accounts 71–73, as the Tax Buckets
+ * retires then). Ann's 401k and Roth IRA stay locked until 2036, the
+ * year Ann turns 60; Bo's brokerage is the only open money before then, and
+ * runs out in 2035. The accounts are performance accounts 71–73, as the Tax Buckets
  * smoke test's snapshot names them.
  */
 import type {
@@ -48,7 +48,6 @@ export function annAndBo(
       currentAge: 50,
       birthYear: BIRTH_YEAR,
       perPersonBirthYears: [BIRTH_YEAR, BIRTH_YEAR],
-      // Ann born in July: 59½ in January 2036, so all of 2035 is locked.
       people: [
         {
           personId: 1,

@@ -9,12 +9,12 @@ import type {
   ProjectionResult,
 } from "@/lib/pure/engine/types";
 import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
-import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import {
   steadyStateMonthly,
   type precomputePurchases,
 } from "@/lib/pure/retirement/relocation";
 import { purchasesOfMove } from "@/lib/pure/retirement/relocation-move-purchases";
+import { moveProblem } from "@/lib/pure/retirement/relocation-move-verdict";
 import { purchaseImpactByYear } from "@/lib/pure/retirement/relocation-purchase-cash";
 import { pricesAt, type PlanPrices } from "@/lib/pure/simulation/dollars";
 import { roundToCents, sumBy } from "@/lib/utils/math";
@@ -87,8 +87,8 @@ export function blendedPath(
     };
   });
   const balanceAtRetirement = accRows.at(-1)?.retirementBalance ?? 0;
-  const succeeds = assessPlan(run).succeeded;
-  return { rows: blendedRows, balanceAtRetirement, succeeds };
+  const problem = moveProblem(run, moveYear, largePurchaseImpactByYear);
+  return { rows: blendedRows, balanceAtRetirement, problem };
 }
 
 type Year = { year: number; age: number };

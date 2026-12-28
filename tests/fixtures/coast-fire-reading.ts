@@ -62,8 +62,6 @@ function reading(
             successRate: 0.9,
             stopNowSuccessRate: 0.5,
             confidenceThreshold: 0.9,
-            stopNowPenaltyAvoidedShortfallRate: 0,
-            stopNowMedianPenaltyAvoidedShortfallPV: 0,
           }
         : null,
       computedAt: simulated ? "2026-01-01T00:00:00.000Z" : null,

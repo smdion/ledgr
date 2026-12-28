@@ -978,14 +978,13 @@ describe("performance router", () => {
           year: 2024,
           contributionBasis: "8000",
           conversionBasis: "1200",
-          latestConversionYear: 2024,
           isFinalized: true,
           isSeeded: false,
         })
         .run();
     });
 
-    it("attaches contributionBasis/conversionBasis/latestConversionYear for an exact (account, owner, year) match", async () => {
+    it("attaches contributionBasis/conversionBasis for an exact (account, owner, year) match", async () => {
       const summary = await caller.performance.computeSummary();
       const row = summary.accountRows.find(
         (r: { performanceAccountId: number | null; year: number }) =>
@@ -994,7 +993,6 @@ describe("performance router", () => {
       expect(row).toBeDefined();
       expect(row!.contributionBasis).toBe(8000);
       expect(row!.conversionBasis).toBe(1200);
-      expect(row!.latestConversionYear).toBe(2024);
     });
 
     it("leaves basis fields null for a year with no matching account_basis row", async () => {
@@ -1006,7 +1004,6 @@ describe("performance router", () => {
       expect(row).toBeDefined();
       expect(row!.contributionBasis).toBeNull();
       expect(row!.conversionBasis).toBeNull();
-      expect(row!.latestConversionYear).toBeNull();
     });
 
     it("lists each person's basis on a joint account tracked as one row", async () => {
@@ -1046,7 +1043,6 @@ describe("performance router", () => {
             year: 2024,
             contributionBasis: contrib,
             conversionBasis: conv,
-            latestConversionYear: 2024,
           })
           .run();
       const summary = await caller.performance.computeSummary();

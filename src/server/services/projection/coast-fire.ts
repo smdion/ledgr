@@ -32,12 +32,6 @@ import { writeStamp } from "@/lib/utils/clock";
 type CoastFireSimulationResult = CoastFireAnswer & {
   successRate: number;
   stopNowSuccessRate: number;
-  /** % of stop-now trials failing because penalty-exposed money was excluded:
-   *  tells "can't reach the money before 59½" from "ran out" when stopNowSuccessRate is low. */
-  stopNowPenaltyAvoidedShortfallRate: number;
-  /** Median shortfall (today's $) among stop-now trials with a penalty-avoided
-   *  shortfall (MonteCarloResult's medianPenaltyAvoidedShortfallPV). */
-  stopNowMedianPenaltyAvoidedShortfallPV: number;
   confidenceThreshold: number;
   retired: boolean;
   probesRun: number;
@@ -112,10 +106,6 @@ export async function computeCoastFireSimulation(
       ...retiredCoastFireAnswer(retiredPasses, engineInput.currentAge),
       successRate: fullResult.successRate,
       stopNowSuccessRate: fullResult.successRate,
-      stopNowPenaltyAvoidedShortfallRate:
-        fullResult.penaltyAvoidedShortfallRate,
-      stopNowMedianPenaltyAvoidedShortfallPV:
-        fullResult.medianPenaltyAvoidedShortfallPV,
       ...verdict,
       probesRun: probes.count(),
       mcResult: fullResult,
@@ -133,10 +123,6 @@ export async function computeCoastFireSimulation(
       status: "already_coast" as const,
       successRate: stopNowSuccessRate,
       stopNowSuccessRate,
-      stopNowPenaltyAvoidedShortfallRate:
-        stopNowResult.penaltyAvoidedShortfallRate,
-      stopNowMedianPenaltyAvoidedShortfallPV:
-        stopNowResult.medianPenaltyAvoidedShortfallPV,
       ...verdict,
       probesRun: probes.count(),
       mcResult: stopNowResult,
@@ -153,10 +139,6 @@ export async function computeCoastFireSimulation(
       status: "unreachable" as const,
       successRate: stopLateResult.successRate,
       stopNowSuccessRate,
-      stopNowPenaltyAvoidedShortfallRate:
-        stopNowResult.penaltyAvoidedShortfallRate,
-      stopNowMedianPenaltyAvoidedShortfallPV:
-        stopNowResult.medianPenaltyAvoidedShortfallPV,
       ...verdict,
       probesRun: probes.count(),
       mcResult: stopLateResult,
@@ -185,10 +167,6 @@ export async function computeCoastFireSimulation(
     status: "found" as const,
     successRate: finalResult.successRate,
     stopNowSuccessRate,
-    stopNowPenaltyAvoidedShortfallRate:
-      stopNowResult.penaltyAvoidedShortfallRate,
-    stopNowMedianPenaltyAvoidedShortfallPV:
-      stopNowResult.medianPenaltyAvoidedShortfallPV,
     ...verdict,
     probesRun: probes.count(),
     mcResult: finalResult,

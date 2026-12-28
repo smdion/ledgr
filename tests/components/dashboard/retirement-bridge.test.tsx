@@ -21,13 +21,11 @@ const year = (
   ssIncome: 0,
   deliveredAfterTax: 60_000,
   unmetNeedMaterial: false,
-  penaltyAvoidedShortfall: 0,
   nonRetirementShortfall: 0,
   penaltyCost: 0,
   projectedExpenses: 60_000,
   budgetOnlyExpenses: 60_000,
   rothConversionAmount: 0,
-  penaltyLockedStillExcluded: 1,
   individualAccountBalances: accounts,
   ...o,
 });
@@ -73,7 +71,7 @@ describe("RetirementBridge", () => {
           [
             year(2044, [brokerage, locked]),
             year(2045, [brokerage, locked]),
-            year(2046, [brokerage], { penaltyLockedStillExcluded: 0 }),
+            year(2046, [brokerage]),
           ] as never
         }
       />,
@@ -91,7 +89,42 @@ describe("RetirementBridge", () => {
     expect(tip).toMatch(/Opens: Pat in 2046 \(Pat 57, Sam 55\)/);
   });
 
-  it("short because money is locked: says so and what helps", () => {
+  it("covered with a penalty: open money runs out and locked money pays the rest", () => {
+    render(
+      <RetirementBridge
+        people={PEOPLE}
+        prices={NO_INFLATION}
+        projection={
+          [
+            year(2044, [brokerage, locked]),
+            year(2045, [locked], { penaltyCost: 7_000 }),
+          ] as never
+        }
+      />,
+    );
+    expect(
+      screen
+        .getByRole("link", { name: "Covered with a penalty" })
+        .getAttribute("href"),
+    ).toBe("/tax-buckets?focus=earlyAccess");
+    expect(
+      screen.getByText(
+        "Open money runs out: locked money pays the rest, with $7k of penalties",
+      ),
+    ).toBeTruthy();
+    // Only the year that pays the penalty is marked with it.
+    expect(screen.getByText("2044").getAttribute("title")).not.toMatch(
+      /penalty/,
+    );
+    expect(screen.getByText("2045").getAttribute("title")).toMatch(
+      /, with a \$7,000 penalty, in today's dollars$/,
+    );
+    expect(screen.getByTestId("tip").textContent).toMatch(
+      /Note: Includes \$7k of early-withdrawal penalties\. \| Note: Not covered: Roth conversion ladders/,
+    );
+  });
+
+  it("short because retirement money runs out, locked money included: says so and what helps", () => {
     render(
       <RetirementBridge
         people={PEOPLE}
@@ -100,8 +133,8 @@ describe("RetirementBridge", () => {
           [
             year(2044, [locked], {
               unmetNeedMaterial: true,
-              penaltyAvoidedShortfall: 60_000,
-              deliveredAfterTax: 0,
+              deliveredAfterTax: 30_000,
+              penaltyCost: 5_000,
             }),
           ] as never
         }
@@ -111,7 +144,11 @@ describe("RetirementBridge", () => {
       screen.getByRole("link", { name: "Short" }).getAttribute("href"),
     ).toBe("/retirement?focus=projectionYear&focusId=2044");
     expect(screen.getByText("1 of 1 yr · 2044")).toBeTruthy();
-    expect(screen.getByText(/^Money is locked: retire later/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /^Not enough retirement money to draw, locked money included/,
+      ),
+    ).toBeTruthy();
   });
 
   it("shows the amounts in today's dollars, by the run's inflation", () => {
@@ -129,7 +166,7 @@ describe("RetirementBridge", () => {
     expect(screen.getByText("Tightest: 2044, $198k to spare")).toBeTruthy();
     const tip = screen.getByTestId("tip").textContent;
     expect(tip).toMatch(/Reachable in 2044: Brokerage \$273k/);
-    expect(tip).toMatch(/amounts here are in today's dollars/);
+    expect(tip).toMatch(/in today's dollars, as the nest egg is/);
     expect(screen.getByText("2044").getAttribute("title")).toMatch(
       /, in today's dollars$/,
     );
@@ -141,7 +178,9 @@ describe("RetirementBridge", () => {
         people={PEOPLE}
         prices={NO_INFLATION}
         projection={
-          [year(2044, [], { penaltyLockedStillExcluded: undefined })] as never
+          [
+            year(2044, [{ ...brokerage, draw: { withdrawal: 60_000 } }]),
+          ] as never
         }
       />,
     );

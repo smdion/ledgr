@@ -13,6 +13,7 @@ import {
   getDisplayConfig,
 } from "@/lib/config/account-types";
 import { slicePenaltyBadge } from "@/lib/config/display-labels/early-withdrawal";
+import { EARLY_ACCESS_NOT_COVERED } from "@/lib/config/eligibility-labels";
 import { hasEditableRothBasis } from "./roth-basis-editable";
 import { RuleOf55Badge } from "./tax-buckets-account-badges";
 import { RothBasisStatus } from "./roth-basis-status";
@@ -88,7 +89,7 @@ export function AccountDetailRow({
             text={
               hasEarlyAccessRule(entry.category, "hsa_non_medical")
                 ? "From the year after you turn 65 (the year you turn 65 counts as before it), non-medical HSA withdrawals stop incurring the 20% penalty — ordinary income tax still applies. Qualified medical withdrawals are always penalty-free and tax-free at any age."
-                : "At 59½, retirement-account withdrawals become penalty-free generally. There's no Rule-of-55 equivalent for an IRA (only SEPP/72(t), not modeled here)."
+                : `From the year you turn 60, Ledgr counts 59½ as reached and withdrawals as penalty-free. The Rule of 55 never opens an IRA. Not covered: ${EARLY_ACCESS_NOT_COVERED}`
             }
           />
         </div>
@@ -170,9 +171,6 @@ export function RothBasisForm({
   const [conversionBasis, setConversionBasis] = useState(
     loaded?.conversionBasis ?? "",
   );
-  const [latestConversionYear, setLatestConversionYear] = useState(
-    loaded?.latestConversionYear ?? "",
-  );
 
   return (
     <div className="text-caption mt-2 flex flex-wrap items-end gap-2">
@@ -190,8 +188,8 @@ export function RothBasisForm({
       </label>
       <label className="flex flex-col">
         <span className="text-faint">
-          Conversion basis — each conversion locks for 5 years; your yearly
-          entries date it (estimated when a year also had a withdrawal)
+          Conversion basis — everything you converted into this account and
+          haven&apos;t taken out. Counted as locked until 59½.
         </span>
         <input
           type="number"
@@ -200,25 +198,10 @@ export function RothBasisForm({
           onChange={(e) => setConversionBasis(e.target.value)}
         />
       </label>
-      <label className="flex flex-col">
-        <span className="text-faint">Most recent conversion year</span>
-        <input
-          type="number"
-          className="border-subtle bg-surface w-24 rounded border px-2 py-1"
-          value={latestConversionYear}
-          onChange={(e) => setLatestConversionYear(e.target.value)}
-        />
-      </label>
       <button
         className="bg-primary dark:text-surface-primary rounded px-3 py-1 text-white"
         onClick={() =>
-          onSave(
-            enteredBasis(loaded, {
-              contributionBasis,
-              conversionBasis,
-              latestConversionYear,
-            }),
-          )
+          onSave(enteredBasis(loaded, { contributionBasis, conversionBasis }))
         }
       >
         Save

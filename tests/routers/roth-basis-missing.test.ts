@@ -53,7 +53,6 @@ describe("a Roth part with no basis entered", () => {
           year: 2026,
           contributionBasis: "5000",
           conversionBasis: "0",
-          latestConversionYear: null,
         })
         .run();
 

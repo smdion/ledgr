@@ -36,19 +36,6 @@ function monthsOfAgeAtYearEnd(birth: Birth, year: number): number {
   return ageInYear(birth.year, year) * 12 + 12 - birth.month;
 }
 
-/** The share of `year`'s months before someone reaches `rule`'s age: 1 before
- *  that year, 0 after; in it, the months up to and including the one the age
- *  is reached in (its day isn't read, so that month counts as before). */
-export function shareOfYearBeforeAge(
-  birth: Birth,
-  rule: AgeRuleKey,
-  year: number,
-): number {
-  const monthsBefore =
-    12 - (monthsOfAgeAtYearEnd(birth, year) - AGE_RULES[rule].age * 12);
-  return Math.min(12, Math.max(0, monthsBefore)) / 12;
-}
-
 /**
  * How many people meet `rule` in `year`. Without per-person birth years,
  * the household's one representative age (already the age in `year`)

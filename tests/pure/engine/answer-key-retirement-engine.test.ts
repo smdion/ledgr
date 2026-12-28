@@ -104,7 +104,8 @@ const withIrmaa = (h: KeyHousehold, onTop = false): ProjectionInput => ({
 // ---------------------------------------------------------------------------
 
 describe("answer key through the engine: the penalty is priced", () => {
-  /** A Single person 52 or 35, retired, penalized draws allowed. */
+  /** A Single person 52 or 35, retired, with only locked money past any
+   *  Roth contributions. */
   const early = (
     birthYear: number,
     spending: number,
@@ -116,7 +117,6 @@ describe("answer key through the engine: the penalty is priced", () => {
         people: [{ birthYear }],
         spending,
         endYear: 2027,
-        allowPenalizedWithdrawals: true,
         ...accounts,
       },
       2026,
@@ -163,7 +163,6 @@ describe("answer key through the engine: the penalty is priced", () => {
           balance: 35_000,
           regular: 5_000,
           conversions: 30_000,
-          latestConversionYear: 2022,
         },
       }),
       {
@@ -192,7 +191,6 @@ describe("answer key through the engine: the penalty is priced", () => {
           balance: 18_000,
           regular: 5_000,
           conversions: 10_000,
-          latestConversionYear: 2024,
         },
       }),
       {

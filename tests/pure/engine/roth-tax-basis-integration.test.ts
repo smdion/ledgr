@@ -14,13 +14,12 @@
  *   9. An under-59½ household with Roth growth withdrawals must show a
  *      strictly higher taxCost than an otherwise-identical household whose
  *      Roth owner is already qualified (59½+) — never lower, in any year
- *      where non-qualified growth was actually drawn.
+ *      where non-qualified growth was actually drawn. The Roth IRA is that
+ *      household's only money, so both owners draw the same account: with
+ *      other money beside it, its lock would change which is drawn first.
  *
- * Both fixtures hold currentAge/retirementAge/projectionEndAge (and so RMD
- * timing, SS timing, expenses) IDENTICAL -- only the Roth owner's birth
- * year differs (a second person, the primary, owns the rest) -- isolating
- * the effect to Roth tax treatment alone, not a confound from some other
- * age-driven engine behavior.
+ * The primary person is the same in both runs (and so are retirement, the
+ * plan's end and expenses); only the Roth owner's birth year differs.
  */
 import { describe, it, expect } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -67,11 +66,6 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
           hsa: 0,
           brokerage: 0.15,
         },
-        // This suite isolates Roth growth-vs-basis taxability from the
-        // separate v0.7.8 penalty-hard-exclusion feature (which would
-        // otherwise stop growth from being drawn at all pre-59½, defeating
-        // the premise this test is built on).
-        avoidPenalizedWithdrawals: false,
       },
       accumulationOverrides: [],
       decumulationOverrides: [],
@@ -184,45 +178,63 @@ function makeRothHousehold(ownerBirthYear: number) {
       ...onePerson(AS_OF.getFullYear() - 45, 2),
       ...onePerson(ownerBirthYear),
     ],
-    individualAccounts: makeRothIndividualAccounts(),
+    individualAccounts: [...otherAccounts(), rothIra()],
   };
 }
 
-function makeRothIndividualAccounts(): IndividualAccountInput[] {
-  return [
-    ...otherAccounts(),
-    {
-      name: "Roth IRA",
-      category: "ira" as const,
-      taxType: "taxFree",
-      startingBalance: 150000,
-      ownerName: "Alice",
-      ownerPersonId: 1,
-      parentCategory: "Retirement",
-      // Small tracked basis relative to balance -- most of what's drawn
-      // over the projection will be growth, maximizing the tax-treatment
-      // difference between the qualified and non-qualified fixtures.
-      rothBasisMeta: {
-        year: 2025,
-        contributionBasis: 15000,
-        conversionBasis: 0,
-        latestConversionYear: null,
-        conversionLayers: [],
-        isSeeded: false,
-        updatedAt: new Date("2025-01-01"),
-      },
+/** The same two people retired now, with Alice's Roth IRA their only money. */
+function makeRothOnlyHousehold(ownerBirthYear: number): Partial<FixtureInput> {
+  return {
+    ...makeRothHousehold(ownerBirthYear),
+    individualAccounts: [rothIra()],
+    retirementYear: AS_OF.getFullYear(),
+    currentSalary: 0,
+    startingBalances: {
+      preTax: 0,
+      taxFree: 150000,
+      afterTax: 0,
+      afterTaxBasis: 0,
+      hsa: 0,
     },
-  ];
+    startingAccountBalances: {
+      "401k": { structure: "roth_traditional", traditional: 0, roth: 0 },
+      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+      hsa: { structure: "single_bucket", balance: 0 },
+      ira: { structure: "roth_traditional", traditional: 0, roth: 150000 },
+      brokerage: { structure: "basis_tracking", balance: 0, basis: 0 },
+    },
+  };
+}
+
+function rothIra(): IndividualAccountInput {
+  return {
+    name: "Roth IRA",
+    category: "ira" as const,
+    taxType: "taxFree",
+    startingBalance: 150000,
+    ownerName: "Alice",
+    ownerPersonId: 1,
+    parentCategory: "Retirement",
+    // Small tracked basis relative to balance -- most of what's drawn
+    // over the projection will be growth, maximizing the tax-treatment
+    // difference between the qualified and non-qualified fixtures.
+    rothBasisMeta: {
+      year: 2025,
+      contributionBasis: 15000,
+      conversionBasis: 0,
+      isSeeded: false,
+      updatedAt: new Date("2025-01-01"),
+    },
+  };
 }
 
 describe("Roth growth-vs-basis taxability — full pipeline", () => {
   it("a non-qualified (under 59½) Roth owner pays strictly more tax than an otherwise-identical qualified owner, in years growth is drawn", () => {
-    // Never crosses 59.5 across the whole decumulation window (retire at
-    // 50, end at 58) -- isolates the effect to basis-vs-growth taxability,
-    // not the age gate flipping mid-projection.
-    const nonQualifiedInput = makeInput(makeRothHousehold(1980)); // age 45-53 over the projection window
-    // Already well past 59.5 for the entire window.
-    const qualifiedInput = makeInput(makeRothHousehold(1955)); // age 70-78 over the projection window
+    // Never reaches 59½ in the projection window, so the age gate doesn't
+    // flip part way.
+    const nonQualifiedInput = makeInput(makeRothOnlyHousehold(1980)); // age 45-58
+    // Already well past 59½ for the entire window.
+    const qualifiedInput = makeInput(makeRothOnlyHousehold(1955)); // age 70-83
 
     const nonQualifiedResult = calculateProjection(nonQualifiedInput);
     const qualifiedResult = calculateProjection(qualifiedInput);

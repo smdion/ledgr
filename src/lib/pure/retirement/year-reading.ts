@@ -61,13 +61,12 @@ export type YearReading = PlanYear & {
     qcd: number;
     /** Required withdrawal that couldn't be taken (excise tax exposure). */
     rmdShortfall: number;
-    /** A material unmet need, with the parts the routing left out (each ≤ the whole; null when
+    /** A material unmet need, with the part Portfolio money could cover (≤ the whole; null when
      *  the engine gives none). */
     unmetNeed: {
       amount: number;
       basis?: "before_tax" | "after_tax";
       nonRetirement: number | null;
-      penaltyAvoided: number | null;
     } | null;
     /** A strategy's guardrail or clamp action that year, as the engine names it. */
     strategyAction: string | null;
@@ -220,9 +219,6 @@ export function yearReadingsOf(plan: {
                       amount: shown(yearRow.unmetNeed),
                       basis: yearRow.unmetNeedBasis,
                       nonRetirement: shownPart(yearRow.nonRetirementShortfall),
-                      penaltyAvoided: shownPart(
-                        yearRow.penaltyAvoidedShortfall,
-                      ),
                     }
                   : null,
               strategyAction: yearRow.strategyAction,

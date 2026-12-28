@@ -20,9 +20,9 @@ describe("the unmet need's name in a tooltip", () => {
   });
 });
 
-describe("the unmet need's parts in a tooltip", () => {
-  it("each reads as what its money could cover, unsigned, beside the whole", () => {
-    // Both parts can each be the whole unmet need: they overlap, never add.
+describe("the unmet need's Portfolio part in a tooltip", () => {
+  it("reads as what that money could cover, unsigned, beside the whole", () => {
+    // The part can be the whole unmet need.
     render(
       <>
         {renderTooltip({
@@ -30,15 +30,13 @@ describe("the unmet need's parts in a tooltip", () => {
           header: "Total Withdrawals",
           shortfall: {
             amount: 24055.56,
-            penaltyAvoidedAmount: 24055.56,
             nonRetirementAmount: 24055.56,
           },
         })}
       </>,
     );
-    expect(screen.getByText(UNMET_PART_LINE.penaltyAvoided)).toBeTruthy();
     expect(screen.getByText(UNMET_PART_LINE.nonRetirement)).toBeTruthy();
     expect(screen.getByText(`-${formatCurrency(24055.56)}`)).toBeTruthy();
-    expect(screen.getAllByText(formatCurrency(24055.56))).toHaveLength(2);
+    expect(screen.getAllByText(formatCurrency(24055.56))).toHaveLength(1);
   });
 });

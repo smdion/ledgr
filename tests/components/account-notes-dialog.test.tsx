@@ -40,7 +40,6 @@ const account: AccountRow = {
   year: 2025,
   contributionBasis: null,
   conversionBasis: null,
-  latestConversionYear: null,
   checks: [
     {
       kind: "unbalanced",

@@ -46,18 +46,12 @@ export function runTrials(
 
   const terminalBalances: number[] = [];
   const terminalBalancesToday: number[] = [];
-  // Per trial: failed on a penalty gap (money locked behind early-withdrawal penalties), its
-  // verdict, and (trials that spend) its deepest cut below the budget.
-  const hadPenaltyAvoidedShortfall: boolean[] = [];
+  // Per trial: its verdict, and (trials that spend) its deepest cut below the budget.
   const deepestCuts: number[] = [];
   const trialSucceeded: boolean[] = [];
-  // Per trial, the decumulation years' penaltyAvoidedShortfall summed in today's dollars (by
-  // pvDeflator): how much the 55->59½ gap leaves short. 0 unless the boolean above is true.
-  const penaltyAvoidedShortfallAmountsPV: number[] = [];
   const failureAges: number[] = [];
   const failureReasonCounts: Record<PlanFailureReason, number> = {
     depleted: 0,
-    penaltyGap: 0,
     shortfall: 0,
   };
   const sustainableWithdrawals: number[] = [];
@@ -152,20 +146,9 @@ export function runTrials(
     );
 
     // One judge (plan-outcome.ts): fails when retirement money runs out or a year's spending
-    // goes unmet, never kept alive by an unspendable balance. Penalty gaps are tallied too.
+    // goes unmet, never kept alive by an unspendable balance.
     const outcome = assessPlan(result);
     trialSucceeded.push(outcome.succeeded);
-    hadPenaltyAvoidedShortfall.push(outcome.failureReason === "penaltyGap");
-    // Each year's shortfall in today's dollars, deflated by its own year.
-    penaltyAvoidedShortfallAmountsPV.push(
-      result.projectionByYear.reduce(
-        (sum, y, i) =>
-          y.phase === "decumulation"
-            ? sum + (y.penaltyAvoidedShortfall ?? 0) / todayDeflator(i)
-            : sum,
-        0,
-      ),
-    );
 
     // Failure age and reason (the plan judge's, not depletion alone).
     if (!outcome.succeeded) {
@@ -213,9 +196,7 @@ export function runTrials(
     budgetRatiosByDecumulationYear,
     terminalBalances,
     terminalBalancesToday,
-    hadPenaltyAvoidedShortfall,
     trialSucceeded,
-    penaltyAvoidedShortfallAmountsPV,
     failureAges,
     failureReasonCounts,
     sustainableWithdrawals,

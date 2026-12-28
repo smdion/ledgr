@@ -31,8 +31,6 @@ type FlowTotals = {
   unmatchedTransfers: number;
   /** Traditional → Roth conversions received (part of `rollovers`). */
   conversionsIn: number;
-  /** Tax year of the latest conversion received, if any. */
-  latestConversionYear: number | null;
   count: number;
 };
 
@@ -69,7 +67,6 @@ const ZERO: FlowTotals = {
   transfersOut: 0,
   unmatchedTransfers: 0,
   conversionsIn: 0,
-  latestConversionYear: null,
   count: 0,
 };
 
@@ -89,14 +86,7 @@ function addRow(t: FlowTotals, r: FlowRow, sign: 1 | -1) {
       t.rollovers += amount;
       if (r.amount < 0) t.transfersOut -= amount;
       if (!r.transfer) t.unmatchedTransfers += amount;
-      if (r.transfer?.conversion && r.amount > 0) {
-        t.conversionsIn += amount;
-        if (sign > 0)
-          t.latestConversionYear = Math.max(
-            t.latestConversionYear ?? 0,
-            Number(r.posted.slice(0, 4)),
-          );
-      }
+      if (r.transfer?.conversion && r.amount > 0) t.conversionsIn += amount;
       break;
     default:
       return; // dividends, interest, trades… stay inside the account

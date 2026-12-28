@@ -47,7 +47,6 @@ export function performanceAccountRows(
     year: number;
     contributionBasis: string;
     conversionBasis: string;
-    latestConversionYear: number | null;
   }[],
   basisByKey: Map<string, (typeof basisRows)[number]>,
   peopleMap: Map<number, string>,
@@ -93,7 +92,6 @@ export function performanceAccountRows(
                 ownerPersonId: r.ownerPersonId,
                 contributionBasis: "0",
                 conversionBasis: "0",
-                latestConversionYear: null,
                 recorded: false,
               },
             ]
@@ -106,7 +104,6 @@ export function performanceAccountRows(
           contributionBasis: toNumber(b.contributionBasis),
           conversionBasis: toNumber(b.conversionBasis),
         }),
-        latestConversionYear: b.latestConversionYear,
         recorded: !("recorded" in b),
       }))
       .sort((a, b) => a.ownerPersonId - b.ownerPersonId);
@@ -146,14 +143,6 @@ export function performanceAccountRows(
         owners.length > 0 || own ? sumBasis("contributionBasis") : null,
       conversionBasis:
         owners.length > 0 || own ? sumBasis("conversionBasis") : null,
-      latestConversionYear: basisByOwner.reduce<number | null>(
-        (y, b) =>
-          b.latestConversionYear !== null &&
-          (y === null || b.latestConversionYear > y)
-            ? b.latestConversionYear
-            : y,
-        null,
-      ),
       basisByOwner,
       checks: checksByRow.get(r.id) ?? [],
       note: r.note,

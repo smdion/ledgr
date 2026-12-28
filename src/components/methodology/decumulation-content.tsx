@@ -741,10 +741,11 @@ export function DecumulationMethodologyContent() {
           conversion (if enabled) claims its usual bracket room first, so the
           two features don&apos;t both assume the same cheap room is available.
           HSA money is ranked at the ordinary rate, on the same footing as
-          non-qualified Roth growth: money still subject to the penalty is left
-          out first, unless you turn off avoiding penalized withdrawals. None of
-          this looks ahead to IRMAA or ACA cliffs, or to future tax years —
-          those are handled by the separate checks below.
+          non-qualified Roth growth. In every mode, open money comes first:
+          money an early-withdrawal penalty is on is drawn only when nothing
+          else is left, the 10% kind before an HSA&apos;s 20%. None of this
+          looks ahead to IRMAA or ACA cliffs, or to future tax years — those are
+          handled by the separate checks below.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">

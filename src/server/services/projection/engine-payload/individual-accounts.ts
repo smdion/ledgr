@@ -1,6 +1,6 @@
 /**
  * The engine's per-account starting list (category, tax type, owner, basis, early-access
- * eligibility, penalty allowance, unspent-RMD target). The engine declares the
+ * eligibility, unspent-RMD target). The engine declares the
  * projection-only Retirement brokerage itself (`declareOpeningParts`).
  */
 import { calendarYear } from "@/lib/utils/date";
@@ -73,18 +73,6 @@ export function buildIndividualAccounts({
       rothBasisMeta: entry.rothBasisMeta,
     });
   }
-  // Per-account penalty allowance: account-level, so joint accounts are
-  // included. Records only `true` (omit-when-false, for cache-hash stability).
-  const allowPenalizedByPerfAccountId = new Map(
-    perfAccounts.map((p) => [p.id, p.allowPenalizedWithdrawals]),
-  );
-  const allowPenalizedByKey = new Map<string, true>();
-  for (const entry of accountAnalysis) {
-    if (entry.performanceAccountId == null) continue;
-    if (!allowPenalizedByPerfAccountId.get(entry.performanceAccountId))
-      continue;
-    allowPenalizedByKey.set(entryKeyOf(entry), true);
-  }
   return Object.entries(accountBreakdownByCategory).flatMap(([cat, accounts]) =>
     accounts.map((a) => {
       const ids = accountIds(a);
@@ -113,7 +101,6 @@ export function buildIndividualAccounts({
           ruleOf55OverrideByPerson.get(a.ownerPersonId) === false
             ? true
             : undefined,
-        allowPenalizedWithdrawals: allowPenalizedByKey.get(key),
         ...(rmdTarget.targetPerformanceAccountId != null &&
         tracksCostBasis(cat) &&
         a.performanceAccountIds?.includes(rmdTarget.targetPerformanceAccountId)

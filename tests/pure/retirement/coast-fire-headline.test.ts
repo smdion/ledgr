@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   coastFireHeadline,
   coastFireScenario,
-  coastFireStopTodayGap,
   type BaselineAnswer,
   type SimulatedAnswer,
 } from "@/lib/pure/retirement/coast-fire-headline";
@@ -28,18 +27,9 @@ function baseline(
 function simulated(
   status: SimulatedAnswer["status"],
   coastFireAge: number | null,
-  {
-    retired = false,
-    gapRate = 0,
-    gapToday = 0,
-  }: { retired?: boolean; gapRate?: number; gapToday?: number } = {},
+  { retired = false }: { retired?: boolean } = {},
 ): SimulatedAnswer {
-  return {
-    ...coastFireAnswerOf(status, coastFireAge),
-    retired,
-    stopNowPenaltyAvoidedShortfallRate: gapRate,
-    stopNowMedianPenaltyAvoidedShortfallPV: gapToday,
-  };
+  return { ...coastFireAnswerOf(status, coastFireAge), retired };
 }
 
 describe("coastFireHeadline before the Simulation runs", () => {
@@ -132,16 +122,10 @@ describe("coastFireHeadline once both answers are here", () => {
     ).toEqual({ kind: "age", age: 45, sustainable: SUSTAINABLE });
   });
 
-  it("when Baseline says today and the Simulation doesn't, shows the Simulation's age and any material shortfall", () => {
+  it("when Baseline says today and the Simulation doesn't, shows the Simulation's age", () => {
     expect(
       coastFireHeadline(baseline("already_coast", 39), simulated("found", 44)),
-    ).toEqual({ kind: "stopTodayFails", age: 44, shortfallToday: null });
-    expect(
-      coastFireHeadline(
-        baseline("already_coast", 39),
-        simulated("found", 44, { gapRate: 0.3, gapToday: 80_000 }),
-      ),
-    ).toEqual({ kind: "stopTodayFails", age: 44, shortfallToday: 80_000 });
+    ).toEqual({ kind: "stopTodayFails", age: 44 });
   });
 
   it("is not reachable when either side says so, with the side's reason", () => {
@@ -164,25 +148,6 @@ describe("coastFireHeadline once both answers are here", () => {
         simulated("unreachable", null),
       ),
     ).toEqual({ kind: "notReachable", why: "needsContributions" });
-  });
-});
-
-describe("coastFireStopTodayGap", () => {
-  it("is the Simulation's stop-today shortfall once over 5% of trials and above $0, whatever the headline", () => {
-    expect(coastFireStopTodayGap(undefined)).toBeNull();
-    expect(
-      coastFireStopTodayGap(
-        simulated("unreachable", null, { gapRate: 0.3, gapToday: 80_000 }),
-      ),
-    ).toEqual({ rate: 0.3, shortfallToday: 80_000 });
-    expect(
-      coastFireStopTodayGap(
-        simulated("found", 44, { gapRate: 0.05, gapToday: 80_000 }),
-      ),
-    ).toBeNull();
-    expect(
-      coastFireStopTodayGap(simulated("found", 44, { gapRate: 0.3 })),
-    ).toBeNull();
   });
 });
 

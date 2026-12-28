@@ -43,8 +43,7 @@ export function deriveBasisRankingInputs(params: {
   brokerageBasisRatio: number | undefined;
   indBasis: ReadonlyMap<string, RothBasisState>;
   /** Basis held in Portfolio-parented accounts is dropped: routing never draws
-   *  from it. Penalty-exposed accounts are not filtered: that exclusion depends
-   *  on `avoidPenalizedWithdrawals`, which neither call site has. */
+   *  from it. Locked money is not filtered: `routeForMode` draws it last. */
   indAccounts: {
     name: string;
     category: AccountCategory;

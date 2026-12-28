@@ -131,7 +131,6 @@ export function useContributionAccountsMutations({
       ownershipType: "individual" | "joint";
       retirementBehavior: string;
       contributionScaling: string;
-      allowPenalizedWithdrawals: boolean;
       isActive: boolean;
     }>,
   ) => {
@@ -169,10 +168,6 @@ export function useContributionAccountsMutations({
       contributionScaling: (updates.contributionScaling !== undefined
         ? updates.contributionScaling
         : pa.contributionScaling) as ContributionScaling,
-      allowPenalizedWithdrawals:
-        updates.allowPenalizedWithdrawals !== undefined
-          ? updates.allowPenalizedWithdrawals
-          : pa.allowPenalizedWithdrawals,
     });
   };
 

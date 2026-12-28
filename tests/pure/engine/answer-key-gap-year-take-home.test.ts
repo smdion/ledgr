@@ -32,6 +32,7 @@ import { assert, describe, expect, it } from "vitest";
 import { payCalendarDayOf } from "@/lib/utils/date";
 import { cents } from "../../fixtures/answer-key";
 import { calculateProjection } from "@/lib/pure/engine";
+import { yearPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { acct, household } from "../fixtures/two-person-household";
@@ -96,6 +97,8 @@ const returnTable = [
   { threshold: 100_000, baseWithholding: 9_000, rate: 0.3 },
 ];
 
+type Couple = { birthYear?: number; raise?: number | null };
+
 /** Year `year`'s row, the household drawing from `account`. */
 function gapYear(
   year: number,
@@ -111,22 +114,24 @@ function gapYear(
   taxYear: number | undefined = 2026,
   /** The withholding tables' year when earlier than the limits'. */
   withholdingYear?: number,
+  /** Both people's birth year, and the raise typed (null: none). */
+  { birthYear = 1966, raise = 0.03 }: Couple = {},
 ) {
   const rates = household([]).decumulationDefaults.distributionTaxRates;
   const input = household(
     [account],
     {
       asOfDate: START,
-      currentAge: 60,
-      birthYear: 1966,
-      perPersonBirthYears: [1966, 1966],
-      socialSecurityEntries: people,
+      currentAge: 2026 - birthYear,
+      birthYear,
+      perPersonBirthYears: [birthYear, birthYear],
+      socialSecurityEntries: people.map((p) => ({ ...p, birthYear })),
       retirementYear: 2036,
       retirementYearByPerson: { 1: 2026, 2: 2036 },
       projectionEndYear: 2036,
       salaryByPerson: { 1: 50_000, 2: 60_000 },
       currentSalary: 110_000,
-      salaryGrowthRate: 0.03,
+      salaryGrowthRate: raise,
       annualExpenses: 100_000,
       decumulationAnnualExpenses: 100_000,
       inflationRate: 0.03,
@@ -221,6 +226,47 @@ describe("answer key: a gap year's take-home is the paycheck's net (decision D7)
       w.includes("Bo's pay has no"),
     );
     expect(named.length).toBeGreaterThan(0);
+  });
+});
+
+describe("answer key: a gap year paid from locked money, by the raise typed", () => {
+  // The couple born 1980, 47 in 2027, with only Bo's Traditional IRA: every
+  // dollar drawn is locked, and bears 10% (IRC § 72(t)(1)). In 2027 the 30%
+  // band starts at 103,000. A draw D reaching it pays, on wages W,
+  // (103,000 − W) × 10% + (D − (103,000 − W)) × 30%, and D × 10% more.
+  const locked2027 = (raise: number | null) => {
+    const row = gapYear(
+      2027,
+      acct("Bo IRA", "ira", 1_000_000, 2, "preTax"),
+      undefined,
+      undefined,
+      undefined,
+      { birthYear: 1980, raise },
+    );
+    const { need, withdrawal } = row.gapDraw!;
+    return { need, withdrawal, penalty: yearPenalty(row)?.cost ?? 0 };
+  };
+
+  it("engine/raise-locked-blank [ENG-15] no raise typed: pay follows 3% inflation to 61,800, and 74,690.33 is drawn with a 7,469.03 penalty", () => {
+    // The need is engine/D7-later's 53,054.20. 41,200 of room: tax
+    // 0.3 × D − 8,240. D − tax − 0.1 × D = 0.6 × D + 8,240 = 53,054.20.
+    cents(
+      locked2027(null),
+      { need: 53_054.2, withdrawal: 74_690.33, penalty: 7_469.03 },
+      0.02,
+    );
+  });
+
+  it("engine/raise-locked-zero [ENG-15] 0% typed: pay stays 60,000, and 76,560.73 is drawn with a 7,656.07 penalty", () => {
+    // A check: tax (57,600 − 10,300) × 10% / 12 = 394.17; net 5,000 − 200 −
+    // 394.17 − 297.60 − 69.60 = 4,038.63, the year 48,463.56; need 103,000 −
+    // 48,463.56 = 54,536.44. 43,000 of room: tax 0.3 × D − 8,600.
+    // 0.6 × D + 8,600 = 54,536.44.
+    cents(
+      locked2027(0),
+      { need: 54_536.44, withdrawal: 76_560.73, penalty: 7_656.07 },
+      0.02,
+    );
   });
 });
 

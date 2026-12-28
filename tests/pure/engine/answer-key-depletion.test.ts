@@ -40,7 +40,6 @@ const household: KeyHousehold = {
     balance: 100_000,
     regular: 100_000,
     conversions: 0,
-    latestConversionYear: null,
   },
   spending: 30_000,
   endYear: 2031,

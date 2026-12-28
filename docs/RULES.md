@@ -194,7 +194,7 @@ list in the change that makes it true.
   grow at different rates.
 - **Coverage.** The child tax credit and a home with no mortgage are not built. HSA withdrawals are still
   taxed as non-medical. Code still exists for
-  several "not covered" items. Eight of them have no "not covered" line yet, and the lines show on the Retirement
+  several "not covered" items. Seven of them have no "not covered" line yet, and the lines show on the Retirement
   page only.
 - **Defaults.** A blank Social Security amount counts as $0; a new brokerage account defaults to Portfolio
   money; an unset filing status is taxed as Single.

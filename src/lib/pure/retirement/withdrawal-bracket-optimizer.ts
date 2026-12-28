@@ -26,7 +26,7 @@ export type BracketOptimizerCandidate = {
   /** Traditional (pre-tax) balance left at end of plan for this candidate. */
   traditionalEnd: number;
   /** Ranking signal: floored `unmetNeed` summed over `unmetNeedMaterial` years. Never add
-   *  `penaltyAvoidedShortfall`/`nonRetirementShortfall`: they're subsets of `unmetNeed`. */
+   *  `nonRetirementShortfall`: it is part of `unmetNeed`. */
   shortfallScore: number;
   /** `retirementDepletionAge !== null`: a hard exclusion regardless of value. Depletion
    *  only, not assessPlan: unmet spending is ranked by `shortfallScore`, so a household where

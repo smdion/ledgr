@@ -344,10 +344,10 @@ describe("engine invariants", () => {
     });
   });
 
-  describe("penalty-locked money stays locked", () => {
-    it("neither tax part of a locked 401(k) is drawn before 59½", () => {
+  describe("locked money is drawn after open money", () => {
+    it("neither tax part of a locked 401(k) is drawn while the brokerage covers the need", () => {
       // Retired at 55; the 401(k) (no Rule of 55) holds Traditional and Roth
-      // money, both locked until 59½; the brokerage is reachable.
+      // money, both locked until 59½; the brokerage is open.
       const base = makeInput({
         currentAge: 55,
         retirementYear: AS_OF.getFullYear(),
@@ -362,10 +362,6 @@ describe("engine invariants", () => {
       };
       const input: ProjectionInput = {
         ...base,
-        decumulationDefaults: {
-          ...base.decumulationDefaults,
-          avoidPenalizedWithdrawals: true,
-        },
         individualAccounts: withAccountIds([
           { ...k401, taxType: "preTax", startingBalance: 500000 },
           { ...k401, taxType: "taxFree", startingBalance: 50000 },

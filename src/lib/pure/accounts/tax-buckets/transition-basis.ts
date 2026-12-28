@@ -25,19 +25,17 @@ function projectContributionBasis(
 
 type TransitionRothBasis = Pick<
   RothBasisMeta,
-  "contributionBasis" | "conversionBasis" | "conversionLayers"
+  "contributionBasis" | "conversionBasis"
 >;
 
-/** A part the transition gives no Roth basis (not a Roth part). */
+/** A part with no Roth basis: not a Roth part, or a Roth part with none entered. */
 export const NO_ROTH_BASIS: TransitionRothBasis = {
   contributionBasis: 0,
   conversionBasis: 0,
-  conversionLayers: [],
 };
 
-/** Roth basis at the transition: the engine's per-account figures and conversion layers, so
- *  the page and the projection read one number and one set of clocks; without them, the
- *  stored row and `projectContributionBasis`. */
+/** Roth basis at the transition: the engine's per-account figures, so the page and the
+ *  projection read one number; without them, the stored row and `projectContributionBasis`. */
 export function transitionRothBasis(
   rothBasisMeta: RothBasisMeta | null,
   projectedRoth: AccountYearRothBasis = {},
@@ -56,8 +54,6 @@ export function transitionRothBasis(
       projectedRoth.conversionBasisRemaining ??
       rothBasisMeta?.conversionBasis ??
       0,
-    conversionLayers:
-      projectedRoth.conversionLayers ?? rothBasisMeta?.conversionLayers ?? [],
   };
 }
 

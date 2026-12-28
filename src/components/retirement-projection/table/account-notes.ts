@@ -39,12 +39,7 @@ export function buildEligibilityNote(
   const drawn = ia.roth?.drawn;
   if (reason?.kind === "basis_remaining") {
     const flag = ia.roth?.basisUncertain ? " (est.)" : "";
-    // Growth drawn is never worded "Eligible".
-    const label =
-      (drawn?.growth ?? 0) > 0.01 ? "Partially eligible" : "Eligible";
-    parts.push(
-      `${label} — ${money(reason.basis)} basis remaining, always penalty-free${flag}`,
-    );
+    parts.push(`${describeEligibility(reason, money)}${flag}`);
   } else if (reason) {
     parts.push(describeEligibility(reason, money));
   }
@@ -52,8 +47,8 @@ export function buildEligibilityNote(
   if (drawn && drawn.basis > 0.01)
     parts.push(describeRothDraw(drawn, !!ia.roth?.basisUncertain, money));
   const penalized = ia.draw?.penalized;
-  if (ia.roth && penalized)
-    parts.push(...describePenalizedDraw(penalized, money));
+  if (penalized)
+    parts.push(describePenalizedDraw(ia.category, penalized, money));
   if (parts.length === 0) return {};
   return { note: parts.join(" · "), noteLocked: !!ia.draw?.eligibilityLocked };
 }
