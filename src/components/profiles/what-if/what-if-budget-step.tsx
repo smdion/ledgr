@@ -11,7 +11,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import { WhatIfStep } from "./what-if-step";
-import type { RefObject, Dispatch, SetStateAction } from "react";
+import type { RefObject } from "react";
 
 export type WhatIfBudgetStepProps = {
   activeColumn: number;
@@ -48,7 +48,7 @@ export type WhatIfBudgetStepProps = {
   onResizeStart: (e: React.MouseEvent) => void;
   sandbox: ReturnType<typeof useSandboxState>;
   sentinelRef: RefObject<HTMLTableRowElement | null>;
-  setActiveColumn: Dispatch<SetStateAction<number>>;
+  setActiveColumn: (column: number) => void;
   visibleCategories: [string, RawItem[]][];
 };
 
